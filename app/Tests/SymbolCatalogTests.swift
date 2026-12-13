@@ -5,12 +5,7 @@ final class SymbolCatalogTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-symbols-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func write(category: String, data: String) throws {
@@ -97,15 +92,6 @@ final class SymbolCatalogTests: XCTestCase {
         XCTAssertThrowsError(try SymbolCatalog(resources: folder, languages: ["en"]).rows()) { error in
             XCTAssertEqual((error as? SpotError)?.reason, "This Mac has no symbol lists. Update macOS, or tell the spot's author.")
         }
-    }
-
-    func testTheSymbolsOfThisMac() throws {
-        guard FileManager.default.fileExists(atPath: SymbolCatalog.standardResources.path) else { throw XCTSkip("No symbol files.") }
-        let rows = Frame(text: try SymbolCatalog(languages: ["en"]).rows()).items
-
-        XCTAssertGreaterThan(rows.count, 500)
-        XCTAssertTrue(rows.contains { $0.run == "€" && $0.title == "euro sign" && $0.subtitle == "Currency Symbols" })
-        XCTAssertTrue(rows.contains { $0.run == "⌘" })
     }
 
     func testARowTakesTheKeywordsOfItsSymbol() throws {

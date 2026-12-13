@@ -1,29 +1,29 @@
 [[spots]]
 id = "agents"
 size = "large"
-grid = true
+panel = true
 
 [[spots]]
 id = "system"
 size = "large"
-grid = true
+panel = true
 
 [[spots]]
 id = "weather"
 size = "small"
-grid = true
+panel = true
 
 [[spots]]
 id = "focus"
 size = "small"
-grid = true
+panel = true
 
 [[spots]]
 id = "coffee"
 size = "small"
-grid = true
+panel = true
 
 [[spots]]
 id = "calendar"
 size = "small"
-grid = true
+panel = true

@@ -16,16 +16,21 @@ struct SheetHost: NodeHost, @MainActor Equatable {
     }
 
     private var panel: SheetParts? {
-        isHeld ? content.panel : model.sheets[id]?.panel
+        isHeld ? content.panel : model.runsByID[id]?.panel
     }
 
     func part(of node: ViewNode) -> SpotPart? {
-        isHeld ? node.part : model.sheets[id]?[part: node.id] ?? node.part
+        isHeld ? node.part : model.runsByID[id]?[part: node.id] ?? node.part
     }
 
     func nearsEnd() {
         guard !isHeld else { return }
         model.moreRows(in: id)
+    }
+
+    func scrolled(toTop: Bool, toEnd: Bool) {
+        guard !isHeld else { return }
+        model.scrolledRows(in: id, toTop: toTop, toEnd: toEnd)
     }
 
     func set(_ part: SpotPart, to value: String) {
@@ -88,7 +93,7 @@ struct SheetHost: NodeHost, @MainActor Equatable {
     }
 
     var list: ItemList? {
-        isHeld ? content.list : model.sheets[id]?.list ?? ItemList()
+        isHeld ? content.list : model.runsByID[id]?.list ?? ItemList()
     }
 
     var selection: (() -> Int)? {

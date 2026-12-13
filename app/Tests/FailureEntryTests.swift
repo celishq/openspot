@@ -5,21 +5,20 @@ import XCTest
 final class FailureEntryTests: PanelCase {
     private var clock = FakeClock()
 
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, log: CallLog(folder: folder.appendingPathComponent("logs")), timeline: folder.appendingPathComponent("config/timeline", isDirectory: true))
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        let runs = SpotRuns(clock: clock.value, stopPause: stopPause, log: CallLog(folder: folder.appendingPathComponent("logs")), timeline: folder.appendingPathComponent("config/timeline", isDirectory: true))
-        model = SpotsModel(host: host, files: files, runs: runs)
-        host.model = model
         takeCalls()
-        try script("reader", toml: "title = 'Reader'\nuses = ['timeline', 'read']", "printf 'item=r\\ntitle=R\\n'")
+        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', spots = '' }", "printf 'item=r\\ntitle=R\\n'")
     }
 
     private func listed(_ words: [String]) async throws -> [TextBlock] {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets["reader"]?.spot))
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline", "list", "--all"] + words, folder: folder.path, caller: caller), input: { "" }))
+        let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID["reader"]?.spot))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline", "list", "--all"] + words, folder: folder.path, caller: caller)))
         let answer = await work()
         XCTAssertEqual(answer.code, 0, answer.errors)
         return TextBlock.blocks(in: answer.output)
@@ -73,16 +72,6 @@ final class FailureEntryTests: PanelCase {
         try await wait("the failure entry") { self.failures().first?.detail == "no token in config" }
     }
 
-    func testTheEntrySaysWhatTheCardSays() async throws {
-        try script("mute", toml: "title = 'Mute'", "exit 3")
-        await model.reload()
-
-        try await show("mute")
-        try await wait("the failure entry") { self.failures().count == 1 }
-
-        XCTAssertEqual(failures().first?.detail, model.failure(of: try XCTUnwrap(model.entry("mute"))))
-    }
-
     func testTheToastOfAFailureOpensTheFailuresOfItsSpot() async throws {
         try script("broken", toml: "title = 'Broken'", "echo 'boom' >&2\nexit 1")
         await model.reload()
@@ -101,7 +90,7 @@ final class FailureEntryTests: PanelCase {
         try await wait("the failure entry") { self.failures().count == 1 }
 
         let log = CallLog(folder: folder.appendingPathComponent("logs"))
-        model.sheets["broken"]?.show(need: .change)
+        model.runsByID["broken"]?.show(need: .change)
         try await wait("the second run") { log.text(of: "broken").components(separatedBy: CallLog.recordMark).count == 3 }
 
         XCTAssertEqual(failures().count, 1)

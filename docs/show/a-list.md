@@ -1,126 +1,223 @@
-# A list you can press
+# Show a list
 
-You'll build Downloads: your ten newest downloads. Press a row to open the file, press `⌘O` to show it in Finder, or
-press `⌘⌫` to move it to the Trash and keep the list open.
+A list is the sheet most spots show: a row for each file, task or message. People search it, move through it with
+the arrow keys, and press a row to act on it. Your spot prints the rows, and Openspot draws, searches and selects them.
 
-## The spot
+The examples on this page come from Downloads, a spot that lists your ten newest downloads. Press one to open it, `⌘O`
+to show it in Finder, or `⌘⌫` to move it to the Trash. Each section shows only the lines it adds, and
+[the whole spot](#the-whole-spots) is at the end.
+
+![The Downloads sheet: an item for each new file, such as Invoice-1042.pdf with Dec 4 under it](../images/downloads-list.png)
+
+## Print the items
+
+Use a list when your spot shows several things of one kind, such as files. `show` prints one `item` block for each
+file:
+
+```sh part
+ls -t | head -n 10 | while read -r name; do
+  cat <<EOF
+item=$name
+title=$name
+detail=$(stat -f %Sm -t '%b %e' "$name")
+icon=doc
+data.path=$PWD/$name
+
+EOF
+done
+```
+
+The `title` is the file's name, and the `detail`, the day you got it, shows under the name. People type to search the
+items. [Items](../reference/blocks.md#items) lists every key of an item.
+
+To print a value that may hold a new line, such as a file name, see [Lines](../reference/protocol.md#lines).
+
+## Know which item was pressed
+
+Downloads opens the file people press, so its `press` must know which one. When people press an item, Openspot runs
+`press` and sends the item's id on stdin. A key that starts with `data.`, such as `data.path`, is the item's own, and it
+comes back too:
+
+```ini
+input.openspot.item=Report.pdf
+input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
+```
+
+`press` reads the path with `value`, from the [shell helper](../reference/protocol.md#the-shell-helper), and opens the
+file:
+
+```sh part
+open "$(value openspot.item.data.path)"
+```
+
+With the path, the script doesn't look up the file again. [Selected blocks](../reference/blocks.md#selected-blocks)
+says what a press sends back.
+
+## Add an action to each item
+
+Use a button when an item has more than one thing to do, such as Show in Finder. Print it after the items:
+
+```ini
+button=reveal
+title=Show in Finder
+icon=folder
+shortcut=cmd+o
+```
+
+The button acts on the selected item. It shows in the item's `⌘K` menu with its `title` and `shortcut`. When people
+press `⌘O`, Openspot runs `downloads.sh reveal`, the action of the button's id, with the same stdin as a press:
+
+```sh part
+reveal)
+  open -R "$(value openspot.item.data.path)"
+  ;;
+```
+
+Return still runs `press`, since the item has no `action=`. [Buttons](../reference/blocks.md#buttons) lists every key
+of a button.
+
+## Keep the panel open
+
+After a press, the panel closes. That's in the way when people trash several downloads in a row. To keep it open,
+give the button `close=false`:
+
+```ini
+button=trash
+title=Move to Trash
+close=false
+```
+
+After Move to Trash, the panel stays open, and the file is gone from the list. [Items](../reference/blocks.md#items)
+says what runs after such a press.
+
+## Open another list
+
+Use this when an item holds a list of its own, such as the details of a fruit. Give the item an `action` that pushes a
+sheet, such as `action=route push apple`, and print each sheet by its route:
+
+```sh part
+case "$(value openspot.route)" in
+  '')
+    cat <<EOF
+item=apple
+title=Apple
+action=route push apple
+
+item=pear
+title=Pear
+action=route push pear
+EOF
+    ;;
+  apple) printf 'item=color\ntitle=Color\ndetail=Red\n' ;;
+  pear) printf 'item=color\ntitle=Color\ndetail=Green\n' ;;
+esac
+```
+
+![The Fruit sheet: two items, Apple and Pear](../images/fruit-list.png)
+
+When people press Apple, a new list slides in with one item: Color, Red. To go back, they press `⌘[`.
+
+Openspot runs `show` for each sheet, with the sheet's route as `input.openspot.route`.
+[route push](../reference/commands-show.md#route-push) says what a route can be.
+
+## The whole spots
+
+<details>
+<summary>Downloads</summary>
 
 `downloads.spot/spot.toml`:
 
 ```toml
+main = "downloads.sh"
 title = "Downloads"
 icon = "arrow.down.circle"
+
+[actions.reveal]
+[actions.trash]
 ```
 
 `downloads.spot/downloads.sh`:
 
 ```sh
 #!/bin/sh
+. "$OPENSPOT_SH"
 case "$1" in
   show)
     cd "$HOME/Downloads" || exit 0
     ls -t | head -n 10 | while read -r name; do
-      printf 'item=%s\ntitle=%s\ndetail=%s\nicon=doc\npath=%s\n\n' \
-        "$name" "$name" "$(stat -f %Sm -t '%b %e' "$name")" "$PWD/$name"
+      cat <<EOF
+item=$name
+title=$name
+detail=$(stat -f %Sm -t '%b %e' "$name")
+icon=doc
+data.path=$PWD/$name
+
+EOF
     done
-    printf 'button=reveal\ntitle=Show in Finder\nicon=folder\nshortcut=cmd+o\n\n'
-    printf 'button=trash\ntitle=Move to Trash\nicon=trash\nshortcut=cmd+backspace\nclose=false\n'
+    cat <<EOF
+button=reveal
+title=Show in Finder
+icon=folder
+shortcut=cmd+o
+
+button=trash
+title=Move to Trash
+icon=trash
+shortcut=cmd+backspace
+close=false
+EOF
     ;;
   press)
-    open "$(sed -n 's/^input.item.path=//p')"
+    open "$(value openspot.item.data.path)"
     ;;
   reveal)
-    open -R "$(sed -n 's/^input.item.path=//p')"
+    open -R "$(value openspot.item.data.path)"
     ;;
   trash)
-    mv "$(sed -n 's/^input.item.path=//p')" "$HOME/.Trash/"
+    mv "$(value openspot.item.data.path)" "$HOME/.Trash/"
     ;;
 esac
 ```
 
-Open Downloads, and you see a row for each file, with the day you got it under its name. Type to search the rows.
+</details>
 
-## How it works
-
-`show` prints one block for each row:
-
-```ini
-item=Report.pdf
-title=Report.pdf
-detail=Nov 22
-icon=doc
-path=/Users/you/Downloads/Report.pdf
-```
-
-`path` isn't a key Openspot knows, so it's the row's own. Openspot keeps it and sends it back when you press the row:
-
-```ini
-input.item=Report.pdf
-input.item.path=/Users/you/Downloads/Report.pdf
-```
-
-That way the script doesn't have to look the file up again. Add as many keys of your own as you need.
-
-A file name is data, and data can hold a new line that would break the block. [Lines](../reference/blocks.md#lines)
-shows how to print any value safely.
-
-### Buttons on a row
-
-A `button` block is something you do to the selected row. Its id is the word Openspot runs: press `⌘O` and Openspot
-runs `downloads.sh reveal`, with the same lines on stdin as a press.
-
-Each button shows in the row's `⌘K` menu, with its `title` and its `shortcut`. Return is always `press`.
-
-### Close or stay
-
-After a press, the panel closes. That's right for Open and Show in Finder, since you leave for another app.
-
-Move to Trash has `close=false`, so the panel stays open. Openspot runs `downloads.sh show` again, and the file is
-gone from the list.
-
-### The keys of a row
-
-| Key      | Is                                                              |
-| -------- | --------------------------------------------------------------- |
-| `item`   | The row's id, which comes back as `input.item`.                 |
-| `title`  | The first line, the id if you leave it out.                     |
-| `detail` | The line under the title.                                       |
-| `icon`   | An SF Symbol or an emoji.                                       |
-| `tone`   | A dot on the icon: `good`, `warn` or `bad`.                     |
-| `close`  | `false` keeps the panel open after a press.                     |
-| any other | The row's own, which comes back as `input.item.<key>`.         |
-
-## Open another list
-
-A row can open a list of its own, such as the days of one month. Name the pages your spot has in `spot.toml`, and give
-the row a `route`: the page it opens.
+<details>
+<summary>Fruit</summary>
 
 `fruit.spot/spot.toml`:
 
 ```toml
+main = "fruit.sh"
 title = "Fruit"
 icon = "leaf"
-pages = ["*"]
 ```
 
 `fruit.spot/fruit.sh`:
 
 ```sh
 #!/bin/sh
-route=$(sed -n 's/^input.route=//p')
-case "$route" in
-  '') printf 'item=apple\ntitle=Apple\nroute=apple\n\nitem=pear\ntitle=Pear\nroute=pear\n' ;;
+. "$OPENSPOT_SH"
+case "$(value openspot.route)" in
+  '')
+    cat <<EOF
+item=apple
+title=Apple
+action=route push apple
+
+item=pear
+title=Pear
+action=route push pear
+EOF
+    ;;
   apple) printf 'item=color\ntitle=Color\ndetail=Red\n' ;;
   pear) printf 'item=color\ntitle=Color\ndetail=Green\n' ;;
 esac
 ```
 
-Press Apple, and a new list slides in with one row: Color, Red. Press `⌘[` to go back.
+</details>
 
-Openspot runs `fruit.sh show` for each page, with the page on stdin as `input.route`. The first list has no route.
-`pages = ["*"]` lets the spot open any route, since `*` stands for any text.
+## See also
 
-## Next
-
-- [Lay out a sheet](a-layout.md) puts other things around the list.
+- [Lay out a sheet](a-layout.md) puts other blocks around the list.
 - [Run an action by name](../act/actions.md) runs a button from the panel's search.
+- [Ask for details in a form](../act/forms.md) asks for what an action needs.

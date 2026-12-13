@@ -3,13 +3,14 @@ import SwiftUI
 
 struct ToastView: View {
     let toast: Toast
+    var toasts: Toasts?
 
     var body: some View {
         switch toast.note.face {
         case .view(let tree):
             NodeTree(tree: tree, pictureTimes: [:])
                 .environment(\.spotSurfaceEdge, SurfaceEdge(toast: toast.size).inner(by: SpotTokens.toastPaddingY))
-                .environment(\.spotNode, NodeContext(variants: [.toast]))
+                .environment(\.spotNode, NodeContext(variants: [.notification]))
                 .fixedSize()
                 .allowsHitTesting(false)
                 .padding(.horizontal, SpotTokens.toastMargin)
@@ -47,6 +48,7 @@ struct ToastView: View {
         case .icon(let icon): NodeIcon(icon: icon, side: side)
         case .work: SpotWorkMark(call: nil, side: side * SpotTokens.toastSymbolScale)
         case .symbol(let name): Image(systemName: name)
+        case .countdown: ToastCountdown(toasts: toasts, lasts: toast.lasts, side: side)
         }
     }
 

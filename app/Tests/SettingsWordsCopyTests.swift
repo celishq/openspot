@@ -15,13 +15,13 @@ final class SettingsWordsCopyTests: PanelCase {
         words.joined(separator: " ")
     }
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause))
-        host.model = model
-        model.runs.api = CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        takeCalls(mac: Mac(clipboard: board))
     }
 
     func testTheWordsCopyAsOneConcealedLineThatStaysOnThisMac() {

@@ -4,46 +4,46 @@ import OpenspotCore
 import SwiftUI
 
 final class SpotsPanel: NSPanel {
-    private var model: SpotsModel?
+    private(set) var model: SpotsModel?
     let place = SpotsWindowPlace()
     private var pressWatch: Task<Void, Never>?
-    private var tap = ModifierTap()
-    private var swipe = FlowSwipe()
-    private var pressStage = 0
-    private var isForceDragging = false
+    var tap = ModifierTap()
+    var swipe = FlowSwipe()
+    var pressStage = 0
+    var isForceDragging = false
     private var screenBackdrop: SpotScreenBackdrop?
-    private var restFrame: NSRect?
-    private var reachFrame: NSRect?
-    private var reached: CGRect?
-    private var desktopRead: Task<Void, Never>?
-    private var keptTop: CGPoint?
+    var panelFrame = PanelFrame()
     private var isPlacing = false
-    private var placedOrigin = NSPoint.zero
+    var drag: WindowDrag?
+    var dragPress: NSPoint?
+    var guides: SpotScreenGuides?
+    var flight: PanelFlight?
+    var dockPane: DockFrame?
+    private(set) var hosting: NSView?
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
 
     var contentFrame: NSRect {
-        reachFrame ?? NSRect(x: frame.minX + place.left, y: frame.maxY - place.top - SpotTokens.panelHeight, width: SpotTokens.panelWidth, height: SpotTokens.panelHeight)
+        panelFrame.contentFrame(in: frame, offset: CGPoint(x: place.left, y: place.top), size: CGSize(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight))
     }
 
     private var clickFrame: NSRect {
-        guard NSEvent.pressedMouseButtons == 0, let area = model?.clickArea else { return .infinite }
+        guard NSEvent.pressedMouseButtons == 0, let model, let area = model.clickArea else { return .infinite }
+        if let handle = model.handleArea.map(screenRect(of:)), handle.contains(NSEvent.mouseLocation) { return handle }
+        return screenRect(of: area)
+    }
+
+    private func screenRect(of area: CGRect) -> NSRect {
         let panel = contentFrame
         return NSRect(x: panel.minX + area.minX, y: panel.maxY - area.maxY, width: area.width, height: area.height)
     }
 
     override var canBecomeKey: Bool { true }
 
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard event.modifierFlags.isDisjoint(with: [.option, .control]), let key = event.actionKey else { return super.performKeyEquivalent(with: event) }
-        if key == ActionKey(name: "v", isCommand: true), model?.isShown == true, model?.pasteSpot() == true { return true }
-        if super.performKeyEquivalent(with: event) { return true }
-        guard isKeyWindow, firstResponder is NSText, let item = EditMenu.item(of: key), let action = item.action,
-              let target = NSApp.target(forAction: action, to: nil, from: item) as? NSResponder,
-              (target as? NSUserInterfaceValidations)?.validateUserInterfaceItem(item) ?? true
-        else { return false }
-        return NSApp.sendAction(action, to: target, from: item)
+    override func orderOut(_ sender: Any?) {
+        super.orderOut(sender)
+        flight?.land()
     }
 
     func warm(then done: @escaping () -> Void) {
@@ -79,18 +79,12 @@ final class SpotsPanel: NSPanel {
         guard model?.isShown != true || model?.isWarming == true else { return }
         let screens = ScreenPlace.Screen.all
         let window = screens.count < 2 ? nil : SpotFrontWindow.frame(of: app)
-        if restFrame == nil { reach(nil) }
-        let rest = restFrame ?? frame
-        let top = restFrame == nil ? keptTop : nil
-        guard let origin = ScreenPlace(screens: screens).origin(of: rest.size, keptTop: top, window: window, pointer: NSEvent.mouseLocation) else { return }
-        guard restFrame != nil else { return setFrameOrigin(origin) }
-        restFrame = NSRect(origin: origin, size: rest.size)
-        cover()
+        apply(panelFrame.unreach(frame: frame))
+        apply(panelFrame.place(window: window, frame: frame, screens: screens, pointer: NSEvent.mouseLocation))
     }
 
     func show() {
         endWarming()
-        model?.isOpenForDrag = false
         open { makeKeyAndOrderFront(nil) }
         pointer.start()
     }
@@ -98,12 +92,12 @@ final class SpotsPanel: NSPanel {
     func showForDrag() {
         endWarming()
         model?.prepareForDrag()
-        open { orderFrontRegardless() }
+        open(forDrag: true) { orderFrontRegardless() }
         pointer.start()
     }
 
-    private func open(ordering order: () -> Void) {
-        model?.panelWillShow()
+    private func open(forDrag: Bool = false, ordering order: () -> Void) {
+        model?.panelWillShow(forDrag: forDrag)
         order()
         if model?.isWarming != true { screenBackdrop?.show(on: screen, below: self) }
     }
@@ -118,18 +112,9 @@ final class SpotsPanel: NSPanel {
         }
     }
 
-    private func readDesktop(of screen: NSScreen, in area: CGRect) {
-        guard place.desktop?.screen != screen.frame else { return }
-        desktopRead?.cancel()
-        desktopRead = Task { @MainActor [weak self] in
-            guard let picture = await DesktopPicture.read(for: screen, in: area), let self, !Task.isCancelled, restFrame != nil else { return }
-            withAnimation(SpotMotion.fade(isShown: true)) { place.desktop = picture }
-        }
-    }
-
     func showsDrop(at point: NSPoint) -> Bool {
         guard let model, model.isShown else { return false }
-        let height = model.gridHeight
+        let height = model.panelHeight
         let panel = contentFrame
         return NSRect(x: panel.minX, y: panel.maxY - height, width: panel.width, height: height).contains(point)
     }
@@ -144,82 +129,76 @@ final class SpotsPanel: NSPanel {
     }
 
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool {
-        guard let area = screen?.visibleFrame else { return true }
-        let rest = reachFrame ?? frame
-        return rest.minX + sheet.maxX + width <= area.maxX || rest.minX + sheet.minX - width < area.minX
+        panelFrame.hasRoomRight(of: sheet, for: width, frame: frame, area: screen?.visibleFrame)
     }
 
     func reach(_ rect: CGRect?) {
-        reached = rect
-        guard restFrame == nil else { return }
-        let rest = reachFrame ?? frame
-        guard let rect else {
-            guard reachFrame != nil else { return }
-            reachFrame = nil
-            place.left = 0
-            place.top = 0
-            return resize(to: rest)
-        }
-        reachFrame = rest
-        let content = NSRect(x: rest.minX + rect.minX, y: rest.maxY - rect.maxY, width: rect.width, height: rect.height)
-        let next = rest.union(content)
-        place.left = rest.minX - next.minX
-        place.top = next.maxY - rest.maxY
-        resize(to: next)
+        apply(panelFrame.reach(rect, frame: frame))
     }
 
     func layOut() {
-        let rest = restFrame ?? reachFrame ?? frame
-        reachFrame = nil
-        let width = SpotTokens.panelWidth
-        let next = NSRect(x: rest.midX - width / 2, y: rest.maxY - SpotTokens.panelHeight, width: width, height: SpotTokens.panelHeight)
-        if restFrame == nil {
-            place.left = 0
-            place.top = 0
-            resize(to: next)
-        } else {
-            restFrame = next
-            cover()
-        }
-        if let reached { reach(reached) }
+        let size = CGSize(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
+        apply(panelFrame.layOut(size: size, frame: frame))
+        apply(panelFrame.reachAgain(in: frame))
         takeBackdrop()
     }
 
-    func arrange(_ isOn: Bool) {
-        if isOn {
-            guard restFrame == nil else { return }
-            let rest = reachFrame ?? frame
-            let origin = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, window: rest, pointer: NSEvent.mouseLocation)
-            restFrame = NSRect(origin: origin ?? rest.origin, size: rest.size)
-            reachFrame = nil
-            cover()
-        } else if let rest = restFrame {
-            restFrame = nil
-            place.left = 0
-            place.top = 0
-            place.screen = nil
-            desktopRead?.cancel()
-            desktopRead = nil
-            place.desktop = nil
-            let origin = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, keptTop: keptTop, window: rest, pointer: NSEvent.mouseLocation)
-            resize(to: NSRect(origin: origin ?? rest.origin, size: rest.size))
+    func stow(_ isStowed: Bool) {
+        pointer.check()
+        guard !isStowed else {
+            orderOut(nil)
+            screenBackdrop?.orderOut(nil)
+            contentView?.alphaValue = 1
+            return
         }
+        NSApp.activate()
+        guard model?.isShown == true, model?.isWarming != true else { return show() }
+        orderFrontRegardless()
+        contentView?.layoutSubtreeIfNeeded()
+        displayIfNeeded()
+        CATransaction.flush()
+        screenBackdrop?.show(on: screen, below: self)
+        makeKey()
     }
 
-    private func cover() {
-        guard let rest = restFrame else { return }
-        let middle = NSPoint(x: rest.midX, y: rest.midY)
-        guard let shown = NSScreen.screens.first(where: { $0.frame.contains(middle) }) ?? screen ?? NSScreen.main else { return }
-        let area = shown.visibleFrame
-        readDesktop(of: shown, in: area)
-        place.left = rest.minX - area.minX
-        place.top = area.maxY - rest.maxY
-        place.screen = area.size
-        model?.shelf.place(screen: area.size, panelOrigin: CGPoint(x: place.left, y: place.top))
-        resize(to: area)
+    func dock(at pane: DockFrame) {
+        dockPane = pane
+        hold(in: panelFrame.dock(frame: frame, at: pane.frame))
+    }
+
+    func undock() {
+        endFlight()
+        guard let rest = panelFrame.undock() else { return }
+        hold(in: rest)
+        hosting?.frame = contentView?.bounds ?? .zero
+        hosting?.autoresizingMask = [.width, .height]
+        if place.left != 0 { place.left = 0 }
+        if place.top != 0 { place.top = 0 }
+    }
+
+    private func hold(in span: NSRect) {
+        guard let hosting else { return resize(to: span) }
+        let shown = convertToScreen(hosting.convert(hosting.bounds, to: nil))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        hosting.autoresizingMask = []
+        setFrame(span, display: false)
+        hosting.frame = convertFromScreen(shown)
+        CATransaction.commit()
+    }
+
+    func apply(_ change: PanelFrame.Change?) {
+        guard let change else { return }
+        if let offset = change.offset {
+            place.left = offset.x
+            place.top = offset.y
+        }
+        if let frame = change.frame { resize(to: frame) }
+        if let origin = change.origin { setFrameOrigin(origin) }
     }
 
     func hide(then done: (() -> Void)? = nil) {
+        endWindowDrag()
         model?.panelWillHide()
         DispatchQueue.main.asyncAfter(deadline: .now() + MotionTokens.fadeOut) {
             defer { done?() }
@@ -230,51 +209,31 @@ final class SpotsPanel: NSPanel {
             self.alphaValue = 1
             self.ignoresMouseEvents = false
             self.model?.panelDidHide()
+            AppPresence.settle()
         }
-    }
-
-    override func sendEvent(_ event: NSEvent) {
-        switch event.type {
-        case .flagsChanged: takeFlags(event)
-        case .pressure: takePressure(event)
-        case .keyDown: if takeKey(event) { return }
-        case .keyUp: model?.releaseKey()
-        case .scrollWheel: if takePeekScroll(event) || takeSwipe(event) { return }
-        case .rightMouseDown: if takeRightClick(event) { return }
-        case .leftMouseDown: if takeFieldDrag(event) { return }
-        default: break
-        }
-        if isForceDragging, takeForceDrag(event) { return }
-        super.sendEvent(event)
     }
 
     override func setFrame(_ frameRect: NSRect, display flag: Bool) {
         isPlacing = true
         super.setFrame(frameRect, display: flag)
         isPlacing = false
-        placedOrigin = frame.origin
+        panelFrame.placed(at: frame.origin)
     }
 
     override func setFrameOrigin(_ point: NSPoint) {
         isPlacing = true
         super.setFrameOrigin(point)
         isPlacing = false
-        placedOrigin = frame.origin
+        panelFrame.placed(at: frame.origin)
     }
 
     private func takeMove() {
-        guard !isPlacing, frame.origin != placedOrigin else { return }
-        let delta = CGSize(width: frame.minX - placedOrigin.x, height: frame.minY - placedOrigin.y)
-        placedOrigin = frame.origin
-        guard restFrame == nil else { return }
-        reachFrame?.origin.x += delta.width
-        reachFrame?.origin.y += delta.height
-        let rest = reachFrame ?? frame
-        keep(CGPoint(x: rest.midX, y: rest.maxY))
+        guard !isPlacing, panelFrame.move(to: frame.origin) else { return }
+        keep(panelFrame.top(in: frame))
     }
 
-    private func keep(_ top: CGPoint?) {
-        keptTop = top
+    func keep(_ top: CGPoint?) {
+        panelFrame.keptTop = top
         if let top {
             model?.files.defaults.set([top.x, top.y], forKey: Self.keptKey)
         } else {
@@ -284,116 +243,10 @@ final class SpotsPanel: NSPanel {
 
     func resetPlace() {
         keep(nil)
-        guard restFrame == nil else { return }
-        let rest = reachFrame ?? frame
-        guard let origin = ScreenPlace(screens: ScreenPlace.Screen.all).origin(of: rest.size, window: rest, pointer: NSEvent.mouseLocation) else { return }
-        let delta = CGSize(width: origin.x - rest.minX, height: origin.y - rest.minY)
-        reachFrame?.origin = origin
-        setFrameOrigin(NSPoint(x: frame.minX + delta.width, y: frame.minY + delta.height))
+        apply(panelFrame.resetPlace(frame: frame, screens: ScreenPlace.Screen.all, pointer: NSEvent.mouseLocation))
     }
 
     private static let keptKey = "panelTop"
-
-    private func takeFlags(_ event: NSEvent) {
-        model?.hold(event.keyModifiers)
-        if let modifier = tap.take(event.keyModifiers, at: event.timestamp), model?.recording != nil {
-            model?.recordTap(modifier)
-        }
-    }
-
-    private func takeKey(_ event: NSEvent) -> Bool {
-        tap.spoil()
-        guard let model else { return false }
-        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.control, .option, .command], event.charactersIgnoringModifiers == "m" {
-            model.toggleSlowMotion()
-            return true
-        }
-        let key = event.actionKey
-        if model.recording != nil {
-            if event.isARepeat { return true }
-            if let key, model.handleKey(key) { return true }
-            model.record(code: UInt32(event.keyCode), modifiers: event.keyModifiers)
-            return true
-        }
-        if let key, textKeeps(key) { return false }
-        if let key, model.handlePanelKey(key, isPlain: event.modifierFlags.isDisjoint(with: [.option, .control])) { return true }
-        return model.takesEveryKey
-    }
-
-    private func takeRightClick(_ event: NSEvent) -> Bool {
-        guard let model, model.isShown, !model.isArranging else { return false }
-        openMenu(at: event)
-        return model.openSheetID == nil || model.menu != nil
-    }
-
-    private func takeFieldDrag(_ event: NSEvent) -> Bool {
-        guard let model, model.isShown, !model.isArranging, model.openSheetID == nil, model.query.isEmpty,
-              SpotTokens.fieldRect(room: 0).contains(panelPoint(of: event)),
-              let view = contentView?.hitTest(event.locationInWindow),
-              view is NSText || view is NSTextField
-        else { return false }
-        performDrag(with: event)
-        return true
-    }
-
-    private func takeForceDrag(_ event: NSEvent) -> Bool {
-        guard let model else { return false }
-        switch event.type {
-        case .leftMouseDragged:
-            model.dragMenu(to: panelPoint(of: event))
-        case .leftMouseUp:
-            isForceDragging = false
-            super.sendEvent(event)
-            model.releaseMenu(at: panelPoint(of: event))
-            return true
-        default: break
-        }
-        return false
-    }
-
-    private func takePressure(_ event: NSEvent) {
-        defer { pressStage = event.stage }
-        guard event.stage == 2, pressStage < 2 else { return }
-        openMenu(at: event)
-        isForceDragging = model?.menu != nil
-    }
-
-    private func openMenu(at event: NSEvent) {
-        model?.openMenu(at: panelPoint(of: event))
-    }
-
-    private func panelPoint(of event: NSEvent) -> CGPoint {
-        CGPoint(x: event.locationInWindow.x - place.left, y: (contentView?.bounds.height ?? 0) - event.locationInWindow.y - place.top)
-    }
-
-    private func takePeekScroll(_ event: NSEvent) -> Bool {
-        guard let model, model.peek != nil, let rect = model.peekRect, let view = contentView else { return false }
-        let point = view.convert(event.locationInWindow, from: nil)
-        let top = view.isFlipped ? point.y : view.bounds.height - point.y
-        guard rect.contains(CGPoint(x: point.x, y: top)) else { return false }
-        model.scrollPeek(by: -event.scrollingDeltaY)
-        return true
-    }
-
-    private func takeSwipe(_ event: NSEvent) -> Bool {
-        guard NSEvent.isSwipeTrackingFromScrollEventsEnabled, let model, model.openSheetID != nil, event.momentumPhase.isEmpty else { return false }
-        let phase: FlowSwipe.Phase
-        if event.phase.contains(.began) {
-            phase = .began
-        } else if event.phase.contains(.changed) {
-            phase = .changed
-        } else if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
-            phase = .ended
-        } else {
-            return false
-        }
-        let dx = Double(event.scrollingDeltaX) * (event.isDirectionInvertedFromDevice ? 1 : -1)
-        switch swipe.take(dx: dx, dy: Double(event.scrollingDeltaY), phase: phase) {
-        case .back: return model.back()
-        case .forward: return model.forward()
-        case nil: return false
-        }
-    }
 
     override func becomeKey() {
         super.becomeKey()
@@ -403,7 +256,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true else { return }
+        guard model?.isShown == true, model?.holdsFocus != true, panelFrame.docked == nil else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in
@@ -417,7 +270,7 @@ final class SpotsPanel: NSPanel {
 
     private func step(of loss: FocusLoss) -> FocusLoss.Step {
         let drag = NSPasteboard(name: .drag)
-        return loss.step(isPressed: NSEvent.pressedMouseButtons != 0, dragCount: drag.changeCount, holdsFiles: !SpotGridDrop.paths(on: drag).isEmpty)
+        return loss.step(isPressed: NSEvent.pressedMouseButtons != 0, dragCount: drag.changeCount, holdsFiles: !SpotPanelDrop.paths(on: drag).isEmpty)
     }
 
     private func take(_ step: FocusLoss.Step) -> Bool {
@@ -434,13 +287,15 @@ final class SpotsPanel: NSPanel {
     private func watchFrontApp(model: SpotsModel) {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak model] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
-                  let name = app.localizedName else { return }
+                  app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
             MainActor.assumeIsolated {
-                guard let model, model.recording != nil else { return }
+                guard let model else { return }
+                model.frontAppChanged(to: app.bundleIdentifier)
+                guard model.recording != nil, let name = app.localizedName else { return }
                 model.appCameToFront(name)
             }
         }
+        model.frontAppChanged(to: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     }
 
     private func watchInputSource(model: SpotsModel) {
@@ -470,14 +325,14 @@ final class SpotsPanel: NSPanel {
     static func make(model: SpotsModel) -> SpotsPanel {
         _ = plainCursors
         let panel = SpotsPanel(
-            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: SpotTokens.panelHeight),
+            contentRect: NSRect(x: 0, y: 0, width: SpotTokens.windowWidth, height: SpotTokens.windowHeight),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         panel.model = model
         if let kept = model.files.defaults.array(forKey: keptKey) as? [CGFloat], kept.count == 2 {
-            panel.keptTop = CGPoint(x: kept[0], y: kept[1])
+            panel.panelFrame.keptTop = CGPoint(x: kept[0], y: kept[1])
         }
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -489,7 +344,14 @@ final class SpotsPanel: NSPanel {
         panel.isMovableByWindowBackground = false
         let hosting = NSHostingView(rootView: SpotsWindowView(model: model, place: panel.place))
         hosting.sizingOptions = []
-        panel.contentView = hosting
+        hosting.wantsLayer = true
+        hosting.autoresizingMask = [.width, .height]
+        let root = NSView()
+        root.wantsLayer = true
+        root.addSubview(hosting)
+        panel.contentView = root
+        hosting.frame = root.bounds
+        panel.hosting = hosting
         panel.watchFrontApp(model: model)
         panel.watchInputSource(model: model)
         panel.center()

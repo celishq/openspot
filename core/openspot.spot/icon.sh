@@ -34,10 +34,10 @@ case "$1" in
       reset) reset ;;
     esac
     ;;
-  drop)
+  picture)
     [ -n "$target" ] || exit 0
     rm -f "$data/$name".*.svg "$data/$name".*.picture.* "$data/$name.dots" "$data/$name.draft"
-    dropped=$(value file | head -n 1)
+    dropped=$(value files | head -n 1)
     file="$data/$name.$(date +%s).picture.${dropped##*.}"
     cp "$dropped" "$file"
     openspot setting set --spot "$target" icon "$file"
@@ -46,14 +46,14 @@ case "$1" in
     [ -n "$target" ] || { printf 'item=none\ntitle=No spot\ndetail=Choose Change Icon › Draw… in the menu of a card\n'; exit 0; }
     dots=$(cat "$data/$name.draft" 2>/dev/null || cat "$data/$name.dots" 2>/dev/null)
     [ ${#dots} -eq 81 ] || dots=$empty
-    printf 'frame=\ntitle=%s\nclass=gap-part\n\n' "$target"
+    printf 'frame=\ntitle=%s\nclass=gap-inner\n\n' "$target"
     printf 'board=drawer\nclass=grow\ndots=%s\n\n' "$dots"
-    printf 'box=buttons\nclass=flex-row gap-part\n\n'
+    printf 'box=buttons\nclass=flex-row gap-inner\n\n'
     printf 'button=clear\nparent=buttons\nclass=w-1/2\ntitle=Clear\nclose=false\n\n'
     printf 'button=save\nparent=buttons\nclass=w-1/2 bg-accent\ntitle=Save\nshortcut=return\n'
     ;;
   drawer)
-    dots=$(value value)
+    dots=$(value openspot.value)
     [ -n "$target" ] && [ ${#dots} -eq 81 ] || exit 0
     printf '%s' "$dots" > "$data/$name.draft.$$" && mv "$data/$name.draft.$$" "$data/$name.draft"
     ;;

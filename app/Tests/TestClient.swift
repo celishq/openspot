@@ -6,13 +6,12 @@ struct TestClient: Sendable {
     var config: URL { folder.appendingPathComponent("config") }
     var program: URL { folder.appendingPathComponent("A.app/Contents/Helpers/openspot") }
 
-    init(beside bundle: Bundle) throws {
+    init() throws {
         guard let temp = realpath(FileManager.default.temporaryDirectory.path, nil) else { throw CocoaError(.fileNoSuchFile) }
         defer { free(temp) }
         folder = URL(fileURLWithPath: String(cString: temp), isDirectory: true).appendingPathComponent("tc-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: bundle.bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: program)
+        try BuiltClient.copy(to: program)
     }
 
     func remove() {
@@ -36,12 +35,7 @@ struct TestClient: Sendable {
     }
 
     func run(_ arguments: [String], input: String = "", config: URL? = nil, in place: URL? = nil) throws -> (output: String, errors: String, code: Int32) {
-        let call = try start(arguments, config: config, in: place)
-        call.input.fileHandleForWriting.write(Data(input.utf8))
-        try call.input.fileHandleForWriting.close()
-        let printed = String(decoding: call.output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        let said = String(decoding: call.errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        call.process.waitUntilExit()
-        return (printed, said, call.process.terminationStatus)
+        let call = try program.run(arguments, environment: ["OPENSPOT_CONFIG": (config ?? self.config).path, "PATH": "/usr/bin:/bin"], input: input, in: place ?? folder)
+        return (call.output, call.errors, call.code)
     }
 }

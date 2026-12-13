@@ -15,7 +15,7 @@ if [ -f app/project.yml ]; then
     /OPENSPOT_TOOLS/ {
       parent = ""
       for (i = NR - 1; i > 0; i--) if (indent[i] < indent[NR] && text[i] ~ /:[[:space:]]*$/) { parent = text[i]; break }
-      if (parent !~ /^[[:space:]]*Debug:[[:space:]]*$/) print "app/project.yml:" NR ": " $0
+      if (parent !~ /^[[:space:]]*(Debug|Preview):[[:space:]]*$/) print "app/project.yml:" NR ": " $0
     }
   ' app/project.yml)"
 fi
@@ -23,7 +23,7 @@ if [ -f scripts/release.sh ]; then
   found="$found$(grep -n OPENSPOT_TOOLS scripts/release.sh | sed 's|^|scripts/release.sh:|')"
 fi
 if [ -n "$found" ]; then
-  echo "The shipped app holds the motion probe. Keep it inside #if OPENSPOT_TOOLS, which only a Debug build or a tool run sets:" >&2
+  echo "The shipped app holds the motion probe. Keep it inside #if OPENSPOT_TOOLS, which only a Debug or Preview build or a tool run sets:" >&2
   echo "$found" >&2
   exit 1
 fi

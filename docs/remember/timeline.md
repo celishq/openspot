@@ -1,114 +1,118 @@
 # Keep a timeline
 
-You'll build Moods, which keeps how you feel through the day. Press a row to add a mood. Openspot keeps each one with
-its time in the timeline, and the sheet lists the last five.
+The timeline keeps things with the time they happened, such as each copy you make or each mood you log. People look back
+on it in the Timeline, and your spot can list its own entries.
 
-## Make the spot
+The examples on this page come from Moods, a spot that keeps how you feel through the day. Each section shows only the
+lines it adds, and [the whole spot](#the-whole-spot) is at the end.
+
+## Add an entry
+
+Use the timeline for things that happen one after another, which people look back on. Moods names `timeline` in
+`[uses]` of its `spot.toml`, and its `press` reads the pressed mood with `value`, from the
+[shell helper](../reference/protocol.md#the-shell-helper), and adds it to the timeline:
+
+```sh part
+mood=$(value openspot.item)
+case "$mood" in past-*) exit 0 ;; esac
+openspot timeline add text="$mood" key="$(date +%F)-$mood" >/dev/null
+```
+
+![Moods' sheet, with Good and Tired, and two moods kept in the timeline under them.](../images/moods.png)
+
+When people press Good, `openspot timeline add` keeps one entry with `text=good`, and prints its id. An item, good,
+then shows under the two moods. The sheet lists the last five.
+
+`key=` names the entry, so when people press Good again, the item moves to the top instead of showing twice.
+[timeline add](../reference/commands-keep.md#timeline-add) lists every key, such as `title=` and `tag=`.
+
+## Keep a peek with an entry
+
+An entry can hold more than its text. A [peek](../show/peek.md) on stdin after the value is kept with the entry, and
+`timeline list` prints it again; [timeline add](../reference/commands-keep.md#timeline-add) says what it keeps.
+
+## List your entries
+
+`openspot timeline list` prints your spot's entries, newest first,
+as items, and Moods prints them under its own:
+
+```sh part
+openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
+```
+
+`sed` starts each id with `past-`, so a press on a past mood adds nothing.
+[timeline list](../reference/commands-keep.md#timeline-list) says what each item holds, and
+[the guide of timeline](../reference/timeline-and-sessions.md) has every flag and search word.
+
+## Know what lasts
+
+[Keep and pause](../reference/timeline-and-sessions.md#keep-and-pause) says how long an entry lasts and which files it keeps a
+copy of. To take an entry out, run `openspot timeline forget <id>`, and to bring it back, run
+[`openspot timeline restore <id>`](../reference/commands-keep.md#timeline-restore).
+
+## Keep each event
+
+Moods adds an entry only when people press. Some spots keep what happens while nobody looks, such as each copy you
+make. A spot with the use `timeline` [gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its
+`[on]`, even while the panel is closed, so it can add an entry for each one. The Clipboard spot keeps each copy this way:
+
+```sh norun
+openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
+```
+
+## Read another spot's timeline
+
+A spot reads only its own timeline by default. `openspot timeline list --spot <id>` reads another spot's; see
+[List](../reference/timeline-and-sessions.md#list). [timeline list](../reference/commands-keep.md#timeline-list) says when your sheet
+shows it again.
+
+## The whole spot
+
+<details>
+<summary>Moods</summary>
 
 `moods.spot/spot.toml`:
 
 ```toml
+main = "moods.sh"
 title = "Moods"
 icon = "face.smiling"
-uses = ["timeline"]
+
+[uses]
+timeline = "Keeps each mood with its time."
 ```
 
 `moods.spot/moods.sh`:
 
 ```sh
 #!/bin/sh
+. "$OPENSPOT_SH"
 case "$1" in
   show)
-    printf 'item=good\ntitle=Good\nclose=false\n\nitem=tired\ntitle=Tired\nclose=false\n\n'
+    cat <<EOF
+item=good
+title=Good
+close=false
+
+item=tired
+title=Tired
+close=false
+
+EOF
     openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
     ;;
   press)
-    mood=$(sed -n 's/^input.item=//p')
+    mood=$(value openspot.item)
     case "$mood" in past-*) exit 0 ;; esac
     openspot timeline add text="$mood" key="$(date +%F)-$mood" >/dev/null
     ;;
 esac
 ```
 
-Open Moods and press Good. A row, Good, shows under the two moods. Press Good again, and the row moves to the top
-instead of showing twice.
+</details>
 
-## How it works
+## See also
 
-`openspot timeline add` keeps one entry and prints its id. It takes one value: `text=`, `url=` or `file=`
-once for each file. With `title=`, `detail=`, the line under the title, `app=`, the bundle ID of the app it came from, and `icon=` it says how the entry
-shows. With no words, it takes the same lines on stdin, and adds nothing when they hold no value.
-
-A [peek](../show/peek.md) on stdin after the value, a `peek=` block and the blocks under it, is kept with the entry, so
-`⌘P` shows it in the Timeline after your spot is gone. Openspot keeps a copy of each picture in it and drops each button
-with no `action=`, which would need your spot. A peek of more than 8 KB fails, and the entry is kept without it. `timeline list`
-prints the kept peek right after its entry.
-
-`key=` names the entry. An add with the key of an entry the spot kept moves that entry to the top with the new value.
-
-`tag=` adds a tag, once for each tag, such as `tag=work`. `tag:work` in a search keeps the entries of that tag, and
-`-tag:work` leaves them out. Openspot tags each failed run of a spot `failure`, and such an entry lists only under
-`tag:failure` or `spot:<id>` of its spot.
-
-`at=` sets the time, as ISO 8601, such as `2026-11-20T08:00:00+01:00`, for an entry of the past. Without it, the entry
-takes the time of the add.
-
-`openspot timeline list --fold 6h` prints the entries of the last six hours, then the older ones in a group for each part
-of today, night from 0:00, morning from 5:00, afternoon from 12:00 and evening from 17:00, which `--parts 5,12,17` changes, each day of this week and each week before, each with its count, its spots, its most common icons and its
-newest entries, as the Timeline folds them.
-
-`openspot timeline list` prints your spot's entries, newest first, each as an item with its `kind`, `text`, `url` or `file`:
-
-```ini
-item=3f9a2c1b
-title=good
-spot=moods
-at=2026-11-26T10:12:40+01:00
-kind=text
-text=good
-key=2026-11-26-good
-```
-
-`--within 1d` keeps the entries of the last day, `--search cafe` the ones that hold each word, the best match first inside each day, where `spot:notes`, `since:7d` or `since:today`, and `sort:oldest` stand for `--about`, `--within` and `--order`, `is:session` keeps the sessions, as `tag:session` does, `tag:work` the entries of a tag and `-tag:work` the others, and `on:2026-11-26`, `on:2026-11-26-morning` or `on:2026-W48` the entries of a day, a part of a day or a week, each read as the start of its value while no space follows the last word, and left out while it can't be right yet, `--order oldest` lists them by time, oldest first, also with a search, `--after <id>` the ones after that entry, for a next page, and `--limit 5` the first
-five. A text of more than 16 KB prints its first 16 KB in `text=`, and the whole text sits in the file of
-`text.file=`.
-
-Openspot writes each session you keep under the spot `openspot`, which `--all --search is:session` prints. A session carries
-`tag=session`, and lists, as a failure does, only when a word asks for it or names the spot `openspot`. It carries
-`session=`, its id, `session.spot` and `session.route`, the page it showed, `session.steps`, the pages of its flow,
-and `session.text`, the text you typed. A row with `session=<id>` opens it again on a press, as
-`openspot session open <id>` does.
-
-## What lasts
-
-Openspot keeps each entry for as long as Keep for in the Settings of Timeline says, 30 days by default, then drops it
-with its day. A file of up to 25 MB on the disk of
-your home folder is kept as a copy, so the entry keeps it after people delete the file. `file=` of such an entry names
-the copy. A larger file, a folder, or a file on another disk, keeps only its path.
-
-The timeline also stays within 2 GB in all. Past that, its oldest entries go first.
-
-`openspot timeline forget <id>` takes an entry out. `openspot timeline restore <id>` brings it back within 10 minutes,
-and after that it's gone.
-
-## Keep what happens while the panel is closed
-
-A spot with `timeline` in its `uses` gets the events of its `[on]` at all times, not only while it shows. The
-Clipboard spot that comes with Openspot keeps each copy this way:
-
-```text
-clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
-```
-
-## Read another timeline
-
-A spot reads only its own timeline. `--spot clipboard` reads the timeline of the spot `clipboard`, and `--all` reads
-every timeline. Both need `read` in `uses`, since a timeline holds what people did.
-
-When a spot that read a timeline has its sheet open, an add to that timeline by another spot runs its `show` again, so
-the new entry shows.
-
-## Next
-
-- [Keep your own data](data.md)
-- [Answer when the Mac changes](../react/mac-events.md)
+- [Keep your own data](data.md) keeps a value that has no time.
+- [Answer when the Mac changes](../react/mac-events.md) runs your spot on an event.
+- [The guide of timeline](../reference/timeline-and-sessions.md) has every command of the timeline.

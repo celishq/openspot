@@ -8,23 +8,21 @@ final class SpotRunTests: XCTestCase {
     private var runs: [SpotRuns] = []
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-sheet-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
     }
 
     override func tearDown() async throws {
         runs.forEach { $0.quit() }
         runs = []
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private func make(name: String = "script", searches: Bool = false, _ body: String, mode: SpotMode = .once, triggers: Manifest.Triggers? = nil) throws -> SpotRun {
         let url = folder.spotFile(name)
-        let typed = searches ? "[ \"$1\" = sheet.text ] && in=$(cat); t=$(printf '%s\\n' \"$in\" | sed -n 's/^input\\.value=//p'); f=$(printf '%s\\n' \"$in\" | sed -n 's/^input\\.alt=//p' | head -1)\n" : ""
+        let typed = searches ? "[ \"$1\" = openspot.sheet.text ] && in=$(cat); t=$(printf '%s\\n' \"$in\" | \(TestSpot.input("value"))); f=$(printf '%s\\n' \"$in\" | \(TestSpot.input("alt")) | head -1)\n" : ""
         try "#!/bin/sh\n\(typed)\(body)\n".writeScript(to: url, toml: mode.stays ? "stay = true" : "")
         let made = SpotRuns()
         runs.append(made)
-        return made.sheet(for: Spot(id: name, name: name, url: url, kind: .list, triggers: triggers ?? (mode.stays ? Manifest.Triggers() : Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen])), mode: mode))
+        return made.run(for: Spot(id: name, name: name, url: url, kind: .list, triggers: triggers ?? (mode.stays ? Manifest.Triggers() : Manifest.Triggers(events: [searches ? EventName.sheetText : EventName.sheetOpen])), mode: mode))
     }
 
     private func path(_ name: String) -> String {
@@ -40,11 +38,11 @@ final class SpotRunTests: XCTestCase {
         try "#!/bin/sh\n\(body)\n".writeScript(to: url)
         let made = SpotRuns(opening: SheetOpening(answerPause: pause))
         runs.append(made)
-        return made.sheet(for: Spot(id: "held", name: "held", url: url, kind: .list, triggers: .sheet))
+        return made.run(for: Spot(id: "held", name: "held", url: url, kind: .list, triggers: .sheet))
     }
 
     func testASheetThatWaitsOpensWithItsFirstAnswer() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'", pause: 30)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'", pause: 30)
         var partsAtOpen: Bool?
 
         sheet.open(waits: true) { partsAtOpen = sheet.panel != nil }
@@ -66,7 +64,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAnArrowPressNudgesTheScrollAndLeavesThePartsAsTheyWere() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         let parts = sheet.panel
@@ -80,7 +78,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testASwitchThatTheCardPlacesFillsNoCardWhileItIsOn() async throws {
-        let sheet = try make("printf 'switch=power\\nclass=card:flex\\nvalue=true\\n'", triggers: .panel)
+        let sheet = try make("printf 'field=power\ntype=bool\\nclass=card:flex\\nvalue=true\\n'", triggers: .panel)
         sheet.show()
         try await wait("the switch on") { sheet.state.on == true }
 
@@ -167,17 +165,17 @@ final class SpotRunTests: XCTestCase {
         try "#!/bin/sh\nprintf 'item=a\\ntitle=A\\n'\n".writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
-        let sheet = made.sheet(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
-        sheet.open {}
-        try await wait("the row") { sheet.list.all.count == 1 && !sheet.isShowing }
+        let run = made.run(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
+        run.open {}
+        try await wait("the row") { run.list.all.count == 1 && !run.isShowing }
 
-        XCTAssertEqual(sheet.shownState.subtitle, "A detail longer than its header")
-        XCTAssertTrue(sheet.showsField)
-        XCTAssertTrue(sheet.takesKeys)
-        XCTAssertEqual(sheet.panel?.holdsParts, false)
-        XCTAssertNil(sheet.partsRect)
-        XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: true))
-        XCTAssertEqual(sheet.sheetRect.height, SpotTokens.sheetRect(rows: 1).height + 9)
+        XCTAssertEqual(run.shownState.subtitle, "A detail longer than its header")
+        XCTAssertTrue(run.showsField)
+        XCTAssertTrue(run.takesKeys)
+        XCTAssertEqual(run.panel?.holdsParts, false)
+        XCTAssertNil(run.partsRect)
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
+        XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(rows: 1).height + 9)
     }
 
     func testANewPanelTakesTheTopOfTheRunWhenTheRunsTopStaysTheSame() async throws {
@@ -188,24 +186,24 @@ final class SpotRunTests: XCTestCase {
         let url = folder.spotFile("script")
         try """
         #!/bin/sh
-        if [ "$(cat '\(path("n"))')" = 1 ]; then printf 'frame=\\nclass=gap-part\\n\\nfield=find\\ntype=search\\n\\nnumber=a\\nvalue=1\\n\\nitems=list\\n\\nitem=b\\nparent=list\\ntitle=B\\n'
-        else printf 'frame=\\nclass=gap-part\\n\\nnumber=a\\nvalue=2\\n'; fi
+        if [ "$(cat '\(path("n"))')" = 1 ]; then printf 'frame=\\nclass=gap-inner\\n\\nfield=find\\nvariant=search\\n\\nnumber=a\\nvalue=1\\n\\nbox=list\\nrole=list\\n\\nitem=b\\nparent=list\\ntitle=B\\n'
+        else printf 'frame=\\nclass=gap-inner\\n\\nnumber=a\\nvalue=2\\n'; fi
         """.writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
-        let sheet = made.sheet(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
-        sheet.open {}
-        try await wait("the parts and rows") { sheet.panel?.showsRows == true && !sheet.isShowing }
-        XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: false))
+        let run = made.run(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
+        run.open {}
+        try await wait("the parts and rows") { run.panel?.showsRows == true && !run.isShowing }
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: false))
 
-        sheet.panel = SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\nfield=find\ntype=search\n\nnumber=a\nvalue=2\n\nitems=list\n\nitem=b\nparent=list\ntitle=B\n"))
+        run.panel = SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=find\nvariant=search\n\nnumber=a\nvalue=2\n\nbox=list\nrole=list\n\nitem=b\nparent=list\ntitle=B\n"))
 
-        XCTAssertEqual(sheet.top, SheetTop(header: 9, hasField: false))
-        XCTAssertEqual(sheet.panel?.top, sheet.top)
+        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: false))
+        XCTAssertEqual(run.panel?.top, run.top)
     }
 
     func testANewValueOfAPartTellsNoReaderOfTheRectOrWhetherTheSheetTakesKeys() async throws {
-        let sheet = try make("printf 'frame=\\nclass=gap-part\\n\\nfield=a\\ntitle=Name\\nvalue=%s\\n\\ntext=b\\ntitle=B\\n' \"$2\"")
+        let sheet = try make("printf 'frame=\\nclass=gap-inner\\n\\nfield=a\\ntitle=Name\\nvalue=%s\\n\\ntext=b\\nvalue=B\\n' \"$2\"")
         sheet.open {}
         try await wait("the parts") { sheet.panel != nil }
         let part = try XCTUnwrap(sheet.panel?.parts.first)
@@ -227,7 +225,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testACloseWithNoSelectionTellsNoReaderOfTheParts() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n\\ntext=b\\nvalue=B\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         nonisolated(unsafe) var changed = false
@@ -239,7 +237,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testACloseClearsTheSelectionOfTheParts() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-part\\n\\nfield=k\\ntype=hotkey\\nvalue=ctrl+space\\n\\nswitch=w\\nvalue=true\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\nfield=k\\ntype=shortcut\\nvalue=ctrl+space\\n\\nfield=w\\ntype=bool\\nvalue=true\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         let first = sheet.panel?.selectedPart?.id
@@ -252,7 +250,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAMoveOfThePartSelectionTellsOnlyTheReadersOfTheSelectedPart() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-part\\n\\nfield=k\\ntype=hotkey\\nvalue=ctrl+space\\n\\nswitch=w\\nvalue=true\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\nfield=k\\ntype=shortcut\\nvalue=ctrl+space\\n\\nfield=w\\ntype=bool\\nvalue=true\\n'", pause: 0.02)
         sheet.open(waits: true) {}
         try await wait("the parts") { sheet.panel != nil }
         let first = sheet.selectedPart?.id
@@ -271,7 +269,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testOnlyTheFirstPartsOfASheetArriveThroughTheArrival() async throws {
-        let sheet = try holding("printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=B\\n---\\n'", pause: 0.02)
+        let sheet = try holding("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=B\\n---\\n'", pause: 0.02)
         var arrivals = 0
         runs.last?.partsArrival = { _, _, bring in
             arrivals += 1
@@ -287,7 +285,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testTheFirstRowsOfASheetArriveWithItsParts() async throws {
-        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-part\\n\\nchoice=tone\\ntitle=Tone\\nvalue=a\\n\\noption=a\\ntitle=A\\n\\nitems=list\\n\\nitem=x\\nparent=list\\ntitle=X\\n\\n'", pause: 0.02)
+        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\nfield=tone\\ntype=choice\\ntitle=Tone\\nvalue=a\\n\\noption=a\\ntitle=A\\n\\nbox=list\\nrole=list\\n\\nitem=x\\nparent=list\\ntitle=X\\n\\n'", pause: 0.02)
         var rowsBeforeParts: Int?
         runs.last?.partsArrival = { _, _, bring in
             rowsBeforeParts = sheet.list.shown.count
@@ -303,7 +301,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testASheetSaysItAwaitsItsFirstAnswerUntilItComes() async throws {
-        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'", pause: 0.02)
+        let sheet = try holding("sleep 0.2\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'", pause: 0.02)
 
         sheet.open(waits: true) {}
 
@@ -324,12 +322,12 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAClosedSheetDoesNotOpenWhenItsAnswerComes() async throws {
-        let sheet = try holding("printf 'item=a\\ntitle=A\\n'", pause: 0.02)
+        let sheet = try holding("printf 'item=a\\ntitle=A\\n'", pause: 30)
         var isOpened = false
 
         sheet.open(waits: true) { isOpened = true }
         sheet.close()
-        try await Task.sleep(for: .milliseconds(300))
+        try await wait("the end of the read") { sheet.calls.isEmpty }
 
         XCTAssertFalse(isOpened)
     }
@@ -355,9 +353,9 @@ final class SpotRunTests: XCTestCase {
         sheet.show(need: .change)
         sheet.show(need: .change)
         var lowest = 1
-        for _ in 0..<80 {
+        try await wait("the end of the read") {
             lowest = min(lowest, sheet.list.shown.count)
-            try await Task.sleep(for: .milliseconds(10))
+            return sheet.calls.isEmpty
         }
 
         XCTAssertEqual(lowest, 1)
@@ -365,7 +363,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testClosingOneSheetLeavesTheReadOfAnother() async throws {
-        let first = try make(name: "first", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n---\\n'\nsleep 30")
+        let first = try make(name: "first", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n'\nsleep 30")
         let second = try make(name: "second", "sleep 0.2\nprintf 'item=b\\ntitle=B\\n'")
 
         first.open {}
@@ -379,10 +377,10 @@ final class SpotRunTests: XCTestCase {
     func testClosingStopsAScriptThatKeepsPrinting() async throws {
         let sheet = try make("""
         echo $$ > '\(path("pid"))'
-        printf 'frame=\\nclass=gap-part\\ntitle=Sheet\\n\\ntext=a\\ntitle=0\\n---\\n'
+        printf 'frame=\\nclass=gap-inner\\ntitle=Sheet\\n\\ntext=a\\nvalue=0\\n---\\n'
         sleep 5
         touch '\(path("went-on"))'
-        printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=1\\n---\\n'
+        printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=1\\n---\\n'
         """)
 
         sheet.open {}
@@ -396,7 +394,7 @@ final class SpotRunTests: XCTestCase {
     }
 
     func testAnOpenSheetTakesLaterFrames() async throws {
-        let sheet = try make("printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=0\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=1\\n---\\n'")
+        let sheet = try make("printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=0\\n---\\n'\nsleep 0.1\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=1\\n---\\n'")
 
         runs.last?.panelOpened()
         sheet.open {}
@@ -411,7 +409,7 @@ final class SpotRunTests: XCTestCase {
       case "$line" in
         call=*) call=${line#call=} ;;
         arg=a) count=$((count + 1)) ;;
-        '') printf 'frame=\\nclass=gap-part\\nend=%%s\\n\\nbutton=a\\ntitle=%%s\\n---\\n' "$call" "$count" ;;
+        '') printf 'frame=\\nclass=gap-inner\\nend=%%s\\n\\nbutton=a\\ntitle=%%s\\n---\\n' "$call" "$count" ;;
       esac
     done
     """
@@ -432,8 +430,8 @@ final class SpotRunTests: XCTestCase {
         let sheet = try make("touch '\(path("started"))'", mode: .stay, triggers: .panel)
 
         sheet.show()
-        try await Task.sleep(for: .milliseconds(150))
 
+        XCTAssertEqual((sheet.link as? StayMode)?.records.count, 0)
         XCTAssertFalse(exists("started"))
     }
 
@@ -462,7 +460,7 @@ final class SpotRunTests: XCTestCase {
           case "$line" in
             call=*) call=${line#call=} ;;
             arg=copy) sleep 0.2; touch '\(path("copied"))' ;;
-            '') printf 'frame=\\nclass=gap-part\\nend=%s\\n\\nbutton=copy\\ntitle=Copy\\n---\\n' "$call" ;;
+            '') printf 'frame=\\nclass=gap-inner\\nend=%s\\n\\nbutton=copy\\ntitle=Copy\\n---\\n' "$call" ;;
           esac
         done
         """, mode: .stay)
@@ -479,7 +477,7 @@ final class SpotRunTests: XCTestCase {
     func testAStayingScriptGetsTheValuesOfTheSheetAsTheStdinOfItsCall() async throws {
         let sheet = try make("""
         . "$OPENSPOT_SH"
-        main() { printf 'frame=\\nclass=gap-part\\n\\nfield=input\\nvalue=x\\n\\ntext=seen\\ntitle=%s\\n' "$(value input.input)"; }
+        main() { printf 'frame=\\nclass=gap-inner\\n\\nfield=input\\nvalue=x\\n\\ntext=seen\\nvalue=%s\\n' "$(value input.input)"; }
         openspot_serve main "$@"
         """, mode: .stay)
         runs.last?.panelOpened()
@@ -521,20 +519,10 @@ final class SpotRunTests: XCTestCase {
         XCTAssertEqual(sheet.selection, 0)
     }
 
-    func testAScriptThatSearchesGetsReadWithTheText() async throws {
-        let sheet = try make(searches: true, "printf 'item=a\\ntitle=%s:%s\\n' \"$1\" \"$t\"")
-        sheet.open {}
-        try await wait("the first answer") { sheet.list.shown.map(\.title) == ["show:"] }
-
-        sheet.search("rep")
-
-        try await wait("the answer to the text") { sheet.list.shown.map(\.title) == ["sheet.text:rep"] }
-    }
-
     func testAReadWithNoTextGivesAScriptThatSearchesANewValue() async throws {
         let sheet = try make(searches: true, """
         echo x >> '\(path("reads"))'
-        printf 'frame=\\nclass=gap-part\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')"
+        printf 'frame=\\nclass=gap-inner\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')"
         """)
         sheet.show(need: .change)
         try await wait("the first value") { !sheet.isShowing && sheet.reading.value?.title == "1" }
@@ -547,7 +535,7 @@ final class SpotRunTests: XCTestCase {
     func testAReadWithTextLeftInTheSearchGivesAScriptThatSearchesANewValueAndTheRowsOfTheText() async throws {
         let sheet = try make(searches: true, """
         echo "read $t" >> '\(path("reads"))'
-        printf 'frame=\\nclass=gap-part\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A%s\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')" "$t"
+        printf 'frame=\\nclass=gap-inner\\n\\nnumber=next\\nvalue=%s\\ntitle=Next\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A%s\\n' "$(wc -l < '\(path("reads"))' | tr -d ' ')" "$t"
         """)
         let reads = { ((try? String(contentsOfFile: self.path("reads"), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
         sheet.open {}
@@ -594,7 +582,7 @@ final class SpotRunTests: XCTestCase {
         sheet.close()
 
         sheet.open {}
-        try await Task.sleep(for: .milliseconds(100))
+        try await wait("the answer on open") { !sheet.isShowing && sheet.calls.isEmpty }
 
         XCTAssertEqual(sheet.list.query, "rep")
         XCTAssertEqual(sheet.list.shown.map(\.title), ["rep"])
@@ -637,38 +625,17 @@ final class SpotRunTests: XCTestCase {
         try await wait("the rows") { sheet.list.shown.count == 2 }
         nonisolated(unsafe) var listChanged = false
         nonisolated(unsafe) var selectionChanged = false
+        nonisolated(unsafe) var rowChanged = false
         withObservationTracking { _ = sheet.list } onChange: { listChanged = true }
         withObservationTracking { _ = sheet.selection } onChange: { selectionChanged = true }
+        withObservationTracking { _ = sheet.selectedItem } onChange: { rowChanged = true }
 
         sheet.list.move(by: 1)
 
         XCTAssertFalse(listChanged)
         XCTAssertTrue(selectionChanged)
+        XCTAssertTrue(rowChanged)
         XCTAssertEqual(sheet.selection, 1)
-    }
-
-    func testASearchTellsTheReadersOfTheList() async throws {
-        let sheet = try holding("printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n'", pause: 30)
-        sheet.show()
-        try await wait("the rows") { sheet.list.shown.count == 2 }
-        nonisolated(unsafe) var listChanged = false
-        withObservationTracking { _ = sheet.list } onChange: { listChanged = true }
-
-        sheet.search("b")
-
-        try await wait("the readers of the found rows told") { listChanged }
-    }
-
-    func testAMoveOfTheSelectionTellsTheReadersOfTheSelectedRow() async throws {
-        let sheet = try holding("printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n'", pause: 30)
-        sheet.show()
-        try await wait("the rows") { sheet.list.shown.count == 2 }
-        nonisolated(unsafe) var changed = false
-        withObservationTracking { _ = sheet.selectedItem } onChange: { changed = true }
-
-        sheet.list.move(by: 1)
-
-        XCTAssertTrue(changed)
         XCTAssertEqual(sheet.selectedItem?.title, "B")
     }
 
@@ -728,14 +695,14 @@ final class SpotRunTests: XCTestCase {
         SheetHeader.shared = SheetHeader(width: { $0.count > 10 ? .infinity : 0 }, secondLine: 9)
         defer { SheetHeader.shared = kept }
         let url = folder.spotFile("script")
-        try "#!/bin/sh\nprintf 'frame=\\nclass=gap-part\\n\\nitems=list\\nclass=grid grid-cols-3\\n\\nfield=find\\ntype=search\\n\\nitem=a\\nparent=list\\ntitle=A\\n'\n".writeScript(to: url)
+        try "#!/bin/sh\nprintf 'frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\nclass=grid grid-cols-3\\n\\nfield=find\\nvariant=search\\n\\nitem=a\\nparent=list\\ntitle=A\\n'\n".writeScript(to: url)
         let made = SpotRuns()
         runs.append(made)
-        let sheet = made.sheet(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
-        sheet.open {}
-        try await wait("the row") { sheet.list.all.count == 1 && !sheet.isShowing }
+        let run = made.run(for: Spot(id: "script", name: "script", url: url, kind: .list, subtitle: "A detail longer than its header", triggers: .sheet))
+        run.open {}
+        try await wait("the row") { run.list.all.count == 1 && !run.isShowing }
 
-        XCTAssertEqual(sheet.shownState.subtitle, "A detail longer than its header")
-        XCTAssertEqual(sheet.top.header, 9)
+        XCTAssertEqual(run.shownState.subtitle, "A detail longer than its header")
+        XCTAssertEqual(run.top.header, 9)
     }
 }

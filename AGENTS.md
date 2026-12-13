@@ -7,37 +7,39 @@
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
-  - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket and its run's link.
+  - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
-  - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots and the store into a
-    `.view`, and each Swift spot into a `.program`, beside its source, so that it runs on a Mac with no developer tools. It does not ship.
-    Debug compiles each at its first use.
+  - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots into a
+    `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at
+    its first use. The build runs the `build` of each spot of `core/`, `store/` and `examples/` that is due
+    (`scripts/spot-build.sh`), and a Release build signs each program.
   - `Tests/` — XCTest, through `@testable import OpenspotCore`.
-- The Debug build is `Openspot Nightly.app`, with the program `OpenspotNightly` and the bundle id `openspot.celis.ai.dev`. Release keeps
-  `Openspot`. The `openspot` command runs the program that `CFBundleExecutable` of its bundle names.
+- The Debug build is `Openspot Nightly.app`, with the program `OpenspotNightly` and the bundle id `openspot.celis.ai.dev`. The Preview
+  configuration, which `make preview` builds, is the same app, optimized as Release is. Release keeps
+  `Openspot`. The `openspot` command runs the program that `CFBundleExecutable` of its bundle names. [Change the app](CONTRIBUTING.md#change-the-app)
+  says where it is built.
 - `app/Keywords/` holds the CLDR keywords of emoji and symbols, one xz file per language. `scripts/emoji-keywords.py` writes
   it from a pinned CLDR version, and the build copies it into the app.
 - `app/Themes/` holds the built-in themes, each in `<name>.theme/theme.toml`. Openspot, in `openspot.theme`, sets every choice,
   and each other built-in theme sets only the choices it changes. The build copies them into the app.
-  [Change the look of Openspot](MANUAL.md#change-the-look-of-openspot) lists its keys and says how a person changes it.
+  [Change the look of Openspot](docs/use/themes.md) lists its keys and says how a person changes it.
 - `app/Frames/` holds the example frames that the Playground opens, one `<name>.frame` each. The build copies it into the app.
-- `app/Help/` holds the guide of each `openspot` noun that has one, which `openspot help <noun>` prints. The build copies it
-  into the app.
 - `core/` holds the source of the core spots, each a `<name>.spot` folder. The build copies it into the app, and they run
   from there. `core/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [core/AGENTS.md](core/AGENTS.md) holds the rules of a spot and of an
   example.
-- `store/` holds the spots that the app ships as its built-in store, Openspot, and a test checks them. `make store` copies
-  them into the spots of a Debug build. `make sign-store` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the app that the
-  `openspot` command reaches, so run it with the project's account, and `StoreProofTests` checks that each verifies.
+- `store/` holds the source of the spots that the project publishes to the relay store, and a test checks them. The app
+  doesn't ship them, since the relay is its only store. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign TO=production` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account, and `StoreProofTests` checks that each verifies. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/` or `core/`.
   `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
   `make examples` copies them into the spots of a Debug build.
+- `admin/` holds the spots of an admin of the Store, such as Review Queue, which counts the proposed releases and approves or
+  rejects each. The app does not ship them, and a test checks them. `make admin` copies them into the spots of a Debug build.
 - `plans/` holds design plans. It is git-ignored.
 - `.temp/` holds throwaway mock-ups and screenshots. It is git-ignored.
 - `.temp/openspot/` holds the spots and the config of a Debug build, so that it never changes `core/` or
-  `~/.config/openspot`. The build fills it once from `core/`, and `make dev-state` resets it. `make dev-state EMPTY=1` leaves it empty, so that the core spots run from the app, as on a new Mac. `make first-launch` also quits the Debug app, so its next run opens the Welcome. `make reset-account` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make attachment-demo` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make toast-demo` builds the Debug app and sends it a few toasts. `make account AS=alice` signs the Debug build in as one of three test accounts, `alice`, `bob` or `carol`, each with its own handle and chop; with no `AS` it says who is signed in, and `make reset-account` signs out. A Debug build lists no handle registry, so it asks `openspot.sh` nothing; `OPENSPOT_REGISTRIES=<domains>`, or Settings › Developer › Handle registries, lists some. `make signing-demo` writes a signed `.spot` file for each state of a release into `.temp/signing-demo/`, for a double-click in the Debug app; `SigningDemoTests` checks what `openspot spot verify` says of each.
+  `~/.config/openspot`. The core spots run from the app, as on a new Mac, so a change to one in `core/` shows after a build. `make dev-state` quits the Debug app and empties it, so its next run opens the Welcome. `make account AS=none` removes the account of a Debug build, its only copy, so the next share asks for a key; the running app sees it at once. `make demo D=attachment` adds the four attachment sources, six demo sources and a spot that shows what it is handed, so Tab in the Debug panel has chips to turn. `make demo D=toast` builds the Debug app and sends it a few toasts. `make account AS=alice` signs the Debug build in as one of three test accounts, `alice`, `bob` or `carol`, each with its own handle and chop; with no `AS` it says who is signed in. A Debug build asks the local handle registry at `localhost:8789` over http, and never `openspot.sh`; `OPENSPOT_REGISTRIES=<domains>`, or Settings › Developer › Handle registries, lists others. `make demo D=signing` writes a signed `.spot` file for each state of a release into `.temp/signing-demo/`, for a double-click in the Debug app; `SigningDemoTests` checks what `openspot spot verify` says of each.
 
 ## Writing
 
@@ -49,12 +51,32 @@
   `scripts/check-files.sh` fails on a file that breaks this.
 - Nouns own their data. Verbs are methods on the noun that owns the data.
 - A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
+- Text that a person reads in the app, and every doc, follows the [Apple Style Guide](https://help.apple.com/applestyleguide/):
+  Return, not Enter, keys as symbols, such as `⌘K`, and "your" for what is the person's. A doc speaks to "you", in verbs
+  and everyday words, with contractions, and gives a task as "To …, do …". The words a spot's contract defines, such as
+  use, word, frame and block, keep that meaning, and the person's pages in `docs/use` don't need them. A spot's `detail` follows [its rule](core/AGENTS.md#rules).
+
+### The parts of the panel
+
+Each part of what the key opens has one name, in words and in code.
+
+- The **panel** is what the key opens: the field, the cards under it and the hint. Its cards lie on a layout of cells
+  (`PanelLayout`, `PanelCell`), and a spot is on the panel or off it (`isOnPanel`). A word that people or spots use, such
+  as `openspot panel`, the `openspot.panel.open` event, `panel-key` and Esc that closes the panel, says panel too. So does a name of
+  its showing and hiding, such as `panelWillShow` and `isPanelOpen`.
+- The **window** is the whole floating surface that holds the panel, a sheet or the menu, by its shape and mode:
+  `WindowFoot`, `WindowMode`, `SpotTokens.windowFrame`. An AppKit panel type, such as `SpotsPanel` or `ToastPanel`, keeps
+  AppKit's word.
+- A **card** is one spot on the panel. A **sheet** is the page a card or the field opens. The **menu** is the ⌘K menu of
+  a card, a row or a chip.
+- **grid** names only a layout of equal columns: the `grid grid-cols-<n>` class, SwiftUI `Grid` and the item grid of a
+  sheet (`SpotItemGrid`).
 
 ## Docs
 
-`PROTOCOL.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` every key, block, class and command. `MANUAL.md` is the person's page, `app/Help/` the reference of the `openspot` commands, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
+`GLOSSARY.md` gives each word of the product its one meaning, and every doc and text of the app uses only its words. `SPOTS.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` the protocol and every key, block, class and command, with a page for each `openspot` noun that has a guide. The build joins these pages into the guide of the app, which `openspot guide` and `openspot help <noun>` print, so the app's help is the docs. `MANUAL.md` is the map of the person's pages, one task each in `docs/use`, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
 
-`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; put one that needs a network or a rare tool in a `text` fence), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
+`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; mark one that needs a network or a rare tool `norun` after its language, such as `js norun`, and use `text` only for what is no code, such as a tree or a diagram), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
 
 ## Comments
 
@@ -64,11 +86,11 @@
 
 ## UX
 
-Each spot follows [Use the keys of a spot](MANUAL.md#use-the-keys-of-a-spot): Return does its main action, `⌘,` opens
+Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its main action, `⌘,` opens
 its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
-  own fields first, then its keys, Open, each command and Float, then its menu bar and its window, with the same Not set and
+  own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and
   `⌘⌫` Remove on every key row.
 - A card's ⌘K menu holds the standard actions in one order, which `core/openspot.spot/actions.js` offers to every card.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
@@ -92,8 +114,8 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   on a number or a colour written for the look in `Shell/`, outside the token files, `Shell/Picture`, `Shell/Mac` and
   `Shell/Tools`.
 - Glass is system glass, drawn by `spotGlass`, which wraps `glassEffect`. Each shape draws its own glass, outside a
-  `GlassEffectContainer`, since a container drops each opacity and scale after `glassEffect`, and the grid hides an open card and
-  hides the panel by opacity. The grid's scroll edge is one gradient mask over the scroll view, so it cuts each card and
+  `GlassEffectContainer`, since a container drops each opacity and scale after `glassEffect`, and the panel hides an open card and
+  hides itself by opacity. The panel's scroll edge is one gradient mask over the scroll view, so it cuts each card and
   its marks row by row. A fade dims the content before `glassEffect` (`spotFade`) and
   keeps the glass whole until its last third (`SpotTheme.glassStrength`), so faded glass never shows a sharp page.
   `make verify` runs `scripts/check-glass.sh`, which fails on `NSVisualEffectView` or a private Core Animation name in
@@ -101,7 +123,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - Each app window opens through `SpotSheetWindow.make`, so it has the same title bar, keys and Dock presence, and
   the system material, not glass, so the glass of what it shows stands out. A window whose SwiftUI content brings a toolbar has an empty one before its content, so the toolbar's arrival does not grow
   the window and lay out its whole content again. A window with a hint ends with `SpotWindowFooter`, its hint and Done; Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
-  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the toast, a float, the screen pick and an off-screen picture.
+  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float and the outline of where it opens, the screen pick and an off-screen picture.
 - A surface has one shape, a `SurfaceEdge` of Core drawn by `SpotRoundShape`, and its glass, its clip, its ring and its
   other marks take that value. A part inside it takes `inner()` of the edge it reads from `spotSurfaceEdge`. A titled
   window follows the corner that macOS gives it. A borderless window gives its
@@ -110,8 +132,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - The soft backdrop of the panel is one fade around the content, `BackdropFade` in Core: none at the outer edge of the
   halo, full at the content, and the blur full under it by `halo-inset`, so text fades out at the edge of the tiles. It shows as the system's variable blur (`SpotBackdropBlur`) or as a tint
   (`SpotBackdropTint`), both masked by the same small picture of the fade (`SpotBackdropFade`), drawn again only when
-  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. Arrange covers the screen with the wallpaper as it is, decoded off the main thread at the screen's pixel size when the
-  mode opens and dropped when it ends (`DesktopPicture`), in a layer of its own that takes the picture once (`DesktopLayer`), so no SwiftUI update carries it; it draws no blur, and the theme's dim shows only until the picture arrives. A blur that covers the screen
+  the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. The Hub's pane shows the panel on the system's inspector background, with no backdrop. A blur that covers the screen
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
   glass check fails on a file of `Shell/Picture` that draws one another way.
@@ -139,7 +160,7 @@ below is one a reviewer can check in a diff.
   a body can then run between two writes that it reads together, such as `visible` and `placements`. `make verify` runs `scripts/check-presses.sh`, which fails on a `change(` inside a setter in `Core/` or in a function of the same file that the setter calls, and on a
   public `SpotsModel` method that a gesture, a button, a key or a drop closure of `Shell/` calls and that, after its guards, neither
   starts with `asOnePress` nor only calls a method that does, except the fast signals of `scripts/fast-signals.txt` (`dragSpot`,
-  `resizeSpot`, `gridScrolled` and `setLevel`), which fire on each move of a drag, a slider or a scroll and so are no press.
+  `resizeSpot`, `panelScrolled` and `setLevel`), which fire on each move of a drag, a slider or a scroll and so are no press.
 
 ### Where work lives
 
@@ -166,7 +187,7 @@ below is one a reviewer can check in a diff.
 - A child view takes plain values, not closures, so its container skips it when nothing changed.
 - A fact that only a few leaf views need is read by the leaf from the model, never written into the environment of a container.
   A card reads a panel-wide fact, such as the open sheet, only when it is the selected card (`focus(ofCard:)`).
-- Attach a preference only where it can hold a value. A grid card carries no `SpotMenuAnchor`, since the menu takes its card from
+- Attach a preference only where it can hold a value. A panel card carries no `SpotMenuAnchor`, since the menu takes its card from
   `SpotsModel.menuCard`; a sheet row that can mark the menu keeps its selected-or-not switch in a leaf (`MenuMark`).
 - A body does no pass over a list, no parse, no `stat`, no formatter or regex made anew, and no picture drawn. Do that work
   once, where the data arrives.
@@ -183,9 +204,9 @@ below is one a reviewer can check in a diff.
 
 ### Motion
 
-Each motion is one of five kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
-fade and press. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
-takes its look from the surface's progress, by `SheetMorph`, and keeps no curve of its own. `Core/Motion/` holds the geometry and the clock of each motion, such as `SheetMorph`, `SheetPush` and `SheetOpening`. `make verify` runs
+Each motion is one of seven kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
+fade, press, zoom, the scale of the Hub's canvas, and dock, the panel's flight into the Hub and home, which starts fast and bows down (`DockArc`). The dock is one Core Animation animation of the panel's layer, so the render server plays it while the main thread builds the Hub. SwiftUI never sees it: the panel's content keeps its place on screen while its window grows to reach the pane, and a pane that moves during the flight leaves it as it is, since the copy shows where the pane rests when the panel lands. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
+takes its look from the surface's progress, by `SheetMorph`, and keeps no curve of its own. `Core/Panel/Motion/` holds the geometry and the clock of each motion, such as `SheetMorph`, `SheetPush` and `SheetOpening`. `make verify` runs
 `scripts/check-motion.sh`, which fails on a curve written anywhere else in `app/` or `scripts/`, except the base that `SpotSpring` builds for each spring of `SpotMotion`.
 
 - A motion takes its kind from `SpotMotion` and each value from `MotionTokens`. A transition only fades, on the motion of
@@ -206,7 +227,7 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   corner, and the system draws it once. A glass of any other shape, such as a path built by `subtracting`, is drawn again on each
   frame of a motion.
 - An animatable modifier's output is constant while its view is hidden, since each frame that moves a glass works out its whole
-  subtree again, and `visualEffect` does not spare that. A pushed grid card composites before its fade and scale, so its glass sees no
+  subtree again, and `visualEffect` does not spare that. A pushed panel card composites before its fade and scale, so its glass sees no
   opacity change, holds still once its fade has hidden it (`SheetPush.pose`), and takes no click.
 - Change words by a crossfade of two laid-out copies, not by a reflow.
 - Do not put an AppKit view in a view that moves or resizes, except a moving piece of a spot's view (see
@@ -221,6 +242,10 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   (`SpringEnd`). It reports its logical end on the same frame as the plain spring, and its removal comes sooner.
 - Content that reaches a surface during its open or close motion is applied when the motion ends. A close that cuts an open
   short holds the content to the close's end.
+- A window that opens beside a motion it is not the subject of, such as the Hub under the panel's flight, shows a light
+  frame at the press and fills its content, its toolbar's controls and the pane's copy in one cut on the next frame
+  (`HubFilled`, `HubToolbar`), since the motion plays in the render server and its frames do not wait for the fill.
+  The copy is built hidden and shows no sooner than the frame after, since a view's first commit can come without its drawing, so a panel that lands first waits in the pane (`HubDock.landed`). The panel gives way to its copy in the update that shows the copy: its content hides in the same Core Animation commit that draws the copy, and its window leaves the screen after, since a window's order is no part of that commit, so the two never show together.
 - A sheet opens and closes by one rule, whatever its source (`SheetMorph.Source`): a card in sight, or the field for any
   other sheet. The source shows its own look and words, and they fade over the first half of the motion. The sheet's
   content, its title too, fades in from `MotionTokens.contentStart`, softened by `MotionTokens.contentSoftness`, and fades
@@ -229,8 +254,8 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
 - The field's glass lies uncut under the sheet's glass, drawn by a second `SpotFieldView` below the sheet. It fades once the
   sheet's moving shape holds it by a margin (`SheetMorph.fieldGlassOpacity`, `SheetMorph.clearance`), so one glass shape shows and no
   glass is cut.
-- The blur's foot is the lower of the moving shape's foot and the grid's foot, which reaches the sheet's foot while the
-  grid fades. The footer sits on it, and a grid card has faded by the time it reaches the card (`PanelFoot`).
+- The blur's foot is the lower of the moving shape's foot and the panel's foot, which reaches the sheet's foot while the
+  panel fades. The footer sits on it, and a panel card has faded by the time it reaches the card (`WindowFoot`).
 - The actions menu is placed from its card's resting frame, never from the card's moving outline, and the card's focus
   grows on the menu's own grow (`isMenuGrown`).
 - A sheet that opens over the actions menu folds the menu in the update that shows the sheet, and the menu's foot is
@@ -240,7 +265,7 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   field's copy, give way to the real views when its animation is removed, so the page and the field land where they
   moved to. A press may start the next step once the step is logically complete (`SpotsHost.change(_:_:completion:removal:)`).
   A stand-in draws with the same views as what it stands in for (`SpotFieldPrompt`), so the hand-off shows no change.
-- Hide a view that comes back with a mask or with opacity 0.001, not with opacity 0, which drops its drawing.
+- Hide a view that comes back with a mask or with `spotShown`, which keeps it at opacity 0.001, not with opacity 0, which drops its drawing.
 
 ### Drawing
 
@@ -317,12 +342,12 @@ interaction.
 make verify                # the checks in scripts/check-*.sh, then the XCTest suite, with test classes in parallel
 make test T=SpotRunsTests  # one test class, while you work on it
 make perf N=3              # times a Release sheet that opens and closes 20 times, 3 runs; ACTION picks another motion
-make memory N=3           # reads the footprint of a Release app at idle, with Settings, the Store and the Playground open and closed, then with the panel and each grid sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)
+make memory N=3           # reads the footprint of a Release app at idle, with Manage, at Settings and at the Store, and the Playground open and closed, then with the panel and each panel sheet opened hidden, 3 runs; fails when the last window close is over BUDGET MB (75)
 make film SPOT=caffeinate  # films the open and close of a sheet 10x slower (SLOW=1 for real speed) into .temp/film
 make shots                 # saves pictures of the actions menu in the running panel into .temp/shots; ACTION=search TEXT=/translate shoots a typed search
 sh scripts/pixel-diff.sh shoot before  # saves pictures of fixed screens, dark and light, into .temp/pixels/before
 sh scripts/pixel-diff.sh compare before after  # counts the pixels that differ in each picture, and marks them in .temp/pixels/marks
-make settings-fit          # draws a spot's Settings page at the smallest window with the widest sidebar, and fails when a row reaches its right margin
+make settings-fit          # draws a spot's Settings page at its smallest width, and fails when a row reaches its right margin
 make docs-images           # shows each example of the docs that has a picture on screen, focused, and takes its image; GuideImageTests fail when one is out of date
 make eval-agent LABEL=base # gives each task of scripts/agent-eval/ to claude -p (Sonnet, or MODEL=opus) N=3 times, grades what it did and how it used
                            # the command, into .temp/agent-eval/base; TASKS=calc picks tasks; it costs money

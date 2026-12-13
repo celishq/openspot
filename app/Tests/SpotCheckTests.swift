@@ -6,29 +6,38 @@ final class SpotCheckTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-check-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     func testAFindingNamesItsSpotItsFileAndItsFault() async throws {
         let file = folder.spotFile("weather")
-        try "#!/bin/sh\necho\n".writeScript(to: file, toml: "answers = 'huge'")
+        try "#!/bin/sh\necho\n".writeScript(to: file, toml: "state = 'huge'")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
-        XCTAssertEqual(findings, [SpotCheck.Finding(spot: "weather", file: file.path, fault: "Weather has an unknown answers: huge. Use answers = \"last\" or answers = \"card\"")])
+        XCTAssertEqual(findings, [SpotCheck.Finding(spot: "weather", file: file.path, fault: "Weather has an unknown state: huge. Use state = \"draft\" while it is built, or remove it.")])
         let json = try JSONSerialization.jsonObject(with: Data(SpotCheck.json(findings).utf8)) as? [[String: String]]
-        XCTAssertEqual(json, [["spot": "weather", "file": file.path, "fault": "Weather has an unknown answers: huge. Use answers = \"last\" or answers = \"card\""]])
+        XCTAssertEqual(json, [["spot": "weather", "file": file.path, "fault": "Weather has an unknown state: huge. Use state = \"draft\" while it is built, or remove it."]])
+    }
+
+    func testACallWhoseUseTheSpotDoesNotListIsAFaultInShellAndInJavaScript() async throws {
+        let shell = folder.appendingPathComponent("tea.spot/tea.sh")
+        let script = folder.appendingPathComponent("mint.spot/mint.js")
+        try "#!/bin/sh\nkept=$(openspot setting get --spot clipboard history)\nopenspot clipboard read\nopenspot setting get mine\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'\nuses = { clipboard = '' }")
+        try "export default { show() { openspot.call([\"clipboard\", \"read\"]); openspot.call([\"setting\", \"get\", key]); return 'item=a\\ntitle=A' } }\n".writeScript(to: script, toml: "main = 'mint.js'")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.filter { $0.fault.contains("calls") }, [
+            SpotCheck.Finding(spot: "mint", file: script.path, fault: "Mint calls `openspot clipboard read`, which needs clipboard in the uses of its spot.toml. Add it there, or call no such command."),
+            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls `openspot setting get`, which needs spots in the uses of its spot.toml. Add it there, or call no such command.")
+        ])
     }
 
     func testEachSpotThatTakesAWayPastAShellScriptGetsANoteAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "")
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "stay = true")
-        try "export default { show() { return 'item=a\\ntitle=A' } }\n".writeScript(to: folder.appendingPathComponent("tip.spot/tip.js"), toml: "")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "main = 'clock.sh'")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "main = 'trend.sh'\nstay = true")
+        try "export default { show() { return 'item=a\\ntitle=A' } }\n".writeScript(to: folder.appendingPathComponent("tip.spot/tip.js"), toml: "main = 'tip.js'")
 
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
@@ -38,21 +47,33 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testASpotThatSendsAnAppleEventFromTheSandboxGetsANote() async throws {
+        try "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("music"), toml: "main = 'music.sh'")
+        try "#!/bin/sh\nosascript -e 'return 2 + 2'\n".writeScript(to: folder.spotFile("sum"), toml: "main = 'sum.sh'")
+        try "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("player"), toml: "main = 'player.sh'\nuses = { full-access = '' }")
+
+        let check = SpotCheck(folder: SpotsFolder(url: folder))
+
+        XCTAssertEqual(try check.notes(), [
+            "music: it tells another app to act with osascript, which macOS refuses from the spot sandbox. Use an openspot command, such as browser or clipboard paste, or name full-access in its uses."
+        ])
+    }
+
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {
-        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "places = ['grid', 'attachment']")
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("tray"), toml: "main = 'tray.sh'\nplaces = ['card', 'attachment']")
         let check = SpotCheck(folder: SpotsFolder(url: folder))
 
         let findings = await check.findings()
 
         XCTAssertEqual(findings, [])
         XCTAssertEqual(try check.notes(), [
-            "tray: places takes \"grid\", \"search\", \"menubar\" and \"window\", so Openspot leaves out \"attachment\"."
+            "tray: places takes \"card\", \"search\" and \"menubar\", so Openspot leaves out \"attachment\"."
         ])
     }
 
     func testTheTestsOfASpotAreNotCheckedAsASpot() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("notes"), toml: "")
-        try "#!/bin/sh\nexit 1\n".writeScript(to: folder.appendingPathComponent("notes.spot/tests/run.sh"), toml: "answers = 'huge'")
+        try "#!/bin/sh\nexit 1\n".writeScript(to: folder.appendingPathComponent("notes.spot/tests/run.sh"), toml: "state = 'huge'")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
@@ -94,7 +115,7 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testAnEventThatNoBindingNamesIsAFaultThatNamesTheFix() async throws {
-        try "#!/bin/sh\nprintf 'item=t\\ntitle=T\\n'\n".writeScript(to: folder.spotFile("song"), toml: "[on]\n\"music.track\" = true\n\"clipboard.change\" = true")
+        try "#!/bin/sh\nprintf 'item=t\\ntitle=T\\n'\n".writeScript(to: folder.spotFile("song"), toml: "[on]\n\"music.track\" = true\n\"openspot.clipboard.change\" = true")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
@@ -116,10 +137,7 @@ final class SpotCheckTests: XCTestCase {
         try "#!/bin/sh\n\(body)\n".writeScript(to: folder.spotFile("first"), toml: "")
         try "#!/bin/sh\n\(body)\n".writeScript(to: folder.spotFile("second"), toml: "")
         let check = Task { await SpotCheck(folder: SpotsFolder(url: folder), timeout: 60).findings() }
-        for _ in 0..<6000 {
-            if FileManager.default.fileExists(atPath: started.path) { break }
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await wait("the first read") { FileManager.default.fileExists(atPath: started.path) }
 
         check.cancel()
         _ = await check.value
@@ -127,20 +145,35 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: far.path))
     }
 
-    func testARowWithARouteThatTheSpotDoesNotTakeIsAFaultThatNamesThePagesLine() async throws {
-        let file = folder.spotFile("clips")
-        try "#!/bin/sh\nprintf 'item=a\\nroute=text:a\\n\\nitem=c\\nroute=c\\n'\n".writeScript(to: file, toml: "pages = ['text:*']")
+    func testAWordThatAPressRunsAndTheSpotDoesNotDeclareIsAFault() async throws {
+        let file = folder.spotFile("notes")
+        let view = "frame=\\n\\nbutton=save\\ntitle=Save\\n\\nbutton=go\\ntitle=Go\\naction=share\\n\\nfield=find\\naction=look\\n\\nfield=name\\n\\nitem=a\\naction=open\\n\\nitem=b\\naction=route push b\\n\\nitem=c\\n"
+        try "#!/bin/sh\nprintf '\(view)'\n".writeScript(to: file, toml: "[actions.save]\n[actions.look]\n\(TestSpot.sheet)")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
         XCTAssertEqual(findings.map(\.fault), [
-            "the row c pushes the page c of clips, which takes no such page. Add pages = [\"c\"] to clips",
+            "the button go runs share, which notes does not declare. Add [actions.share] to its spot.toml",
+            "the field name runs name, which notes does not declare. Add [actions.name] to its spot.toml",
+            "the item a runs open, which notes does not declare. Add [actions.open] to its spot.toml",
         ])
+    }
+
+    func testTheWordOfAViewThatSendsIsAFaultUntilTheSpotDeclaresIt() async throws {
+        let file = folder.spotFile("cups")
+        try "#!/bin/sh\nprintf 'frame=\\n\\nchart=week\\nvalue=3\\n\\npie=share\\nvalue=1\\n'\n".writeScript(to: file, toml: "views = ['chart.swift', 'pie.swift']\n\(TestSpot.sheet)")
+        let view = { (body: String) in "import SwiftUI\n\nstruct SpotView: View {\n    let spot: SpotInput\n\n    var body: some View {\n        \(body)\n    }\n}\n" }
+        try view(#"Button("Pick") { spot.send("1") }"#).write(to: file.deletingLastPathComponent().appendingPathComponent("chart.swift"), atomically: true, encoding: .utf8)
+        try view(#"Text(spot["value"] ?? "")"#).write(to: file.deletingLastPathComponent().appendingPathComponent("pie.swift"), atomically: true, encoding: .utf8)
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.map(\.fault), ["the chart week runs week, which cups does not declare. Add [actions.week] to its spot.toml"])
     }
 
     func testAnEffectInTheRootIsAnUnknownKeyThatACheckReports() async throws {
         let root = "frame=\\ntoast=Saved\\nlink=https://a.b\\nselect=r\\npush=a\\npush.title=A\\npush.spot=b\\npush.replace=true\\npop=true\\n"
-        try "#!/bin/sh\nprintf '\(root)\\nitem=r\\n'\n".writeScript(to: folder.spotFile("old"), toml: "pages = ['*']")
+        try "#!/bin/sh\nprintf '\(root)\\nitem=r\\n'\n".writeScript(to: folder.spotFile("old"), toml: "")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 

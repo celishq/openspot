@@ -25,7 +25,7 @@ sample() {
   rm -f "$work/data/scan" "$work/data/state"
   [ -n "$2" ] && printf '%s\n' "$2" > "$work/data/scan"
   [ -n "$3" ] && printf '%s\n' "$3" > "$work/data/state"
-  printf 'setting.writes=%s\nsetting.smallest=1 MB\nsetting.keep_days=7\n' "$writes" |
+  printf 'setting.files=%s\nsetting.smallest=1 MB\nsetting.keep_days=7\n' "$writes" |
     HOME="$home" PATH="$work/bin:/usr/bin:/bin:/usr/sbin:/sbin" OPENSPOT_SH="$root/app/Shell/openspot.sh" OPENSPOT_DATA="$work/data" \
     sh "$root/store/junk.spot/junk.sh" show | sed "s|$home|/Users/you|g" > "$out/$1.frame"
 }
@@ -35,7 +35,5 @@ sample 1-a-busy-mac "at	$at
 $rows" ""
 sample 2-removing-old-builds "at	$at
 $rows" "removing	xcode-builds	5	14	Openspot-dkqzrtvbhw"
-sample 3-measuring-again "at	$at
-$(printf '%s\n' "$rows" | head -n 2)" "scanning	0.412	7	17	npm cache	$home/.npm/_cacache"
-sample 4-all-clean "at	$at" ""
-sample 5-not-measured "" ""
+sample 3-all-clean "at	$at" ""
+sample 4-not-measured "" ""

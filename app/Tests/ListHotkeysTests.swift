@@ -3,7 +3,7 @@ import XCTest
 
 final class ListHotkeysTests: XCTestCase {
     private func text(hotkeys: String?, rows: [String]) -> String {
-        let head = "items=list\n" + (hotkeys.map { "hotkeys=\($0)\n" } ?? "")
+        let head = "box=list\nrole=list\n" + (hotkeys.map { "hotkeys=\($0)\n" } ?? "")
         return ([head] + rows.map { "item=\($0)\nparent=list\ntitle=\($0)\n" + ($0 == "empty" ? "hides=press\n" : "") }).joined(separator: "\n")
     }
 
@@ -18,13 +18,24 @@ final class ListHotkeysTests: XCTestCase {
         XCTAssertFalse(Frame(text: text(hotkeys: nil, rows: ["a"])).hotkeys)
     }
 
+    func testAPlainListTakesHotkeysFromItsListBoxAndKeepsItsSearchAndActions() {
+        let frame = Frame(text: "box=list\nrole=list\nhotkeys=true\n\nbutton=copy\ntitle=Copy\n\nitem=a\ntitle=A\n\nitem=b\ntitle=B\n")
+
+        XCTAssertTrue(frame.hotkeys)
+        XCTAssertEqual(list(frame).item(numbered: 2)?.run, "b")
+        XCTAssertEqual(frame.search, .local)
+        XCTAssertEqual(frame.actions.map(\.id), ["copy"])
+        XCTAssertEqual(FrameCheck(text: "box=list\nrole=list\nhotkeys=true\n\nitem=a\ntitle=A\n").partFaults, [])
+    }
+
     func testHotkeysOtherThanTrueIsReported() {
-        XCTAssertEqual(FrameCheck(text: text(hotkeys: "yes", rows: ["a"])).partFaults, ["the list list has hotkeys=yes, which takes only true"])
+        XCTAssertEqual(FrameCheck(text: text(hotkeys: "yes", rows: ["a"])).partFaults, ["the list has hotkeys=yes, which takes only true"])
         XCTAssertEqual(FrameCheck(text: text(hotkeys: "true", rows: ["a"])).partFaults, [])
     }
 
-    func testAnUnknownKeyOnAListIsReported() {
-        XCTAssertEqual(FrameCheck(text: "items=list\nglow=1\n\nitem=a\nparent=list\ntitle=A\n").partFaults, ["the part list has an unknown key: glow"])
+    func testAListWithHotkeysKeepsTheOrderItPrints() {
+        XCTAssertFalse(Frame(text: text(hotkeys: "true", rows: ["a"])).keepsRecent)
+        XCTAssertTrue(Frame(text: text(hotkeys: nil, rows: ["a"])).keepsRecent)
     }
 
     func testTheFirstNineRowsThatPressAreNumberedInTheirOrder() {

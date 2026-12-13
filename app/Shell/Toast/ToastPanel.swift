@@ -8,7 +8,7 @@ final class ToastPanel: NSPanel, ToastWindow {
     private let nextFrames = NextFrame()
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.surface ?? .zero }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
-        self?.toasts?.hold(inside)
+        if inside { self?.toasts?.pause() } else { self?.toasts?.resume() }
     }
     private var anchor: ToastAnchor?
     weak var item: OpenspotItem?
@@ -40,7 +40,10 @@ final class ToastPanel: NSPanel, ToastWindow {
     private var surface: CGRect {
         guard let toasts, isVisible else { return .zero }
         let size = toasts.frontSize
-        return CGRect(x: frame.midX + toasts.frontShift - size.width / 2, y: frame.maxY - SpotTokens.toastRoom - size.height, width: size.width, height: size.height)
+        let body = CGRect(x: frame.midX + toasts.frontShift - size.width / 2, y: frame.maxY - SpotTokens.toastRoom - size.height, width: size.width, height: size.height)
+        let inset = SurfaceEdge(toast: size).rim - SpotTokens.cornerMark / 2
+        let close = CGRect(x: body.minX + inset, y: body.maxY - inset - SpotTokens.cornerMark, width: SpotTokens.cornerMark, height: SpotTokens.cornerMark)
+        return body.union(close)
     }
 
     func bringToFront() {

@@ -1,8 +1,12 @@
+id = "snippets"
+main = "snippets.sh"
 icon = "text.quote"
-detail = "Copy text"
+detail = "Copy text you use often"
 size = "small"
-uses = ["clipboard"]
-places = ["grid", "search"]
+places = ["card", "search"]
+
+[uses]
+clipboard = "Copies a snippet."
 
 [actions.new]
 inputs.content = { type = "text", description = "Text to keep" }
@@ -14,7 +18,11 @@ offers = ["attachments"]
 inputs.text = { type = "text", required = true, description = "The text to keep" }
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 
 [actions.paste]
-uses = ["paste"]
+uses = { paste = "Types the snippet into your app." }
+
+[actions.delete]
+
+[actions.edit]

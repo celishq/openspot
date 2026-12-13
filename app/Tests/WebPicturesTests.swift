@@ -20,11 +20,7 @@ final class WebPicturesTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-pictures-\(UUID().uuidString)")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder().appendingPathComponent("pictures")
     }
 
     func testAPictureOnTheWebIsFetchedOnceAndKept() async throws {
@@ -57,7 +53,7 @@ final class WebPicturesTests: XCTestCase {
     }
 
     func testAnOutputNamesItsPicturesOnTheWebForARenderToFetch() {
-        let frame = "text=a\nicon=https://example.com/a.png\n\nchoice=c\n\noption=x\nicon=https://example.com/x.png\n\ntext=b\nicon=wifi\n"
+        let frame = "text=a\nicon=https://example.com/a.png\n\nfield=c\ntype=choice\n\noption=x\nparent=c\nicon=https://example.com/x.png\n\ntext=b\nicon=wifi\n"
 
         XCTAssertEqual(WebPictures.named(in: frame), ["https://example.com/a.png", "https://example.com/x.png"])
     }

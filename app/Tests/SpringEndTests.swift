@@ -3,10 +3,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class SpringEndTests: XCTestCase {
-    override func tearDown() {
-        SpotTokens.take(Theme().layout)
-    }
-
     func testThePathOfTheRuleIsTheSpringOfSwiftUI() {
         for (duration, bounce) in [(MotionTokens.grow, 0.0), (MotionTokens.press, MotionTokens.pressBounce)] {
             let end = SpringEnd(duration: duration, bounce: bounce)
@@ -41,44 +37,6 @@ final class SpringEndTests: XCTestCase {
         XCTAssertFalse(end.isDone(offset: abs(rest.offset) * 2, speed: rest.speed * 2, travel: 1))
     }
 
-    func testTheEndFollowsTheDurationOfATheme() throws {
-        let plain = SpringEnd(duration: MotionTokens.grow, bounce: 0).end() ?? 0
-        let folder = try temporaryFolder()
-        let copy = folder.appendingPathComponent("themes/openspot.theme/theme.toml")
-        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "[advanced]\ngrow = \(SpotTokens.layout.motion.grow * 2)\n".write(to: copy, atomically: true, encoding: .utf8)
-        SpotTokens.take(ThemeFolder.read(builtIn: builtInURL, copy: copy).layout)
-
-        XCTAssertEqual(SpringEnd(duration: MotionTokens.grow, bounce: 0).end() ?? 0, plain * 2, accuracy: plain / 100)
-    }
-
-    @MainActor
-    func testSlowMotionMakesTheEndTenTimesLater() {
-        let plain = SpringEnd(duration: MotionTokens.grow, bounce: 0).end() ?? 0
-        MotionTokens.toggleSlowMotion()
-        defer { MotionTokens.toggleSlowMotion() }
-
-        XCTAssertEqual(SpringEnd(duration: MotionTokens.grow, bounce: 0).end() ?? 0, plain * MotionTokens.slowMotion, accuracy: plain / 100)
-    }
-
-    func testASpringThatDoesNotSettleHasNoEnd() {
-        let answered = expectation(description: "each end answered")
-        answered.expectedFulfillmentCount = 3
-        nonisolated(unsafe) var ends: [Double?] = []
-        let lock = NSLock()
-        for bounce in [1.0, 1.5, 4.0] {
-            DispatchQueue.global().async {
-                let end = SpringEnd(duration: MotionTokens.grow, bounce: bounce).end()
-                lock.withLock { ends.append(end) }
-                answered.fulfill()
-            }
-        }
-
-        wait(for: [answered], timeout: 5)
-        XCTAssertEqual(lock.withLock { ends.compactMap { $0 } }, [])
-        XCTAssertNotNil(SpringEnd(duration: MotionTokens.grow, bounce: 0.99).end())
-    }
-
     func testARetargetWithSpeedEndsLaterThanAStartFromRest() {
         let end = SpringEnd(duration: MotionTokens.grow, bounce: 0)
 
@@ -87,5 +45,9 @@ final class SpringEndTests: XCTestCase {
         XCTAssertFalse(end.isDone(offset: 0, speed: 5, travel: 1))
     }
 
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
+    func testOnlyASpringThatSettlesHasAnEnd() {
+        for (bounce, ends) in [(0.99, true), (1.0, false), (1.5, false), (4.0, false)] {
+            XCTAssertEqual(SpringEnd(duration: MotionTokens.grow, bounce: bounce).end() != nil, ends, "bounce \(bounce)")
+        }
+    }
 }

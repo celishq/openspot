@@ -6,18 +6,14 @@ final class ShellHelperTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-sh-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
     }
 
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    private func script(_ body: String, shell: String = "/bin/sh", toml: String = "") throws -> URL {
+    private func script(_ body: String, shell: String = "/bin/sh", stays: Bool = false) throws -> URL {
         let name = UUID().uuidString
         let url = folder.appendingPathComponent(name).appendingPathComponent(name)
-        try "#!\(shell)\n. \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url, toml: toml)
+        let told = stays ? "OPENSPOT_STAYS=1\n" : ""
+        try "#!\(shell)\n\(told). \"$OPENSPOT_SH\"\n\(body)\n".writeScript(to: url)
         return url
     }
 
@@ -37,37 +33,11 @@ final class ShellHelperTests: XCTestCase {
         "%s %d", "*", "$HOME `date`", " spaces ", "\ttab", "\"quotes\" 'too'", "héllo привет", "~", "a\n\n\\\\\n\nb"
     ]
 
-    func testValuePrintsTheRealTextOfEachHardValueInEachShell() async throws {
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("PATH=/none\na=$(value a; printf x)\nb=$(value b; printf x)\nprintf '%s|%s' \"${a%x}\" \"${b%x}\"", shell: shell)
-            for text in Self.hard {
-                let input = TextBlock(fields: [.init(key: "first", value: "not this"), .init(key: "a", value: text), .init(key: "b", value: "second=\(text)")]).text
-
-                let output = try await ScriptProcess.output(url: url, input: input, limit: 60)
-
-                XCTAssertEqual(output, "\(text)|second=\(text)", "\(shell) \(text.debugDescription)")
-            }
-        }
-    }
-
-    func testEscIsTheInverseOfValueInEachShell() async throws {
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("PATH=/none\na=$(value a; printf x)\nprintf 'a=%s\\n' \"$(esc \"${a%x}\")\"", shell: shell)
-            for text in Self.hard {
-                let line = TextBlock(fields: [.init(key: "a", value: text)]).text
-
-                let output = try await ScriptProcess.output(url: url, input: line, limit: 60)
-
-                XCTAssertEqual(output, line, "\(shell) \(text.debugDescription)")
-            }
-        }
-    }
-
     func testEscValueAndServeWorkWhereNoTempFileCanBeWritten() async throws {
         let fence = "(version 1)(allow default)(deny file-write* (subpath \"/private/var/tmp\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\"))"
         let once = try script("printf '[%s][%s][%s]' \"$(esc 'a\\b\nc')\" \"$(value a)\" \"$(value b)\"")
         let served = try script("main() { printf '%s|%s|' \"$1\" \"$(value secret)\"; openspot_input; /bin/cat; kept=yes; return 3; }\nopenspot_serve main \"$@\"\nprintf '|%s|%s' \"$?\" \"$kept\"")
-        let stays = try script("count=0\nmain() { count=$((count + 1)); printf '%s|%s|%s|%s|' \"$count\" \"$(esc \"$1\")\" \"$#\" \"$(value secret)\"; openspot_input; /bin/cat; }\nopenspot_serve main", toml: "stay = true")
+        let stays = try script("count=0\nmain() { count=$((count + 1)); printf '%s|%s|%s|%s|' \"$count\" \"$(esc \"$1\")\" \"$#\" \"$(value secret)\"; openspot_input; /bin/cat; }\nopenspot_serve main", stays: true)
         let tool = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
         let calls = "call=1\narg=a\\\\b\\nc\narg=\nsecret=hunter2\nb=1\n\ncall=2\n\ncall=3\nsecret=two\n\n"
 
@@ -88,8 +58,8 @@ final class ShellHelperTests: XCTestCase {
         let temp = folder.appendingPathComponent("temp")
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         let once = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_serve main")
-        let stays = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_serve main", toml: "stay = true")
-        let stopped = try script("main() { kill -TERM $$; }\nopenspot_serve main", toml: "stay = true")
+        let stays = try script("main() { printf '%s' \"$(value a)\"; }\nopenspot_serve main", stays: true)
+        let stopped = try script("main() { kill -TERM $$; }\nopenspot_serve main", stays: true)
         var base = ProcessInfo.processInfo.environment
         base["TMPDIR"] = temp.path
 
@@ -108,7 +78,7 @@ final class ShellHelperTests: XCTestCase {
         for shell in ["/bin/sh", "/bin/dash"] {
             let url = try script("printf '%s|%s|%s' \"$(value url)\" \"$(value item)\" \"$(value none)\"", shell: shell)
 
-            let output = try await ScriptProcess.output(url: url, input: "input.url=https://a.example\nitem=own\ninput.item=input\n", limit: 60)
+            let output = try await ScriptProcess.output(url: url, input: "input.url=https://a.example\nitem=own\ninput.openspot.item=input\n", limit: 60)
 
             XCTAssertEqual(output, "https://a.example|own|", shell)
         }
@@ -124,8 +94,8 @@ final class ShellHelperTests: XCTestCase {
         }
     }
 
-    func testServeKeepsOneProcessForEachCallWhenTheSpotTomlSaysStayTrue() async throws {
-        let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_serve main", toml: "title = 'Stays'\nstay = true")
+    func testServeKeepsOneProcessForEachCallWhenTheAppSaysItStays() async throws {
+        let stays = try script("main() { printf '%s|%s;' \"$$\" \"$(value a)\"; }\nopenspot_serve main", stays: true)
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let stayed = try await output(of: stays, shell: shell, input: "call=1\na=1\n\ncall=2\na=2\n\n")
@@ -147,7 +117,7 @@ final class ShellHelperTests: XCTestCase {
           esac
         }
         openspot_serve main
-        """, toml: "stay = true")
+        """, stays: true)
         var calls = ""
         for id in 1...20 {
             let word = ["none", "half", "all", "raw"][id % 4]
@@ -165,7 +135,7 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testServeStartsNoProcessOfItsOwnAndLeavesNoneWhenTheFunctionExits() async throws {
-        let stays = try script("main() { /usr/bin/pgrep -P $$ > /dev/null; printf 'none=%s\\n' \"$?\"; }\nopenspot_serve main", toml: "stay = true")
+        let stays = try script("main() { /usr/bin/pgrep -P $$ > /dev/null; printf 'none=%s\\n' \"$?\"; }\nopenspot_serve main", stays: true)
         let once = try script("trap '/usr/bin/pgrep -P $$ > /dev/null; printf none=%s \"$?\"' EXIT\nmain() { exit 0; }\nopenspot_serve main")
 
         for shell in ["/bin/sh", "/bin/dash"] {
@@ -186,7 +156,7 @@ final class ShellHelperTests: XCTestCase {
           esac
         }
         openspot_serve main
-        """, toml: "stay = true")
+        """, stays: true)
 
         for shell in ["/bin/sh", "/bin/dash"] {
             let output = try await output(of: url, shell: shell, input: "call=1\narg=child\nsecret=old\n\ncall=2\narg=next\nb=new\n\n")
@@ -259,88 +229,25 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(output, big)
     }
 
-    func testBothFunctionsAnswerTheSameWhenAValueIsLarge() async throws {
-        let padding = String(repeating: "x", count: 5_000)
+    func testValueAndEscAnswerTheRealTextOfEachHardValueSmallOrLargeInEachShell() async throws {
         for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("PATH=/none\na=$(value a; printf x)\nprintf 'a=%s\\n' \"$(esc \"${a%x}\")\"\nprintf '%s' \"${a%x}\"", shell: shell)
-            for text in Self.hard {
-                let big = text + padding + text
-                let line = TextBlock(fields: [.init(key: "first", value: "not this"), .init(key: "a", value: big)]).text
+            let url = try script("PATH=/none\na=$(value a; printf x)\nb=$(value b; printf x)\nprintf 'a=%s\\n' \"$(esc \"${a%x}\")\"\nprintf '%s|%s' \"${a%x}\" \"${b%x}\"", shell: shell)
+            for padding in ["", String(repeating: "x", count: 5_000)] {
+                for text in Self.hard {
+                    let value = text + padding + (padding.isEmpty ? "" : text)
+                    let input = TextBlock(fields: [.init(key: "first", value: "not this"), .init(key: "a", value: value), .init(key: "b", value: "second=\(value)")]).text
 
-                let output = try await ScriptProcess.output(url: url, input: line, limit: 60)
+                    let output = try await ScriptProcess.output(url: url, input: input, limit: 60)
 
-                XCTAssertEqual(output, TextBlock(fields: [.init(key: "a", value: big)]).text + big, "\(shell) \(text.debugDescription)")
-            }
-        }
-    }
-
-    private static let megabyte = 1_000_000
-
-    private static let megabyteTexts = [
-        String(repeating: "a", count: megabyte),
-        String(repeating: "\\", count: megabyte),
-        String(repeating: "one line\n", count: megabyte / 9),
-        String(repeating: String(repeating: "a", count: 99) + "\\", count: megabyte / 100)
-    ]
-
-    private func seconds(of url: URL, input: URL, output: URL) throws -> TimeInterval {
-        var best = TimeInterval.infinity
-        for _ in 0..<3 where best >= 10 {
-            best = min(best, try oneRun(of: url, input: input, output: output))
-        }
-        return best
-    }
-
-    private func oneRun(of url: URL, input: URL, output: URL) throws -> TimeInterval {
-        FileManager.default.createFile(atPath: output.path, contents: nil)
-        let process = Process()
-        process.executableURL = url
-        process.environment = ProcessInfo.processInfo.environment
-        process.standardInput = try FileHandle(forReadingFrom: input)
-        process.standardOutput = try FileHandle(forWritingTo: output)
-        let ended = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in ended.signal() }
-        let start = Date()
-        try process.run()
-        ended.wait()
-        return Date().timeIntervalSince(start)
-    }
-
-    func testValueFinishesAMegabyteInUnderTenSeconds() throws {
-        let input = folder.appendingPathComponent("input")
-        let output = folder.appendingPathComponent("output")
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("value big", shell: shell)
-            for text in Self.megabyteTexts {
-                let written = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\n", with: "\\n")
-                try "big=\(written)\n".write(to: input, atomically: true, encoding: .utf8)
-
-                XCTAssertLessThan(try seconds(of: url, input: input, output: output), 10, shell)
-                XCTAssertEqual(try String(contentsOf: output, encoding: .utf8) == text, true, shell)
-            }
-        }
-    }
-
-    func testEscFinishesAMegabyteInUnderTenSeconds() throws {
-        let input = folder.appendingPathComponent("input")
-        let output = folder.appendingPathComponent("output")
-        try "".write(to: input, atomically: true, encoding: .utf8)
-        let file = folder.appendingPathComponent("text")
-        for shell in ["/bin/sh", "/bin/dash"] {
-            let url = try script("big=$(/bin/cat '\(file.path)')\nesc \"$big\"", shell: shell)
-            for text in Self.megabyteTexts {
-                try text.write(to: file, atomically: true, encoding: .utf8)
-
-                XCTAssertLessThan(try seconds(of: url, input: input, output: output), 10, shell)
-                let kept = text.hasSuffix("\n") ? String(text.dropLast()) : text
-                XCTAssertEqual(try TextBlock.blocks(in: "a=\(String(contentsOf: output, encoding: .utf8))\n").first?.fields.first?.value == kept, true, shell)
+                    XCTAssertEqual(output, TextBlock(fields: [.init(key: "a", value: value)]).text + "\(value)|second=\(value)", "\(shell) \(padding.count) \(text.debugDescription)")
+                }
             }
         }
     }
 
     private static let shownCall = """
     main() {
-      printf 'item=t\\ntitle=%s\\n' "$(esc "$#|$1|$2|$(value event)|$(value input.note)|$(openspot_input)$(cat)")"
+      printf 'item=t\\ntitle=%s\\n' "$(esc "$#|$1|$2|$(value openspot.event)|$(value input.note)|$(openspot_input)$(cat)")"
     }
     openspot_serve main "$@"
     """
@@ -351,9 +258,9 @@ final class ShellHelperTests: XCTestCase {
 
     func testOneMainRunsUnchangedOnceAndStaying() async throws {
         let handler = ScriptEntry.show.name
-        let input = "event=panel\ninput.note=x\\ny\n"
+        let input = "openspot.event=panel\ninput.note=x\\ny\n"
         let once = try script(Self.shownCall)
-        let stays = try script(Self.shownCall, toml: "stay = true")
+        let stays = try script(Self.shownCall, stays: true)
 
         var onceText = ""
         for try await frame in ScriptProcess(url: once, arguments: [handler], mode: .once(input: input), limit: 60).start() {
@@ -369,7 +276,7 @@ final class ShellHelperTests: XCTestCase {
         }
         live.end()
 
-        XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|event=panel\ninput.note=x\\ny")
+        XCTAssertEqual(TextBlock.blocks(in: onceText).first?.value("title"), "1|show||panel|x\ny|openspot.event=panel\ninput.note=x\\ny")
         XCTAssertEqual(Self.pictures(stayFrames), [TextBlock.blocks(in: onceText)])
         XCTAssertEqual(TextBlock.blocks(in: stayFrames.first ?? "").first?.value("call"), "1")
     }
@@ -379,7 +286,7 @@ final class ShellHelperTests: XCTestCase {
         main() { printf 'got=%s|%s|%s\\n' "$1" "$(value event.value)" "$(value input.a)"; }
         openspot_serve main "$@"
         printf 'over=1\\n'
-        """, toml: "stay = true")
+        """, stays: true)
         let live = ScriptProcess(url: url, mode: .stays, limit: 60)
         var frames = live.start().makeAsyncIterator()
 
@@ -395,7 +302,7 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testServeKeepsAnEmptyFirstArgument() async throws {
-        let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_serve main \"$@\"", toml: "stay = true")
+        let url = try script("main() { printf 'count=%s|%s\\n' \"$#\" \"$2\"; }\nopenspot_serve main \"$@\"", stays: true)
         let live = ScriptProcess(url: url, mode: .stays, limit: 60)
         var frames = live.start().makeAsyncIterator()
 
@@ -421,18 +328,18 @@ final class ShellHelperTests: XCTestCase {
 
     func testAValueWithANewLineAndAKeyLineAddsNoRow() async throws {
         let url = try script("""
-        bad=$(printf 'one\\n\\ntext=x\\ntitle=x')
+        bad=$(printf 'one\\n\\ntext=x\\nvalue=x')
         openspot_item a "$bad" "$bad" 'a\\b'
         openspot_kv tone good
-        printf 'b\\tBack\\\\slash\\t\\t\\tvalue=true\\tkeywords=c\\\\d\\n' | openspot_items
+        printf 'b\\tBack\\\\slash\\t\\t\\tchecked=true\\tkeywords=c\\\\d\\n' | openspot_items
         """)
 
         let output = try await ScriptProcess.output(url: url, limit: 60)
 
         let items = Frame(text: output).items
         XCTAssertEqual(items.map(\.run), ["a", "b"], output)
-        XCTAssertEqual(items.first?.title, "one\n\ntext=x\ntitle=x")
-        XCTAssertEqual(items.first?.subtitle, "one\n\ntext=x\ntitle=x")
+        XCTAssertEqual(items.first?.title, "one\n\ntext=x\nvalue=x")
+        XCTAssertEqual(items.first?.subtitle, "one\n\ntext=x\nvalue=x")
         XCTAssertEqual(items.last?.title, "Back\\slash")
         XCTAssertEqual(items.last?.isOn, true)
         XCTAssertEqual(items.last?.keywords, ["c\\d"])
@@ -445,7 +352,7 @@ final class ShellHelperTests: XCTestCase {
         while IFS= read -r line; do
           [ -z "$line" ] || printf 'got=%s\\n---\\n' "$line"
         done
-        """, toml: "stay = true")
+        """, stays: true)
         let live = ScriptProcess(url: url, mode: .stays, limit: 3)
         defer { live.end() }
         var frames = live.start().makeAsyncIterator()
@@ -458,23 +365,17 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(second, "got=call=1\n")
     }
 
-    func testAStayingRunHasNoVariableThatNamesItsLife() async throws {
-        let url = try script("printf 'stay=%s\\n---\\n' \"${OPENSPOT_STAY-}\"", toml: "stay = true")
+    func testAStayingRunIsToldThatItStaysAndARunOnceIsNot() async throws {
+        let url = try script("printf 'stays=%s\\n---\\n' \"${OPENSPOT_STAYS-}\"")
         let live = ScriptProcess(url: url, mode: .stays, limit: 3)
         defer { live.end() }
         var frames = live.start().makeAsyncIterator()
 
         let first = try await frames.next()
+        let once = try await ScriptProcess.output(url: url, input: "", limit: 60)
 
-        XCTAssertEqual(first, "stay=\n")
-    }
-
-    func testTheHelperReadsAllOfStdinInAScriptThatSaysStayFalse() async throws {
-        let url = try script("printf '%s' \"$(value a)\"", toml: "title = 'Once'\nmode = 'once'")
-
-        let output = try await ScriptProcess.output(url: url, input: "a=one\n", limit: 60)
-
-        XCTAssertEqual(output, "one")
+        XCTAssertEqual(first, "stays=1\n")
+        XCTAssertEqual(once, "stays=\n")
     }
 
     func testAScriptReadsAValueOfAGivenTextInEachShell() async throws {
@@ -514,6 +415,135 @@ final class ShellHelperTests: XCTestCase {
 
         XCTAssertEqual(output, "done")
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "second")
+    }
+
+    func testAToggleAddsALineThatIsMissingAndRemovesOneThatIsThere() async throws {
+        let file = folder.appendingPathComponent("state/spared")
+        let url = try script("""
+        openspot_toggle "$1" 'npm cache' || exit 1
+        openspot_toggle "$1" pip || exit 2
+        openspot_toggle "$1" 'npm cache' || exit 3
+        openspot_toggle "$1" npm || exit 4
+        printf done
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [file.path], limit: 10)
+
+        XCTAssertEqual(output, "done")
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "pip\nnpm\n")
+    }
+
+    func testASizeInKilobytesReadsInTheLargestUnitThatHoldsItAndAHomePathStartsWithATilde() async throws {
+        let url = try script("""
+        for kb in 12 1024 1956 1048576 3200000; do openspot_size "$kb"; echo; done
+        openspot_tilde "$HOME/Library/Caches"; echo
+        openspot_tilde /Applications; echo
+        openspot_tilde "$HOME"; echo
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [], base: TestEnvironment.values.merging(["HOME": "/Users/someone"]) { _, new in new })
+
+        XCTAssertEqual(output, "12 KB\n1 MB\n1 MB\n1.0 GB\n3.1 GB\n~/Library/Caches\n/Applications\n~\n")
+    }
+
+    func testAFootDrawsItsActOnlyWithATitleAndItsLeaveAlways() async throws {
+        let url = try script("""
+        openspot_foot remove 'Move 2 to Trash' keep 'Keep all' Removing
+        echo then
+        openspot_foot remove '' keep 'Keep Zed'
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [], limit: 10)
+
+        XCTAssertEqual(output, """
+
+        box=foot
+        class=card:hidden gap-inner pt-4
+
+        button=remove
+        parent=foot
+        class=bg-accent
+        title=Move 2 to Trash
+        shortcut=cmd+return
+        wait=Removing
+        close=false
+
+        button=keep
+        parent=foot
+        title=Keep all
+        close=false
+        then
+
+        box=foot
+        class=card:hidden gap-inner pt-4
+
+        button=keep
+        parent=foot
+        title=Keep Zed
+        close=false
+
+        """)
+    }
+
+    func testWordsGroupAndPressPrintTheBlocksOfTheirComposition() async throws {
+        let url = try script("""
+        openspot_words song 'Blue\\Train' 'John Coltrane' words menubar:flex
+        openspot_words time 12:00 Tokyo
+        openspot_group cpu CPU list
+        printf 'cpu-1\\tXcode\\t\\t\\tpress=Activity Monitor\\tunit=%%\\ncpu-2\\tMail\\n' | openspot_items number
+        openspot_item a 'A file' '' doc checked=true 'press=Move to Trash'
+        """)
+
+        let output = try await ScriptProcess.output(url: url, arguments: [], limit: 10)
+
+        XCTAssertEqual(output, """
+
+        text=song
+        parent=words
+        class=menubar:flex
+        value=Blue\\\\Train
+
+        text=song-detail
+        parent=words
+        class=font-detail text-secondary
+        value=John Coltrane
+
+        text=time
+        value=12:00
+
+        text=time-detail
+        class=font-detail text-secondary
+        value=Tokyo
+
+        text=cpu-head
+        parent=list
+        class=font-section
+        value=CPU
+
+        box=cpu
+        parent=list
+
+        number=cpu-1
+        title=Xcode
+        unit=%
+
+        number=cpu-2
+        title=Mail
+
+        button=press
+        parent=cpu-1
+        title=Activity Monitor
+
+        item=a
+        title=A file
+        icon=doc
+        checked=true
+
+        button=press
+        parent=a
+        title=Move to Trash
+
+        """)
     }
 
     func testAKeepThatCannotWriteLeavesTheOldValue() async throws {

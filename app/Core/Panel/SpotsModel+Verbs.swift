@@ -5,21 +5,28 @@ extension SpotsModel {
         entry.spot.fault?.file ?? entry.spot.url
     }
 
+    public func canRemove(_ id: String) -> Bool {
+        cards.first { $0.id == id && $0.item == nil }.map { !folder.isCore($0.spot) && !$0.spot.isBuiltIn } ?? false
+    }
+
     public func act(_ act: CardAct, on id: String) -> Bool {
         guard let entry = cards.first(where: { $0.id == id && $0.item == nil }) else { return false }
-        switch act {
-        case .edit where folder.isCore(entry.spot), .prompt where folder.isCore(entry.spot):
-            toast(.failure("\(entry.state.title) comes with Openspot, so it cannot be edited. Make a spot of your own with New spot."))
-        case .edit:
-            if openEdit(of: entry) {
-                if !isShown { showPanel() }
-            } else {
-                if isShown { host.dismiss() }
-                edit(entry)
+        asOnePress {
+            switch act {
+            case .edit where folder.isCore(entry.spot), .prompt where folder.isCore(entry.spot):
+                toast(.failure("\(entry.state.title) comes with Openspot, so it cannot be edited. Make a spot of your own with New spot."))
+            case .edit:
+                if openEdit(of: entry) {
+                    if !isShown { showWindow() }
+                } else {
+                    if isShown { host.dismiss() }
+                    edit(entry)
+                }
+            case .prompt: copyPrompt(changing: entry)
+            case .share: share(entry)
+            case .delete: remove(entry)
+            case .stop: runs.stopJob(of: entry.id)
             }
-        case .prompt: copyPrompt(changing: entry)
-        case .share: share(entry)
-        case .delete: remove(entry)
         }
         return true
     }
@@ -57,13 +64,23 @@ extension SpotsModel {
         let log = files.log
         let secrets = files.secrets
         let lock = files.lock
-        Task {
-            let failure = await Self.discard(command, in: folder, trash: trash, log: log, secrets: secrets, lock: lock, of: ids)
-            await reload()
-            if let failure {
-                toast(.failure("\(command.name) was not removed. \(failure)"))
-            } else {
-                toast("Moved \(command.name) to the Trash.")
+        let url = entry.spot.url
+        trashing.insert(url)
+        rebuildEntries()
+        let undo: @MainActor @Sendable () -> Void = { [weak self] in
+            self?.trashing.remove(url)
+            self?.rebuildEntries()
+        }
+        wait("Moved \(command.name) to the Trash.", of: "", undo: undo) { [weak self] in
+            Task { [weak self] in
+                let failure = await Self.discard(command, in: folder, trash: trash, log: log, secrets: secrets, lock: lock, of: ids)
+                guard let self else { return }
+                await reload()
+                trashing.remove(url)
+                if let failure {
+                    rebuildEntries()
+                    toast(.failure("\(command.name) was not removed. \(failure)"))
+                }
             }
         }
     }
@@ -74,7 +91,7 @@ extension SpotsModel {
     ) async -> String? {
         do {
             try folder.remove(spot, discard: trash)
-            try lock.drop(SpotID(file: spot.url).description)
+            try lock.drop(SpotID(file: spot.url, manifest: Manifest(beside: spot.url)).description)
             log.remove(spot.id)
             try secrets.remove { ids.contains($0) }
             return nil

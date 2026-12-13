@@ -20,13 +20,13 @@ final class CallMessageTests: SpotRunsCase {
         sheet.answer("milk")
 
         try await wait("the answer") { self.text("calls").contains("search\n") && sheet.calls.isEmpty }
-        XCTAssertEqual(text("calls"), "show\ninput.event=spot.change\n\nsearch\ninput.text=milk\n\n")
+        XCTAssertEqual(text("calls"), "show\ninput.openspot.event=openspot.spot.change\n\nsearch\ninput.openspot.query=milk\n\n")
     }
 
     func testStdinHoldsTheInputsTheSettingsTheRouteAndThePickedItem() async throws {
         try script(toml: "[settings]\ncity = 'text'\ntoken = 'secret'", """
         case "$1" in
-          show) printf 'frame=\\nclass=gap-part\\n\\nfield=search\\ntitle=Find\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nitems=list\\n\\nitem=a\\nparent=list\\ntitle=A\\nmeeting=42\\n' ;;
+          show) printf 'frame=\\nclass=gap-inner\\n\\nfield=search\\ntitle=Find\\nvalue=\\n\\nfield=title\\nvalue=Groceries\\n\\nbox=list\\nrole=list\\n\\nitem=a\\nparent=list\\ntitle=A\\ndata.meeting=42\\n' ;;
           *) \(keeps) ;;
         esac
         """)
@@ -45,21 +45,19 @@ final class CallMessageTests: SpotRunsCase {
         try await wait("the pick") { self.text("calls").hasSuffix("\n\n") && sheet.calls.isEmpty }
         sheet.set(try XCTUnwrap(sheet.panel?.parts.first { $0.id == "search" }), to: "milk")
 
-        try await wait("the field") { self.text("calls").contains("input.value=milk") && sheet.calls.isEmpty }
+        try await wait("the field") { self.text("calls").contains("input.openspot.value=milk") && sheet.calls.isEmpty }
         XCTAssertEqual(text("calls"), """
         press
-        input.item=a
-        input.item.item=a
-        input.item.title=A
-        input.item.meeting=42
-        input.route=photo/12
+        input.openspot.item=a
+        input.openspot.item.data.meeting=42
+        input.openspot.route=photo/12
         setting.city=Paris
 
         search
         input.search=milk
         input.title=Groceries
-        input.value=milk
-        input.route=photo/12
+        input.openspot.value=milk
+        input.openspot.route=photo/12
         setting.city=Paris
 
 
@@ -83,6 +81,6 @@ final class CallMessageTests: SpotRunsCase {
         sheet.open {}
 
         try await wait("the call") { self.text("stdin").hasSuffix("\n\n") }
-        XCTAssertEqual(text("stdin"), "call=1\narg=show\ninput.event=sheet.open\nsetting.city=Paris\n\n")
+        XCTAssertEqual(text("stdin"), "call=1\narg=show\ninput.openspot.event=openspot.sheet.open\nsetting.city=Paris\n\n")
     }
 }

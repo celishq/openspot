@@ -28,7 +28,10 @@ final class ClockExampleTests: RepoSpotsCase {
         }
 
         XCTAssertTrue(clock.offers(.menuBar))
-        XCTAssertEqual(answer, "frame=\nclass=gap-part\n\ntext=time\nclass=bar:flex\ntitle=22:15\ndetail=Tokyo\n")
-        XCTAssertEqual(tick, "frame=\nclass=gap-part\n\ntext=time\nclass=bar:flex\ntitle=22:15\ndetail=Tokyo\n")
+        for (name, frame) in [("the answer", answer), ("the tick", tick)] {
+            let tree = Frame(text: frame ?? "").tree
+            XCTAssertEqual(tree.node("time")?.block.value("value"), "22:15", name)
+            XCTAssertEqual(tree.node("time-detail")?.block.value("value"), "Tokyo", name)
+        }
     }
 }

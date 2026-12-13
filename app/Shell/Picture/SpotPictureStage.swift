@@ -36,6 +36,7 @@ struct SpotPictureStage<Content: View>: View {
 
 struct SpotWallpaper: View {
     var seed = ""
+    var photo: CGImage?
 
     private static let sky = Color(red: 0.06, green: 0.10, blue: 0.27)
     private static let ground = Color(red: 0.00, green: 0.03, blue: 0.03)
@@ -45,20 +46,30 @@ struct SpotWallpaper: View {
     private static let blur: CGFloat = 40
 
     @MainActor
-    static func picture(seed: String, size: CGSize) -> CGImage? {
-        let renderer = ImageRenderer(content: SpotWallpaper(seed: seed).frame(width: size.width, height: size.height))
-        renderer.scale = 2
-        return renderer.cgImage
-    }
-
-    @MainActor
     static func blurred(seed: String, size: CGSize) -> Image {
         let renderer = ImageRenderer(content: SpotWallpaper(seed: seed).frame(width: size.width, height: size.height).blur(radius: blur, opaque: true))
         renderer.scale = 2
         return renderer.cgImage.map { Image(decorative: $0, scale: 2) } ?? Image(systemName: "square")
     }
 
+    static func readPhoto(seed: String) -> CGImage? {
+        guard let folder = ProcessInfo.processInfo.environment["OPENSPOT_WALLPAPERS"],
+              let names = try? FileManager.default.contentsOfDirectory(atPath: folder).filter({ $0.hasSuffix(".webp") }).sorted(),
+              !names.isEmpty else { return nil }
+        var random = Seed(seed)
+        let name = names[min(names.count - 1, Int(random.next(0, Double(names.count))))]
+        return NSImage(contentsOfFile: (folder as NSString).appendingPathComponent(name))?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    }
+
     var body: some View {
+        if let photo {
+            Color.clear.overlay { Image(decorative: photo, scale: 1).resizable().scaledToFill() }.clipped()
+        } else {
+            scene
+        }
+    }
+
+    private var scene: some View {
         Canvas { context, size in
             var random = Seed(seed)
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(

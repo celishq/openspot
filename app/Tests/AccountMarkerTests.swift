@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class AccountMarkerTests: BuiltInCase {
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
     private let marker = "abandon"
 
     private var store: AccountStore {
@@ -35,7 +35,7 @@ final class AccountMarkerTests: BuiltInCase {
         for caller in callers {
             for arguments in verbs {
                 let request = CommandRequest(arguments: arguments, folder: root.path, caller: caller.map { runs.callers.issue(for: $0) })
-                guard let call = api.call(of: request), let work = api.work(for: api.admit(call, request: request), request: request, input: { "" }) else { continue }
+                guard let call = api.call(of: request), let work = api.work(for: api.admit(call, request: request), request: request) else { continue }
                 let answer = await work()
                 said.append("\(arguments) from \(caller?.id ?? "Terminal") gave \(answer.output)\(answer.errors)")
             }

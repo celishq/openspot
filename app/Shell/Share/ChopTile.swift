@@ -6,6 +6,8 @@ struct ChopTile: View {
     let chop: Chop
     var flipsAlone = false
     var showsMark = true
+    var side = SpotTokens.chopTile
+    var isOwn = false
     @State private var showsKey = false
     @State private var isHovered = false
     @State private var lean = CGPoint.zero
@@ -13,8 +15,7 @@ struct ChopTile: View {
     @Environment(\.spotIsShown) private var isShown
 
     var body: some View {
-        let side = SpotTokens.chopTile
-        ChopFlip(turn: showsKey ? 1 : 0, radius: SpotTokens.chopTileRadius, front: own(side: side), back: ChopKeyEmblem(key: key, side: side).frame(width: side, height: side))
+        ChopFlip(turn: showsKey ? 1 : 0, radius: SpotTokens.chopRadius(side: side), front: own(side: side), back: ChopKeyEmblem(key: key, side: side).frame(width: side, height: side))
         .frame(width: side, height: side)
         .overlay(alignment: .bottomTrailing) { if showsMark { ChopMark(key: key, chop: chop, side: side, showsKey: showsKey) } }
         .rotation3DEffect(.degrees(lean.x * MotionTokens.cardTurn), axis: (x: 0, y: 1, z: 0), perspective: MotionTokens.cardPerspective)
@@ -39,7 +40,16 @@ struct ChopTile: View {
         }
         .onTapGesture { withAnimation(SpotMotion.move) { showsKey.toggle() } }
         .accessibilityAddTraits(.isButton)
-        .help(showsKey ? "Made from the key that signed this spot. Click to see the publisher's own mark." : "The publisher's own mark. Click to see the key's mark.")
+        .help(help)
+    }
+
+    private var help: String {
+        switch (isOwn, showsKey) {
+        case (true, true): "The mark made from your key. Click to see your own chop."
+        case (true, false): "Your own chop. Click to see the mark made from your key."
+        case (false, true): "Made from the key that signed this spot. Click to see the publisher's own mark."
+        case (false, false): "The publisher's own mark. Click to see the key's mark."
+        }
     }
 
     private func own(side: CGFloat) -> some View {

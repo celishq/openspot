@@ -20,14 +20,14 @@ final class MenuBarMarkTests: XCTestCase {
 
     func testEachOtherKindShowsItsOwnMark() {
         XCTAssertEqual(mark(MetricValue(title: "3"))?.content, .text("3"))
-        XCTAssertEqual(mark(MetricValue(title: "50%", number: .of("value=50\nmax=100\ntype=ring")))?.content, .ring(fill: 0.5, title: "50%"))
+        XCTAssertEqual(mark(MetricValue(title: "50%", number: .of("value=50\nmax=100\nvariant=ring")))?.content, .ring(fill: 0.5, title: "50%"))
         XCTAssertEqual(mark(MetricValue(title: "Up", tone: .good))?.content, .status("Up"))
         XCTAssertEqual(mark(MetricValue(title: "Up", tone: .good))?.tone, .good)
     }
 
     func testATrendKeepsItsNewestBarsScaledFromZero() {
         let points = (1...10).map(Double.init)
-        let line = "value=" + points.map { String(Int($0)) }.joined(separator: ",")
+        let line = points.map { "value=\(Int($0))" }.joined(separator: "\n")
 
         XCTAssertEqual(mark(MetricValue(title: "10", number: .series(line)))?.content, .bars(Array(points.suffix(MenuBarMark.barCount)).map { $0 / 10 }, title: "10"))
     }
@@ -37,13 +37,17 @@ final class MenuBarMarkTests: XCTestCase {
         XCTAssertNil(mark(MetricValue(title: "0", isHidden: true)))
     }
 
-    func testAFailedReadKeepsTheMarkAndDimsIt() {
+    func testAFailedReadKeepsTheMarkAndItsValueAndDimsItUntilTheNextValue() {
         var reading = MetricReading(label: "L", value: MetricValue(title: "3"))
         XCTAssertEqual(MenuBarMark(reading: reading)?.isStale, false)
 
         reading.markStale()
 
         XCTAssertEqual(MenuBarMark(reading: reading)?.isStale, true)
+        XCTAssertEqual(reading.value?.title, "3")
+        XCTAssertTrue(reading.isStale)
+        reading.take(MetricValue(title: "4"))
+        XCTAssertFalse(reading.isStale)
     }
 
     func testTheSummaryNamesTheMetricAndItsValue() {

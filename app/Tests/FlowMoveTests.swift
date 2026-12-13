@@ -8,9 +8,8 @@ final class FlowMoveTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        try BuiltClient.copy(to: client)
+        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     func openFlowSpot() async throws {
@@ -19,31 +18,30 @@ final class FlowMoveTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.press("flow")
-        try await wait("the flow") { self.model.transition.phase == .open && self.titles == ["Page first"] && self.model.sheets["flow"]?.spot.frameActions.count == 5 }
+        try await wait("the flow") { self.model.transition.phase == .open && self.titles == ["Page first"] && self.model.runsByID["flow"]?.spot.frameActions.count == 4 }
     }
 
     private func writeFlow() throws {
-        try script("flow", toml: "title = 'Flow'\npages = ['n*', 'swapped']", """
+        try script("flow", toml: "title = 'Flow'", """
         os='\(client.path)'
-        page=$(sed -n 's/^input\\.route=//p')
+        page=$(\(TestSpot.input("route")))
         case "$1" in
-          show) printf 'button=done\\ntitle=Done\\nscope=spot\\n\\nbutton=top\\ntitle=Top\\nscope=spot\\n\\nbutton=next\\ntitle=Next\\nscope=spot\\n\\nbutton=swap\\ntitle=Swap\\nscope=spot\\n\\nbutton=leave\\ntitle=Leave\\nscope=spot\\n\\nitem=x\\ntitle=Page %s\\n' "${page:-first}" ;;
+          show) printf 'button=done\\ntitle=Done\\nscope=spot\\n\\nbutton=top\\ntitle=Top\\nscope=spot\\n\\nbutton=next\\ntitle=Next\\nscope=spot\\n\\nbutton=leave\\ntitle=Leave\\nscope=spot\\n\\nitem=x\\ntitle=Page %s\\n' "${page:-first}" ;;
           done) "$os" route back ;;
           top) "$os" route back --root ;;
           leave) "$os" route close ;;
           next) "$os" route push "n${#page}" ;;
-          swap) "$os" route push swapped --replace ;;
         esac
         """)
     }
 
     private func openFlowSheetInPlace() async throws {
-        try await wait("the flow over the list") { self.model.openSheetID == "flow" && self.titles == ["Page first"] && self.model.sheets["flow"]?.spot.frameActions.count == 5 }
+        try await wait("the flow over the list") { self.model.openSheetID == "flow" && self.titles == ["Page first"] && self.model.runsByID["flow"]?.spot.frameActions.count == 4 }
     }
 
     private func pressFlow(_ id: String) throws {
-        let sheet = try XCTUnwrap(model.sheets["flow"])
-        sheet.run(try XCTUnwrap(sheet.spot.frameActions.first { $0.id == id }), item: nil)
+        let run = try XCTUnwrap(model.runsByID["flow"])
+        run.run(try XCTUnwrap(run.spot.frameActions.first { $0.id == id }), item: nil)
     }
 
     func testAPressPushesAPageOfItsSpotAndGoesBackAndToTheFirstSheet() async throws {
@@ -62,17 +60,6 @@ final class FlowMoveTests: PanelCase {
         try await wait("the first sheet") { self.titles == ["Page first"] && self.model.flow.index == 0 }
     }
 
-    func testAPressThatReplacesTakesThePlaceOfThePageThatShows() async throws {
-        try await openFlowSpot()
-        try pressFlow("next")
-        try await wait("the first page") { self.titles == ["Page n0"] }
-
-        try pressFlow("swap")
-
-        try await wait("the swapped page") { self.titles == ["Page swapped"] }
-        XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "flow"), FlowSheet(spot: "flow", route: "swapped")])
-    }
-
     func testAllOnTheFirstSheetStaysAndOnePopReturnsToTheSpotThatPushedIt() async throws {
         try writeFlow()
         try await openList()
@@ -80,7 +67,7 @@ final class FlowMoveTests: PanelCase {
         try await openFlowSheetInPlace()
 
         try pressFlow("top")
-        try await wait("the end of the press") { self.model.sheets["flow"]?.calls.isEmpty == true && !self.model.runs.isShowing }
+        try await wait("the end of the press") { self.model.runsByID["flow"]?.calls.isEmpty == true && !self.model.runs.isShowing }
         XCTAssertEqual(model.openSheetID, "flow")
 
         try pressFlow("done")
@@ -89,16 +76,16 @@ final class FlowMoveTests: PanelCase {
         XCTAssertNil(model.flow.ahead)
     }
 
-    func testOnePopOnAFirstSheetWithNothingBehindItGoesBackToTheGrid() async throws {
+    func testOnePopOnAFirstSheetWithNothingBehindItGoesBackToThePanel() async throws {
         try await openFlowSpot()
         XCTAssertNil(model.flow.behind)
 
         try pressFlow("done")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
     }
 
-    func testCloseFromAPageWithNothingBehindItsSpotGoesToTheGridWithNoStepBack() async throws {
+    func testCloseFromAPageWithNothingBehindItsSpotGoesToThePanelWithNoStepBack() async throws {
         try await openFlowSpot()
         try pressFlow("next")
         try await wait("the first page") { self.titles == ["Page n0"] }
@@ -108,7 +95,7 @@ final class FlowMoveTests: PanelCase {
 
         try pressFlow("leave")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertNil(host.edgeChanges.first { $0.edges.from != nil })
         XCTAssertEqual(model.flow.pages, [])
     }
@@ -122,7 +109,7 @@ final class FlowMoveTests: PanelCase {
         try pressFlow("leave")
 
         try await wait("the close") { self.model.openSheetID == nil }
-        XCTAssertNil(model.sheets["flow"]?.route)
+        XCTAssertNil(model.runsByID["flow"]?.route)
         XCTAssertEqual(model.closingSheet?.page.route, "n0")
         XCTAssertEqual(model.closingSheet?.page.list.all.map(\.title), ["Page n0"])
         let ends = host.heldEnds ?? []
@@ -159,13 +146,13 @@ final class FlowMoveTests: PanelCase {
     }
 
     func testAnActionOnASearchRowThatPushesAPageOpensItsSpotAtThatPageAndTheRowStaysInTheSearch() async throws {
-        try script("apps", toml: "title = 'Apps'\nplaces = ['grid', 'search']\npages = ['uninstall:*']\n[on]\n\"panel.open\" = true", """
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", """
         os='\(client.path)'
         stdin=$(cat)
-        page=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.route=//p')
+        page=$(printf '%s\\n' "$stdin" | \(TestSpot.input("route")))
         case "$1" in
           show) if [ -n "$page" ]; then printf 'item=f\\ntitle=Files of %s\\n' "$page"; else printf 'button=uninstall\\ntitle=Uninstall\\nclose=false\\n\\nitem=zed\\ntitle=Zed\\n'; fi ;;
-          uninstall) "$os" route push "uninstall:$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.item=//p')" --title 'Uninstall Zed' ;;
+          uninstall) "$os" route push "uninstall:$(printf '%s\\n' "$stdin" | \(TestSpot.input("item")))" --title 'Uninstall Zed' ;;
         esac
         """)
         await model.reload()
@@ -187,14 +174,13 @@ final class FlowMoveTests: PanelCase {
         try await wait("the row in the search again") { self.model.visible.contains { $0.id == "apps\nzed" } }
     }
 
-    func testAPushOfAPageThatTheSpotDoesNotTakeMovesNothingAndSaysSo() async throws {
+    func testAPushOfAnyRouteOpensItsPage() async throws {
         try await openList()
-        try script("narrow", toml: "title = 'Narrow'\npages = ['ok:*']", "printf 'item=n\\ntitle=N\\n'")
+        try script("narrow", toml: "title = 'Narrow'", "printf 'item=n\\ntitle=N\\n'")
         await model.reload()
 
-        XCTAssertTrue(model.push(FlowSheet(spot: "narrow", route: "bad")))
+        XCTAssertTrue(model.push(FlowSheet(spot: "narrow", route: "any")))
 
-        XCTAssertEqual(model.openSheetID, "list")
-        XCTAssertEqual(host.notes.last, "Narrow takes no page bad. Add bad to the pages of its spot.toml")
+        try await wait("the page of narrow") { self.model.openSheetID == "narrow" }
     }
 }

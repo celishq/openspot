@@ -19,10 +19,10 @@ struct SpotPileFade: ViewModifier {
             ], startPoint: .leading, endPoint: .trailing)
             SpotTheme.mask
                 .animation(model.isShown ? SpotMotion.fade(isShown: true) : nil) {
-                    $0.opacity(model.isAttachmentHidden ? 1 : MotionTokens.hiddenOpacity)
+                    $0.spotShown(model.isAttachmentHidden)
                 }
             SpotTheme.mask
-                .opacity(isOn ? MotionTokens.hiddenOpacity : 1)
+                .spotShown(!isOn)
         }
     }
 }

@@ -1,13 +1,13 @@
 frame=
-class=gap-part
+class=gap-inner
 
 box=top
-class=grid grid-cols-2 gap-part
+class=grid grid-cols-2 gap-inner
 
 picture=art
 parent=top
 class=h-56
-icon=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
+value=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
 
 box=side
 parent=top
@@ -19,15 +19,19 @@ class=h-20 bg-accent rounded-full
 icon=pause.fill
 
 text=song
-title=Night drive
-detail=2:14 / 3:40
+value=Night drive
+
+text=time
+class=font-detail text-secondary
+value=2:14 / 3:40
 
 field=position
-type=slider
+type=number
+variant=slider
 value=60
 
 box=controls
-class=flex-row justify-center gap-part
+class=flex-row justify-center gap-inner
 
 button=previous
 parent=controls

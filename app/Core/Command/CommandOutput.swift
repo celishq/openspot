@@ -1,38 +1,56 @@
 import Foundation
 
 public final class CommandOutput: @unchecked Sendable {
-    private let place: (@Sendable (_ text: String, _ isError: Bool) -> Void)?
-    private let lock = NSLock()
-    private var output = ""
-    private var errors = ""
+    static let brokenPipeCode: Int32 = 141
+    public static let readerLimit: TimeInterval = 300
 
-    public init(place: @escaping @Sendable (_ text: String, _ isError: Bool) -> Void) {
-        self.place = place
+    public let isTerminal: Bool
+    private let sink: (any CommandSink)?
+    private let lock = NSLock()
+    private var output = Data()
+    private var errors = Data()
+
+    public init(isTerminal: Bool = false, sink: (any CommandSink)? = nil) {
+        self.isTerminal = isTerminal
+        self.sink = sink
     }
 
-    init() {
-        place = nil
+    public func handOff() -> FileHandle? {
+        sink?.handOff()
     }
 
     public func print(_ text: String) {
-        take(text, isError: false)
+        take(Data(text.utf8), isError: false)
     }
 
     public func report(_ text: String) {
-        take(text, isError: true)
+        take(Data(text.utf8), isError: true)
     }
 
-    func answer(ending answer: CommandAnswer) -> CommandAnswer {
-        lock.withLock { CommandAnswer(output: output + answer.output, errors: errors + answer.errors, code: answer.code) }
+    public func write(_ bytes: Data) {
+        take(bytes, isError: false)
     }
 
-    private func take(_ text: String, isError: Bool) {
-        guard !text.isEmpty else { return }
-        guard let place else {
+    func refuseBinary(_ what: String) throws {
+        guard isTerminal else { return }
+        throw SpotError.fault("Openspot cannot write \(what) to the terminal. Name a file, or pipe it to a command.")
+    }
+
+    func drained() async -> Bool {
+        await sink?.drained() ?? true
+    }
+
+    func bytes(ending answer: CommandAnswer) -> (output: Data, errors: String) {
+        lock.withLock { (output + Data(answer.output.utf8), String(decoding: errors, as: UTF8.self) + answer.errors) }
+    }
+
+    private func take(_ bytes: Data, isError: Bool) {
+        guard !bytes.isEmpty else { return }
+        guard let sink else {
             return lock.withLock {
-                if isError { errors += text } else { output += text }
+                if isError { errors.append(bytes) } else { output.append(bytes) }
             }
         }
-        place(text, isError)
+        sink.write(bytes, isError: isError)
     }
 }

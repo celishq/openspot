@@ -1,114 +1,114 @@
 # Share your spot
 
-You'll share Ports from [Your first spot](../first-spot.md): a page about it, a picture with made-up ports, and one
-file that a friend opens.
+Once your spot works, you can give it to others: as one signed file to a friend, in a folder that others import, or in the Store, where anyone can get it.
 
-```text
-ports.spot/
-  spot.toml
-  ports.sh
-  readme.md
-  samples/
-    1-dev-servers.frame
-```
+The examples on this page share Ports, the spot of [Your first spot](../first-spot.md).
 
 ## Write its page
 
-`readme.md` is the page people read about your spot, in the Store and before they add it:
+People read `readme.md` in the spot's folder in the Store and before they add your spot. Ports could say:
 
 ```md
-Lists the programs that listen on a port, such as a server you forgot on :3000. Press a row to stop it.
+Lists the programs that listen on a port. Press a row to stop it.
 
 ![Ports in the panel](ports.png)
-
-It runs `lsof` when you open it, and sends nothing over the network.
 ```
 
-It is Markdown: headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables and rules. A picture
-line, such as the one above, shows a picture or a video, from a file in the folder or a web address. A first heading
-that repeats your spot's name is left out, since the page shows the name above it. A person can select the words, and Copy
-takes the whole readme as you wrote it.
+It's Markdown, and an image line shows an image or a video. [`readme.md`](../reference/spot-toml.md#readmemd) says what
+the page shows, and [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store) adds pictures beside it.
 
-The Store shows `detail` from `spot.toml` under your spot's name:
+## Share it as a file
 
-```toml
-title = "Ports"
-icon = "network"
-detail = "Stop what listens on a port"
-```
+To share a spot, press `⌘K` on its card, then choose Share (`⌘⇧C`). You can also run:
 
-## Show it with made-up data
-
-`samples/1-dev-servers.frame` holds what your spot shows, with made-up ports:
-
-```ini
-item=4120
-title=:3000
-detail=node
-
-item=812
-title=:5432
-detail=postgres
-```
-
-Your spot's page in the Store shows each sample side by side, and runs none of your code;
-see [Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store).
-
-## Share it
-
-Press `⌘K` on your card, then Share (`⌘⇧C`). Or run:
-
-```text
+```sh
 openspot spot share ports
 ```
 
-Openspot signs a release of your spot with your account, and copies `Ports.spot` to the clipboard. The panel shows
-Ready to share: the file, which you can drag into a message, and the stamp of your account. Paste it or drop it into a
-message. The first time, the panel asks for a handle and makes your key, then shares.
+Openspot signs a release with your account and copies `Ports.spot` to the clipboard. The panel shows Ready to share,
+with the file to drag into a message and your account's stamp. The first time, it asks for a handle and makes your key.
 
-- Openspot keeps the release, and writes only an `id` into your `spot.toml`, on the first share. Each share of changed
-  files adds the next version, and a share with no change adds none: it copies the file with the stamp of the account
-  that signed it, and asks for no account and no Touch ID.
-- The file holds every earlier version too, so it proves who made each one; see [The .spot file](../reference/spot-file.md).
-- With `share` in `spot.toml`, only the files it names go. Without it, the file leaves out hidden files and the
-  `tests` folder. Openspot builds a Swift spot before it signs, and sends the built program and views with their
-  sources, so your friend runs it without the developer tools.
-- A shared spot holds 25 MB at most. A bigger one fails to share and says so.
-- Your files go as they are, so check them for secrets first.
+Your files go as they are, so check them for secrets first. That includes the source of the program and of each view.
+[The folder](../reference/spot-toml.md#the-folder) says which files a share leaves out, and how big it can be.
 
-To offer your spot in the Store instead, publish it into a folder of spots that your friend adds with Add Store…, or into
-a public GitHub repository whose link you send, such as `github.com/you/spots`:
+A share of changed files adds the next version. [What a share writes](../reference/spot-file.md#what-a-share-writes)
+says what Openspot keeps.
 
-```text
+## Publish it to a folder
+
+Use this to offer your spots to a team as a folder or a GitHub repository, not to one friend. To publish Ports into a
+folder of spots, run:
+
+```sh
 openspot spot publish ports ~/Developer/spots
 ```
 
-It signs the spot as Share does, after Touch ID in the app, and writes its signed folder, with `.openspot/`, into
-`~/Developer/spots/ports.spot/`, in place of an older copy. Commit and push that folder. An install from a store needs
-the proof, so a spot that you copy there by hand doesn't install.
+It signs as Share does, after Touch ID, and writes the signed folder, with `.openspot/`, over
+`~/Developer/spots/ports.spot/`. Your friend imports its spots with the Import spot or
+`openspot store open --file <folder>`.
+
+If you push the folder to a public GitHub repository, such as `github.com/you/spots`, your friend can import its spots
+with the Import spot or `openspot store open --file <link>`.
+
+Openspot reads such a folder or repository once and never checks it for an update, so to offer updates,
+[publish to the Store](#publish-to-the-store).
+
+A spot copied into the folder by hand doesn't install; see
+[What a share writes](../reference/spot-file.md#what-a-share-writes).
+
+## Publish to the Store
+
+Use this to offer your spot to everyone who opens the Store tab. To publish Ports to the Store, run:
+
+```sh norun
+openspot spot publish ports --store
+```
+
+Or choose Publish to Store on the Ready to share page. Openspot signs as Share does, uploads the files the Store lacks,
+and posts the release. It prints the release's event id.
+
+The release is proposed, and only an admin and you see it, until an admin approves or rejects it by its event id:
+
+```sh norun
+openspot store proposed
+openspot store approve <event>
+openspot store reject <event> "It reads your clipboard without saying so."
+```
+
+Then the Store tab lists Ports. Openspot tells you when an admin approves or rejects your spot, and
+`openspot store releases` shows the state of each of your releases.
+
+The Store keeps a copy of its list, so it shows while your Mac is offline. To add a store of your own, type its relay
+and its Blossom server in Settings › Developer › Stores, and the Store shows it in its own section. To replace the
+default store, add `default = true` to its `[[stores]]` table in `config.toml`, or run Openspot with `OPENSPOT_RELAY`
+and `OPENSPOT_BLOSSOM`.
 
 ## Add a shared spot
 
-Your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it into the panel with `⌘V`. The Store opens at its page, with your
-readme, the trust lines, and under Signed By your chop, your name and the versions you signed, with each other signer below. Install shows the review first, and adds the file as they saw it: a file changed since is
-refused. A messenger such as Telegram may send the spot as a `.zip`: dropped on the panel, a zip that holds one spot opens the same way, and a zip of several spots is refused. [The review before an add](../../TRUST.md#the-review-before-an-add) lists what it shows. From the terminal, `openspot spot add` takes the file, a folder, a git URL, or a link to one spot: an https address of a `.spot` file, or a GitHub link to a `.spot` folder:
+To add a shared spot, your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store opens at its page. It shows your readme, the
+trust lines, and your chop beside your name as its author. A click on your name shows Signed By, with your versions
+and each other signer below.
 
-```text
+The page is [the review](../../TRUST.md#the-review-before-an-add). Install adds the file as they saw it. A `.zip` of
+the spot, as a messenger may send it, opens the same way; see [The layout](../reference/spot-file.md#the-layout).
+
+`openspot spot add` takes the file, a folder, a git URL, or a link to one spot:
+
+```sh
 openspot spot add ~/Downloads/Ports.spot
 openspot spot add https://github.com/owner/spots/tree/main/clock.spot
 ```
 
-When you share a new version, adding it again updates the spot. An update that adds a use waits for their yes. One
-signed by another account says so, and Openspot adds no file that no one signed.
+## Update and fork a spot
 
-A spot you add is yours to change. When you share a spot that someone else signed, your release follows theirs, and
-the spot becomes yours: a fork, whose page lists you first and marks the signer it was forked from. When its maker shares a release on top of
-yours, the people who have their spot take it as an update.
+Each share of a change is the next version of Ports, and when your friend adds it, their Ports updates. An update that adds a use waits for their yes;
+[Updates](../../TRUST.md#updates) says what else waits. People see the day of each version, never a hash.
 
-A spot that a friend installs from a store updates from it by itself, until they edit it. They see the day of each
-version, such as "Updated 3 Nov", never a hash.
+- A spot you add is yours to change. When you share a spot that someone else signed, your release follows theirs and
+  makes a fork.
+- When the maker shares a release on top of yours, the people who have their spot take it as an update.
 
-## Next
+## See also
 
-- [Signed releases](../../TRUST.md#signed-releases)
-- [The openspot command](../reference/commands.md)
+- [Signed releases](../../TRUST.md#signed-releases) says what Openspot checks in a shared spot.
+- [Other spots and the Store](../reference/commands-spots.md) lists `spot share`, `spot add` and the other commands.

@@ -5,7 +5,7 @@ final class KnownChainsTests: XCTestCase {
     private let dave = DemoAccount.dave
 
     private func teas(_ title: String) throws -> SpotPackage {
-        try SpotPackage(files: [.init(path: "teas.spot/teas.sh", isExecutable: true, contents: Data("#!/bin/sh\necho 'title=\(title)'\n".utf8))])
+        try SpotPackage(naming: [.init(path: "teas.spot/teas.sh", isExecutable: true, contents: Data("#!/bin/sh\necho 'title=\(title)'\n".utf8))])
     }
 
     private func signed(_ spot: SpotPackage, over base: SpotProof? = nil, by chain: AccountChain, key index: Int) throws -> SpotPackage {

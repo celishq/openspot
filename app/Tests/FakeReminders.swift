@@ -3,9 +3,10 @@ import Foundation
 
 struct FakeReminders: MacReminders {
     var opened: @Sendable (URL) -> Bool = { _ in true }
+    var kept: FakeReminderStore?
 
     func store() -> any ReminderStore {
-        FakeReminderStore()
+        kept ?? FakeReminderStore()
     }
 
     func open(_ link: URL) -> Bool {

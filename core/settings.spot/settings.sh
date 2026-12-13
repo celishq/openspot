@@ -41,8 +41,8 @@ pane() {
     | ($titles[] | "item=\($pane)#\(esc)\ntitle=\(esc)\ndetail=System Settings\n\($icon)\n"),
       ($terms | to_entries[] | .key as $anchor | (.value.localizableStrings // [])[]
         | select(.title != null and (.title | ascii_downcase) != ($titles[0] | ascii_downcase))
-        | "item=\($pane)?\($anchor)#\(.title | esc)\ntitle=\(.title | esc)\ndetail=System Settings › \($titles[0] | esc)\nplace=\($titles[0] | esc)\n\($icon)\n"
-          + ((.index // "") | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(. != "")) | if length > 0 then "keywords=\(join(", ") | esc)\n" else "" end))'
+        | "item=\($pane)?\($anchor)#\(.title | esc)\ntitle=\(.title | esc)\ndetail=System Settings › \($titles[0] | esc)\ndata.place=\($titles[0] | esc)\n\($icon)\n"
+          + ((.index // "") | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(. != "")) | map("keywords=\(. | esc)\n") | join("")))'
 }
 
 case "$1" in
@@ -60,11 +60,11 @@ case "$1" in
     if [ "$(value setting.sections)" = true ]; then
       cat "$cache"
     else
-      awk 'BEGIN { RS = ""; ORS = "\n\n" } !/(^|\n)place=/' "$cache"
+      awk 'BEGIN { RS = ""; ORS = "\n\n" } !/(^|\n)data.place=/' "$cache"
     fi
     ;;
   press)
-    item=$(value item)
+    item=$(value openspot.item)
     open "${item%%#*}"
     ;;
 esac

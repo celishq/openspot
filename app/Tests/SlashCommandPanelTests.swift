@@ -12,18 +12,18 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     private func writeNotes() throws {
-        try script("notes", toml: "title = 'Notes'\n[actions.add]\ninputs.text = { type = 'text', required = true }\n[actions.find]\ninputs.text = { type = 'text', required = true }\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
+        try script("notes", toml: "title = 'Notes'\n[actions.add]\ninputs.text = { type = 'text', required = true }\n[actions.find]\ninputs.text = { type = 'text', required = true }\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
         stdin=$(cat)
         printf '%s\\n%s\\n' "$*" "$stdin" >> '\(input.path)'
         text=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.text=//p' | head -n 1)
         name=$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.name=//p' | head -n 1)
         case "$1" in
           add)
-            if [ "$text" = ask ] && [ -z "$name" ]; then printf 'frame=\\ntype=form\\ntitle=Add a note\\n\\nfield=text\\ntitle=Text\\nvalue=ask\\n\\nfield=name\\ntitle=Name\\n'
+            if [ "$text" = ask ] && [ -z "$name" ]; then printf 'form=\\ntitle=Add a note\\n\\nfield=text\\ntitle=Text\\nvalue=ask\\n\\nfield=name\\ntitle=Name\\n'
             elif [ "$text" = page ]; then printf 'frame=\\ntitle=Add a note\\n\\nfield=name\\ntitle=Name\\n'
-            elif [ -n "$name" ]; then \(TestSpot.toast) "Saved $name"; else \(TestSpot.toast) "Saved $text"; fi ;;
+            elif [ -n "$name" ]; then \(TestSpot.notify) "Saved $name"; else \(TestSpot.notify) "Saved $text"; fi ;;
           find) printf 'text=Found %s\\n' "$text" ;;
-          *) printf 'text=a\\ntitle=A\\n\\nbutton=add\\ntitle=Add note\\nscope=spot\\nplaceholder=What to add\\n\\nbutton=find\\ntitle=Find note\\nscope=spot\\nplaceholder=What to find\\n' ;;
+          *) printf 'text=a\\nvalue=A\\n\\nbutton=add\\ntitle=Add note\\nscope=spot\\nplaceholder=What to add\\n\\nbutton=find\\ntitle=Find note\\nscope=spot\\nplaceholder=What to find\\n' ;;
         esac
         """)
     }
@@ -47,7 +47,7 @@ final class SlashCommandPanelTests: PanelCase {
 
     func testASlashWordListsTheMatchingCommandsWithTheFirstHighlighted() async throws {
         try writeNotes()
-        try script("trash", toml: "title = 'Trash'", "\(TestSpot.toast) Emptied")
+        try script("trash", toml: "title = 'Trash'", "\(TestSpot.notify) Emptied")
         try await open()
 
         type("/note buy milk")
@@ -62,7 +62,7 @@ final class SlashCommandPanelTests: PanelCase {
 
     func testASpotThatThePersonKeepsOutOfSearchIsNotFoundAndListsNoCommand() async throws {
         try writeNotes()
-        try script("trash", toml: "title = 'Trash'", "\(TestSpot.toast) Emptied")
+        try script("trash", toml: "title = 'Trash'", "\(TestSpot.notify) Emptied")
         _ = try model.files.config.change { $0.arrangement.set(isInSearch: false, of: "notes") }
         try await open()
 
@@ -104,7 +104,7 @@ final class SlashCommandPanelTests: PanelCase {
     func testAStayingSpotAnswersASlashCommand() async throws {
         try script("ping", toml: "title = 'Ping'\nstay = true\n[on]\ncommand = ['ping', 'pong']", """
         . "$OPENSPOT_SH"
-        main() { case "$1 $(value name)" in 'command ping') \(TestSpot.toast) "Ping $(value text)" ;; esac; }
+        main() { case "$1 $(value openspot.name)" in 'command ping') \(TestSpot.notify) "Ping $(value openspot.text)" ;; esac; }
         openspot_serve main "$@"
         """)
         try await open()
@@ -128,7 +128,7 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     func testWithNoTextReturnRunsTheCommandOfItsRow() async throws {
-        try script("solo", toml: "title = 'Solo'\n[on]\ncommand = ['solo']", "\(TestSpot.toast) Ran")
+        try script("solo", toml: "title = 'Solo'\n[on]\ncommand = ['solo']", "\(TestSpot.notify) Ran")
         try await open()
 
         type("/solo")
@@ -149,9 +149,9 @@ final class SlashCommandPanelTests: PanelCase {
 
     func testALoneSlashListsEveryCommandThatTakesText() async throws {
         try writeNotes()
-        try script("windows", toml: "title = 'Windows'\n[actions.full]\ntitle = 'Full screen'", "\(TestSpot.toast) Full")
-        try script("trash", toml: "title = 'Trash'", "\(TestSpot.toast) Emptied")
-        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']", "\(TestSpot.toast) Said")
+        try script("windows", toml: "title = 'Windows'\n[actions.full]\ntitle = 'Full screen'", "\(TestSpot.notify) Full")
+        try script("trash", toml: "title = 'Trash'", "\(TestSpot.notify) Emptied")
+        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']", "\(TestSpot.notify) Said")
         try await open()
 
         type("/")
@@ -165,7 +165,7 @@ final class SlashCommandPanelTests: PanelCase {
         try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']", """
         stdin=$(cat)
         printf '%s\\n%s\\n' "$*" "$stdin" >> '\(input.path)'
-        \(TestSpot.toast) Said
+        \(TestSpot.notify) Said
         """)
         try await open()
 
@@ -173,16 +173,16 @@ final class SlashCommandPanelTests: PanelCase {
         model.runSelected()
 
         try await wait("the toast") { self.host.confirms == ["Said"] }
-        XCTAssertTrue(sent.hasPrefix("command\ninput.name=say\ninput.text=hi\n"), sent)
+        XCTAssertTrue(sent.hasPrefix("command\ninput.openspot.name=say\ninput.openspot.text=hi\n"), sent)
     }
 
     func testWhileACommandIsTypedItsSpotPreviewsTheTextInPlaceOfItsRowAndReturnRunsThePreview() async throws {
-        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']\nsearch = '/say'\n\"panel.open\" = true", """
+        try script("say", toml: "title = 'Say'\n[on]\ncommand = ['say']\nsearch = true\n\"openspot.panel.open\" = true", """
         stdin=$(cat)
         case "$1" in
-          command) \(TestSpot.toast) Said ;;
-          press) \(TestSpot.toast) Pressed ;;
-          *) printf 'item=said\\ntitle=Will say %s\\n' "$(printf '%s\\n' "$stdin" | sed -n 's/^input\\.text=//p')" ;;
+          command) \(TestSpot.notify) Said ;;
+          press) \(TestSpot.notify) Pressed ;;
+          *) printf 'item=said\\ntitle=Will say %s\\n' "$(printf '%s\\n' "$stdin" | \(TestSpot.input("query")))" ;;
         esac
         """)
         try await open()
@@ -208,11 +208,11 @@ final class SlashCommandPanelTests: PanelCase {
     }
 
     func testTheWordsAfterAButtonFillItsFirstInputAndItsDrawnFormAsksForTheRest() async throws {
-        try script("jot", toml: "title = 'Jot'\n[actions.new]\ninputs.text = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }\n[on]\n\"panel.open\" = true\n\"sheet.open\" = true", """
+        try script("jot", toml: "title = 'Jot'\n[actions.new]\ninputs.text = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
         . "$OPENSPOT_SH"
         case "$1" in
-          new) \(TestSpot.toast) "Jotted $(value text)" ;;
-          *) printf 'text=a\\ntitle=A\\n\\nbutton=new\\ntitle=New jot\\nscope=spot\\nplaceholder=What to jot\\n' ;;
+          new) \(TestSpot.notify) "Jotted $(value text)" ;;
+          *) printf 'text=a\\nvalue=A\\n\\nbutton=new\\ntitle=New jot\\nscope=spot\\nplaceholder=What to jot\\n' ;;
         esac
         """)
         try await open()
@@ -301,6 +301,6 @@ final class SlashCommandPanelTests: PanelCase {
         model.runSelected()
 
         try await wait("the sheet") { self.model.openSheetID == "translate" }
-        XCTAssertTrue(sent.hasPrefix("command\ninput.name=translate\ninput.text=hello world\n"), sent)
+        XCTAssertTrue(sent.hasPrefix("command\ninput.openspot.name=translate\ninput.openspot.text=hello world\n"), sent)
     }
 }

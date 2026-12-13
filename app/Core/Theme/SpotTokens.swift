@@ -11,7 +11,7 @@ public enum SpotTokens {
     public static var columnGap: CGFloat { layout.space.columnGap }
     public static var rowGap: CGFloat { layout.space.rowGap }
     public static var padding: CGFloat { layout.space.padding }
-    public static var gridWidth: CGFloat { layout.gridWidth }
+    public static var panelWidth: CGFloat { layout.panelWidth }
     public static let columns = 4
     public static let rows = 7
     public static var cell: CGFloat { layout.space.cell }
@@ -60,7 +60,7 @@ public enum SpotTokens {
     public static let windowMinSize = CGSize(width: 360, height: 280)
     public static let editorInset: CGFloat = 5
     public static var windowRadius: CGFloat { layout.radius.window }
-    public static let windowHeight: CGFloat = 760
+    public static let sheetWindowHeight: CGFloat = 760
     public static let pictureShare: CGFloat = 0.6
     public static let spaceUnit: CGFloat = 4
 }

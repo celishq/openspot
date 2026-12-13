@@ -1,0 +1,63 @@
+import Foundation
+
+public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
+    public enum Kind: String, Encodable, Sendable {
+        case key, field, toggle, choice, secret, text, files, list, form
+    }
+
+    static let secretValue = "set"
+    static let unreadValue = ""
+    static let segmentedChoices = 3
+
+    public let item: String
+    public let spot: String
+    public let name: String
+    public let key: String
+    public let title: String
+    public let value: String?
+    public let kind: Kind
+    public let section: SettingsPage.Section?
+    public let icon: String
+    public let detail: String?
+    public let options: String?
+    public let `default`: String?
+
+    public var isSpotKey: Bool {
+        kind == .key && spot != ReservedSetting.appSpot
+    }
+
+    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil) {
+        item = "\(spot)/\(key)"
+        self.spot = spot
+        self.name = name
+        self.key = key
+        self.title = title
+        self.value = value
+        self.kind = kind
+        self.section = section
+        self.icon = icon
+        self.detail = detail
+        self.options = options.isEmpty ? nil : options.joined(separator: ",")
+        self.default = `default`
+    }
+
+    public var id: String {
+        item
+    }
+
+    public var isOfApp: Bool {
+        spot == ReservedSetting.appSpot
+    }
+
+    public var choices: [String] {
+        options?.split(separator: ",").map(String.init) ?? []
+    }
+
+    public var isSegmented: Bool {
+        (2...Self.segmentedChoices).contains(choices.count)
+    }
+
+    var blocks: [[(String, String?)]] {
+        [[("item", item), ("spot", spot), ("name", name), ("key", key), ("title", title), ("value", value), ("kind", kind.rawValue), ("section", section?.rawValue ?? "spot"), ("icon", icon), ("detail", detail), ("options", options), ("default", `default`)]]
+    }
+}

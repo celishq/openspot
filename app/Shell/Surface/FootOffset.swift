@@ -2,11 +2,11 @@ import OpenspotCore
 import SwiftUI
 
 struct FootOffset: ViewModifier, @preconcurrency Animatable {
-    var foot: PanelFoot
+    var foot: WindowFoot
     var motion: SheetMotion
     let inset: CGFloat
 
-    var animatableData: AnimatablePair<PanelFoot.AnimatableData, Double> {
+    var animatableData: AnimatablePair<WindowFoot.AnimatableData, Double> {
         get { AnimatablePair(foot.animatableData, motion.progress) }
         set {
             foot.animatableData = newValue.first
@@ -19,7 +19,7 @@ struct FootOffset: ViewModifier, @preconcurrency Animatable {
     }
 }
 
-extension PanelFoot: @retroactive Animatable {
+extension WindowFoot: @retroactive Animatable {
     public var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(closed, open) }
         set {

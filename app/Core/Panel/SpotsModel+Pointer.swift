@@ -1,7 +1,8 @@
 import Foundation
 
 public enum PointerTarget: Sendable {
-    case grid(CGPoint?)
+    case panel(CGPoint?)
+    case field
     case item(SpotItem)
     case floatItem(String, SpotItem)
     case menuRow(Int)
@@ -13,19 +14,23 @@ extension SpotsModel {
             switch target {
             case .menuRow(let row):
                 menu?.point(at: row)
-            case .grid(let point):
+            case .panel(let point):
                 let index = point.flatMap { point in placements.first { $0.rect.contains(point) }?.index }
                 let id = index.map { visible[$0].id }
                 if pointedCard != id { pointedCard = id }
+                let slot = id == nil ? pointedSlot(at: point) : nil
+                if hub.session.pointedSlot != slot { hub.session.pointedSlot = slot }
                 if point != nil { arrangeByKey() }
-                guard let index, !menuOwnsPointer, !isArranging else { return }
+                guard let index, !menuOwnsPointer, !isArranging || isHubOpen else { return }
                 selected = index
+            case .field:
+                arrangeByKey()
             case .item(let item):
                 guard !menuOwnsPointer else { return }
                 openSheet?.list.select(run: item.run)
             case .floatItem(let id, let item):
                 guard runs.floating.contains(id) else { return }
-                sheets[id]?.list.select(run: item.run)
+                runsByID[id]?.list.select(run: item.run)
             }
         }
     }

@@ -42,7 +42,7 @@ final class CommandWordsTests: PanelCase {
         type("/sz tomorrow")
         model.runSelected()
 
-        try await wait("the command") { ((try? String(contentsOf: self.sent, encoding: .utf8)) ?? "") == "input.name=snooze input.text=tomorrow " }
+        try await wait("the command") { ((try? String(contentsOf: self.sent, encoding: .utf8)) ?? "") == "input.openspot.name=snooze input.openspot.text=tomorrow " }
     }
 
     func testTheConfigKeepsTheRenamesWhenItIsWrittenAgain() throws {

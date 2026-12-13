@@ -11,12 +11,13 @@ enum SpotPanelPicture {
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
         Task { @MainActor in
             await model.reload()
+            model.settleNewCards()
             model.panelWillShow()
             try? await Task.sleep(for: .milliseconds(300))
             await model.waitForShows()
-            for sheet in model.sheets.values {
-                guard let sample = SpotSample.read(in: sheet.spot.folder, kinds: sheet.spot.kinds, count: 1).first else { continue }
-                await sheet.show(sample)
+            for run in model.runsByID.values {
+                guard let sample = SpotSample.read(in: run.spot.folder, kinds: run.spot.kinds, count: 1).first else { continue }
+                await run.show(sample)
             }
             try? await Task.sleep(for: .milliseconds(300))
             await model.waitForShows()
@@ -28,14 +29,13 @@ enum SpotPanelPicture {
             model.selected = -1
             if scene.arranging == .quick, let first = model.placements.first {
                 model.hold([.command])
-                model.point(at: .grid(CGPoint(x: first.rect.midX, y: first.rect.midY)))
+                model.point(at: .panel(CGPoint(x: first.rect.midX, y: first.rect.midY)))
             }
-            let shapes = [(SpotFieldView.rect, SurfaceEdge(card: .strip).radius)] + model.placements.map {
-                ($0.rect.offsetBy(dx: SpotTokens.halo, dy: SpotTokens.gridTop), SurfaceEdge(card: $0.size).radius)
-            }
-            let grid = scene.arranging == .quick ? SpotTokens.gridTop + model.grid.height : SpotTokens.gridTop
-            let bottom = max(shapes.map(\.0.maxY).max() ?? SpotTokens.gridTop, grid) + SpotTokens.hintBlock + SpotTokens.halo
-            let size = CGSize(width: SpotTokens.panelWidth, height: min(bottom, SpotTokens.panelHeight))
+            let room = scene.search == nil ? 0 : CGFloat(SpotTokens.fieldLineLimit - 1) * SpotType.inputLine
+            let cards = SpotPlacement.height(of: model.placements)
+            let reach = scene.arranging == .quick ? max(cards, model.panel.height) : cards
+            let bottom = SpotTokens.panelTop + reach + room + SpotTokens.hintBlock + SpotTokens.halo
+            let size = CGSize(width: SpotTokens.windowWidth, height: min(bottom, SpotTokens.windowHeight))
             let seed = URL(fileURLWithPath: path).lastPathComponent
             let panel = ZStack(alignment: .topLeading) {
                 if !SpotPicture.isOnScreen {
@@ -43,19 +43,10 @@ enum SpotPanelPicture {
                     SpotWallpaper.blurred(seed: seed, size: size)
                         .overlay(Color.black.opacity(SpotWallpaper.glassShade))
                         .overlay(SpotTheme.glass)
-                        .mask {
-                            ZStack(alignment: .topLeading) {
-                                ForEach(Array(shapes.enumerated()), id: \.offset) { _, shape in
-                                    SpotRoundShape(radius: shape.1)
-                                        .frame(width: shape.0.width, height: shape.0.height)
-                                        .offset(x: shape.0.minX, y: shape.0.minY)
-                                }
-                            }
-                            .frame(width: size.width, height: size.height, alignment: .topLeading)
-                        }
+                        .mask { PanelGlassShapes(model: model, size: size) }
                 }
                 SpotsView(model: model)
-                    .frame(width: SpotTokens.panelWidth, height: SpotTokens.panelHeight, alignment: .topLeading)
+                    .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipped()
@@ -64,5 +55,25 @@ enum SpotPanelPicture {
         }
         NSApplication.shared.run()
         exit(0)
+    }
+}
+
+private struct PanelGlassShapes: View {
+    let model: SpotsModel
+    let size: CGSize
+
+    var body: some View {
+        let origin = model.panelOrigin()
+        let shapes = [(model.fieldRect, SurfaceEdge(card: .strip).radius)] + model.placements.map {
+            ($0.rect.offsetBy(dx: origin.x, dy: origin.y), SurfaceEdge(card: $0.size).radius)
+        }
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(shapes.enumerated()), id: \.offset) { _, shape in
+                SpotRoundShape(radius: shape.1)
+                    .frame(width: shape.0.width, height: shape.0.height)
+                    .offset(x: shape.0.minX, y: shape.0.minY)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
 }

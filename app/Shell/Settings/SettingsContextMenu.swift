@@ -4,73 +4,106 @@ import SwiftUI
 struct SettingsContextMenu: View {
     let model: SpotsModel
     let orders: [ContextMenuOrder]
-    @Binding var type: Thing.ContentType
+    @State private var drag = SpotMenuDrag()
 
     var body: some View {
-        if let order = orders.first(where: { $0.type == type }) ?? orders.first {
-            Section {
-                HStack(alignment: .top, spacing: SpotTokens.settingsCompactGap) {
-                    types(shown: order.type)
-                    Divider()
-                    menu(of: order)
+        if let order = orders.first(where: { $0.type == model.demoType }) ?? orders.first {
+            Section {} header: {
+                VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
+                    picker(shown: order.type)
+                        .frame(maxWidth: .infinity)
+                    list(of: order)
+                }
+                .textCase(nil)
+                .foregroundStyle(.primary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func picker(shown: Thing.ContentType) -> some View {
+        let choice = Binding(get: { shown }, set: { model.showDemo(of: $0) })
+        if orders.count <= SpotTokens.pageTypeSegments {
+            SpotSegments("Kind", selection: choice, options: orders.map { ($0.type.title, $0.type) })
+                .fixedSize()
+        } else {
+            Picker("Kind", selection: choice) {
+                ForEach(orders) { Label($0.type.title, systemImage: $0.type.symbol).tag($0.type) }
+            }
+            .labelsHidden()
+            .fixedSize()
+        }
+    }
+
+    private func list(of order: ContextMenuOrder) -> some View {
+        let step = SpotTokens.menuRow + SpotTokens.menuRowGap
+        let rows = order.actions.indices
+        return VStack(alignment: .leading, spacing: SpotTokens.pageTileGap) {
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(order.actions.enumerated()), id: \.element.id) { index, action in
+                    line(action, at: index)
+                        .frame(height: SpotTokens.menuRow)
+                        .modifier(SpotMenuRowShift(drag: drag, index: index, showsHandle: true))
+                        .offset(y: CGFloat(index) * step)
                 }
             }
+            .padding(SpotTokens.menuPadding)
+            .frame(height: SpotTokens.menuHeight(rows: order.actions.count), alignment: .topLeading)
+            .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotActionMenuView.radius))
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: SpotTokens.menuDragStart).onChanged { pull in
+                let from = Int((pull.startLocation.y - SpotTokens.menuPadding) / step)
+                guard let next = MenuDrag(from: from, lift: pull.translation.height, rows: rows) else { return }
+                drag.follow(next)
+            }.onEnded { _ in
+                drag.land { if $0.to != $0.from { move(from: $0.from, to: $0.to, in: order) } }
+            })
+            footer(of: order)
         }
     }
 
-    private func types(shown: Thing.ContentType) -> some View {
-        VStack(spacing: SpotTokens.settingsLineGap) {
-            ForEach(orders) { order in
-                row(of: order.type, isShown: order.type == shown)
-            }
-        }
-        .frame(width: SpotTokens.settingsTypeList)
-    }
-
-    private func row(of shown: Thing.ContentType, isShown: Bool) -> some View {
-        let shape = SpotRoundShape(radius: SpotTokens.settingsTypeRowRadius)
-        return Button { type = shown } label: {
-            HStack(spacing: SpotTokens.settingsLookWords) {
-                Image(systemName: shown.symbol)
-                    .frame(width: SpotTokens.settingsRowTile)
-                Text(shown.title)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, SpotTokens.settingsLookWords)
-            .frame(height: SpotTokens.settingsTypeRow)
-            .foregroundStyle(isShown ? SpotTheme.settingsTileInk : .primary)
-            .background(isShown ? SpotTheme.settingsSelection : .clear, in: shape)
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isShown ? .isSelected : [])
-    }
-
-    private func menu(of order: ContextMenuOrder) -> some View {
-        let menu = ActionMenu.preview(of: order)
-        let height = SpotTokens.menuHeight(rows: menu.fullLines)
-        let frame = ActionMenuFrame(item: .zero, height: height, bounds: CGRect(x: 0, y: 0, width: SpotTokens.menuWidth, height: height))
-        let line = order.sharedWith.map { "The same order as \($0.title) until you change it. " } ?? ""
-        return VStack(spacing: SpotTokens.pageTileGap) {
-            SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, onMove: { move(from: $0, to: $1, in: order) }, showsHandles: true, selection: { -1 })
-                .id(order.type)
-                .background(Color.clear.spotGlass(in: SpotRoundShape(radius: SpotActionMenuView.radius)))
-            Text("\(line)Drag an action to change its place. In the panel, ⌥⏎ makes an action first.")
-                .font(SpotType.settingsLine)
+    private func line(_ action: OrderedAction, at index: Int) -> some View {
+        HStack(spacing: SpotTokens.pageValueGap) {
+            Text("\(index + 1)")
+                .monospacedDigit()
+                .foregroundStyle(.tertiary)
+            Text(action.title)
+                .lineLimit(1)
+            Text(action.spot)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if order.isOwn {
-                Button("Reset Order") { model.resetActionOrder(of: order.type) }
-                    .controlSize(.small)
-            }
+                .lineLimit(1)
+            Spacer(minLength: SpotTokens.pageValueGap)
+            Image(systemName: "line.3.horizontal")
+                .foregroundStyle(.tertiary)
         }
-        .frame(maxWidth: .infinity)
+        .font(SpotType.pageLine)
+        .padding(.horizontal, SpotTokens.menuTextInset)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: "Move Up") { move(from: index, to: index - 1, in: order(of: action)) }
+        .accessibilityAction(named: "Move Down") { move(from: index, to: index + 1, in: order(of: action)) }
     }
 
-    private func move(from: Int, to: Int, in order: ContextMenuOrder) {
-        guard let ids = order.moved(from: from, to: to) else { return }
+    private func order(of action: OrderedAction) -> ContextMenuOrder? {
+        orders.first { $0.actions.contains { $0.id == action.id } }
+    }
+
+    private func footer(of order: ContextMenuOrder) -> some View {
+        let line = order.sharedWith.map { "Same order as \($0.title) until you change it. " } ?? ""
+        return HStack(alignment: .firstTextBaseline, spacing: SpotTokens.pageValueGap) {
+            Text("\(line)Drag an action to move it.")
+                .font(SpotType.pageLine)
+                .foregroundStyle(.secondary)
+                .lineLimit(SpotTokens.pageMenuFooterLines, reservesSpace: true)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
+            Button("Reset Order") { model.resetActionOrder(of: order.type) }
+                .controlSize(.small)
+                .disabled(!order.isOwn)
+        }
+    }
+
+    private func move(from: Int, to: Int, in order: ContextMenuOrder?) {
+        guard let order, let ids = order.moved(from: from, to: to) else { return }
         model.orderActions(ids, of: order.type)
     }
 }

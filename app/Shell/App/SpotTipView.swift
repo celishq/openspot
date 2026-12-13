@@ -5,20 +5,21 @@ struct SpotTipView: View {
     static let delay: Duration = .milliseconds(500)
 
     let model: SpotsModel
-    let panelOrigin: CGPoint
+    let windowOrigin: CGPoint
+    var scale: CGFloat = 1
     @State private var isShown = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let tip = model.tip, case .below(let mark) = tip.anchor {
                 SpotTipPill(text: tip.text, wraps: true)
-                    .frame(width: panelOrigin.x + mark.maxX, alignment: .trailing)
-                    .offset(y: panelOrigin.y + mark.maxY + SpotTokens.tipGap)
-                    .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
-            } else if let tip = model.tip, model.isArranging, model.carry == nil, model.resize == nil, let top = top(of: tip) {
+                    .frame(width: windowOrigin.x + mark.maxX, alignment: .trailing)
+                    .offset(y: windowOrigin.y + mark.maxY + SpotTokens.tipGap)
+                    .spotShown(isShown)
+            } else if let tip = model.tip, model.isArranging, model.carried == nil, model.resize == nil, let top = top(of: tip) {
                 SpotTipPill(text: tip.text)
-                    .position(x: panelOrigin.x + top.x, y: panelOrigin.y + top.y + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
-                    .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
+                    .position(x: windowOrigin.x + top.x * scale, y: windowOrigin.y + top.y * scale + SpotTokens.tipGap + SpotTokens.hintPillHeight / 2)
+                    .spotShown(isShown)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -36,7 +37,7 @@ struct SpotTipView: View {
               let placement = model.placements.first(where: { $0.index == index }) else { return nil }
         let rect = placement.rect
         let inset = SurfaceEdge(card: placement.size).rim
-        let origin = SpotTokens.gridOrigin()
+        let origin = model.panelOrigin()
         let x = tip.anchor == .trailingCorner ? rect.maxX - inset : rect.minX + inset
         return CGPoint(x: origin.x + x, y: origin.y + rect.minY + inset + SpotTokens.cornerMark / 2)
     }

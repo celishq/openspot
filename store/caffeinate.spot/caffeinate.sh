@@ -1,21 +1,32 @@
 #!/bin/sh
+. "$OPENSPOT_SH"
 
-# One process answers every call. The call that turns Caffeinate on stays open while `caffeinate` runs, so Openspot
-# keeps this process until it ends, and a quit of Openspot ends `caffeinate` too. With the lid on, a hold also runs
-# `openspot power lid-closed`, which keeps the Mac awake with the lid closed for as long as it runs, and every end of
-# the hold ends it.
-held=
+# A pick starts `caffeinate` in the background and answers. What runs on is the spot's job: Openspot shows the card as
+# active while it runs, ends it with Stop or when a new pick replaces it, and ends it when Openspot quits. A timed hold
+# ticks once a minute, so the card shows the time it has left. With the lid on, the job also runs
+# `openspot power lid-closed`, which keeps the Mac awake with the lid closed for as long as it runs.
+mkdir -p "$OPENSPOT_DATA"
+held_file=$OPENSPOT_DATA/hold
+page_file=$OPENSPOT_DATA/page
+rows_file=$OPENSPOT_DATA/processes
+run=
 watcher=
 until=0
 picked=
+named=
+quiet_tty=
+holder=
 lid=
 display=
 lidded=
-holder=
 fault=
-named=
-quiet_tty=
-process_rows=
+
+# Reads the hold that the last pick started, which the file of the hold keeps a line each: the run that started it,
+# its watcher, when it ends, what was picked, the program it waits on and that program's terminal.
+recall() {
+  [ -f "$held_file" ] || return 0
+  { read -r run; read -r watcher; read -r until; read -r picked; read -r named; read -r quiet_tty; } <"$held_file"
+}
 
 awake() {
   [ -n "$watcher" ] && kill -0 "$watcher" 2>/dev/null
@@ -26,15 +37,17 @@ watching() {
   case $picked in pid.*) return 0 ;; *) return 1 ;; esac
 }
 
-# Tells whether this Mac has a lid, as macOS reports a clamshell state only for one that has. Read once, at the start.
+# Tells whether this Mac has a lid, as macOS reports a clamshell state only for one that has. Read once, and kept.
 has_lid() {
-  [ -n "$lidded" ] || if ioreg -r -k AppleClamshellState -d 1 2>/dev/null | grep -q AppleClamshellState; then lidded=true; else lidded=false; fi
+  [ -n "$lidded" ] || { read -r lidded <"$OPENSPOT_DATA/lidded"; } 2>/dev/null
+  if [ -z "$lidded" ]; then
+    case $(ioreg -r -k AppleClamshellState -d 1 2>/dev/null) in *AppleClamshellState*) lidded=true ;; *) lidded=false ;; esac
+    echo "$lidded" >"$OPENSPOT_DATA/lidded"
+  fi
   [ "$lidded" = true ]
 }
 
-# Tells whether a hold keeps the Mac working with the lid closed, which only a Mac with a lid can. The setting is read
-# from Openspot once, at its first use, which each call makes before it prints the sheet in a subshell, where a read
-# would be lost.
+# Tells whether a hold keeps the Mac working with the lid closed, which only a Mac with a lid can.
 lid_on() {
   has_lid || { lid=false; return 1; }
   [ -n "$lid" ] || lid=$(openspot setting get lid-closed </dev/null 2>/dev/null)
@@ -48,7 +61,7 @@ lid_keep() {
   openspot setting set lid-closed "$1" </dev/null >/dev/null 2>&1
 }
 
-# Tells whether a hold keeps the display on, which it does unless the setting says false. Read once, as `lid_on` is.
+# Tells whether a hold keeps the display on, which it does unless the setting says false.
 display_on() {
   [ -n "$display" ] || display=$(openspot setting get display-on </dev/null 2>/dev/null)
   [ "$display" = false ] || display=true
@@ -64,7 +77,6 @@ display_keep() {
 # Starts `openspot power lid-closed` and reads its first line, `on` or the line that says why it cannot hold. Sets
 # `holder` to its process while it holds, or `fault` to that line.
 lid_hold() {
-  mkdir -p "$OPENSPOT_DATA"
   pipe=$OPENSPOT_DATA/lid.$$
   rm -f "$pipe"
   mkfifo "$pipe" || { fault="Openspot cannot start the lid-closed hold."; return 1; }
@@ -96,7 +108,7 @@ quiet_watch() {
   done
 }
 
-# Ends what a hold runs: `caffeinate`, and the lid hold when there is one.
+# Ends what a hold runs: `caffeinate`, its tick, its quiet watch, and the lid hold when there is one.
 let_go() {
   kill $(jobs -p) $holder 2>/dev/null
 }
@@ -112,7 +124,7 @@ remaining() {
   echo "$seconds"
 }
 
-# Prints how long the Mac stays awake, which the card shows while the call that turned it on runs.
+# Prints how long the Mac stays awake, which the card shows while the hold runs.
 left() {
   if watching; then
     echo "Until $named ends"
@@ -136,11 +148,10 @@ card() {
   if [ -n "$holder" ]; then echo "$(left) · lid closed"; else left; fi
 }
 
-# Prints the item of one duration. The item of the duration that runs carries the id of its call, so that a pick of it
-# is a new call that starts it again, and not a second press that would stop it, and shows the time it has left.
+# Prints the item of one duration, with the time it has left when it is the one that runs.
 duration() {
   if awake && [ "$1" = "$picked" ]; then
-    printf 'item=%s.%s\ntitle=%s\ndetail=%s\n' "$1" "$held" "$2" "$(left)"
+    printf 'item=%s\ntitle=%s\ndetail=%s\n' "$1" "$2" "$(left)"
   else
     printf 'item=%s\ntitle=%s\n' "$1" "$2"
   fi
@@ -148,18 +159,29 @@ duration() {
 
 # Prints the items of the sheet, with Turn off first while the Mac is kept awake.
 sheet() {
-  printf 'frame=\nrecents=false\n\n'
-  printf 'field=search\ntype=search\nplaceholder=Search or type minutes\n\n'
+  printf 'box=list\nrole=list\nrecents=false\n\n'
+  printf 'field=search\nvariant=search\nplaceholder=Search or type minutes\n\n'
   printf 'button=press\ntitle=Select\n\n'
   printf 'button=start\ntitle=Keep awake for…\nscope=spot\nplaceholder=Minutes, such as 45\n\n'
   awake && printf 'item=off\ntitle=Turn off\n\n'
   duration 1800 '30 minutes'; echo
   duration 7200 '2 hours'; echo
   duration 0 'Until turned off'; echo
-  printf 'item=process\ntitle=While a process runs…\nroute=processes\n\n'
-  printf 'switch=display\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nvalue=%s\nclose=false\n' "${display:-true}"
+  printf 'item=process\ntitle=While a process runs…\naction=route push processes\n\n'
+  printf 'item=display-row\ntitle=Keep the display on\ndetail=Off lets the screen lock\nicon=display\npin=bottom\nclose=false\n\nfield=display\nparent=display-row\ntype=bool\nvalue=%s\n' "${display:-true}"
   [ "$lidded" = true ] || return 0
-  printf '\nswitch=lid\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nvalue=%s\nclose=false\n' "${lid:-false}"
+  printf '\nitem=lid-row\ntitle=Work with the lid closed\ndetail=Can grow hot in a bag\nicon=laptopcomputer\npin=bottom\nclose=false\n\nfield=lid\nparent=lid-row\ntype=bool\nvalue=%s\n' "${lid:-false}"
+}
+
+# Prints the head of the card, with the time left while the Mac is kept awake.
+head_of_card() {
+  printf 'frame=\n'
+  ! awake || printf 'detail=%s\n' "$(card)"
+}
+
+# Prints the head and the items of the sheet, and keeps them for a search.
+page() {
+  { head_of_card; echo; sheet; } | tee "$page_file"
 }
 
 # Prints the blocks on stdin, with only the rows whose title, detail or keywords hold the text given, in any case.
@@ -167,12 +189,13 @@ sheet() {
 # row that keeps the Mac awake for that time.
 narrowed() {
   awk -v text="$1" -v times="${2:-}" 'BEGIN { RS = ""; ORS = "\n\n"; text = tolower(text) }
-    !/^(item|switch)=/ { print; next }
+    /^field=[^\n]*\nparent=/ { split($0, line, "\n"); if (shown[substr(line[2], 8)]) print; next }
+    !/^item=/ { print; next }
     {
       words = ""
       n = split($0, line, "\n")
       for (i = 1; i <= n; i++) if (line[i] ~ /^(title|detail|keywords)=/) words = words " " tolower(substr(line[i], index(line[i], "=") + 1))
-      if (index(words, text)) { print; kept++ }
+      if (index(words, text)) { print; kept++; shown[substr(line[1], 6)] = 1 }
     }
     END {
       if (times == "" || kept) exit
@@ -190,14 +213,34 @@ narrowed() {
     }'
 }
 
-# Runs `caffeinate` for the duration picked, or for the seconds given after it, or until it is stopped, in a watcher
-# that ends the call when it ends by itself. A hold on a process of a terminal also ends when that terminal stays
-# quiet, and says so. With the display off, the display may sleep and the screen lock. Fails when
-# the lid is on but the Mac refuses to hold it, which turns the lid off.
+# Prints the head of the card again each time the minutes it shows go down, until the last minute.
+tick() {
+  trap 'kill $nap 2>/dev/null; exit 0' TERM
+  while seconds=$(( until - $(date +%s) )); [ "$seconds" -gt 60 ]; do
+    sleep $(( (seconds - 1) % 60 + 1 )) &
+    nap=$!
+    wait $nap
+    printf 'frame=\ndetail=%s\n---\n' "$(card)"
+  done
+}
+
+# Prints the sheet and the head of the card as they are with no hold, after the hold of this run ends. A hold that a later pick
+# replaced prints nothing, since Openspot drops what it prints.
+let_go_shown() {
+  owner=
+  { read -r owner <"$held_file"; } 2>/dev/null
+  [ "$owner" = "$$" ] && rm -f "$held_file"
+  watcher=
+  printf 'frame=\n\n%s\n---\nframe=\n---\n' "$(sheet)"
+}
+
+# Starts a hold of the duration picked, or of the seconds given after it, or until it is stopped, as a job that ends
+# when `caffeinate` ends. A hold on a process of a terminal also ends when that terminal stays quiet, and says so. With
+# the display off, the display may sleep and the screen lock. Fails when the lid is on but the Mac refuses to hold it,
+# which turns the lid off.
 hold() {
-  held=$1
-  picked=$2
-  seconds=${3:-$2}
+  picked=$1
+  seconds=${2:-$1}
   ! watching || seconds=0
   if [ "$seconds" = 0 ]; then until=0; else until=$(( $(date +%s) + seconds )); fi
   if display_on; then flags=-di; else flags=-i; fi
@@ -208,53 +251,47 @@ hold() {
     lid_keep false
   fi
   (
-    trap 'let_go; exit 0' TERM
-    if watching; then caffeinate $flags -w "${picked#pid.}" &
-    elif [ "$seconds" = 0 ]; then caffeinate $flags &
-    else caffeinate $flags -t "$seconds" &
+    trap 'let_go; let_go_shown; exit 0' TERM
+    if watching; then caffeinate $flags -w "${picked#pid.}" </dev/null &
+    elif [ "$seconds" = 0 ]; then caffeinate $flags </dev/null &
+    else caffeinate $flags -t "$seconds" </dev/null &
     fi
     awake_id=$!
     mark=$OPENSPOT_DATA/quiet.$$
     rm -f "$mark"
     if watching && [ -n "$quiet_tty" ]; then
-      mkdir -p "$OPENSPOT_DATA"
       quiet_watch "$quiet_tty" "$mark" "$awake_id" &
     fi
+    [ "$until" = 0 ] || tick &
     wait $awake_id
     let_go
     if [ -f "$mark" ]; then
       rm -f "$mark"
-      openspot toast "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
+      openspot notify "Caffeinate is off. $named wrote nothing for 10 minutes." </dev/null >/dev/null 2>&1
     fi
-    watcher=
-    printf 'end=%s\n---\n%s\n---\n' "$1" "$(sheet)"
+    let_go_shown
   ) &
   watcher=$!
+  printf '%s\n' "$$" "$watcher" "$until" "$picked" "$named" "$quiet_tty" >"$held_file"
   [ -n "$closed" ]
 }
 
-# Starts a hold on a call, as `hold` takes it, and prints the head that keeps the call running. A new pick, with no
-# seconds given, gets a toast, and so does a hold that lost the lid.
+# Starts a hold, as `hold` takes it, and prints the page. A new pick, with no seconds given, gets a toast,
+# and so does a hold that lost the lid.
 begin() {
   if ! hold "$@"; then
-    openspot toast "$(toast "$2" lost)"
-  elif [ $# -lt 3 ]; then
-    openspot toast "$(toast "$2")"
+    openspot notify "$(toast "$1" lost)"
+  elif [ $# -lt 2 ]; then
+    openspot notify "$(toast "$1")"
   fi
-  printf '%s%s\n---\ncall=%s\n---\nframe=\ndetail=%s\n---\n' "$ended" "$(sheet)" "$1" "$(card)"
+  head_of_card
 }
 
-# Stops `caffeinate`, and sets `ended` to the frame that ends the call that turned it on.
+# Ends the hold that runs, with all that it started.
 release() {
-  ended=
-  awake || { watcher=; held=; return 0; }
-  kill "$watcher" 2>/dev/null
-  wait "$watcher" 2>/dev/null
+  awake || return 0
+  kill -s TERM -- "-$run" 2>/dev/null
   watcher=
-  ended="end=$held
----
-"
-  held=
 }
 
 # Reads the processes of the Mac, with lines `place<tab>id<tab>folder<tab>branch`, `quiet<tab>terminal<tab>time` and
@@ -305,7 +342,7 @@ function place(p,  where, flat) {
   return flat == "" || flat == where ? where : where " · " branch[p]
 }
 function words(text) {
-  gsub(/[ \/,]+-*/, ",", text)
+  gsub(/[ \/,]+-*/, "\nkeywords=", text)
   sub(/^-*/, "", text)
   return text
 }
@@ -345,9 +382,9 @@ END {
     p = docked[i]
     if (p in elapsed) apps = apps sprintf("item=pid.%s\nparent=apps\ntitle=%s\ndetail=running %s\nicon=%s\nkeywords=%s\n\n", p, label[p], since(elapsed[p]), bundle[p], words(label[p] " " bundle[p]))
   }
-  printf "field=search\ntype=search\nplaceholder=Search processes\n\nitems=list\n\n"
-  for (g = 1; g <= groups; g++) printf "box=terminal-%d\nparent=list\ntitle=%s\n\n%s", g, title[g], rows[g]
-  if (apps != "") printf "box=apps\nparent=list\ntitle=Apps\n\n%s", apps
+  printf "field=search\nvariant=search\nplaceholder=Search processes\n\nbox=list\nrole=list\n\n"
+  for (g = 1; g <= groups; g++) printf "text=terminal-%d-head\nparent=list\nclass=font-section\nvalue=%s\n\nbox=terminal-%d\nparent=list\n\n%s", g, title[g], g, rows[g]
+  if (apps != "") printf "text=apps-head\nparent=list\nclass=font-section\nvalue=Apps\n\nbox=apps\nparent=list\n\n%s", apps
 }'
 
 # Prints the branch of the git repository that holds the folder given, read from its HEAD file with no process, or
@@ -413,18 +450,6 @@ processes() {
   rm -f "$listing"
 }
 
-# Prints a value of the stdin of the call, whose lines follow its arguments in the block of the call.
-given() {
-  given_rest=$input
-  while [ -n "$given_rest" ]; do
-    given_line=${given_rest%%
-*}
-    given_rest=${given_rest#*
-}
-    case $given_line in "$1="*) printf '%s' "${given_line#"$1"=}"; return 0 ;; esac
-  done
-}
-
 # Prints the toast of a hold of that many seconds, which says, after `lost`, that it could not work with the lid closed,
 # and why.
 toast() {
@@ -446,109 +471,74 @@ toast() {
   fi
 }
 
-# Answers one call. Each answer is one write, so that it never mixes with the frame of a watcher that ends. The call
-# that turns Caffeinate on prints the items before it starts, and then only a head with the time left, which the card
-# shows while that call runs: a call that prints items is not shown as running.
-serve() {
-  lid_on
-  display_on
-  item=$(given input.item)
-  page=$(given input.route)
-  case "$1 ${item:-$page}" in
-    'press off')
-      release
-      openspot toast 'Caffeinate is off'
-      printf '%scall=%s\n---\nend=%s\n---\n%s\n---\n' "$ended" "$call" "$call" "$(sheet)"
-      ;;
-    'sheet.text '*)
-      text=$(given input.value)
-      if [ "$page" = processes ]; then
-        [ -n "$process_rows" ] || process_rows=$(processes)
-        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(printf '%s\n' "$process_rows" | narrowed "$text")" "$call"
-      else
-        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet | narrowed "$text" times)" "$call"
-      fi
-      ;;
-    start*)
-      minutes=$(given input.minutes)
-      case $minutes in
-        '')
-          printf 'call=%s\n---\nframe=\ntype=form\ntitle=Keep the Mac awake\n\nfield=minutes\ntitle=Minutes\nplaceholder=45\n---\nend=%s\n---\n' "$call" "$call"
-          ;;
-        *[!0-9]* | 0*)
-          openspot toast 'Caffeinate takes minutes as a number, such as 45.'
-          printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet)" "$call"
-          ;;
-        *)
-          release
-          begin "$call" $(( minutes * 60 ))
-          ;;
-      esac
-      ;;
-    'lid '* | 'display '*)
-      if awake; then
-        seconds=$(remaining)
-        release
-        "$1"_keep "$(given input.value)"
-        begin "$call" "$picked" "$seconds"
-      else
-        "$1"_keep "$(given input.value)"
-        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$(sheet)" "$call"
-      fi
-      ;;
-    press\ [0-9]*)
-      release
-      begin "$call" "${item%%.*}"
-      ;;
-    press\ pid.*)
-      if program=$(ps -o comm= -p "${item#pid.}" 2>/dev/null) && [ -n "$program" ]; then
-        release
-        named=${program##*/}
-        quiet_tty=$(ps -o tty= -p "${item#pid.}" 2>/dev/null | tr -d ' ')
-        [ "$quiet_tty" != '??' ] || quiet_tty=
-        begin "$call" "$item"
-      else
-        openspot toast 'That process has ended. Pick one that still runs.'
-        process_rows=$(processes)
-        printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
-      fi
-      ;;
-    'show processes')
-      process_rows=$(processes)
-      printf 'call=%s\n---\n%s\n---\nend=%s\n---\n' "$call" "$process_rows" "$call"
-      ;;
-    *)
-      process_rows=
-      now=
-      awake && now="call=$held
----
-frame=
-detail=$(card)
----
-"
-      printf 'call=%s\n---\n%s\n---\nend=%s\n---\n%s' "$call" "$(sheet)" "$call" "$now"
-      ;;
-  esac
-}
-
-call=
-input=
-while IFS= read -r line; do
-  case $line in
-    call=*) call=${line#call=}; input=; set -- ;;
-    arg=*) set -- "$@" "${line#arg=}" ;;
-    stop=*)
-      if [ "${line#stop=}" = "$held" ]; then
-        release
-        printf '%s%s\n---\n' "$ended" "$(sheet)"
-      fi
-      ;;
-    '')
-      [ -z "$call" ] || serve "$@"
-      call=
-      ;;
-    *) [ -z "$call" ] || input="$input$line
-" ;;
-  esac
-done
-release
+recall
+item=$(value openspot.item)
+route=$(value openspot.route)
+case "$1 ${item:-$route}" in
+  'openspot.sheet.text '*)
+    text=$(value openspot.value)
+    if [ "$route" = processes ]; then
+      narrowed "$text" <"$rows_file"
+    else
+      narrowed "$text" times <"$page_file"
+    fi
+    ;;
+  'press off')
+    release
+    openspot notify 'Caffeinate is off'
+    head_of_card
+    ;;
+  start*)
+    minutes=$(value minutes)
+    case $minutes in
+      '')
+        printf 'form=start\ntitle=Keep your Mac awake\n\nfield=minutes\ntitle=Minutes\nplaceholder=45\n'
+        ;;
+      *[!0-9]* | 0*)
+        lid_on
+        display_on
+        openspot notify 'Caffeinate takes minutes as a number, such as 45.'
+        page
+        ;;
+      *)
+        named=
+        quiet_tty=
+        begin $(( minutes * 60 ))
+        ;;
+    esac
+    ;;
+  'lid '* | 'display '*)
+    lid_on
+    display_on
+    "$1"_keep "$(value openspot.value)"
+    if awake; then
+      begin "$picked" "$(remaining)"
+    else
+      page
+    fi
+    ;;
+  press\ [0-9]*)
+    named=
+    quiet_tty=
+    begin "${item%%.*}"
+    ;;
+  press\ pid.*)
+    if program=$(ps -o comm= -p "${item#pid.}" 2>/dev/null) && [ -n "$program" ]; then
+      named=${program##*/}
+      quiet_tty=$(ps -o tty= -p "${item#pid.}" 2>/dev/null | tr -d ' ')
+      [ "$quiet_tty" != '??' ] || quiet_tty=
+      begin "$item"
+    else
+      openspot notify 'That process has ended. Pick one that still runs.'
+      processes | tee "$rows_file"
+    fi
+    ;;
+  'show processes')
+    processes | tee "$rows_file"
+    ;;
+  *)
+    lid_on
+    display_on
+    page
+    ;;
+esac

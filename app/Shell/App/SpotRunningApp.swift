@@ -41,9 +41,16 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func forget() async {
-        await MainActor.run { model.forgetsAtQuit = true }
-        await quit()
+    func end(with change: StateChange) async -> Bool {
+        await MainActor.run {
+            guard let app = NSApp.delegate as? OpenspotApp else { return false }
+            model.changeAtQuit = change
+            switch change {
+            case .forget: DispatchQueue.main.asyncAfter(deadline: .now() + Self.answerPause) { NSApp.terminate(nil) }
+            case .restore: app.restart(after: Self.answerPause)
+            }
+            return true
+        }
     }
 
     func apply(_ theme: Theme) async {
@@ -102,20 +109,20 @@ struct SpotRunningApp: RunningApp {
         return await openStore(id, search: nil)
     }
 
-    func arrange() async {
-        await model.arrange()
+    func arrange(at tab: HubTab?) async {
+        await model.reopenHub(at: tab)
     }
 
-    func gridSpots() async -> [ArrangedSpot] {
-        await model.gridSpots()
+    func panelSpots() async -> [ArrangedSpot] {
+        await model.panelSpots()
     }
 
-    func pin(_ id: String) async -> GridPin {
-        await model.pin(id)
+    func top(_ id: String, selects: Bool) async -> PanelPlace {
+        await model.top(id, selects: selects)
     }
 
-    func putOnTop(_ id: String) async -> GridTop {
-        await model.putOnTop(id)
+    func takeOff(_ id: String) async -> Bool {
+        await model.takeOff(id)
     }
 
     func searchSources() async -> [SearchSource] {
@@ -128,11 +135,15 @@ struct SpotRunningApp: RunningApp {
     }
 
     func openStore(_ id: String?, search: String?) async -> Bool {
-        await StoreWindow.show(model: model, id: id, search: search)
+        await model.showStore(id, search: search)
     }
 
     func openStore(source text: String) async -> Bool {
-        await StoreWindow.show(model: model, source: text)
+        await model.showStore(source: text)
+    }
+
+    func openStore(proposal: StoreProposal) async -> Bool {
+        await model.showStore(proposal: proposal)
     }
 
     func reveal(_ id: String) async -> Bool {
@@ -161,6 +172,10 @@ struct SpotRunningApp: RunningApp {
 
     func endGrant() async {
         await model.endGrant()
+    }
+
+    func nextGrantStep() async {
+        await model.nextGrantStep()
     }
 
     func openSettings(at place: SettingsPlace?) async {

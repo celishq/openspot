@@ -1,13 +1,71 @@
 # Keep your own data
 
-You'll build Water, which counts the glasses you drink today. Press the row to add one. The count lasts through a
-restart and an update of the spot, and starts again each day.
+Your spot keeps what it makes, such as a count or a list, in a folder of its own. What's there lasts through a restart of
+your Mac and an update of your spot. A choice people make belongs in a [setting](settings.md) instead, and a copy you
+can fetch again in a [cache](cache.md).
 
-## Make the spot
+The examples on this page come from Water, a spot that counts the glasses of water you drink today. Each section shows
+only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
+
+## Keep a value
+
+Water keeps the count in `$OPENSPOT_DATA/glasses`, as a line such as `2026-12-10=3`, and each run reads today's count from it:
+
+```sh part
+file="$OPENSPOT_DATA/glasses"
+today=$(date +%F)
+count=$(sed -n "s/^$today=//p" "$file" 2>/dev/null)
+count=${count:-0}
+```
+
+`OPENSPOT_DATA` is your spot's own folder, here `~/.config/openspot/data/water`. `show` prints the count in one item:
+
+```sh part
+show) printf 'item=drink\ntitle=Glasses today: %s\ndetail=Press to add one\nclose=false\n' "$count" ;;
+```
+
+![Water's sheet, with Glasses today: 3 and Press to add one.](../images/water-today.png)
+
+When you open Water, it shows Glasses today: 0. When you press the item, `press` adds one glass, and it shows Glasses
+today: 1, since [`close=false`](../show/a-list.md#keep-the-panel-open) keeps the sheet open.
+
+## Write a file whole
+
+Openspot can stop a run at any moment, and a stop in the middle of a write leaves half a file. That's why Water's
+`press` writes `glasses.new` first, then moves it over `glasses`:
+
+```sh part
+press)
+  printf '%s=%s\n' "$today" "$((count + 1))" > "$file.new"
+  mv "$file.new" "$file"
+  ;;
+```
+
+A move is whole or not at all, so the count is always either the old one or the new one.
+
+The [shell helper](../reference/protocol.md#the-shell-helper) does the same in one line:
+
+```sh norun
+. "$OPENSPOT_SH"
+openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
+```
+
+## Know what lasts
+
+The data folder sits outside your spot's folder, so updating or removing the spot leaves the data alone. Never
+keep data in the spot's own folder.
+
+To write outside it, see [Write only to some folders](settings.md#write-only-to-some-folders).
+
+## The whole spot
+
+<details>
+<summary>Water</summary>
 
 `water.spot/spot.toml`:
 
 ```toml
+main = "water.sh"
 title = "Water"
 icon = "drop"
 ```
@@ -29,42 +87,10 @@ case "$1" in
 esac
 ```
 
-Open Water. It shows Glasses today: 0. Press the row, and it shows Glasses today: 1.
+</details>
 
-## How it works
+## See also
 
-`OPENSPOT_DATA` is your spot's own folder, `~/.config/openspot/data/water`. Openspot makes it before the first run.
-Keep anything that lasts there.
-
-`close=false` keeps the panel open after a press. Openspot then runs `water.sh show` again, so the new count shows.
-
-## Write the whole file
-
-Openspot can stop a run at any moment, such as when people press again or quit. A stop in the middle of a write
-leaves half a file. So write a new file beside the old one, then move it into place, as `press` does. A move is
-whole or not at all.
-
-If you load the shell helper, `openspot_keep` does the same in one line:
-
-```text
-. "$OPENSPOT_SH"
-openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
-```
-
-It writes its second argument, or stdin, to the file.
-
-## What lasts
-
-The data folder sits outside your spot's folder. An update of the spot changes the files of its folder and leaves
-the data alone. Removing the spot keeps the data too.
-
-Don't keep data in the spot's own folder, since an update can replace it.
-
-Your spot can write only to its data folder and the temp folders. Add `files` to `uses` in `spot.toml` to write
-anywhere else. People see that use when they add your spot.
-
-## Next
-
-- [Settings people choose](settings.md), for a choice people make
-- [Keep a copy that goes old](cache.md), for data you fetch again
-- [Use the Mac](../connect/the-mac.md)
+- [Settings people choose](settings.md) keeps a choice people make.
+- [Keep a copy that goes old](cache.md) keeps data you fetch again.
+- [Keep a timeline](timeline.md) keeps each thing with its time.

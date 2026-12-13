@@ -13,16 +13,19 @@ final class DrawSpotTests: XCTestCase {
     private var boards: URL!
     private var toasts: [String] = []
     private var records: [CallLog.Record] = []
+    private var sockets: [CommandSocket] = []
 
     override func setUp() async throws {
         home = try temporaryFolder()
         boards = home.appendingPathComponent(".config/openspot/data/draw/boards")
         try FileManager.default.createDirectory(at: boards, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: home.appendingPathComponent(".Trash"), withIntermediateDirectories: true)
         try "#!/bin/sh\necho \"$1\" > '\(home.path)/opened'\n".writeScript(to: home.appendingPathComponent("tools/open"))
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: home.appendingPathComponent("tools/openspot"))
+        try BuiltClient.copy(to: home.appendingPathComponent("tools/openspot"))
     }
 
     override func tearDown() async throws {
+        sockets.forEach { $0.close() }
         started.forEach { $0.quit() }
         started = []
         runs = nil
@@ -63,28 +66,30 @@ final class DrawSpotTests: XCTestCase {
     private func opened(_ spot: Spot) async throws -> SpotRun {
         runs = SpotRuns(environment: environment, showLimit: 120, stopPause: 20)
         started.append(runs)
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path]), app: FakeRunningApp(), runs: runs)
+        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
+        runs.api = api
+        sockets.forEach { $0.close() }
+        sockets = [CommandSocket(folder: home.appendingPathComponent(".config/openspot"), api: api)].compactMap { $0 }
         let count = records.count
         runs.onCall = { [unowned self] record in records.append(record) }
-        let sheet = runs.sheet(for: spot)
-        sheet.onReport = { [unowned self] report in
+        let run = runs.run(for: spot)
+        run.onReport = { [unowned self] report in
             if case .toast(let note) = report { toasts.append(note.words) }
         }
         runs.panelOpened()
-        sheet.open {}
-        try await wait("the sheet of Draw, which Openspot builds first", seconds: Self.buildLimit) { !sheet.list.shown.isEmpty }
-        sheet.run(CommandAction(id: "windowless", title: "No window"), item: nil)
+        run.open {}
+        try await wait("the sheet of Draw, which Openspot builds first", seconds: Self.buildLimit) { !run.list.shown.isEmpty }
+        run.run(CommandAction(id: "windowless", title: "No window"), item: nil)
         try await wait("the end of the call that tells Draw to show no window") { self.records.dropFirst(count).contains { $0.arguments == ["windowless"] } }
-        return sheet
+        return run
     }
 
-    private func row(_ name: String, in sheet: SpotRun) throws -> SpotItem {
-        try XCTUnwrap(sheet.list.shown.first { $0.run.hasSuffix(":\(name)") })
+    private func row(_ name: String, in run: SpotRun) throws -> SpotItem {
+        try XCTUnwrap(run.list.shown.first { $0.run.hasSuffix(":\(name)") })
     }
 
     private func program(of spot: Spot) async throws -> String {
-        let built = try await SwiftProgram().built(spot.url, with: spot.sources)
-        return built.resolvingSymlinksInPath().path
+        spot.url.resolvingSymlinksInPath().path
     }
 
     private func processes(of program: String) -> [pid_t] {
@@ -100,7 +105,7 @@ final class DrawSpotTests: XCTestCase {
     }
 
     private func ended(_ arguments: [String]) -> Bool {
-        let item = arguments.dropFirst().first.map { "input.item=\($0)" }
+        let item = arguments.dropFirst().first.map { "input.openspot.item=\($0)" }
         return records.contains { record in record.arguments == [arguments[0]] && item.map { (record.input ?? "").contains($0) } ?? true }
     }
 
@@ -149,10 +154,7 @@ final class DrawSpotTests: XCTestCase {
         try await wait("the sheet with no board") { sheet.list.shown.map(\.title) == ["New board"] }
         XCTAssertEqual(toasts, ["Moved Flows to the Trash."])
         XCTAssertEqual(try shownFiles(), [])
-        let trash = try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(".Trash").path).sorted()
-        XCTAssertEqual(trash.count, 2)
-        XCTAssertTrue(trash[0].hasPrefix("Flows-") && trash[0].hasSuffix(".json"))
-        XCTAssertTrue(trash[1].hasPrefix("Flows-") && trash[1].hasSuffix(".png"))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(".Trash").path).sorted(), ["flows.json", "flows.png"])
     }
 
     func testShowBoardsInFinderOpensTheFolderOfTheBoards() async throws {
@@ -298,36 +300,36 @@ final class DrawSpotTests: XCTestCase {
         let link = FakeMode()
         runs = SpotRuns(clock: clock.value)
         runs.standIn = { _ in link }
-        let sheet = runs.sheet(for: try draw())
+        let run = runs.run(for: try draw())
         runs.panelOpened()
-        sheet.open {}
-        await link.frame("frame=\nrecents=false\n\nitem=0:new\ntitle=New board\n\nitem=0:flows\ntitle=Flows\n", of: link.sent[0])
+        run.open {}
+        await link.frame("box=list\nrole=list\nrecents=false\n\nitem=0:new\ntitle=New board\n\nitem=0:flows\ntitle=Flows\n", of: link.sent[0])
         await link.end(link.sent[0])
 
-        sheet.pick(try row("flows", in: sheet))
+        run.pick(try row("flows", in: run))
         let held = try XCTUnwrap(link.sent.last)
         XCTAssertEqual(SpotRun.item(of: held.request.message), "0:flows")
         await link.frame("call=2\n\nitem=1:new\ntitle=New board\n\nitem=1:flows\ntitle=Flows\n", of: held)
-        sheet.close()
+        run.close()
         runs.panelClosed()
         try await wait("the sleep of the work that shows after a second") { clock.sleepCount > 0 }
         clock.advance(by: 5)
 
-        XCTAssertTrue(sheet.isWanted)
-        XCTAssertEqual(sheet.calls.map(\.id), [held.made.id])
+        XCTAssertTrue(run.isWanted)
+        XCTAssertEqual(run.calls.map(\.id), [held.made.id])
 
-        sheet.pick(try row("flows", in: sheet))
+        run.pick(try row("flows", in: run))
         XCTAssertEqual(link.sent.last.flatMap { SpotRun.item(of: $0.request.message) }, "1:flows")
         XCTAssertFalse(held.made.isStopped)
         await link.end(try XCTUnwrap(link.sent.last))
         for read in link.sent.dropFirst() where read.request.handler == ScriptEntry.show.name { await link.end(read) }
-        XCTAssertEqual(sheet.calls.map(\.id), [held.made.id])
-        XCTAssertTrue(sheet.isWanted)
-        XCTAssertTrue(sheet.acts.isEmpty)
+        XCTAssertEqual(run.calls.map(\.id), [held.made.id])
+        XCTAssertTrue(run.isWanted)
+        XCTAssertTrue(run.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
 
         await link.end(held)
-        for read in link.sent.dropFirst() where read.request.handler == ScriptEntry.show.name && sheet.calls.contains(where: { $0 === read.made }) { await link.end(read) }
-        XCTAssertFalse(sheet.isWanted)
+        for read in link.sent.dropFirst() where read.request.handler == ScriptEntry.show.name && run.calls.contains(where: { $0 === read.made }) { await link.end(read) }
+        XCTAssertFalse(run.isWanted)
     }
 }

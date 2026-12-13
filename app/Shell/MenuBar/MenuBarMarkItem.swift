@@ -7,20 +7,22 @@ final class MenuBarMarkItem {
     let item: NSStatusItem
     private let host: MenuBarHost<MenuBarMarkItemView>
     private var mark: MenuBarMark?
+    private var pulses = false
 
-    init(item: NSStatusItem, mark: MenuBarMark) {
+    init(item: NSStatusItem, mark: MenuBarMark, pulses: Bool) {
         self.item = item
-        host = MenuBarHost(rootView: MenuBarMarkItemView(mark: mark))
+        host = MenuBarHost(rootView: MenuBarMarkItemView(mark: mark, pulses: pulses))
         host.sizingOptions = [.intrinsicContentSize]
         host.autoresizingMask = [.width, .height]
         item.button?.addSubview(host)
-        draw(mark)
+        draw(mark, pulses: pulses)
     }
 
-    func draw(_ mark: MenuBarMark) {
-        guard self.mark != mark else { return }
+    func draw(_ mark: MenuBarMark, pulses: Bool) {
+        guard self.mark != mark || self.pulses != pulses else { return }
         self.mark = mark
-        host.rootView = MenuBarMarkItemView(mark: mark)
+        self.pulses = pulses
+        host.rootView = MenuBarMarkItemView(mark: mark, pulses: pulses)
         let width = ceil(host.fittingSize.width)
         if item.length != width { item.length = width }
         host.frame = NSRect(x: 0, y: 0, width: width, height: item.button?.bounds.height ?? 0)

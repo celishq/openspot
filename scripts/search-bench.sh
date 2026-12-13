@@ -7,7 +7,7 @@ mkdir -p "$out/build" "$out/data"
 if [ ! -s "$out/data/settings.txt" ]; then
   for name in apps settings; do
     mkdir -p "$out/spot-data/$name"
-    OPENSPOT_SH="$PWD/app/Shell/openspot.sh" OPENSPOT_DATA="$PWD/$out/spot-data/$name" sh "core/$name.spot/$name.sh" read >"$out/data/$name.txt"
+    OPENSPOT_SH="$PWD/app/Shell/openspot.sh" OPENSPOT_DATA="$PWD/$out/spot-data/$name" sh "core/$name.spot/$name.sh" show </dev/null >"$out/data/$name.txt"
   done
 fi
 manifest() {
@@ -28,7 +28,7 @@ fi
 package="$out/package"
 mkdir -p "$package/Sources/OpenspotCore"
 ln -sfn "$PWD/app/Core" "$package/Sources/OpenspotCore/Core"
-for file in CommandKind SocketPath; do ln -sfn "$PWD/app/Shared/$file.swift" "$package/Sources/OpenspotCore/$file.swift"; done
+for file in app/Shared/*.swift; do ln -sfn "$PWD/$file" "$package/Sources/OpenspotCore/${file##*/}"; done
 cp scripts/search-bench.swift "$package/Sources/OpenspotCore/main.swift"
 cat > "$package/Package.swift" <<'SWIFT'
 // swift-tools-version: 6.1

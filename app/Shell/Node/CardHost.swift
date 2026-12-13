@@ -10,7 +10,7 @@ struct CardHost: NodeHost, @MainActor Equatable {
     }
 
     func part(of node: ViewNode) -> SpotPart? {
-        model.sheets[spot]?[cardPart: node.id] ?? node.part
+        model.runsByID[spot]?[cardPart: node.id] ?? node.part
     }
 
     func slot(_ id: String, _ value: String?) {

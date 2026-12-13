@@ -14,13 +14,13 @@ struct OpenspotItemView: View {
                 .frame(height: SpotTokens.menuBarPill.height)
                 .opacity(isToasting ? SpotTokens.menuBarTint : MotionTokens.hiddenOpacity)
                 .animation(SpotMotion.fade(isShown: isToasting), value: isToasting)
-            swap.opacity(isRunning ? MotionTokens.hiddenOpacity : 1)
+            swap.spotShown(!isRunning)
             ZStack {
                 Capsule().frame(height: SpotTokens.menuBarPill.height)
                 swap.blendMode(.destinationOut)
             }
             .compositingGroup()
-            .opacity(isRunning ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(isRunning)
         }
         .animation(SpotMotion.fade(isShown: isRunning), value: isRunning)
         .foregroundStyle(.primary)

@@ -11,33 +11,36 @@ final class PlacesTests: PanelCase {
         "echo \"$1\" >> '\(folder.appendingPathComponent(name).path)'"
     }
 
-    private func log(_ name: String) -> [String] {
-        ((try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
-    }
-
-    func testASpotWithNoOffersCanBeACardInTheMenuBarAFloatAndAWindow() async throws {
-        try script("shelf", toml: "title = 'Shelf'\nplaces = ['grid', 'menubar', 'window']", "printf 'text=a\\ntitle=A\\n'")
+    func testASpotWithNoOffersCanBeACardInTheMenuBarAndAFloat() async throws {
+        try script("shelf", toml: "title = 'Shelf'\nplaces = ['card', 'menubar']", "\(TestSpot.frame)")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "shelf") }
         await model.reload()
 
-        XCTAssertTrue(try entry("shelf").isOnGrid)
+        XCTAssertTrue(try entry("shelf").isOnPanel)
         XCTAssertEqual(model.menuBarMarks.map(\.id), ["shelf"])
         let settings = try XCTUnwrap(try entry("shelf").spot.rows)
         XCTAssertEqual(settings.keys.map(\.act), [.open, .float])
-        XCTAssertTrue(settings.rows(in: model.config, secrets: [:]).contains { $0.title == "Open in a window" })
+        XCTAssertEqual(settings.rows(in: model.config, secrets: [:]).map(\.key), ["open", "float", "menubar"])
         model.float("shelf")
         XCTAssertEqual(host.floats, ["shelf"])
-        model.land("shelf")
+    }
 
-        _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "shelf") }
+    func testAnOldConfigThatOpensASpotInAWindowLoadsAndItsSheetOpensInThePanel() async throws {
+        try script("shelf", toml: "title = 'Shelf'\nplaces = ['card']", "printf 'item=a\\ntitle=Apple\\n'")
+        try FileManager.default.createDirectory(at: model.files.config.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "[[spots]]\nid = \"shelf\"\nwindow = true\n".write(to: model.files.config.url, atomically: true, encoding: .utf8)
         await model.reload()
+        XCTAssertEqual(model.config.faults, [])
+        model.isShown = true
+        model.panelWillShow()
+
         model.press("shelf")
 
-        XCTAssertEqual(host.windows, ["shelf"])
+        try await wait("the sheet in the panel") { self.model.openSheetID == "shelf" }
     }
 
     func testASpotStartsAtTheSizeItsManifestNamesUntilThePersonPicksAnother() async throws {
-        try script("clock", toml: "title = 'Clock'\nsize = 'large'", "printf 'text=a\\ntitle=A\\n'")
+        try script("clock", toml: "title = 'Clock'\nsize = 'large'", "\(TestSpot.frame)")
         await model.reload()
         XCTAssertEqual(try entry("clock").size, .large)
 
@@ -48,28 +51,22 @@ final class PlacesTests: PanelCase {
     }
 
     func testASizeThatIsNoSizeIsAFaultThatNamesTheSizes() async throws {
-        try script("clock", toml: "title = 'Clock'\nsize = 'huge'", "printf 'text=a\\ntitle=A\\n'")
+        try script("clock", toml: "title = 'Clock'\nsize = 'huge'", "\(TestSpot.frame)")
         await model.reload()
 
         XCTAssertEqual(try entry("clock").spot.fault?.faults, ["Clock has size = \"huge\". Write one of \(SpotSize.names)."])
     }
 
-    func testASpotThatNamesNoMenuBarOrWindowShowsInNeitherThoughTheConfigAsks() async throws {
-        try script("plain", toml: "title = 'Plain'", "printf 'text=a\\ntitle=A\\n'")
+    func testASpotThatNamesNoMenuBarShowsInNoneThoughTheConfigAsksAndItsSheetMayFloat() async throws {
+        try script("plain", toml: "title = 'Plain'", "\(TestSpot.frame)")
         _ = try model.files.config.change {
             $0.arrangement.set(isInMenuBar: true, of: "plain")
-            $0.arrangement.set(isWindow: true, of: "plain")
-            $0.assign(Trigger(text: "ctrl+option+p"), to: "plain", act: .float)
         }
         await model.reload()
 
         let rows = try XCTUnwrap(try entry("plain").spot.rows).rows(in: model.config, secrets: [:])
-        XCTAssertEqual(rows.map(\.key), ["open"])
+        XCTAssertEqual(rows.map(\.key), ["open", "float"])
         XCTAssertEqual(model.menuBarMarks.map(\.id), [])
-        XCTAssertEqual(model.assignedKeys.filter { $0.spot == "plain" }, [])
-        model.press("plain")
-        try await wait("the sheet of plain") { self.model.openSheetID == "plain" }
-        XCTAssertEqual(host.windows, [])
     }
 
     func testASpotThatAddsActionsToThingsHasAContextMenuSwitchThatIsOnUntilTurnedOff() async throws {
@@ -85,27 +82,17 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(try isOn(), "false")
     }
 
-    func testAWindowOnASpotWithNoSheetIsAFault() throws {
-        try script("move", toml: "places = ['grid', 'window']\n[actions.left]\ntitle = 'Left'", "")
+    func testOnlyASpotWithASheetOffersAFloat() throws {
+        try script("move", toml: "places = ['card']\n[actions.left]\ntitle = 'Left'", "")
+        try script("board", toml: "places = ['card']", "")
 
-        let scan = try SpotsFolder(url: spots).scan()
+        let spots = try SpotsFolder(url: spots).scan().spots
 
-        XCTAssertEqual(scan.refused.map(\.reason), ["Move has places = [\"window\"], which needs a sheet to show in the window. Remove \"window\", or give it a sheet, such as [on] \"sheet.open\" = true."])
+        XCTAssertEqual(spots.map(\.id), ["board", "move"])
+        XCTAssertEqual(spots.map { $0.offers(.float) }, [true, false])
     }
 
-    func testAnOldPlaceInOffersIsAnUnknownKeyAndOnlySearchInOnStays() throws {
-        for place in ["card", "menubar", "float", "window", "none"] {
-            try script(place, toml: "offers = ['\(place)']", "")
-        }
-        try script("found", toml: "places = ['grid', 'search']", "")
-
-        let scan = try SpotsFolder(url: spots).scan()
-
-        XCTAssertEqual(scan.spots.map(\.id), ["found"])
-        XCTAssertEqual(Set(scan.refused.map(\.file)), ["card", "menubar", "float", "window", "none"])
-    }
-
-    func testACardOfOtherSpotsPressAndToAreUnknownKeysSoTheSpotDoesNotLoad() throws {
+    func testACardOfOtherSpotsPressAndToAreUnknownKeysThatTheLoadSkips() throws {
         try script("cups", toml: "[on]\nevery = 60", "")
         try script("board", toml: "'grid.large' = ['cups cups']\nto = 'cups'", "")
         try script("pressed", toml: "press = 'open'", "")
@@ -113,13 +100,13 @@ final class PlacesTests: PanelCase {
 
         let scan = try SpotsFolder(url: spots).scan()
 
-        XCTAssertEqual(scan.spots.map(\.id), ["cups"])
-        XCTAssertEqual(Set(scan.refused.map(\.file)), ["board", "pressed", "led"])
+        XCTAssertEqual(scan.spots.map(\.id), ["board", "cups", "led", "pressed"])
+        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["grid.large", "to"], [], ["to"], ["press"]])
     }
 
     func testReturnOnASpotWithNoCommandOpensItsSheetWhichAsksShowThoughItListsNoSheetOpen() async throws {
         try script("plain", toml: "title = 'Plain'", logged("plain"))
-        try script("counted", toml: "title = 'Counted'\n[on]\n\"panel.open\" = true", "\(logged("counted"))\nexit 0")
+        try script("counted", toml: "title = 'Counted'\n[on]\n\"openspot.panel.open\" = true", "\(logged("counted"))\nexit 0")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -136,10 +123,10 @@ final class PlacesTests: PanelCase {
     }
 
     func testACardPressTheOpenKeyAndABareSlashCommandAllRunTheOneCommand() async throws {
-        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\n[on]\n\"sheet.open\" = true\ncommand = ['wipe']", "[ \"$1\" = show ] && { printf 'text=a\\ntitle=A\\n'; exit 0; }\n\(logged("wipe"))")
+        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe'\n\(TestSpot.sheet)\ncommand = ['wipe']", "[ \"$1\" = show ] && { \(TestSpot.frame); exit 0; }\n\(logged("wipe"))")
         _ = try model.files.config.change {
             $0.assign(.tap(.option), to: "wipe", act: .command("wipe"))
-            $0.arrangement.set(isOnGrid: true, of: "wipe")
+            $0.arrangement.set(isOnPanel: true, of: "wipe")
         }
         await model.reload()
         model.isShown = true
@@ -161,7 +148,7 @@ final class PlacesTests: PanelCase {
 
     func testACardPressAndTheOpenKeyOpenTheSheetOfASpotWithNoCommand() async throws {
         try script("note", toml: "title = 'Note'", logged("note"))
-        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "note") }
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "note") }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -175,23 +162,14 @@ final class PlacesTests: PanelCase {
         XCTAssertFalse(log("note").contains("press"))
     }
 
-    func testAClickOnAMenuBarItemOpensTheSheetUnderIt() async throws {
-        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
+    func testAClickOnAMenuBarItemHangsTheSheetUnderItAndASecondClickClosesIt() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n\(TestSpot.sheet)", "\(TestSpot.frame)")
         _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
         await model.reload()
-
         model.openFromMenuBar("cups")
-
         XCTAssertEqual(host.hangs, ["cups"])
         XCTAssertEqual(host.floats, [])
         XCTAssertNil(model.recording)
-    }
-
-    func testASecondClickOnAMenuBarItemClosesWhatItHung() async throws {
-        try script("cups", toml: "title = 'Cups'\n[actions.pour]\ntitle = 'Pour'\n[on]\n\"sheet.open\" = true", "printf 'text=a\\ntitle=A\\n'")
-        _ = try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "cups") }
-        await model.reload()
-        model.openFromMenuBar("cups")
         try await wait("the hung sheet") { self.model.runs.floating.contains("cups") }
 
         model.openFromMenuBar("cups")
@@ -200,12 +178,12 @@ final class PlacesTests: PanelCase {
         XCTAssertEqual(host.hangs, ["cups"])
     }
 
-    func testOpenspotAsksASpotOnlyWhileACardOfItShowsOnTheGrid() async throws {
-        try script("shown", toml: "[on]\nevery = 600", "\(logged("shown"))\nprintf 'text=a\\ntitle=1\\n'")
-        try script("hidden", toml: "[on]\nevery = 600", "\(logged("hidden"))\nprintf 'text=a\\ntitle=1\\n'")
+    func testOpenspotAsksASpotOnlyWhileACardOfItShowsOnThePanel() async throws {
+        try script("shown", toml: "[on]\nevery = 600", "\(logged("shown"))\nprintf 'text=a\\nvalue=1\\n'")
+        try script("hidden", toml: "[on]\nevery = 600", "\(logged("hidden"))\nprintf 'text=a\\nvalue=1\\n'")
         _ = try model.files.config.change {
-            $0.arrangement.set(isOnGrid: true, of: "shown")
-            $0.arrangement.set(isOnGrid: false, of: "hidden")
+            $0.arrangement.set(isOnPanel: true, of: "shown")
+            $0.arrangement.set(isOnPanel: false, of: "hidden")
         }
         await model.reload()
         XCTAssertEqual(log("shown"), [])

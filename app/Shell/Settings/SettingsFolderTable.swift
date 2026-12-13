@@ -11,11 +11,11 @@ struct SettingsFolderTable: View {
         VStack(alignment: .leading, spacing: 0) {
             List(selection: $selected) {
                 ForEach(paths, id: \.self) { path in
-                    HStack(spacing: SpotTokens.settingsTrailingGap) {
+                    HStack(spacing: SpotTokens.pageTrailingGap) {
                         Image(systemName: "folder.fill")
                             .foregroundStyle(.tint)
                         Text((path as NSString).lastPathComponent)
-                        Spacer(minLength: SpotTokens.settingsTrailingGap)
+                        Spacer(minLength: SpotTokens.pageTrailingGap)
                         Text((path as NSString).abbreviatingWithTildeInPath)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -25,7 +25,7 @@ struct SettingsFolderTable: View {
                 }
             }
             .listStyle(.bordered(alternatesRowBackgrounds: true))
-            .frame(height: SpotTokens.settingsTableHeight)
+            .frame(height: SpotTokens.pageTableHeight)
             .overlay {
                 if paths.isEmpty {
                     Text("No Folders").foregroundStyle(.secondary)
@@ -38,16 +38,16 @@ struct SettingsFolderTable: View {
                         await book.add(folder.path, to: row)
                     }
                 } label: {
-                    Image(systemName: "plus").frame(width: SpotTokens.settingsTableButton, height: SpotTokens.settingsTableButton)
+                    Image(systemName: "plus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
                 }
                 .accessibilityLabel("Add Folder")
-                Divider().frame(height: SpotTokens.settingsTableButton)
+                Divider().frame(height: SpotTokens.pageTableButton)
                 Button {
                     guard let path = selected else { return }
                     selected = nil
                     Task { await book.remove(path, from: row) }
                 } label: {
-                    Image(systemName: "minus").frame(width: SpotTokens.settingsTableButton, height: SpotTokens.settingsTableButton)
+                    Image(systemName: "minus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
                 }
                 .disabled(selected == nil)
                 .accessibilityLabel("Remove Folder")

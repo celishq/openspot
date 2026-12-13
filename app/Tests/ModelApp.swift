@@ -2,7 +2,13 @@ import Foundation
 @testable import OpenspotCore
 
 struct ModelApp: RunningApp {
+    nonisolated(unsafe) static var restarts = 0
     let model: SpotsModel
+
+    func restart() async -> Bool {
+        Self.restarts += 1
+        return true
+    }
 
     func act(_ act: CardAct, on id: String) async -> Bool { await model.act(act, on: id) }
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async { await model.configChanged(change, to: config) }
@@ -29,10 +35,11 @@ struct ModelApp: RunningApp {
         return await openStore(id, search: nil)
     }
     func choose(for id: String) async -> Bool { false }
-    func arrange() async {}
-    func gridSpots() async -> [ArrangedSpot] { await model.gridSpots() }
-    func pin(_ id: String) async -> GridPin { await model.pin(id) }
-    func putOnTop(_ id: String) async -> GridTop { await model.putOnTop(id) }
+    func openStore(_ id: String?, search: String?) async -> Bool { await model.showStore(id, search: search) }
+    func arrange(at tab: HubTab?) async {}
+    func panelSpots() async -> [ArrangedSpot] { await model.panelSpots() }
+    func top(_ id: String, selects: Bool) async -> PanelPlace { await model.top(id, selects: selects) }
+    func takeOff(_ id: String) async -> Bool { await model.takeOff(id) }
     func searchSources() async -> [SearchSource] { await model.searchSources }
     func changeSearch(_ change: SearchChange) async -> [SearchSource] {
         await model.changeSearch(change)
@@ -45,5 +52,6 @@ struct ModelApp: RunningApp {
     func grant(_ id: String?, needs: [MacAccess]) async -> Bool { await model.grant(id, needs: needs) }
     func grant() async -> AccessGrant? { await model.grant }
     func endGrant() async { await model.endGrant() }
+    func nextGrantStep() async { await model.nextGrantStep() }
     func openSettings(at place: SettingsPlace?) async { await model.openSettings(at: place) }
 }

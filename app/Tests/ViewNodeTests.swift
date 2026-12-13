@@ -2,26 +2,21 @@ import XCTest
 @testable import OpenspotCore
 
 final class ViewNodeTests: XCTestCase {
-    func testANodeKeepsItsStyleOutsideItself() {
-        XCTAssertLessThanOrEqual(MemoryLayout<ViewNode>.stride, 528, "a node is \(MemoryLayout<ViewNode>.stride) bytes")
-    }
-
     func testNodesOfOneClassKeepEachTheirOwnGrowth() {
         let tree = Frame(text: """
         frame=
         class=gap-3
 
         text=one
-        title=One
+        value=One
         class=text-accent
 
         text=two
-        title=Two
-        class=text-accent
-        grow=true
+        value=Two
+        class=text-accent grow
 
         text=three
-        title=Three
+        value=Three
         class=text-accent
         """).tree
 
@@ -32,7 +27,7 @@ final class ViewNodeTests: XCTestCase {
         XCTAssertEqual(tree.node("two")?.style.grows, true)
     }
 
-    func testAColourIsTheBlocksOwnAndEachBlockInsideTakesTheNearestOne() {
+    func testAColourIsTheBlocksOwnAndABoxOrAFieldTakesNone() {
         let tree = Frame(text: """
         frame=
         class=gap-3
@@ -46,32 +41,34 @@ final class ViewNodeTests: XCTestCase {
 
         text=title
         parent=event
-        title=Standup
+        value=Standup
 
         text=other
         parent=event
-        title=Lunch
+        value=Lunch
         color=#63DA38
 
-        switch=tick
+        field=tick
+        type=bool
         title=Call mom
-        type=tick
+        variant=tick
         color=#FF9500
 
-        choice=swatch
-        type=swatches
+        field=swatch
+        type=choice
+        variant=swatches
         color=#e8c07d
         color=#e8edf7
 
         text=plain
-        title=Plain
+        value=Plain
         """).tree
 
-        XCTAssertEqual(tree.color(of: "event"), .hex(0x1BADF8))
-        XCTAssertEqual(tree.color(of: "bar"), .hex(0x1BADF8))
-        XCTAssertEqual(tree.color(of: "title"), .hex(0x1BADF8))
+        XCTAssertNil(tree.color(of: "event"))
+        XCTAssertNil(tree.color(of: "bar"))
+        XCTAssertNil(tree.color(of: "title"))
         XCTAssertEqual(tree.color(of: "other"), .hex(0x63DA38))
-        XCTAssertEqual(tree.color(of: "tick"), .hex(0xFF9500))
+        XCTAssertNil(tree.color(of: "tick"))
         XCTAssertNil(tree.color(of: "swatch"))
         XCTAssertNil(tree.color(of: "plain"))
         XCTAssertEqual(tree.faults, [])

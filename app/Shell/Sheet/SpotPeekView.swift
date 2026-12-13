@@ -6,15 +6,15 @@ struct SpotPeekView: View {
     let row: CGRect?
 
     var body: some View {
-        if let rect = model.peekRect, let source = row ?? model.peekSource {
-            let isOpen = model.isPeekOpen
+        if let rect = model.peekPane.rect, let source = row ?? model.peekPane.source {
+            let isOpen = model.peekPane.isOpen
             let shape = SpotSurfaceShape(rect: isOpen ? rect : source, radius: SpotTokens.cardRadius)
             let morph = SheetMorph(card: source, sheet: rect)
             ZStack(alignment: .topLeading) {
                 Color.clear
                     .spotGlass(in: shape)
                     .morph(isOpen ? 1 : 0, opacity: { 1 - SheetMorph.cardOpacity(at: $0) })
-                if let peek = model.peek {
+                if let peek = model.peekPane.peek {
                     PeekFace(model: model, peek: peek)
                         .frame(width: rect.width, height: rect.height)
                         .offset(x: rect.minX, y: rect.minY)
@@ -35,7 +35,9 @@ private struct PeekVideo: View {
     let path: String
 
     var body: some View {
-        SpotPeekVideo(path: path, isPlaying: model.peekPlays)
+        SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil))
+            .environment(\.spotViewPlace, SpotViewPlace(model: model, place: .preview))
+            .environment(\.spotMoves, model.peekPlays)
     }
 }
 
@@ -51,7 +53,7 @@ private struct PeekText: View {
                     .foregroundStyle(SpotTheme.ink)
                     .padding(SpotTokens.padding)
                     .fixedSize(horizontal: false, vertical: true)
-                    .offset(y: -model.peekScroll)
+                    .offset(y: -model.peekPane.scroll)
             }
             .clipped()
     }
@@ -95,11 +97,8 @@ private struct PeekFace: View {
         case .file(let path):
             SpotPeekThumbnail(path: path)
         case .video(let path):
-            ZStack {
-                SheetPicture(arrived: SpotPictureStore.Key(path: path, changed: nil))
-                PeekVideo(model: model, path: path)
-            }
-            .clipShape(inner)
+            PeekVideo(model: model, path: path)
+                .clipShape(inner)
         case .color(let hex):
             inner.fill(PartColor(text: hex)?.colour ?? SpotTheme.ink)
         case .text(let text):

@@ -1,35 +1,10 @@
 # The shell helper of Openspot. `. "$OPENSPOT_SH"` gives `esc`, `value`, `openspot_value`, `openspot_input`, `openspot_kv`,
-# `openspot_item`, `openspot_items`, `openspot_serve`, `openspot_keep` and `openspot_paste`.
+# `openspot_item`, `openspot_items`, `openspot_words`, `openspot_group`, `openspot_serve`, `openspot_keep`, `openspot_size`, `openspot_tilde`
+# and `openspot_paste`.
 # Loading starts `cat` once, and each function starts `sed`, `tr` or `awk` only above 1 KB, where a shell loop is too slow.
 
-# Whether the spot.toml beside the script says `stay = true` for it, read with no process: its top level for the script
-# named after its folder, and its `[scripts.<name>]` table for another script.
-_openspot_stays=
-_openspot_name=${0##*/}
-_openspot_name=${_openspot_name%.*}
-_openspot_folder=${0%/*}
-[ "$_openspot_folder" = "$0" ] && _openspot_folder=.
-_openspot_table=
-case ${_openspot_folder##*/} in
-  "$_openspot_name".spot) ;;
-  *.spot) _openspot_table=scripts.$_openspot_name ;;
-esac
-_openspot_in=
-[ -z "$_openspot_table" ] && _openspot_in=1
-while IFS= read -r _openspot_line; do
-  _openspot_line=${_openspot_line#"${_openspot_line%%[! ]*}"}
-  case $_openspot_line in
-    '['*)
-      _openspot_in=
-      case $_openspot_line in "[$_openspot_table]"*) [ -n "$_openspot_table" ] && _openspot_in=1 ;; esac
-      ;;
-    stay=* | stay\ *)
-      _openspot_line=${_openspot_line#stay}
-      _openspot_line=${_openspot_line#"${_openspot_line%%[!= ]*}"}
-      case $_openspot_in$_openspot_line in 1true*) _openspot_stays=1 ;; esac
-      ;;
-  esac
-done < "$_openspot_folder/spot.toml" 2>/dev/null
+# Whether Openspot keeps the script running, which it says with OPENSPOT_STAYS.
+_openspot_stays=${OPENSPOT_STAYS-}
 
 # All of stdin, read once now, because each `$(value id)` runs in a subshell that would lose it. A staying script keeps
 # its stdin for its calls, so this leaves it alone there, and `openspot_serve` fills it with the stdin of each call.
@@ -66,7 +41,7 @@ esc() {
   done
 }
 
-# Prints the real text of each value of a key from stdin, such as `value setting.city`, `value input.title` or `value event`,
+# Prints the real text of each value of a key from stdin, such as `value setting.city`, `value input.title` or `value openspot.event`,
 # one per line: `\n` as a new line and `\\` as a backslash. A name that stdin lacks reads the input of that name, so
 # `value url` reads `input.url`. It prints nothing when stdin has neither.
 value() {
@@ -230,13 +205,52 @@ openspot_kv() {
 }
 
 # Prints one item, an `item` block, after a blank line: its id and title, and its detail and icon when they are given, each
-# written for you (protocol: Lines). More lines of the item can follow with `openspot_kv`.
+# written for you (protocol: Lines). Each argument after them is one more `key=value` line, and `press=<title>` adds a
+# `button=press` of the item with that title. More lines of an item with no press can follow with `openspot_kv`.
 openspot_item() {
+  _openspot_row=$1
   printf '\n'
   openspot_kv item "$1"
   openspot_kv title "${2-}"
   [ -z "${3-}" ] || openspot_kv detail "$3"
   [ -z "${4-}" ] || openspot_kv icon "$4"
+  if [ $# -gt 4 ]; then shift 4; else set --; fi
+  _openspot_press=
+  for _openspot_line; do
+    case $_openspot_line in
+      press=*) _openspot_press=${_openspot_line#press=} ;;
+      *?=*) openspot_kv "${_openspot_line%%=*}" "${_openspot_line#*=}" ;;
+    esac
+  done
+  [ -z "$_openspot_press" ] || { printf '\nbutton=press\n'; openspot_kv parent "$_openspot_row"; openspot_kv title "$_openspot_press"; }
+}
+
+# Prints words over a line of detail, after a blank line: a `text` of the id given, and a `text` of `<id>-detail` in the
+# detail's font and colour, both in the parent when one is given. A fifth argument is the class of the words.
+openspot_words() {
+  printf '\n'
+  openspot_kv text "$1"
+  [ -z "${4-}" ] || openspot_kv parent "$4"
+  [ -z "${5-}" ] || openspot_kv class "$5"
+  openspot_kv value "${2-}"
+  printf '\n'
+  openspot_kv text "$1-detail"
+  [ -z "${4-}" ] || openspot_kv parent "$4"
+  printf 'class=font-detail text-secondary\n'
+  openspot_kv value "${3-}"
+}
+
+# Prints a group of a list, after a blank line: its heading, a `text` of `<id>-head`, then its `box`, both in the parent
+# when one is given.
+openspot_group() {
+  printf '\n'
+  openspot_kv text "$1-head"
+  [ -z "${3-}" ] || openspot_kv parent "$3"
+  printf 'class=font-section\n'
+  openspot_kv value "${2-}"
+  printf '\n'
+  openspot_kv box "$1"
+  [ -z "${3-}" ] || openspot_kv parent "$3"
 }
 
 # Prints a line for each block of stdin, such as what an `openspot` command printed: the first value of each key given,
@@ -258,9 +272,10 @@ openspot_rows() {
   '
 }
 
-# Prints an item for each line of stdin, an `item` block or one of the kind given, such as `switch`. A line holds its id, title, detail
-# and icon split by tabs, and after them any more `key=value` fields of the block. Each backslash is written for you, and an
-# empty field prints no line (protocol: Lines).
+# Prints an item for each line of stdin, an `item` block or one of the kind given, such as `number`. A line holds its id, title, detail
+# and icon split by tabs, and after them any more `key=value` fields of the block. A `press=<title>` field adds a
+# `button=press` of the row with that title, after all the rows. Each backslash is written for you, and an empty field
+# prints no line (protocol: Lines).
 openspot_items() {
   LC_ALL=C /usr/bin/sed 's/\\/\\\\/g' | LC_ALL=C /usr/bin/awk -F '\t' -v kind="${1:-item}" '
     NF {
@@ -268,9 +283,15 @@ openspot_items() {
       if ($2 != "") printf "title=%s\n", $2
       if ($3 != "") printf "detail=%s\n", $3
       if ($4 != "") printf "icon=%s\n", $4
-      for (i = 5; i <= NF; i++) if ($i != "") print $i
+      for (i = 5; i <= NF; i++) {
+        if (substr($i, 1, 6) == "press=") { row[++presses] = $1; press[presses] = substr($i, 7) }
+        else if ($i != "") print $i
+      }
     }
-    END { if (NR) print "" }'
+    END {
+      if (NR) print ""
+      for (i = 1; i <= presses; i++) printf "%sbutton=press\nparent=%s\ntitle=%s\n", (i > 1 ? "\n" : ""), row[i], press[i]
+    }'
 }
 
 # Keeps a text in a file as a whole: the second argument, or all of stdin with no second argument. It writes a new file
@@ -282,6 +303,48 @@ openspot_keep() {
   if [ $# -gt 1 ]; then printf %s "$2"; else /bin/cat; fi > "$_openspot_part" && /bin/mv -f "$_openspot_part" "$1" && return 0
   /bin/rm -f "$_openspot_part"
   return 1
+}
+
+# Adds a line to a file when the file lacks it, and takes it out when the file holds it, keeping the file whole.
+openspot_toggle() {
+  if /usr/bin/grep -Fxq -- "$2" "$1" 2>/dev/null; then
+    /usr/bin/grep -Fxv -- "$2" "$1" | openspot_keep "$1"
+  else
+    { /bin/cat "$1" 2>/dev/null; printf '%s\n' "$2"; } | openspot_keep "$1"
+  fi
+}
+
+# Prints a size in KB in the largest unit that holds it, such as `12 KB`, `1 MB` or `3.1 GB`.
+openspot_size() {
+  /usr/bin/awk -v kb="$1" 'BEGIN { if (kb >= 1048576) printf "%.1f GB", kb / 1048576; else if (kb >= 1024) printf "%d MB", kb / 1024; else printf "%d KB", kb }'
+}
+
+# Prints a path with the home folder at its start written as `~`.
+openspot_tilde() {
+  case $1 in
+    "$HOME" | "$HOME"/*) printf '%s' "~${1#"$HOME"}" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# Prints the buttons at the foot of a sheet: an act in the accent colour on cmd+return, when its title is given, then a
+# button that leaves. A fifth argument is what the act says while it waits.
+openspot_foot() {
+  printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n'
+  if [ -n "${2-}" ]; then
+    printf '\n'
+    openspot_kv button "$1"
+    printf 'parent=foot\nclass=bg-accent\n'
+    openspot_kv title "$2"
+    printf 'shortcut=cmd+return\n'
+    [ -z "${5-}" ] || openspot_kv wait "$5"
+    printf 'close=false\n'
+  fi
+  printf '\n'
+  openspot_kv button "$3"
+  printf 'parent=foot\n'
+  openspot_kv title "$4"
+  printf 'close=false\n'
 }
 
 # Pastes a text into the front app, then puts back the text that the clipboard held, also when the paste fails. A clipboard

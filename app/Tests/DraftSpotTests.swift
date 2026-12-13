@@ -7,7 +7,7 @@ final class DraftSpotTests: PanelCase {
         let api = try XCTUnwrap(model.runs.api)
         let request = CommandRequest(arguments: arguments, folder: folder.path)
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: parsed, request: request))
         return await work()
     }
 
@@ -66,8 +66,8 @@ final class DraftSpotTests: PanelCase {
     func testADraftIsNotOfferedToArrange() async throws {
         try await cocoa()
 
-        XCTAssertEqual(model.gridSpots().map(\.id), ["tea"])
-        XCTAssertEqual(model.pin("cocoa"), .unknown)
+        XCTAssertEqual(model.panelSpots().map(\.id), ["tea"])
+        XCTAssertEqual(model.top("cocoa"), .unknown)
     }
 
     func testADraftOffersNoActionAndIsNotListedAsYours() async throws {
@@ -78,6 +78,6 @@ final class DraftSpotTests: PanelCase {
         XCTAssertTrue(spot.bindings.isEmpty)
         let revealed = await model.reveal("cocoa")
         XCTAssertFalse(revealed)
-        XCTAssertFalse(SpotCatalog(folder: model.files.spots, arrangement: SpotChoices(), stores: [], lock: nil).items.contains { $0.id == "cocoa" })
+        XCTAssertFalse(SpotCatalog(folder: model.files.spots, arrangement: SpotChoices(), stores: [], lock: nil).read().contains { $0.id == "cocoa" })
     }
 }

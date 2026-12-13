@@ -1,90 +1,160 @@
 # The .spot file
 
-A `.spot` is a spot that proves who made it and every version before, with no network. It is a folder, or the same
-folder zipped with its files at the top. It holds one spot. `openspot spot verify` checks one:
+A `.spot` is one spot that proves, with no network, who made it and each version before it.
+[Share your spot](../further/share.md) makes one.
 
-```text
-openspot spot verify ~/Downloads/Cups.spot
-```
-
-## The layout
+A `.spot` file holds this folder:
 
 ```text
 Cups.spot
   spot.toml              the spot's files, as its last release lists them
   cups.sh
   .openspot/
-    proof.jsonl          account events and releases, oldest first
-    blobs/<b3 hash>      each older version of a file and each chop file, once; it can be left out
+    proof.jsonl          account records and releases, oldest first
+    blobs/<sha256 hex>   each older version of a file and each chop file, once; it can be left out
 ```
 
-Openspot reads the files outside `.openspot/`. They include the `.program` and `.view` files that a share built from a
-Swift spot, so the release names them as any other file, and the spot runs on a Mac with no developer tools.
+To check one, run `openspot spot verify`:
 
-## Events
+```sh
+openspot spot verify ~/Downloads/Cups.spot
+```
 
-Each line of `proof.jsonl` is a Nostr event, as [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
-says: its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`, and `sig` is a Schnorr signature of
-the `id` over secp256k1. A file hash is BLAKE3, written `b3:<64 hex>`.
+The file has these parts:
 
-### Account event, kind 3060
+| Part                                   | Holds                                         |
+| -------------------------------------- | --------------------------------------------- |
+| [The layout](#the-layout)              | The files of the spot and of its proof.       |
+| [Proof records](#proof-records)        | The account records and the releases.         |
+| [The chop](#the-chop)                  | The signer's chop and its files.              |
+| [The check](#the-check)                | What Openspot checks before it trusts a file. |
+| [Who owns the spot](#who-owns-the-spot) | The owner and a fork.                        |
+| [What a share writes](#what-a-share-writes) | The release and the next version.        |
+
+## The layout
+
+A `.spot` is a folder, or that folder zipped with its files at the top.
+
+- A `.zip` that holds one spot opens as a `.spot`. A zip of several spots is refused.
+- It installs into a folder named after the [`id`](spot-toml.md#id) of its `spot.toml`.
+- Openspot reads the files outside `.openspot/`.
+- They hold the program that [`build`](spot-toml.md#the-program) made, as a universal binary, and the `.view` file of
+  each view, so the spot runs on a Mac with no developer tools.
+- They also hold the source of the program and of each view.
+- When Openspot installs a `.spot`, it clears the quarantine of each program.
+
+## Proof records
+
+Each line of `proof.jsonl` is one Nostr record, which [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
+calls an event.
+
+- Its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`.
+- Its `sig` is a Schnorr signature of the `id` over secp256k1.
+- A file hash is sha256, written `sha256:<64 lowercase hex>`. A blob in `.openspot/blobs/` is named by its hex alone.
+
+### Account record, kind 3060
 
 | Tag                        | Is                                                                   |
 | -------------------------- | -------------------------------------------------------------------- |
 | `["next", <hex>]`          | The sha256 of the next key's 32-byte public key. Required.           |
-| `["o", <account id>]`      | The account. Every event but the first has it.                       |
-| `["e", <id>, "", "prev"]`  | The account event before it. Every event but the first has it.      |
+| `["o", <account id>]`      | The account. Every record but the first has it.                      |
+| `["e", <id>, "", "prev"]`  | The account record before it. Every record but the first has it.    |
 | `["vouch", <release id>]`  | A release that an older key signed and the new key still stands by. |
 
-The account id is the `id` of the first account event, and it never changes. Each later event is signed by the key
-that the event before it named in `next`, so only the holder of the next key can replace a key. Key n is account n
-of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
+- The account id is the `id` of the first account record, and it never changes.
+- Each later record is signed by the key that the one before named in `next`, so only the holder of the next key can
+  replace a key.
 
-Replace Key adds an event with one `vouch` for the last release of each spot of the account that the Mac knows. The first
-event, and a later one with no `vouch`, are the same for the same words on any Mac.
+#### Keys and their replacement
+
+- Key n is account n of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
+- Replace Key adds a record with a `vouch` for the last release of each of the account's spots that the Mac knows.
+- After a replacement, Openspot refuses a release that the old key signs, even in a file whose record stops before
+  the replacement.
+- The first record, and any later one with no `vouch`, come out the same on any Mac from the same words.
 
 ### Release, kind 30063
 
-| Tag                                            | Is                                                     |
-| ---------------------------------------------- | ------------------------------------------------------ |
-| `["d", "<spot id>@<version>"]`                 | Required.                                              |
-| `["i", <spot id>]`                             | The `id` of `spot.toml`. Required.                     |
-| `["version", <n>]`                             | Its place in the chain: the first release is 1.        |
-| `["o", <account id>]`                          | The account that signed it. Required.                  |
-| `["handle", <handle>]`                         | The handle of the account when it signed, such as `tony@openspot.sh`. |
-| `["e", <id>, "", "parent"]`                    | The release before it. Every release but the first.    |
-| `["chop", "b3:<hex>"]`                         | The hash of the signer's `chop.json`.                  |
-| `["file", <path>, "b3:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.       |
+| Tag                                                | Is                                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------- |
+| `["d", "<spot id>@<version>"]`                     | Required.                                                             |
+| `["i", <spot id>]`                                 | The `id` of `spot.toml`. Required.                                    |
+| `["version", <n>]`                                 | Its place in the chain: the first release is 1.                       |
+| `["o", <account id>]`                              | The account that signed it. Required.                                 |
+| `["handle", <handle>]`                             | The handle of the account when it signed, such as `tony@openspot.sh`. |
+| `["e", <id>, "", "parent"]`                        | The release before it. Every release but the first.                   |
+| `["chop", "sha256:<hex>"]`                         | The hash of the signer's `chop.json`.                                 |
+| `["file", <path>, "sha256:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.                      |
 
 The content is the spot's `readme.md`.
 
-### The chop
+## Handles and registries
 
-`chop.json` maps each file of the signer's chop to its hash, and it and each file it names lie in `.openspot/blobs/`:
+A handle names its registry, such as `alice@openspot.sh`. A handle typed without one takes the first registry in
+Settings › Developer › Handle registries, `openspot.sh` by default.
+
+- Create Account claims the handle before it keeps the account. It sends the handle, the account's public record and a
+  profile that its key signs.
+- `openspot.sh` keeps each handle for the first account that claims it, so Openspot keeps no account whose handle
+  another account holds.
+- If the registry doesn't answer, Openspot keeps the account with its handle marked not claimed yet, and tries to claim
+  it at each launch until the registry answers.
+- The 12 words follow [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), so the account's first key
+  also opens in another Nostr client.
+
+#### How Openspot asks a registry
+
+- Openspot asks a registry about a handle only when the registry is in that list, with a NIP-05 request such as
+  `https://openspot.sh/.well-known/nostr.json?name=alice`. It confirms the handle when the answer names the current key
+  of the signer's account and carries that account's public record.
+- Openspot keeps the last answer, so a handle reads the same when a registry is out of reach.
+- Signing in and changing a handle send nothing, but signing in asks each registry in the list for the account's handle
+  and newest key, by its id.
+
+## The chop
+
+`chop.json` maps each file of the signer's chop to its hash. It and each file it names are in `.openspot/blobs/`:
 
 ```json
-{"chop.toml":"b3:…","shape.svg":"b3:…"}
+{"chop.toml":"sha256:…","shape.svg":"sha256:…"}
 ```
 
-It names any of `chop.toml`, `shape.svg`, `body.png`, `normal.png`, `relief.png`, `relief.svg` and `finish.png`. A chop
-over 512 KB travels as `chop.toml` alone. Openspot shows a chop only when its blobs match the hashes that its release
-names; otherwise it shows the mark made from the account id.
+- It names any of `chop.toml`, `shape.svg`, `body.png`, `normal.png`, `relief.png`, `relief.svg` and `finish.png`.
+- A chop over 512 KB travels as `chop.toml` alone.
+- Openspot shows a chop only when its blobs match the hashes its release names. Otherwise, it shows the mark made from
+  the account id.
 
 ## The check
 
-1. Each event matches its `id` and its signature.
-2. Each account's events follow each other by `prev`, and each is signed by the key that the one before named.
-3. Each release follows the one before it by `parent`, names the same spot id and the next version, and is signed by a
-   key of its account. A fork goes on counting: a fork of Version 3 is Version 4.
-   A release by a key that its account has replaced counts only when a later release of the same account is signed by a
-   newer key, or a later account event vouches for it or for a later release of the same account.
-4. Each account is checked against the newest chain of its events that this Mac knows: from the spots you added, the
-   spots you signed, and `openspot.sh`. A longer chain that follows the known one replaces it in `accounts/<id>/chain.jsonl`.
-   Of two chains that part after the same event, the one this Mac saw first stays, and a file that holds the other fails.
+1. Each record matches its `id` and its signature.
+2. Each account's records follow each other by `prev`, and each is signed by the key that the one before named.
+3. Each release follows the one before by `parent`, names the same spot id and the next version, and is signed by a key
+   of its account.
+4. Each account is checked against the newest chain of its records that this Mac knows.
 5. The files are the ones that the last release names, with none missing or added.
 
-The account of the last release owns the spot: a spot is its account and its spot id together. When an earlier
-release is by another account, the spot is a fork of that release.
+#### Forks, replaced keys and the chains this Mac knows
 
-The tests of the app check these rules against the proof in `app/Tests/Vectors/proof.jsonl`: an account that replaced
-its key, then a fork by a second account.
+- A fork goes on counting: a fork of Version 3 is Version 4.
+- A release by a replaced key counts only when a later release of its account is signed by a newer key, or a later
+  account record vouches for it or for a later release of that account.
+- The chains this Mac knows come from the spots you added, the spots you signed, and `openspot.sh`.
+- A longer chain that follows the known one replaces it in `accounts/<id>/chain.jsonl`.
+- Of two chains that part after the same record, the one this Mac saw first stays, and a file that holds the other
+  fails.
+- The app's tests check these rules against `app/Tests/Vectors/proof.jsonl`: an account that replaced its key, then a
+  fork by a second account.
+
+## Who owns the spot
+
+- The account of the last release owns the spot: a spot is its account and its spot id together.
+- When an earlier release is by another account, the spot is a fork of that release.
+
+## What a share writes
+
+- Openspot keeps the release. The first share writes an [`id`](spot-toml.md#id) into the spot's `spot.toml`, and
+  nothing else.
+- A share of changed files adds the next version.
+- A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID.
+- The file holds every earlier version, so it proves who made each one.
+- An install from the Store or an import needs the proof. A spot copied into a folder by hand doesn't install from it.

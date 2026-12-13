@@ -1,0 +1,37 @@
+frame=
+
+box=list
+role=list
+recents=false
+
+button=press
+title=Open
+
+button=0:new
+action=new
+title=New board
+shortcut=cmd+n
+scope=spot
+
+button=rename
+title=Rename
+shortcut=cmd+r
+close=false
+
+button=delete
+title=Delete
+shortcut=cmd+backspace
+confirm=Moving the board to the Trash.
+close=false
+
+button=reveal
+title=Show boards in Finder
+shortcut=cmd+o
+scope=spot
+
+item=0:new
+title=New board
+detail=A blank board
+icon=plus.square.dashed
+hides=rename
+hides=delete

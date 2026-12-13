@@ -14,7 +14,6 @@ final class SpotPalette: Sendable {
     let cornerFill: SpotColor
     let window: SpotColor
     let confirm: SpotColor
-    let onConfirm: SpotColor
     let backdropTint: SpotColor
     let cardShadow: SpotColor
     let attachmentFace: SpotColor
@@ -44,7 +43,6 @@ final class SpotPalette: Sendable {
         cornerFill = color(\.cornerFill)
         window = color(\.window)
         confirm = color(\.confirm)
-        onConfirm = color(\.onConfirm)
         backdropTint = color(\.backdropTint)
         cardShadow = color(\.cardShadow)
         attachmentFace = color(\.attachmentFace)

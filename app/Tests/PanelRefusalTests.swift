@@ -5,18 +5,18 @@ import XCTest
 final class PanelRefusalTests: PanelCase {
     private var clock = FakeClock()
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause))
-        host.model = model
         let started = folder.appendingPathComponent("started").path
         let go = folder.appendingPathComponent("go").path
         try script("tabs", toml: "title = 'Tabs'", """
-        [ "$1" = press ] || { printf 'text=current\\ntitle=Snooze Current Tab\\nclose=false\\n'; exit 0; }
+        [ "$1" = press ] || { printf 'text=current\\nvalue=Snooze Current Tab\\nclose=false\\n'; exit 0; }
         touch '\(started)'
-        [ "$(sed -n 's/^input\\.item=//p')" = slow ] && while [ ! -f '\(go)' ]; do sleep 0.01; done
+        [ "$(\(TestSpot.input("item")))" = slow ] && while [ ! -f '\(go)' ]; do sleep 0.01; done
         echo 'Ghostty is not a browser' >&2
         exit 1
         """)

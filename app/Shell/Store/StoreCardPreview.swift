@@ -6,16 +6,30 @@ struct StoreCardPreview: View {
     let face: ViewTree
     let size: SpotSize
     var scale: CGFloat?
+    var state: SpotState?
+
+    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil) {
+        self.spot = spot
+        self.face = face
+        self.size = size
+        self.scale = scale
+        self.state = state
+    }
+
+    init(spot: Spot, card: SampleCard, scale: CGFloat?) {
+        self.init(spot: spot, face: card.state.face, size: card.size, scale: scale, state: card.state)
+    }
 
     var body: some View {
         let frame = CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
         let shape = SpotRoundShape(radius: SurfaceEdge(card: size).radius)
         let isDrawn = face.draws(on: size)
         content(isDrawn: isDrawn)
+            .environment(\.spotIsOnSolid, isSolid)
             .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: frame.width, height: frame.height)
-            .background(SpotTheme.ink.opacity(SpotTheme.fill), in: shape)
-            .spotGlass(in: shape)
+            .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
+            .modifier(SpotGlass(shape: shape, isSolid: isSolid))
             .environment(\.spotIsShown, true)
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
@@ -23,6 +37,10 @@ struct StoreCardPreview: View {
             .task(id: spot.id) {
                 for view in spot.views.values { await SpotViews.shared.load(view) }
             }
+    }
+
+    private var isSolid: Bool {
+        state?.isActive == true
     }
 
     private func scale(of frame: CGSize) -> CGFloat {
@@ -52,18 +70,19 @@ struct StoreCardPreview: View {
     }
 
     private var glyph: some View {
-        SpotGlyph(entry: SpotsModel.Entry(spot: spot, run: nil))
+        SpotGlyph(entry: SpotsModel.Entry(spot: spot, run: nil), showsDisc: SpotGlyph.showsDisc(on: size, isSolid: isSolid))
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: SpotType.lineGap) {
-            Text(spot.name)
+            Text(state?.title ?? spot.name)
                 .font(SpotType.title)
                 .lineLimit(1)
-            if let subtitle = spot.subtitle {
+                .modifier(SpotInk())
+            if let subtitle = state?.subtitle ?? spot.subtitle {
                 Text(subtitle)
                     .font(SpotType.detail)
-                    .foregroundStyle(.secondary)
+                    .modifier(SpotSecondaryText())
                     .lineLimit(1)
             }
         }

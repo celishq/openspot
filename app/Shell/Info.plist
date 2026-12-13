@@ -64,6 +64,8 @@
 	<string>$(PRODUCT_NAME) shows, adds and ticks your reminders when a spot that you use asks for them.</string>
 	<key>OpenspotDevState</key>
 	<string>$(OPENSPOT_DEV_STATE)</string>
+	<key>OpenspotServers</key>
+	<string>$(OPENSPOT_SERVERS)</string>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>
@@ -91,6 +93,24 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>spot</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>com.apple.package</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Openspot backup</string>
+			<key>UTTypeIdentifier</key>
+			<string>dev.openspot.backup</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>openspot-backup</string>
 				</array>
 			</dict>
 		</dict>

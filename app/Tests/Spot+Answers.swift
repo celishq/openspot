@@ -5,7 +5,7 @@ import Foundation
 extension Spot {
     private func output(_ handler: String, input: String? = nil, timeout: TimeInterval) async throws -> Frame {
         let message = (input ?? "") + TestSettings.text
-        return Frame(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: self, handler, input: message.isEmpty ? nil : message, limit: timeout), kinds: self.kinds)
+        return Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: self, handler, input: message.isEmpty ? nil : message, limit: timeout), kinds: self.kinds)
     }
 
     func state(timeout: TimeInterval) async throws -> SpotState {
@@ -20,8 +20,8 @@ extension Spot {
     }
 
     func items(query: String = "", input: String? = nil, page: String? = nil, timeout: TimeInterval) async throws -> Frame {
-        var message = query.isEmpty ? Message(ScriptEntry.show.name) : ShowEvent.typed(query, inSheet: self.triggers.search == nil).message()
-        if let page { message.inputs.append(.init(key: "route", value: page)) }
+        var message = query.isEmpty ? Message(ScriptEntry.show.name) : ShowEvent.typed(query, inSheet: !self.triggers.search).message()
+        if let page { message.inputs.append(.init(key: "openspot.route", value: page)) }
         message.given = input
         let text = message.text
         return try await output(message.handler, input: text?.isEmpty == true ? nil : text, timeout: timeout)
@@ -36,7 +36,7 @@ extension Spot {
     }
 
     private func message(_ action: CommandAction, item: SpotItem?, inputs: [TextBlock.Field] = []) -> Message {
-        Message(action.callName, inputs: (item.map { [.init(key: "item", value: $0.run)] } ?? []) + inputs)
+        Message(action.callName, inputs: (item.map { [.init(key: "openspot.item", value: $0.run)] } ?? []) + inputs)
     }
 
     func form(_ action: CommandAction, item: SpotItem?, timeout: TimeInterval) async throws -> ItemForm {
@@ -54,7 +54,7 @@ extension Spot {
     }
 
     func perform(_ handler: String, input: String? = nil, page: String? = nil, timeout: TimeInterval) async throws {
-        let route = page.map { "input.route=\($0)\n" } ?? ""
+        let route = page.map { "input.openspot.route=\($0)\n" } ?? ""
         _ = try await output(handler, input: route + (input ?? ""), timeout: timeout)
     }
 

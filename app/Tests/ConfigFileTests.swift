@@ -9,11 +9,7 @@ final class ConfigFileTests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-config-\(UUID().uuidString)")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder().appendingPathComponent("config")
     }
 
     private func write(_ text: String) throws {
@@ -46,9 +42,9 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(Config(text: "fix-key = \"f\"\n").faults.count, 1)
     }
 
-    func testTheGridHasFourColumnsUntilTheFileAsksForSixOrEight() {
-        XCTAssertEqual(Config(text: "").grid, GridLayout(columns: 4))
-        XCTAssertEqual(Config(text: "columns = 8\n").grid, GridLayout(columns: 8))
+    func testThePanelHasFourColumnsUntilTheFileAsksForSixOrEight() {
+        XCTAssertEqual(Config(text: "").panel, PanelLayout(columns: 4))
+        XCTAssertEqual(Config(text: "columns = 8\n").panel, PanelLayout(columns: 8))
         XCTAssertEqual(Config(text: "columns = 5\n").faults, ["config.toml: columns is 4, 6 or 8."])
         XCTAssertEqual(Config(text: "left_panel = true\n").faults, [])
     }
@@ -61,11 +57,11 @@ final class ConfigFileTests: XCTestCase {
 
     func testASpotKeepsItsCellForEachWidth() throws {
         var arrangement = SpotChoices()
-        arrangement.set(cell: GridCell(row: 2, column: 3), of: "a", columns: 4)
-        arrangement.set(cell: GridCell(row: 0, column: 7), of: "a", columns: 8)
+        arrangement.set(cell: PanelCell(row: 2, column: 3), of: "a", columns: 4)
+        arrangement.set(cell: PanelCell(row: 0, column: 7), of: "a", columns: 8)
         try file.write(arrangement)
 
-        XCTAssertEqual(file.read().arrangement.cells(of: "a"), [4: GridCell(row: 2, column: 3), 8: GridCell(row: 0, column: 7)])
+        XCTAssertEqual(file.read().arrangement.cells(of: "a"), [4: PanelCell(row: 2, column: 3), 8: PanelCell(row: 0, column: 7)])
         XCTAssertNil(file.read().arrangement.cells(of: "b"))
         XCTAssertEqual(Config(text: "[[spots]]\nid = \"a\"\nside = \"left\"\n").faults, [])
         XCTAssertEqual(Config(text: "[[spots]]\nid = \"a\"\nplaces = { 4 = \"up\" }\n").faults.count, 1)
@@ -88,16 +84,32 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.browsers.last?.bundleID, "company.thebrowser.dia")
     }
 
-    func testABadKeyGivesNoKeyAndAFault() {
-        let config = Config(text: "panel-key = \"k\"\n")
+    func testTheDefaultStoreIsTheStoreTableMarkedDefaultAndAChangeKeepsIt() throws {
+        let disk = FakeDisk(text: "[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n")
+        let file = ConfigFile(url: file.url, disk: disk)
+        let local = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
 
-        XCTAssertNil(config.panelKey)
-        XCTAssertEqual(config.faults, ["config.toml: panel-key cannot use k. Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab."])
+        let read = file.read()
+        try file.change { $0.set(theme: "Dawn") }
+        let written = Config(text: disk.text ?? "")
+
+        XCTAssertEqual(read.defaultStore, local)
+        XCTAssertEqual(read.stores, [])
+        XCTAssertEqual(written.defaultStore, local)
+        XCTAssertEqual(Config(text: "[store]\nrelay = \"ws://localhost:8787\"\n").faults, ["config.toml: store is not a setting."])
     }
 
-    func testAKeyThatIsNotTextIsAFault() {
-        XCTAssertNil(Config(text: "panel-key = 1\n").panelKey)
-        XCTAssertEqual(Config(text: "panel-key = 1\n").faults.count, 1)
+    func testAStoreOfARelayAndABlossomLoadsAndAChangeKeepsTheList() throws {
+        let disk = FakeDisk(text: "[[stores]]\nrelay = \"wss://relay.test\"\nblossom = \"https://blobs.test\"\n\n[[stores]]\nrelay = \"blossom.test\"\n")
+        let file = ConfigFile(url: file.url, disk: disk)
+        let second = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
+
+        let read = file.read()
+        try file.change { $0.set(stores: $0.stores + [second]) }
+
+        XCTAssertEqual(read.stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
+        XCTAssertEqual(read.faults, ["config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\"."])
+        XCTAssertEqual(Config(text: disk.text ?? "").stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"), second])
     }
 
     func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {
@@ -107,11 +119,35 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.faults, ["config.toml: look is not a setting."])
     }
 
-    func testAFileThatCannotBeReadGivesNoKeyAndItsLine() {
-        let config = Config(text: "panel-key\n")
+    func testEachAppSettingOfTheFileIsReadAndASettingOfTheMacIsNot() {
+        let text = "panel-key = \"cmd+k\"\nfix-key = \"cmd+j\"\ntheme = \"Dusk\"\nrestore-within = \"1 hour\"\nundo-within = \"5 seconds\"\nregistries = [\"openspot.sh\"]\nslow = true\n"
+        let config = Config(text: text)
 
-        XCTAssertNil(config.panelKey)
-        XCTAssertEqual(config.faults, ["config.toml: line 1: expected a key and a value"])
+        XCTAssertEqual([config.panelKey, config.fixKey], [Shortcut(text: "cmd+k"), Shortcut(text: "cmd+j")])
+        XCTAssertEqual([config.theme, config.restoreWithin, config.undoWithin], ["Dusk", "1 hour", "5 seconds"])
+        XCTAssertEqual(config.registries, ["openspot.sh"])
+        XCTAssertEqual(config.faults, ["config.toml: slow is not a setting."])
+    }
+
+    func testAPanelKeyItCannotReadGivesNoKeyAndAFault() {
+        let cases: [(text: String, faults: [String])] = [
+            ("panel-key = \"k\"\n", ["config.toml: panel-key cannot use k. Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab."]),
+            ("panel-key\n", ["config.toml: line 1: expected a key and a value"])
+        ]
+
+        for config in cases {
+            XCTAssertNil(Config(text: config.text).panelKey, config.text)
+            XCTAssertEqual(Config(text: config.text).faults, config.faults, config.text)
+        }
+        XCTAssertNil(Config(text: "panel-key = 1\n").panelKey)
+        XCTAssertEqual(Config(text: "panel-key = 1\n").faults.count, 1)
+    }
+
+    func testABadThemeOrRegistriesIsAFault() {
+        XCTAssertEqual(Config(text: "theme = 1\nregistries = 2\n").faults, [
+            "config.toml: theme is the name of a theme, such as \"Openspot\".",
+            "config.toml: registries is a list of domains, such as [\"openspot.sh\"]."
+        ])
     }
 
     func testSettingAKeyChangesOnlyItsLine() throws {
@@ -155,6 +191,25 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(file.read().setting("note", of: "x"), value)
     }
 
+    func testATableItCannotReadSurvivesASave() throws {
+        let cases: [(text: String, faults: [String]?)] = [
+            ("[[keys]]\nspot = \"a\"\nkey = \"hyper+k\"\nwhen = \"held\"\n", nil),
+            ("[[themes]]\nname = \"dark\"\ntones = [\"a\", \"b\"]\n", ["config.toml: themes is not a setting."]),
+            ("[look]\nink = \"#FFFFFF\"\n", ["config.toml: look is not a setting."])
+        ]
+
+        for table in cases {
+            try write(table.text)
+
+            try file.pin("x", on: true)
+
+            let text = try String(contentsOf: file.url, encoding: .utf8)
+            XCTAssertTrue(text.contains(table.text), text)
+            XCTAssertEqual(file.read().arrangement.pinned, ["x"], table.text)
+            if let faults = table.faults { XCTAssertEqual(file.read().faults, faults, table.text) }
+        }
+    }
+
     func testOtherWritesKeepTheSettings() throws {
         try file.set(setting: "folder", of: "repos", to: "~/Code")
 
@@ -191,36 +246,6 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(file.read().faults, [])
     }
 
-    func testAKeyEntryThatCannotBeReadSurvivesASave() throws {
-        try write("[[keys]]\nspot = \"a\"\nkey = \"hyper+k\"\nwhen = \"held\"\n")
-
-        try file.pin("x", on: true)
-
-        let text = try String(contentsOf: file.url, encoding: .utf8)
-        XCTAssertTrue(text.contains("[[keys]]\nspot = \"a\"\nkey = \"hyper+k\"\nwhen = \"held\"\n"), text)
-        XCTAssertEqual(file.read().arrangement.pinned, ["x"])
-    }
-
-    func testATableWithAnUnknownNameSurvivesASave() throws {
-        try write("[[themes]]\nname = \"dark\"\ntones = [\"a\", \"b\"]\n")
-
-        try file.pin("x", on: true)
-
-        let text = try String(contentsOf: file.url, encoding: .utf8)
-        XCTAssertTrue(text.contains("[[themes]]\nname = \"dark\"\ntones = [\"a\", \"b\"]\n"), text)
-        XCTAssertEqual(file.read().faults, ["config.toml: themes is not a setting."])
-    }
-
-    func testASectionSurvivesASaveAndIsNotASetting() throws {
-        try write("[look]\nink = \"#FFFFFF\"\n")
-
-        try file.pin("x", on: true)
-
-        let text = try String(contentsOf: file.url, encoding: .utf8)
-        XCTAssertTrue(text.contains("[look]\nink = \"#FFFFFF\"\n"), text)
-        XCTAssertEqual(file.read().faults, ["config.toml: look is not a setting."])
-    }
-
     func testAKeyWithAQuoteInItsSpotAndCommandSurvivesASave() throws {
         let key = GlobalKey(spot: "a\"b", command: "c\\d\"", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left")))
 
@@ -235,7 +260,7 @@ final class ConfigFileTests: XCTestCase {
         let file = ConfigFile(url: file.url, disk: disk)
 
         try file.change { config in
-            config.arrangement.set(isOnGrid: true, of: "b")
+            config.arrangement.set(isOnPanel: true, of: "b")
             config.assign(.shake, to: "a", act: .float)
             config.set(setting: "folder", of: "a", to: "~/Code")
             config.set(theme: "Dusk")
@@ -266,13 +291,13 @@ final class ConfigFileTests: XCTestCase {
         let kept = file.readKept()
         let reads = disk.reads
 
-        let next = try file.change(from: kept) { $0.arrangement.set(isOnGrid: true, of: "a") }
+        let next = try file.change(from: kept) { $0.arrangement.set(isOnPanel: true, of: "a") }
 
         XCTAssertEqual(disk.reads, reads)
         XCTAssertEqual(next.config, Config(text: disk.text ?? ""))
 
         disk.put((disk.text ?? "") + "\n[[settings]]\nspot = \"a\"\nkey = \"k\"\nvalue = \"v\"\n")
-        let last = try file.change(from: next) { $0.arrangement.set(isOnGrid: true, of: "b") }
+        let last = try file.change(from: next) { $0.arrangement.set(isOnPanel: true, of: "b") }
 
         XCTAssertEqual(disk.reads, reads + 1)
         XCTAssertEqual(last.config.setting("k", of: "a"), "v")
@@ -317,7 +342,7 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(try file.change(from: kept) { _ in }, kept)
 
         try file.set(setting: "k", of: "a", to: "v")
-        let next = try file.change(from: kept) { $0.arrangement.set(isOnGrid: true, of: "b") }
+        let next = try file.change(from: kept) { $0.arrangement.set(isOnPanel: true, of: "b") }
 
         XCTAssertNotEqual(next, kept)
         XCTAssertEqual(file.read().setting("k", of: "a"), "v")

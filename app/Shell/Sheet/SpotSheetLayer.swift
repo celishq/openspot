@@ -71,7 +71,7 @@ struct SpotSheetLayer: View {
             room: room,
             fit: edges.sheetStart?.rect(around: from) ?? sheetRect,
             leaving: leaving(edges, around: room),
-            field: showsField ? AnyView(SpotFieldLook(query: model.searchText, word: entry.searchWord, top: model.sheets[entry.id]?.top ?? .plain)) : nil,
+            field: showsField ? AnyView(SpotFieldLook(query: model.searchText, word: entry.searchWord, top: model.runsByID[entry.id]?.top ?? .plain)) : nil,
             glass: edges.sheetStart == nil || edges.sheetStartsOnMark ? 1 : MotionTokens.hiddenOpacity
         )
     }
@@ -119,7 +119,7 @@ struct SpotSheetLayer: View {
     }
 
     private var closedRect: CGRect {
-        let field = SpotTokens.fieldRect(room: 0)
+        let field = model.fieldRect
         return isInstall ? field : frame ?? field
     }
 
@@ -156,7 +156,7 @@ private struct SheetFadeMask: ViewModifier {
     let fade: SpotScrollFade
     let height: CGFloat
     let isOpen: Bool
-    @Environment(\.spotGrid) private var grid
+    @Environment(\.spotPanel) private var panel
 
     func body(content: Content) -> some View {
         content.mask {

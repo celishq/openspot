@@ -15,8 +15,8 @@ extension SpotRun {
 @MainActor
 extension SpotsModel {
     func openForm(_ action: CommandAction, on target: Target, prefill: String = "") {
-        ask(action, on: target, prefill: prefill) { [sheets] in
-            try await sheets[target.entry.id]?.form(action, item: target.item).map(CallAnswer.form)
+        ask(action, on: target, prefill: prefill) { [runsByID] in
+            try await runsByID[target.entry.id]?.form(action, item: target.item).map(CallAnswer.form)
         }
     }
 }

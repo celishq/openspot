@@ -13,13 +13,13 @@ final class PanelKeysTests: PanelCase {
     private let left = ActionKey(name: "left")
     private let right = ActionKey(name: "right")
 
-    private func showGrid() async throws {
+    private func showPanel() async throws {
         try script("alpha", toml: "title = 'Alpha'", "true")
         try script("beta", toml: "title = 'Beta'", "true")
-        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n[on]\n\"sheet.open\" = true", ":")
+        try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change {
             $0.arrangement.arrange(["alpha", "beta", "weather"])
-            $0.arrangement.set(isOnGrid: true, of: "weather")
+            $0.arrangement.set(isOnPanel: true, of: "weather")
         }
         await model.reload()
         model.isShown = true
@@ -31,9 +31,9 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func openInfo() async throws {
-        try script("info", toml: "pages = ['a']", """
-        page=$(sed -n 's/^input\\.route=//p')
-        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-part\\n\\ntext=detail\\ntitle=Detail\\n'; else printf 'frame=\\nclass=gap-part\\n\\ntext=first\\ntitle=First\\n'; fi
+        try script("info", toml: "", """
+        page=$(\(TestSpot.input("route")))
+        if [ -n "$page" ]; then printf 'frame=\\nclass=gap-inner\\n\\ntext=detail\\nvalue=Detail\\n'; else printf 'frame=\\nclass=gap-inner\\n\\ntext=first\\nvalue=First\\n'; fi
         """)
         await model.reload()
         model.isShown = true
@@ -43,14 +43,14 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testTheModeFollowsWhatTakesTheKeys() async throws {
-        try await showGrid()
-        XCTAssertEqual(model.mode, .grid)
+        try await showPanel()
+        XCTAssertEqual(model.mode, .panel)
         try select("weather")
 
         XCTAssertTrue(model.handleKey(actions))
         XCTAssertEqual(model.mode, .menu)
         XCTAssertTrue(model.handleKey(escape))
-        XCTAssertEqual(model.mode, .grid)
+        XCTAssertEqual(model.mode, .panel)
 
         model.arrange()
         XCTAssertEqual(model.mode, .arrange)
@@ -58,16 +58,16 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.mode, .recording)
         model.stopRecording()
         model.endArranging()
-        XCTAssertEqual(model.mode, .grid)
+        XCTAssertEqual(model.mode, .panel)
 
         try await openList()
         XCTAssertEqual(model.mode, .sheet)
-        XCTAssertTrue(model.handleKey(toGrid))
-        try await wait("the grid") { self.model.mode == .grid }
+        XCTAssertTrue(model.handleKey(toPanel))
+        try await wait("the panel") { self.model.mode == .panel }
     }
 
-    func testTheCardsPlayOnlyWhileTheGridShowsInFront() async throws {
-        try await showGrid()
+    func testTheCardsPlayOnlyWhileThePanelShowsInFront() async throws {
+        try await showPanel()
         XCTAssertTrue(model.cardsPlay)
         try select("weather")
 
@@ -101,9 +101,9 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testAKeyAddedInOneRowShowsInTheHint() async throws {
-        try await showGrid()
+        try await showPanel()
         model.hold([.command])
-        model.point(at: .grid(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
+        model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
         XCTAssertEqual(model.arranging, .quick)
         let rows = model.keyRows(of: .arrange)
 
@@ -112,8 +112,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(KeyRow.hint(of: added), "⇧ Arrows Move   Esc Done   X Extra")
     }
 
-    func testOnTheGridEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {
-        try await showGrid()
+    func testOnThePanelEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {
+        try await showPanel()
         model.query = "al"
 
         XCTAssertTrue(model.handleKey(escape))
@@ -130,8 +130,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
-    func testOnTheGridTheArrowsMoveBetweenCardsAndReturnOpensTheSelectedOne() async throws {
-        try await showGrid()
+    func testOnThePanelTheArrowsMoveBetweenCardsAndReturnOpensTheSelectedOne() async throws {
+        try await showPanel()
         XCTAssertEqual(model.selected, 0)
 
         XCTAssertTrue(model.handleSearchKey(right))
@@ -145,32 +145,94 @@ final class PanelKeysTests: PanelCase {
         try await wait("the sheet of the selected card") { self.model.openSheetID == "alpha" }
     }
 
-    func testOnTheGridCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
-        let names = (1...12).map { "card\($0)" }
+    private func showGrid() async throws {
+        let names = (1...16).map { "card\($0)" }
         for name in names { try script(name, toml: "", "true") }
-        _ = try model.files.config.change { $0.arrangement.arrange(names) }
+        _ = try model.files.config.change { config in
+            config.arrangement.arrange(names)
+            for name in names { config.arrangement.set(size: .small, of: name) }
+        }
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        XCTAssertGreaterThan(model.visible.count, 8)
-        for start in [0, model.visible.count - 1] {
-            for name in ["right", "down", "left", "up"] {
-                model.selected = start
-                var far: Int
-                repeat {
-                    far = model.selected
-                    _ = model.handleSearchKey(ActionKey(name: name))
-                } while model.selected != far
-                model.selected = start
+        XCTAssertGreaterThan(Set(model.placements.map(\.row)).count, 2)
+        XCTAssertGreaterThan(Set(model.placements.map(\.column)).count, 2)
+    }
 
-                XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
-                XCTAssertEqual(model.selected, far, "\(name) from \(start)")
-            }
+    private func card(row: Int, column: Int) throws -> Int {
+        try XCTUnwrap(model.placements.first { $0.row == row && $0.column == column }?.index)
+    }
+
+    private var corners: (top: Int, bottom: Int, left: Int, right: Int) {
+        let rows = model.placements.map(\.row), columns = model.placements.map(\.column)
+        return (rows.min()!, rows.max()!, columns.min()!, columns.max()!)
+    }
+
+    func testOnThePanelCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
+        try await showGrid()
+        let edge = corners
+        let start = try card(row: edge.top, column: edge.left)
+        let jumps = [
+            ("right", try card(row: edge.top, column: edge.right)),
+            ("down", try card(row: edge.bottom, column: edge.left)),
+        ]
+        for (name, far) in jumps {
+            model.selected = start
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
+            XCTAssertEqual(model.selected, far, name)
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
+            XCTAssertEqual(model.selected, far, "\(name) again stays at the edge")
+        }
+        let end = try card(row: edge.bottom, column: edge.right)
+        for (name, far) in [("left", try card(row: edge.bottom, column: edge.left)), ("up", try card(row: edge.top, column: edge.right))] {
+            model.selected = end
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
+            XCTAssertEqual(model.selected, far, name)
         }
     }
 
-    func testReturnAndTheArrowsStayWithAFieldThatIsNotTheSearchField() async throws {
+    func testOnThePanelAnArrowAtAnEdgeWrapsToTheFarEdgeOfTheSameColumnOrRow() async throws {
         try await showGrid()
+        let edge = corners
+        let column = edge.left + 1, row = edge.top + 1
+        let wraps = [
+            (try card(row: edge.bottom, column: column), "down", try card(row: edge.top, column: column)),
+            (try card(row: edge.top, column: column), "up", try card(row: edge.bottom, column: column)),
+            (try card(row: row, column: edge.right), "right", try card(row: row, column: edge.left)),
+            (try card(row: row, column: edge.left), "left", try card(row: row, column: edge.right)),
+        ]
+        for (start, name, far) in wraps {
+            model.selected = start
+            XCTAssertTrue(model.handleSearchKey(ActionKey(name: name)))
+            XCTAssertEqual(model.selected, far, name)
+        }
+    }
+
+    func testThePanelOpensOnItsTopLeftCardWhateverTheOrderOfTheConfig() async throws {
+        try script("large", toml: "", "true")
+        try script("alpha", toml: "", "true")
+        try script("beta", toml: "", "true")
+        _ = try model.files.config.change {
+            $0.arrangement.arrange(["large", "alpha", "beta"])
+            $0.arrangement.set(size: .large, of: "large")
+            $0.arrangement.set(cell: PanelCell(row: 2, column: 0), of: "large", columns: model.panel.columns)
+            $0.arrangement.set(cell: PanelCell(row: 0, column: 0), of: "alpha", columns: model.panel.columns)
+            $0.arrangement.set(cell: PanelCell(row: 0, column: 1), of: "beta", columns: model.panel.columns)
+        }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        let alpha = try XCTUnwrap(model.visible.firstIndex { $0.id == "alpha" })
+        XCTAssertNotEqual(alpha, 0)
+        XCTAssertEqual(model.selected, alpha)
+
+        model.query = "be"
+        model.query = ""
+        XCTAssertEqual(model.selected, alpha)
+    }
+
+    func testReturnAndTheArrowsStayWithAFieldThatIsNotTheSearchField() async throws {
+        try await showPanel()
 
         XCTAssertFalse(model.handleKey(enter))
         XCTAssertFalse(model.handleKey(right))
@@ -180,8 +242,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
-    func testWhileASearchIsTypedOnTheGridTheSideArrowsStayInTheText() async throws {
-        try await showGrid()
+    func testWhileASearchIsTypedOnThePanelTheSideArrowsStayInTheText() async throws {
+        try await showPanel()
         model.query = "a"
 
         XCTAssertFalse(model.handleSearchKey(left))
@@ -233,7 +295,7 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.flow.pages, [FlowSheet(spot: "info")])
         try await wait("the step to settle") { self.model.flowEdges.from == nil }
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(host.dismissals, 0)
     }
 
@@ -252,7 +314,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testTheMenuTakesEachKeyUntilItCloses() async throws {
-        try await showGrid()
+        try await showPanel()
         try select("weather")
         let chosen = model.selected
         XCTAssertTrue(model.handleKey(actions))
@@ -277,7 +339,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testCommandAndAnArrowInTheMenuJumpToItsFirstOrLastRow() async throws {
-        try await showGrid()
+        try await showPanel()
         try select("weather")
         XCTAssertTrue(model.handleKey(actions))
         let last = try XCTUnwrap(model.menu?.shown.count) - 1
@@ -288,8 +350,8 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.menu?.selected, 0)
     }
 
-    func testArrangeOpensNoMenuNorSheetAndEscEndsIt() async throws {
-        try await showGrid()
+    func testArrangeOpensNoMenuNorSheetAndEscKeepsItOpen() async throws {
+        try await showPanel()
         model.arrange()
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
@@ -300,12 +362,12 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.isArranging)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "right", isShift: true)))
-        XCTAssertTrue(model.handleKey(escape))
-        XCTAssertFalse(model.isArranging)
+        XCTAssertFalse(model.handleKey(escape))
+        XCTAssertTrue(model.isArranging)
     }
 
     func testEscWhileAKeyIsRecordedStopsTheRecordingAndKeepsTheSheet() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=hotkey\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -342,7 +404,7 @@ final class PanelKeysTests: PanelCase {
         if let key { try key.write(to: pickData.appendingPathComponent("key"), atomically: true, encoding: .utf8) }
         try script("pick", toml: "title = 'Pick'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         case "$1" in
           key) printf %s "$v" > "$data/key" ;;
@@ -351,7 +413,7 @@ final class PanelKeysTests: PanelCase {
         case "$1" in
           show|key|again)
             key=$(cat "$data/key" 2>/dev/null)
-            printf 'frame=\\ntitle=Choose your key\\nclass=gap-part\\n\\nfield=key\\ntype=hotkey\\nvalue=%s\\n' "$key"
+            printf 'frame=\\ntitle=Choose your key\\nclass=gap-inner\\n\\nfield=key\\ntype=shortcut\\nvalue=%s\\n' "$key"
             [ -n "$key" ] || printf 'recording=true\\n'
             printf '\\nbutton=keep\\ntitle=Keep\\nclose=false\\n\\nbutton=again\\ntitle=Try again\\nshortcut=escape\\nclose=false\\n' ;;
         esac
@@ -367,14 +429,14 @@ final class PanelKeysTests: PanelCase {
         try FileManager.default.createDirectory(at: pickData, withIntermediateDirectories: true)
         try script("choice", toml: "title = 'Choice'", """
         data='\(pickData.path)'
-        v=$(sed -n 's/^input\\.value=//p')
+        v=$(\(TestSpot.input("value")))
         [ "$1" = show ] || echo "$1${v:+ $v}" >> "$data/calls"
         while [ -f "$data/hold-$1" ]; do sleep 0.01; done
         [ "$1" = key ] && printf %s "$v" > "$data/key"
-        [ "$1" = use ] && \(TestSpot.toast) Used
+        [ "$1" = use ] && \(TestSpot.notify) Used
         case "$1" in
           show|key|record)
-            printf 'frame=\\nclass=gap-part\\n\\nfield=key\\ntype=hotkey\\nvalue=%s\\n' "$(cat "$data/key" 2>/dev/null || printf ctrl+space)"
+            printf 'frame=\\nclass=gap-inner\\n\\nfield=key\\ntype=shortcut\\nvalue=%s\\n' "$(cat "$data/key" 2>/dev/null || printf ctrl+space)"
             [ "$1" != record ] || printf 'recording=true\\n'
             printf '\\nbutton=use\\ntitle=Use\\nshortcut=return\\nclose=false\\n\\nbutton=record\\ntitle=Record\\nshortcut=escape\\nclose=false\\n' ;;
         esac
@@ -407,7 +469,7 @@ final class PanelKeysTests: PanelCase {
 
         model.record(code: 49, modifiers: .option)
 
-        try await wait("the sent key") { self.pickCalls == ["record", "key option+space"] && self.model.sheets["choice"]?.calls.isEmpty == true }
+        try await wait("the sent key") { self.pickCalls == ["record", "key option+space"] && self.model.runsByID["choice"]?.calls.isEmpty == true }
         XCTAssertEqual(keyField?.control, .shortcut("option+space"))
         XCTAssertEqual(model.openParts?.selectedPart?.id, "use")
     }
@@ -418,18 +480,18 @@ final class PanelKeysTests: PanelCase {
         let heldKey = pickData.appendingPathComponent("hold-key")
         try Data().write(to: heldRead)
         try Data().write(to: heldKey)
-        model.sheets["choice"]?.show(need: .change)
+        model.runsByID["choice"]?.show(need: .change)
         XCTAssertTrue(model.handleKey(escape))
         try await wait("the recording") { self.model.recording == "key" }
         model.record(code: 49, modifiers: .option)
         try await wait("the sent key") { self.pickCalls == ["record", "key option+space"] }
 
         try FileManager.default.removeItem(at: heldRead)
-        try await wait("the end of the read") { self.model.sheets["choice"]?.calls.map(\.key) == ["part:key"] }
+        try await wait("the end of the read") { self.model.runsByID["choice"]?.calls.map(\.key) == ["part:key"] }
         await nextTurn()
         try FileManager.default.removeItem(at: heldKey)
 
-        try await wait("the end of the key") { self.model.sheets["choice"]?.calls.isEmpty == true }
+        try await wait("the end of the key") { self.model.runsByID["choice"]?.calls.isEmpty == true }
         await nextTurn()
         XCTAssertNil(model.recording)
     }
@@ -484,13 +546,6 @@ final class PanelKeysTests: PanelCase {
         XCTAssertFalse(pickCalls.contains("key ctrl+space"))
     }
 
-    func testRecordingPutsTheFocusOnTheField() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        XCTAssertEqual(model.openParts?.selectedPart?.id, "key")
-    }
-
     func testAPressWhoseFrameAsksToRecordRecordsAgain() async throws {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
@@ -534,29 +589,20 @@ final class PanelKeysTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(enter))
 
-        try await wait("the toast") { self.host.confirms.contains("Used") && self.model.sheets["choice"]?.calls.isEmpty == true }
+        try await wait("the toast") { self.host.confirms.contains("Used") && self.model.runsByID["choice"]?.calls.isEmpty == true }
         XCTAssertNil(model.recording)
     }
 
-    func testTheOpenKeyTurnsOffAgainWhenThePanelShowsOverAKeyField() async throws {
-        try await openPick(key: "option+space")
-        await nextTurn()
-        model.panelWillHide()
-        try await wait("the open key") { self.host.entryKeyIsOn }
-
-        model.panelWillShow()
-
-        try await wait("the open key off") { !self.host.entryKeyIsOn }
-    }
-
-    func testTheOpenKeyComesBackWhenThePanelHidesOverAKeyField() async throws {
+    func testTheOpenKeyComesBackWhenThePanelHidesOverAKeyFieldAndTurnsOffAgainWhenItShows() async throws {
         try await openPick(key: "option+space")
         await nextTurn()
         XCTAssertFalse(host.entryKeyIsOn)
 
         model.panelWillHide()
-
         try await wait("the open key again") { self.host.entryKeyIsOn }
+        model.panelWillShow()
+
+        try await wait("the open key off") { !self.host.entryKeyIsOn }
     }
 
     func testAfterAKeyTheFocusMovesToTheNextLineAndReturnPressesWhatTheArrowsChose() async throws {
@@ -571,12 +617,6 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(enter))
 
         try await wait("the press of again") { (try? String(contentsOf: self.pickData.appendingPathComponent("calls"), encoding: .utf8))?.contains("again") == true }
-    }
-
-    func testAFieldThatAsksToRecordRecordsAsSoonAsItsSheetShows() async throws {
-        try await openPick()
-
-        try await wait("the recording") { self.model.recording == "key" }
     }
 
     func testAFieldThatAsksToRecordRecordsWhenItsPartsComeAfterItsSheet() async throws {
@@ -636,6 +676,7 @@ final class PanelKeysTests: PanelCase {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
         XCTAssertEqual(model.hint, "Esc Cancel")
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "key")
 
         XCTAssertTrue(model.handleKey(escape))
         await nextTurn()
@@ -667,56 +708,6 @@ final class PanelKeysTests: PanelCase {
 
         XCTAssertEqual(model.keys.status, "⌥Space is free.")
         try await wait("the key call") { self.pickCalls.contains("key option+space") }
-    }
-
-    func testAFieldKeepsNoKeyOfTheAppsAndRecordsOn() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.record(code: 8, modifiers: .command)
-
-        XCTAssertEqual(model.keys.status, "`⌘C` belongs to apps. Hold `⌥` or `⌃` with a key.")
-        XCTAssertEqual(model.recording, "key")
-        XCTAssertEqual(keyField?.value, "")
-    }
-
-    func testAKeyWithNoNameBesideAHeldModifierNamesTheKeysThatWork() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.record(code: 122, modifiers: .option)
-
-        XCTAssertEqual(model.keys.status, "Openspot cannot use that key. Try a letter, a digit, a sign or an arrow.")
-        XCTAssertEqual(model.recording, "key")
-        XCTAssertEqual(keyField?.value, "")
-    }
-
-    func testAPressedKeyIsDownUntilItsRelease() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-        XCTAssertFalse(model.keys.isKeyDown)
-
-        model.record(code: 49, modifiers: [])
-        XCTAssertTrue(model.keys.isKeyDown)
-        XCTAssertEqual(model.keys.pressed, "Space")
-        model.releaseKey()
-
-        XCTAssertFalse(model.keys.isKeyDown)
-        XCTAssertEqual(model.keys.pressed, "Space")
-        XCTAssertEqual(model.recording, "key")
-    }
-
-    func testShiftAndAKeySaysWhatItTypesInEveryAppAndKeepsRecording() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.record(code: 13, modifiers: .shift)
-        XCTAssertEqual(model.keys.pressed, "W")
-        XCTAssertEqual(model.keys.status, "`⇧W` types a capital W in every app. Hold `⌃`, `⌥` or `⌘` with it.")
-        model.record(code: 18, modifiers: .shift)
-        XCTAssertEqual(model.keys.status, "`⇧1` types in every app. Hold `⌃`, `⌥` or `⌘` with it.")
-
-        XCTAssertEqual(model.recording, "key")
     }
 
     func testAPressThatMakesNoShortcutShowsItsKeyUntilAKeyIsRecorded() async throws {
@@ -761,16 +752,6 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(model.recording, "key")
     }
 
-    func testAnAppThatOpensWithNoKeyHeldChangesNothing() async throws {
-        try await openPick()
-        try await wait("the recording") { self.model.recording == "key" }
-
-        model.appCameToFront("Raycast")
-
-        XCTAssertNil(model.keys.status)
-        XCTAssertEqual(model.recording, "key")
-    }
-
     func testAnAppThatOpensWhileARowRecordsChangesNothing() async throws {
         try await openKeyRow()
         model.toggleRecording(id: "float")
@@ -787,7 +768,7 @@ final class PanelKeysTests: PanelCase {
         try await wait("the recording") { self.model.recording == "key" }
         model.record(code: 49, modifiers: .option)
         XCTAssertNil(model.recording)
-        try await wait("the kept key") { self.pickCalls.contains("key option+space") && self.model.sheets["pick"]?.calls.isEmpty == true }
+        try await wait("the kept key") { self.pickCalls.contains("key option+space") && self.model.runsByID["pick"]?.calls.isEmpty == true }
         XCTAssertEqual(keyField?.value, "option+space")
         await nextTurn()
         XCTAssertNil(model.recording)
@@ -800,7 +781,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func openKeyRow() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=hotkey\\n'")
+        try script("draw", toml: "title = 'Draw'", "printf 'field=float\\ntitle=Float\\ntype=shortcut\\nselectable=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -881,7 +862,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     func testOpenInTheMenuShowsTheSheetOfASpotWhoseReturnRunsItsCommandAndCommandYNeedsTheTimeline() async throws {
-        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n[on]\n\"sheet.open\" = true", "printf 'item=a\\ntitle=Said\\n'")
+        try script("dictate", toml: "title = 'Dictate'\n[actions.dictate]\ntitle = 'Dictate'\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=Said\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

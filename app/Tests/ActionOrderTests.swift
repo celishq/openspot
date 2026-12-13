@@ -5,7 +5,7 @@ import XCTest
 final class ActionOrderTests: AttachmentCase {
     private func clips(_ more: String = "") throws {
         let actions = [("cut", "Cut"), ("trim", "Trim"), ("play", "Play")].map { "[actions.\($0.0)]\ntitle = '\($0.1)'\noffers = ['attachments']\ninputs.file = { type = 'file', required = true }\n\(more)" }
-        try script("clips", toml: "title = 'Clips'\n" + actions.joined(separator: "\n"), "case \"$1\" in show|\"\") printf 'text=x\\ntitle=Clips\\n' ;; esac")
+        try script("clips", toml: "title = 'Clips'\n" + actions.joined(separator: "\n"), "case \"$1\" in show|\"\") printf 'text=x\\nvalue=Clips\\n' ;; esac")
     }
 
     private func order(_ lines: String) throws {
@@ -152,17 +152,11 @@ final class ActionOrderTests: AttachmentCase {
         XCTAssertNil(order.moved(from: 0, to: 3))
     }
 
-    func testOnlyTheActionsOfAThingMoveInItsMenu() async throws {
-        try clips()
-        try await openMovie()
-
-        XCTAssertEqual(model.menu?.movable, 0..<3)
-    }
-
     func testADragOfAnActionInTheMenuWritesTheOrderOfItsType() async throws {
         try clips()
         try await openMovie()
         XCTAssertEqual(shown, ["Cut", "Trim", "Play"])
+        XCTAssertEqual(model.menu?.movable, 0..<3)
 
         model.moveMenuRow(2, to: 0)
 
@@ -214,76 +208,16 @@ final class ActionOrderTests: AttachmentCase {
         try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
 
         XCTAssertEqual(model.focus(ofCard: model.selected), .none)
-        XCTAssertTrue(model.isChipMenu && model.gridShade.isOn)
-        XCTAssertTrue(model.placements.allSatisfy { model.gridShade.dims($0.index) })
-        XCTAssertFalse(model.gridShade.coversField)
-    }
-
-    func testTheHeadOfTheMenuKeepsOneHeightAndFitsItsPartsInIt() throws {
-        let chip = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .loading)))
-        let heads = [Thing(url: "https://example.com/a", title: "A"), Thing(text: String(repeating: "word ", count: 80)), Thing(files: FileKinds(["/a/Invoice.pdf"]))].map { ThingHead($0) } + [chip]
-
-        XCTAssertEqual(Set(heads.map(\.room)), [SpotTokens.menuHeadRoom])
-        XCTAssertEqual(2 * SpotTokens.menuPadding + SpotTokens.menuHeadContent(room: SpotTokens.menuHeadRoom) + SpotTokens.dividerHeight, SpotTokens.menuHeadRoom, accuracy: 0.001)
-    }
-
-    func testALinkOrATextTakesTwoLinesForItsTitleAndAFileOne() {
-        let classes = { (value: Thing) in ThingHead(value).blocks.first { $0.firstLine == "text=words" }?.value("class") ?? "" }
-
-        XCTAssertTrue(classes(Thing(url: "https://example.com/a", title: "A")).contains("line-clamp-2"))
-        XCTAssertTrue(classes(Thing(text: "Dear Ann")).contains("line-clamp-2"))
-        XCTAssertTrue(classes(Thing(files: FileKinds(["/a/Invoice.pdf"]))).contains("truncate"))
-    }
-
-    func testTheHeadPutsItsWordsFirstAndItsIconOrPictureAfterThem() throws {
-        let failed = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .failed(Failure("Openspot can't read Safari.")))))
-        let file = ThingHead(Thing(files: FileKinds(["/a/Invoice.pdf"])))
-
-        XCTAssertEqual(failed.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "icon=symbol"])
-        XCTAssertEqual(file.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "text=caption", "picture=picture"])
-    }
-
-    func testAFileReadFromDiskShowsItsSizeAndItsDayInTheFacts() throws {
-        let folder = try temporaryFolder()
-        let file = folder.appendingPathComponent("Invoice.pdf")
-        try Data(count: 2_400_000).write(to: file)
-        let day = Date(timeIntervalSinceNow: -86_400)
-        try FileManager.default.setAttributes([.modificationDate: day], ofItemAtPath: file.path)
-
-        let facts = ThingFacts(Thing(files: FileKinds.Disk().read([file.path])))
-
-        XCTAssertEqual(facts.caption, "\(folder.lastPathComponent) · \(Int64(2_400_000).formatted(.byteCount(style: .file))) · Yesterday")
-        XCTAssertNil(ThingFacts.day(day.addingTimeInterval(86_400)))
-    }
-
-    func testTheHeadSaysWhatTheThingIsInANameAndALineOfFacts() {
-        let long = "Invoice for the services of November 2026 final version two.pdf"
-        let file = ThingFacts(Thing(files: FileKinds(["/Users/a/Downloads/\(long)"])))
-        let link = ThingFacts(Thing(url: "https://github.com/o/r/pull/12", title: "Fix the menu"))
-        let text = ThingFacts(Thing(text: "Dear Ann,\nthank you"))
-        let colour = ThingFacts(Thing(text: "#ff8800"))
-
-        let picture = ThingFacts(Thing(files: FileKinds(["/Users/a/Desktop/\(long.replacingOccurrences(of: ".pdf", with: ".png"))"])))
-        let bare = ThingFacts(Thing(files: FileKinds(["/Users/a/Downloads/Makefile"])))
-
-        XCTAssertEqual(file.caption, "Downloads")
-        XCTAssertEqual(bare.caption, "Downloads · File")
-        XCTAssertTrue(file.title.hasSuffix("two.pdf") && file.title.contains("…"), file.title)
-        XCTAssertEqual(file.title.count, SpotTokens.menuHeadCharacters)
-        XCTAssertEqual(picture.title.count, SpotTokens.menuHeadWideCharacters)
-        XCTAssertGreaterThan(SpotTokens.menuHeadWideCharacters, SpotTokens.menuHeadCharacters)
-        XCTAssertEqual(file.picture, "/Users/a/Downloads/\(long)")
-        XCTAssertEqual([link.title, link.caption], ["Fix the menu", "github.com"])
-        XCTAssertNil(link.picture)
-        XCTAssertEqual([text.title, text.caption], ["Dear Ann,", "4 words"])
-        XCTAssertEqual([colour.title, colour.caption, colour.picture], ["#ff8800", "Colour", "#ff8800"])
+        XCTAssertTrue(model.isChipMenu && model.panelShade.isOn)
+        XCTAssertTrue(model.placements.allSatisfy { model.panelShade.dims($0.index) })
+        XCTAssertFalse(model.panelShade.coversField)
     }
 
     func testTheMenuOfAChipIsThreeColumnsWideWithItsRightEdgeUnderTheChip() async throws {
         try script("long", toml: "title = 'Long'\n[actions.url]\ntitle = 'Translate into every language of the world'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
         try await openLink()
         let menu = try XCTUnwrap(model.menu)
-        let bounds = ActionMenuFrame.bounds(under: SpotTokens.gridTop)
+        let bounds = ActionMenuFrame.bounds(under: SpotTokens.panelTop)
 
         let frame = ActionMenuFrame(item: AttachmentLayout.anchor, menu: menu, bounds: bounds)
 
@@ -322,16 +256,5 @@ final class ActionOrderTests: AttachmentCase {
         let config = Config(text: "[action-order]\nmovie = [\"clips.cut\"]\n")
 
         XCTAssertEqual(config.faults, ["config.toml: action-order has movie, which is not a type. Use image, video, audio, text, link, color, file, folder, spot."])
-    }
-
-    func testAPathInputSkipsAThingThatOpenspotKeepsACopyOf() async throws {
-        try script("clips", toml: "title = 'Clips'\n[actions.cut]\ntitle = 'Cut'\noffers = ['attachments']\ninputs.file = { type = 'path', required = true }", "true")
-        await open()
-        let spot = try XCTUnwrap(model.sheets["clips"]?.spot)
-        let file = Thing(files: FileKinds(["/a/shot.png"]))
-        let copied = Thing(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
-
-        XCTAssertTrue(spot.offers(file))
-        XCTAssertFalse(spot.offers(copied))
     }
 }

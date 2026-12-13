@@ -1,7 +1,16 @@
+id = "apps"
+main = "apps.sh"
 icon = "/System/Applications/Apps.app"
-detail = "Open app"
-places = ["grid", "search"]
-pages = ["uninstall:*"]
+detail = "Open your apps"
+places = ["card", "search"]
+
+uses = { full-access = "Quits your apps, stops the background items of an app you uninstall, and asks Finder to move it and its files to the Trash." }
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
+
+[actions.quit]
+
+[actions.reveal]
+
+[actions.uninstall]

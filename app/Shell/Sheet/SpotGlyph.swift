@@ -4,16 +4,26 @@ import SwiftUI
 struct SpotGlyph: View {
     let entry: SpotsModel.Entry
     var showsDisc = true
+    var icon: Icon?
     @Environment(\.spotIsOnSolid) private var isOnSolid
 
+    static func showsDisc(on size: SpotSize, isSolid: Bool) -> Bool {
+        size != .small && !isSolid
+    }
+
+    @ViewBuilder
     var body: some View {
-        switch entry.glyph {
-        case .picture:
-            SpotItemIcon(icon: entry.spot.fileIcon, glyph: entry.spot.glyph, symbol: nil, size: SpotTokens.glyph)
-        case .working(let icon):
-            symbol(icon, pulses: true)
-        case .symbol(let name):
-            symbol(.symbol(name), pulses: false)
+        if let icon {
+            symbol(icon, pulses: false)
+        } else {
+            switch entry.glyph {
+            case .picture:
+                SpotItemIcon(icon: entry.spot.fileIcon, glyph: entry.spot.glyph, symbol: nil, size: SpotTokens.glyph)
+            case .working(let icon):
+                symbol(icon, pulses: true)
+            case .symbol(let name):
+                symbol(.symbol(name), pulses: false)
+            }
         }
     }
 

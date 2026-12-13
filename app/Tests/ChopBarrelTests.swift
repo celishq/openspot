@@ -7,27 +7,31 @@ final class ChopBarrelTests: XCTestCase {
         let places = barrel.places(front: barrel.owner)
 
         XCTAssertEqual(barrel.owner, 3)
-        XCTAssertEqual(places[3].center, CGPoint(x: SpotTokens.chopGap + SpotTokens.chopTile / 2, y: barrel.height / 2))
+        XCTAssertEqual(places[3].center.y, barrel.height / 2, accuracy: 0.001)
+        XCTAssertEqual(places[3].center.x - places[3].side / 2, SpotTokens.chopGap, accuracy: 0.001)
         XCTAssertEqual(places[3].side, SpotTokens.chopTile, accuracy: 0.001)
         XCTAssertEqual(places[3].focus, 1, accuracy: 0.001)
         XCTAssertTrue(places[..<3].allSatisfy { $0.side == SpotTokens.chopBarrelSide && $0.focus == 0 })
     }
 
     func testTheCardHasOneHeightHoweverManyRunsThereAre() {
-        let lane = SpotTokens.chopBarrelLanePad + SpotTokens.chopBarrelSide + SpotTokens.chopBarrelLaneGap
-        for count in [1, 2, 12] {
-            XCTAssertEqual(ChopBarrel(count: count).height, lane * 2 + SpotTokens.chopBarrelLinesHeight)
+        let height = ChopBarrel(count: 1).height
+        for count in [2, 12] {
+            XCTAssertEqual(ChopBarrel(count: count).height, height, "\(count) runs")
         }
-        XCTAssertGreaterThanOrEqual(ChopBarrel(count: 1).height, SpotTokens.chopTile + SpotTokens.chopGap * 2)
+        XCTAssertGreaterThanOrEqual(height, SpotTokens.chopTile + SpotTokens.chopGap * 2)
     }
 
     func testOlderRunsLineTheBottomLaneAndNewerTheTopLane() {
         let barrel = ChopBarrel(count: 7)
         let places = barrel.places(front: 3)
-        let lane = SpotTokens.chopBarrelLanePad + SpotTokens.chopBarrelSide / 2
+        let older = Set(places[..<3].map(\.center.y))
+        let newer = Set(places[4...].map(\.center.y))
 
-        XCTAssertTrue(places[..<3].allSatisfy { abs($0.center.y - (barrel.height - lane)) < 0.001 })
-        XCTAssertTrue(places[4...].allSatisfy { abs($0.center.y - lane) < 0.001 })
+        XCTAssertEqual(older.count, 1)
+        XCTAssertEqual(newer.count, 1)
+        XCTAssertGreaterThan(older.first ?? 0, barrel.height / 2)
+        XCTAssertLessThan(newer.first ?? 0, barrel.height / 2)
         XCTAssertTrue(zip(places[..<3], places[1..<3]).allSatisfy { $0.center.x > $1.center.x })
         XCTAssertTrue(zip(places[4...], places[5...]).allSatisfy { $0.center.x < $1.center.x })
     }
@@ -71,28 +75,29 @@ final class ChopBarrelTests: XCTestCase {
         }
     }
 
-    func testEachChopMovesLittleForALittleTurn() {
+    func testEachChopMovesAndChangesLittleForALittleTurn() {
         let barrel = ChopBarrel(count: 12)
+        var moved: CGFloat = 0
         for step in 0..<(11 * 50) {
-            let one = barrel.places(front: Double(step) / 50)
-            let next = barrel.places(front: Double(step + 1) / 50)
-            for (a, b) in zip(one, next) {
-                XCTAssertLessThan(hypot(a.center.x - b.center.x, a.center.y - b.center.y), 6, "at \(Double(step) / 50)")
+            for (a, b) in zip(barrel.places(front: Double(step) / 50), barrel.places(front: Double(step + 1) / 50)) {
+                moved = max(moved, hypot(a.center.x - b.center.x, a.center.y - b.center.y))
             }
         }
-    }
-
-    func testSizeOpacityAndMarkChangeLittleForALittleTurn() {
-        let barrel = ChopBarrel(count: 12)
+        var sized: CGFloat = 0
+        var faded: Double = 0
+        var focused: Double = 0
         for step in 0..<(11 * 200) {
-            let one = barrel.places(front: Double(step) / 200)
-            let next = barrel.places(front: Double(step + 1) / 200)
-            for (a, b) in zip(one, next) {
-                XCTAssertLessThan(abs(a.side - b.side), 1, "at \(Double(step) / 200)")
-                XCTAssertLessThan(abs(a.opacity - b.opacity), 0.02, "at \(Double(step) / 200)")
-                XCTAssertLessThan(abs(a.focus - b.focus), 0.02, "at \(Double(step) / 200)")
+            for (a, b) in zip(barrel.places(front: Double(step) / 200), barrel.places(front: Double(step + 1) / 200)) {
+                sized = max(sized, abs(a.side - b.side))
+                faded = max(faded, abs(a.opacity - b.opacity))
+                focused = max(focused, abs(a.focus - b.focus))
             }
         }
+
+        XCTAssertLessThan(moved, 6)
+        XCTAssertLessThan(sized, 1)
+        XCTAssertLessThan(faded, 0.02)
+        XCTAssertLessThan(focused, 0.02)
     }
 
     func testADragMovesTheFrontChopAlongThePathByTheSameLength() {

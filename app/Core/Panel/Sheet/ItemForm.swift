@@ -1,0 +1,78 @@
+import Foundation
+
+public struct ItemForm: Equatable, Sendable {
+    public struct Field: Equatable, Sendable {
+        public enum Kind: String, Sendable {
+            case text
+            case multiline
+            case secret
+            case choice
+            case `switch`
+            case slider
+        }
+
+        public let name: String
+        public let label: String
+        public let type: Kind
+        public let value: String?
+        public let required: Bool?
+        public let placeholder: String?
+        public let options: [SpotPart.Option]
+        public let picks: Set<String>?
+        public let range: ClosedRange<Double>?
+
+        public init(
+            name: String,
+            label: String,
+            type: Kind = .text,
+            value: String? = nil,
+            required: Bool? = nil,
+            placeholder: String? = nil,
+            options: [SpotPart.Option] = [],
+            picks: Set<String>? = nil,
+            range: ClosedRange<Double>? = nil
+        ) {
+            self.name = name
+            self.label = label
+            self.type = type
+            self.value = value
+            self.required = required
+            self.placeholder = placeholder
+            self.options = options
+            self.picks = picks
+            self.range = range
+        }
+
+        public var takesFocus: Bool {
+            type == .text || type == .secret || type == .multiline
+        }
+
+        public var isStop: Bool {
+            takesFocus || type == .choice || type == .switch
+        }
+    }
+
+    public let title: String
+    public let fields: [Field]
+    public let wait: String?
+    public let action: String?
+
+    public init(title: String, fields: [Field], wait: String? = nil, action: String? = nil) {
+        self.title = title
+        self.fields = fields
+        self.wait = wait
+        self.action = action
+    }
+
+    public var soleChoice: Field? {
+        fields.count == 1 && fields[0].type == .choice ? fields[0] : nil
+    }
+
+    public init?(output: Frame) {
+        guard output.isForm, let title = output.root?.value(RootKey.title) else { return nil }
+        let fields = output.fields.compactMap { $0.kind.formField(of: $0.block) }
+        guard fields.count == output.fields.count else { return nil }
+        let action = output.root?.value(RootKey.form).flatMap { $0.isEmpty ? nil : $0 }
+        self.init(title: title, fields: fields, wait: output.root?.value(RootKey.wait), action: action)
+    }
+}

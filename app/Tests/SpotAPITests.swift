@@ -20,26 +20,22 @@ final class SpotAPITests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("spot-api-\(UUID().uuidString.prefix(8))")
+        root = try temporaryFolder(named: "spot-api-\(UUID().uuidString.prefix(8))")
         spots = root.appendingPathComponent("spots")
         core = root.appendingPathComponent("core")
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
     }
 
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
-    }
-
     private func answer(_ arguments: [String], host: Mac = Mac(), app: (any RunningApp)? = nil, reason: String? = nil) async throws -> CommandAnswer {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment, reason: reason))
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment), app: app ?? self.app).work(for: call, request: .test(arguments, in: environment), input: { "" }))
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment), app: app ?? self.app).work(for: call, request: .test(arguments, in: environment)))
         return await work()
     }
 
     private func appWork(_ arguments: [String]) throws -> CommandAPI.Work? {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        return CommandAPI(mac: Mac(), places: .test(environment)).work(for: call, request: .test(arguments, in: environment), input: { "" })
+        return CommandAPI(mac: Mac(), places: .test(environment)).work(for: call, request: .test(arguments, in: environment))
     }
 
     private func json(_ arguments: [String]) async throws -> [[String: Any]] {
@@ -49,8 +45,8 @@ final class SpotAPITests: XCTestCase {
     }
 
     func testTheListHoldsEachScriptWithItsCommandsSettingsAndKeys() async throws {
-        try "#!/bin/sh\n".writeScript(to: spots.spotFile("move"), toml: "title = 'Move'\nicon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\n[settings]\nfolder = 'text'\n[on]\n'sheet.open' = true")
-        try "#!/bin/sh\n".writeScript(to: spots.spotFile("cups"), toml: "title = 'Cups'\nplaces = ['grid', 'menubar']\n[on]\nevery = 60")
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("move"), toml: "title = 'Move'\nicon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\n[settings]\nfolder = 'text'\n[on]\n'openspot.sheet.open' = true")
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("cups"), toml: "title = 'Cups'\nplaces = ['card', 'menubar']\n[on]\nevery = 60")
         try file.write(keys: [
             GlobalKey(spot: "move", act: .command("left"), trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+left")))),
             GlobalKey(spot: "move", act: .float, trigger: .shake)
@@ -66,7 +62,7 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(move["floatKey"] as? String, "shake")
         XCTAssertEqual((move["buttons"] as? [[String: Any]])?.first?["key"] as? String, "ctrl+option+left")
         XCTAssertEqual((move["fields"] as? [[String: Any]])?.map { $0["title"] as? String }, ["Folder"])
-        XCTAssertEqual(spots.map { $0["places"] as? [String] }, [["grid", "menubar"], ["grid"]])
+        XCTAssertEqual(spots.map { $0["places"] as? [String] }, [["panel", "menubar", "float"], ["panel", "float"]])
         XCTAssertEqual(spots.map { $0["inMenuBar"] as? Bool }, [true, false])
     }
 
@@ -94,7 +90,7 @@ final class SpotAPITests: XCTestCase {
         let delete = try await answer(["spot", "delete", "apps"])
         let change = try await answer(["prompt", "change", "apps"])
 
-        XCTAssertEqual(remove.errors, "`apps` comes with Openspot, so it cannot be removed. Take it off the grid with its − in Arrange.\n")
+        XCTAssertEqual(remove.errors, "`apps` comes with Openspot, so it cannot be removed. Take it off the panel with its − in Arrange.\n")
         XCTAssertEqual(delete.errors, remove.errors)
         XCTAssertEqual(edit.errors, "`apps` comes with Openspot, so it cannot be edited. Run `openspot spot new <name>` to make a spot of your own.\n")
         XCTAssertEqual(prompt.errors, edit.errors)
@@ -118,14 +114,14 @@ final class SpotAPITests: XCTestCase {
 
     func testTheCoreListNamesTheUsesOfEachSpot() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"))
-        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("tab.spot/tab.sh"), toml: "uses = ['attachment', 'clipboard']")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("tab.spot/tab.sh"), toml: "uses = { attachment = '', clipboard = '' }")
 
         let spots = try await json(["spot", "list", "--core", "--json"])
 
         XCTAssertEqual(spots.map { $0["uses"] as? [String] }, [[], ["attachment", "clipboard"]])
     }
 
-    func testEnabledNoLongerTurnsASpotAndLeavesTheGridAsItIs() async throws {
+    func testEnabledNoLongerTurnsASpotAndLeavesThePanelAsItIs() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"))
 
         _ = try await answer(["setting", "set", "--spot", "apps", "enabled", "false"])
@@ -174,7 +170,10 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(file.read().keys, [GlobalKey(spot: "notes", act: .float, trigger: .shake)])
     }
 
-    func testTheKeysOfTheAppTakeAKeyAndRefuseAShake() async throws {
+    func testTheKeysOfTheAppTakeAKeyAndRefuseAShakeOrAKeyTheyCannotUse() async throws {
+        _ = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "k"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
+
         let panel = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "option+space"])
         let fix = try await answer(["setting", "set", "--spot", "openspot", "fix-key", "ctrl+option+f"])
         let shake = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "shake"])
@@ -188,12 +187,6 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(shake.errors, "Openspot cannot use `shake`. Hold cmd, ctrl or option with a letter, a digit, a sign, an arrow, space, return or tab.\n")
         XCTAssertEqual(bad.code, 1)
         XCTAssertEqual(file.read().keys, [])
-    }
-
-    func testAKeyItCannotUseLeavesTheFile() async throws {
-        _ = try await answer(["setting", "set", "--spot", "openspot", "panel-key", "k"])
-
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
     }
 
     func testKeySetReadsItsWords() {

@@ -120,7 +120,7 @@ final class CalculatorTests: XCTestCase {
 
     func testOldRatesWarnWithTheirAge() {
         let old = Calculator.rates.replacingOccurrences(of: "2026-11-10", with: "2026-11-02")
-        XCTAssertEqual(answer("15 usd in eur", rates: old)?.text, "item=13.46\ntitle=€13.46\ndetail=15 USD in EUR\nunit=€\nrates=Nov 2, 9 days old\ntone=warn\n")
+        XCTAssertEqual(answer("15 usd in eur", rates: old)?.text, "item=13.46\ntitle=€13.46\ndetail=15 USD in EUR\nunit=€\nrates=Nov 2, 9 days old\ncolor=warn\n")
         XCTAssertEqual(answer("15 usd in eur", rates: Calculator.rates)?.text, "item=13.46\ntitle=€13.46\ndetail=15 USD in EUR\nunit=€\nrates=Nov 10\n")
     }
 
@@ -226,15 +226,10 @@ final class CalculatorTests: XCTestCase {
         XCTAssertEqual(replaces(older, full), false)
     }
 
-    func testTheTriggerTakesEachSymbolThatTheCalculatorReads() throws {
-        let toml = try String(contentsOf: Calculator.folder.appendingPathComponent("spot.toml"), encoding: .utf8)
-        let line = try XCTUnwrap(toml.split(separator: "\n").first { $0.hasPrefix("search = ") })
-        let pattern = String(line.dropFirst("search = \"".count).dropLast()).replacingOccurrences(of: "\\\\", with: "\\")
-        let trigger = try NSRegularExpression(pattern: pattern)
+    func testTheStartOfAQueryTakesEachSymbolThatTheCalculatorReads() throws {
         let symbols = calculator.evaluate("JSON.stringify(Object.values(currencies).map((names) => names[0]).filter((symbol) => symbol && symbol.length === 1))")?.toString() ?? "[]"
         for symbol in try JSONDecoder().decode([String].self, from: Data(symbols.utf8)) {
-            let text = "\(symbol)15"
-            XCTAssertNotNil(trigger.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)), symbol)
+            XCTAssertEqual(calculator.evaluate("answerable.test(\(js("\(symbol)15")))")?.toBool(), true, symbol)
         }
     }
 

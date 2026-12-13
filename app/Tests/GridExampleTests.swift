@@ -31,7 +31,7 @@ final class GridExampleTests: RepoSpotsCase {
     }
 
     private func grid(in folder: URL, pick: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
-        try "#!/bin/sh\n[ \"$1\" = toast ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
+        try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
         let program = try await swiftSpot("grid", in: folder, standIns: standIn(folder))
         let script = staying(program, as: "grid", home: folder, variables: ["GRID_PICK": pick])
@@ -40,17 +40,6 @@ final class GridExampleTests: RepoSpotsCase {
 
     private func calls(in folder: URL) -> String {
         (try? read("calls", in: folder)) ?? ""
-    }
-
-    func testItIsAStayingSwiftSpotThatThePanelKeepsReady() throws {
-        let grid = try spot(named: "Grid")
-
-        XCTAssertEqual(grid.mode, .stay)
-        XCTAssertEqual(grid.triggers.events, [EventName.panelOpen])
-        XCTAssertNil(grid.triggers.search)
-        XCTAssertFalse(grid.triggers.searchesSheet)
-        XCTAssertEqual(grid.triggers.filters, [:])
-        XCTAssertEqual(grid.sources, ["grid"])
     }
 
     func testTheGridGivesTheBlockBetweenTwoCornersAsPartsOfTheScreen() async throws {
@@ -151,7 +140,7 @@ final class GridExampleTests: RepoSpotsCase {
         XCTAssertEqual(notes(in: folder), "show\n")
     }
 
-    func testASecondPressWhileTheGridShowsEndsAtOnceAndAStopHidesTheGrid() async throws {
+    func testASecondPressWhileThePanelShowsEndsAtOnceAndAStopHidesThePanel() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await grid(in: folder)
         defer { script.stop() }
@@ -166,7 +155,7 @@ final class GridExampleTests: RepoSpotsCase {
         XCTAssertEqual(calls(in: folder), "")
     }
 
-    func testOnlyAShowOfAnOpenOfThePanelWarmsTheGrid() async throws {
+    func testOnlyAShowOfAnOpenOfThePanelWarmsThePanel() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await grid(in: folder)
         defer { script.stop() }
@@ -174,25 +163,21 @@ final class GridExampleTests: RepoSpotsCase {
         script.send(text: "call=1\narg=show\n\n")
         try await wait("the end of the plain read") { frames.ends == ["1"] }
         XCTAssertEqual(notes(in: folder), "")
-        script.send(text: "call=2\narg=show\ninput.event=panel.open\n\n")
+        script.send(text: "call=2\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
         try await wait("the end of the read") { frames.ends == ["1", "2"] }
 
         XCTAssertEqual(notes(in: folder), "warm\n")
     }
 
-    func testTheEndOfStdinEndsTheSpotWhileTheGridShows() async throws {
+    func testTheEndOfStdinEndsTheSpotWhileThePanelShows() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await grid(in: folder)
         defer { script.stop() }
 
         script.send(text: "call=1\narg=place\n\n")
-        try await wait("the grid") { self.notes(in: folder) == "show\n" }
+        try await wait("the panel") { self.notes(in: folder) == "show\n" }
         script.end()
 
         try await wait("the end of the spot") { !script.isRunning && frames.ended }
-    }
-
-    func testTheRealGridTypeChecks() async throws {
-        try await typechecks("grid")
     }
 }

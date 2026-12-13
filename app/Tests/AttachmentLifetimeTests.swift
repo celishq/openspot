@@ -5,25 +5,23 @@ import XCTest
 final class AttachmentLifetimeTests: AttachmentCase {
     private let clock = FakeClock()
 
-    override func setUp() async throws {
-        try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause))
-        host.model = model
-        takeCalls()
-        host.frontApp = FrontApp(bundleID: "com.apple.Safari")
+    override var runClock: RunClock {
+        clock.value
     }
 
     private func sourceOnce(adds words: String) throws {
         let mark = path("added")
-        try script("tab", toml: "title = 'tab'\nuses = ['attachment']\n\n[on]\n\"panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show)
             [ -f '\(mark)' ] || { touch '\(mark)'; \(cli) attachment add \(words) 2>> '\(self.path("errors"))'; }
             echo 0 >> '\(path("done"))' ;;
         esac
         """)
+    }
+
+    private var isIdle: Bool {
+        model.runsByID.values.allSatisfy(\.calls.isEmpty)
     }
 
     private func hide() {
@@ -36,12 +34,13 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try sourceOnce(adds: "--for 60 url=https://example.com/a")
         await open()
         try await wait("the chip") { self.chips.count == 1 }
+        try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
         clock.advance(by: 20)
 
         await model.reload()
         model.panelWillShow()
-        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown }
+        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown && self.isIdle }
 
         XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/a")])
         try await wait("the watch of the chip's end") { self.clock.isSleeping(for: 40) }
@@ -51,30 +50,38 @@ final class AttachmentLifetimeTests: AttachmentCase {
         try await wait("the end of the chip's time") { self.chips.isEmpty }
     }
 
-    func testAChipAddedForATimeGoesAtTheOpenAfterItsEnd() async throws {
+    func testChipsAddedForATimeKeepTheNewestFirstAcrossAReopen() async throws {
         try taker(takes: "'url'")
-        try sourceOnce(adds: "--for 60 url=https://example.com/a")
+        try sourceOnce(adds: "--for 60 url=https://example.com/a; \(cli) attachment add --for 60 url=https://example.com/b")
         await open()
-        try await wait("the chip") { self.chips.count == 1 }
+        try await wait("both chips") { self.chips.count == 2 }
+        try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
-        clock.advance(by: 61)
 
-        await open()
-        try await wait("the second open") { self.log("done").count == 2 }
+        await model.reload()
+        model.panelWillShow()
+        try await wait("the second open") { self.log("done").count == 2 && self.model.isShown && self.isIdle }
 
-        XCTAssertEqual(chips, [])
+        XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/b"), .url("https://example.com/a")])
     }
 
-    func testAChipWithNoTimeGoesAtTheNextOpen() async throws {
+    func testAChipAddedForATimeGoesAtTheOpenAfterItsEndAndOneWithNoTimeAtTheNextOpen() async throws {
         try taker(takes: "'url'")
-        try sourceOnce(adds: "url=https://example.com/a")
+        try sourceOnce(adds: "--for 60 url=https://example.com/a; \(cli) attachment add url=https://example.com/b")
         await open()
-        try await wait("the chip") { self.chips.count == 1 }
+        try await wait("both chips") { self.chips.count == 2 }
+        try await wait("the end of the first show") { self.log("done").count == 1 && self.isIdle }
         hide()
         clock.advance(by: 1)
 
         await open()
-        try await wait("the second open") { self.log("done").count == 2 }
+        try await wait("the second open") { self.log("done").count == 2 && self.isIdle }
+        XCTAssertEqual(chips.map(\.value?.payload), [.url("https://example.com/a")])
+        hide()
+        clock.advance(by: 60)
+
+        await open()
+        try await wait("the third open") { self.log("done").count == 3 }
 
         XCTAssertEqual(chips, [])
     }

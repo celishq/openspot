@@ -28,8 +28,8 @@ final class CapabilityTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func call(_ request: String = "count") async throws -> String {
-        try await ScriptProcess.output(url: tool, arguments: ["call", label], input: request, limit: 30, base: environment)
+    private func call(_ request: String = "count", on name: String? = nil) async throws -> String {
+        try await ScriptProcess.output(url: tool, arguments: ["call", name ?? label], input: request, limit: 30, base: environment)
     }
 
     private func script(after: String = "") throws -> URL {
@@ -47,17 +47,12 @@ final class CapabilityTests: XCTestCase {
         try XCTUnwrap(TextBlock.blocks(in: answer).first?.number(key).map { Int($0) })
     }
 
-    private func isAlive(_ id: pid_t) -> Bool {
-        kill(id, 0) == 0
+    private var idles: Int {
+        ((try? String(contentsOf: folder.appendingPathComponent("idles"), encoding: .utf8)) ?? "").split(separator: "\n").count
     }
 
-    private func wait(seconds: TimeInterval, for fact: () async -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(seconds)
-        while Date() < deadline {
-            if await fact() { return true }
-            try? await Task.sleep(for: .milliseconds(50))
-        }
-        return await fact()
+    private func isAlive(_ id: pid_t) -> Bool {
+        kill(id, 0) == 0
     }
 
     func testStateStaysAcrossTwoSeparateRunsOfAScriptAndACallFromATerminal() async throws {
@@ -88,8 +83,7 @@ final class CapabilityTests: XCTestCase {
 
         XCTAssertEqual(Set(try answers.map { try field("pid", in: $0) }).count, 1)
         XCTAssertEqual(Set(try answers.map { try field("count", in: $0) }), Set(1...total))
-        let settled = await wait(seconds: 60) { await self.helpers().count == 1 }
-        XCTAssertTrue(settled)
+        try await wait("one helper", asking: { await self.helpers().count == 1 })
     }
 
     func testTheHelperIsGoneAfterItsIdleTimeAndTheNextCallStartsANewOne() async throws {
@@ -99,8 +93,7 @@ final class CapabilityTests: XCTestCase {
         XCTAssertTrue(isAlive(id))
         XCTAssertTrue(FileManager.default.fileExists(atPath: socket))
 
-        let gone = await wait(seconds: 60) { !self.isAlive(id) }
-        XCTAssertTrue(gone)
+        try await wait("the idle end of the helper") { !self.isAlive(id) }
         XCTAssertFalse(FileManager.default.fileExists(atPath: socket))
 
         let next = try await call()
@@ -109,35 +102,38 @@ final class CapabilityTests: XCTestCase {
     }
 
     func testAHelperWithWorkOutlivesItsIdleTimeAndEndsAfterTheWork() async throws {
-        environment["STANDIN_IDLE"] = "1"
+        environment["STANDIN_IDLE"] = "0.2"
         let id = pid_t(try field("pid", in: try await call("hold")))
 
-        try await Task.sleep(for: .seconds(3))
+        try await wait("three idle times") { self.idles >= 3 }
         XCTAssertTrue(isAlive(id))
         let freed = try await call("free")
         XCTAssertEqual(pid_t(try field("pid", in: freed)), id)
 
-        let gone = await wait(seconds: 60) { !self.isAlive(id) }
-        XCTAssertTrue(gone)
+        try await wait("the end of the helper after its work") { !self.isAlive(id) }
     }
 
     func testACallPutsOffTheIdleExit() async throws {
         environment["STANDIN_IDLE"] = "2"
         let id = try field("pid", in: try await call())
+        let other = pid_t(try field("pid", in: try await call(on: "\(label)-other")))
+        var seen: Set<Int> = []
 
-        for _ in 0..<4 {
-            try await Task.sleep(for: .seconds(0.8))
-            let next = try await call()
-            XCTAssertEqual(try field("pid", in: next), id)
-        }
+        try await wait("the idle end of a helper with no call", asking: {
+            seen.insert(try self.field("pid", in: try await self.call()))
+            return !self.isAlive(other)
+        })
+
+        XCTAssertEqual(seen, [id])
+        let next = try await call()
+        XCTAssertEqual(try field("pid", in: next), id)
     }
 
     func testAHelperLeftByACrashDoesNotBlockANewOne() async throws {
         let id = pid_t(try field("pid", in: try await call()))
 
         kill(id, SIGKILL)
-        let gone = await wait(seconds: 60) { !self.isAlive(id) }
-        XCTAssertTrue(gone)
+        try await wait("the end of the helper") { !self.isAlive(id) }
         XCTAssertTrue(FileManager.default.fileExists(atPath: socket))
 
         let next = try await call()
@@ -153,9 +149,8 @@ final class CapabilityTests: XCTestCase {
         let id = pid_t(try field("pid", in: try XCTUnwrap(first)))
 
         process.stop()
-        let stopped = await wait(seconds: 60) { !process.isRunning }
+        try await wait("the end of the script") { !process.isRunning }
 
-        XCTAssertTrue(stopped)
         XCTAssertTrue(isAlive(id))
         let next = try await call()
         XCTAssertEqual(try field("count", in: next), 2)
@@ -164,13 +159,13 @@ final class CapabilityTests: XCTestCase {
     func testACallerStoppedDuringACallLeavesTheHelperAlive() async throws {
         let id = pid_t(try field("pid", in: try await call()))
         let process = ScriptProcess(url: tool, arguments: ["call", label], mode: .once(input: "slow"), base: environment)
-        _ = process.start()
-        try await Task.sleep(for: .milliseconds(500))
+        let frames = process.start()
+        try await wait("the slow call in the helper") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("slow").path) }
 
         process.stop()
-        let stopped = await wait(seconds: 60) { !process.isRunning }
+        for try await _ in frames {}
+        try await wait("the end of the caller") { !process.isRunning }
 
-        XCTAssertTrue(stopped)
         let next = try await call()
         XCTAssertEqual(pid_t(try field("pid", in: next)), id)
     }
@@ -200,6 +195,15 @@ final class CapabilityTests: XCTestCase {
         let answer = try await call("echo \(text)")
 
         XCTAssertEqual(answer, text)
+    }
+
+    func testAHandedStdoutReachesTheHelperWhichWritesToTheReaderAfterTheCallerExits() async throws {
+        let url = folder.appendingPathComponent("hand-\(UUID().uuidString.prefix(8))")
+        try "#!/bin/sh\nprintf 'hand later' | '\(tool.path)' hand \(label) | cat\n".writeScript(to: url)
+
+        let output = try await ScriptProcess.output(url: url, limit: 30, base: environment)
+
+        XCTAssertEqual(output, "later")
     }
 
     func testACallToAHelperThatNeverAnswersEndsAtItsLimit() async throws {

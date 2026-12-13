@@ -8,7 +8,6 @@ final class FakeHost: SpotsHost {
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
     var isPointerOverDrop = false
-    var isPointerOverWindow = false
     var draggedPaths: [String] = []
     var isMouseDown = false
     var pastedPaths: [String] = []
@@ -17,9 +16,6 @@ final class FakeHost: SpotsHost {
     var landings: [String] = []
     var arranged: [Bool] = []
     var placeResets = 0
-    var windows: [String] = []
-    var settingsOpens = 0
-    var settingsFocuses = 0
     var phases: [SheetTransition.Phase] = []
     var openings: [String?] = []
     var app = "/Apps/Openspot"
@@ -47,6 +43,11 @@ final class FakeHost: SpotsHost {
     }
 
     var presents = 0
+    var alerts: [AccessAlert] = []
+
+    func alert(_ ask: AccessAlert) {
+        alerts.append(ask)
+    }
     var atPresent: (() -> Void)?
     var focusTakes = 0
 
@@ -54,6 +55,7 @@ final class FakeHost: SpotsHost {
         focusTakes += 1
     }
     var heldDuringAsks: [Bool] = []
+    var sheetsDuringAsks: [String?] = []
 
     func present() {
         presents += 1
@@ -71,6 +73,7 @@ final class FakeHost: SpotsHost {
 
     func allows(_ reason: String) async -> Bool {
         heldDuringAsks.append(model?.holdsFocus ?? false)
+        sheetsDuringAsks.append(model?.openSheetID)
         asked.append(reason)
         return allowsActs
     }
@@ -99,11 +102,13 @@ final class FakeHost: SpotsHost {
     }
 
     var paints: [Theme.Colours] = []
+    var corners: [Theme.Radius] = []
     var layOuts: [Theme.Layout] = []
     var widths: [CGFloat] = []
 
-    func paint(_ look: Theme.Colours) {
+    func paint(_ look: Theme.Colours, corners radius: Theme.Radius) {
         paints.append(look)
+        corners.append(radius)
     }
 
     func layOut(_ layout: Theme.Layout) {
@@ -111,7 +116,7 @@ final class FakeHost: SpotsHost {
     }
 
     func widen() {
-        widths.append(SpotTokens.panelWidth)
+        widths.append(SpotTokens.windowWidth)
     }
 
     var entryKeyIsOn = true
@@ -129,9 +134,11 @@ final class FakeHost: SpotsHost {
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {}
 
     var submenus: [CGRect?] = []
+    var submenuHomes: [MenuHome] = []
 
-    func showSubmenu(beside row: CGRect, of menu: CGRect) {
+    func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame, in home: MenuHome) {
         submenus.append(row)
+        submenuHomes.append(home)
     }
 
     func hideSubmenu() {
@@ -179,25 +186,6 @@ final class FakeHost: SpotsHost {
         landings.append(id)
     }
 
-    func window(_ entry: SpotsModel.Entry) {
-        if model?.isShown == true { model?.panelWillHide() }
-        windows.append(entry.id)
-    }
-
-    var focusedWindows: [String] = []
-
-    func showSettings() {
-        settingsOpens += 1
-    }
-
-    func focusSettings() {
-        settingsFocuses += 1
-    }
-
-    func focusWindow(_ id: String) {
-        focusedWindows.append(id)
-    }
-
     func copy(_ file: URL) {}
 
     func prepare(_ items: [SpotItem], glyphs: [String]) async {
@@ -213,7 +201,6 @@ final class FakeHost: SpotsHost {
     private(set) var disagreements = 0
     private(set) var hintWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var hiddenWrites: [(motion: PanelMotion?, depth: Int, query: String?)] = []
-    private(set) var placementWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var menuFootWrites: [(motion: PanelMotion?, depth: Int)] = []
     private(set) var fieldDropWrites: [(motion: PanelMotion?, depth: Int)] = []
 
@@ -221,8 +208,60 @@ final class FakeHost: SpotsHost {
         changeDepth > 0
     }
 
-    func arrange(_ isOn: Bool) {
-        arranged.append(isOn)
+    var heldDuringArranges: [Bool] = []
+
+    var docksAtClose: [HubDock] = []
+
+    func showHub(_ isShown: Bool) {
+        if !isShown { docksAtClose.append(model?.hubDock ?? .away) }
+        arranged.append(isShown)
+        rooms.append(isShown ? "open hub" : "close hub")
+        if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
+    }
+
+    var stows: [Bool] = []
+    var rooms: [String] = []
+
+    var docks: [DockFrame] = []
+
+    func dock(at pane: DockFrame) {
+        docks.append(pane)
+        rooms.append("dock")
+    }
+
+    var docksAtStow: [HubDock] = []
+    func stow(_ isStowed: Bool) {
+        stows.append(isStowed)
+        docksAtStow.append(model?.hubDock ?? .away)
+        rooms.append(isStowed ? "stow" : "show")
+    }
+
+    func undock() {
+        rooms.append("undock")
+    }
+
+    var flights: [Bool] = []
+    var heldFrames: [@MainActor () -> Void]?
+
+    func nextFrame(_ body: @escaping @MainActor () -> Void) {
+        if heldFrames != nil { heldFrames?.append(body) } else { DispatchQueue.main.async(execute: body) }
+    }
+
+    func passFrame() {
+        let bodies = heldFrames ?? []
+        heldFrames = []
+        bodies.forEach { $0() }
+    }
+
+    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
+        flights.append(isOpen)
+        if heldEnds != nil { heldEnds?.append(landed) } else { landed() }
+    }
+
+    var hubFocuses = 0
+
+    func focusHub() {
+        hubFocuses += 1
     }
 
     func resetPlace() {
@@ -231,20 +270,18 @@ final class FakeHost: SpotsHost {
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void) {
         motions.append(motion)
-        let hint = model.map { ($0.gridHint, $0.sheetHint) }
+        let hint = model.map { ($0.panelHint, $0.sheetHint) }
         let hidden = model?.isAttachmentHidden
         let query = model?.query
-        let placements = model?.placements
         let menuFoot = model?.menuContentHeight
-        let showsDrop = model?.showsFieldDrop
+        let showsDrop = model?.incomingDrop.showsField
         changeDepth += 1
         body()
         changeDepth -= 1
         if let hidden, hidden != model?.isAttachmentHidden { hiddenWrites.append((motion, changeDepth, query)) }
-        if let model, placements != model.placements { placementWrites.append((motion, changeDepth)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }
-        if let model, showsDrop != model.showsFieldDrop { fieldDropWrites.append((motion, changeDepth)) }
-        if let model, let hint, hint != (model.gridHint, model.sheetHint) { hintWrites.append((motion, changeDepth)) }
+        if let model, showsDrop != model.incomingDrop.showsField { fieldDropWrites.append((motion, changeDepth)) }
+        if let model, let hint, hint != (model.panelHint, model.sheetHint) { hintWrites.append((motion, changeDepth)) }
         if let model, model.placements.contains(where: { !model.visible.indices.contains($0.index) }) { disagreements += 1 }
         if let edges = model?.flowEdges, edges != edgeChanges.last?.edges { edgeChanges.append((motion, edges, model?.openItems?.shown.map(\.title) ?? [])) }
         if let phase = model?.transition.phase { phases.append(phase) }
@@ -257,9 +294,9 @@ final class FakeHost: SpotsHost {
     private var lastMotion: PanelMotion?
 
     func join(_ body: () -> Void) {
-        let hint = model.map { ($0.gridHint, $0.sheetHint) }
+        let hint = model.map { ($0.panelHint, $0.sheetHint) }
         body()
-        if let model, let hint, hint != (model.gridHint, model.sheetHint) { joinedHints.append(lastMotion) }
+        if let model, let hint, hint != (model.panelHint, model.sheetHint) { joinedHints.append(lastMotion) }
     }
 
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void, removal: @escaping @MainActor () -> Void) {

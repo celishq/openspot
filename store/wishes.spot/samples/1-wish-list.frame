@@ -1,18 +1,27 @@
 frame=
-recents=false
 detail=3 wishes
 
-items=items
+box=items
+role=list
+recents=false
+hotkeys=true
 
-item=add
+button=new
 parent=items
 title=Add wish
 icon=plus.circle.fill
-pin=top
+shortcut=cmd+n
+scope=spot
+close=false
+placeholder=Paste a product link
+
+text=s1-head
+parent=items
+class=font-section
+value=Books
 
 box=s1
 parent=items
-title=Books
 
 item=w1
 parent=s1
@@ -20,9 +29,13 @@ title=The Design of Everyday Things
 detail=$18 · bookshop.org
 icon=book
 
+text=s2-head
+parent=items
+class=font-section
+value=Clothes
+
 box=s2
 parent=items
-title=Clothes
 
 item=w2
 parent=s2
@@ -30,9 +43,13 @@ title=Wool sweater
 detail=€89 · example.com
 icon=tshirt
 
+text=s3-head
+parent=items
+class=font-section
+value=Gadgets
+
 box=s3
 parent=items
-title=Gadgets
 
 item=w3
 parent=s3

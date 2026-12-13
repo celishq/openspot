@@ -4,8 +4,15 @@ import OpenspotCore
 import Synchronization
 
 struct SpotClipboard: MacClipboard {
+    let front: SpotFrontApp?
+
+    init(front: SpotFrontApp? = nil) {
+        self.front = front
+    }
+
     static let accessibility = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
     private static let vKey: CGKeyCode = 9
+    private static let cKey: CGKeyCode = 8
     private static let activationChecks = 100
     private static let activationPause: useconds_t = 10_000
     private static let board = Mutex(())
@@ -13,6 +20,20 @@ struct SpotClipboard: MacClipboard {
     func copy(file url: URL) throws {
         guard FileManager.default.fileExists(atPath: url.path) else { throw SpotError.fault("Openspot cannot find \(url.lastPathComponent).") }
         guard autoreleasepool(invoking: { Self.board.withLock { _ in Self.copy(url, to: .general) } }) else { throw SpotError.fault("Openspot could not copy \(url.lastPathComponent). Copy it from Finder instead.") }
+    }
+
+    func copy(picture: Data, format: PictureFormat) throws {
+        let tiff = format == .tiff ? nil : NSImage(data: picture)?.tiffRepresentation
+        let isCopied = autoreleasepool {
+            Self.board.withLock { _ in
+                let item = NSPasteboardItem()
+                item.setData(picture, forType: NSPasteboard.PasteboardType(format.rawValue))
+                if let tiff { item.setData(tiff, forType: .tiff) }
+                NSPasteboard.general.clearContents()
+                return NSPasteboard.general.writeObjects([item])
+            }
+        }
+        guard isCopied else { throw SpotError.fault("Openspot could not copy the picture. Try again.") }
     }
 
     func copy(text: String) throws {
@@ -44,7 +65,11 @@ struct SpotClipboard: MacClipboard {
     }
 
     func paste() throws {
-        try post(to: try Self.target())
+        try post("v", code: Self.vKey, to: try target())
+    }
+
+    func copySelection() throws {
+        try post("c", code: Self.cKey, to: try target())
     }
 
     func lend(_ value: Pasted, marked types: Set<String>) throws -> ClipboardLoan {
@@ -70,11 +95,11 @@ struct SpotClipboard: MacClipboard {
         }
     }
 
-    private static func target() throws -> NSRunningApplication {
+    private func target() throws -> NSRunningApplication {
         guard AXIsProcessTrusted() else {
             throw SpotError.failed(1, "Openspot cannot paste. Press `⌘V` to paste, or allow Openspot in Accessibility.", fix: URL(string: Self.accessibility)!)
         }
-        guard let target = SpotFrontApp.outside else {
+        guard let target = front?.outside else {
             throw SpotError.fault("Openspot cannot paste. Open the app to paste into, then try again.")
         }
         return target
@@ -96,13 +121,13 @@ struct SpotClipboard: MacClipboard {
         return ClipboardLoan(kept: items, count: board.changeCount)
     }
 
-    private func post(to target: NSRunningApplication) throws {
+    private func post(_ letter: Character, code fallback: CGKeyCode, to target: NSRunningApplication) throws {
         if NSRunningApplication.current.isActive {
             target.activate()
             for _ in 0..<Self.activationChecks where !Thread.isMainThread && !target.isActive { usleep(Self.activationPause) }
         }
-        let read = { MainActor.assumeIsolated { SpotKeyLayouts.readCommandCode(of: "v") } }
-        let code = (Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)) ?? Self.vKey
+        let read = { MainActor.assumeIsolated { SpotKeyLayouts.readCommandCode(of: letter) } }
+        let code = (Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)) ?? fallback
         for isDown in [true, false] {
             let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: isDown)
             event?.flags = .maskCommand

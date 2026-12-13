@@ -8,22 +8,21 @@ final class BindingEdgesTests: SpotRunsCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
     }
 
     private func shortLimit() {
         runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
+        runs = SpotRuns(environment: environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
     }
 
     private func picker() throws {
         try script("picker", toml: "[actions.pick]\ninputs.when = 'text'\noutputs.until = 'text'\n[actions.choose]\noutputs.until = 'text'", log: "picker-log", """
         case "$1" in
-          pick) w=$(sed -n 's/^input.when=//p'); printf 'out.until=%s-later\\n' "$w" ;;
-          choose) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n' ;;
+          pick) w=$(sed -n 's/^input.when=//p'); printf 'out=\\nuntil=%s-later\\n' "$w" ;;
+          choose) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n' ;;
         esac
         """)
     }
@@ -36,17 +35,17 @@ final class BindingEdgesTests: SpotRunsCase {
         """)
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["bell"]).pressCard()
+        try XCTUnwrap(runs.byID["bell"]).trigger(Message("ring"), key: "timer")
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["2"])
-        XCTAssertEqual(log("errors"), ["picker.choose answers with a view, which needs the person, and Asker runs bell.rang with no press. Show a toast or open a float instead."])
+        XCTAssertEqual(log("errors"), ["picker.choose answers with a view, which needs the person, and Asker runs bell.rang with no press. Send a notification or open a float instead."])
     }
 
     func testARunToASpotThatIsAlreadyInItsChainExits2AndNamesTheChain() async throws {
         try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[actions.back]\noutputs.v = 'text'", log: "asker-log", """
         case "$1" in
-          back) echo out.v=1 ;;
+          back) printf 'out=\\nv=1\\n' ;;
           *) '\(client.path)' run picker.pick > /dev/null 2>&1; echo $? >> '\(path("done"))' ;;
         esac
         """)
@@ -55,7 +54,7 @@ final class BindingEdgesTests: SpotRunsCase {
         """)
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["asker"]).pressCard()
+        try XCTUnwrap(runs.byID["asker"]).pressCard()
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("inner"), ["2"])
@@ -71,7 +70,7 @@ final class BindingEdgesTests: SpotRunsCase {
         }
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["s1"]).pressCard()
+        try XCTUnwrap(runs.byID["s1"]).pressCard()
 
         try await wait("the end of the chain") { self.log("codes").count == 5 }
         XCTAssertEqual(log("codes"), ["s5 2", "s4 0", "s3 0", "s2 0", "s1 0"])
@@ -81,16 +80,16 @@ final class BindingEdgesTests: SpotRunsCase {
 
     func testAStayingSpotThatWaitsInARunKeepsItsLastAnswerAndAnswersTheNewTextOnceTheWaitEnds() async throws {
         shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { \(untilRelease); echo out.v=1; }")
-        try script("asker", toml: "stay = true\n[on]\nsearch = '.'\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { \(untilRelease); printf 'out=\\nv=1\\n'; }")
+        try script("asker", toml: "stay = true\n[on]\nsearch = true\n[actions.go]\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
         while IFS= read -r line; do
           printf '%s\\n' "$line" >> '\(path("blocks"))'
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
           [ -n "$line" ] && continue
           case "$arg" in
             go) '\(client.path)' run picker.slow > /dev/null 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'; printf 'end=%s\\n\\n---\\n' "$call" ;;
-            search) printf 'end=%s\\n\\ntext=a\\ntitle=Answer\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
+            search) printf 'end=%s\\n\\ntext=a\\nvalue=Answer\\n---\\n' "$call" ;;
+            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
           esac
         done
         """)
@@ -108,57 +107,34 @@ final class BindingEdgesTests: SpotRunsCase {
         openGate()
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        try await wait("the answer to the text typed during the wait") { self.log("blocks").contains("input.text=y") && !sheet.isAnswering }
-    }
-
-    func testARunToAStayingSpotOutlastsTheTimeLimitOfAShow() async throws {
-        shortLimit()
-        try script("picker", toml: "stay = true\n[actions.slow]\noutputs.v = 'text'", log: "picker-log", """
-        while IFS= read -r line; do
-          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
-          [ -n "$line" ] && continue
-          case "$arg" in
-            slow) sleep 4; printf 'end=%s\\n\\nout.v=late\\n---\\n' "$call" ;;
-            *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
-          esac
-        done
-        """)
-        try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
-        '\(client.path)' run picker.slow --out v > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))'
-        """)
-        _ = try scanned()
-
-        try XCTUnwrap(runs.sheets["asker"]).pressCard()
-
-        try await wait("the end of the run") { self.log("done").count == 1 }
-        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        XCTAssertEqual(log("out"), ["late"])
+        try await wait("the answer to the text typed during the wait") { self.log("blocks").contains("input.openspot.query=y") && !sheet.isAnswering }
     }
 
     func testASearchOfAStayingSpotAndOfAnInlineSpotThatWaitsInARunOutlastsTheTimeLimit() async throws {
         shortLimit()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 4 && echo out.v=late")
-        try script("stayer", toml: "stay = true\n[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
+        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && { touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'out=\\nv=late\\n'; }")
+        try script("stayer", toml: "stay = true\n[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }", log: "stayer-log", """
         while IFS= read -r line; do
           case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
           [ -n "$line" ] && continue
           case "$arg" in
-            search) v=$('\(client.path)' run picker.slow --out v 2>> '\(path("errors"))'); printf 'end=%s\\n\\ntext=a\\ntitle=%s\\n---\\n' "$call" "$v" ;;
-            *) printf 'end=%s\\n\\ntext=s\\ntitle=S\\n---\\n' "$call" ;;
+            search) v=$('\(client.path)' run picker.slow --out v 2>> '\(path("errors"))'); printf 'end=%s\\n\\ntext=a\\nvalue=%s\\n---\\n' "$call" "$v" ;;
+            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
           esac
         done
         """)
         let url = folder.spotFile("inliner", extension: "js")
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\ntitle=${got.v}\\n` },\n}\n".write(to: url, atomically: true, encoding: .utf8)
-        try "[on]\nsearch = '.'\n[bindings]\npicker = { spot = 'picker' }".write(to: url.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "export default {\n  async search(input, env) { const got = await env.picker.slow(); return `text=a\\nvalue=${got.v}\\n` },\n}\n".writeInline(to: url, toml: "[on]\nsearch = true\n[bindings]\npicker = { spot = 'picker' }")
         _ = try scanned()
-        let sheets = try ["stayer", "inliner"].map { try XCTUnwrap(runs.sheets[$0]) }
+        let spotRuns = try ["stayer", "inliner"].map { try XCTUnwrap(runs.byID[$0]) }
         runs.panelOpened()
 
-        sheets.forEach { $0.answer("x") }
+        spotRuns.forEach { $0.answer("x") }
+        try await wait("the slow runs") { self.log("picker-log").count == 2 }
+        clock.advance(by: 3)
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
 
-        try await wait("the answers after the runs") { sheets.allSatisfy { $0.answers.map(\.title) == ["late"] } }
+        try await wait("the answers after the runs") { spotRuns.allSatisfy { $0.answers.map(\.title) == ["late"] } }
         XCTAssertEqual(log("errors"), [])
     }
 
@@ -166,21 +142,17 @@ final class BindingEdgesTests: SpotRunsCase {
         try picker()
         try script("asker", toml: "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }", log: "asker-log", """
         w=$(sed -n 's/^input.when=//p')
-        printf 'out.said=%s\\n' "$('\(client.path)' run picker.pick when="$w" --out until)"
+        printf 'out=\\nsaid=%s\\n' "$('\(client.path)' run picker.pick when="$w" --out until)"
         """)
         _ = try scanned()
-        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
-        runs.api = api
+        let api = CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
+        listen(api)
 
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "asker", "go", "when=now"], folder: folder.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "asker", "go", "when=now"], folder: folder.path)))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(answer.output, "out.said=now-later\n")
-        let refused = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "asker", "go", "count=3"], folder: folder.path), input: { "" }))
-        let wrong = await refused()
-        XCTAssertEqual(wrong.code, 2)
-        XCTAssertEqual(wrong.errors, "go has no input count. Its inputs are: when.\n")
+        XCTAssertEqual(answer.output, "out=\nsaid=now-later\n")
     }
 
     func testSpotRunChecksTheInputsOfADeclaredActionByTheirTypesAndPassesAnUndeclaredHandlerAsGiven() async throws {
@@ -188,19 +160,22 @@ final class BindingEdgesTests: SpotRunsCase {
         printf 'said=%s %s\\n' "$1" "$(cat | tr '\\n' ' ')"
         """)
         _ = try scanned()
-        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
+        let api = CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
         let answer = { (words: [String]) in
-            try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "counter"] + words, folder: self.folder.path), input: { "" }))()
+            try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "counter"] + words, folder: self.folder.path)))()
         }
 
         let wrong = try await answer(["add", "count=many"])
         let missing = try await answer(["add"])
         let other = try await answer(["tally", "count=many"])
+        let undeclared = try await answer(["add", "count=3", "colour=red"])
 
         XCTAssertEqual(wrong.code, 2)
         XCTAssertEqual(wrong.errors, "add cannot run: count takes a number, and got many.\n")
         XCTAssertEqual(missing.code, 2)
         XCTAssertEqual(missing.errors, "add needs count, which is a number.\n")
+        XCTAssertEqual(undeclared.code, 2)
+        XCTAssertEqual(undeclared.errors, "add has no input colour. Its inputs are: count.\n")
         XCTAssertEqual(other.code, 0, other.errors)
         XCTAssertEqual(other.output, "said=tally input.count=many \n")
     }
@@ -210,12 +185,12 @@ final class BindingEdgesTests: SpotRunsCase {
         grep '^setting\\.' >> '\(path("settings"))' || true
         """)
         _ = try scanned()
-        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path])
+        let places = AppPlaces.test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path])
         _ = try places.config.change { $0.set(setting: "size", of: "noter", to: "3") }
         let api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
-        runs.api = api
+        listen(api)
 
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "noter", "go"], folder: folder.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run", "noter", "go"], folder: folder.path)))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
@@ -249,15 +224,15 @@ final class BindingEdgesTests: SpotRunsCase {
         var status: Int32 = 0
         waitpid(child, &status, 0)
         let said = String(decoding: bytes, as: UTF8.self).split(separator: "\\n").first.map(String.init) ?? ""
-        print("out.said=\\(said)")
+        print("out=\\nsaid=\\(said)")
         """.write(to: source, atomically: true, encoding: .utf8)
         let program = folder.appendingPathComponent("asker.spot/asker")
         try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-Onone", source.path, "-o", program.path], limit: 300, base: TestEnvironment.values)
-        try "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }\n".write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "[actions.go]\ninputs.when = 'text'\noutputs.said = 'text'\n[bindings]\npicker = { spot = 'picker' }\n".naming(main: program.lastPathComponent).write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
         _ = try scanned()
 
-        let said = try await XCTUnwrap(runs.sheets["asker"]).call("go", inputs: [.init(key: "when", value: "now")])
+        let said = try await XCTUnwrap(runs.byID["asker"]).call("go", inputs: [.init(key: "when", value: "now")])
 
         XCTAssertEqual(said, [.init(key: "said", value: "now-later")])
     }

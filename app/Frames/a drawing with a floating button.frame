@@ -1,5 +1,5 @@
 frame=
-class=gap-part
+class=gap-inner
 
 box=page
 class=relative h-32
@@ -7,8 +7,7 @@ class=relative h-32
 field=note
 parent=page
 class=absolute inset-0
-type=multiline
-grow=false
+variant=multiline
 value=Buy milk\nCall the bank
 
 box=corner

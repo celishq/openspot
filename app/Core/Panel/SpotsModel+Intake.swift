@@ -4,22 +4,22 @@ import Observation
 extension SpotsModel {
     public func acceptsDrop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {
         let isOpenToDrops = place == .panel ? openSheetID == nil : runs.floating.contains(id)
-        guard isOpenToDrops, !paths.isEmpty, runs.dragged.paths == paths, let spot = sheets[id]?.spot else { return false }
+        guard isOpenToDrops, !paths.isEmpty, runs.dragged.paths == paths, let spot = runsByID[id]?.spot else { return false }
         return spot.takes(Thing(files: runs.dragged))
     }
 
     private func read(_ paths: [String]) {
-        readPaths = paths
-        dragRead?.cancel()
+        incomingDrop.readPaths = paths
+        incomingDrop.read?.cancel()
         if runs.dragged != FileKinds() { runs.dragged = FileKinds() }
-        if draggedSpot != nil { moveDrop { draggedSpot = nil } }
+        if incomingDrop.spot != nil { moveDrop { incomingDrop.spot = nil } }
         guard !paths.isEmpty else { return }
         let kinds = files.kinds
         let folder = folder.url
-        dragRead = Task { [weak self] in
+        incomingDrop.read = Task { [weak self] in
             let (kinds, drop) = await Self.read(paths, kinds, folder)
-            guard !Task.isCancelled, let self, readPaths == paths else { return }
-            if let drop { moveDrop { draggedSpot = drop } } else { runs.dragged = kinds }
+            guard !Task.isCancelled, let self, incomingDrop.readPaths == paths else { return }
+            if let drop { moveDrop { incomingDrop.spot = drop } } else { runs.dragged = kinds }
         }
     }
 
@@ -29,7 +29,7 @@ extension SpotsModel {
     }
 
     public func dropsSpot(_ paths: [String]) -> Bool {
-        SpotPackage.isFile(paths) || (paths == readPaths && draggedSpot != nil)
+        SpotPackage.isFile(paths) || (paths == incomingDrop.readPaths && incomingDrop.spot != nil)
     }
 
     public func card(at point: CGPoint) -> String? {
@@ -42,43 +42,69 @@ extension SpotsModel {
 
     public func followDrag() {
         let paths = host.draggedPaths
-        guard paths != dragPaths else { return }
-        dragPaths = paths
+        guard paths != incomingDrop.paths else { return }
+        incomingDrop.paths = paths
         read(paths)
-        moveDrop { isPointerOverDrop = host.isPointerOverDrop }
-        dragWatch?.cancel()
-        dragWatch = Task { [weak self] in
+        moveDrop { incomingDrop.isPointerOver = host.isPointerOverDrop }
+        incomingDrop.watch?.cancel()
+        incomingDrop.watch = Task { [weak self] in
             while self?.host.isMouseDown == true {
                 try? await Task.sleep(for: Self.dragWatchPause)
                 if Task.isCancelled { return }
-                if let self { moveDrop { isPointerOverDrop = host.isPointerOverDrop } }
+                if let self { moveDrop { incomingDrop.isPointerOver = host.isPointerOverDrop } }
             }
             try? await Task.sleep(for: Self.dropPause)
             guard !Task.isCancelled, let self else { return }
-            endDrag()
-            if isOpenForDrag, isShown { host.dismiss() }
+            endIncomingDrop()
+            if incomingDrop.openedPanel, isShown { host.dismiss() }
         }
     }
 
+    public func dragOverHub(_ isOver: Bool) {
+        asOnePress {
+            if isOver != incomingDrop.isOverHub { incomingDrop.isOverHub = isOver }
+            takeHubDrop()
+        }
+    }
+
+    private func takeHubDrop() {
+        let next = incomingDrop.isOverHub ? incomingDrop.spot : nil
+        guard next != hubDrop else { return }
+        change(.fade) { hubDrop = next }
+    }
+
     public var spotDrop: SpotDrop? {
-        isPointerOverDrop ? draggedSpot : nil
+        incomingDrop.isPointerOver ? incomingDrop.spot : nil
     }
 
     private func moveDrop(_ write: () -> Void) {
         let old = spotDrop
         write()
         followSpotDrop(from: old)
+        takeHubDrop()
     }
 
-    private func endDrag() {
-        dragPaths = []
+    private func endIncomingDrop() {
+        if incomingDrop.isOverHub { incomingDrop.isOverHub = false }
+        incomingDrop.paths = []
         read([])
+        takeHubDrop()
     }
 
     public func drop(_ paths: [String], on id: String, in place: SheetPlace = .panel) -> Bool {
-        guard acceptsDrop(paths, on: id, in: place), sheets[id]?.drop(Thing(files: runs.dragged)) == true else { return false }
+        let value = Thing(files: runs.dragged)
+        guard acceptsDrop(paths, on: id, in: place) else { return false }
+        if place == .panel, let entry = entry(id), entry.spot.dropActions(value).count > 1, let index = visible.firstIndex(where: { $0.id == id }) {
+            asOnePress {
+                endIncomingDrop()
+                selected = index
+                openMenu(on: Target(entry: entry, files: value))
+            }
+            return true
+        }
+        guard runsByID[id]?.drop(value) == true else { return false }
         guard place == .panel else { return true }
-        endDrag()
+        endIncomingDrop()
         settleGive(on: id)
         return true
     }
@@ -89,22 +115,22 @@ extension SpotsModel {
             return
         }
         presentSheet(of: id) {
-            isSettlingDrop = true
+            incomingDrop.isSettling = true
             host.present()
         }
     }
 
     public func dragOut(_ items: [SpotItem], of id: String) {
         asOnePress {
-            guard let sheet = sheets[id] else { return }
-            sheet.dragged(items)
-            let files = Set(sheet.list.shown.filter { $0.file != nil }.map(\.run))
+            guard let run = runsByID[id] else { return }
+            run.dragged(items)
+            let files = Set(run.list.shown.filter { $0.file != nil }.map(\.run))
             if runs.floating.contains(id), !files.isEmpty, files.isSubset(of: items.map(\.run)) { land(id) }
         }
     }
 
     public func prepareForDrag() {
-        isOpenForDrag = true
+        incomingDrop.openedPanel = true
         if park.isParked { park.state = .shown }
         followDrag()
         guard openSheetID != nil else { return }
@@ -147,7 +173,11 @@ extension SpotsModel {
     }
 
     public var holdsFocus: Bool {
-        isReviewing || isFirstLaunch || isSettlingDrop || isAsking
+        isReviewing || isFirstLaunch || incomingDrop.isSettling || isAsking || isHubOpen
+    }
+
+    public func holdFocusForDrop(_ holds: Bool) {
+        incomingDrop.isSettling = holds
     }
 
     public var isReviewing: Bool {
@@ -164,8 +194,8 @@ extension SpotsModel {
     public func openInStore(_ urls: [URL]) {
         asOnePress {
             guard let url = urls.first else { return }
-            dragWatch?.cancel()
-            endDrag()
+            incomingDrop.watch?.cancel()
+            endIncomingDrop()
             host.openStore(file: url)
             if urls.count > 1 { toast(.failure("Openspot opens one spot at a time.")) }
         }
@@ -184,7 +214,7 @@ extension SpotsModel {
         Task {
             await kept?.forgetWords()
             await reload()
-            if kept != nil { sheets[ShareSetup.id]?.show(need: .change) }
+            if kept != nil { runsByID[ShareSetup.id]?.show(need: .change) }
         }
     }
 }

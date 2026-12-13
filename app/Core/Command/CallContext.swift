@@ -14,7 +14,7 @@ struct CallContext {
     let caller: Spot?
     let spot: String?
     let isInShow: Bool
-    let input: @Sendable () async -> String
+    let stdin: any ByteStream
     let output: CommandOutput
     let calendar: CalendarCalls
     let reminders: RemindersCalls
@@ -28,14 +28,14 @@ struct CallContext {
         request.place
     }
 
-    var channel: Spot? {
-        request.isFromGroup ? nil : caller
+    func readFence() -> (caller: Spot, sandbox: Sandbox)? {
+        guard let caller else { return nil }
+        return (caller, Sandbox(uses: caller.uses, folders: caller.writes(in: Self.chosenSettings(of: caller.id, in: places))))
     }
 
-    func readFence() -> (caller: Spot, sandbox: Sandbox)? {
-        guard let caller, !caller.uses.contains(.files) else { return nil }
+    static func chosenSettings(of spot: String, in places: AppPlaces) -> [String: [String: String]] {
         var chosen: [String: [String: String]] = [:]
-        for setting in places.config.read().settings where setting.spot == caller.id { chosen[caller.id, default: [:]][setting.key] = setting.value }
-        return (caller, Sandbox(uses: caller.uses, folders: caller.writes(in: chosen)))
+        for setting in places.config.read().settings where setting.spot == spot { chosen[spot, default: [:]][setting.key] = setting.value }
+        return chosen
     }
 }

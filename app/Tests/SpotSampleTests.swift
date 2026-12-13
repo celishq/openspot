@@ -5,12 +5,7 @@ final class SpotSampleTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-sample-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func spot(_ toml: String = "title = 'Timer'", named name: String = "timer") throws -> Spot {
@@ -37,6 +32,45 @@ final class SpotSampleTests: XCTestCase {
         XCTAssertEqual(samples.map { $0.frame.items.map(\.title) }, [["First"], ["Second"]])
     }
 
+    func testEachSampleGivesTheCardTheTitleAndDetailOfItsFrame() throws {
+        let timer = try spot("title = 'Timer'\ndetail = 'Counts down'")
+        try write("frame=\ndetail=Five minutes left\n\nitem=a\ntitle=First\n", to: "1-five.frame")
+        try write("frame=\ntitle=Tea\ndetail=Almost done\n", to: "2-almost.frame")
+
+        let samples = SpotSamples.read(of: timer)
+
+        XCTAssertEqual(samples.card(of: "1-five.frame", for: timer).title, "Timer")
+        XCTAssertEqual(samples.card(of: "1-five.frame", for: timer).subtitle, "Five minutes left")
+        XCTAssertEqual(samples.card(of: "2-almost.frame", for: timer).title, "Tea")
+        XCTAssertEqual(samples.card(of: "2-almost.frame", for: timer).subtitle, "Almost done")
+    }
+
+    func testTheCardOfASpotWhoseSampleDrawsNoFaceIsItsPlainCardAtItsOwnSizeWithItsFirstSamplesWords() throws {
+        let timer = try spot("title = 'Timer'\nsize = 'wide'")
+        try write("frame=\ndetail=Five minutes left\nactive=true\n\nitem=a\ntitle=First\n", to: "1-five.frame")
+
+        let card = SpotSamples.read(of: timer).card(for: timer)
+        let bare = SpotSamples.read(of: try spot("title = 'Bare'\nsize = 'small'", named: "bare")).card(for: try spot("title = 'Bare'\nsize = 'small'", named: "bare"))
+
+        XCTAssertEqual(card.size, .wide)
+        XCTAssertEqual(card.state.subtitle, "Five minutes left")
+        XCTAssertTrue(card.state.isActive)
+        XCTAssertEqual(bare.size, .small)
+        XCTAssertEqual(bare.state.title, "Bare")
+        XCTAssertFalse(bare.state.isActive)
+    }
+
+    func testASampleAnswersToItsNameWithOrWithoutItsExtension() throws {
+        let timer = try spot()
+        try write("item=a\ntitle=First\n", to: "1-first.frame")
+
+        let sample = try XCTUnwrap(SpotSample.read(in: timer.folder).first)
+
+        XCTAssertTrue(sample.isNamed("1-first"))
+        XCTAssertTrue(sample.isNamed("1-first.frame"))
+        XCTAssertFalse(sample.isNamed("first"))
+    }
+
     func testASpotWithNoSamplesFolderHasNoSample() throws {
         XCTAssertEqual(SpotSample.read(in: try spot().folder), [])
         XCTAssertFalse(SpotSample.exists(in: try spot().folder))
@@ -60,7 +94,7 @@ final class SpotSampleTests: XCTestCase {
 
     func testASampleReadsTheViewsOfItsSpot() throws {
         let cups = try spot("title = 'Cups'\nviews = ['liquid.swift']", named: "cups")
-        try write("frame=\nclass=gap-part\n\nliquid=glass\nclass=h-20\n", to: "1-full.frame", of: "cups")
+        try write("frame=\nclass=gap-inner\n\nliquid=glass\nclass=h-20\n", to: "1-full.frame", of: "cups")
 
         let sample = try XCTUnwrap(SpotSample.read(in: cups.folder, kinds: cups.kinds).first)
 

@@ -1,29 +1,38 @@
 export default {
-  async hasIcon({ item }, env) {
+  async hasIcon({ "openspot.item": item }, env) {
     return (await env.setting.get("icon", { spot: item })).trim() !== "";
   },
-  async share({ item }, env) {
+  async add({ "openspot.item": item }, env) {
+    await env.panel.top(item, { select: true });
+  },
+  async remove({ "openspot.item": item }, env) {
+    await env.panel.off(item);
+  },
+  async share({ "openspot.item": item }, env) {
     await env.spot.share(item);
   },
-  async settings({ item }, env) {
+  async settings({ "openspot.item": item }, env) {
     await env.app.settings({ at: `spot/${item}` });
   },
-  async edit({ item }, env) {
+  async edit({ "openspot.item": item }, env) {
     await env.spot.edit(item);
   },
   async arrange(_, env) {
-    await env.grid.edit();
+    await env.panel.edit({ tab: "spots" });
   },
-  async delete({ item }, env) {
+  async stop({ "openspot.item": item }, env) {
+    await env.spot.stop(item);
+  },
+  async delete({ "openspot.item": item }, env) {
     await env.spot.delete(item);
   },
-  async "icon.draw"({ item }, env) {
+  async "icon.draw"({ "openspot.item": item }, env) {
     await env.icon.draw({ spot: item });
   },
-  async "icon.file"({ item }, env) {
+  async "icon.file"({ "openspot.item": item }, env) {
     await env.icon.file({ spot: item });
   },
-  async "icon.reset"({ item }, env) {
+  async "icon.reset"({ "openspot.item": item }, env) {
     await env.icon.reset({ spot: item });
   },
 };

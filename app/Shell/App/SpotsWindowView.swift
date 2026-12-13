@@ -8,15 +8,9 @@ struct SpotsWindowView: View {
     var body: some View {
         let origin = CGPoint(x: place.left, y: place.top)
         ZStack(alignment: .topLeading) {
-            if model.arranging == .full, let screen = place.screen {
-                SpotArrangeView(model: model, size: screen, panelOrigin: origin, desktop: place.desktop)
-                    .transition(.opacity)
-            }
             SpotsView(model: model)
                 .animation(nil) { $0.offset(x: origin.x, y: origin.y) }
-            SpotCarriedCard(model: model, panelOrigin: origin)
-                .environment(\.spotIsShown, model.isShown)
-            SpotTipView(model: model, panelOrigin: origin)
+            PanelOverlays(model: model, origin: origin)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .id(SpotLoadedTheme.shared.layout)

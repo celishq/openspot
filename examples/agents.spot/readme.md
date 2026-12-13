@@ -1,6 +1,6 @@
 Shows what Claude Code and Codex are doing: the usage limit of each, and each running session with the last thing you
 asked it, whether it's working or waiting for you, and how full its context is. Press a session to bring its terminal to
-the front, with its tmux pane. ⌘K starts a new Claude or Codex session, in a new tmux window when tmux runs, or in
+the front, with its tmux pane. `⌘K` starts a new Claude or Codex session, in a new tmux window when tmux runs, or in
 Terminal.
 
 Set the command you start each agent with in its Settings, such as `claude-personal`. It runs in your own shell, so an

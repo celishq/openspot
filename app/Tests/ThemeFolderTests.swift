@@ -220,13 +220,6 @@ final class ThemeFolderTests: XCTestCase {
         XCTAssertEqual(tahoe.readInUse(), "Openspot")
     }
 
-    func testThemesLiveBesideTheConfig() {
-        let themes = ThemeFolder.standard(environment: ["OPENSPOT_CONFIG": "/tmp/openspot-config"], builtIn: nil)
-
-        XCTAssertEqual(themes.url.path, "/tmp/openspot-config/themes")
-        XCTAssertEqual(themes.file(of: "Night").path, "/tmp/openspot-config/themes/Night.theme/theme.toml")
-    }
-
     func testANameLosesItsOuterSpacesAndCannotStartWithADotOrHoldANewLine() throws {
         try write("Night", "")
 

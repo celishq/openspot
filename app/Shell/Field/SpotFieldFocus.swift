@@ -15,7 +15,7 @@ struct SpotFieldFocus: View {
                     return
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + MotionTokens.fadeIn) {
-                    if model.isShown, model.showsSearch, !model.isOpenForDrag { isFocused.wrappedValue = true }
+                    if model.isShown, model.showsSearch, !model.incomingDrop.openedPanel { isFocused.wrappedValue = true }
                 }
             }
             .onChange(of: model.textSelections) {
@@ -29,5 +29,19 @@ struct SpotFieldFocus: View {
             .onChange(of: model.isMenuOpen) { _, isOpen in
                 if !isOpen, model.isShown, model.showsSearch { isFocused.wrappedValue = true }
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+                if note.object is SpotsPanel { takeKeys() }
+            }
+            .onChange(of: model.hubDock == .away) { _, isHome in
+                if isHome { takeKeys() }
+            }
+    }
+
+    private func takeKeys() {
+        guard model.isShown, model.showsSearch, let panel = NSApp.keyWindow as? SpotsPanel, !(panel.firstResponder is NSText) else { return }
+        isFocused.wrappedValue = false
+        DispatchQueue.main.async {
+            if model.isShown, model.showsSearch { isFocused.wrappedValue = true }
+        }
     }
 }

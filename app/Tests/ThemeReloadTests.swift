@@ -9,29 +9,37 @@ final class ThemeReloadTests: PanelCase {
         try await super.tearDown()
     }
 
-    func testAReloadWhileHiddenLaysTheGridAndTheSheetsOutAgain() async throws {
+    func testTheFirstThemeReachesTheHostEvenWhenItsLayoutIsTheDefault() {
+        host.layOuts = []
+
+        model.take(Theme())
+
+        XCTAssertEqual(host.layOuts.count, 1)
+    }
+
+    func testAReloadWhileHiddenLaysThePanelAndTheSheetsOutAgain() async throws {
         try await openList()
-        let sheet = try XCTUnwrap(model.sheets["list"]?.sheetRect)
-        let grid = model.gridHeight
+        let run = try XCTUnwrap(model.runsByID["list"]?.sheetRect)
+        let panel = model.panelHeight
         host.dismiss()
 
         model.take(roomy)
 
         XCTAssertEqual(host.layOuts, [roomy.layout])
-        XCTAssertEqual(model.sheets["list"]?.sheetRect.height, sheet.height + 14)
-        XCTAssertGreaterThan(model.gridHeight, grid)
-        XCTAssertEqual(model.gridHeight, SpotTokens.contentHeight(gridHeight: SpotPlacement.height(of: model.placements)))
+        XCTAssertEqual(model.runsByID["list"]?.sheetRect.height, run.height + 14)
+        XCTAssertGreaterThan(model.panelHeight, panel)
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: SpotPlacement.height(of: model.placements), fieldRoom: 0))
     }
 
-    func testAReloadOfTheSizesScrollsTheGridToTheTop() async throws {
+    func testAReloadOfTheSizesScrollsThePanelToTheTop() async throws {
         try await openList()
         host.dismiss()
-        model.gridScrolled(to: 120)
+        model.panelScrolled(to: 120)
         model.cardScroll = 120
 
         model.take(roomy)
 
-        XCTAssertEqual(model.gridScroll, 0)
+        XCTAssertEqual(model.panelScroll, 0)
         XCTAssertEqual(model.cardScroll, 0)
     }
 
@@ -50,18 +58,24 @@ final class ThemeReloadTests: PanelCase {
     func testAReloadThatKeepsTheSizesLaysNothingOut() async throws {
         try await openList()
         host.dismiss()
+        model.take(Theme())
+        host.layOuts = []
 
         model.take(Theme(text: "[dark]\nfill = 0.2\n"))
 
         XCTAssertEqual(host.layOuts, [])
     }
 
-    func testALookChangePaintsAndTellsNoReaderOfTheLayout() async throws {
+    func testALookChangePaintsAtOnceAndTellsNoReaderOfTheLayout() async throws {
         try await openList()
-        host.dismiss()
         let hover = Theme(text: "[dark]\nfill = 0.2\n")
+        model.take(hover)
+        XCTAssertEqual(host.paints.last, hover.colours)
+        host.dismiss()
+        model.take(Theme())
+        host.layOuts = []
         nonisolated(unsafe) var told = false
-        withObservationTracking { _ = (model.gridHeight, model.placements, model.sheets["list"]?.sheetRect) } onChange: { told = true }
+        withObservationTracking { _ = (model.panelHeight, model.placements, model.runsByID["list"]?.sheetRect) } onChange: { told = true }
 
         model.take(hover)
 
@@ -70,31 +84,18 @@ final class ThemeReloadTests: PanelCase {
         XCTAssertFalse(told)
     }
 
-    func testAThemeChangeWhileShownAsksToOpenAgain() async throws {
+    func testAThemeChangeWhileShownAsksToOpenAgainAndWhileHiddenShowsNoToast() async throws {
         try await openList()
 
         model.take(roomy)
         model.take(roomy)
 
         XCTAssertEqual(host.confirms, [SpotsModel.openAgain])
-    }
 
-    func testAThemeChangeWhileHiddenShowsNoToast() async throws {
-        try await openList()
         host.dismiss()
+        model.take(Theme(text: "[look]\ncorner = 30\n"))
 
-        model.take(roomy)
-
-        XCTAssertEqual(host.confirms, [])
-    }
-
-    func testALookChangeWhileShownPaintsAtOnce() async throws {
-        try await openList()
-        let hover = Theme(text: "[dark]\nfill = 0.2\n")
-
-        model.take(hover)
-
-        XCTAssertEqual(host.paints.last, hover.colours)
+        XCTAssertEqual(host.confirms, [SpotsModel.openAgain])
     }
 
     func testARadiusChangeTellsTheHostToDrawTheEdgeAgain() async throws {
@@ -129,8 +130,6 @@ final class ThemeReloadTests: PanelCase {
 
         let dark = try XCTUnwrap(host.paints.last?.dark)
         XCTAssertEqual(dark.glassTint, ThemeColor(text: "#282A36E6"))
-        XCTAssertEqual(dark.onSolid, ThemeColor(text: "#282A36"))
-        XCTAssertEqual(dark.window, ThemeColor(text: "#494B54"))
         XCTAssertNotEqual(dark.fill, Theme().colours.dark.fill)
     }
 

@@ -1,6 +1,7 @@
+main = "agents.sh"
 title = "Agents"
 icon = "sparkles"
 views = ["card.swift"]
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true

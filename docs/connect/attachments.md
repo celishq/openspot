@@ -1,249 +1,129 @@
 # Attach what people work on
 
-People open the panel over the app they work in. A source spot puts what they work on there, such as the front tab, in
-the panel's field as a chip. People press Tab, and the panel lists each spot and action that takes it. Return hands it to one.
+When people open the panel, what they work on, such as the page they read or the files they selected, shows beside the
+search field as an attachment. Your spot can act on it, so people don't copy and paste between apps.
 
-You'll build Page Title, which takes the front tab and copies its title. Browser Tab, which comes with Openspot, is the
-source.
+The examples on this page come from Page Title, a spot that copies the title of the page you read. Open the panel over
+Safari, press Tab, and pick Copy title.
 
 ## Take a value
 
-`page-title.spot/spot.toml`:
+Page Title takes the front tab, which Active App attaches. Its `page-title.spot/spot.toml` declares an action with one required `url`
+input:
 
 ```toml
+main = "page-title.sh"
 title = "Page Title"
 icon = "textformat"
-uses = ["clipboard"]
+
+[uses]
+clipboard = "Copies the title of the page."
 
 [actions.copy-title]
 title = "Copy title"
 offers = ["attachments"]
 inputs.url = { type = "url", required = true }
-inputs.title = "text"
 ```
 
-`page-title.spot/page-title.sh`:
+`page-title.sh` reads the attachment's title and copies it:
 
-```text
+```sh
 #!/bin/sh
 . "$OPENSPOT_SH"
 case "$1" in
   copy-title)
-    printf '%s' "$(value input.title)" | openspot clipboard copy
-    openspot toast "Copied the title."
+    printf '%s' "$(value openspot.title)" | openspot clipboard copy
+    openspot notify "Copied the title."
     ;;
 esac
 ```
-
-Open the panel over Safari, press Tab, and pick Copy title. It copies the
-title of the tab.
 
 ## How it takes it
 
-An action shows as a row under the chip when it has a `title` and one required input of the chip's kind: `url`, `text`,
-or `file` or `[file]` for files, or one of type `attachment`, which takes [any kind](#take-any-kind). Its other inputs are optional.
+Page Title never names Active App, the source that attaches the tab. Openspot matches the two by the kind of value: an
+action shows under the attachment when it has a `title` and one required input of the attachment's kind:
 
-[`takes`](../reference/spot-toml.md#actionsid) narrows the action to some types of value. `takes = ["image"]` shows it only for a picture.
+- `url` for a link
+- `text` for words
+- `[file]` for files
+- [`attachment`](#take-any-kind) for any kind
+- [`pipe`](#take-the-bytes) for the bytes of any kind
 
-The row shows the action's title, with your spot's title
-under it. When people pick it, Openspot runs the action with the value and the chip's title on stdin:
+Its other inputs are optional. [`takes`](../reference/spot-toml.md#actionsid) narrows it, such as `takes = ["image"]`.
+Its item shows the action's title over your spot's title.
 
-```ini
-input.url=https://example.com/a
-input.title=Example
+When people pick it, Openspot closes the panel, so a paste or a key goes to the app in front. Then it runs the action
+with the value and the attachment's title, such as `input.url=` and `input.openspot.title=`.
+
+The action also shows in the `⌘K` menu of the attachment. In the menu of an item whose value it takes, it shows after
+the item's own actions. Tab on a search item hands its value too.
+
+## Take files
+
+Files reach a spot only through an action whose input has the type `[file]`. The action gets one `input.<name>=` line for each file. An attachment, Tab and
+a drop on your card all run it. When several actions take a drop, the `⌘K` menu opens with only those and the files as
+an attachment, and Return runs the first.
+
+## Take the bytes
+
+Give an action a `pipe` input when your program works on bytes, such as a picture, and not on a path. Optimize, from
+[Pipe through another spot](other-spots.md#pipe-through-another-spot), takes pictures this way:
+
+```toml
+[actions.optimize]
+title = "Optimize"
+offers = ["attachments"]
+takes = ["image"]
+inputs.picture = { type = "pipe", required = true }
+outputs.picture = { type = "pipe" }
 ```
 
-The same action shows in the `⌘K` menu of a row whose value it takes, after the row's own acts. A row of the panel's search
-works the same, and Tab on it hands its value. `⌘K` on the chip lists every action that takes its value.
+To try it, copy a picture, open the panel, press Tab, and pick Optimize. Your program reads the bytes with
+`openspot pipe in`:
 
-`input.title` comes only when the action has a `title` input. Openspot closes the panel first, so a paste or a key that
-the action sends goes to the app in front.
+- A copied picture comes as its bytes, and Openspot writes no file for it.
+- A file, from an attachment or a drop on your card, comes as the bytes of the file. It takes one file, not a folder.
+- A link or a text comes as its UTF-8.
 
-Files also go to a spot whose [`drop`](../react/mac-events.md#take-a-dropped-file) takes each of them. Its row shows your
-spot's title, with its `detail` under it, and Openspot runs `drop` with one `input.file` for each file, as a real drop
-of files does. After the drop, Openspot opens your sheet when Return opens it, and closes the panel when it doesn't.
+What your program sends with `openspot pipe out` replaces the clipboard when the action ends well: a picture as a
+picture, other bytes as text.
 
 ## Offer an action
 
-Such an action is also a command that people run from the search, the `⌘K` menu or a key. With
-`offers = ["attachments"]`, it shows only for a chip. A [`pattern`](../reference/spot-toml.md#an-input) shows it only for
-the values that match. Use it for an action that needs the value, such as Approve.
+Page Title offers Copy title only on an attachment, with `offers = ["attachments"]`, so it doesn't show in the search,
+the `⌘K` menu or the keys. To show it only for some values, give its input a
+[`pattern`](../reference/spot-toml.md#an-input). [`offers`](../reference/spot-toml.md#offers) gives the order of the
+actions.
 
-`review.spot/spot.toml`:
-
-```toml
-title = "Review"
-icon = "checkmark.seal"
-
-[actions.approve]
-title = "Approve"
-offers = ["attachments"]
-confirm = "Press again to approve"
-inputs.url = { type = "url", required = true, pattern = "^https://github\\.com/.+/pull/\\d+" }
-inputs.title = "text"
-```
-
-`review.spot/review.sh`:
-
-```text
-#!/bin/sh
-. "$OPENSPOT_SH"
-case "$1" in
-  approve)
-    gh pr review --approve "$(value input.url)"
-    openspot toast "Approved $(value input.title)."
-    ;;
-esac
-```
-
-Open the panel over a pull request and press Tab. Approve shows first, with Review under it. Return asks for a second
-press, since the action has `confirm`. Then Openspot runs `approve` with the value and the chip's title.
-
-People take every such action of your spot out of these menus with the Context Menu switch on its page in Settings,
-or with `openspot setting set --spot <id> menu false`.
-
-Openspot's own actions for the value's type come first, such as Open and Copy URL for a link, in the order the person keeps for that type ([Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot)). Then the actions whose `pattern` matches, then the other actions, then the spots that take the files with `drop`.
-A spot with an action in the list does not show again for `drop`. The list holds five rows at most.
+People can take your spot's actions out of these menus with its
+[Context Menu switch](../use/the-panel.md#choose-where-a-spot-shows), or with
+`openspot setting set --spot <id> menu false`.
 
 ## Take any kind
 
-An input of type `attachment` takes a link, a text or files, so one action shows for every chip. It comes as the
-lines of the chip's kind, `input.url=`, `input.text=` or `input.file=` once for each file, with `input.title=` when
-the action has a `title` input:
+For an action that keeps whatever people hand it, such as a note to self, give it an input of type `attachment`. An input named `page` comes as `input.page.url=`,
+`input.page.text=`, or `input.page.file=` once for each file. A timer of the action takes the same:
 
-```toml
-[actions.keep]
-title = "Keep for later"
-offers = ["attachments"]
-inputs.value = { type = "attachment", required = true }
-inputs.title = "text"
+```sh
+openspot timer add <time> keep page.url=https://example.com
 ```
-
-A timer of such an action takes the same lines, such as `openspot timer add <time> keep url=https://example.com`.
 
 ## Open your sheet on the value
 
-With `close = false`, the panel stays open, and Return opens your sheet on the chip's value in place of running the
-action. Until the sheet closes, each call of it, such as `show`, its typed text or a press, gets the value as the
-action would, with `input.app=`, the bundle ID of the app the chip came from. Use it for an action that needs a choice from people first, such as when to snooze.
-The sheet shows Loading… until `show` answers. When `show` prints a [form](../act/forms.md), the form opens in place of the
-list, Return runs `press` with its values and the chip's value, and Esc closes the sheet. With `send=true` in the form's
-first block, it sends itself at once, and Save shows the form's `wait`, such as `wait=Reading the page`, until `press`
-answers, with the next form or with nothing.
+Use `close = false` on the action when people should choose before it runs. Return then opens your sheet on the value instead of running the action.
 
-```toml
-[actions.snooze]
-title = "Snooze…"
-offers = ["attachments"]
-close = false
-inputs.value = { type = "attachment", required = true }
-inputs.title = "text"
-```
+- Until the sheet closes, each of its calls gets the value as the action would, and the attachment's app as
+  `input.openspot.app=`.
+- The sheet shows Loading… until `show` answers.
+- A [form](../act/forms.md) that `show` prints replaces the list. Return calls its action with its values and the
+  attachment's value, and Save shows its `wait` until the action answers. Esc closes the sheet.
+- With a [`pipe` input](#take-the-bytes), each call of the sheet gets only the value's title. The first call of the
+  action that the form makes gets the bytes, and its `pipe` output replaces the clipboard when it ends well.
+- With every value at hand, your spot calls the action itself.
 
-## Give a value
+## See also
 
-A source has `attachment` in its `uses`, and puts one value in the field with `openspot attachment add`. It reads in one of
-two ways:
-
-- `"attachment.pick"` takes a regular expression of the bundle ID of the front app, or `"browsers"`, which matches each
-  browser that Openspot reads, with those that people add in
-  [config.toml](../../MANUAL.md#hand-what-you-work-on-to-a-spot). Its chip shows at once when the panel opens over a
-  matching app, and the source runs `attachment.pick` only when Tab first picks the chip in that open of the
-  panel. Use it for a read that is slow or that asks the app, such as its front tab.
-- `panel.open = true` runs `show` each time the panel opens, and its chip shows when it adds a value. Use it for a read
-  that is quick and that you want ready, such as the clipboard. A source ties itself to an app only with `"attachment.pick"`.
-
-`clock-tab.spot/spot.toml`:
-
-```toml
-title = "Clock Tab"
-uses = ["attachment"]
-
-[on]
-"attachment.pick" = "^com\\.apple\\.clock$"
-```
-
-`clock-tab.spot/clock-tab.sh`:
-
-```text
-#!/bin/sh
-case "$1" in
-  attachment.pick) openspot attachment add text="$(date +%H:%M)" title="The time" app=com.apple.clock ;;
-esac
-```
-
-- `openspot attachment add` takes `file=` once for each file, `url=` or `text=`, with `title=`, the words of its details,
-  `app=`, the bundle ID of the app whose icon the chip shows, and `icon=`, which takes what `icon` in `spot.toml`
-  takes. With none of these, it takes them on stdin, as `openspot browser tab` prints them, and adds nothing when stdin
-  holds no value.
-- Each call adds a chip of its own, and several `file=` in one call make one chip of all the files. A chip's id comes
-  from its value, so a value added again in the same open stays one chip. `--id <id>`, before the value, names the chip,
-  and a later call with the same id replaces it.
-- A chip lasts until the panel closes. `--for <time>`, such as `--for 90` or `--for 2m`, keeps it that long instead, also
-  across opens of the panel, and it leaves when its time ends, even while the panel shows. Files gives each new file the
-  time it has left of its 2 minutes.
-- After the value, on stdin, more blocks draw its details under the field in place of its title, where a class with
-  the [`details:`](../reference/classes.md#variants) prefix applies. They take `text`, `number`, `series`, `picture` and `icon` blocks and a
-  first block of the frame's own keys, such as `class`, in the room of two lines. A block of any other kind fails with
-  exit code 2:
-
-  ```text
-  printf 'url=%s\ntitle=%s\n\ntext=host\ntitle=%s\ndetail=%s\n' "$url" "$title" "$title" "$host" | openspot attachment add
-  ```
-
-- The chip shows the value's `icon=`, else the spot's own picture when its `icon` is a file or a picture, else the icon
-  of the app in front when the value is of that app, else the spot's symbol.
-- `openspot browser tab` and `openspot selection read` read what people work on inside Openspot. A source needs
-  `read` in its `uses`, and `openspot attachment add` takes what it prints. Each read names its app by its bundle ID,
-  which `attachment.pick` gets as `input.value`:
-
-  ```text
-  attachment.pick) tab=$(openspot browser tab "$(value input.value)") && printf '%s\n' "$tab" | openspot attachment add ;;
-  ```
-
-  `openspot browser tabs <app>` prints each tab of each window. [Commands](../reference/commands.md) lists what each
-  one prints.
-
-- Only `openspot front app` reads which app is in front. A `panel.open` source reads it first, then the reader of that app:
-
-  ```text
-  show)
-    app=$(openspot front app | sed -n 's/^app=//p')
-    [ -n "$app" ] || exit 0
-    { openspot selection read "$app" && echo "title=Selected"; } | openspot attachment add
-    ;;
-  ```
-
-- While `attachment.pick` runs, the field says `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from
-  <app>`. When it fails, or gives no answer in 3 seconds, the field shows why, such as `Openspot can't read Safari. Allow it in Openspot's settings.`
-  when `openspot browser tab` fails since Openspot may not read it yet. That failure carries its fix, so the first row is
-  `Allow Automation`, and Return opens Settings where people allow it; the next Tab reads again.
-- A source that fails with a `link=<url>` line, or after an `openspot` command that failed with one, shows that fix as the
-  first row under the field while the field is empty. A failure with no fix gets the row `Open Settings`, which opens the
-  source's page in Settings. Both hold for `attachment.pick` and for `show` of a `panel.open` source.
-- A chip shows only when a spot has a row for it. A source runs only when some spot has a row for some
-  kind.
-- A source stays off the grid and out of the search, unless it has a sheet of its own, with `"sheet.open"` or
-  `"sheet.text"`: then it is also a card, as Files is. People hide or show its chip on its page in Settings, as
-  [Hand what you work on to a spot](../../MANUAL.md#hand-what-you-work-on-to-a-spot) says. A hidden source runs no
-  `attachment.pick` and no `show` at the open of the panel, and gives no chip. Its spot stays on. `openspot setting set --spot <id> attachment false` hides it, and
-  `openspot setting set --spot <id> attachment true` shows it again.
-
-## Hand on a row
-
-A row of a list can stand for a value, as a chip does. Give it `url=`, `text=` or `file=`:
-
-```ini
-item=a
-title=A page
-url=https://example.com/a
-```
-
-People select the row and press Tab. The sheet closes, the value shows as your spot's chip in the field, and the list
-shows each action and spot that takes it. Return hands it on with the row's title, as it does for a chip. Tab does
-nothing on a row that no spot on the grid takes.
-
-## Next
-
-- [Use another spot](other-spots.md)
-- [spot.toml](../reference/spot-toml.md)
+- [Talk to other spots](other-spots.md) calls an action of another spot by name.
+- [`[actions.<id>]`](../reference/spot-toml.md#actionsid) lists every key of an action, such as `offers` and `takes`.
+- [Hand what you work on to a spot](../use/hand-to-a-spot.md) shows attachments from the side of people.
+- [Put what people work on in the field](a-source.md) makes a source that gives a value.

@@ -8,7 +8,7 @@ final class SheetHeldAnswerTests: PanelCase {
 
     private func gated() throws {
         let f = folder.path
-        try script("list", toml: "title = 'List'\n[on]\n\"panel.open\" = true", """
+        try script("list", toml: "title = 'List'\n[on]\n\"openspot.panel.open\" = true", """
         n=$(( $(cat '\(f)/n' 2>/dev/null || echo 0) + 1 )); echo $n > '\(f)/n'
         [ $n -gt 1 ] && while [ ! -f '\(f)/gate' ]; do /bin/sleep 0.02; done
         printf 'frame=\\ndetail=D%s\\n\\nitem=a\\ntitle=A%s\\n' $n $n
@@ -22,16 +22,16 @@ final class SheetHeldAnswerTests: PanelCase {
         model.panelWillShow()
         model.press("list")
         try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["A1"] }
-        return try XCTUnwrap(model.sheets["list"])
+        return try XCTUnwrap(model.runsByID["list"])
     }
 
     private func release() {
         FileManager.default.createFile(atPath: folder.appendingPathComponent("gate").path, contents: Data())
     }
 
-    private func tracking(_ sheet: SpotRun) -> Told {
+    private func tracking(_ run: SpotRun) -> Told {
         let told = Told()
-        withObservationTracking { _ = sheet.list; _ = sheet.state } onChange: { MainActor.assumeIsolated { told.count += 1 } }
+        withObservationTracking { _ = run.list; _ = run.state } onChange: { MainActor.assumeIsolated { told.count += 1 } }
         return told
     }
 
@@ -106,13 +106,13 @@ final class SheetHeldAnswerTests: PanelCase {
 
     func testWhatAnotherSpotPrintsWhileASheetClosesIsNotHeld() async throws {
         let sheet = try await openOnce()
-        try script("other", toml: "[on]\n\"panel.open\" = true", "printf 'item=o\\ntitle=O\\n'")
+        try script("other", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'item=o\\ntitle=O\\n'")
         await model.reload()
         host.heldEnds = []
         model.closeSheet(moving: true)
         XCTAssertEqual(model.transition.phase, .closing)
 
-        let other = try XCTUnwrap(model.sheets["other"])
+        let other = try XCTUnwrap(model.runsByID["other"])
         other.show(need: .change)
 
         try await wait("the other rows") { other.list.shown.map(\.title) == ["O"] }

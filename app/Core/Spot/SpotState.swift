@@ -3,12 +3,17 @@ import Foundation
 public struct SpotState: Equatable, Sendable {
     public private(set) var title: String
     public private(set) var subtitle: String?
+    public private(set) var icon: Icon?
     public private(set) var on: Bool?
     public private(set) var active: Bool?
+
+    public var isActive: Bool {
+        active == true
+    }
     public private(set) var level: Double?
     public let min: Double?
     public let max: Double?
-    public private(set) var isOnGrid: Bool
+    public private(set) var isOnPanel: Bool
     public let control: String?
     public private(set) var face: ViewTree
 
@@ -20,7 +25,7 @@ public struct SpotState: Equatable, Sendable {
         level: Double? = nil,
         min: Double? = nil,
         max: Double? = nil,
-        isOnGrid: Bool = true,
+        isOnPanel: Bool = true,
         control: String? = nil,
         face: ViewTree = .empty
     ) {
@@ -31,7 +36,7 @@ public struct SpotState: Equatable, Sendable {
         self.level = level
         self.min = min
         self.max = max
-        self.isOnGrid = isOnGrid
+        self.isOnPanel = isOnPanel
         self.control = control
         self.face = face
     }
@@ -52,7 +57,7 @@ public struct SpotState: Equatable, Sendable {
             level: level?.0,
             min: level?.1,
             max: level?.2,
-            isOnGrid: header.isOnGrid,
+            isOnPanel: header.isOnPanel,
             control: control?.id,
             face: output.face
         )
@@ -95,18 +100,20 @@ public struct SpotState: Equatable, Sendable {
     public struct Header: Equatable, Sendable {
         public let title: String
         public let detail: String?
+        public var icon: Icon? = nil
     }
 
-    public func showing(title: String?, detail: String?) -> SpotState {
+    public func showing(title: String?, detail: String?, icon: Icon? = nil) -> SpotState {
         var next = self
         next.title = title ?? self.title
         next.subtitle = detail ?? subtitle
+        next.icon = icon ?? self.icon
         return next
     }
 
-    func onGrid(_ isOnGrid: Bool) -> SpotState {
+    func onPanel(_ isOnPanel: Bool) -> SpotState {
         var next = self
-        next.isOnGrid = isOnGrid
+        next.isOnPanel = isOnPanel
         return next
     }
 

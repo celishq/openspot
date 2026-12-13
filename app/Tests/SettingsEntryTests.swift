@@ -26,7 +26,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings")
         _ = model.handleKey(ActionKey(name: "return", isCommand: true))
 
-        XCTAssertEqual(host.settingsOpens, 0)
+        XCTAssertNotEqual(model.arranging, .hub)
     }
 
     func testCommandCommaOnACardOpensSettingsAtItsSpot() async throws {
@@ -35,7 +35,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertEqual(model.arranging, .hub)
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
@@ -43,7 +43,7 @@ final class SettingsEntryTests: PanelCase {
         try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
         try script("keys", toml: "title = 'Keys'", "printf 'item=a\\ntitle=Apple\\n'")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("config"), withIntermediateDirectories: true)
-        try "[[spots]]\nid = \"draw\"\ngrid = true\n\n[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
+        try "[[spots]]\nid = \"draw\"\npanel = true\n\n[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
         try await open(selecting: "draw")
 
         XCTAssertEqual(model.hint, "⏎ Open")
@@ -57,6 +57,21 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
+        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertEqual(book.page, .spotOf("draw"))
+    }
+
+    func testASheetNamesItsSettingsInTheHintAndInTheMenuOfARow() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        try await open(selecting: "draw")
+        model.pushFirst("draw", moving: false)
+        try await wait("the sheet") { self.model.openSheetID == "draw" && self.model.openSheet?.list.shown.isEmpty == false }
+
+        XCTAssertTrue(model.hint.contains("⌘, Settings"), model.hint)
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Settings" }, "\(model.menu?.shown.map(\.title) ?? [])")
+        model.pressMenu(row: row)
+
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
@@ -66,6 +81,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
 
+        XCTAssertEqual(model.arranging, .hub)
         XCTAssertEqual(book.page, .spotOf("draw"))
         XCTAssertNil(model.openSheetID)
     }
@@ -110,24 +126,6 @@ final class SettingsEntryTests: PanelCase {
         try await wait("Settings at General") { self.book.page == .general }
     }
 
-    func testCommandCommaOverAnOpenSheetOpensSettings() async throws {
-        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
-        try await open(selecting: "draw")
-        model.runSelected()
-        try await wait("the sheet") { self.model.openSheetID == "draw" }
-
-        XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
-
-        XCTAssertEqual(host.settingsOpens, 1)
-    }
-
-    func testAPublishWithNoAccountOpensSettingsAtTheAccount() async throws {
-        model.openSettings(at: .account)
-
-        XCTAssertEqual(book.page, .account)
-        XCTAssertEqual(host.settingsOpens, 1)
-    }
-
     func testTheFactsLoadOnlyWhileTheWindowIsOpenAndEachLandingWaitsForThem() async throws {
         takeCalls()
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
@@ -157,10 +155,10 @@ final class SettingsEntryTests: PanelCase {
         let row = try XCTUnwrap(model.visible.first { $0.item?.run == "weather/city" })
         XCTAssertEqual(row.item?.title, "Home city")
         XCTAssertEqual(row.item?.place, "Weather")
-        XCTAssertEqual(row.state.subtitle, "Openspot › Weather")
+        XCTAssertEqual(row.state.subtitle, "Settings › Weather")
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" })
         model.runSelected()
-        XCTAssertEqual(host.settingsOpens, 1)
+        XCTAssertEqual(model.arranging, .hub)
         try await wait("Settings at the row") { self.book.page == .spotOf("weather") && self.book.target == "weather/city" }
     }
 
@@ -177,20 +175,22 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertFalse(model.visible.contains { $0.spot.id == SettingsBook.searchSpot.id && $0.item?.title == "Reset" }, "\(model.visible.map(\.id))")
     }
 
-    func testSettingsItselfIsFoundInThePanelsSearch() async throws {
+    func testTheSettingsSpotIsFoundByItsNameAndLendsItToTheRowsOfSettings() async throws {
         takeCalls()
+        let folder = core.appendingPathComponent("openspot.spot", isDirectory: true)
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("settings.sh"))
+        try "[scripts.settings]\nmain = 'settings.sh'\ntitle = 'Settings'\nicon = 'gearshape'\ndetail = 'Openspot'\n".write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try script("weather", toml: "title = 'Weather'\n[settings]\ncity = { type = 'text', title = 'Home city' }", "")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        try await wait("the rows") { !self.book.searchRows.all.isEmpty }
+        try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "weather/city" } }
 
         model.search("settings")
 
-        let found = try XCTUnwrap(model.visible.firstIndex { $0.spot.id == SettingsBook.searchSpot.id && $0.item?.title == "Settings" })
-        XCTAssertEqual(model.visible[found].item?.picture, .file(Bundle.main.bundlePath))
-        model.selected = found
-        model.runSelected()
-        XCTAssertEqual(host.settingsOpens, 1)
-        XCTAssertEqual(book.page, .general)
+        XCTAssertTrue(model.visible.contains { $0.id == "openspot/settings" && $0.item == nil }, "\(model.visible.map(\.id))")
+        XCTAssertFalse(model.visible.contains { $0.spot.id == "openspot/settings" && $0.item?.title == "Settings" })
+        model.search("home city")
+        XCTAssertEqual(model.visible.first { $0.item?.run == "weather/city" }?.state.subtitle, "Settings › Weather")
     }
 }

@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-class SpotRunsCase: XCTestCase {
+class SpotRunsCase: XCTestCase, FolderCase {
     var folder: URL!
     var runs: SpotRuns!
     let clock = FakeClock(isReal: true)
@@ -11,11 +11,15 @@ class SpotRunsCase: XCTestCase {
         set { clock.advance(by: newValue.timeIntervalSince(clock.time)) }
     }
     var menuBar: Set<String> = []
+    var callSockets: [CommandSocket] = []
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-runs-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        runs = runs(environment: ProcessInfo.processInfo.environment)
+        folder = try temporaryFolder()
+        runs = runs(environment: environment)
+    }
+
+    var environment: [String: String] {
+        ProcessInfo.processInfo.environment.merging(["OPENSPOT_CONFIG": folder.path, "HOME": folder.appendingPathComponent("home").path]) { _, new in new }
     }
 
     func runs(environment: [String: String]) -> SpotRuns {
@@ -23,12 +27,8 @@ class SpotRunsCase: XCTestCase {
     }
 
     override func tearDown() async throws {
+        callSockets.forEach { $0.close() }
         runs.quit()
-        try? FileManager.default.removeItem(at: folder)
-    }
-
-    func path(_ name: String) -> String {
-        folder.appendingPathComponent(name).path
     }
 
     func exists(_ name: String) -> Bool {
@@ -36,13 +36,13 @@ class SpotRunsCase: XCTestCase {
     }
 
     func log(_ name: String = "log") -> [String] {
-        ((try? String(contentsOfFile: path(name), encoding: .utf8)) ?? "").split(separator: "\n", omittingEmptySubsequences: false).dropLast().map(String.init)
+        lines(of: name, keepsBlank: true)
     }
 
     @discardableResult
     func script(_ name: String = "script", toml: String = "", log: String = "log", _ body: String = "") throws -> URL {
         let url = folder.spotFile(name)
-        try TestSpot(toml: toml.contains("places") ? toml : "places = ['grid', 'menubar']\n" + toml, body: "echo $$ >> '\(path("pids"))'\necho \"$*\" >> '\(path(log))'\n\(body)").write(to: url)
+        try TestSpot(toml: toml.contains("places") ? toml : "places = ['card', 'menubar']\n" + toml, body: "echo $$ >> '\(path("pids"))'\necho \"$*\" >> '\(path(log))'\n\(body)").write(to: url)
         return url
     }
 
@@ -51,15 +51,22 @@ class SpotRunsCase: XCTestCase {
         try script("script", toml: "", body)
     }
 
-    func takeCalls() {
-        runs.api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs)
+    func takeCalls(limits: CommandConnection.Limits = CommandConnection.Limits()) {
+        listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs), limits: limits)
+    }
+
+    func listen(_ api: CommandAPI, limits: CommandConnection.Limits = CommandConnection.Limits()) {
+        runs.api = api
+        callSockets.forEach { $0.close() }
+        let home = URL(fileURLWithPath: environment["HOME"] ?? folder.appendingPathComponent("home").path).appendingPathComponent(".config/openspot")
+        callSockets = [folder, home].compactMap { CommandSocket(folder: $0, api: api, limits: limits) }
     }
 
     func scanned() throws -> ScanResult {
         let load = KeptScan.shared.load(SpotsFolder(url: folder))
         let scan = try load.result(hosted: [])
         XCTAssertEqual(scan.refused, [])
-        var stamps: [String: [Int]] = [:]
+        var stamps: [String: FileStamp] = [:]
         for script in scan.scripts { stamps[script.id] = load.stamp(of: script) }
         runs.take(scan, menuBar: menuBar, stamps: stamps)
         return scan
@@ -67,7 +74,7 @@ class SpotRunsCase: XCTestCase {
 
     func sheet(_ id: String = "script") throws -> SpotRun {
         _ = try scanned()
-        return try XCTUnwrap(runs.sheets[id])
+        return try XCTUnwrap(runs.byID[id])
     }
 
     func allEnded() async throws {
@@ -86,15 +93,7 @@ class SpotRunsCase: XCTestCase {
     }
 
     var untilRelease: String {
-        "n=0; while [ ! -f '\(path("release"))' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done"
-    }
-
-    func openGate() {
-        FileManager.default.createFile(atPath: path("release"), contents: Data())
-    }
-
-    func pause(_ seconds: Double = 0.2) async throws {
-        try await Task.sleep(for: .seconds(seconds))
+        releaseWait(steps: 1500)
     }
 
     @discardableResult
@@ -117,10 +116,10 @@ class SpotRunsCase: XCTestCase {
     }
 
     func toldSheet() throws -> (sheet: SpotRun, told: () -> [String]) {
-        let sheet = runs.sheet(for: try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first))
+        let run = runs.run(for: try XCTUnwrap(SpotsFolder(url: folder).scan().scripts.first))
         var failures: [String] = []
-        sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil || note.fix == .failures(sheet.spot.id) { failures.append(note.words) } }
-        return (sheet, { failures })
+        run.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil || note.fix == .failures(run.spot.id) { failures.append(note.words) } }
+        return (run, { failures })
     }
 }
 

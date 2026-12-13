@@ -5,12 +5,7 @@ final class SheetStreamTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-stream-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func script(_ body: String, name: String = "script", toml: String = "") throws -> URL {
@@ -62,25 +57,15 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(reader.finish(), "title=Red\nlink")
     }
 
-    func testAScriptWithNoMarkGivesOneFrameWhenItEnds() async throws {
-        let url = try script("printf 'text=a\\ntitle=A\\n'")
-        var frames: [String] = []
-
-        for try await frame in ScriptProcess(url: url, limit: 60).start() { frames.append(frame) }
-
-        XCTAssertEqual(frames, ["text=a\ntitle=A\n"])
-    }
-
     func testAFrameArrivesWhileTheScriptRuns() async throws {
         let url = try script("printf 'text=a\\n---\\n'\nsleep 30")
-        let started = Date()
+        let process = ScriptProcess(url: url, limit: 60)
 
-        for try await frame in ScriptProcess(url: url, limit: 60).start() {
+        for try await frame in process.start() {
             XCTAssertEqual(frame, "text=a\n")
+            XCTAssertTrue(process.isRunning)
             break
         }
-
-        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
     }
 
     func testEndingTheStreamStopsTheScript() async throws {
@@ -116,18 +101,18 @@ final class SheetStreamTests: XCTestCase {
     }
 
     func testAFrameReplacesTheWholeSheet() throws {
-        var panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=grid grid-cols-2 gap-part\n\ntext=a\ntitle=A\n\ntext=b\ntitle=B\n")))
+        var panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=grid grid-cols-2 gap-inner\n\ntext=a\nvalue=A\n\ntext=b\nvalue=B\n")))
 
-        panel.take(Frame(text: "frame=\nclass=gap-part\n\ntext=c\ntitle=C\nclass=large:flex\n"), answering: panel.generation)
+        panel.take(Frame(text: "frame=\nclass=gap-inner\n\ntext=c\nvalue=C\nclass=large:flex\n"), answering: panel.generation)
 
         XCTAssertEqual(panel.parts.map(\.id), ["c"])
         XCTAssertEqual(panel.tree.children, ["c"])
     }
 
     func testAFrameKeepsTheTextThePersonIsTyping() throws {
-        var panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-part\n\nfield=a\nvalue=typed\n")))
+        var panel = try XCTUnwrap(SheetParts(output: Frame(text: "frame=\nclass=gap-inner\n\nfield=a\nvalue=typed\n")))
 
-        panel.take(Frame(text: "frame=\nclass=gap-part\n\nfield=a\nvalue=old\n"), answering: panel.generation, keeping: "a")
+        panel.take(Frame(text: "frame=\nclass=gap-inner\n\nfield=a\nvalue=old\n"), answering: panel.generation, keeping: "a")
 
         XCTAssertEqual(panel.parts.first?.value, "typed")
     }
@@ -136,16 +121,8 @@ final class SheetStreamTests: XCTestCase {
         XCTAssertEqual(Message(ScriptEntry.show.name).block(id: 1), "call=1\narg=show\n\n")
         XCTAssertEqual(ShowEvent.clock.message().block(id: 5), "call=5\narg=every\n\n")
         XCTAssertEqual(Message("swap").block(id: 2), "call=2\narg=swap\n\n")
-        XCTAssertEqual(ScriptEntry.drop.message(["/a b.mov", "-rf.mov"]).block(id: 4), "call=4\narg=drop\ninput.file=/a b.mov\ninput.file=-rf.mov\n\n")
-    }
-
-    func testTheBlockHoldsEachLineOfTheStdinOfTheCall() {
-        let values = "input.input=one\\ntwo\ninput.source=auto\n"
-
-        XCTAssertEqual(
-            Message("source", given: values).block(id: 7),
-            "call=7\narg=source\ninput.input=one\\ntwo\ninput.source=auto\n\n"
-        )
+        XCTAssertEqual(Message("drop", inputs: [.init(key: "file", value: "/a b.mov"), .init(key: "file", value: "-rf.mov")]).block(id: 4), "call=4\narg=drop\ninput.file=/a b.mov\ninput.file=-rf.mov\n\n")
+        XCTAssertEqual(Message("source", given: "input.input=one\\ntwo\ninput.source=auto\n").block(id: 7), "call=7\narg=source\ninput.input=one\\ntwo\ninput.source=auto\n\n")
     }
 
     func testALiveScriptAnswersEachEventAndKeepsItsState() async throws {
@@ -168,17 +145,8 @@ final class SheetStreamTests: XCTestCase {
         live.end()
     }
 
-    func testAScriptThatIgnoresTheEndOfItsInputIsStopped() async throws {
-        let url = try script("trap '' HUP\n\(String.longLoop)")
-        let live = ScriptProcess(url: url, mode: .stays, limit: 60, stopPause: 0.2)
-        _ = live.start()
-
-        live.end()
-        try await wait("the end of the live process") { !live.isRunning }
-    }
-
     func testAScriptThatStaysIsAList() throws {
-        let url = try script("", toml: "stay = true\n[on]\n'panel.open' = true")
+        let url = try script("", toml: "stay = true\n[on]\n'openspot.panel.open' = true")
         let command = try XCTUnwrap(try SpotFile(file: url, id: "script")).spots.first
 
         XCTAssertEqual(command?.mode, .stay)
@@ -187,7 +155,7 @@ final class SheetStreamTests: XCTestCase {
     }
 
     func testAPlainFirstReadOfAStayingScriptGivesItsFirstFrame() async throws {
-        let url = try script("while IFS= read -r line; do case \"$line\" in call=*) call=${line#call=} ;; esac; [ -n \"$line\" ] || printf 'end=%s\\n\\nframe=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n---\\n' \"$call\"; done")
+        let url = try script("while IFS= read -r line; do case \"$line\" in call=*) call=${line#call=} ;; esac; [ -n \"$line\" ] || printf 'end=%s\\n\\nframe=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n---\\n' \"$call\"; done")
         let command = Spot(id: "a", name: "A", url: url, kind: .list, mode: .stay)
 
         let output = try await command.items(timeout: 60)

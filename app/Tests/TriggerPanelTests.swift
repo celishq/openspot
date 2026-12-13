@@ -6,10 +6,21 @@ final class TriggerPanelTests: PanelCase {
         try script("snooze", toml: "title = 'Snooze'\n[on]\ncommand = ['snooze', 'later']", """
         echo "$1" >> '\(folder.appendingPathComponent("calls").path)'
         case "$1" in
-          show) printf 'text=a\\ntitle=A\\n\\ntext=b\\ntitle=B\\nclose=false\\n' ;;
+          show) printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\nclose=false\\n' ;;
           command|press) printf '\(answer)' ;;
         esac
         """)
+    }
+
+    private func going(_ name: String, shows view: String) throws -> URL {
+        let calls = folder.appendingPathComponent("calls")
+        try script(name, toml: "\(TestSpot.sheet)", """
+        case "$1" in
+          go) echo go >> '\(calls.path)' ;;
+          *) printf '\(view)' ;;
+        esac
+        """)
+        return calls
     }
 
     private func open() async {
@@ -49,7 +60,7 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testACommandThatReturnsAViewShowsItInItsSheet() async throws {
-        try writeSnooze(answer: "frame=\\n\\ntext=done\\ntitle=Snoozed\\n")
+        try writeSnooze(answer: "frame=\\n\\ntext=done\\nvalue=Snoozed\\n")
         await open()
 
         type("/snooze tomorrow")
@@ -70,14 +81,14 @@ final class TriggerPanelTests: PanelCase {
         model.panelWillShow()
         model.press("snooze")
         try await wait("the rows") { self.titles == ["A", "B"] }
-        model.sheets["snooze"]?.list.select(run: "b")
+        model.runsByID["snooze"]?.list.select(run: "b")
         model.runSelectedItem()
         try await pressEnded(2)
         XCTAssertEqual(host.dismissals, 1)
     }
 
     func testAPressThatReturnsAViewKeepsThePanel() async throws {
-        try writeSnooze(answer: "frame=\\n\\ntext=done\\ntitle=Picked\\n")
+        try writeSnooze(answer: "frame=\\n\\ntext=done\\nvalue=Picked\\n")
         try await openSheet()
 
         model.runSelectedItem()
@@ -87,16 +98,8 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testAButtonOfAListThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
-        let calls = folder.appendingPathComponent("calls")
-        try script("list", toml: "[on]\n\"sheet.open\" = true", """
-        case "$1" in
-          go) echo go >> '\(calls.path)' ;;
-          *) printf 'button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n' ;;
-        esac
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        let calls = try going("list", shows: "button=go\\ntitle=Go\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n")
+        await open()
         model.press("list")
         try await wait("the open list") { self.model.openSheetID == "list" && self.model.openItems?.shown.count == 1 }
         let go = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "go" })
@@ -108,16 +111,8 @@ final class TriggerPanelTests: PanelCase {
     }
 
     func testAButtonOfAFrameThatReturnsNothingClosesThePanelOnceItsCallEnds() async throws {
-        let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "[on]\n\"sheet.open\" = true", """
-        case "$1" in
-          go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-part\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
-        esac
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+        let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n")
+        await open()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
 
@@ -127,27 +122,21 @@ final class TriggerPanelTests: PanelCase {
         XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")
     }
 
-    func testAButtonOfAFrameWithConfirmRunsOnlyOnItsSecondPress() async throws {
-        let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "[on]\n\"sheet.open\" = true", """
-        case "$1" in
-          go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-part\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Go for real?\\n' ;;
-        esac
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
+    func testAButtonOfAFrameWithConfirmRunsWhenItsToastLeaves() async throws {
+        let calls = try going("frame", shows: "frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\nconfirm=Going\\n")
+        await open()
         model.pushFirst("frame", moving: true)
         try await wait("the button") { self.model.openParts?.parts.contains { $0.id == "go" } == true }
 
         model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
 
-        XCTAssertEqual(model.openParts?.parts.first { $0.id == "go" }?.label, "Go for real?")
-        XCTAssertEqual(model.sheets["frame"]?.calls.isEmpty, true)
+        XCTAssertEqual(model.openParts?.parts.first { $0.id == "go" }?.label, "Go")
+        XCTAssertEqual(model.runsByID["frame"]?.calls.contains { $0.handler == "go" }, false)
         XCTAssertEqual(host.dismissals, 0)
+        let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
+        XCTAssertEqual(toast.note.words, "Going")
 
-        model.pressPart(try XCTUnwrap(model.openParts?.parts.first { $0.id == "go" }))
+        model.toasts.dismiss(toast.id)
 
         try await wait("the close") { self.host.dismissals == 1 }
         XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "go\n")
@@ -157,7 +146,7 @@ final class TriggerPanelTests: PanelCase {
         let file = folder.appendingPathComponent("calls")
         try await wait("the end of the press") {
             let calls = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n")
-            return calls.filter { $0 == "press" }.count == count && self.model.sheets["snooze"]?.calls.isEmpty == true
+            return calls.filter { $0 == "press" }.count == count && self.model.runsByID["snooze"]?.calls.isEmpty == true
         }
     }
 }

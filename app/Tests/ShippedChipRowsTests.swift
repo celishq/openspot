@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class ShippedChipRowsTests: AttachmentCase {
-    private func rows(of words: String, in names: [String] = ["links", "snippets", "snooze"]) async throws -> [String] {
+    private func rows(of words: String, in names: [String] = ["links", "snippets", "reminders"]) async throws -> [String] {
         for name in names {
             let copy = spots.appendingPathComponent("\(name).spot")
             try FileManager.default.copyItem(at: Repo.spot(name), to: copy)
@@ -18,10 +18,10 @@ final class ShippedChipRowsTests: AttachmentCase {
         return actions
     }
 
-    func testALinkChipOffersTheVerbsOfLinksAndSnooze() async throws {
+    func testALinkChipOffersTheVerbsOfLinksAndReminders() async throws {
         let shown = try await rows(of: "url=https://example.com/a title=A app=com.apple.Safari")
 
-        XCTAssertEqual(shown, ["Add to Links", "Snooze…", "Snooze for an hour", "Settings"])
+        XCTAssertEqual(shown, ["Add to Links", "Remind Me…", "Remind Me in an Hour", "Settings"])
     }
 
     func testALinkChipOffersAddWish() async throws {
@@ -31,14 +31,14 @@ final class ShippedChipRowsTests: AttachmentCase {
     }
 
     func testATextChipOffersNoWish() async throws {
-        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["wishes", "snooze"])
+        let shown = try await rows(of: "text=Dear\\ Ann title=Selected", in: ["wishes", "reminders"])
 
-        XCTAssertEqual(shown, ["Snooze…", "Snooze for an hour", "Settings"])
+        XCTAssertEqual(shown, ["Remind Me…", "Remind Me in an Hour", "Settings"])
     }
 
-    func testATextChipOffersSaveAsASnippetAndSnooze() async throws {
+    func testATextChipOffersSaveAsASnippetAndReminders() async throws {
         let shown = try await rows(of: "text=Dear\\ Ann title=Selected")
 
-        XCTAssertEqual(shown, ["Save as a snippet", "Snooze…", "Snooze for an hour", "Settings"])
+        XCTAssertEqual(shown, ["Remind Me…", "Remind Me in an Hour", "Save as a snippet", "Settings"])
     }
 }

@@ -4,13 +4,16 @@ import SwiftUI
 struct SpotMenuHead: View {
     let details: ThingHead
     let width: CGFloat
+    var isAlone = false
+    @Environment(\.spotViewPlace) private var place
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: SpotTokens.menuPadding) {
-                if let picture = details.picture {
-                    SheetPicture(arrived: SpotPictureStore.Key(path: picture, changed: nil), fits: true)
-                        .frame(width: width, height: SpotTokens.menuHeadBandSize.height)
+                if let band = details.band {
+                    SheetPicture(arrived: SpotPictureStore.Key(path: band.picture, changed: nil), fits: true)
+                        .environment(\.spotViewPlace, SpotViewPlace(model: place.model, place: .preview))
+                        .frame(width: width, height: band.height)
                         .clipShape(SpotRoundShape(radius: SpotTokens.mediaRadius))
                 }
                 NodeTree(tree: details.tree, pictureTimes: [:])
@@ -22,9 +25,11 @@ struct SpotMenuHead: View {
             .padding(.horizontal, SpotTokens.menuHeadInset)
             .padding(.vertical, SpotTokens.menuPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Rectangle()
-                .fill(SpotTheme.attachmentDivider)
-                .frame(height: SpotTokens.dividerHeight)
+            if !isAlone {
+                Rectangle()
+                    .fill(SpotTheme.attachmentDivider)
+                    .frame(height: SpotTokens.dividerHeight)
+            }
         }
     }
 }

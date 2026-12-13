@@ -1,3 +1,7 @@
+box=list
+role=list
+hotkeys=true
+
 button=press
 title=Copy
 
@@ -13,7 +17,7 @@ close=false
 button=delete
 title=Delete
 shortcut=cmd+backspace
-confirm=Press again to delete
+confirm=Deleting the snippet.
 close=false
 
 button=new

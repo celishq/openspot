@@ -19,6 +19,6 @@ struct ChopMark: View {
 
     private func shown(_ mark: some View, isShown: Bool) -> some View {
         mark.shadow(color: SpotTheme.chopShadow, radius: SpotTokens.chopMarkShadow, y: SpotTokens.chopMarkShadowDrop)
-            .scaleEffect(isShown ? 1 : MotionTokens.chopMarkScale).opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
+            .scaleEffect(isShown ? 1 : MotionTokens.chopMarkScale).spotShown(isShown)
     }
 }

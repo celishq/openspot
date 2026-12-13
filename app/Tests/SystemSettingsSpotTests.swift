@@ -2,18 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class SystemSettingsSpotTests: RepoSpotsCase {
-    func testSystemSettingsJoinsThePanelSearch() throws {
-        let settings = try XCTUnwrap(try scan.spots.first { $0.name == "System Settings" })
-
-        XCTAssertTrue(settings.places.contains(.search))
-    }
-
-    func testSystemSettingsReadsWhenThePanelOpens() throws {
-        let read = try XCTUnwrap(try scan.spots.first { $0.name == "System Settings" }?.triggers)
-
-        XCTAssertTrue(read.showsOnPanel)
-    }
-
     func testTheSearchHoldsOnlyThePanesByDefault() async throws {
         try await withPanes { _ in
             let rows = try await self.rows()
@@ -34,8 +22,8 @@ final class SystemSettingsSpotTests: RepoSpotsCase {
             let section = try XCTUnwrap(rows.first { $0.title == "Громкость" })
             XCTAssertEqual(section.subtitle, "System Settings › Звук")
             XCTAssertEqual(section.keywords, ["громко", "тихо"])
-            XCTAssertEqual(section.place, "Звук")
-            XCTAssertNil(pane.place)
+            XCTAssertEqual(section.fields.first { $0.key == "data.place" }?.value, "Звук")
+            XCTAssertNil(pane.fields.first { $0.key == "data.place" })
             XCTAssertEqual(section.iconFile, pane.iconFile)
         }
     }
@@ -57,7 +45,7 @@ final class SystemSettingsSpotTests: RepoSpotsCase {
             let rows = try await self.rows()
             let section = try XCTUnwrap(rows.first { $0.title == "Громкость" })
 
-            _ = try await settings.perform("press", input: "input.item=\(section.run)\n", timeout: 60)
+            _ = try await settings.perform("press", input: "input.openspot.item=\(section.run)\n", timeout: 60)
 
             let opened = try String(contentsOf: home.appendingPathComponent("opened"), encoding: .utf8)
             XCTAssertEqual(opened, "x-apple.systempreferences:com.apple.Sound-Settings.extension?volume\n")

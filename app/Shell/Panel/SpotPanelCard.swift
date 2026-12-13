@@ -1,0 +1,32 @@
+import OpenspotCore
+import SwiftUI
+
+struct SpotPanelCard: View, @MainActor Equatable {
+    let entry: SpotsModel.Entry
+    let size: SpotSize
+    let index: Int
+    let takesDrag: Bool
+    let isDropTarget: Bool
+    let model: SpotsModel
+    @GestureState private var isPressed = false
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.entry == rhs.entry && lhs.size == rhs.size && lhs.index == rhs.index
+            && lhs.takesDrag == rhs.takesDrag && lhs.isDropTarget == rhs.isDropTarget
+            && lhs.model === rhs.model
+    }
+
+    var body: some View {
+        SpotCardView(
+            entry: entry,
+            size: size,
+            index: index,
+            isPressed: isPressed,
+            takesDrag: takesDrag,
+            isDropTarget: isDropTarget,
+            model: model
+        )
+        .equatable()
+        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($isPressed) { _, isPressed, _ in isPressed = true })
+    }
+}

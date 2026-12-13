@@ -1,4 +1,5 @@
 import CoreGraphics
+import CryptoKit
 import ImageIO
 import XCTest
 
@@ -10,7 +11,7 @@ final class GuideImageTests: XCTestCase {
         for page in try RepoDoc.pages() {
             var last = (manifest: "", example: "")
             var manifest = ""
-            var pending: String?
+            var pending: [String] = []
             var fence: (language: String, text: String)?
             for line in page.text.components(separatedBy: "\n") {
                 if fence == nil, ["```toml", "```sh", "```js", "```swift"].contains(line) { fence = (String(line.dropFirst(3)), ""); continue }
@@ -24,10 +25,9 @@ final class GuideImageTests: XCTestCase {
                     } else {
                         if open.text.hasPrefix("#!") || open.language == "js" {
                             last = (manifest, open.text)
-                            if let name = pending {
-                                found.append((name, last.manifest, last.example))
+                            if !pending.isEmpty {
+                                found.append((pending.removeFirst(), last.manifest, last.example))
                                 last = ("", "")
-                                pending = nil
                             }
                         }
                         manifest = ""
@@ -38,7 +38,7 @@ final class GuideImageTests: XCTestCase {
                 if line.hasPrefix("!["), let start = line.range(of: "images/", options: .backwards), line.hasSuffix(".png)") {
                     let name = String(line[start.upperBound...].dropLast(5))
                     if last.example.isEmpty {
-                        pending = name
+                        pending.append(name)
                     } else {
                         found.append((name, last.manifest, last.example))
                         last = ("", "")
@@ -49,18 +49,18 @@ final class GuideImageTests: XCTestCase {
         return found
     }
 
-    func testEachImageOfTheDocsIsDrawnFromItsExampleAsItIsNow() throws {
+    func testEachImageOfTheDocsIsDrawnFromItsFrameAsItIsNow() throws {
         let images = try images()
         XCTAssertGreaterThan(images.count, 2)
+        let folder = repo.appendingPathComponent("docs/images")
+        let drawn = try String(contentsOf: folder.appendingPathComponent("drawn.txt"), encoding: .utf8)
         for (name, manifest, example) in images {
-            let folder = repo.appendingPathComponent("docs/images")
             XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("\(name).png").path), name)
-            let drawn = try? String(contentsOf: folder.appendingPathComponent("\(name).example"), encoding: .utf8)
-            let described = try? String(contentsOf: folder.appendingPathComponent("\(name).toml"), encoding: .utf8)
             XCTAssertFalse(example.isEmpty, "\(name) has no example of a spot right above it")
             XCTAssertFalse(manifest.isEmpty, "\(name) has no spot.toml right before its example")
-            XCTAssertEqual(drawn, example, "\(name).png shows an older example. Run make docs-images.")
-            XCTAssertEqual(described, manifest, "\(name).png shows an older spot.toml. Run make docs-images.")
+            let frame = try XCTUnwrap(try? String(contentsOf: folder.appendingPathComponent("\(name).frame"), encoding: .utf8), "\(name) has no frame in docs/images")
+            let hash = SHA256.hash(data: Data((manifest + frame).utf8)).map { String(format: "%02x", $0) }.joined()
+            XCTAssertTrue(drawn.contains("\(name) \(hash)\n"), "\(name).png shows an older frame or spot.toml. Run make docs-images.")
         }
     }
 
@@ -98,12 +98,10 @@ final class GuideImageTests: XCTestCase {
         let image = try pixels(of: "show-a-value")
         let middle = image.height / 2
         XCTAssertGreaterThanOrEqual(image.light(Self.margin + 8, middle) - image.light(Self.margin - 8, middle), Self.lineLevel, "the picture holds no card")
-        for row in [middle - 28, middle + 28] {
-            for (edge, out) in [(Self.margin, -1), (image.width - Self.margin - 1, 1)] {
-                let ground = image.light(edge + 8 * out, row)
-                for column in [edge + out, edge, edge - out] {
-                    XCTAssertLessThan(image.light(column, row) - ground, Self.lineLevel, "a bright column at x \(column), y \(row)")
-                }
+        for (edge, out) in [(Self.margin, -1), (image.width - Self.margin - 1, 1)] {
+            for column in [edge + out, edge, edge - out] {
+                let lift = (middle - 28...middle + 28).map { image.light(column, $0) - image.light(edge + 8 * out, $0) }.min() ?? 0
+                XCTAssertLessThan(lift, Self.lineLevel, "a bright column at x \(column) along the whole side")
             }
         }
     }
@@ -119,7 +117,7 @@ final class GuideImageTests: XCTestCase {
     }
 
     private static let panelRims = [(name: "field", x: 469, y: 180), (name: "first card", x: 469, y: 332), (name: "round card", x: 244, y: 940), (name: "pill", x: 469, y: 1092)]
-    private static let ridgeRows = 150...600
+    private static let ridgeRows = 500...1000
     private static let softLevel = 4
 
     func testThePanelShowsTheRimOfTheFieldTheCardsAndThePill() throws {

@@ -8,7 +8,7 @@ struct SpotSurface: View {
     var marks: [FlowEdge] = []
     var markRoom: CGRect = .zero
     @Environment(\.spotIsShown) private var isShown
-    @Environment(\.spotGrid) private var grid
+    @Environment(\.spotPanel) private var panel
     @Environment(\.spotFade) private var fade
 
     var body: some View {
@@ -25,7 +25,7 @@ struct SpotSurface: View {
                 .opacity(isShown ? max(glass, MotionTokens.hiddenOpacity) * SpotTheme.glassStrength(at: fade) : MotionTokens.hiddenOpacity)
                 .animation(SpotMotion.fade(isShown: isShown), value: isShown)
         }
-        .modifier(PanelSpan(grid: grid))
+        .modifier(WindowSpan(panel: panel))
         .allowsHitTesting(false)
     }
 

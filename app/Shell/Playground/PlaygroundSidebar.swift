@@ -40,6 +40,6 @@ struct PlaygroundSidebar: View {
         .buttonStyle(.borderless)
         .keyboardShortcut("n")
         .help("A frame of your own, from the page you see")
-        .padding(SpotTokens.settingsAccountInset)
+        .padding(SpotTokens.pageAccountInset)
     }
 }

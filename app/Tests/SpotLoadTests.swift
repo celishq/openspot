@@ -5,16 +5,6 @@ import XCTest
 final class SpotLoadTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
-        model.quit()
-        let host = FakeHost()
-        self.host = host
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2, prepare: { await host.prepare($0, glyphs: $1) }))
-        host.model = model
         for name in ["a", "b"] {
             let file = core.appendingPathComponent("\(name).spot/\(name).sh")
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -24,7 +14,7 @@ final class SpotLoadTests: PanelCase {
     }
 
     func testASpotOfYourOwnKeepsNoUseThatOnlyASpotOfOpenspotTakes() async throws {
-        try script("mine", toml: "title = 'Mine'\nuses = ['agent', 'account', 'clipboard']", ":")
+        try script("mine", toml: "title = 'Mine'\nuses = { account = '', clipboard = '' }", ":")
 
         await model.reload()
 
@@ -43,9 +33,9 @@ final class SpotLoadTests: PanelCase {
         XCTAssertEqual(model.entries.map(\.id), ["own", "a", "b"])
     }
 
-    func testAGridChangeOfOneCoreSpotParsesNoFile() async throws {
+    func testAPanelChangeOfOneCoreSpotParsesNoFile() async throws {
         await model.reload()
-        let next = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: "a") }
+        let next = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "a") }
         let work = ScanWork()
 
         ScanWork.$meter.withValue(work) {
@@ -70,8 +60,8 @@ final class SpotLoadTests: PanelCase {
     }
 
     func testTheVersionOfASpotIsShortAndFollowsItsStamp() {
-        XCTAssertEqual(SpotLoad.version(of: [1, 2, 3]).count, 8)
-        XCTAssertEqual(SpotLoad.version(of: [1, 2, 3]), SpotLoad.version(of: [1, 2, 3]))
-        XCTAssertNotEqual(SpotLoad.version(of: [1, 2, 3]), SpotLoad.version(of: [1, 2, 4]))
+        XCTAssertEqual(FileStamp([1, 2, 3]).version.count, 8)
+        XCTAssertEqual(FileStamp([1, 2, 3]).version, FileStamp([1, 2, 3]).version)
+        XCTAssertNotEqual(FileStamp([1, 2, 3]).version, FileStamp([1, 2, 4]).version)
     }
 }

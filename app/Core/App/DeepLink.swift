@@ -28,7 +28,7 @@ public struct DeepLink: Equatable, Sendable {
     }
 
     public func follow(in api: CommandAPI, folder: String) async -> CommandAnswer {
-        guard let work = api.work(for: CommandRequest(arguments: words, folder: folder), input: { "" }) else {
+        guard let work = api.work(for: CommandRequest(arguments: words, folder: folder)) else {
             return CommandAnswer(failure: SpotError.failed(2, "Openspot cannot open this link."))
         }
         return await work()

@@ -16,7 +16,7 @@ final class ChopFilesTests: XCTestCase {
     }
 
     private func lookup(_ blobs: [Data]) -> (String) -> Data? {
-        let named = Dictionary(blobs.map { (BLAKE3.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let named = Dictionary(blobs.map { (FileHash.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
         return { named[$0] }
     }
 

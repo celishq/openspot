@@ -1,84 +1,177 @@
-# Use another spot
+# Talk to other spots
 
-You'll build Remind me, which asks when to remind you and then does. It doesn't draw its own time picker. It borrows
-Snooze, a spot of the Openspot store.
+Your spot can call an action of another spot and use the answer, or tell other spots what happened and let them
+react.
 
-## Make the spot
+The examples on this page come from three spots. Focus asks Reminders when to start your next session, and when a
+session ends, Streak counts your minutes. Each section shows only the lines it adds, and
+[the whole spot](#the-whole-spot) of Focus is at the end.
 
-`remind.spot/spot.toml`:
+Spots talk in [two ways](../../SPOTS.md#two-ways-to-talk): an action waits for its answer, and an event waits for
+nothing. An action may ask people, with a form or a view. Either way, your spot reaches only the spots it binds in
+`[bindings]`, and people approve each binding when they add your spot. Here Focus calls an action of Reminders, then
+sends an event that Streak hears:
 
-```toml
-title = "Remind me"
-icon = "bell"
-uses = ["timer"]
-
-[bindings]
-picker = { spot = "snooze" }
-
-[actions.remind]
-inputs.words = { type = "text", required = true }
+```text
+  Openspot                            Focus                    Reminders                 Streak
+      | <------ run picker.pick ------- |                         |                         |
+      |                                 | (waits)                 |                         |
+      | ------------------------- pick -------------------------> |                         |
+      |                                 |                         | shows its tiles,        |
+      |                                 |                         | people pick one         |
+      | <--------------------- out= until= ---------------------- |                         |
+      | --------- out= until= --------> |                         |                         |
+      | <- emit finished minutes=25 --- |                         |                         |
+      |                                 | (goes on at once)       |                         |
+      | --------------------------------- focus.finished ---------------------------------> |
+      |                                 |                         |                         | runs it
 ```
 
-`remind.spot/remind.sh`:
+## Call an action
+
+Use an action of another spot when it already does what you need, such as asking people for a time. Reminders, a spot
+of the relay store, draws a time picker. Focus binds it as `picker` in its `spot.toml`:
+
+```toml
+[bindings]
+picker = { spot = "reminders" }
+```
+
+Its `later` action runs `pick` through that name, and adds a timer at the time people picked:
+
+```sh part
+later)
+  picked=$(openspot run picker.pick title="Next session" --out until)
+  case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac
+  openspot timer add "$picked" start
+  ;;
+```
+
+To try it, choose Next session later in the `⌘K` menu, and pick Tomorrow in the tiles of Reminders. Tomorrow, a
+notification says Time to focus.
+
+`[bindings]` names another spot by its [`id`](../reference/spot-toml.md#id), such as `reminders`.
+[`[bindings]`](../reference/spot-toml.md#bindings) says which names a binding may take.
+
+`openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output;
+[run](../reference/commands-spots.md#run) says what it prints without it.
+
+Exit code 4 means people closed what the action showed, which isn't a failure;
+[How a command ends](../reference/commands.md#how-a-command-ends) lists each code. To see a spot's actions with their
+inputs and outputs, run:
 
 ```sh
+openspot spot actions reminders
+```
+
+When `pick` answers with a view, it shows over your sheet; [The answer](../reference/protocol.md#the-answer) says how
+the view ends the call.
+
+In JavaScript, `env.picker.pick()` runs the same action.
+
+## Pipe through another spot
+
+An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Optimize, an example
+in `examples/optimize.spot`, makes a picture smaller. Its `optimize` action takes the picture as a `pipe` input and gives it
+back as a `pipe` output:
+
+```toml
+[actions.optimize]
+title = "Optimize"
+offers = ["attachments"]
+takes = ["image"]
+inputs.picture = { type = "pipe", required = true }
+outputs.picture = { type = "pipe" }
+```
+
+Your program's own stdin and stdout carry its calls, so it reads the `pipe` input with `openspot pipe in` and sends
+the `pipe` output with `openspot pipe out`. Optimize does it in Swift, in `examples/optimize.spot/main.swift`. A shell spot that
+shrinks a PNG with `pngquant` does it in one line:
+
+```sh norun
 #!/bin/sh
 case "$1" in
-  show) printf 'button=later\ntitle=Remind me later\nscope=spot\n' ;;
-  later)
-    picked=$(openspot run picker.pick title="Remind me later" --out until)
-    case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac
-    openspot timer add "$picked" remind words="Look at this again"
-    ;;
-  remind) openspot toast "$(sed -n 's/^input.words=//p')" ;;
+  optimize) openspot pipe in | pngquant - | openspot pipe out ;;
 esac
 ```
 
-Choose Remind me later in the `⌘K` menu. The tiles of Snooze show over your sheet. Pick Tomorrow, and tomorrow a
-message says Look at this again.
+Tiny Shot, an example in `examples/tiny-shot.spot`, binds Optimize as `optimizer` and puts it in the middle of a
+pipeline. Its one line takes a picture of an area, shrinks it and copies it, with no file:
 
-## How it works
-
-`[bindings]` gives another spot a name in your spot, here `picker`. People approve each binding when they add your
-spot. A spot's id is the name of its folder, such as `snooze`, and the spots of the app have ids such as `openspot/timeline`.
-
-`openspot run picker.pick` runs the action `pick` of Snooze and waits. Its tiles show over your sheet. When people
-pick one, it prints the time:
-
-```text
-2026-11-24T09:00:00+01:00
+```sh norun
+openspot screen shot area - | openspot run optimizer.optimize | openspot clipboard copy
 ```
 
-`--out until` prints only the output `until`, one value a line. Without it, each output prints as `out.<name>=`.
-
-The `case $?` line reads how the run ended:
-
-| Code | Means                                                        |
-| ---- | ------------------------------------------------------------ |
-| `0`  | Done. The values are on stdout.                              |
-| `1`  | The other spot failed.                                       |
-| `2`  | No such binding, action or input, or a value of the wrong type. |
-| `4`  | People closed what it showed. That's not a failure, so end with `exit 0`. |
-
-To see what you can run, print a spot's actions with their inputs and outputs:
-
-```text
-openspot spot actions snooze
-```
-
-An action that answers with a view, as `pick` does, shows it over your sheet. Until the run ends, each call of that
-view, such as a press, its typed text or one of its pages, has `input.for` with your spot's id. So Snooze tells a time
-for Remind me from a press on its own card.
+`openspot run` hands its stdin to the `pipe` input, and prints the `pipe` output on its stdout; see
+[run](../reference/commands-spots.md#run). Each byte passes unchanged. When the reader quits early, the chain ends.
 
 ## Tell other spots what happened
 
-A spot can also send news. Focus declares an event and sends it when a session ends.
+Use an event when other spots may want to react, and your spot shouldn't wait for them, as Focus doesn't wait for
+whoever counts its minutes. `[events.finished]` declares Focus's event and the type of each value:
+
+```toml
+[events.finished]
+minutes = { type = "number", required = true }
+```
+
+Its `finish` action sends the event:
+
+```sh part
+finish) openspot emit finished minutes=25 ;;
+```
+
+`openspot emit` checks each value; see [How a command ends](../reference/commands.md#how-a-command-ends). In
+JavaScript, `env.emit()` sends an event.
+
+A spot that listens binds Focus, and names the event in `[on]` as `<binding>.<event>`. Streak listens in
+`streak.spot/spot.toml`:
+
+```toml
+main = "streak.sh"
+title = "Streak"
+icon = "flame"
+
+[bindings]
+focus = { spot = "focus" }
+
+[on]
+"focus.finished" = true
+```
+
+`streak.sh` reads the event's values with `value`, from the [shell helper](../reference/protocol.md#the-shell-helper):
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+case "$1" in
+  focus.finished) openspot notify "Nice: $(value minutes) minutes of focus" ;;
+esac
+```
+
+When you run Finish Focus, a notification says Nice: 25 minutes of focus. Streak's run is a reaction. A press started
+its chain, so it may also open a sheet; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
+
+## The whole spot
+
+<details>
+<summary>Focus</summary>
 
 `focus.spot/spot.toml`:
 
 ```toml
+main = "focus.sh"
 title = "Focus"
 icon = "timer"
+
+[uses]
+timer = "Reminds you when your next session starts."
+
+[bindings]
+picker = { spot = "reminders" }
+
+[actions.later]
+[actions.start]
 
 [actions.finish]
 title = "Finish Focus"
@@ -92,41 +185,21 @@ minutes = { type = "number", required = true }
 ```sh
 #!/bin/sh
 case "$1" in
+  show) printf 'button=later\ntitle=Next session later\nscope=spot\n' ;;
+  later)
+    picked=$(openspot run picker.pick title="Next session" --out until)
+    case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac
+    openspot timer add "$picked" start
+    ;;
+  start) openspot notify "Time to focus" ;;
   finish) openspot emit finished minutes=25 ;;
 esac
 ```
 
-A spot that listens binds Focus and names the event in `[on]` as `<binding>.<event>`.
+</details>
 
-`streak.spot/spot.toml`:
+## See also
 
-```toml
-title = "Streak"
-icon = "flame"
-
-[bindings]
-focus = { spot = "focus" }
-
-[on]
-"focus.finished" = true
-```
-
-`streak.spot/streak.sh`:
-
-```sh
-#!/bin/sh
-case "$1" in
-  focus.finished) openspot toast "Nice: $(sed -n 's/^input.minutes=//p') minutes of focus" ;;
-esac
-```
-
-Type `finish` in the panel, and press Return on Finish Focus. A message says Nice: 25 minutes of focus.
-
-`openspot emit` checks each value against `[events.finished]`, and exits 2 on a wrong one. Openspot runs
-`streak.sh focus.finished` with `input.minutes=25`, whether or not the panel shows.
-
-## Next
-
-- [Attach what people work on](attachments.md)
-- [Use the Mac: clipboard, screen, timers](the-mac.md)
-- [spot.toml](../reference/spot-toml.md)
+- [Attach what people work on](attachments.md) hands what people work on to a spot.
+- [`[bindings]`](../reference/spot-toml.md#bindings) and [`[events.<name>]`](../reference/spot-toml.md#eventsname) list
+  every key.

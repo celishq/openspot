@@ -2,12 +2,14 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-class PanelCase: XCTestCase {
+class PanelCase: XCTestCase, FolderCase {
     var folder: URL!
     var defaults: UserDefaults!
     var suite = ""
     var host: FakeHost!
     var model: SpotsModel!
+    var callSockets: [CommandSocket] = []
+    var storeNetwork: StoreNetwork?
 
     var stopPause: TimeInterval {
         0.2
@@ -17,35 +19,102 @@ class PanelCase: XCTestCase {
         nil
     }
 
+    var folderName: String {
+        "openspot-panel-case-\(UUID().uuidString)"
+    }
+
+    var runClock: RunClock {
+        RunClock()
+    }
+
+    var configDisk: any ConfigDisk {
+        LocalDisk()
+    }
+
+    var defaultConfig: URL? {
+        Bundle.main.url(forResource: "defaults", withExtension: "toml")
+    }
+
+    var trash: @Sendable (URL) throws -> Void {
+        AppPlaces.systemTrash
+    }
+
+    var environment: [String: String] {
+        ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": configFolder.path, "OPENSPOT_CORE": core.path]
+    }
+
+    var runEnvironment: [String: String] {
+        TestEnvironment.values.merging(["OPENSPOT_CONFIG": configFolder.path, "HOME": folder.path]) { _, new in new }
+    }
+
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-panel-case-\(UUID().uuidString)")
+        folder = try temporaryFolder(named: folderName)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         suite = "openspot-panel-case-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let host = FakeHost()
-        self.host = host
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path, "OPENSPOT_CORE": core.path],
-            home: folder,
-            defaults: defaults
-        )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline))
+        host = FakeHost()
+        try setUpFolder()
+        launch()
+    }
+
+    func setUpFolder() throws {}
+
+    var storeCopy: URL {
+        places().defaultStore(in: Config()).folder
+    }
+
+    func keepStore() throws {
+        storeNetwork = .test()
+        try places().defaultStore(in: Config()).keepEachSpot()
+    }
+
+    func places() -> AppPlaces {
+        AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk, network: storeNetwork)
+    }
+
+    func runs(files: AppPlaces) -> SpotRuns {
+        let host = host!
+        return SpotRuns(environment: runEnvironment, opening: SheetOpening(motionLength: motionLength), clock: runClock, stopPause: stopPause, prepare: { await host.prepare($0, glyphs: $1) }, timeline: files.timeline)
+    }
+
+    func launch() {
+        let files = places()
+        model = SpotsModel(host: host, files: files, runs: runs(files: files))
         host.model = model
     }
 
+    func relaunch() {
+        model.quit()
+        launch()
+    }
+
     override func tearDown() async throws {
+        callSockets.forEach { $0.close() }
         model.quit()
         SpotTokens.take(SpotTokens.layout.with(columns: SpotTokens.columns))
         defaults.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: folder)
     }
 
-    func takeCalls() {
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+    func log(_ name: String) -> [String] {
+        lines(of: name, keepsBlank: false)
+    }
+
+    func takeCalls(mac: Mac = Mac()) {
+        listen(CommandAPI(mac: mac, places: model.files, app: ModelApp(model: model), runs: model.runs))
+    }
+
+    func listen(_ api: CommandAPI) {
+        model.runs.api = api
+        callSockets.forEach { $0.close() }
+        callSockets = [configFolder, folder.appendingPathComponent(".config/openspot")].compactMap { CommandSocket(folder: $0, api: api) }
     }
 
     var spots: URL {
         folder.appendingPathComponent("spots", isDirectory: true)
+    }
+
+    var configFolder: URL {
+        folder.appendingPathComponent("config", isDirectory: true)
     }
 
     var core: URL {
@@ -55,11 +124,11 @@ class PanelCase: XCTestCase {
     let back = ActionKey(name: "[", isCommand: true)
     let forward = ActionKey(name: "]", isCommand: true)
     let escape = ActionKey(name: "escape")
-    let toGrid = ActionKey(name: "escape", isCommand: true)
+    let toPanel = ActionKey(name: "escape", isCommand: true)
 
     func script(_ name: String, toml: String, _ body: String) throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
-        _ = try model.files.config.change { $0.arrangement.set(isOnGrid: true, of: name) }
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: name) }
     }
 
     var titles: [String] {
@@ -67,9 +136,9 @@ class PanelCase: XCTestCase {
     }
 
     func openList() async throws {
-        try script("list", toml: "title = 'List'\npages = ['*']", """
-        page=$(sed -n 's/^input\\.route=//p')
-        if [ -n "$page" ]; then printf 'item=x\\ntitle=Detail %s\\n' "$page"; else printf 'item=a\\ntitle=A\\nroute=a\\n'; fi
+        try script("list", toml: "title = 'List'", """
+        page=$(\(TestSpot.input("route")))
+        if [ -n "$page" ]; then printf 'item=x\\ntitle=Detail %s\\n' "$page"; else printf 'item=a\\ntitle=A\\naction=route push a\\n'; fi
         """)
         try script("other", toml: "", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()

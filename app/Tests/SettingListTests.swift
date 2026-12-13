@@ -11,16 +11,10 @@ final class SettingListTests: XCTestCase {
         let section: String
     }
 
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("setting-list-\(UUID().uuidString.prefix(8))")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder(named: "setting-list-\(UUID().uuidString.prefix(8))")
     }
 
     private var environment: [String: String] {
@@ -33,7 +27,7 @@ final class SettingListTests: XCTestCase {
 
     private func answer(_ arguments: [String], mac: Mac = Mac(), app: (any RunningApp)? = nil) async throws -> CommandAnswer {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: mac, places: places, app: app).work(for: call, request: .test(arguments, in: environment), input: { "" }))
+        let work = try XCTUnwrap(CommandAPI(mac: mac, places: places, app: app).work(for: call, request: .test(arguments, in: environment)))
         return await work()
     }
 
@@ -46,7 +40,7 @@ final class SettingListTests: XCTestCase {
     }
 
     private func writeWeather() throws {
-        let toml = "title = 'Weather'\nplaces = ['grid', 'menubar', 'window']\n[on]\n\"sheet.open\" = true\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
+        let toml = "title = 'Weather'\nplaces = ['card', 'menubar']\n\(TestSpot.sheet)\n[actions.refresh]\ntitle = 'Refresh'\n[settings]\ncity = { type = 'text', title = 'City' }\ntoken = { type = 'secret', title = 'Token' }"
         try TestSpot(toml: toml, body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("weather"))
         try places.config.change {
             $0.assign(Trigger(text: "ctrl+option+w"), to: "weather", act: .open)
@@ -62,8 +56,7 @@ final class SettingListTests: XCTestCase {
             Row(item: "weather/open", key: "open", title: "Open", value: "ctrl+option+w", kind: "key", section: "spot"),
             Row(item: "weather/key.refresh", key: "key.refresh", title: "Refresh", value: nil, kind: "key", section: "spot"),
             Row(item: "weather/float", key: "float", title: "Float at the pointer", value: nil, kind: "key", section: "spot"),
-            Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot"),
-            Row(item: "weather/window", key: "window", title: "Open in a window", value: "false", kind: "toggle", section: "spot")
+            Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot")
         ]
     }
 
@@ -93,13 +86,15 @@ final class SettingListTests: XCTestCase {
 
         XCTAssertEqual(Set(TextBlock.blocks(in: names).map { $0.value("name") }), ["Openspot"])
         XCTAssertEqual(rows, [
-            Row(item: "openspot/panel-key", key: "panel-key", title: "Open Openspot", value: "option+space", kind: "key", section: "general"),
-            Row(item: "openspot/fix-key", key: "fix-key", title: "Open a fix", value: "cmd+option+o", kind: "key", section: "general"),
+            Row(item: "openspot/panel-key", key: "panel-key", title: "Open Openspot", value: "option+space", kind: "key", section: "keyboard"),
+            Row(item: "openspot/fix-key", key: "fix-key", title: "Open a fix", value: "cmd+option+o", kind: "key", section: "keyboard"),
             Row(item: "openspot/restore-within", key: "restore-within", title: "Keep your place", value: "90 seconds", kind: "choice", section: "general"),
+            Row(item: "openspot/undo-within", key: "undo-within", title: "Time to undo", value: "5 seconds", kind: "choice", section: "general"),
             Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "developer"),
             Row(item: "openspot/login", key: "login", title: "Open at login", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
-            Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "text", section: "developer")
+            Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "list", section: "developer"),
+            Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer")
         ])
     }
 
@@ -144,19 +139,19 @@ final class SettingListTests: XCTestCase {
     func testEachKeyOfTheListIsOneThatSettingSetTakes() async throws {
         try writeWeather()
 
-        let window = try await answer(["setting", "set", "--spot", "weather", "window", "true"])
-        let theme = try await answer(["setting", "set", "--spot", "openspot", "theme", ThemeFolder.builtInName], mac: Mac(theme: builtInURL))
+        let menuBar = try await answer(["setting", "set", "--spot", "weather", "menubar", "true"])
+        let theme = try await answer(["setting", "set", "--spot", "openspot", "theme", ThemeFolder.builtInName], mac: Mac(theme: Repo.theme))
 
         let rows = try await rows(["--spot", "weather"])
 
-        XCTAssertEqual([window.code, theme.code], [0, 0], window.errors + theme.errors)
-        XCTAssertEqual(rows.first { $0.key == "window" }?.value, "true")
+        XCTAssertEqual([menuBar.code, theme.code], [0, 0], menuBar.errors + theme.errors)
+        XCTAssertEqual(rows.first { $0.key == "menubar" }?.value, "true")
         XCTAssertEqual(places.config.read().theme, ThemeFolder.builtInName)
-        XCTAssertNil(places.config.read().setting("window", of: "weather"))
+        XCTAssertNil(places.config.read().setting("menubar", of: "weather"))
     }
 
     func testASpotThatAnswersSearchesHasASearchRowThatTurnsItOut() async throws {
-        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = '.'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
+        try TestSpot(toml: "title = 'Calc'\nplaces = []\n[on]\nsearch = true", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("calc"))
 
         let before = try await rows(["--spot", "calc"])
         let off = try await answer(["setting", "set", "--spot", "calc", "search", "false"])
@@ -169,13 +164,12 @@ final class SettingListTests: XCTestCase {
     }
 
     func testSettingSetRefusesAPlaceThatTheSpotDoesNotName() async throws {
-        try TestSpot(toml: "title = 'Notes'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("notes"))
+        try TestSpot(toml: "title = 'Notes'\n[actions.left]\ntitle = 'Left'", body: "echo").write(to: folder.appendingPathComponent("spots").spotFile("notes"))
 
-        let window = try await answer(["setting", "set", "--spot", "notes", "window", "true"])
         let menuBar = try await answer(["setting", "set", "--spot", "notes", "menubar", "true"])
 
-        XCTAssertEqual([window.code, menuBar.code], [1, 1])
-        XCTAssertEqual(window.errors, "notes does not name \"window\" in its places, so it cannot open in a window.\n")
+        XCTAssertEqual(menuBar.code, 1)
+        XCTAssertEqual(menuBar.errors, "notes does not name \"menubar\" in its places, so it cannot show in the menu bar.\n")
         XCTAssertEqual(places.config.read().arrangement.menuBar, [])
     }
 

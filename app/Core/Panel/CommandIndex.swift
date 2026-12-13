@@ -16,12 +16,12 @@ struct CommandIndex {
     init(_ cards: [SpotsModel.Entry]) {
         var rows: [SpotItem] = []
         for card in cards where card.isFound && card.spot.fault == nil {
-            let commands = card.spot.host == nil ? card.spot.commands.map { (CommandAction.command($0), Icon(text: $0.icon)) } : []
-            let own = card.spot.frameActions.filter { $0.scope == .spot }.map { ($0, Icon?.none) }
-            for (action, icon) in commands + own where action.placeholder != nil && action.confirm == nil {
+            let commands = card.spot.host == nil ? card.spot.commands.map { (CommandAction.command($0), Icon(text: $0.icon), $0.detail) } : []
+            let own = card.spot.frameActions.filter { $0.scope == .spot }.map { ($0, Icon?.none, String?.none) }
+            for (action, icon, detail) in commands + own where action.placeholder != nil && action.confirm == nil {
                 let item = SpotItem(title: action.title, run: action.id, picture: icon)
                 let id = SpotsModel.Entry(spot: card.spot, item: item).id
-                rows.append(SpotItem(title: action.title, subtitle: card.state.title, run: id, keywords: [action.callName, card.id]))
+                rows.append(SpotItem(title: action.title, subtitle: detail ?? card.state.title, run: id, keywords: [action.callName, card.id]))
                 buttons[id] = action
                 items[id] = item
                 spots[id] = card.spot
@@ -42,7 +42,7 @@ struct CommandIndex {
             for action in card.spot.thingActions {
                 let run = "\(card.id)\n\(action.name)"
                 thingActionRows[run] = (card.id, action)
-                let keywords = action.isDrop ? card.spot.keywords : [card.spot.name] + card.spot.keywords
+                let keywords = [card.spot.name] + card.spot.keywords
                 chipRows.append(SpotItem(title: action.title, subtitle: action.detail, run: run, keywords: keywords))
             }
         }
@@ -57,11 +57,8 @@ struct CommandIndex {
         }
         let runs = fitting?.runs ?? []
         let rows = (query.map { $0.matching(in: [list]).map(\.item) } ?? list.all).filter { runs.contains($0.run) }.compactMap { thingActionRows[$0.run] }
-        let actions = rows.filter { !$0.action.isDrop }
-        let ranked = actions.filter(\.action.isPatterned) + actions.filter { !$0.action.isPatterned }
-        let spots = Set(ranked.map(\.spot))
-        let all = ranked + rows.filter { $0.action.isDrop && !spots.contains($0.spot) }
-        return Array(ActionOrder.ranked(all, by: order) { ActionOrder.id(of: $0.action.name, in: $0.spot) }.prefix(limit))
+        let ranked = rows.filter(\.action.isPatterned) + rows.filter { !$0.action.isPatterned }
+        return Array(ActionOrder.ranked(ranked, by: order) { ActionOrder.id(of: $0.action.name, in: $0.spot) }.prefix(limit))
     }
 
     func entries(matching query: SearchQuery, text: String, limit: Int) -> [SpotsModel.Entry] {

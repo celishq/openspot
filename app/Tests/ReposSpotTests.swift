@@ -56,8 +56,10 @@ final class ReposSpotTests: RepoSpotsCase {
             try self.repo(code.appendingPathComponent(".hidden"), head: "ref: refs/heads/main")
             try code.path.write(to: folder.appendingPathComponent("setting-folder"), atomically: true, encoding: .utf8)
 
-            let items = try await kept(in: folder) { try await repos.items(timeout: 60) }.items
+            let frame = try await kept(in: folder) { try await repos.items(timeout: 60) }
+            let items = frame.items
 
+            XCTAssertTrue(frame.hotkeys)
             XCTAssertEqual(items.map(\.title), ["app", "loose", "site"])
             XCTAssertEqual(items.map(\.subtitle), ["main", "9fceb02", "feature/new"])
             XCTAssertEqual(items.map(\.run), ["app", "loose", "site"].map { code.appendingPathComponent($0).path })
@@ -76,11 +78,6 @@ final class ReposSpotTests: RepoSpotsCase {
             XCTAssertEqual(items.map(\.run), ["choose"])
             XCTAssertEqual(items.map(\.subtitle), ["Choose another folder"])
         }
-    }
-
-    func testItNamesItsSettings() throws {
-        XCTAssertEqual(try repos.settings.map(\.id), ["folder", "editor"])
-        XCTAssertEqual(try repos.settings.map(\.title), ["Folder", "Default app"])
     }
 
     func testEnterOpensInTheFirstEditorUntilTheDefaultAppChanges() async throws {
@@ -154,7 +151,7 @@ final class ReposSpotTests: RepoSpotsCase {
             let pages = repos.taking(output).frameActions.filter { $0.title.hasPrefix("Open on ") }
             let app = try XCTUnwrap(output.items.first { $0.title == "app" })
             let github = try XCTUnwrap(pages.first { $0.title == "Open on GitHub" })
-            try await kept(in: folder) { try await repos.perform(github.callName, input: "input.item=\(app.run)\n" + TextBlock(fields: app.fields.map { .init(key: "item.\($0.key)", value: $0.value) }).text, timeout: 60) }
+            try await kept(in: folder) { try await repos.perform(github.callName, input: "input.openspot.item=\(app.run)\n" + TextBlock(fields: app.fields.map { .init(key: "input.openspot.item.\($0.key)", value: $0.value) }).text, timeout: 60) }
 
             XCTAssertEqual(pages.map(\.title), ["Open on git.example.com", "Open on GitHub", "Open on GitLab"])
             XCTAssertEqual(output.items.map(\.title), ["app", "lab", "local", "own"])

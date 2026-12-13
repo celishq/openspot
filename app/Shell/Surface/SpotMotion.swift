@@ -1,9 +1,10 @@
 import OpenspotCore
+import QuartzCore
 import SwiftUI
 
 extension EnvironmentValues {
     @Entry var spotIsShown = true
-    @Entry var spotGrid = OpenspotCore.GridLayout()
+    @Entry var spotPanel = OpenspotCore.PanelLayout()
     @Entry var spotFade = 1.0
     #if OPENSPOT_TOOLS
     @Entry var spotDrawsGlass = SpotMotionProbe.drawsGlass
@@ -16,7 +17,22 @@ extension EnvironmentValues {
 
 enum SpotMotion {
     static func grow(isOpen: Bool) -> Animation {
-        isOpen ? spring(duration: MotionTokens.grow, bounce: MotionTokens.growBounce) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: MotionTokens.shrink)
+        grow(isOpen: isOpen, duration: isOpen ? MotionTokens.grow : MotionTokens.shrink)
+    }
+
+    static func grow(isOpen: Bool, duration: Double) -> Animation {
+        isOpen ? spring(duration: duration, bounce: MotionTokens.growBounce) : .timingCurve(MotionTokens.shrinkCurve.x1, MotionTokens.shrinkCurve.y1, MotionTokens.shrinkCurve.x2, MotionTokens.shrinkCurve.y2, duration: duration)
+    }
+
+    static var zoom: Animation { grow(isOpen: true, duration: MotionTokens.zoom) }
+
+    static func dock(through poses: [CATransform3D], duration: Double) -> CAKeyframeAnimation {
+        let curve = MotionTokens.dockCurve
+        let animation = CAKeyframeAnimation(keyPath: "transform")
+        animation.values = poses
+        animation.duration = duration
+        animation.timingFunction = CAMediaTimingFunction(controlPoints: Float(curve.x1), Float(curve.y1), Float(curve.x2), Float(curve.y2))
+        return animation
     }
 
     static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }
@@ -34,6 +50,13 @@ enum SpotMotion {
             CubicKeyframe(reach * 0.5, duration: step)
             CubicKeyframe(-reach * 0.25, duration: step)
             CubicKeyframe(0, duration: step)
+        }
+    }
+
+    static var flash: some Keyframes<Double> {
+        KeyframeTrack {
+            LinearKeyframe(1, duration: 0)
+            CubicKeyframe(0, duration: MotionTokens.flash)
         }
     }
 

@@ -1,7 +1,12 @@
+id = "links"
+main = "links.sh"
 icon = "link"
-detail = "Open a link"
-uses = ["network", "clipboard"]
-places = ["grid", "search"]
+detail = "Open your saved links"
+places = ["card", "search"]
+
+[uses]
+network = "Reads the title of each link you add."
+clipboard = "Copies a link."
 
 [actions.new]
 inputs.url = { type = "text", description = "example.com or ~/Downloads" }
@@ -14,4 +19,12 @@ inputs.url = { type = "url", required = true, description = "The link to keep" }
 inputs.title = "text"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
+
+[actions.copy]
+
+[actions.delete]
+
+[actions.edit]
+
+[actions.reveal]

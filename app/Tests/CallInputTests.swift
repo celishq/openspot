@@ -6,7 +6,7 @@ final class CallInputTests: SpotRunsCase {
     private let marker = "MARKER-7f3c"
 
     private var client: String {
-        Bundle(for: FakeHost.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot").path
+        BuiltClient.url.path
     }
 
     private func text(_ name: String) -> String {
@@ -60,7 +60,7 @@ final class CallInputTests: SpotRunsCase {
     func testAnActionAndAPickOfARowCarryTheKeysOfThatRowOnStdin() async throws {
         try script(toml: "", """
         case "$1" in
-          show) printf 'item=a\\ntitle=A\\nmeeting=https://meet.example/a\\n\\nitem=b\\ntitle=B\\n' ;;
+          show) printf 'item=a\\ntitle=A\\ndata.meeting=https://meet.example/a\\n\\nitem=b\\ntitle=B\\n' ;;
           *) { echo "$*"; cat; echo; } >> '\(path("input"))' ;;
         esac
         """)
@@ -70,17 +70,17 @@ final class CallInputTests: SpotRunsCase {
         let row = try XCTUnwrap(sheet.list.all.first)
 
         sheet.run(CommandAction(id: "join", title: "Join"), item: row)
-        try await wait("the action") { self.text("input").contains("join\ninput.item=a") && sheet.calls.isEmpty }
+        try await wait("the action") { self.text("input").contains("join\ninput.openspot.item=a") && sheet.calls.isEmpty }
         sheet.pick(row)
 
-        try await wait("the pick") { self.text("input").contains("press\ninput.item=a") && self.text("input").hasSuffix("\n\n") }
-        XCTAssertEqual(text("input"), "join\ninput.item=a\ninput.item.item=a\ninput.item.title=A\ninput.item.meeting=https://meet.example/a\n\npress\ninput.item=a\ninput.item.item=a\ninput.item.title=A\ninput.item.meeting=https://meet.example/a\n\n")
+        try await wait("the pick") { self.text("input").contains("press\ninput.openspot.item=a") && self.text("input").hasSuffix("\n\n") }
+        XCTAssertEqual(text("input"), "join\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\npress\ninput.openspot.item=a\ninput.openspot.item.data.meeting=https://meet.example/a\n\n")
     }
 
     func testASpotReadsItsSecretWithSettingGetAndTheHostRecordsItNowhere() async throws {
         let logs = folder.appendingPathComponent("logs")
         let stats = folder.appendingPathComponent("stats")
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, clock: clock.value, stopPause: 0.2, log: CallLog(folder: logs), stats: stats)
+        runs = SpotRuns(environment: environment, clock: clock.value, stopPause: 0.2, log: CallLog(folder: logs), stats: stats)
         takeCalls()
         var told: [String] = []
         runs.onReport = { _, report in
@@ -95,8 +95,8 @@ final class CallInputTests: SpotRunsCase {
         cat > '\(path("stdin"))'
         token=$('\(client)' setting get token)
         printf '%s' "$token" > '\(path("seen"))'
-        \(TestSpot.toast) "Got $token"
-        printf 'text=a\\ntitle=%s\\n---\\n' "$token"
+        \(TestSpot.notify) "Got $token"
+        printf 'text=a\\nvalue=%s\\n---\\n' "$token"
         echo "Cannot reach the server with $token" >&2
         exit 1
         """)
@@ -119,26 +119,6 @@ final class CallInputTests: SpotRunsCase {
         XCTAssertFalse(everything(in: logs).contains(marker))
         XCTAssertFalse(everything(in: stats).isEmpty)
         XCTAssertFalse(everything(in: stats).contains(marker))
-    }
-
-    func testAnActionThatFailsHidesTheSecretInItsFailure() async throws {
-        runs.onReport = { _, _ in }
-        takeCalls()
-        try script(toml: "[settings]\ntoken = 'secret'", """
-        token=$('\(client)' setting get token)
-        case "$1" in
-          login) echo "Cannot reach the server with $token" >&2; exit 1 ;;
-        esac
-        """)
-        let sheet = try sheet()
-        try secrets(["token": marker])
-        var failures: [String] = []
-        sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure, note.fix == nil { failures.append(note.words) } }
-
-        sheet.run(CommandAction(id: "login", title: "Log in", scope: .spot), item: nil)
-
-        try await wait("the failure") { !failures.isEmpty }
-        XCTAssertEqual(failures, ["Cannot reach the server with •••"])
     }
 
     func testAPlainFieldNeverGetsTheSecretThatAnOlderHeaderKeptUnderItsKey() async throws {

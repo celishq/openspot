@@ -2,7 +2,7 @@
 list="$OPENSPOT_DATA/files"
 . "$OPENSPOT_SH"
 
-# Prints each value of an input, such as each file of a drop, on a line of its own.
+# Prints each value of an input, such as each file that Keep takes, on a line of its own.
 each() {
   value "$1"
   printf '\n'
@@ -20,7 +20,7 @@ forget() {
 
 case "$1" in
   show)
-    printf 'frame=\nrecents=false\n\n'
+    printf 'box=list\nrole=list\nrecents=false\n\n'
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
     printf 'button=remove\ntitle=Remove from Shelf\nshortcut=cmd+backspace\nclose=false\n\n'
     printf 'button=clear\ntitle=Clear Shelf\nscope=spot\nclose=false\n\n'
@@ -33,24 +33,24 @@ case "$1" in
       openspot_kv file "$path"
     done < "$list"
     ;;
-  drop)
+  keep)
     touch "$list"
-    each file | while IFS= read -r path; do
+    each files | while IFS= read -r path; do
       [ -n "$path" ] || continue
       grep -qxF "$path" "$list" || printf '%s\n' "$path" >> "$list"
     done
-    openspot select "$(each file | head -n 1)"
+    openspot select "$(each files | head -n 1)"
     ;;
   drag | remove)
-    each item | forget
+    each openspot.item | forget
     ;;
   clear)
     rm -f "$list"
     ;;
   reveal)
-    open -R "$(value item)"
+    open -R "$(value openspot.item)"
     ;;
   press)
-    open "$(value item)"
+    open "$(value openspot.item)"
     ;;
 esac

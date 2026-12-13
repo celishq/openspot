@@ -34,15 +34,15 @@ struct SignedReleaseRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: SpotTokens.storeMarkPadding) {
                     Text(release.author.name).font(SpotType.title).lineLimit(1)
                     if release.isOwner { OwnerMark() }
-                    Spacer(minLength: SpotTokens.settingsValueGap)
+                    Spacer(minLength: SpotTokens.pageValueGap)
                     Text(release.line)
-                        .font(SpotType.settingsPageLine)
+                        .font(SpotType.pageLead)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 if let note = release.note {
                     Text(note)
-                        .font(SpotType.settingsPageLine)
+                        .font(SpotType.pageLead)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

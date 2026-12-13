@@ -138,7 +138,7 @@ final class BoxLayoutTests: XCTestCase {
     }
 
     func testAMeasuredValueKeepsItsOwnPoints() {
-        let placed = place("gap-part", [block(10, 10), block(10, 10)])
+        let placed = place("gap-inner", [block(10, 10), block(10, 10)])
 
         XCTAssertEqual(placed.frames[1].minY, 10 + SpotTokens.partGap)
     }

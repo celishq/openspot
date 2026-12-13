@@ -1,0 +1,92 @@
+import XCTest
+@testable import OpenspotCore
+
+final class PanelLayoutTests: XCTestCase {
+    private let layout = PanelLayout(columns: 4, rows: 7)
+
+    func testASpotLiesAtItsCellAndLeavesTheCellsBeforeItEmpty() {
+        let placements = layout.place([PanelSpot(size: .small, cell: PanelCell(row: 2, column: 3))])
+        XCTAssertEqual(placements, [SpotPlacement(index: 0, row: 2, column: 3, size: .small)])
+    }
+
+    func testASpotWithNoCellTakesTheFirstFreeCellThatFitsIt() {
+        let placements = layout.place([
+            PanelSpot(size: .small, cell: PanelCell(row: 0, column: 1)),
+            PanelSpot(size: .wide, cell: nil)
+        ])
+        XCTAssertEqual(placements.map { [$0.row, $0.column] }, [[0, 1], [0, 2]])
+    }
+
+    func testASpotKeepsItsSizeAndNeverGrowsToFillARow() {
+        let placements = layout.place([PanelSpot(size: .small, cell: nil), PanelSpot(size: .small, cell: nil)])
+        XCTAssertEqual(placements.map(\.size), [.small, .small])
+    }
+
+    func testASpotWhoseCellIsTakenGoesToTheNextFreeCellInReadingOrder() {
+        let placements = layout.place([
+            PanelSpot(size: .square, cell: PanelCell(row: 0, column: 0)),
+            PanelSpot(size: .small, cell: PanelCell(row: 1, column: 1))
+        ])
+        XCTAssertEqual(placements.map { [$0.row, $0.column] }, [[0, 0], [1, 2]])
+    }
+
+    func testASpotThatOverhangsTheFrameMovesInsideIt() {
+        let placements = layout.place([PanelSpot(size: .wide, cell: PanelCell(row: 0, column: 3))])
+        XCTAssertEqual(placements.map { [$0.row, $0.column] }, [[1, 0]])
+    }
+
+    func testASpotWithNoRoomIsLeftOut() {
+        let spots = (0..<8).map { _ in PanelSpot(size: .large, cell: nil) }
+        XCTAssertEqual(layout.place(spots).map(\.index), [0, 1, 2])
+    }
+
+    func testThePlacedSpotGoesFirstAndTheSpotsItCoversGiveWay() {
+        let spots = [
+            PanelSpot(size: .small, cell: PanelCell(row: 0, column: 0)),
+            PanelSpot(size: .small, cell: PanelCell(row: 0, column: 1)),
+            PanelSpot(size: .square, cell: PanelCell(row: 0, column: 0))
+        ]
+        let placements = layout.place(spots, first: 2)
+        XCTAssertEqual(placements.map { [$0.index, $0.row, $0.column] }, [[0, 0, 2], [1, 0, 3], [2, 0, 0]])
+    }
+
+    func testAStoredCellPastTheFrameTakesAFreeCellAndCrashesNothing() {
+        let placements = layout.place([PanelSpot(size: .small, cell: PanelCell(row: 9, column: 0)), PanelSpot(size: .small, cell: PanelCell(row: 0, column: 12))])
+        XCTAssertEqual(placements.map(\.cell), [PanelCell(row: 0, column: 0), PanelCell(row: 0, column: 1)])
+    }
+
+    func testAWiderFrameHoldsMoreColumns() {
+        let placements = PanelLayout(columns: 8, rows: 7).place([PanelSpot(size: .large, cell: nil), PanelSpot(size: .large, cell: nil)])
+        XCTAssertEqual(placements.map { [$0.row, $0.column] }, [[0, 0], [0, 4]])
+    }
+
+    func testASpotKeepsItsSizeWhereItFitsOrOverATakenCellAndAHoleTakesTheLargestSizeThatFits() {
+        let cases: [(name: String, others: [PanelSpot], size: SpotSize)] = [
+            ("a smaller free hole", [PanelSpot(size: .wide, cell: PanelCell(row: 0, column: 2)), PanelSpot(size: .strip, cell: PanelCell(row: 1, column: 0))], .wide),
+            ("room where it fits", [], .square),
+            ("over a taken cell", [PanelSpot(size: .small, cell: PanelCell(row: 0, column: 0))], .square)
+        ]
+
+        for (name, others, size) in cases {
+            XCTAssertEqual(layout.size(of: .square, at: PanelCell(row: 0, column: 0), among: layout.place(others), choices: SpotSize.all), size, name)
+        }
+    }
+
+    func testTheFreeCellsAreEveryCellNoSpotCovers() {
+        let placements = layout.place([PanelSpot(size: .large, cell: nil)])
+        let free = layout.freeCells(around: placements)
+        XCTAssertEqual(free.count, 4 * 7 - 8)
+        XCTAssertFalse(free.contains(PanelCell(row: 1, column: 3)))
+        XCTAssertTrue(free.contains(PanelCell(row: 2, column: 0)))
+    }
+
+    func testTheCellNearestAPointIsClampedSoTheSpotFitsTheFrame() {
+        let cell = layout.cell(near: CGPoint(x: 10_000, y: 10_000), for: .wide)
+        XCTAssertEqual(cell, PanelCell(row: 6, column: 2))
+    }
+
+    func testAListTakesAsManyRowsAsItsSpotsNeed() {
+        let placements = layout.list(Array(repeating: layout.row, count: 9) + [.small])
+        XCTAssertEqual(placements.map(\.row), Array(0..<10))
+    }
+}

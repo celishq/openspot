@@ -33,20 +33,13 @@ final class SheetTransitionTests: XCTestCase {
         XCTAssertEqual(transition.id, "a")
         XCTAssertEqual(transition.phase, .ready)
         XCTAssertFalse(transition.isOpen)
+        XCTAssertFalse(transition.isMoving)
         transition.start()
         XCTAssertEqual(transition.phase, .opening)
         XCTAssertTrue(transition.isOpen)
-        transition.finish(transition.motion)
-        XCTAssertEqual(transition.phase, .open)
-    }
-
-    func testASheetMovesOnlyWhileItGrowsOrShrinks() {
-        var transition = SheetTransition()
-        transition.show("a", moves: true)
-        XCTAssertFalse(transition.isMoving)
-        transition.start()
         XCTAssertTrue(transition.isMoving)
         transition.finish(transition.motion)
+        XCTAssertEqual(transition.phase, .open)
         XCTAssertFalse(transition.isMoving)
         transition.hide(moves: true)
         XCTAssertTrue(transition.isMoving)

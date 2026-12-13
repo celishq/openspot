@@ -7,18 +7,13 @@ final class AccountCallsTests: XCTestCase {
     private var runs: SpotRuns!
     private var app: FakeRunningApp!
     private var api: CommandAPI!
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = SpotRuns()
         app = FakeRunningApp()
         api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: app, runs: runs)
-    }
-
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private var store: AccountStore {
@@ -33,7 +28,7 @@ final class AccountCallsTests: XCTestCase {
     private func call(_ arguments: [String], from spot: Spot? = nil, input: String = "") async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: folder.path, caller: spot.map { runs.callers.issue(for: $0) })
         let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request, input: { input }))
+        let work = try XCTUnwrap(api.work(for: parsed, request: request, stdin: DataStream(input)))
         return await work()
     }
 
@@ -59,7 +54,7 @@ final class AccountCallsTests: XCTestCase {
 
         let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
 
-        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nid=\(try XCTUnwrap(try store.record()?.account))\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nbackedUp=false\n")
+        XCTAssertEqual(facts.output, "item=account\nsignedIn=true\nid=\(try XCTUnwrap(try store.record()?.account))\nnpub=\(key.npub)\nsince=\(try XCTUnwrap(try store.record()?.since))\nclaimed=true\nbackedUp=false\n")
     }
 
     func testNoVerbPrintsOrTakesAWord() async throws {
@@ -88,20 +83,25 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertNil(try store.key())
     }
 
-    func testOnlyOpenspotsOwnSpotsForgetEverything() async throws {
-        for caller in [nil, spot(uses: [.account], isBuiltIn: false), spot(uses: [.app], isBuiltIn: true)] {
-            let answer = try await call(["app", "forget"], from: caller)
-            XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n")
-        }
+    func testOnlyYouAndOpenspotsOwnSpotsForgetEverything() async throws {
+        let other = try await call(["state", "forget"], from: spot(uses: [.account], isBuiltIn: false))
+        let own = try await call(["state", "forget"], from: spot(uses: [.app], isBuiltIn: true))
+        let terminal = try await call(["state", "forget"])
+
+        XCTAssertEqual(other.errors, "Account cannot forget everything. Only you can, in Openspot or with `openspot state forget` in Terminal.\n")
+        XCTAssertEqual(own.code, 1)
+        XCTAssertEqual(terminal.code, 0, terminal.errors)
+        let asked = await app.asked
+        XCTAssertEqual(asked, ["forget everything"])
         let forgets = await app.forgets
-        XCTAssertEqual(forgets, 0)
+        XCTAssertEqual(forgets, 1)
     }
 
     func testForgetAsksTouchIDAlsoWhenNoAccountIsKept() async throws {
         await app.set(allows: false)
-        let denied = try await call(["app", "forget"], from: keyed)
+        let denied = try await call(["state", "forget"], from: keyed)
         await app.set(allows: true)
-        let allowed = try await call(["app", "forget"], from: keyed)
+        let allowed = try await call(["state", "forget"], from: keyed)
 
         XCTAssertEqual(denied.errors, "Touch ID didn't pass, so Openspot forgets nothing.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
@@ -114,11 +114,14 @@ final class AccountCallsTests: XCTestCase {
     func testNewMakesTheKeyWithItsHandleAndPrintsTheAccount() async throws {
         let wrong = try await call(["account", "new", "Tony P"], from: keyed)
         let made = try await call(["account", "new", "tony"], from: keyed)
+        let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
 
         XCTAssertEqual(wrong.errors, AccountHandle.rule + "\n")
         XCTAssertTrue(made.output.hasPrefix("item=account\nsignedIn=true\n"), made.output)
         XCTAssertTrue(made.output.contains("\nhandle=tony\n"), made.output)
         XCTAssertEqual(try store.record()?.handle, "tony")
+        XCTAssertTrue(facts.output.contains("\nhandle=tony\n"), facts.output)
+        XCTAssertNotNil(facts.output.range(of: "\nsince=\\d{4}-\\d{2}-\\d{2}\n", options: .regularExpression), facts.output)
     }
 
     func testSignOutFromSettingsAsksTouchIDThenRemovesTheKey() async throws {
@@ -150,17 +153,6 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(asked, ["show your account words", "show your account words"])
     }
 
-    func testAMadeKeyKeepsTheHandleItIsGivenAndAnyoneReadsItWithTheDay() async throws {
-        let bad = await reason { try await self.secret.make(handle: "Tony P") }
-        XCTAssertEqual(bad, AccountHandle.rule)
-        try await secret.make(handle: "tony")
-
-        let facts = try await call(["account", "show"], from: spot(uses: [], isBuiltIn: false))
-
-        XCTAssertTrue(facts.output.contains("\nhandle=tony\n"), facts.output)
-        XCTAssertNotNil(facts.output.range(of: "\nsince=\\d{4}-\\d{2}-\\d{2}\n", options: .regularExpression), facts.output)
-    }
-
     func testReplaceKeyTakesTheNextKeyOfTheWordsAndKeepsTheAccount() async throws {
         try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
         let before = try XCTUnwrap(try store.record())
@@ -180,7 +172,7 @@ final class AccountCallsTests: XCTestCase {
     func testReplaceKeyVouchesForTheLastReleaseOfEachSpotOfTheAccountAndSignsWithTheKeptChain() async throws {
         try await secret.signIn(AccountPhrase(phrase), handle: "kolom")
         let record = try XCTUnwrap(try store.record())
-        let spot = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let spot = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
         let proof = try spot.signed(spot: "cups0", over: nil, by: record.chain(), key: record.key, handle: "kolom")
         try Proofs(url: folder).keep(proof)
         let chains = KnownChains(url: folder, spots: nil)
@@ -206,9 +198,9 @@ final class AccountCallsTests: XCTestCase {
     }
 
     func testAKeyIsMadeOnce() async throws {
-        try await secret.make(handle: nil)
+        try await secret.make(handle: "tony")
         let key = try store.key()
-        try await secret.make(handle: nil)
+        try await secret.make(handle: "tony")
 
         XCTAssertNotNil(key)
         XCTAssertEqual(try store.key(), key)
@@ -248,24 +240,11 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertTrue(try store.record()?.isBackedUp == true)
     }
 
-    func testSignOutAsksTouchIDFirst() async throws {
-        _ = try store.keyMadeOnce()
-        await app.set(allows: false)
-
-        let denied = await reason { try await self.secret.signOut() }
-        XCTAssertNotNil(try store.key())
-        await app.set(allows: true)
-        try await secret.signOut()
-
-        XCTAssertEqual(denied, "Touch ID didn't pass, so your account stays.")
-        XCTAssertNil(try store.key())
-    }
-
     func testTheFactsRunAloneAnswerThatTheAppIsNotRunning() async throws {
         let alone = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]))
         let request = CommandRequest(arguments: ["account", "show"], folder: folder.path)
 
-        let work = try XCTUnwrap(alone.work(for: try XCTUnwrap(alone.call(of: request)), request: request, input: { "" }))
+        let work = try XCTUnwrap(alone.work(for: try XCTUnwrap(alone.call(of: request)), request: request))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 3)
@@ -294,7 +273,7 @@ final class AccountCallsTests: XCTestCase {
             "params": ["argv": ["account", "show"], "cwd": other.path, "env": ["OPENSPOT_CONFIG": other.path]]
         ])
         let request = try XCTUnwrap(CommandRequest(line: line))
-        let work = try XCTUnwrap(api.work(for: api.admit(try XCTUnwrap(api.call(of: request)), request: request), request: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: api.admit(try XCTUnwrap(api.call(of: request)), request: request), request: request))
 
         let answer = await work()
 

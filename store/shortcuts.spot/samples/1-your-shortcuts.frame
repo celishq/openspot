@@ -32,10 +32,10 @@ icon=/System/Applications/Shortcuts.app
 item=Convert to PDF
 title=Convert to PDF
 icon=/System/Applications/Shortcuts.app
-place=Files
+data.place=Files
 
 item=Resize images
 title=Resize images
 icon=/System/Applications/Shortcuts.app
-place=Files
+data.place=Files
 

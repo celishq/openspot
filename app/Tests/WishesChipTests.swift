@@ -5,9 +5,7 @@ import XCTest
 final class WishesChipTests: AttachmentCase {
     func testAddWishOnALinkChipLoadsThenOpensTheFormAndSaveKeepsTheWishAndClosesTheSheet() async throws {
         let link = "https://shop.example/p/\(UUID().uuidString.prefix(8))"
-        let data = try XCTUnwrap(ScriptProcess.environment(base: ProcessInfo.processInfo.environment, app: "", dataName: "wishes")["OPENSPOT_DATA"])
-        try? FileManager.default.removeItem(atPath: data + "/Wishes.md")
-        defer { try? FileManager.default.removeItem(atPath: data + "/Wishes.md") }
+        let data = try XCTUnwrap(ScriptProcess.environment(base: model.runs.environment, app: "", dataName: "wishes")["OPENSPOT_DATA"])
         FakeWeb.answers.withLock { $0[link] = FakeWeb.Answer(status: 200, body: Data(#"<title>Desk lamp</title><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">"#.utf8), headers: ["Content-Type": "text/html"]) }
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)
         try FileManager.default.copyItem(at: Repo.spot("wishes"), to: spots.appendingPathComponent("wishes.spot"))
@@ -24,7 +22,6 @@ final class WishesChipTests: AttachmentCase {
         XCTAssertEqual(model.form?.draft.values["price"], "40 EUR")
         model.submitForm()
         try await wait("the wish kept and the sheet closed") { self.model.form == nil && self.model.openSheetID == nil }
-        let book = try String(contentsOfFile: data + "/Wishes.md", encoding: .utf8)
-        XCTAssertTrue(book.contains("[Desk lamp](\(link)) — 40 EUR"), book)
+        try await wait("the wish in the book") { (try? String(contentsOfFile: data + "/Wishes.md", encoding: .utf8))?.contains("[Desk lamp](\(link)) — 40 EUR") == true }
     }
 }

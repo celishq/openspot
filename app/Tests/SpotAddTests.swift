@@ -10,24 +10,20 @@ final class SpotAddTests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("spot-add-\(UUID().uuidString.prefix(8))")
+        root = try temporaryFolder(named: "spot-add-\(UUID().uuidString.prefix(8))")
         spots = root.appendingPathComponent("spots")
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
     }
 
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: root)
-    }
-
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: Mac(), places: .test(environment)).work(for: call, request: .test(arguments, in: environment), input: { "" }))
+        let work = try XCTUnwrap(CommandAPI(mac: Mac(), places: .test(environment)).work(for: call, request: .test(arguments, in: environment)))
         return await work()
     }
 
     private func repo(_ name: String = "coffee") throws -> GitRepo {
         let repo = try GitRepo(at: root.appendingPathComponent("sources/\(name)"))
-        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "title = 'Coffee'", "README.md": "Coffee\n"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'", "README.md": "Coffee\n"])
         return repo
     }
 
@@ -58,7 +54,7 @@ final class SpotAddTests: XCTestCase {
     func testAnUpdateKeepsAnAllowedUseOutOfWhatItAdds() async throws {
         try await tea()
         _ = try await answer(["spot", "allow", "tea", "clipboard"])
-        try "uses = ['clipboard']\n".write(to: root.appendingPathComponent("sources/tea/spot.toml"), atomically: true, encoding: .utf8)
+        try "main = 'tea.sh'\nuses = { clipboard = '' }\n".write(to: root.appendingPathComponent("sources/tea/spot.toml"), atomically: true, encoding: .utf8)
 
         let update = try await answer(["spot", "add", "sources/tea"])
 
@@ -72,12 +68,24 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(answer.errors, "`openspot spot add` did not add mint, so spots.lock holds no record of it. Add `clipboard` to `uses` in its spot.toml.\n")
     }
 
+    func testAllowOfASpotThatComesWithOpenspotSaysAnUpdateFixesIt() async throws {
+        let core = root.appendingPathComponent("core/mint.spot")
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        try "main = 'mint.sh'\n".write(to: core.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("mint.sh"))
+
+        let answer = try await answer(["spot", "allow", "mint", "clipboard"])
+
+        XCTAssertEqual(answer.code, 1)
+        XCTAssertEqual(answer.errors, "mint comes with Openspot, so its uses change only with an update of Openspot.\n")
+    }
+
     func testAllowNamesAnUnknownUseAndAGrantNeedsTheApp() async throws {
         let unknown = try await answer(["spot", "allow", "tea", "camera"])
         let none = try await answer(["access", "grant", "tea"])
 
         XCTAssertEqual(unknown.code, 1)
-        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, files, timer, attachment, read, browser, timeline, bluetooth or display\n")
+        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display or full-access\n")
         XCTAssertEqual(none.code, 3)
         XCTAssertTrue(none.errors.hasPrefix("`openspot access grant tea` needs the Openspot app"), none.errors)
     }
@@ -116,9 +124,25 @@ final class SpotAddTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("tea.sh").path))
     }
 
+    func testAnAddedProgramHasNoQuarantine() async throws {
+        let program = root.appendingPathComponent("sources/tea/tea.sh")
+        try FileManager.default.createDirectory(at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "main = 'tea.sh'\n".write(to: program.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\n".write(to: program, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
+        let mark = "0083;00000000;Safari;"
+        XCTAssertEqual(setxattr(program.path, "com.apple.quarantine", mark, mark.utf8.count, 0, 0), 0)
+
+        let answer = try await answer(["spot", "add", "sources/tea"])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(getxattr(spots.appendingPathComponent("tea.spot/tea.sh").path, "com.apple.quarantine", nil, 0, 0, 0), -1)
+        XCTAssertGreaterThan(getxattr(program.path, "com.apple.quarantine", nil, 0, 0, 0), 0)
+    }
+
     func testASpotFileIsAdded() async throws {
         let file = root.appendingPathComponent("Cups.spot")
-        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
+        try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
 
         let answer = try await answer(["spot", "add", file.path])
 
@@ -211,17 +235,9 @@ final class SpotAddTests: XCTestCase {
 
         XCTAssertEqual(removed.name, "coffee")
         XCTAssertEqual(removed.discarded, ["coffee.spot"])
+        XCTAssertEqual(try ids(), [])
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path), [])
         XCTAssertEqual(try SpotLock(url: root.appendingPathComponent("spots.lock")).entries(), [])
-    }
-
-    func testRemoveTakesTheNameOfTheFolderToo() async throws {
-        let repo = try repo()
-        _ = try await answer(["spot", "add", repo.url.path])
-
-        _ = try remove("coffee")
-
-        XCTAssertEqual(try ids(), [])
     }
 
     func testAFolderThatCannotBeCopiedWholeLeavesNothing() async throws {
@@ -270,14 +286,14 @@ final class SpotAddTests: XCTestCase {
     func testTheLockKeepsTheSourceTheCommitAndThePathsOfEachAddedSpot() async throws {
         let repo = try repo()
         let file = root.appendingPathComponent("Cups.spot")
-        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
+        try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
 
         _ = try await answer(["spot", "add", repo.url.path])
         _ = try await answer(["spot", "add", file.path])
 
         let entries = try SpotLock(url: root.appendingPathComponent("spots.lock")).entries()
         XCTAssertEqual(entries.map(\.source), [repo.url.standardizedFileURL.path, file.path])
-        XCTAssertEqual(entries.map(\.paths), [["coffee.spot"], ["cups.spot/cups.sh"]])
+        XCTAssertEqual(entries.map(\.paths), [["coffee.spot"], ["cups.spot/cups.sh", "cups.spot/spot.toml"]])
         XCTAssertEqual(entries.first?.commit?.count, 40)
         XCTAssertNil(entries.last?.commit)
     }
@@ -310,7 +326,7 @@ final class SpotAddTests: XCTestCase {
 
     func testAFirstAddPrintsTheReviewAndNeedsYesWhenItHasAUse() async throws {
         let repo = try repo()
-        try repo.commit(["coffee.sh": "#!/bin/sh\ncurl -s https://example.com\n", "spot.toml": "title = 'Coffee'\nuses = ['network']\n\n[on]\nevery = 60"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\ncurl -s https://example.com\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = { network = '' }\n\n[on]\nevery = 60"])
 
         let first = try await answer(["spot", "add", repo.url.path])
 
@@ -336,7 +352,7 @@ final class SpotAddTests: XCTestCase {
 
     func testAnUpdateOfASpotFileFromAnEntryOfItsFolderKeepsItsEqualFiles() async throws {
         let file = root.appendingPathComponent("Foo.spot")
-        try SpotPackage(files: [
+        try SpotPackage(naming: [
             .init(path: "foo.spot/a.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8)),
             .init(path: "foo.spot/b.sh", isExecutable: true, contents: Data("#!/bin/sh\necho b\n".utf8))
         ]).proven().zip(to: file)
@@ -369,14 +385,14 @@ final class SpotAddTests: XCTestCase {
     }
 
     private func signed(_ script: String, by words: String, over base: SpotProof? = nil) throws -> (SpotPackage, SpotProof) {
-        let package = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data(script.utf8))])
+        let package = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data(script.utf8))])
         let list = words.split(separator: " ").map(String.init)
         let proof = try package.signed(spot: "k3j9", over: base, by: AccountChain.derive(from: list, through: 0), key: AccountKey(words: list), handle: "cups")
         return (package.proving(proof, blob: { _ in nil }), proof)
     }
 
     func testAnAddOfASignedSpotKeepsItsSpotAccountAndReleaseAndAnUpdateFromAnotherAccountNeedsYes() async throws {
-        let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        let alice = DemoAccount.alice.phrase
         let file = root.appendingPathComponent("Cups.spot")
         let (cups, proof) = try signed("#!/bin/sh\n", by: alice)
         try cups.zip(to: file)
@@ -401,15 +417,15 @@ final class SpotAddTests: XCTestCase {
     }
 
     private func signedWithChop(swapping isSwapped: Bool = false) throws -> (file: URL, account: String) {
-        let words = SpotPackage.testWords
+        let words = DemoAccount.alice.words
         let chop = ChopFolder(url: root.appendingPathComponent("own-chop", isDirectory: true))
         try FileManager.default.createDirectory(at: chop.url, withIntermediateDirectories: true)
         try Data("symbol = \"star\"\n".utf8).write(to: chop.url.appendingPathComponent("chop.toml"))
         let travel = try XCTUnwrap(ChopFiles.read(chop))
-        let package = try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
+        let package = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
         let account = try AccountChain.derive(from: words, through: 0)
         let proof = try package.signed(spot: "k3j9", over: nil, by: account, key: AccountKey(words: words), handle: "cups", chop: travel.hash)
-        let named = Dictionary(travel.blobs.map { (BLAKE3.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let named = Dictionary(travel.blobs.map { (FileHash.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
         let file = root.appendingPathComponent("Cups.spot")
         try package.proving(proof, blob: { hash in hash != travel.hash && isSwapped ? Data("symbol = \"bolt\"\n".utf8) : named[hash] }).zip(to: file)
         return (file, account.id)
@@ -438,7 +454,7 @@ final class SpotAddTests: XCTestCase {
     }
 
     func testAnUpdateThatDoesNotFollowTheInstalledReleaseNeedsYes() async throws {
-        let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        let alice = DemoAccount.alice.phrase
         let file = root.appendingPathComponent("Cups.spot")
         try signed("#!/bin/sh\n", by: alice).0.zip(to: file)
         let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
@@ -454,16 +470,13 @@ final class SpotAddTests: XCTestCase {
         }
     }
 
-    func testAFileThatNoOneSignedIsNotAdded() async throws {
+    func testAFileThatNoOneSignedIsAddedOnceConfirmed() async throws {
         let file = root.appendingPathComponent("Cups.spot")
-        try SpotPackage(files: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
+        try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
 
-        do {
-            _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
-            XCTFail("An unsigned file is refused.")
-        } catch {
-            XCTAssertEqual((error as? SpotError)?.reason, "No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
-        }
+        _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/cups.sh").path))
     }
 
     func testAFolderThatCannotTravelIsStillAddedWithItsHash() async throws {
@@ -497,7 +510,7 @@ final class SpotAddTests: XCTestCase {
 
     func testTheLockKeepsAHashOfTheFilesAndTheUses() async throws {
         let repo = try repo()
-        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "title = 'Coffee'\nuses = ['network', 'app']"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = { network = '', app = '' }"])
 
         _ = try await answer(["spot", "add", repo.url.path, "--yes"])
 
@@ -509,7 +522,7 @@ final class SpotAddTests: XCTestCase {
     func testAnUpdateThatAddsNoUseAppliesQuietly() async throws {
         let repo = try repo()
         _ = try await answer(["spot", "add", repo.url.path])
-        let commit = try repo.commit(["coffee.sh": "#!/bin/sh\necho two\n", "spot.toml": "title = 'Coffee'"])
+        let commit = try repo.commit(["coffee.sh": "#!/bin/sh\necho two\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'"])
 
         let answer = try await answer(["spot", "add", repo.url.path])
 
@@ -523,7 +536,7 @@ final class SpotAddTests: XCTestCase {
         let repo = try repo()
         _ = try await answer(["spot", "add", repo.url.path])
         let before = try files(in: spots)
-        let commit = try repo.commit(["coffee.sh": "#!/bin/sh\ncurl example.com\n", "spot.toml": "title = 'Coffee'\nuses = ['network']"])
+        let commit = try repo.commit(["coffee.sh": "#!/bin/sh\ncurl example.com\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nuses = { network = '' }"])
 
         let refused = try await answer(["spot", "add", repo.url.path])
 
@@ -538,7 +551,7 @@ final class SpotAddTests: XCTestCase {
 
     func testAFirstAddOfASpotThatBindsAnotherNeedsYesAndAnUpdateThatAddsABindingNeedsYes() async throws {
         let repo = try repo()
-        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "title = 'Coffee'\n[bindings]\npicker = { spot = 'time-picker' }"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n[bindings]\npicker = { spot = 'time-picker' }"])
 
         let first = try await answer(["spot", "add", repo.url.path])
 
@@ -546,7 +559,7 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(first.errors, "Coffee\n\nBinds\npicker: time-picker, which is not installed\n\nFiles\ncoffee.spot/README.md\ncoffee.spot/coffee.sh\ncoffee.spot/spot.toml\n\nOpenspot added nothing. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to add it.\n")
         let confirmed = try await answer(["spot", "add", repo.url.path, "--yes"])
         XCTAssertEqual(confirmed.code, 0, confirmed.errors)
-        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "title = 'Coffee'\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }"])
 
         let refused = try await answer(["spot", "add", repo.url.path])
 
@@ -558,10 +571,10 @@ final class SpotAddTests: XCTestCase {
 
     func testAnUpdateThatRemovesAnActionOrAddsARequiredInputThatAnotherSpotBindsNamesThatSpotAndNeedsYes() async throws {
         let picker = try GitRepo(at: root.appendingPathComponent("sources/picker"))
-        try picker.commit(["picker.sh": "#!/bin/sh\n", "spot.toml": "[actions.pick]\ninputs.when = 'text'\n[actions.clear]"])
+        try picker.commit(["picker.sh": "#!/bin/sh\n", "spot.toml": "main = 'picker.sh'\n[actions.pick]\ninputs.when = 'text'\n[actions.clear]"])
         _ = try await answer(["spot", "add", picker.url.path])
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("snooze"), toml: "[bindings]\npicker = { spot = 'picker' }")
-        try picker.commit(["picker.sh": "#!/bin/sh\n", "spot.toml": "[actions.pick]\ninputs.when = { type = 'text', required = true }\ninputs.zone = { type = 'text', required = true, default = 'UTC' }"])
+        try picker.commit(["picker.sh": "#!/bin/sh\n", "spot.toml": "main = 'picker.sh'\n[actions.pick]\ninputs.when = { type = 'text', required = true }\ninputs.zone = { type = 'text', required = true, default = 'UTC' }"])
 
         let refused = try await answer(["spot", "add", picker.url.path])
 
@@ -575,7 +588,7 @@ final class SpotAddTests: XCTestCase {
         let repo = try repo()
         _ = try await answer(["spot", "add", repo.url.path])
         let before = try files(in: spots)
-        try repo.commit(["coffee.sh": "#!/bin/sh\nrm -f /tmp/x\n", "spot.toml": "title = 'Coffee'\n\n[on]\nevery = 60"])
+        try repo.commit(["coffee.sh": "#!/bin/sh\nrm -f /tmp/x\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n\n[on]\nevery = 60"])
 
         let refused = try await answer(["spot", "add", repo.url.path])
 
@@ -602,7 +615,7 @@ final class SpotAddTests: XCTestCase {
     func testAnUpdateMovesTheOldCopyToTheTrashWithEachPathTheNewOneDrops() async throws {
         let tea = root.appendingPathComponent("sources/tea.spot")
         try FileManager.default.createDirectory(at: tea.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let first = try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho one\n".utf8)), .init(path: "tea.spot/old.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven()
+        let first = try SpotPackage(naming: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho one\n".utf8)), .init(path: "tea.spot/old.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven()
         try first.zip(to: tea)
         let lock = SpotLock(url: root.appendingPathComponent("spots.lock"))
         var discarded: [String] = []
@@ -613,7 +626,7 @@ final class SpotAddTests: XCTestCase {
             try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(url.lastPathComponent))
         }
         _ = try await lock.add(SpotSource(text: tea.path, place: root), to: spots, discard: discard)
-        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).proven(over: first.proof).zip(to: tea)
+        try SpotPackage(naming: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\necho two\n".utf8))]).proven(over: first.proof).zip(to: tea)
 
         _ = try await lock.add(SpotSource(text: tea.path, place: root), to: spots, discard: discard)
 
@@ -627,7 +640,7 @@ final class SpotAddTests: XCTestCase {
         try FileManager.default.createDirectory(at: tea, withIntermediateDirectories: true)
         try "#!/bin/sh\n".writeScript(to: tea.appendingPathComponent("tea.sh"))
         _ = try await answer(["spot", "add", tea.path])
-        try "#!/bin/sh\n".writeScript(to: tea.appendingPathComponent("tea.sh"), toml: "uses = ['screen']")
+        try "#!/bin/sh\n".writeScript(to: tea.appendingPathComponent("tea.sh"), toml: "uses = { screen = '' }")
         try FileManager.default.removeItem(at: spots)
 
         let refused = try await answer(["spot", "add"])

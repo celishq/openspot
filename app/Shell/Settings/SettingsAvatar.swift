@@ -13,7 +13,7 @@ struct SettingsAvatar: View {
             Circle()
                 .fill(SpotTheme.settingsAccountTile.gradient)
                 .frame(width: side, height: side)
-                .overlay(Image(systemName: "person.fill").font(SpotType.settingsTile(side: side)).foregroundStyle(SpotTheme.settingsTileInk))
+                .overlay(Image(systemName: "person.fill").font(SpotType.pageTile(side: side)).foregroundStyle(SpotTheme.settingsTileInk))
         }
     }
 }

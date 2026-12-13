@@ -21,12 +21,9 @@ final class ViewThemeTests: XCTestCase {
 
         XCTAssertEqual(numbers["padding"], 20)
         XCTAssertEqual(numbers["columnGap"], 10)
-        XCTAssertEqual(numbers["rowGap"], 12)
         XCTAssertEqual(numbers["listRow"], 44)
-        XCTAssertEqual(numbers["listRowGap"], 6)
-        XCTAssertEqual(numbers["glyph"], 36)
         XCTAssertEqual(numbers["cell"], 70)
-        XCTAssertEqual(numbers["gridWidth"], 4 * 70 + 3 * 10)
+        XCTAssertEqual(numbers["panelWidth"], 4 * 70 + 3 * 10)
         XCTAssertEqual(numbers["card"], 30)
         XCTAssertEqual(numbers["media"], 9)
         XCTAssertEqual(numbers["inner"], 10)

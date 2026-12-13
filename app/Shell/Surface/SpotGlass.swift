@@ -18,13 +18,13 @@ struct SpotGlass: ViewModifier {
         let fade = fade
         content
             .background {
-                if let isSolid { shape.fill(SpotTheme.solid).opacity(isSolid ? 1 : MotionTokens.hiddenOpacity).allowsHitTesting(false) }
+                if let isSolid { shape.fill(SpotTheme.solid).spotShown(isSolid).allowsHitTesting(false) }
             }
             .opacity(fade)
             .spotGlass(isSolid != true && !isBare, in: shape)
             .background { if !isBare { SpotCardShadow(shape: shape) } }
             .opacity(SpotTheme.glassStrength(at: fade))
-            .opacity(isShown ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(isShown)
             .allowsHitTesting(isShown)
             .scaleEffect(isShown ? 1 : MotionTokens.hiddenScale)
             .animation(SpotMotion.fade(isShown: isShown), value: isShown)

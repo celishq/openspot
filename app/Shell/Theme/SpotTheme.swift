@@ -28,7 +28,11 @@ enum SpotTheme {
     static let pictureRim = ThemeColor(text: "#FFFFFF40")!.color
 
     @MainActor static var glassVariant: Glass {
-        switch loaded.glassVariant {
+        glass(loaded.glassVariant)
+    }
+
+    static func glass(_ variant: Theme.Glass) -> Glass {
+        switch variant {
         case .clear: .clear
         case .regular: .regular
         }
@@ -62,6 +66,9 @@ enum SpotTheme {
     @MainActor static var badgeFace: SpotColor { loaded.badgeFace }
     static let attachmentNearShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
     static let attachmentFarShadow = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.10))
+    static let hubTileFace = color(dark: .white.withAlphaComponent(0.05), light: .white.withAlphaComponent(0.85))
+    static let hubStageTop = 0.22
+    static let hubStageBottom = 0.06
     @MainActor static var fill: Double { current.fill }
     static let edgeStrengths = [1, 0.7, 0.45]
     @MainActor static var disc: Double { current.disc }
@@ -85,7 +92,6 @@ enum SpotTheme {
     @MainActor static var cornerFill: SpotColor { loaded.cornerFill }
     @MainActor static var window: SpotColor { loaded.window }
     @MainActor static var confirm: SpotColor { loaded.confirm }
-    @MainActor static var onConfirm: SpotColor { loaded.onConfirm }
     static let onAccent = color(dark: .white, light: .white)
     static let capGlow = 0.28
     static let capBlank = 0.55

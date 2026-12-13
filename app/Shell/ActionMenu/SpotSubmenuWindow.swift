@@ -24,14 +24,9 @@ final class SpotSubmenuWindow: NSPanel {
         return window
     }
 
-    func show(rows: Int, beside row: CGRect, of menu: CGRect, in panel: NSWindow, at content: NSRect) {
-        let size = CGSize(width: SpotTokens.menuWidth, height: SpotTokens.menuHeight(rows: rows))
-        let top = content.maxY - (row.minY - SpotTokens.menuPadding)
-        let right = content.minX + menu.maxX + SpotTokens.submenuGap
-        let left = content.minX + menu.minX - SpotTokens.submenuGap - size.width
-        let area = panel.screen?.visibleFrame ?? .infinite
-        let x = right + size.width <= area.maxX || left < area.minX ? right : left
-        setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: false)
+    func show(_ rect: CGRect, from corner: NSPoint, over panel: NSWindow) {
+        guard panel.isVisible else { return hide() }
+        setFrame(NSRect(x: corner.x + rect.minX, y: corner.y - rect.maxY, width: rect.width, height: rect.height), display: false)
         take(SurfaceEdge(radius: SpotActionMenuView.radius))
         level = panel.level
         if parent !== panel {

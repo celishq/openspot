@@ -19,14 +19,17 @@ final class SpotPicture {
     private static let level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
 
     private static var isLight = false
+    private(set) static var holdsGlass = true
 
     private let view: NSView
     private let windows: [NSWindow]
     private let path: String
     private let seed: String
+    private let photo: CGImage?
 
     static func start(isLight: Bool = false) {
         Self.isLight = isLight
+        holdsGlass = isOnScreen
         NSApplication.shared.setActivationPolicy(isOnScreen ? .accessory : .prohibited)
         guard isOnScreen else { return }
         var given = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
@@ -39,6 +42,7 @@ final class SpotPicture {
     init(of content: some View, size: CGSize, path: String) {
         self.path = path
         seed = URL(fileURLWithPath: path).lastPathComponent
+        photo = SpotWallpaper.readPhoto(seed: seed)
         let root = content
             .environment(\.spotDrawsGlass, Self.isOnScreen)
             .environment(\.spotMoves, false)
@@ -63,7 +67,7 @@ final class SpotPicture {
         let origin = CGPoint(x: (screen.frame.midX - size.width / 2).rounded(), y: (screen.frame.midY - size.height / 2).rounded())
         let frame = NSRect(origin: origin, size: size)
         let cover = Pane(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        cover.contentView = NSHostingView(rootView: SpotWallpaper(seed: seed))
+        cover.contentView = NSHostingView(rootView: SpotWallpaper(seed: seed, photo: photo))
         cover.level = Self.level
         let glass = FocusedPane(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         glass.isOpaque = false
@@ -138,7 +142,7 @@ final class SpotPicture {
     }
 
     private func holdsPanel(_ shot: URL, size: CGSize) -> Bool {
-        let renderer = ImageRenderer(content: SpotWallpaper(seed: seed).frame(width: size.width, height: size.height))
+        let renderer = ImageRenderer(content: SpotWallpaper(seed: seed, photo: photo).frame(width: size.width, height: size.height))
         renderer.scale = Self.scale
         guard let data = try? Data(contentsOf: shot), let taken = NSBitmapImageRep(data: data), let plain = renderer.cgImage.map(NSBitmapImageRep.init(cgImage:)),
               taken.pixelsWide == plain.pixelsWide, taken.pixelsHigh == plain.pixelsHigh else { return false }

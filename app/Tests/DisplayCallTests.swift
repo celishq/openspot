@@ -28,7 +28,7 @@ final class DisplayCallTests: XCTestCase {
     private let displays = Displays()
 
     override func setUpWithError() throws {
-        client = try TestClient(beside: Bundle(for: Self.self))
+        client = try TestClient()
         socket = CommandSocket(folder: client.config, api: CommandAPI(mac: Mac(displays: displays), places: .test(["OPENSPOT_CONFIG": client.config.path])))
     }
 

@@ -49,8 +49,7 @@ final class ModifierTapTests: XCTestCase {
     }
 
     func testATapIsAKeyThatTheFileKeeps() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-tap-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = try temporaryFolder()
         let file = ConfigFile(url: folder.appendingPathComponent("config.toml"))
         let config = Config(text: "[[keys]]\nspot = \"dictate\"\ncommand = \"dictate\"\nkey = \"option\"\n")
 

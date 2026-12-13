@@ -9,16 +9,16 @@ final class TimelineTests: PanelCase {
         folder.appendingPathComponent("config/timeline", isDirectory: true)
     }
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timeline: store))
-        host.model = model
         takeCalls()
-        try script("notes", toml: "title = 'Notes'\nuses = ['timeline']", "printf 'item=a\\ntitle=A\\n'")
-        try script("other", toml: "title = 'Other'\nuses = ['timeline']", "printf 'item=o\\ntitle=O\\n'")
-        try script("reader", toml: "title = 'Reader'\nuses = ['timeline', 'read']", """
+        try script("notes", toml: "title = 'Notes'\nuses = { timeline = '' }", "printf 'item=a\\ntitle=A\\n'")
+        try script("other", toml: "title = 'Other'\nuses = { timeline = '' }", "printf 'item=o\\ntitle=O\\n'")
+        try script("reader", toml: "title = 'Reader'\nuses = { timeline = '', spots = '' }", """
         printf 'show\\n' >> '\(folder.appendingPathComponent("shows").path)'
         printf 'item=r\\ntitle=R\\n'
         """)
@@ -27,8 +27,8 @@ final class TimelineTests: PanelCase {
 
     private func call(_ words: [String], of id: String = "notes", input: String = "") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = SpotCaller(spot: try XCTUnwrap(model.sheets[id]?.spot))
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline"] + words, folder: folder.path, caller: caller), input: { input }))
+        let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID[id]?.spot))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline"] + words, folder: folder.path, caller: caller), stdin: DataStream(input)))
         return await work()
     }
 
@@ -111,6 +111,33 @@ final class TimelineTests: PanelCase {
         let blocks = try await listed()
 
         XCTAssertEqual(blocks.map { $0.value("text") }, ["a again", "b"])
+    }
+
+    func testAnEntryOfTheSameKeyWithNoAppKeepsTheAppIconAndTagsOfTheOldOne() async throws {
+        let old = try await add(["text=a", "key=k", "app=com.apple.Safari", "icon=/Applications/Safari.app"])
+        _ = try await call(["tag", old, "pinned"])
+        clock.advance(by: 1)
+        _ = try await add(["text=a", "key=k"])
+
+        let blocks = try await listed()
+
+        XCTAssertEqual(blocks.map { $0.value("app") }, ["com.apple.Safari"])
+        XCTAssertEqual(blocks.first?.value("icon"), "/Applications/Safari.app")
+        XCTAssertEqual(blocks.first?.values("tag"), ["pinned"])
+    }
+
+    func testAListedEntrySaysWhatItHoldsAndTheIconToShow() async throws {
+        _ = try await add(["text=first\nsecond\nthird"])
+        _ = try await add(["text=hello", "icon=/Applications/Safari.app"])
+        _ = try await add(["text=#FF3B30"])
+        _ = try await add(["url=https://github.com/a/b?c=1"])
+        _ = try await add(["file=/tmp/shot.png"])
+        _ = try await add(["file=/tmp/a.txt", "file=/tmp/b.txt"])
+
+        let blocks = try await listed(["--order", "oldest"])
+
+        XCTAssertEqual(blocks.map { $0.value("what") }, ["3 lines", "5 characters", "7 characters", "github.com", "Image", "2 files"])
+        XCTAssertEqual(blocks.map { $0.value("look") }, ["textformat", "/Applications/Safari.app", "#ff3b30", "link", "/tmp/shot.png", "doc"])
     }
 
     func testAForgottenEntryLeavesTheListAndARestoreBringsItBack() async throws {
@@ -238,6 +265,23 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(session.code, 2)
     }
 
+    func testAWriteOfAPausedTimeStaysOutWhenThePauseEndsBeforeTheWriteRuns() async throws {
+        let timeline = Timeline(folder: store)
+        let now = Date()
+        for n in 0..<50 { timeline.add(Timeline.Draft(kind: .text, values: ["busy \(n)"]), of: "notes", at: now) { _ in } }
+        timeline.pause(until: now.addingTimeInterval(3600), at: now)
+        timeline.add(Timeline.Draft(kind: .text, values: ["paused"]), of: "notes", at: now) { _ in }
+        timeline.pause(until: nil, at: now)
+        let written = expectation(description: "the write after the pause")
+        timeline.add(Timeline.Draft(kind: .text, values: ["after"]), of: "notes", at: now) { _ in written.fulfill() }
+        await fulfillment(of: [written], timeout: 30)
+
+        let values = timeline.list(Timeline.Query(), at: now)?.map(\.value) ?? []
+
+        XCTAssertFalse(values.contains("paused"))
+        XCTAssertTrue(values.contains("after"))
+    }
+
     func testTheByteLimitDropsTheOldestEntries() throws {
         let timeline = Timeline(folder: store, byteLimit: 10)
         let now = Date()
@@ -309,23 +353,6 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(sort.code, 2)
     }
 
-    func testIsSessionKeepsTheSessions() throws {
-        let timeline = Timeline(folder: store)
-        let now = Date()
-        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["copied"]), of: "clipboard", at: now)
-        _ = try timeline.add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
-        var visit = Timeline.Draft(kind: .text, values: ["Notes"], title: "Notes")
-        visit.session = SessionPlace(flow: Flow(), query: "tea")
-        _ = try timeline.add(visit, of: SpotsModel.sessionsSpot, at: now)
-
-        let found = try (timeline.list(TimelineSearch(text: "is:session").query(from: Timeline.Query(), at: now), at: now) ?? []).map(\.value)
-
-        XCTAssertEqual(found, ["Notes"])
-        XCTAssertThrowsError(try TimelineSearch(text: "is:entry ").query(from: Timeline.Query(), at: now)) { error in
-            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session.")
-        }
-    }
-
     func testASessionListsOnlyUnderIsSession() throws {
         let timeline = Timeline(folder: store)
         let now = Date()
@@ -339,6 +366,9 @@ final class TimelineTests: PanelCase {
         }
 
         XCTAssertEqual(found, [["copied"], [], [], ["Notes"], ["Notes"], ["Notes"]])
+        XCTAssertThrowsError(try TimelineSearch(text: "is:entry ").query(from: Timeline.Query(), at: now)) { error in
+            XCTAssertEqual((error as? TimelineSearch.Fault)?.message, "is: takes session.")
+        }
     }
 
     func testAWordStillTypedKeepsWhatItCouldBecomeAndNeverFails() throws {
@@ -539,34 +569,24 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(Set(all.compactMap { $0.value("text") }), ["mine", "theirs"])
     }
 
-    func testAnAddRunsTheShowOfAnOpenSheetThatReadsTheTimeline() async throws {
-        _ = try await listed(["--all"], of: "reader")
-        model.isShown = true
-        model.panelWillShow()
-        model.press("reader")
-        try await wait("the open sheet") { self.model.transition.phase == .open && self.shows >= 1 }
-        try await wait("the end of each call") { self.model.sheets["reader"]?.calls.isEmpty == true }
-        let before = shows
-
-        _ = try await add(["text=fresh"])
-
-        try await wait("the show after the add") { self.shows == before + 1 }
-    }
-
-    func testAForgetRunsTheShowOfAnOpenSheetThatReadsTheTimelineAgain() async throws {
+    func testAnAddOrAForgetRunsTheShowOfAnOpenSheetThatReadsTheTimeline() async throws {
         let id = try await add(["text=gone"])
         _ = try await listed(["--all"], of: "reader")
         model.isShown = true
         model.panelWillShow()
         model.press("reader")
         try await wait("the open sheet") { self.model.transition.phase == .open && self.shows >= 1 }
-        try await wait("the end of each call") { self.model.sheets["reader"]?.calls.isEmpty == true }
+        try await wait("the end of each call") { self.model.runsByID["reader"]?.calls.isEmpty == true }
         let before = shows
+
+        _ = try await add(["text=fresh"])
+
+        try await wait("the show after the add") { self.shows == before + 1 }
 
         let answer = try await call(["forget", id], of: "reader")
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        try await wait("the show after the forget") { self.shows == before + 1 }
+        try await wait("the show after the forget") { self.shows == before + 2 }
     }
 
     func testARemovedSpotNoLongerReadsTheTimeline() async throws {

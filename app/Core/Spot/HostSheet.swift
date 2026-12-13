@@ -11,7 +11,7 @@ public enum HostSheet: Equatable, Sendable {
         case .review(let review): HostAnswer(frame: try review.answer(arguments))
         case .fault(let fault): try await fault.answer(arguments, base: base)
         case .shareSetup(let setup): try await setup.answer(arguments, input: input)
-        case .shared(let shared): try shared.answer(arguments)
+        case .shared(let shared): try await shared.answer(arguments)
         }
     }
 }

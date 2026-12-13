@@ -7,8 +7,7 @@ final class InstallEventTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
     }
 
@@ -21,9 +20,9 @@ final class InstallEventTests: PanelCase {
     }
 
     func testAnInstalledSpotThatOpensItselfOnTheEventCanPushAPageOnIt() async throws {
-        try spot("setup", toml: "pages = ['setup']\n[on]\n\"spot.install\" = true\n\"sheet.open\" = true", """
+        try spot("setup", toml: "[on]\n\"openspot.spot.install\" = true\n\"openspot.sheet.open\" = true", """
         case "$1" in
-          spot.install) '\(client.path)' spot open setup && '\(client.path)' route push setup ;;
+          openspot.spot.install) '\(client.path)' spot open setup && '\(client.path)' route push setup ;;
           *) printf 'item=a\\ntitle=A\\n' ;;
         esac
         """)
@@ -32,40 +31,42 @@ final class InstallEventTests: PanelCase {
         model.showInstalled("setup")
 
         try await wait("the setup page of the installed spot") { self.model.openSheetID == "setup" && self.model.flow.current?.route == "setup" }
-        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["setup"]?.calls.isEmpty == true }
-        XCTAssertEqual(heard.filter { $0 == "setup spot.install" }.count, 1)
+        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["setup"]?.calls.isEmpty == true }
+        XCTAssertEqual(heard.filter { $0 == "setup openspot.spot.install" }.count, 1)
     }
 
-    func testAnInstalledSpotWithNoSheetThatDoesNotAskForTheEventIsSelectedAndHearsNone() async throws {
+    func testAnInstalledSpotThatDoesNotAskForTheEventLandsFirstWithThePanelHiddenAndHearsNone() async throws {
+        try spot("other", toml: "", "")
         try spot("launch", toml: "", "")
         await model.reload()
 
         model.showInstalled("launch")
 
-        try await wait("the panel") { self.model.isShown }
+        XCTAssertFalse(model.isShown)
+        XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.selectedEntry?.id, "launch")
-        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["launch"]?.calls.isEmpty == true }
-        XCTAssertFalse(heard.contains { $0.hasSuffix("spot.install") }, "\(heard)")
+        XCTAssertEqual(model.visible[model.firstCard].id, "launch")
+        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["launch"]?.calls.isEmpty == true }
+        XCTAssertFalse(heard.contains { $0.hasSuffix("openspot.spot.install") }, "\(heard)")
     }
 
     func testAnInstalledSheetSpotThatDoesNotOpenItselfIsSelectedWithNoSheet() async throws {
-        try spot("quiet", toml: "[on]\n\"spot.install\" = true\n\"sheet.open\" = true", "printf 'item=a\\ntitle=A\\n'")
+        try spot("quiet", toml: "[on]\n\"openspot.spot.install\" = true\n\"openspot.sheet.open\" = true", "printf 'item=a\\ntitle=A\\n'")
         await model.reload()
 
         model.showInstalled("quiet")
 
-        try await wait("the end of its runs") { self.heard.contains("quiet spot.install") && !self.model.runs.isShowing && self.model.sheets["quiet"]?.calls.isEmpty == true }
-        XCTAssertTrue(model.isShown)
+        try await wait("the end of its runs") { self.heard.contains("quiet openspot.spot.install") && !self.model.runs.isShowing && self.model.runsByID["quiet"]?.calls.isEmpty == true }
+        XCTAssertFalse(model.isShown)
+        XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.selectedEntry?.id, "quiet")
     }
 
     func testAnInstallHandlerCanOpenAnotherSpot() async throws {
-        try spot("other", toml: "[on]\n\"sheet.open\" = true", "printf 'item=o\\ntitle=O\\n'")
-        try spot("guide", toml: "[on]\n\"spot.install\" = true", """
+        try spot("other", toml: "\(TestSpot.sheet)", "printf 'item=o\\ntitle=O\\n'")
+        try spot("guide", toml: "[on]\n\"openspot.spot.install\" = true", """
         case "$1" in
-          spot.install) '\(client.path)' spot open other ;;
+          openspot.spot.install) '\(client.path)' spot open other ;;
         esac
         """)
         await model.reload()
@@ -73,31 +74,33 @@ final class InstallEventTests: PanelCase {
         model.showInstalled("guide")
 
         try await wait("the other spot's sheet") { self.model.openSheetID == "other" }
-        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.sheets["guide"]?.calls.isEmpty == true }
+        try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["guide"]?.calls.isEmpty == true }
     }
 
-    func testAnInstallThatOpensItselfKeepsTheOpenSheet() async throws {
+    func testAnInstallThatOpensItselfKeepsTheOpenSheetAndPutsTheSpotOnTopUnderIt() async throws {
         try await openList()
         try await openPage()
-        try spot("fresh", toml: "[on]\n\"spot.install\" = true\n\"sheet.open\" = true", """
+        try spot("fresh", toml: "[on]\n\"openspot.spot.install\" = true\n\"openspot.sheet.open\" = true", """
         case "$1" in
-          spot.install) '\(client.path)' spot open fresh ;;
+          openspot.spot.install) '\(client.path)' spot open fresh ;;
           *) printf 'item=f\\ntitle=F\\n' ;;
         esac
         """)
         await model.reload()
 
-        model.showInstalled("fresh")
+        let top = model.showInstalled("fresh")
 
-        try await wait("the end of its runs") { self.heard.contains("fresh spot.install") && self.model.sheets["fresh"]?.calls.isEmpty == true }
+        XCTAssertEqual(top, .placed(off: []))
+        try await wait("the end of its runs") { self.heard.contains("fresh openspot.spot.install") && self.model.runsByID["fresh"]?.calls.isEmpty == true }
         XCTAssertEqual(model.openSheetID, "list")
         XCTAssertEqual(titles, ["Detail a"])
+        XCTAssertEqual(model.placements.first { $0.row == 0 && $0.column == 0 }.map { model.visible[$0.index].id }, "fresh")
     }
 
     func testAnInstallWorksTheHintOutOnce() async throws {
         try spot("notes", toml: "", "")
         try spot("mail", toml: "", "")
-        try await model.reloadOnGrid()
+        try await model.reloadOnPanel()
         model.isShown = true
         model.followHint()
         await Task { @MainActor in }.value
@@ -109,19 +112,5 @@ final class InstallEventTests: PanelCase {
         await Task { @MainActor in }.value
 
         XCTAssertEqual(model.hintTakes - takes, 1)
-    }
-
-    func testAnInstallKeepsTheOpenSheetAndPutsTheSpotOnTopUnderIt() async throws {
-        try await openList()
-        try await openPage()
-        try spot("fresh", toml: "", "")
-        await model.reload()
-
-        let top = model.showInstalled("fresh")
-
-        XCTAssertEqual(top, .placed(off: []))
-        XCTAssertEqual(model.openSheetID, "list")
-        XCTAssertEqual(titles, ["Detail a"])
-        XCTAssertEqual(model.placements.first { $0.row == 0 && $0.column == 0 }.map { model.visible[$0.index].id }, "fresh")
     }
 }

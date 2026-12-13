@@ -1,17 +1,23 @@
-# A value on the card
+# Show a value on the card
 
-You'll build Disk: the free space on your Mac, right on its card, so you see it each time you open the panel.
+Your spot's card is what people see each time they open the panel, before they press anything. It's the place for one
+value worth a glance, such as the free space on a disk or the minutes to a meeting.
 
-## The spot
+The examples on this page come from Disk, a spot that shows the free space on your Mac on its card.
+
+## Show a line on the card
+
+Use a line when the value reads best as words. Disk shows the free space under its title.
 
 `disk.spot/spot.toml`:
 
 ```toml
+main = "disk.sh"
 title = "Disk"
 icon = "internaldrive"
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 every = 300
 ```
 
@@ -28,33 +34,28 @@ esac
 ```
 
 <!-- card: wide -->
-<!-- draw: df() { printf 'Filesystem Size Used Avail\n/dev/disk 994Gi 738Gi 256Gi\n'; }; . "$EXAMPLE" -->
 ![The Disk card: the disk icon, Disk, and 256Gi free under it](../images/show-a-value.png)
 
-The card shows Disk, with the free space under it.
+The first block, `frame=`, is the frame's head. Its `detail` is the line under your spot's title on the card.
+[The head](../reference/blocks.md#the-head) lists every key of the head.
 
-## How it works
+## Keep the value fresh
 
-`[on]` tells Openspot when to run your script without being asked. It runs `disk.sh show` each time the panel opens,
-and `disk.sh every` every 300 seconds while the card shows. Both print the same thing here.
-[Run every minute or on a schedule](../react/on-a-schedule.md) has the rest.
+A value on the card goes stale unless your spot runs again. Disk's `[on]` table runs it on its own:
 
-The script prints a first block that starts with `frame=`. It isn't a row. It holds what the card shows:
-
-```ini
-frame=
-detail=256Gi free
+```toml
+[on]
+"openspot.panel.open" = true
+every = 300
 ```
 
-The card always shows your spot's icon and title. `detail` in the `frame=` block replaces the line under it. A `title`
-there would replace the title too.
+It runs `show` each time the panel opens, and `every` every 300 seconds. [`[on]`](../reference/spot-toml.md#on) lists
+each key.
 
-A press on the card does what Return does. If the card shows a `switch`, a press on it flips it.
+## Show a block on the card
 
-## Show a number
-
-A card can show more than a line of words. Give a block a class that starts with `card:`, and the card draws that block
-in place of the line:
+Free space reads well as words. How full the disk is reads better as a picture, such as a ring at 58%. For a value like
+that, print a block and give it a class with the `card:` prefix:
 
 ```ini
 frame=
@@ -64,73 +65,38 @@ title=Disk
 value=58
 max=100
 unit=%
-type=ring
-class=card:flex bar:flex
+variant=ring
+class=card:flex menubar:flex
 ```
 
-The card shows a ring, 58% full. Without `type`, it shows the number as words, `58%`.
+The card shows a ring, 58% full. [Numbers](../reference/blocks.md#numbers) lists every key of a number.
 
-`class` takes the class names of Tailwind CSS. `card:flex` means "show this on the card". [Lay out a sheet](a-layout.md)
-has the rest.
+## Show a block at one size
 
-When the card shows more than one value, `value=<id>` in the `frame=` block names the one it leads with.
+People choose each card's size in Arrange, and each [size](../reference/spot-toml.md#size) is also a prefix. To show a
+ring only on a square or large card, write:
 
-## Card sizes
+```ini
+class=hidden square:flex large:flex
+```
 
-People choose the size of each card in Arrange, the view where they arrange the panel. Each size is a word you can
-put before a class, as `card:` is:
+[Prefixes](../reference/classes.md#prefixes) lists every prefix.
 
-| Size     | Is                                  |
-| -------- | ----------------------------------- |
-| `small`  | One cell, the size most cards have. |
-| `wide`   | Two cells side by side.             |
-| `square` | Two cells by two.                   |
-| `strip`  | Four cells in a row.                |
-| `large`  | Four cells by two.                  |
+## Show it in the menu bar
 
-A ring that only fits a big card takes `class=hidden square:flex large:flex`: hidden, except on a square or a large
-card.
-
-## The menu bar
-
-Write `"menubar"` in [`places`](../reference/spot-toml.md#keys), and people can turn on Show in the menu bar in your spot's Settings. With no `bar:` class, the menu bar shows your spot's icon.
-
-Give a block `bar:flex`, as the number above has, and the menu bar shows it next to the clock: a small ring for a ring,
-the last 8 bars of a `series`, or the title of a row after a dot of its `tone`.
-
-## The panel's own search
-
-Your spot can answer in the panel's search field, before anyone opens it. Give `[on]` a `search`: a pattern of the
-text it answers.
-
-`hex.spot/spot.toml`:
+Use the menu bar when people want the value in sight while they work. Add `"menubar"` to
+[`places`](../reference/spot-toml.md#places):
 
 ```toml
-title = "Hex"
-icon = "number"
-
-[on]
-search = "^0x[0-9a-fA-F]+$"
+places = ["card", "menubar"]
 ```
 
-`hex.spot/hex.sh`:
+People can then turn on Show in the menu bar in your spot's Settings. The menu bar shows each block with
+`menubar:flex`, like the ring above. [Prefixes](../reference/classes.md#prefixes) says how each block shows there.
 
-```sh
-#!/bin/sh
-case "$1" in
-  search)
-    text=$(sed -n 's/^input.text=//p')
-    printf 'item=%s\ntitle=%d\ndetail=%s in decimal\n' "$text" "$text" "$text"
-    ;;
-esac
-```
-
-Type `0xff` in the panel, and a row, 255, shows at the top.
-
-Openspot runs `hex.sh search` at each key that makes the text match, with the text as `input.text`. The rows you print
-join the search. `places = ["grid", "search"]` instead adds the rows of your spot's `show` to the search.
-
-## Next
+## See also
 
 - [Lay out a sheet](a-layout.md) places blocks on the card and the sheet.
 - [Run every minute or on a schedule](../react/on-a-schedule.md) keeps the value fresh.
+- [Answer as people type](../react/typing.md) shows your items in the panel's search.
+- [Selected blocks](../reference/blocks.md#selected-blocks) says what a press of the card runs.

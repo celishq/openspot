@@ -1,3 +1,7 @@
+box=list
+role=list
+hotkeys=true
+
 button=copy
 title=Copy
 shortcut=cmd+return
@@ -14,7 +18,7 @@ close=false
 button=delete
 title=Delete
 shortcut=cmd+backspace
-confirm=Press again to delete
+confirm=Deleting the link.
 close=false
 
 button=new

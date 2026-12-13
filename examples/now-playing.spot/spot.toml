@@ -1,8 +1,10 @@
+main = "now-playing.sh"
 title = "Now playing"
 icon = "music.note"
-detail = "The song in Music, with its controls"
-places = ["grid", "menubar"]
+detail = "Control your music"
+places = ["card", "menubar"]
+uses = { full-access = "Plays, pauses and skips in Music." }
 
 [on]
-"panel.open" = true
+"openspot.panel.open" = true
 every = 5

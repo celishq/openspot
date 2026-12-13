@@ -2,34 +2,21 @@ import XCTest
 @testable import OpenspotCore
 
 final class SpotPlacementTests: XCTestCase {
-    private let open = SpotPlacement(index: 4, row: 2, column: 1, size: .wide)
-
-    private func direction(row: Int, column: Int, size: SpotSize) -> [Int] {
-        let away = SpotPlacement(index: 0, row: row, column: column, size: size).direction(awayFrom: open)
-        return [away.columns, away.rows]
-    }
-
-    func testASpotAboveMovesUp() {
-        XCTAssertEqual(direction(row: 0, column: 0, size: .square), [0, -1])
-    }
-
-    func testASpotBelowMovesDown() {
-        XCTAssertEqual(direction(row: 3, column: 0, size: .strip), [0, 1])
-    }
-
-    func testASpotInTheSameRowMovesToItsSide() {
-        XCTAssertEqual(direction(row: 2, column: 0, size: .small), [-1, 0])
-        XCTAssertEqual(direction(row: 2, column: 3, size: .small), [1, 0])
-    }
-
-    func testASpotBesideATallOpenSpotMovesToItsSide() {
+    func testASpotMovesAwayFromTheOpenSpotAlongTheSideItLiesOn() {
+        let open = SpotPlacement(index: 4, row: 2, column: 1, size: .wide)
         let tall = SpotPlacement(index: 1, row: 0, column: 0, size: .square)
-        let away = SpotPlacement(index: 2, row: 1, column: 2, size: .small).direction(awayFrom: tall)
-        XCTAssertEqual([away.columns, away.rows], [1, 0])
-    }
+        let cases: [(name: String, spot: SpotPlacement, from: SpotPlacement, away: [Int])] = [
+            ("above", SpotPlacement(index: 0, row: 0, column: 0, size: .square), open, [0, -1]),
+            ("below", SpotPlacement(index: 0, row: 3, column: 0, size: .strip), open, [0, 1]),
+            ("left in the same row", SpotPlacement(index: 0, row: 2, column: 0, size: .small), open, [-1, 0]),
+            ("right in the same row", SpotPlacement(index: 0, row: 2, column: 3, size: .small), open, [1, 0]),
+            ("beside a tall open spot", SpotPlacement(index: 2, row: 1, column: 2, size: .small), tall, [1, 0]),
+            ("the open spot itself", open, open, [0, 0])
+        ]
 
-    func testTheOpenSpotStaysInPlace() {
-        let away = open.direction(awayFrom: open)
-        XCTAssertEqual([away.columns, away.rows], [0, 0])
+        for (name, spot, from, away) in cases {
+            let direction = spot.direction(awayFrom: from)
+            XCTAssertEqual([direction.columns, direction.rows], away, name)
+        }
     }
 }

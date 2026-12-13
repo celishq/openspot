@@ -1,13 +1,16 @@
 # Ask for details in a form
 
-Some actions need a few words from you first. You'll build Notes: run Add note, fill in a short form, and the note is
-saved to a file.
+Some actions can't run without a value from people, such as the text of a new note or the new name of a file. A form
+asks for it before the action runs.
 
-## The spot
+The examples on this page come from Notes, a spot that asks for the text of a note before it adds it.
 
-`notes.spot/spot.toml`:
+## Ask before an action runs
+
+Use this when an action can't run without a value. Declare each value as an input of the action:
 
 ```toml
+main = "notes.sh"
 title = "Notes"
 icon = "note.text"
 
@@ -19,57 +22,34 @@ inputs.list = { type = "choice", options = ["work", "home"] }
 inputs.urgent = "bool"
 ```
 
-`notes.spot/notes.sh`:
-
 ```sh
 #!/bin/sh
+. "$OPENSPOT_SH"
 case "$1" in
   add)
-    input=$(cat)
-    note=$(printf '%s\n' "$input" | sed -n 's/^input.note=//p')
-    list=$(printf '%s\n' "$input" | sed -n 's/^input.list=//p')
-    urgent=$(printf '%s\n' "$input" | sed -n 's/^input.urgent=//p')
-    printf '%s\t%s\t%s\n' "$list" "$urgent" "$note" >> "$OPENSPOT_DATA/notes.tsv"
-    openspot toast "Saved to $list"
+    printf '%s\t%s\t%s\n' "$(value list)" "$(value urgent)" "$(value note)" >> "$OPENSPOT_DATA/notes.tsv"
     ;;
 esac
 ```
 
-Type `add note` in the panel and press Return. A form opens with three rows: a Note field that says What to note, a
-List menu set to work, and an Urgent switch. Fill in Note and press Return, and a message says Saved to work.
+`note` is `required` and has no `default`, so Add note opens a form with a row for each input. While Note is empty,
+Return asks people to fill it in. When they save the form, Openspot runs `notes.sh add` and sends each value on stdin,
+such as `input.note=Call the bank`. The script reads each one with `value`, from the
+[shell helper](../reference/protocol.md#the-shell-helper).
 
-## How it works
+## Choose the row of each input
 
-`note` is `required` and has no `default`, so Openspot can't run the action yet. It asks with a form, one row for each
-input:
+The type of each input decides its row in the form, such as a switch for a `bool` or a menu of its `options` for a
+`choice`. So Add note's three inputs get three different rows. [Fields](../reference/blocks.md#fields) gives the row of each type, and
+[An input](../reference/spot-toml.md#an-input) every key of an input, such as `description`.
 
-| Input type | Row in the form              |
-| ---------- | ---------------------------- |
-| `bool`     | A switch.                    |
-| `choice`   | A menu of its `options`.     |
-| any other  | A field to type in.          |
+## Ask from an item
 
-Each row is named after its input, and a field shows the input's `description` until you type. While Note is empty,
-Return asks you to fill it in.
-
-When you press Return, Openspot runs `notes.sh add` with every value on stdin:
+Use this when the form depends on what people pressed, such as Rename on a file. Print a `form=` block in place of
+`frame=`, with the action that the form submits as its value. Then print a `field` for each input of that action:
 
 ```ini
-input.note=Call the bank
-input.list=work
-input.urgent=false
-```
-
-stdin can only be read once, so the script keeps it in `input` and reads each value from there.
-
-## Ask from a row
-
-A form can also come from the script itself, such as Rename on a row. Print a `frame=` block with `type=form` and a
-`title`, then one block for each value you need:
-
-```ini
-frame=
-type=form
+form=rename
 title=Rename
 
 field=name
@@ -77,54 +57,56 @@ title=Name
 value=Home
 required=true
 
-switch=pinned
-title=Keep at the top
-value=false
-
-choice=color
+field=color
+type=choice
 title=Color
 value=blue
 
 option=blue
+parent=color
 title=Blue
 
 option=green
+parent=color
 title=Green
 ```
 
-The form opens with the values filled in. When you press Return, Openspot runs the same word again, with each value as
-`input.<id>`, here `input.name`, `input.pinned` and `input.color`, and the row as `input.item`. To tell the two runs
-apart, check whether `input.name` is there.
+When people save the form, Openspot calls `rename`. It sends each value as `input.<id>`, here `input.name` and
+`input.color`, and the item as `input.openspot.item`. If `rename` also prints the form, look for `input.name`: only the
+run that saves the form has it. [Fields](../reference/blocks.md#fields) lists every key of a field.
 
-If a value is wrong, print `error=` and a message. The form stays open and shows it.
+## Open the form as a sheet
 
-The form takes the place of the list. To open it as a page of its own, which slides in, give the row a `route` (see
-[Open another list](../show/a-list.md#open-another-list)) and print the form when `input.route` is that page. Return
-runs `press` with each value and the route as `input.route`, and Esc goes back to the list.
+A form that your script prints takes the place of the list. To open it as a sheet instead, give the item
+`action=route push rename`, and print the form when `input.openspot.route` is `rename`. Return still calls the form's
+action, and Esc goes back to the list. [Open another list](../show/a-list.md#open-another-list) shows how a route works.
 
-| Block                  | Is                                                         |
-| ---------------------- | ---------------------------------------------------------- |
-| `field`                | A line of text. `type=multiline` for more, `type=slider` with `min` and `max` for a number. |
-| `switch`               | On or off, `true` or `false`.                              |
-| `choice` and `option`  | A menu of the `option` blocks after it.                    |
-| `placeholder`          | The words a field shows while it's empty.                  |
-| `required`             | `true` keeps Return from sending while the field is empty. |
+## Reject a value
 
-## Keys in a form
+`required` catches an empty field, but not a wrong value, such as a name that's taken. To reject a value, print `error=`
+and a message. The form stays open and shows it:
 
-Return does the act of the part in focus: it moves on from a field, opens the list of a choice, flips a switch and saves
-on Save. `⌘` Return saves from any part, and Return saves a form of one field. The arrows move between the parts.
+```ini
+error=A name can't be empty
+```
 
-A sent form can answer with another form, such as New type when people chose an Add type… option. Keep what they
-typed in the first, such as in `$OPENSPOT_DATA`, to fill it again after.
+## Ask again
 
-## While it waits
+A saved form can answer with another form, such as New type after an Add type… option. To fill the first form again
+after that, keep what people typed, for example in `$OPENSPOT_DATA`.
 
-What a person pressed shows the wait. While your script reads what was sent, Save turns to a spinner and Saving….
-While it prints the form, the pressed row shows a spinner and Loading… after a moment, or the sheet's foot does for a
-button with no row. `wait` on a button or a row names what your spot does instead, such as `wait=Reading the page`.
+## Show the wait
 
-## Next
+While your script works, Save and the pressed item show that it waits. To name the work, set `wait` on the button or
+item, such as `wait=Reading the page`. [Items](../reference/blocks.md#items) says what each shows with no `wait`.
 
-- [Run an action by name](actions.md) has every key of an action.
+## Know when people close it
+
+If people close the form, the action ends; [`[actions.<id>]`](../reference/spot-toml.md#actionsid) says how its caller
+learns it.
+
+## See also
+
+- [Run an action by name](actions.md) declares an action and its inputs.
 - [Settings people choose](../remember/settings.md) keeps a value from one run to the next.
+- [Fields](../reference/blocks.md#fields) gives the keys of a form.

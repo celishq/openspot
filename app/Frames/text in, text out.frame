@@ -1,23 +1,26 @@
 frame=
-class=gap-part
+class=gap-inner
 
-choice=source
+field=source
+type=choice
 value=auto
 
 option=auto
+parent=source
 title=Automatic
 
 option=en
+parent=source
 title=English
 
 field=input
 class=grow
-type=multiline
+variant=multiline
 value=Good morning
 placeholder=Type or paste text
 
 box=middle
-class=flex-row items-center gap-part
+class=flex-row items-center gap-inner
 
 box=line
 parent=middle
@@ -29,13 +32,16 @@ class=rounded-full
 icon=arrow.up.arrow.down
 shortcut=cmd+shift+s
 
-choice=target
+field=target
+type=choice
 value=fr
 
 option=fr
+parent=target
 title=French
 
 option=de
+parent=target
 title=German
 
 box=result
@@ -44,7 +50,7 @@ class=relative grow
 field=output
 parent=result
 class=absolute inset-0
-type=multiline
+variant=multiline
 value=Bonjour
 readonly=true
 

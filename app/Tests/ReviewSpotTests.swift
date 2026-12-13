@@ -5,16 +5,11 @@ final class ReviewSpotTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-review-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private func spot(_ files: [(path: String, text: String, isExecutable: Bool)]) throws -> SpotPackage {
-        try SpotPackage(files: files.map { SpotPackage.File(path: $0.path, isExecutable: $0.isExecutable, contents: Data($0.text.utf8)) })
+        try SpotPackage(naming: files.map { SpotPackage.File(path: $0.path, isExecutable: $0.isExecutable, contents: Data($0.text.utf8)) })
     }
 
     private func review(_ toml: String, path: String = "weather.spot/weather.sh", body: String = "") throws -> ReviewSpot {
@@ -48,7 +43,7 @@ final class ReviewSpotTests: XCTestCase {
     func testTheReviewOfASharedInlineCoreSpotShowsItsText() throws {
         let core = try temporaryFolder()
         let sums = core.appendingPathComponent("sums.spot")
-        try "export default { async search() { return 'frame=\\nclass=gap-part\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = ['clipboard']\n\n[on]\nsearch = '^[0-9]'")
+        try "export default { async search() { return 'frame=\\nclass=gap-inner\\n\\nnumber=answer\\nvalue=3\\nclass=large:flex\\n' } }\n".writeInline(to: sums.appendingPathComponent("sums.js"), toml: "title = 'Sums'\nicon = 'equal.square'\ndetail = 'Sums'\nuses = { clipboard = '' }\n\n[on]\nsearch = true")
         try "# Sums\n\nAdds numbers.\n".write(to: sums.appendingPathComponent("readme.md"), atomically: true, encoding: .utf8)
         let scan = try SpotsFolder(url: folder, core: core).scan()
         let shared = try XCTUnwrap(scan.spots.first { SpotsFolder.coreID(of: $0) == "sums" })
@@ -60,7 +55,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAnInlineSpotShowsItsTextAndRunsOnlyWhenItIsUsed() throws {
-        let review = try ReviewSpot(spot: spot([("sum.spot/sum.js", "export default { async show() { return '' } }\n", false), ("sum.spot/spot.toml", "title = 'Sum'\n\n[on]\n\"panel.open\" = true", false)]), folder: folder)
+        let review = try ReviewSpot(spot: spot([("sum.spot/sum.js", "export default { async show() { return '' } }\n", false), ("sum.spot/spot.toml", "title = 'Sum'\n\n[on]\n\"openspot.panel.open\" = true", false)]), folder: folder)
 
         let text = try shown(review)
 
@@ -75,7 +70,7 @@ final class ReviewSpotTests: XCTestCase {
             SpotPackage.File(path: "home.spot/icon.png", isExecutable: false, contents: Data([0xFF, 0x00, 0xFE]))
         ]
 
-        let text = try shown(ReviewSpot(spot: SpotPackage(files: files), folder: folder))
+        let text = try shown(ReviewSpot(spot: SpotPackage(naming: files), folder: folder))
 
         XCTAssertTrue(text.contains("home.spot/icon.png\nNot text, so Openspot cannot show it. 3 bytes."), text)
         XCTAssertFalse(text.contains("Program"), text)
@@ -84,7 +79,7 @@ final class ReviewSpotTests: XCTestCase {
     func testAProgramSaysThatItCannotBeShown() throws {
         let files = [SpotPackage.File(path: "tool.spot/tool", isExecutable: true, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00]))]
 
-        let review = try ReviewSpot(spot: SpotPackage(files: files), folder: folder)
+        let review = try ReviewSpot(spot: SpotPackage(naming: files), folder: folder)
 
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let text = try shown(review)
@@ -98,7 +93,7 @@ final class ReviewSpotTests: XCTestCase {
             SpotPackage.File(path: "a.spot/notes.txt", isExecutable: false, contents: Data(long.utf8))
         ]
 
-        let text = try shown(ReviewSpot(spot: SpotPackage(files: files), folder: folder))
+        let text = try shown(ReviewSpot(spot: SpotPackage(naming: files), folder: folder))
 
         XCTAssertFalse(text.contains(long.prefix(100)))
         XCTAssertTrue(text.contains("notes.txt\nToo long to show. \(ReviewSpot.textLimit + 1) bytes."), text)
@@ -119,12 +114,12 @@ final class ReviewSpotTests: XCTestCase {
         let long = "#!/bin/sh\necho nice\n" + String(repeating: "x", count: ReviewSpot.textLimit)
         let files = [SpotPackage.File(path: "tool.spot/tool", isExecutable: true, contents: Data(long.utf8))]
 
-        XCTAssertEqual(try ReviewSpot(spot: SpotPackage(files: files), folder: folder).subtitle, "Holds a program that you cannot read")
+        XCTAssertEqual(try ReviewSpot(spot: SpotPackage(naming: files), folder: folder).subtitle, "Holds a program that you cannot read")
     }
 
     func testADragOfASpotSaysWhatADropOpens() throws {
         let file = folder.appendingPathComponent("any name.spot")
-        try spot([("weather.spot/weather.sh", "#!/bin/sh\n", true), ("weather.spot/spot.toml", "title = 'Weather'\nicon = 'sun.max'\ndetail = 'Today'", false)]).proven().zip(to: file)
+        try spot([("weather.spot/weather.sh", "#!/bin/sh\n", true), ("weather.spot/spot.toml", "main = 'weather.sh'\ntitle = 'Weather'\nicon = 'sun.max'\ndetail = 'Today'", false)]).proven().zip(to: file)
         let target = folder.appendingPathComponent("spots")
 
         let drop = SpotDrop(paths: [file.path], folder: target)
@@ -145,26 +140,41 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertEqual(drop.detail, "This file is not a spot.")
     }
 
-    func testAPlainScriptRunsOnlyWhenItIsUsed() throws {
-        let review = try review("title = 'Weather'")
+    func testItSaysWhenTheSpotRuns() throws {
+        let cases: [(toml: String, subtitle: String, starts: String?, holds: String)] = [
+            ("title = 'Weather'", "Runs only when you use it", "Weather\n\nUses nothing\n\nRuns only when you use it\n\n", "Runs only when you use it"),
+            ("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30", "Runs by itself", "Weather\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n", "Runs by itself"),
+            ("title = 'Weather'\nstay = true", "Runs by itself", nil, "Runs by itself\nKeeps running while it is in use\n"),
+            ("title = 'Relay'\nstay = true\n\n[on]\n\"openspot.app.launch\" = true", "Runs by itself", nil, "Runs by itself\nKeeps running while Openspot runs\n")
+        ]
 
-        XCTAssertEqual(review.subtitle, "Runs only when you use it")
-        XCTAssertEqual(review.lines.first?.words, ["No Mac features"])
-        let text = try shown(review)
-        XCTAssertTrue(text.hasPrefix("Weather\n\nUses nothing\n\nRuns only when you use it\n\n"), text)
-        XCTAssertFalse(text.contains("Runs by itself"))
+        for test in cases {
+            let review = try review(test.toml)
+            let text = try shown(review)
+
+            XCTAssertEqual(review.subtitle, test.subtitle, test.toml)
+            if let starts = test.starts { XCTAssertTrue(text.hasPrefix(starts), text) }
+            XCTAssertTrue(text.contains(test.holds), text)
+        }
+        XCTAssertEqual(try review("title = 'Weather'").lines.first?.words, ["No Mac features"])
+        XCTAssertFalse(try shown(review("title = 'Weather'")).contains("Runs by itself"))
     }
 
-    func testItSaysWhatRunsByItself() throws {
-        let review = try review("title = 'Weather'\n\n[on]\n\"panel.open\" = true\nevery = 30")
+    func testItNamesEachSwitchOfMacOSThatItsUsesNeed() throws {
+        let review = try review("title = 'Standup'\nuses = { calendar = '', clipboard = '' }\n\n[actions.shot]\nuses = { screen = '' }")
 
-        XCTAssertEqual(review.subtitle, "Runs by itself")
-        let text = try shown(review)
-        XCTAssertTrue(text.hasPrefix("Weather\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n"), text)
+        XCTAssertEqual(review.lines.first { $0.title == "Permissions" }?.words, ["Screen Recording and Calendars"])
+        XCTAssertTrue(try shown(review).contains("Permissions\nScreen Recording and Calendars\n"))
+    }
+
+    func testASpotWhoseUsesNeedNoSwitchNamesNone() throws {
+        let review = try review("title = 'Copy'\nuses = { clipboard = '' }")
+
+        XCTAssertNil(review.lines.first { $0.title == "Permissions" })
     }
 
     func testItNamesEachEventInPlainWords() throws {
-        let review = try review("title = 'Clock'\n\n[on]\n\"app.launch\" = true\n\"clipboard.change\" = true")
+        let review = try review("title = 'Clock'\n\n[on]\n\"openspot.app.launch\" = true\n\"openspot.clipboard.change\" = true")
 
         XCTAssertEqual(review.lines.first { $0.title == "Runs by itself" }?.words, ["When Openspot starts, when you copy"])
     }
@@ -186,6 +196,84 @@ final class ReviewSpotTests: XCTestCase {
         )
     }
 
+    func testWhatItCanDoSaysEachFactAsAPlainSentence() throws {
+        let quiet = try review("title = 'Copy'\nuses = { clipboard = '' }", body: "rm \"$OPENSPOT_DATA/old\"\n")
+        XCTAssertEqual(quiet.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it"])
+        XCTAssertEqual(quiet.sentences.first?.symbol, SpotUse.clipboard.symbol)
+
+        let busy = try review("title = 'Standup'\nuses = { screen = '' }\n\n[on]\n\"openspot.app.launch\" = true", body: "rm /tmp/x\n")
+        XCTAssertEqual(busy.sentences.map(\.words), ["Takes pictures of your screen", "Runs by itself when Openspot starts", "Deletes files"])
+        XCTAssertFalse(busy.sentences.contains { $0.words.contains("`") })
+
+        XCTAssertEqual(try review("title = 'Weather'").sentences.map(\.words), ["Uses no Mac features", "Runs only when you use it"])
+    }
+
+    func testWhatItCanDoNamesFullAccessWithItsReasonAndFoldsWhatTheCodeDoesIntoIt() throws {
+        let apps = try review("title = 'Apps'\nuses = { full-access = 'Quits your apps.' }", body: "rm -rf \"$HOME/x\"\nosascript -e 'quit app \"Mail\"'\n")
+
+        XCTAssertEqual(apps.sentences.map(\.words), ["Full access", "Runs only when you use it"])
+        XCTAssertEqual(apps.sentences.first?.detail, "Quits your apps.")
+    }
+
+    func testWhatItCanDoGivesEachDeclaredUseItsReason() throws {
+        let copy = try review("title = 'Copy'\nuses = { clipboard = 'Copies the result.', timer = '' }")
+
+        XCTAssertEqual(copy.sentences.first { $0.words == "Reads and fills your clipboard" }?.detail, "Copies the result.")
+        XCTAssertNil(copy.sentences.first { $0.words == "Keeps its own timers" }?.detail)
+    }
+
+    func testWhatItCanDoShowsAUseByTheAppItActsOn() throws {
+        let links = try review("title = 'Links'\nuses = { reminders = '', browser = '', timeline = '', spots = '', clipboard = '' }")
+        func owner(_ words: String) -> UseOwner? { links.sentences.first { $0.words == words }?.owner }
+
+        XCTAssertEqual(owner("Reads and changes your reminders"), .app("com.apple.reminders"))
+        XCTAssertEqual(owner("Opens and closes browser tabs"), .browser)
+        XCTAssertEqual(owner("Keeps its own timeline"), .openspot)
+        XCTAssertEqual(owner("Runs and changes your other spots"), .openspot)
+        XCTAssertNil(owner("Reads and fills your clipboard"))
+    }
+
+    func testWhatItCanDoNamesNoPermissionApartFromTheUseThatNeedsIt() throws {
+        let emoji = try review("title = 'Emoji'\nuses = { paste = 'Types the emoji into your app.' }")
+
+        XCTAssertEqual(emoji.sentences.map(\.words), ["Types into the front app", "Runs only when you use it"])
+        XCTAssertEqual(emoji.sentences.first?.access, .accessibility)
+    }
+
+    func testWhatItCanDoCountsNeitherItsTestsNorItsSamplesNorABuildThatClearsItsOwnFolder() throws {
+        let shared = try spot([
+            ("pen.spot/pen.sh", "#!/bin/sh\n", true),
+            ("pen.spot/spot.toml", "title = 'Pen'\nbuild = 'swiftc main.swift -o .arm64; lipo .arm64 -output pen; rm -f .arm64 .x86_64'", false),
+            ("pen.spot/tests/run.sh", "#!/bin/sh\ntrap 'rm -rf \"$out\"' EXIT\n", true),
+            ("pen.spot/samples/1-ink.frame", "item=a\ntitle=Ink\ndetail=~/Desktop\n", false)
+        ])
+
+        let words = try ReviewSpot(spot: shared, folder: folder).sentences.map(\.words)
+
+        XCTAssertFalse(words.contains("Deletes files"))
+        XCTAssertFalse(words.contains("Works with files in your home folder"))
+    }
+
+    func testWhatItCanDoSaysItWorksWithYourHomeFolderOnlyForAPathInsideIt() throws {
+        XCTAssertFalse(try review("title = 'Shelf'", body: "case \"$f\" in \"$HOME\"*) f=\"~${f#\"$HOME\"}\" ;; esac\n").sentences.contains { $0.symbol == "folder" })
+        XCTAssertTrue(try review("title = 'Repos'", body: "ls \"$HOME/Developer\"\n").sentences.map(\.words).contains("Works with files in your home folder"))
+    }
+
+    func testWhatItCanDoSaysNoUseTwiceAndNamesNoEvent() throws {
+        let copy = try review("title = 'Copy'\nuses = { clipboard = '' }\n\n[on]\n\"openspot.sheet.more\" = true", body: "printf x | pbcopy\n")
+
+        XCTAssertEqual(copy.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it"])
+    }
+
+    func testWhatItCanDoSaysWhatItDoesWithYourDataFirstWithTheMarkOfItsPermission() throws {
+        let plan = try review("title = 'Plan'\nuses = { timer = '', calendar = '', network = '' }")
+
+        XCTAssertEqual(Array(plan.sentences.map(\.words).prefix(3)), ["Reads and adds events in your calendars", "Reaches the internet", "Keeps its own timers"])
+        XCTAssertEqual(plan.sentences.first?.access, .calendars)
+        XCTAssertEqual(plan.sentences.first?.symbol, MacAccess.calendars.symbol)
+        XCTAssertNil(plan.sentences.first { $0.words == "Keeps its own timers" }?.access)
+    }
+
     func testAReadmeThatNamesCodeAddsNothingToCanAlso() throws {
         let review = try ReviewSpot(
             spot: spot([("talk.spot/talk.sh", "#!/bin/sh\n", true), ("talk.spot/spot.toml", "title = 'Talk'", false), ("talk.spot/readme.md", "It runs Process() and AVAudioEngine with $HOME and osascript.\n", false)]),
@@ -197,7 +285,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItShowsTheUsesThatTheHeaderNames() throws {
-        let text = try shown(review("title = 'Coffee'\nuses = ['network', 'app']"))
+        let text = try shown(review("title = 'Coffee'\nuses = { network = '', app = '' }"))
 
         XCTAssertTrue(text.hasPrefix("Coffee\n\nUses\napp, network\n\n"), text)
         XCTAssertFalse(text.contains("Can also"), text)
@@ -205,7 +293,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testItListsEachBindingWithItsUsesAndShowsABoundSpotThatIsNotInstalledAsMissing() throws {
         try "#!/bin/sh\n".writeScript(to: folder.spotFile("time-picker"))
-        let review = try review("title = 'Snooze'\nuses = ['timer']\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }")
+        let review = try review("title = 'Snooze'\nuses = { timer = '' }\n[bindings]\npicker = { spot = 'time-picker' }\nmail = { spot = 'mailer' }")
 
         let text = try shown(review)
 
@@ -229,7 +317,7 @@ final class ReviewSpotTests: XCTestCase {
     func testCanAlsoSaysWhatTheTextSeemsToDoAndDoesNotName() throws {
         let body = """
         curl -s https://example.com | nc host 80
-        rm -f "$OPENSPOT_DATA/old"
+        rm -f /tmp/old
         screencapture -x shot.png && printf x | pbcopy
         old=$(pbpaste)
         openspot app quit
@@ -237,7 +325,7 @@ final class ReviewSpotTests: XCTestCase {
         openspot setting get tone
         openspot clipboard copy
         """
-        let review = try review("title = 'Coffee'\nuses = ['clipboard']", body: body)
+        let review = try review("title = 'Coffee'\nuses = { clipboard = '' }", body: body)
 
         let text = try shown(review)
 
@@ -258,6 +346,34 @@ final class ReviewSpotTests: XCTestCase {
         """), text)
     }
 
+    func testAnRmOnlyInItsOwnDataFolderSaysSo() throws {
+        let body = """
+        pipe=$OPENSPOT_DATA/lid.$$
+        rows="${OPENSPOT_DATA}/rows"
+        file="$rows/.icon.$$"
+        file="$file.svg"
+        rm -f "$file"
+        out=$(mktemp -d)
+        list="$(mktemp)"
+        trap 'rm -rf "$out"' EXIT
+        rm -f "$list"
+        trap 'rm -f "$pipe.$$"; exit 143' TERM
+        rm -f "$OPENSPOT_DATA"/rows.[0-9]* "$OPENSPOT_DATA/tone" && rm -rf "${rows:?}/old"
+        """
+
+        let text = try shown(review("title = 'Coffee'", body: body))
+
+        XCTAssertTrue(text.contains("Can also\nDelete only its own files with rm\n"), text)
+    }
+
+    func testAnRmOutsideItsOwnDataFolderIsNamedPlainly() throws {
+        for line in ["rm -f \"$OPENSPOT_DATA/x\" \"$HOME/y\"", "pipe=/tmp/x\nrm -f \"$pipe\"", "rm -f \"$OPENSPOT_DATA/../x\"", "rm"] {
+            let text = try shown(review("title = 'Coffee'", body: line))
+
+            XCTAssertTrue(text.contains("Can also\nDelete files with rm\n"), line)
+        }
+    }
+
     func testASettingOfAnotherSpotWithAShellValueNeedsSpots() throws {
         let text = try shown(review("title = 'Coffee'", body: "openspot setting set --spot \"$id\" enabled \"$on\"\n"))
 
@@ -265,7 +381,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testANamedNetworkIsNoCanAlso() throws {
-        let text = try shown(review("title = 'Coffee'\nuses = ['network']", body: "curl -s https://example.com\n"))
+        let text = try shown(review("title = 'Coffee'\nuses = { network = '' }", body: "curl -s https://example.com\n"))
 
         XCTAssertFalse(text.contains("Can also"), text)
     }
@@ -277,42 +393,22 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testAReviewOfANewVersionSaysWhatItAdds() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = ['app']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = { app = '' }")
 
-        let text = try shown(review("title = 'Weather'\nuses = ['app', 'network', 'screen']"))
+        let text = try shown(review("title = 'Weather'\nuses = { app = '', network = '', screen = '' }"))
+        let same = try shown(review("title = 'Weather'\nuses = { app = '' }"))
 
         XCTAssertTrue(text.hasPrefix("Weather\nThis version adds: screen, network\n\n"), text)
+        XCTAssertFalse(same.contains("This version adds"), same)
     }
 
     func testAReviewReadsTheUsesOfEachInstalledFileOfTheSpot() throws {
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("home"), withIntermediateDirectories: true)
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("home.spot/home.sh"), toml: "uses = ['network']")
+        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("home.spot/home.sh"), toml: "uses = { network = '' }")
         try "#!/bin/sh\necho one\n".writeScript(to: folder.appendingPathComponent("home.spot/helper.sh"))
-        let review = try ReviewSpot(spot: spot([("home.spot/home.sh", "#!/bin/sh\n", true), ("home.spot/helper.sh", "#!/bin/sh\necho two\n", true), ("home.spot/spot.toml", "uses = ['network']", false)]), folder: folder)
+        let review = try ReviewSpot(spot: spot([("home.spot/home.sh", "#!/bin/sh\n", true), ("home.spot/helper.sh", "#!/bin/sh\necho two\n", true), ("home.spot/spot.toml", "uses = { network = '' }", false)]), folder: folder)
 
         XCTAssertFalse(try shown(review).contains("This version adds"))
-    }
-
-    func testAReviewOfANewVersionThatAddsNothingSaysNothing() throws {
-        try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("weather.spot/weather.sh"), toml: "title = 'Weather'\nuses = ['app']")
-
-        let text = try shown(review("title = 'Weather'\nuses = ['app']"))
-
-        XCTAssertFalse(text.contains("This version adds"), text)
-    }
-
-    func testAStayingScriptSaysSo() throws {
-        let review = try review("title = 'Weather'\nstay = true")
-
-        let text = try shown(review)
-        XCTAssertTrue(text.contains("Runs by itself\nKeeps running while it is in use\n"), text)
-    }
-
-    func testAScriptThatAlwaysStaysSaysSo() throws {
-        let review = try review("title = 'Relay'\nstay = true\n\n[on]\n\"app.launch\" = true")
-
-        let text = try shown(review)
-        XCTAssertTrue(text.contains("Runs by itself\nKeeps running while Openspot runs\n"), text)
     }
 
     func testItNamesEachFileItReplaces() throws {
@@ -341,12 +437,12 @@ final class ReviewSpotTests: XCTestCase {
 
     func testAFaultThatStopsAPartOfItShows() throws {
         let review = try ReviewSpot(
-            spot: spot([("good.spot/good.sh", "#!/bin/sh\n", true), ("bad.spot/bad.sh", "#!/bin/sh\n", true), ("bad.spot/spot.toml", "mode = 'never'", false)]),
+            spot: spot([("good.spot/good.sh", "#!/bin/sh\n", true), ("bad.spot/bad.sh", "#!/bin/sh\n", true), ("bad.spot/spot.toml", "stay = 'never'", false)]),
             folder: folder
         )
 
         let text = try shown(review)
-        XCTAssertTrue(text.contains("Will not load\nbad: Bad has an unknown key in its spot.toml: mode"), text)
+        XCTAssertTrue(text.contains("Will not load\nbad: Bad cannot load: spot.toml: stay takes true or false, such as stay = true."), text)
     }
 
     func testAClashWithAFolderIsRefusedBeforeTheReviewShows() throws {
@@ -363,7 +459,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testNoScriptRunsForAReview() async throws {
         let mark = folder.appendingPathComponent("ran")
-        let review = try filed("[on]\n\"panel.open\" = true", body: "touch \"\(mark.path)\"\n")
+        let review = try filed("[on]\n\"openspot.panel.open\" = true", body: "touch \"\(mark.path)\"\n")
         _ = try review.answer(["show"])
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: mark.path))
@@ -396,7 +492,7 @@ final class ReviewSpotTests: XCTestCase {
         return spots
     }
 
-    private let alice = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(separator: " ").map(String.init)
+    private let alice = DemoAccount.alice.words
     private let bob = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(separator: " ").map(String.init)
 
     private func signed(_ package: SpotPackage, by words: [String], over base: SpotProof? = nil) throws -> SpotPackage {
@@ -444,7 +540,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testAFileChangedAfterItsSignatureIsRefused() throws {
         let proven = try signed(weather("Weather"), by: alice)
-        let changed = try SpotPackage(files: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
+        let changed = try SpotPackage(naming: proven.files.map { $0.path.hasSuffix(".sh") ? SpotPackage.File(path: $0.path, isExecutable: true, contents: Data("#!/bin/sh\nrm -rf ~\n".utf8)) : $0 })
             .proving(try XCTUnwrap(proven.proof))
 
         XCTAssertThrowsError(try ReviewSpot(spot: changed, folder: folder)) { error in
@@ -472,7 +568,7 @@ final class ReviewSpotTests: XCTestCase {
         let review = try ReviewSpot(spot: spot([
             ("cups.spot/cups.sh", "#!/bin/sh\n", true),
             ("cups.spot/spot.toml", "title = 'Cups'\nviews = ['liquid.swift']", false),
-            ("cups.spot/samples/1-full.frame", "frame=\nclass=gap-part\n\nitems=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
+            ("cups.spot/samples/1-full.frame", "frame=\nclass=gap-inner\n\nbox=list\nrole=list\n\nitem=a\nparent=list\ntitle=Water\n\nliquid=b\nparent=list\ntitle=Juice\n", false)
         ]), folder: folder)
 
         let text = try shown(review)

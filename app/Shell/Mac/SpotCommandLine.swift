@@ -7,12 +7,11 @@ enum SpotCommandLine {
 
     static func run(_ call: CommandLineCall, words: [String]) -> Never {
         enterBundle()
-        let output = CommandOutput { text, isError in (isError ? FileHandle.standardError : FileHandle.standardOutput).write(Data(text.utf8)) }
-        if call.rule.flags.contains(.startsScripts) { TerminalStop.watch() }
+        let output = CommandOutput(isTerminal: isatty(STDOUT_FILENO) == 1, sink: StandardStreams())
         var info = stat()
-        let isPiped = fstat(0, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
-        let request = CommandRequest(arguments: words, folder: FileManager.default.currentDirectoryPath, isPiped: isPiped)
-        if let work = CommandAPI(mac: SpotMac().mac, places: .standard).work(for: call, request: request, input: { standardInput }, output: output) {
+        let hasStdin = fstat(0, &info) == 0 && (info.st_mode & S_IFMT == S_IFIFO || info.st_mode & S_IFMT == S_IFREG)
+        let request = CommandRequest(arguments: words, folder: FileManager.default.currentDirectoryPath, hasStdin: hasStdin)
+        if let work = CommandAPI(mac: SpotMac().mac, places: .standard).work(for: call, request: request, stdin: DataStream { FileHandle.standardInput.readDataToEndOfFile() }, output: output) {
             Task {
                 let answer = await work()
                 output.print(answer.output)
@@ -43,18 +42,22 @@ enum SpotCommandLine {
             SpotSheetPicture.run(text: standardInput, path: path, view: view)
         case RenderCall.card(let size, let path) as RenderCall:
             SpotCardPicture.run(text: standardInput, size: size, path: path)
-        case RenderCall.panel(let path, let scene) as RenderCall where scene.arranging == .full:
-            SpotArrangePicture.run(path: path, scene: scene)
+        case RenderCall.panel(let path, let scene) as RenderCall where scene.arranging == .hub:
+            HubPicture.run(path: path, scene: scene)
         case RenderCall.panel(let path, let scene) as RenderCall:
             SpotPanelPicture.run(path: path, scene: scene)
-        case RenderCall.store(let path, let place, let spot, let review, let isTrying, let add, let link, let isLight) as RenderCall:
-            SpotStorePicture.run(path: path, place: place, spot: spot, review: review, isTrying: isTrying, add: add, link: link, isLight: isLight)
+        case RenderCall.store(let path, let scene) as RenderCall:
+            HubPicture.run(path: path, scene: PanelScene(arranging: .hub, isLight: scene.isLight), store: scene)
         case RenderCall.settings(let at, let path, let isLight, let isSmallest) as RenderCall:
-            SettingsPicture.run(path: path, at: at, isLight: isLight, isSmallest: isSmallest)
+            HubPicture.run(path: path, scene: PanelScene(arranging: .hub, isLight: isLight, hidesPane: isSmallest, hidesList: isSmallest, isSmallest: isSmallest), settings: at.map { SettingsPlace(place: $0) ?? .general } ?? .general)
         case RenderCall.playground(let at, let path, let isLight) as RenderCall:
             PlaygroundPicture.run(path: path, at: at, isLight: isLight)
         case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:
             SpotTranslation.serve()
+        case HelperCall.capability(SpotImages.capability.name) as HelperCall:
+            SpotImages.serve()
+        case HelperCall.capability(SpotLinks.capability.name) as HelperCall:
+            SpotLinks.serve()
         case HelperCall.capability(SpotRecording.capability.name) as HelperCall:
             SpotRecording.serve()
         case HelperCall.capability(SpotBluetooth.capability.name) as HelperCall:
@@ -112,5 +115,11 @@ enum SpotCommandLine {
             exit(1)
         }
         SpotSheetPicture.run(text: text, path: path, spot: spot, isLight: isLight)
+    }
+}
+
+private struct StandardStreams: CommandSink {
+    func write(_ bytes: Data, isError: Bool) {
+        (isError ? FileHandle.standardError : FileHandle.standardOutput).write(bytes)
     }
 }

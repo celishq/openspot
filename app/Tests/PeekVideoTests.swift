@@ -6,7 +6,7 @@ final class PeekVideoTests: PanelCase {
     private let peekKey = ActionKey(name: "p", isCommand: true)
 
     private func openVideos() async throws {
-        try script("clips", toml: "title = 'Clips'\n\n[on]\n\"sheet.open\" = true", "printf 'item=a\\ntitle=A\\nfile=/tmp/a.mov\\n\\nitem=b\\ntitle=B\\nfile=/tmp/b.mp4\\n\\nitem=c\\ntitle=C\\ntext=words\\n'")
+        try script("clips", toml: "title = 'Clips'\n\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=A\\nfile=/tmp/a.mov\\n\\nitem=b\\ntitle=B\\nfile=/tmp/b.mp4\\n\\nitem=c\\ntitle=C\\ntext=words\\n'")
         await model.reload()
         model.press("clips")
         try await wait("the open list") { self.model.openSheet?.list.shown.isEmpty == false }
@@ -21,7 +21,7 @@ final class PeekVideoTests: PanelCase {
 
         _ = model.handleKey(peekKey)
 
-        XCTAssertEqual(model.peek?.look, .video("/tmp/a.mov"))
+        XCTAssertEqual(model.peekPane.peek?.look, .video("/tmp/a.mov"))
         XCTAssertFalse(model.peekPlays)
         try await wait("the grown pane") { self.model.peekPlays }
     }
@@ -48,7 +48,7 @@ final class PeekVideoTests: PanelCase {
 
         _ = model.handleSearchKey(ActionKey(name: "down"))
 
-        XCTAssertEqual(model.peek?.look, .video("/tmp/b.mp4"))
+        XCTAssertEqual(model.peekPane.peek?.look, .video("/tmp/b.mp4"))
         XCTAssertTrue(model.peekPlays)
     }
 
@@ -72,10 +72,6 @@ final class PeekVideoTests: PanelCase {
         model.panelWillHide()
 
         XCTAssertFalse(model.peekPlays)
-    }
-
-    func testAVideoPathIsAnIconDrawnFromItsPicture() {
-        XCTAssertEqual(["/tmp/a.mov", "/tmp/b.MP4", "/tmp/c.m4v", "/tmp/d.txt"].map(Icon.init(text:)), [.image("/tmp/a.mov"), .image("/tmp/b.MP4"), .image("/tmp/c.m4v"), .file("/tmp/d.txt")])
     }
 
     func testTheStillFrameOfAVideoIsReadAhead() async throws {

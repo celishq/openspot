@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class AccountPhraseTests: XCTestCase {
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
 
     func testAPastedPhraseNumbersItsWordsAndNamesTheAccountItOpens() throws {
         let typed = AccountPhrase(" \(phrase.uppercased())\n")
@@ -40,12 +40,14 @@ final class AccountPhraseTests: XCTestCase {
         XCTAssertEqual(typed.problem, "An account has 12 words, and this has 13.")
     }
 
-    func testAnNsecOpensItsAccount() throws {
+    func testAnNsecSignsNoOneIn() throws {
         let key = try AccountKey.make()
+        let typed = AccountPhrase(key.nsec)
 
-        XCTAssertEqual(AccountPhrase(key.nsec).account, key.npub)
-        XCTAssertNil(AccountPhrase("nsec1abc").problem)
-        XCTAssertEqual(AccountPhrase("nsec1" + String(repeating: "q", count: 58)).problem, "This is not an nsec.")
+        XCTAssertNil(typed.account)
+        XCTAssertFalse(typed.canSignIn)
+        XCTAssertEqual(typed.problem, "Type the 12 recovery words of your account. An nsec can't sign in.")
+        XCTAssertEqual(AccountPhrase("nsec1abc").problem, typed.problem)
     }
 
     func testABoxSuggestsTheWordsThatStartWithItsLetters() {

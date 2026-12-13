@@ -8,8 +8,7 @@ final class BoundEventsTests: SpotRunsCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
     }
 
@@ -27,11 +26,11 @@ final class BoundEventsTests: SpotRunsCase {
 
     private func press() async throws {
         _ = try scanned()
-        let sheet = try XCTUnwrap(runs.sheets["picker"])
-        sheet.pressCard()
+        let run = try XCTUnwrap(runs.byID["picker"])
+        run.pressCard()
         try await wait("the end of the emit") { self.log("done").count == 1 }
         try await allEnded()
-        try await wait("the end of the call in the sheet") { sheet.calls.isEmpty }
+        try await wait("the end of the call in the sheet") { run.calls.isEmpty }
     }
 
     func testAnEmitCallsTheHandlerOfEachSpotThatBindsTheEmitterAndListensToTheEvent() async throws {
@@ -44,6 +43,32 @@ final class BoundEventsTests: SpotRunsCase {
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
         try await wait("the call of the listener") { self.log("heard").count == 1 }
         XCTAssertEqual(log("heard"), ["picker.picked input.until=2026-11-23 input.note=soon "])
+    }
+
+    func testAReactionRunsABoundActionAndOpensASheetOnlyWhenAPersonStartedItsChain() async throws {
+        let app = FakeRunningApp()
+        listen(CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path]), app: app, runs: runs))
+        try picker("emit picked until=2026-11-23")
+        try script("marker", toml: "[actions.mark]", log: "marker-log", "[ \"$1\" = mark ] && echo marked >> '\(path("marked"))'; true")
+        try script("snooze", toml: "[bindings]\npicker = { spot = 'picker' }\nmarker = { spot = 'marker' }\n[on]\n\"picker.picked\" = true", log: "snooze-log", """
+        '\(client.path)' run marker.mark > /dev/null; '\(client.path)' spot open snooze 2> /dev/null; echo $? >> '\(path("opens"))'
+        """)
+
+        try await press()
+        try await wait("the reaction of a press") { self.log("opens").count == 1 }
+
+        XCTAssertEqual(log("marked"), ["marked"])
+        XCTAssertEqual(log("opens"), ["0"])
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["open snooze"])
+
+        try XCTUnwrap(runs.byID["picker"]).trigger(Message("go"), key: "timer")
+        try await wait("the reaction of a timer") { self.log("opens").count == 2 }
+
+        XCTAssertEqual(log("marked"), ["marked", "marked"])
+        XCTAssertEqual(log("opens"), ["0", "1"])
+        let reopened = await app.opened
+        XCTAssertEqual(reopened, ["open snooze"])
     }
 
     func testAnEmitOfAnUndeclaredEventOrAWrongValueExits2AndCallsNoSpot() async throws {
@@ -61,7 +86,7 @@ final class BoundEventsTests: SpotRunsCase {
 
             XCTAssertEqual(log("done"), ["2"], words)
             XCTAssertEqual(log("errors"), [line], words)
-            try await wait("the end of each call of the listener") { self.runs.sheets["snooze"]?.calls.isEmpty == true }
+            try await wait("the end of each call of the listener") { self.runs.byID["snooze"]?.calls.isEmpty == true }
             XCTAssertEqual(log("heard"), [], words)
         }
     }

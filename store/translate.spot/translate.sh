@@ -25,12 +25,12 @@ name() {
   [ -s "$known" ] && awk -v code="$1" -F= '$1 == "item" { found = $2 == code } $1 == "title" && found { print $2; exit }' "$known"
 }
 
-# Prints the options of a language menu, each as a block.
+# Prints the options of the language menu $1, each as a block.
 options() {
   if [ -s "$known" ]; then
-    awk -F= '$1 == "item" { code = $2 } $1 == "title" { print ""; print "option=" code; print "title=" $2 }' "$known"
+    awk -F= -v menu="$1" '$1 == "item" { code = $2 } $1 == "title" { print ""; print "option=" code; print "parent=" menu; print "title=" $2 }' "$known"
   else
-    printf '\noption=en\ntitle=English\n'
+    printf '\noption=en\nparent=%s\ntitle=English\n' "$1"
   fi
 }
 
@@ -89,30 +89,30 @@ show() {
     corner=copy
   fi
 
-  printf 'frame=\nclass=gap-part\n\n'
+  printf 'frame=\nclass=gap-inner\n\n'
 
-  printf 'box=pair\nclass=relative grow gap-part\n\nbox=top\nparent=pair\nclass=grow gap-part\n\n'
+  printf 'box=pair\nclass=relative grow gap-inner\n\nbox=top\nparent=pair\nclass=grow gap-inner\n\n'
 
-  printf 'choice=source\nparent=top\nclass=self-start\nvalue=%s\n\noption=auto\ntitle=%s\n' "$source" "$auto"
-  options
+  printf 'field=source\ntype=choice\nparent=top\nclass=self-start\nvalue=%s\n\noption=auto\nparent=source\ntitle=%s\n' "$source" "$auto"
+  options source
   printf '\n'
 
   printf 'box=text\nparent=top\nclass=relative grow\n\n'
-  printf 'field=input\nparent=text\nclass=absolute inset-0\ntype=multiline\nplaceholder=Type or paste text\n'
+  printf 'field=input\nparent=text\nclass=absolute inset-0\nvariant=multiline\nplaceholder=Type or paste text\n'
   openspot_kv value "$input"
   printf '\n'
 
   printf 'box=seam\nparent=pair\nclass=absolute inset-0 justify-center items-end pr-2\n\n'
   printf 'button=swap\nparent=seam\nclass=backdrop-blur rounded-full\nicon=arrow.up.arrow.down\nshortcut=cmd+shift+s\nclose=false\n\n'
 
-  printf 'box=bottom\nparent=pair\nclass=grow gap-part\n\n'
+  printf 'box=bottom\nparent=pair\nclass=grow gap-inner\n\n'
 
-  printf 'choice=target\nparent=bottom\nclass=self-start\nvalue=%s\n' "$target"
-  options
+  printf 'field=target\ntype=choice\nparent=bottom\nclass=self-start\nvalue=%s\n' "$target"
+  options target
   printf '\n'
 
   printf 'box=result\nparent=bottom\nclass=relative grow\n\n'
-  printf 'field=output\nparent=result\nclass=absolute inset-0\ntype=multiline\nvalue=%s\nplaceholder=Translation\nreadonly=true\n\n' "$output"
+  printf 'field=output\nparent=result\nclass=absolute inset-0\nvariant=multiline\nvalue=%s\nplaceholder=Translation\nreadonly=true\n\n' "$output"
   printf 'box=corner\nparent=result\nclass=absolute inset-0 justify-end items-end p-2\n\n'
 
   if [ "$corner" = settings ]; then
@@ -124,7 +124,7 @@ show() {
 
 input=$(value input.input; printf x)
 input=${input%x}
-typed=$(value text)
+typed=$(value openspot.text; value input.text)
 if [ -n "$typed" ] && { [ "$1" = command ] || ! openspot_has input.input; }; then
   input=$typed
 fi
@@ -152,7 +152,7 @@ case "$1" in
     ;;
   copy)
     value input.output | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
   swap)
     translate

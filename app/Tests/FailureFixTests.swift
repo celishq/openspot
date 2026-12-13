@@ -20,10 +20,9 @@ final class FailureFixTests: SpotRunsCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        config = FileManager.default.temporaryDirectory.appendingPathComponent("of-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        config = try temporaryFolder(named: "of-\(UUID().uuidString.prefix(8))")
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         let api = CommandAPI(mac: Mac(windows: Refusing()), places: .test(["OPENSPOT_CONFIG": config.path]), app: FakeRunningApp(), runs: runs)
         runs.api = api
         socket = try XCTUnwrap(CommandSocket(folder: config, api: api))
@@ -38,7 +37,6 @@ final class FailureFixTests: SpotRunsCase {
 
     override func tearDown() async throws {
         socket?.close()
-        try? FileManager.default.removeItem(at: config)
         try await super.tearDown()
     }
 
@@ -47,10 +45,10 @@ final class FailureFixTests: SpotRunsCase {
     }
 
     func testTheFixOfACallThatTheSpotMadeAndThatFailedJoinsTheFailureOfTheSpot() async throws {
-        try script(toml: "uses = ['windows']", "\(openspot("window move 0 0 1 1")) > /dev/null || exit 1")
+        try script(toml: "uses = { windows = '' }", "\(openspot("window move 0 0 1 1")) > /dev/null || exit 1")
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["script"]).pressCard()
+        try XCTUnwrap(runs.byID["script"]).pressCard()
 
         try await wait("the failure") { !self.told.isEmpty }
         XCTAssertEqual(told.first?.text, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.")
@@ -74,10 +72,10 @@ final class FailureFixTests: SpotRunsCase {
     }
 
     func testAFailureAfterALaterCallThatWorkedHasNoFix() async throws {
-        try script(toml: "uses = ['windows']", "\(openspot("window move 0 0 1 1")) > /dev/null\n\(openspot("help")) > /dev/null\necho 'It broke.' >&2\nexit 1")
+        try script(toml: "uses = { windows = '' }", "\(openspot("window move 0 0 1 1")) > /dev/null\n\(openspot("help")) > /dev/null\necho 'It broke.' >&2\nexit 1")
         _ = try scanned()
 
-        try XCTUnwrap(runs.sheets["script"]).pressCard()
+        try XCTUnwrap(runs.byID["script"]).pressCard()
 
         try await wait("the failure") { !self.told.isEmpty }
         XCTAssertEqual(told.first?.text, "It broke.")

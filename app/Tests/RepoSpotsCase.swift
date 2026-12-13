@@ -26,8 +26,7 @@ class RepoSpotsCase: XCTestCase {
     }
 
     func built(_ name: String) async throws -> (folder: URL, program: URL) {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-\(name)-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try temporaryFolder(named: "openspot-\(name)-\(UUID().uuidString)")
         let program = folder.appendingPathComponent(name)
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-o", program.path, source(of: name).appendingPathComponent("\(name).swift").path], base: TestEnvironment.values)
         return (folder, program)
@@ -42,41 +41,17 @@ class RepoSpotsCase: XCTestCase {
     }
 
     func runSpot(_ script: URL, _ arguments: [String], input: String = "", environment: [String: String]) throws -> (code: Int32, output: String, errors: String) {
-        let process = Process()
-        let out = Pipe()
-        let errors = Pipe()
-        let stdin = Pipe()
-        process.executableURL = script
-        process.arguments = arguments
-        process.environment = environment
-        process.standardInput = stdin
-        process.standardOutput = out
-        process.standardError = errors
-        try process.run()
-        stdin.fileHandleForWriting.write(Data(input.utf8))
-        try stdin.fileHandleForWriting.close()
-        let output = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        let said = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        return (process.terminationStatus, output, said)
+        try script.run(arguments, environment: environment, input: input)
     }
 
     func windowCall(_ slot: String) throws -> String {
         let folder = try temporaryFolder()
         try "#!/bin/sh\nprintf '%s\\n' \"$@\"\n".writeScript(to: folder.appendingPathComponent("openspot"))
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = [try XCTUnwrap(try scan.scripts.first { $0.name == "Windows" }).url.path, slot]
-        process.environment = ["PATH": "\(folder.path):/usr/bin:/bin"]
-        let output = Pipe()
-        process.standardOutput = output
-        try process.run()
-        process.waitUntilExit()
-        return String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        return try URL(fileURLWithPath: "/bin/sh").run([try XCTUnwrap(try scan.scripts.first { $0.name == "Windows" }).url.path, slot], environment: ["PATH": "\(folder.path):/usr/bin:/bin"]).output
     }
 
     func withPrivateHome(_ more: [String: String] = [:], settings: [String: String] = [:], _ body: (URL) async throws -> Void) async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-home-\(UUID().uuidString)")
+        let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         for (name, script) in [
@@ -85,14 +60,13 @@ class RepoSpotsCase: XCTestCase {
             ("open", "echo \"$1\" > '\(folder.path)/opened'"),
             ("curl", Self.fakeCurl(log: folder.appendingPathComponent("fetched").path)),
             ("gh", Self.fakeGh(answer: folder.appendingPathComponent("gh-answer").path)),
-            ("osascript", "cp '\(folder.path)/clipboard' '\(folder.path)/pasted'"),
+            ("osascript", Self.sandboxedOsascript),
             ("openspot", Self.fakeOpenspot(in: folder)),
             ("say", "exit 0")
         ] {
             let tool = tools.appendingPathComponent(name)
             try "#!/bin/sh\n\(script)\n".writeScript(to: tool)
         }
-        defer { try? FileManager.default.removeItem(at: folder) }
         let home: [String: String] = [
             "HOME": folder.path,
             "TMPDIR": folder.path + "/",
@@ -104,6 +78,15 @@ class RepoSpotsCase: XCTestCase {
         }
     }
 
+    static let sandboxedOsascript = """
+        for word in "$@"; do
+          case "$word" in
+            *'tell application'*|*'Application('*) echo '0:0: execution error: A privilege violation occurred. (-10004)' >&2; exit 1 ;;
+          esac
+        done
+        exec /usr/bin/osascript "$@"
+        """
+
     static func fakeOpenspot(in folder: URL) -> String {
         """
         case "$1 $2" in
@@ -113,13 +96,39 @@ class RepoSpotsCase: XCTestCase {
           'setting get') cat "\(folder.path)/setting-$3" 2>/dev/null ;;
           'setting set') if [ $# -ge 4 ]; then printf '%s' "$4" > "\(folder.path)/setting-$3"; else rm -f "\(folder.path)/setting-$3"; fi ;;
           'folder pick') cat '\(folder.path)/picked' 2>/dev/null ;;
-          'toast '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
+          'notify '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
           'select '*) printf '%s\\n' "$2" >> '\(folder.path)/selected' ;;
           'route '*) printf '%s\\n' "$*" >> '\(folder.path)/routes' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;
           'timeline forget') printf '%s\\n' "$3" >> '\(folder.path)/forgotten' ;;
+          'link read')
+            shift 2
+            cached=
+            [ "$1" = --cached ] && { cached=1; shift; }
+            failed=0
+            for url; do
+              host=${url#*://}
+              host=${host%%/*}
+              if [ -z "$cached" ]; then
+                printf '%s\\n' "$url" >> '\(folder.path)/fetched'
+                [ -f '\(folder.path)/read-pause' ] && /bin/sleep 1
+                case "$host" in
+                  icons.test)
+                    mkdir -p '\(folder.path)/link-cache'
+                    echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "\(folder.path)/link-cache/$host.png"
+                    ;;
+                  slow.test) echo $$ > '\(folder.path)/read.pid'; exec /bin/sleep 600 ;;
+                  unreachable.test) echo "Openspot cannot read $host: A server with the specified hostname could not be found." >&2; failed=1 ;;
+                esac
+              fi
+              printf 'url=%s\\n' "$url"
+              [ -f "\(folder.path)/link-cache/$host.png" ] && printf 'icon=%s\\n' "\(folder.path)/link-cache/$host.png"
+              printf '\\n'
+            done
+            exit $failed
+            ;;
         esac
         """
     }
@@ -145,36 +154,9 @@ class RepoSpotsCase: XCTestCase {
 
     static func fakeCurl(log: String) -> String {
         """
-        out=""
-        for a; do
-          [ "$previous" = "-o" ] && out=$a
-          previous=$a
-          url=$a
-        done
+        for a; do url=$a; done
         echo "$url" >> '\(log)'
-        case "$url" in
-          https://icons.test/)
-            echo '<head><link href="/a.png" rel="icon"></head>'
-            ;;
-          https://icons.test/a.png)
-            echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "$out"
-            printf 'image/png'
-            ;;
-          https://vector.test/)
-            echo '<head><link rel="icon" href="/a.png" sizes="16x16"><link rel="icon" type="image/svg+xml" href="/b.svg" data-base-href="/b"></head>'
-            ;;
-          https://vector.test/a.png)
-            echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -D > "$out"
-            printf 'image/png'
-            ;;
-          https://vector.test/b.svg)
-            echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="8"/></svg>' > "$out"
-            printf 'image/svg+xml'
-            ;;
-          *)
-            exit 22
-            ;;
-        esac
+        exit 22
         """
     }
 
@@ -188,7 +170,7 @@ class RepoSpotsCase: XCTestCase {
 
     @MainActor
     static func answer(of spot: Spot, _ handler: String, input: String) async throws -> Frame {
-        Frame(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, handler, input: input, limit: 30))
+        Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, handler, input: input, limit: 30))
     }
 
     func action(_ id: String, of spot: Spot) async throws -> CommandAction {
@@ -220,7 +202,7 @@ class RepoSpotsCase: XCTestCase {
         """#
         let script = """
         #!/bin/sh
-        if [ "$1" = clipboard ] || [ "$1" = toast ]; then
+        if [ "$1" = clipboard ] || [ "$1" = notify ]; then
           \(Self.fakeOpenspot(in: folder))
           exit 0
         fi
@@ -249,7 +231,7 @@ class RepoSpotsCase: XCTestCase {
         var panel = try XCTUnwrap(SheetParts(output: last))
         for step in steps {
             if let value = step.value { panel.set(value, of: step.handler) }
-            last = Frame(text: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, step.handler, input: Message(step.handler, inputs: panel.inputs).text, limit: 30))
+            last = Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, step.handler, input: Message(step.handler, inputs: panel.inputs).text, limit: 30))
             panel.take(last, answering: panel.generation)
         }
         return last
@@ -274,17 +256,17 @@ class RepoSpotsCase: XCTestCase {
     static func targetOptions(of spot: Spot, release: URL) async throws -> (first: Int, last: Int) {
         let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
         defer { runs.quit() }
-        let sheet = runs.sheet(for: spot)
+        let run = runs.run(for: spot)
         let options: () -> Int = {
-            guard case .menu(let options, _)? = sheet.panel?.parts.first(where: { $0.id == "target" })?.control else { return 0 }
+            guard case .menu(let options, _)? = run.panel?.parts.first(where: { $0.id == "target" })?.control else { return 0 }
             return options.count
         }
         runs.panelOpened()
-        sheet.open {}
-        for _ in 0..<6000 where sheet.panel == nil { try await Task.sleep(for: .milliseconds(10)) }
+        run.open {}
+        try await wait("the parts") { run.panel != nil }
         let first = options()
         FileManager.default.createFile(atPath: release.path, contents: Data())
-        for _ in 0..<6000 where options() < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("both languages") { options() >= 2 }
         return (first, options())
     }
 }

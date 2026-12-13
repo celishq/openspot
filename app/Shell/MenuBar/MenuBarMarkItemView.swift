@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MenuBarMarkItemView: View {
     let mark: MenuBarMark
+    var pulses = false
 
     private var markColour: Color {
         SpotToneWords.colour(of: mark.tone)?.color ?? .primary
@@ -21,6 +22,7 @@ struct MenuBarMarkItemView: View {
         .padding(.horizontal, SpotTokens.menuBarPadding)
         .frame(maxHeight: .infinity)
         .opacity(mark.isStale ? SpotTheme.stale : 1)
+        .symbolEffect(.pulse, options: .nonRepeating, isActive: pulses)
         .fixedSize(horizontal: true, vertical: false)
     }
 

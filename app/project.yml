@@ -3,8 +3,13 @@ options:
   bundleIdPrefix: dev.openspot
   deploymentTarget:
     macOS: "26.0"
+configs:
+  Debug: debug
+  Release: release
+  Preview: release
 configFiles:
   Debug: Debug.xcconfig
+  Preview: Debug.xcconfig
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -23,10 +28,13 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     UPDATE_PUBLIC_KEY: ""
     OPENSPOT_DEV_STATE: ""
+    OPENSPOT_SERVERS: ""
     OPENSPOT_URL_SCHEME: openspot
   configs:
     Release:
       CODE_SIGN_IDENTITY: "-"
+      DEAD_CODE_STRIPPING: YES
+    Preview:
       DEAD_CODE_STRIPPING: YES
 targets:
   OpenspotCore:
@@ -49,7 +57,7 @@ targets:
     platform: macOS
     sources:
       - path: Shell
-      - path: Core/Run/InlineScript.js
+      - path: Core/Runtime/Run/InlineScript.js
         buildPhase: resources
       - path: Power/PowerService.swift
       - path: Power/PowerDaemon.swift
@@ -82,6 +90,7 @@ targets:
         SUAutomaticallyUpdate: true
         SUVerifyUpdateBeforeExtraction: true
         OpenspotDevState: $(OPENSPOT_DEV_STATE)
+        OpenspotServers: $(OPENSPOT_SERVERS)
         NSAppleEventsUsageDescription: $(PRODUCT_NAME) runs your spots, and a spot can ask another app to act, such as to paste.
         NSMicrophoneUsageDescription: $(PRODUCT_NAME) records the microphone when a spot records the screen with your voice, or when you dictate.
         NSBluetoothAlwaysUsageDescription: $(PRODUCT_NAME) reads and changes a Bluetooth device, such as a lamp, when a spot that you use asks for it.
@@ -107,6 +116,14 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension:
                 - spot
+          - UTTypeIdentifier: dev.openspot.backup
+            UTTypeDescription: Openspot backup
+            UTTypeConformsTo:
+              - public.data
+              - com.apple.package
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - openspot-backup
     entitlements:
       path: Shell/Openspot.entitlements
       properties:
@@ -131,16 +148,19 @@ targets:
           cp "$BUILT_PRODUCTS_DIR/openspot-power" "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/openspot-power"
           rm -f "$daemons"/*.power.plist
           sed "s/openspot\.celis\.ai/$PRODUCT_BUNDLE_IDENTIFIER/g" "$SRCROOT/Power/openspot.celis.ai.power.plist" > "$daemons/$PRODUCT_BUNDLE_IDENTIFIER.power.plist"
-      - name: Join the docs, and copy the guides of the nouns
+      - name: Join the docs, and copy the frames and the themes
         basedOnDependencyAnalysis: false
         script: |
           sh "$SRCROOT/../scripts/guide.sh" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/DOCS.md"
           rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Help"
-          cp -R "$SRCROOT/Help" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Help"
           rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames"
           cp -R "$SRCROOT/Frames" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames"
           rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes"
           cp -R "$SRCROOT/Themes" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes"
+      - name: Build the programs of the spots
+        basedOnDependencyAnalysis: false
+        script: |
+          sh "$SRCROOT/../scripts/spot-build.sh" "$SRCROOT"/../core/*.spot "$SRCROOT"/../store/*.spot "$SRCROOT"/../examples/*.spot
       - name: Copy the core spots and their defaults
         basedOnDependencyAnalysis: false
         script: |
@@ -148,24 +168,24 @@ targets:
           rm -rf "$core"
           mkdir -p "$(dirname "$core")"
           cp -RL "$SRCROOT/../core" "$core"
-          rm -rf "$core"/*.spot/tests
-          store="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/store"
-          rm -rf "$store"
-          cp -RL "$SRCROOT/../store" "$store"
-          rm -rf "$store"/*.spot/tests
           cp "$SRCROOT/defaults.toml" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/defaults.toml"
-      - name: Build the views of the core spots and the store
+      - name: Build the views and sign the programs of the core spots
         basedOnDependencyAnalysis: false
         script: |
           set -e
-          [ "$CONFIGURATION" = Release ] || exit 0
+          [ "$CONFIGURATION" != Debug ] || exit 0
           list="$DERIVED_FILE_DIR/views.txt"
           mkdir -p "$DERIVED_FILE_DIR"
           resources="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
-          { "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/core"; "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/store"; } > "$list"
+          "$BUILT_PRODUCTS_DIR/openspot-views" "$resources/core" > "$list"
           while IFS= read -r library; do
             codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime $OTHER_CODE_SIGN_FLAGS "$library"
           done < "$list"
+          for toml in "$resources"/core/*.spot/spot.toml; do
+            [ -n "$(sed -n '/^\[/q;s/^build = "\(.*\)"$/\1/p' "$toml")" ] || continue
+            main=$(sed -n '/^\[/q;s/^main = "\(.*\)"$/\1/p' "$toml")
+            codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" -o runtime $OTHER_CODE_SIGN_FLAGS "$(dirname "$toml")/$main"
+          done
       - name: Copy the emoji keywords
         basedOnDependencyAnalysis: false
         script: |
@@ -204,6 +224,14 @@ targets:
           ENABLE_HARDENED_RUNTIME: NO
           OPENSPOT_DEV_STATE: $(SRCROOT)/../.temp/openspot
           OPENSPOT_URL_SCHEME: openspot-nightly
+        Preview:
+          PRODUCT_NAME: Openspot Nightly
+          EXECUTABLE_NAME: OpenspotNightly
+          PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIconNightly
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) OPENSPOT_TOOLS
+          OPENSPOT_DEV_STATE: $(SRCROOT)/../.temp/openspot
+          OPENSPOT_URL_SCHEME: openspot-nightly
   OpenspotClient:
     type: tool
     platform: macOS
@@ -232,6 +260,8 @@ targets:
         SKIP_INSTALL: YES
       configs:
         Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev.power
+        Preview:
           PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev.power
   OpenspotViews:
     type: tool
@@ -266,7 +296,19 @@ targets:
       - path: Tests
       - path: Shell/Surface/SpotSpring.swift
       - path: Shell/Surface/SpotMotion.swift
-      - path: Core/Run/InlineScript.js
+      - path: Shell/Theme/SpotHeadingWidth.swift
+      - path: Shell/Surface/CGImage+Soft.swift
+      - path: Shell/Window/SpotSheetWindow.swift
+      - path: Shell/App/NSWindow+Text.swift
+      - path: Shell/App/NSEvent+Key.swift
+      - path: Shell/App/AppPresence.swift
+      - path: Shell/Mac/SpotKeyLayouts.swift
+      - path: Shell/Mac/SpotRecordingStream.swift
+      - path: Shell/Mac/SpotAudioMix.swift
+      - path: Shell/Media/SpotMovieSession.swift
+      - path: Shell/Media/MovieTrack+Format.swift
+      - path: Shell/Media/MovieSample+Buffer.swift
+      - path: Core/Runtime/Run/InlineScript.js
         buildPhase: resources
     dependencies:
       - target: OpenspotCore

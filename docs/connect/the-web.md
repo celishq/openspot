@@ -1,54 +1,59 @@
 # Fetch from the web
 
-You'll build Joke, which answers `joke` in the panel's search with a joke from the web.
+A spot can fetch from the web, such as a forecast or exchange rates, once it says it uses the network. A spot in
+JavaScript fetches with `env.fetch`, a shell spot with `curl`, and a [compiled spot](../further/swift.md) with its
+language's own client, such as `URLSession`.
 
-## Make the spot
+The examples on this page come from Joke, a spot that answers `joke` in the panel's search with a joke from the web.
 
-`joke.spot/spot.toml`:
+## Fetch in JavaScript
+
+Use `env.fetch` in a JavaScript spot. Joke's `joke.spot/spot.toml` names the use, with a reason people see:
 
 ```toml
+main = "joke.js"
 title = "Joke"
 icon = "face.smiling"
-uses = ["network"]
+
+[uses]
+network = "Fetches a joke from the web."
 
 [on]
-search = "^joke$"
+search = true
 ```
 
-`joke.spot/joke.js`:
+`joke.js` fetches the joke when the query is `joke`:
 
-```text
+```js norun
 export default {
-  async search(_, env) {
+  async search(input, env) {
+    if (input["openspot.query"] !== "joke") return
     const answer = await env.fetch("https://official-joke-api.appspot.com/random_joke")
-    if (!answer.ok) return { item: "joke", title: "No joke today" }
+    if (!answer.ok) return [{ item: "joke", title: "No joke today" }]
     const joke = await answer.json()
-    return { item: "joke", title: joke.setup, detail: joke.punchline }
+    return [{ item: "joke", title: joke.setup, detail: joke.punchline }]
   },
 }
 ```
 
-Type `joke`. The row shows a joke once the web answers.
+When you type `joke`, the item shows a joke once the web answers.
 
-## How it works
+`env.fetch` works as a browser's `fetch`. [env.fetch](../reference/javascript-api.md#envfetch) lists what it takes and
+what its answer holds.
 
-`env.fetch(url, { method, headers, body })` takes the address and the options of the `fetch` of a browser, and gives
-`ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`. It takes `http` and `https` addresses.
+## Handle a failed fetch
 
-An answer holds 2 MB at most and comes within 30 seconds. Else the promise rejects with an error whose `cause` says
-why: `offline`, `timeout`, `limit`, `refused` or `unavailable`. Show each as your own row, such as No exchange rates
-when the Mac is offline.
+When the web answers with an error, Joke shows No joke today. A fetch can also fail before any answer comes, such as
+when the Mac is offline. Then the promise rejects with an error whose `cause` says why, such as `offline`.
+[env.fetch](../reference/javascript-api.md#envfetch) lists each cause and limit. Show each as an item of your own, such
+as No exchange rates when the Mac is offline.
 
-A fetch that waits on the web lands after the key, so a search that needs the web on each key feels slow. Keep what
-you fetch in [a cache](../remember/cache.md), and fetch it in the cache's filler.
+## Keep the search quick
 
-A shell spot uses `curl`, and a Swift spot `URLSession`.
+Joke fetches only when the query is exactly `joke`, since a fetch lands well after the key, and a search that fetches
+at each key feels slow. Keep what you fetch in [a cache](../remember/cache.md), and fetch it in the cache's filler.
 
-## Name the network
+## See also
 
-`network` in `uses` tells people that your spot reaches the web. A fetch of a spot without it fails with `refused`.
-
-## Next
-
-- [Keep a copy that goes old](../remember/cache.md)
-- [Use the Mac](the-mac.md)
+- [Keep a copy that goes old](../remember/cache.md) keeps what you fetch.
+- [Use the Mac](the-mac.md) lists the other uses a spot can name.

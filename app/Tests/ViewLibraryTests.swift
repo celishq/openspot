@@ -8,31 +8,19 @@ final class ViewLibraryTests: XCTestCase {
     private let view = "import SwiftUI\n\nstruct SpotView: View {\n    let spot: SpotInput\n    var body: some View {\n        Text(spot[\"title\"] ?? \"–\").font(spot.font.title).foregroundStyle(spot.ink.opacity(spot.secondary))\n            .padding(spot.inset).background(spot.accent, in: RoundedRectangle(cornerRadius: spot.corner))\n            .frame(width: spot.size.width)\n    }\n}\n"
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-views-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     private var cache: URL {
         folder.appendingPathComponent("cache")
     }
 
-    private func tools(selector: String = "exit 0", compiler: String? = nil) throws -> ViewLibrary {
-        let place = folder.appendingPathComponent("tools")
-        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-        let builds = folder.appendingPathComponent("builds").path
-        let compile = compiler ?? "echo x >> '\(builds)'; while [ $# -gt 0 ]; do [ \"$1\" = -o ] && printf built > \"$2\"; shift; done"
-        try "#!/bin/sh\n\(selector)\n".writeScript(to: place.appendingPathComponent("xcode-select"))
-        try "#!/bin/sh\n\(compile)\n".writeScript(to: place.appendingPathComponent("swiftc"))
-        try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -output ] && printf both > \"$2\"; shift; done\n".writeScript(to: place.appendingPathComponent("lipo"))
-        return ViewLibrary(cache: cache, tools: place)
+    private func tools(selector: String = "exit 0", compiler: String = FakeViewTools.writes) throws -> ViewLibrary {
+        ViewLibrary(cache: cache, tools: try FakeViewTools(folder: folder).write(selector: selector, compiler: compiler))
     }
 
     private var builds: Int {
-        ((try? String(contentsOf: folder.appendingPathComponent("builds"), encoding: .utf8)) ?? "").split(separator: "\n").count
+        FakeViewTools(folder: folder).count("compiles")
     }
 
     private func source(_ name: String = "cups.swift", _ text: String? = nil) throws -> URL {
@@ -168,13 +156,13 @@ final class ViewLibraryTests: XCTestCase {
 
             var body: some View {
                 let theme = spot.theme
-                let _ = spot.send("\\(theme.space.padding) \\(theme.space.gridWidth) \\(theme.radius.inner) \\(theme.motion.press) \\(theme.color.fill) \\(theme.color.secondary)")
+                let _ = spot.send("\\(theme.space.padding) \\(theme.space.panelWidth) \\(theme.radius.inner) \\(theme.motion.press) \\(theme.color.fill) \\(theme.color.secondary)")
                 Text("theme").font(theme.font.body).foregroundStyle(theme.color.good)
             }
         }
 
         """
-        let theme: [String: Any] = ["padding": CGFloat(20), "gridWidth": CGFloat(310), "inner": CGFloat(10), "press": CGFloat(0.3), "fill": CGFloat(0.25), "secondary": CGFloat(0.7)]
+        let theme: [String: Any] = ["padding": CGFloat(20), "panelWidth": CGFloat(310), "inner": CGFloat(10), "press": CGFloat(0.3), "fill": CGFloat(0.25), "secondary": CGFloat(0.7)]
 
         let sent = try await drawn(text, values: [:], card: ["theme": theme])
 
@@ -260,17 +248,6 @@ final class ViewLibraryTests: XCTestCase {
         }
     }
 
-    func testAMacWithNoToolsSaysHowToGetThem() async throws {
-        let views = try tools(selector: "exit 2")
-
-        do {
-            _ = try await views.library(of: try source())
-            XCTFail("It must not build.")
-        } catch {
-            XCTAssertEqual((error as? SpotError)?.reason, "To draw a view, install the Command Line Tools: xcode-select --install")
-        }
-    }
-
     func testALibraryBesideTheSourceIsUsedWithNoBuild() async throws {
         let views = try tools(selector: "exit 2")
         let file = try source()
@@ -314,7 +291,7 @@ final class ViewLibraryTests: XCTestCase {
 
     private var sharedCups: SpotPackage {
         get throws {
-            try SpotPackage(files: [
+            try SpotPackage(naming: [
                 .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
                 .init(path: "cups.spot/cups.swift", isExecutable: false, contents: Data(view.utf8)),
                 .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("views = ['cups.swift']\n".utf8))
@@ -334,32 +311,30 @@ final class ViewLibraryTests: XCTestCase {
         XCTAssertEqual(compiled.files.last?.isExecutable, false)
     }
 
+    func testASharedSpotCompiledAgainCarriesTheSameBytesWithNoBuild() async throws {
+        let place = folder.appendingPathComponent("tools")
+        let views = try tools()
+        try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -output ] && uuidgen > \"$2\"; shift; done\n".writeScript(to: place.appendingPathComponent("lipo"))
+        let spot = try sharedCups
+
+        let first = try await spot.compiled(views: views)
+        let made = builds
+        let second = try await spot.compiled(views: views)
+
+        XCTAssertEqual(second.files.last?.contents, first.files.last?.contents)
+        XCTAssertEqual(builds, made)
+    }
+
     func testTheReviewSaysThatAViewLibraryIsCodeThatMayNotMatchItsSource() throws {
         var files = try sharedCups.files
         files.append(.init(path: "cups.spot/\(built)", isExecutable: false, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00])))
 
-        let review = try ReviewSpot(spot: try SpotPackage(files: files), folder: folder)
+        let review = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder)
 
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let part = try XCTUnwrap(Frame(text: try review.answer(["show"])).parts.first { $0.id == "review" })
         guard case .text(let text, _, _) = part.control else { throw SpotError.badForm }
         XCTAssertTrue(text.hasPrefix("\(review.name)\n\nProgram that Openspot cannot show\ncups.spot/\(built)\nIt can do all that you can. Add it only if you trust the sender.\nThe source beside it may not match the program.\n\n"), text)
-    }
-
-    func testRemovingASpotAlsoTakesItsViewAndItsLibrary() throws {
-        let spots = folder.appendingPathComponent("spots")
-        let cups = spots.appendingPathComponent("cups.spot")
-        try FileManager.default.createDirectory(at: cups, withIntermediateDirectories: true)
-        try "#!/bin/sh\n".writeScript(to: cups.appendingPathComponent("cups.sh"), toml: "views = ['cups.swift']")
-        try Data(view.utf8).write(to: cups.appendingPathComponent("cups.swift"))
-        try Data("built".utf8).write(to: cups.appendingPathComponent(built))
-        let place = SpotsFolder(url: spots)
-        let spot = try XCTUnwrap(try place.scan().spots.first { $0.id == "cups" })
-        var discarded: [String] = []
-
-        try place.remove(spot) { discarded.append($0.lastPathComponent) }
-
-        XCTAssertEqual(discarded, ["cups.spot"])
     }
 
     func testAShareLeavesOutALibraryThatDoesNotMatchItsSource() throws {

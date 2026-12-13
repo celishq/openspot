@@ -15,20 +15,27 @@ final class CatalogSpotTests: BuiltInCase {
         }
     }
 
-    func testItIsAWideCardOnTheDefaultGridThatAKeywordFinds() throws {
-        let spot = try catalog
-        let defaults = Config(text: try String(contentsOf: repoSpots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8))
+    func testReturnOpensEditSpotsInTheApp() async throws {
+        XCTAssertEqual(try catalog.mainAct, .command("edit"))
+        _ = try await catalog.perform("edit", timeout: 60)
 
-        XCTAssertEqual(spot.name, "Spots")
-        XCTAssertEqual(spot.subtitle, "Arrange your spots")
-        XCTAssertFalse(spot.triggers.shows)
-        XCTAssertEqual(defaults.arrangement.size(of: spot.id), .wide)
-        XCTAssertEqual(defaults.arrangement.isOnGrid(of: spot.id), true)
-        XCTAssertEqual(spot.keywords, ["arrange", "edit spots"])
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["grid at spots"])
     }
 
-    func testAPressOpensEditSpotsInTheApp() async throws {
-        _ = try await catalog.perform("edit", timeout: 60)
+    func testTheSettingsSpotOpensSettings() async throws {
+        let settings = try spot("settings")
+        XCTAssertEqual(settings.mainAct, .command("settings"))
+        _ = try await settings.perform("settings", timeout: 60)
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["settings"])
+    }
+
+    func testTheHubSpotOpensTheHubAtTheTabYouLeft() async throws {
+        let hub = try spot("hub")
+        XCTAssertEqual(hub.mainAct, .command("hub"))
+        _ = try await hub.perform("hub", timeout: 60)
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["grid"])
@@ -39,6 +46,10 @@ final class CatalogSpotTests: BuiltInCase {
 
         let opened = await app.opened
         XCTAssertEqual(opened, ["reset place"])
+    }
+
+    func testResetPanelPositionKeepsThePanelOpen() throws {
+        XCTAssertEqual(try spot("reset-place").commands.first { $0.title == "Reset" }?.after, .stay)
     }
 
     func testTheSpotsSpotShowsWithAnEmptyFolder() throws {
@@ -66,10 +77,5 @@ final class CatalogSpotTests: BuiltInCase {
 
         XCTAssertFalse(sheet.contains("text=install"))
         XCTAssertTrue(sheet.contains("apps.sh"))
-    }
-
-    func testAnItemIsOnByItsValue() throws {
-        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\nvalue=true\n").items.first?.isOn, true)
-        XCTAssertEqual(Frame(text: "item=apps\ntitle=Apps\non=true\n").items.first?.isOn, false)
     }
 }

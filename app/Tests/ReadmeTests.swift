@@ -5,12 +5,7 @@ final class ReadmeTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-listing-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     func testEachCoreSpotHasAReadme() throws {
@@ -25,7 +20,7 @@ final class ReadmeTests: XCTestCase {
 
     func testEachLinkOfAShippedReadmeReachesAWebPageOrAFileBesideIt() throws {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardizedFileURL
-        let readmes = try ["core", "store", "examples"].flatMap { place in
+        let readmes = try Repo.spotFolders.flatMap { place in
             try FileManager.default.contentsOfDirectory(at: repo.appendingPathComponent(place), includingPropertiesForKeys: nil)
                 .map { $0.appendingPathComponent(Readme.name) }
                 .filter { FileManager.default.fileExists(atPath: $0.path) }

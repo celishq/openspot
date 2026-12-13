@@ -16,15 +16,11 @@ final class ScheduleConsentTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        relaunch()
         try script("standup", toml: "title = 'Stand-up'\n[on]\nschedule = ['\(Self.line)']", "[ \"$1\" = schedule ] && echo \"$1\" >> '\(calls.path)'\nexit 0")
     }
 
-    private func relaunch() {
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, schedule: scheduleFile))
-        host.model = model
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, schedule: scheduleFile)
     }
 
     private var ran: [String] {

@@ -48,14 +48,14 @@ final class ShortcutsSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(lines.errors, [])
             XCTAssertEqual(lines.items.map(\.title), ["Say \\ \"hi\" (now)", "Take a break", "Video to audio"])
-            XCTAssertEqual(lines.items.map(\.place), [nil, nil, "Media"])
+            XCTAssertEqual(lines.items.map(\.carried), [[], [], [TextBlock.Field(key: "openspot.item.data.place", value: "Media")]])
             XCTAssertEqual(Set(lines.items.map(\.iconFile)), ["/System/Applications/Shortcuts.app"])
         }
     }
 
     private static func frames(of shortcuts: Spot, event: String? = nil) async throws -> [String] {
         var frames: [String] = []
-        for try await frame in ScriptProcess(url: shortcuts.url, arguments: ["show"], mode: .once(input: event.map { "input.event=\($0)\n" }), limit: 60, dataName: shortcuts.dataName, base: TestEnvironment.values).start() {
+        for try await frame in ScriptProcess(url: shortcuts.url, arguments: ["show"], mode: .once(input: event.map { "input.openspot.event=\($0)\n" }), limit: 60, dataName: shortcuts.dataName, base: TestEnvironment.values).start() {
             frames.append(frame)
         }
         return frames
@@ -88,7 +88,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
             try FileManager.default.removeItem(at: calls)
             try Self.fakeShortcuts(in: folder, loose: "echo 'Make a GIF'")
 
-            let opened = try await Self.frames(of: shortcuts, event: "panel.open")
+            let opened = try await Self.frames(of: shortcuts, event: "openspot.panel.open")
 
             XCTAssertEqual(opened, first)
             XCTAssertFalse(FileManager.default.fileExists(atPath: calls.path))
@@ -145,7 +145,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
         let shortcuts = try shortcuts()
         try await withPrivateHome { folder in
             try Self.fakeShortcuts(in: folder)
-            try "#!/bin/sh\n[ \"$1\" = toast ] || printf '%s\\n' \"$@\" > '\(folder.path)/openspot-args'\n\(Self.fakeOpenspot(in: folder))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
+            try "#!/bin/sh\n[ \"$1\" = notify ] || printf '%s\\n' \"$@\" > '\(folder.path)/openspot-args'\n\(Self.fakeOpenspot(in: folder))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let png = try XCTUnwrap(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))
             try png.write(to: folder.appendingPathComponent("result"))
             let row = try await shortcut("Video to audio", of: shortcuts)
@@ -187,7 +187,7 @@ final class ShortcutsSpotTests: RepoSpotsCase {
             try Self.fakeShortcuts(in: folder)
             let files = ["a.mov", "b c.mov"].map { folder.appendingPathComponent($0).path }
 
-            try await shortcuts.handle(ScriptEntry.drop.name, files, timeout: 60)
+            try await shortcuts.give(files, to: "hand", timeout: 60)
             let sheet = try await shortcuts.items(timeout: 60)
             let row = try XCTUnwrap(sheet.items.first { $0.title == "Video to audio" })
             try await shortcuts.handle(row, timeout: 60)
@@ -210,10 +210,10 @@ final class ShortcutsSpotTests: RepoSpotsCase {
             try Self.fakeShortcuts(in: folder)
             let file = folder.appendingPathComponent("a.mov").path
 
-            try await shortcuts.handle(ScriptEntry.drop.name, [file], timeout: 60)
+            try await shortcuts.give([file], to: "hand", timeout: 60)
             let dropped = try await shortcuts.items(timeout: 60)
-            let reopened = try await shortcuts.items(input: "input.event=panel.open\n", timeout: 60)
-            try await shortcuts.handle(ScriptEntry.drop.name, [file], timeout: 60)
+            let reopened = try await shortcuts.items(input: "input.openspot.event=openspot.panel.open\n", timeout: 60)
+            try await shortcuts.give([file], to: "hand", timeout: 60)
             try await shortcuts.handle("cancel", timeout: 60)
             let cancelled = try await shortcuts.items(timeout: 60)
 

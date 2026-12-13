@@ -11,13 +11,13 @@ final class NodePartReadsTests: PanelCase {
     }
 
     func testATypedValueTellsOnlyTheReaderOfItsPart() async throws {
-        try script("form", toml: "", "printf 'frame=\\nclass=gap-part\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\nswitch=wifi\\ntitle=Wi-Fi\\nvalue=true\\n'")
+        try script("form", toml: "", "printf 'frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\nvalue=Ada\\n\\nfield=wifi\\ntype=bool\\ntitle=Wi-Fi\\nvalue=true\\n'")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
         model.pushFirst("form", moving: true)
         try await wait("the parts") { self.model.openParts != nil }
-        let run = try XCTUnwrap(model.sheets["form"])
+        let run = try XCTUnwrap(model.runsByID["form"])
         let name = try XCTUnwrap(run[part: "name"])
         let wifi = try XCTUnwrap(run[part: "wifi"])
 
@@ -33,11 +33,11 @@ final class NodePartReadsTests: PanelCase {
     }
 
     func testAFlipOnACardTellsOnlyTheReaderOfItsSwitch() async throws {
-        try script("clock", toml: "[on]\n\"panel.open\" = true", "printf 'frame=\\nclass=gap-part\\n\\nswitch=power\\nclass=card:flex\\nvalue=false\\n\\nswitch=light\\nclass=card:flex\\nvalue=false\\n'")
+        try script("clock", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\nclass=gap-inner\\n\\nfield=power\\ntype=bool\\nclass=card:flex\\nvalue=false\\n\\nfield=light\\ntype=bool\\nclass=card:flex\\nvalue=false\\n'")
         await model.reload()
         model.panelWillShow()
-        try await wait("the card") { self.model.sheets["clock"]?[cardPart: "power"] != nil }
-        let run = try XCTUnwrap(model.sheets["clock"])
+        try await wait("the card") { self.model.runsByID["clock"]?[cardPart: "power"] != nil }
+        let run = try XCTUnwrap(model.runsByID["clock"])
 
         let told = track(["power": { _ = run[cardPart: "power"] }, "light": { _ = run[cardPart: "light"] }, "state": { _ = run.state }])
         model.setCardPart("clock", "power", to: "true")

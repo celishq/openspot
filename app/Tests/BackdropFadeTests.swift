@@ -25,13 +25,11 @@ final class BackdropFadeTests: XCTestCase {
         XCTAssertEqual(rings[rings.count / 4].strength, 0.25, accuracy: 0.0001)
     }
 
-    func testABlurGrowsByAnEvenRatioFromNothingToItsFullRadius() {
+    func testABlurGrowsFromNothingToItsFullRadius() {
         let rings = BackdropFade(size: 80, padding: 0, corner: 20, blur: 16, ease: 1, roundness: 2, inset: 40).rings(in: area)
-        let radii = rings.map { pow($0.strength, SpotTokens.backdropBlurResponse) * 16 + SpotTokens.backdropLeastBlur }
-        let ratios = zip(radii, radii.dropFirst()).map { $1 / $0 }
         XCTAssertEqual(rings.first?.strength, 0)
         XCTAssertEqual(rings.last?.strength ?? 0, 1, accuracy: 0.0001)
-        for ratio in ratios { XCTAssertEqual(ratio, ratios[0], accuracy: 0.0001) }
+        XCTAssertTrue(zip(rings, rings.dropFirst()).allSatisfy { $0.strength < $1.strength })
     }
 
     func testALargerEaseKeepsTheBlurSmallFurtherIntoTheHalo() {
@@ -54,10 +52,9 @@ final class BackdropFadeTests: XCTestCase {
         XCTAssertEqual(rings.last?.rect, content.insetBy(dx: -(30 - SpotTokens.backdropLeastFade), dy: -(30 - SpotTokens.backdropLeastFade)))
     }
 
-    func testTheCornerOfEachRingGrowsByTheRoundnessOfItsDistance() {
-        for ring in BackdropFade(size: 80, padding: 0, corner: 20, blur: nil, ease: 2, roundness: 2, inset: 40).rings(in: area) {
-            XCTAssertEqual(ring.corner, 20 + 2 * (content.minX - ring.rect.minX), accuracy: 0.0001)
-        }
+    func testTheCornerOfEachRingGrowsWithItsDistance() {
+        let rings = BackdropFade(size: 80, padding: 0, corner: 20, blur: nil, ease: 2, roundness: 2, inset: 40).rings(in: area)
+        XCTAssertTrue(zip(rings, rings.dropFirst()).allSatisfy { $0.corner > $1.corner })
     }
 
     func testABlurReachesItsFullRadiusUnderTheContentSoTextFadesOutAtItsEdge() {

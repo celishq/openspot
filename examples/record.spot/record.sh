@@ -17,6 +17,8 @@ toggle() {
   kept=${next# }
 }
 
+[ "$1" != openspot.setting.change ] || set -- "$(value openspot.name)"
+
 case "$1" in
   inputs)
     picked=$(value input.inputs)
@@ -24,13 +26,13 @@ case "$1" in
       for word in $picked; do toggle "$word"; done
       if [ -n "$kept" ]; then openspot setting set inputs "$kept"; else openspot setting set inputs; fi
     fi
-    printf 'frame=\ntype=form\ntitle=Sound and camera\nclass=gap-part\n\nchoice=inputs\ntitle=Sound and camera\ntype=multiple\n'
+    printf 'form=inputs\ntitle=Sound and camera\nclass=gap-inner\n\nfield=inputs\ntype=[choice]\ntitle=Sound and camera\n'
     for word in $kept; do printf 'value=%s\n' "$word"; done
     openspot screen sources | awk 'BEGIN { RS = ""; FS = "\n" }
       $1 ~ /^item=(system|mic:.+|camera:.+)$/ {
         title = ""
         for (i = 2; i <= NF; i++) if ($i ~ /^title=/) title = substr($i, 7)
-        printf "\noption=%s\ntitle=%s\n", substr($1, 6), title
+        printf "\noption=%s\nparent=inputs\ntitle=%s\n", substr($1, 6), title
       }'
     exit 0
     ;;
@@ -44,11 +46,11 @@ case "$state" in
     code=$?
     file=$(printf '%s\n' "$files" | head -n 1)
     [ -n "$file" ] || exit 1
-    openspot clipboard copy "$file" && openspot toast 'Copied the recording.'
+    openspot clipboard copy "$file" && openspot notify 'Copied the recording.'
     exit "$code"
     ;;
 esac
 openspot screen record start $kept || exit 1
 state=$(openspot screen record status | head -n 1)
-[ "$state" = "state=recording" ] && openspot toast 'Recording the screen. Run Record again to stop it.'
+[ "$state" = "state=recording" ] && openspot notify 'Recording the screen. Run Record again to stop it.'
 exit 0

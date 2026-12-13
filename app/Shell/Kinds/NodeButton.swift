@@ -115,11 +115,11 @@ private struct ButtonDrawing: View {
         case .strong:
             centered(isActive: true)
         case .tone(let tone):
-            keyed(words(part.label, font: SpotType.body.weight(.medium)), keyInk: part.isConfirming ? SpotTheme.onConfirm : SpotTheme.onAccent)
+            keyed(words(part.label, font: SpotType.body.weight(.medium)), keyInk: SpotTheme.onAccent)
                 .padding(.horizontal, SpotTokens.padding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(part.isConfirming ? SpotTheme.onConfirm : SpotTheme.onAccent)
-                .background(part.isConfirming ? SpotTheme.confirm : PartColor(tone: tone).colour, in: shape)
+                .foregroundStyle(SpotTheme.onAccent)
+                .background(PartColor(tone: tone).colour, in: shape)
                 .spotHover(isOnSolid: true, in: shape)
                 .contentShape(shape)
         case .tile:
@@ -169,21 +169,11 @@ private struct ButtonDrawing: View {
     }
 
     private func centered(isActive: Bool) -> some View {
-        let isSolid = isActive && !part.isConfirming
-        return confirmable(keyed(words(part.label, font: SpotType.body.weight(.medium))))
+        keyed(words(part.label, font: SpotType.body.weight(.medium)))
             .padding(.horizontal, SpotTokens.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .spotFill(isSolid: isSolid, otherwise: part.isConfirming ? SpotTheme.confirm : SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
-            .spotHover(isOnSolid: isSolid, in: shape)
+            .spotFill(isSolid: isActive, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
+            .spotHover(isOnSolid: isActive, in: shape)
             .contentShape(shape)
-    }
-
-    @ViewBuilder
-    private func confirmable(_ title: some View) -> some View {
-        if part.isConfirming {
-            title.foregroundStyle(SpotTheme.onConfirm)
-        } else {
-            title
-        }
     }
 }

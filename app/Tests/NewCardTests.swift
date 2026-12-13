@@ -16,6 +16,16 @@ final class NewCardTests: PanelCase {
         XCTAssertEqual(model.newCards, ["fresh"])
     }
 
+    func testASettledPanelMarksNoCardAndKeepsTheStamp() async throws {
+        try await install("fresh")
+        let seen = defaults.object(forKey: "grid.seen") as? Date
+
+        model.settleNewCards()
+
+        XCTAssertTrue(model.newCards.isEmpty)
+        XCTAssertEqual(defaults.object(forKey: "grid.seen") as? Date, seen)
+    }
+
     func testATapClearsTheMark() async throws {
         try await install("fresh")
         XCTAssertEqual(model.newCards, ["fresh"])
@@ -40,10 +50,11 @@ final class NewCardTests: PanelCase {
         XCTAssertFalse(changed)
     }
 
-    func testAHideAfterTheGridShowedClearsTheMark() async throws {
+    func testAHideAfterThePanelShowedClearsTheMark() async throws {
         try await install("fresh", toml: "[actions.go]\ntitle = 'Go'")
+        host.show()
         try await wait("the panel") { self.model.isShown }
-        XCTAssertEqual(model.mode, .grid)
+        XCTAssertEqual(model.mode, .panel)
         XCTAssertEqual(model.newCards, ["fresh"])
 
         host.dismiss()
@@ -57,7 +68,7 @@ final class NewCardTests: PanelCase {
         await model.reload()
         let seen = defaults.object(forKey: "grid.seen") as? Date
         host.show()
-        try await wait("the grid") { self.model.isShown && self.model.mode == .grid }
+        try await wait("the panel") { self.model.isShown && self.model.mode == .panel }
 
         host.dismiss()
 
@@ -67,7 +78,8 @@ final class NewCardTests: PanelCase {
 
     func testAHideAfterAUseMovesTheStamp() async throws {
         try await install("fresh")
-        try await wait("the grid") { self.model.isShown && self.model.mode == .grid }
+        host.show()
+        try await wait("the panel") { self.model.isShown && self.model.mode == .panel }
         let seen = defaults.object(forKey: "grid.seen") as? Date
         model.setLevel("fresh", to: 0.5)
         XCTAssertTrue(model.newCards.isEmpty)
@@ -77,7 +89,7 @@ final class NewCardTests: PanelCase {
         XCTAssertNotEqual(defaults.object(forKey: "grid.seen") as? Date, seen)
     }
 
-    func testAHideWhileASheetCoveredTheGridKeepsTheMark() async throws {
+    func testAHideWhileASheetCoveredThePanelKeepsTheMark() async throws {
         try await install("list", "printf 'item=a\\ntitle=A\\n'")
         model.open("list")
         try await wait("the open sheet") { self.model.isShown && self.model.openSheetID == "list" }
@@ -98,8 +110,8 @@ final class NewCardTests: PanelCase {
 
     func testARunTheAppStartsKeepsTheMark() async throws {
         let heard = folder.appendingPathComponent("heard")
-        try await install("setup", toml: "[on]\n\"spot.install\" = true", "\(TestSpot.event)\necho \"$ev\" >> '\(heard.path)'")
-        try await wait("the install run") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("spot.install") == true }
+        try await install("setup", toml: "[on]\n\"openspot.spot.install\" = true", "\(TestSpot.event)\necho \"$ev\" >> '\(heard.path)'")
+        try await wait("the install run") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("openspot.spot.install") == true }
 
         XCTAssertEqual(model.newCards, ["setup"])
     }

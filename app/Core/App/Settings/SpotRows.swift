@@ -1,0 +1,63 @@
+import Foundation
+
+public struct SpotRows: Equatable, Sendable {
+    struct Key: Equatable, Sendable {
+        let act: GlobalKey.Act
+        let title: String
+        let icon: String
+    }
+
+    static let valueIcon = "slider.horizontal.3"
+
+    public let spot: String
+    let fields: [Manifest.Setting]
+    let tiles: [SpotPlace]
+    let keys: [Key]
+    let defaults: SpotChoices
+    let name: String
+    var chosen: Set<String> = []
+
+    private func kept(in config: Config) -> [KeptSetting] {
+        config.settings.filter { value in
+            value.spot == spot && !ReservedSetting.isReserved(value.key) && Manifest.Setting.isKey(value.key) && !fields.contains { $0.id == value.key }
+        }
+    }
+
+    func rows(in config: Config, secrets: [String: String]) -> [SettingRow] {
+        func row(_ key: String, _ title: String, _ value: String?, _ kind: SettingRow.Kind, _ icon: String) -> SettingRow {
+            SettingRow(spot: spot, name: name, key: key, title: title, value: value, kind: kind, section: nil, icon: icon)
+        }
+        let keyRows = self.keys.map { key in row(key.act.setting, key.title, config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text, .key, key.icon) }
+        let fieldRows = self.fields.map { field in
+            field.isSecret
+                ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, field.icon ?? Self.valueIcon)
+                : SettingRow(
+                    spot: spot, name: name, key: field.id, title: field.title, value: config.setting(field.id, of: spot).flatMap { $0.isEmpty && field.defaultValue == nil ? nil : $0 }, kind: chosen.contains(field.id) && field.options.isEmpty && field.parameter.type.kind == .text ? .form : Self.kind(of: field),
+                    section: nil, icon: field.icon ?? Self.valueIcon, detail: detail(of: field), options: field.options, default: field.defaultValue
+                )
+        }
+        let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, ["true", "false"].contains($0.value) ? .toggle : .text, Self.valueIcon) }
+        let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
+        return fieldRows + keptRows + keyRows + placeRows
+    }
+
+    private func detail(of field: Manifest.Setting) -> String? {
+        guard field.writes else { return field.parameter.detail }
+        return [field.parameter.detail, "\(name) writes only to these folders and the Trash."].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {
+        if !field.options.isEmpty || field.parameter.type.kind == .choice { return .choice }
+        if field.parameter.type == ValueType(.file, isList: true) { return .files }
+        if field.parameter.type.isList { return .list }
+        return field.parameter.type.kind == .bool ? .toggle : .field
+    }
+
+    private func isShown(in place: SpotPlace, _ config: Config) -> Bool {
+        switch place {
+        case .attachment: !config.hidesAttachment(of: spot)
+        case .menu: !config.hidesMenu(of: spot)
+        default: config.arrangement.isOn(place, of: spot, over: defaults) == true
+        }
+    }
+}

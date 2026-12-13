@@ -41,8 +41,8 @@ remember() {
 
 case "$1" in
   show)
-    printf 'frame=\nclass=gap-part\n\nfield=search\ntype=search\n\n'
-    printf 'items=a\nclass=grid grid-cols-7\n\n'
+    printf 'frame=\nclass=gap-inner\n\nfield=search\nvariant=search\n\n'
+    printf 'box=a\nrole=list\nclass=grid grid-cols-7\n\n'
     printf 'button=press\nparent=a\ntitle=Copy\n\n'
     printf 'button=paste\nparent=a\ntitle=Paste\nshortcut=cmd+return\n\n'
     for tone_name in $tone_names; do
@@ -52,8 +52,8 @@ case "$1" in
       esac
       printf 'button=tone-%s\nparent=a\ntitle=%s\n\n' "$tone_name" "$tone_title"
     done
-    # Each glyph sits in the items and shows only its icon. An emoji with tones= shows in the tone kept for it, hides
-    # only the button of that tone, and gives each other tone button its glyph; any other glyph hides every tone button.
+    # Each glyph sits in the items and shows only its icon. An emoji with tones=, which it keeps as data.tones=, shows in the tone kept for it, hides
+    # only the button of that tone; any other glyph hides every tone button.
     touch "$kept"
     glyph_rows | awk -v names="$tone_names" '
       BEGIN { count = split(names, name, " ") }
@@ -71,13 +71,12 @@ case "$1" in
         for (i = 1; i <= lines; i++) {
           if (forms != "" && index(line[i], "item=") == 1) print "item=" form[place]
           else if (forms != "" && index(line[i], "icon=") == 1) print "icon=" form[place]
+          else if (index(line[i], "tones=") == 1) print "data." line[i]
           else print line[i]
           if (i == 1) { print "parent=a"; print "class=sr-only" }
         }
-        if (forms != "") {
-          print "hides=tone-" chosen
-          for (i = 1; i <= count; i++) if (name[i] != chosen) print "icon.tone-" name[i] "=" form[i]
-        } else for (i = 1; i <= count; i++) print "hides=tone-" name[i]
+        if (forms != "") print "hides=tone-" chosen
+        else for (i = 1; i <= count; i++) print "hides=tone-" name[i]
         print ""
         lines = 0
       }
@@ -89,7 +88,7 @@ case "$1" in
   tone-*)
     picked=${1#tone-}
     set -f
-    set -- $(value item.tones)
+    set -- $(value openspot.item.data.tones)
     set +f
     yellow=$1
     for tone_name in $tone_names; do
@@ -98,15 +97,15 @@ case "$1" in
     done
     remember "$yellow" "$picked"
     printf '%s' "$1" | openspot clipboard copy
-    openspot toast Copied
+    openspot notify Copied
     ;;
   press)
-    printf '%s' "$(value item)" | openspot clipboard copy
-    openspot toast Copied
+    printf '%s' "$(value openspot.item)" | openspot clipboard copy
+    openspot notify Copied
     ;;
   paste)
     previous=$(openspot clipboard read; printf x)
-    printf '%s' "$(value item)" | openspot clipboard copy
+    printf '%s' "$(value openspot.item)" | openspot clipboard copy
     openspot clipboard paste || exit 1
     sleep 0.3
     if [ "$previous" != x ]; then

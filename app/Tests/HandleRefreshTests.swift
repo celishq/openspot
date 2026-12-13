@@ -29,7 +29,7 @@ final class HandleRefreshTests: XCTestCase {
 
     func testAStorePageThatShowsAnAuthorAsksItsRegistryForItsHandle() async throws {
         let file = root.appendingPathComponent("Cups.spot")
-        let cups = try SpotPackage(files: [
+        let cups = try SpotPackage(naming: [
             .init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             .init(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'".utf8))
         ]).proven()

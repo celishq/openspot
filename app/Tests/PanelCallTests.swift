@@ -14,7 +14,7 @@ final class PanelCallTests: PanelCase {
     }
 
     private func call(_ words: String...) async throws -> CommandAnswer {
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["panel"] + words, folder: folder.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["panel"] + words, folder: folder.path)))
         return await work()
     }
 
@@ -94,10 +94,10 @@ final class PanelCallTests: PanelCase {
 
     func testPressPressesAPartOfTheOpenSheet() async throws {
         let calls = folder.appendingPathComponent("calls")
-        try script("frame", toml: "[on]\n\"sheet.open\" = true", """
+        try script("frame", toml: "\(TestSpot.sheet)", """
         case "$1" in
           go) echo go >> '\(calls.path)' ;;
-          *) printf 'frame=\\nclass=gap-part\\n\\ntext=words\\ntitle=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
+          *) printf 'frame=\\nclass=gap-inner\\n\\ntext=words\\nvalue=Hello\\n\\nbutton=go\\ntitle=Go\\n' ;;
         esac
         """)
         await model.reload()

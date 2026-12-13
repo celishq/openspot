@@ -1,2 +1,2 @@
-app/Shell/Sheet/SpotColorBar.swift
-app/Shell/Sheet/SpotWorkMark.swift
+app/Shell/Kinds/Parts/SpotColorBar.swift
+app/Shell/Kinds/Parts/SpotWorkMark.swift

@@ -6,13 +6,13 @@ final class ParkTests: PanelCase {
     private var clock = FakeClock()
     private let close = ActionKey(name: "w", isCommand: true)
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
-        host.model = model
-        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'")
+        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
         model.isShown = true
@@ -95,7 +95,7 @@ final class ParkTests: PanelCase {
         try await openParts()
 
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertEqual(host.dismissals, 1)
         reopen()
@@ -116,7 +116,7 @@ final class ParkTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testCommandWClosesThePanelFromTheGridWithText() async throws {
+    func testCommandWClosesThePanelFromThePanelWithText() async throws {
         model.search("ban")
 
         XCTAssertTrue(model.handleKey(close))
@@ -149,14 +149,14 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.flow.pages.map(\.spot), ["other"])
     }
 
-    func testEscInARestoredSheetGoesToTheGridAndThenEndsTheSession() async throws {
+    func testEscInARestoredSheetGoesToThePanelAndThenEndsTheSession() async throws {
         try await openParts()
         clickOutside()
         reopen()
         try await wait("the parts again") { self.model.openSheetID == "parts" }
 
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertTrue(model.handleKey(escape))
 
@@ -177,13 +177,21 @@ final class ParkTests: PanelCase {
         XCTAssertEqual(model.searchText, "ban")
     }
 
-    func testTheRestoreTimeIsAChoiceOfGeneralAndAnUnknownOneIsAFault() throws {
-        let row = try XCTUnwrap(AppSetting.rows([.restore: "90 seconds"]).first)
+    func testTheUndoAndRestoreTimesAreChoicesOfGeneralAndAnUnknownOneIsAFault() throws {
+        let cases: [(setting: AppSetting, value: String, choices: [String], key: String)] = [
+            (.undo, "10 seconds", ["5 seconds", "10 seconds", "20 seconds", "30 seconds"], "undo-within"),
+            (.restore, "90 seconds", ["30 seconds", "90 seconds", "5 minutes", "1 hour"], "restore-within")
+        ]
 
-        XCTAssertEqual(row.section, .general)
-        XCTAssertEqual(row.choices, ["30 seconds", "90 seconds", "5 minutes", "1 hour"])
+        for (setting, value, choices, key) in cases {
+            let row = try XCTUnwrap(AppSetting.rows([setting: value]).first, key)
+            XCTAssertEqual(row.section, .general, key)
+            XCTAssertEqual(row.choices, choices, key)
+            XCTAssertEqual(Config(text: "\(key) = \"forever\"\n").faults, ["config.toml: \(key) is \(choices.map { "\"\($0)\"" }.joined(separator: ", "))."], key)
+        }
+        XCTAssertEqual(Config().undoTime, 5)
+        XCTAssertEqual(Config(text: "undo-within = \"30 seconds\"\n").undoTime, 30)
         XCTAssertEqual(Config(text: "restore-within = \"1 hour\"\n").restoreTime, 3600)
-        XCTAssertEqual(Config(text: "restore-within = \"forever\"\n").faults, ["config.toml: restore-within is \"30 seconds\", \"90 seconds\", \"5 minutes\", \"1 hour\"."])
     }
 
     func testADragOntoTheHiddenPanelDoesNotBringBackTheParkedSheet() async throws {
@@ -202,7 +210,7 @@ final class ParkTests: PanelCase {
         clickOutside()
 
         XCTAssertTrue(model.showCard("other"))
-        try await wait("the grid") { self.model.isShown }
+        try await wait("the panel") { self.model.isShown }
 
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.selectedEntry?.id, "other")
@@ -258,8 +266,8 @@ final class ParkTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(close))
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.sheets["stays"]?.isParked, false)
-        XCTAssertNil(model.sheets["stays"]?.answered)
+        XCTAssertEqual(model.runsByID["stays"]?.isParked, false)
+        XCTAssertNil(model.runsByID["stays"]?.answered)
         reopen()
 
         XCTAssertNil(model.openSheetID)
@@ -269,13 +277,13 @@ final class ParkTests: PanelCase {
     func testAParkThatRunsPastTheRestoreTimeDropsTheKeptAnswer() async throws {
         try await openParts()
         clickOutside()
-        XCTAssertNotNil(model.sheets["parts"]?.panel)
+        XCTAssertNotNil(model.runsByID["parts"]?.panel)
 
         clock.advance(by: Park.restoreTime + 1)
         reopen()
 
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.sheets["parts"]?.isParked, false)
+        XCTAssertEqual(model.runsByID["parts"]?.isParked, false)
     }
 
     func testAParkedSheetThatFloatsFromTheMenuBarIsNotOpenedInThePanelAgain() async throws {

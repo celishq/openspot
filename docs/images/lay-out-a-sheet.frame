@@ -1,0 +1,28 @@
+frame=
+class=gap-inner
+
+box=head
+class=flex-row items-center gap-2
+
+picture=wifi
+parent=head
+value=wifi
+class=text-accent
+
+box=words
+parent=head
+class=grow
+
+text=name
+parent=words
+value=Home
+
+text=speed
+parent=words
+value=82 Mb/s
+class=text-secondary
+
+button=forget
+parent=head
+title=Forget
+class=rounded-full

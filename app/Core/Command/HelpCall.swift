@@ -31,7 +31,7 @@ enum HelpCall: NounCall {
             }
             guard verb.isEmpty, noun.guide != nil else { return { CommandAnswer(output: text) } }
             return { [mac = context.mac, page = noun.guide ?? name] in
-                CommandAnswer(output: text + (mac.readPages()[page].map { "\n" + $0 } ?? ""))
+                CommandAnswer(output: text + ((try? mac.readGuide())?.topic(page).map { "\n" + $0.text } ?? ""))
             }
         }
     }

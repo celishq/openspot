@@ -9,9 +9,20 @@ final class IconSpotTests: BuiltInCase {
     }
 
     private func call(_ arguments: [String]) async throws {
-        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "value", "drop": "file"]
-        let input = arguments.dropFirst().map { "input.\(names[arguments[0]] ?? "value")=\($0)\n" }.joined()
-        try await icon.perform(arguments[0], input: input.isEmpty ? nil : input, timeout: 60)
+        let names = ["draw": "spot", "file": "spot", "reset": "spot", "drawer": "openspot.value", "picture": "files"]
+        let input = arguments.dropFirst().map { "input.\(names[arguments[0]] ?? "openspot.value")=\($0)\n" }.joined()
+        guard ["draw", "file"].contains(arguments[0]) else {
+            try await icon.perform(arguments[0], input: input.isEmpty ? nil : input, timeout: 60)
+            return
+        }
+        runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
+        let run = try XCTUnwrap(runs.byID["openspot/icon"])
+        _ = try await run.answer(to: Message(arguments[0], inputs: arguments.dropFirst().map { TextBlock.Field(key: "spot", value: $0) }), key: "call:\(arguments[0])")
+    }
+
+    override func tearDown() async throws {
+        runs.quit()
+        try await super.tearDown()
     }
 
     private func view() async throws -> TextBlock {
@@ -58,7 +69,9 @@ final class IconSpotTests: BuiltInCase {
         let picture = try String(contentsOfFile: path, encoding: .utf8)
         try await call(["draw", "weather"])
         let reopened = try await view().value("dots")
+        let opened = await app.opened
         try await call(["reset", "weather"])
+        let openedAfterReset = await app.opened
 
         XCTAssertEqual(draft, dots)
         XCTAssertEqual(changes.last, .spots(["weather"]))
@@ -67,20 +80,7 @@ final class IconSpotTests: BuiltInCase {
         XCTAssertTrue(picture.contains("viewBox=\"-2.25 -2.25 13.5 13.5\""), picture)
         XCTAssertEqual(reopened, dots)
         XCTAssertNil(saved)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
-    }
-
-    func testResetIconInTheMenuGivesTheSpotItsOwnIconBackWithNoSheet() async throws {
-        try await call(["draw", "weather"])
-        try await call(["drawer", "0" + String(repeating: ".", count: 80)])
-        try await call(["save"])
-        let path = try XCTUnwrap(saved)
-
-        try await call(["reset", "weather"])
-
-        let opened = await app.opened
-        XCTAssertEqual(opened, ["open openspot/icon"])
-        XCTAssertNil(saved)
+        XCTAssertEqual(openedAfterReset, opened)
         XCTAssertFalse(FileManager.default.fileExists(atPath: path))
     }
 
@@ -89,7 +89,7 @@ final class IconSpotTests: BuiltInCase {
         try Data("png".utf8).write(to: picture)
 
         try await call(["file", "weather"])
-        try await call(["drop", picture.path])
+        try await call(["picture", picture.path])
 
         let opened = await app.opened
         let path = try XCTUnwrap(saved)

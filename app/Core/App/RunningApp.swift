@@ -7,7 +7,7 @@ public protocol RunningApp: Sendable {
     func checkUpdate() async -> Bool
     func installUpdate() async -> Bool
     func quit() async
-    func forget() async
+    func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
@@ -19,14 +19,15 @@ public protocol RunningApp: Sendable {
     func review(_ id: String) async -> Bool
     func act(_ act: CardAct, on id: String) async -> Bool
     func choose(for id: String) async -> Bool
-    func arrange() async
-    func gridSpots() async -> [ArrangedSpot]
-    func pin(_ id: String) async -> GridPin
-    func putOnTop(_ id: String) async -> GridTop
+    func arrange(at tab: HubTab?) async
+    func panelSpots() async -> [ArrangedSpot]
+    func top(_ id: String, selects: Bool) async -> PanelPlace
+    func takeOff(_ id: String) async -> Bool
     func searchSources() async -> [SearchSource]
     func changeSearch(_ change: SearchChange) async -> [SearchSource]
     func openStore(_ id: String?, search: String?) async -> Bool
     func openStore(source text: String) async -> Bool
+    func openStore(proposal: StoreProposal) async -> Bool
     func reveal(_ id: String) async -> Bool
     func playground(at place: PlaygroundPlace?) async -> Bool
     func changeSetting(_ key: String, of spot: String) async -> Bool
@@ -36,6 +37,7 @@ public protocol RunningApp: Sendable {
     func grant(_ id: String?, needs: [MacAccess]) async -> Bool
     func grant() async -> AccessGrant?
     func endGrant() async
+    func nextGrantStep() async
     func restart() async -> Bool
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
@@ -63,16 +65,20 @@ extension RunningApp {
         false
     }
 
-    public func gridSpots() async -> [ArrangedSpot] {
+    public func openStore(proposal: StoreProposal) async -> Bool {
+        false
+    }
+
+    public func panelSpots() async -> [ArrangedSpot] {
         []
     }
 
-    public func pin(_ id: String) async -> GridPin {
+    public func top(_ id: String, selects: Bool) async -> PanelPlace {
         .unknown
     }
 
-    public func putOnTop(_ id: String) async -> GridTop {
-        .unknown
+    public func takeOff(_ id: String) async -> Bool {
+        false
     }
 
     public func searchSources() async -> [SearchSource] {
@@ -93,7 +99,13 @@ extension RunningApp {
 
     public func endGrant() async {}
 
+    public func nextGrantStep() async {}
+
     public func restart() async -> Bool {
+        false
+    }
+
+    public func end(with change: StateChange) async -> Bool {
         false
     }
 

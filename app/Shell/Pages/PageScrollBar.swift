@@ -11,12 +11,12 @@ struct PageScrollBar: View {
                 VStack(spacing: 0) {
                     Rectangle()
                     LinearGradient(colors: SpotTheme.settingsBarFade, startPoint: .top, endPoint: .bottom)
-                        .frame(height: SpotTokens.settingsBarFade)
+                        .frame(height: SpotTokens.pageBarFade)
                 }
             }
-            .frame(height: scroll.barHeight + SpotTokens.settingsBarFade)
+            .frame(height: scroll.barHeight + SpotTokens.pageBarFade)
             .offset(y: -scroll.barHeight)
-            .opacity(scroll.isScrolled ? 1 : MotionTokens.hiddenOpacity)
+            .spotShown(scroll.isScrolled)
             .allowsHitTesting(false)
     }
 }

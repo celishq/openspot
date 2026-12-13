@@ -20,7 +20,7 @@ final class CallLogTests: SpotRunsCase {
 
         let text = log.text(of: "script")
         XCTAssertTrue(text.contains(" · send · "), text)
-        XCTAssertTrue(text.contains("input.item=home"))
+        XCTAssertTrue(text.contains("input.openspot.item=home"))
         XCTAssertTrue(text.contains("title=Half"))
         XCTAssertTrue(text.contains("title=Done"))
         XCTAssertTrue(text.contains("The server did not answer."))
@@ -31,7 +31,7 @@ final class CallLogTests: SpotRunsCase {
         try script("two", "echo two")
         _ = try scanned()
 
-        runs.sheets["one"]?.pressCard()
+        runs.byID["one"]?.pressCard()
         try await wait("the record of one") { self.log.text(of: "one").contains("exit 0") }
 
         XCTAssertEqual(log.text(of: "two"), "")
@@ -44,30 +44,30 @@ final class CallLogTests: SpotRunsCase {
         var vault = try XCTUnwrap(found.scripts.first { $0.id == "vault" })
         vault.uses = [.account]
 
-        runs.sheet(for: vault.builtIn()).pressCard()
+        runs.run(for: vault.builtIn()).pressCard()
         try await wait("the call of the vault") { !self.log().isEmpty }
         try await allEnded()
-        runs.sheets["plain"]?.pressCard()
+        runs.byID["plain"]?.pressCard()
         try await wait("the record of the plain spot") { self.log.text(of: "plain").contains("exit 0") }
 
         XCTAssertEqual(log.text(of: "vault"), "")
     }
 
     func testATimedReadThatEndsWellLeavesNoRecordAndAPanelReadDoes() async throws {
-        try script(toml: "[on]\n'panel.open' = true", "\(TestSpot.event)\necho \"title=$ev\"")
+        try script(toml: "[on]\n'openspot.panel.open' = true", "\(TestSpot.event)\necho \"title=$ev\"")
         let sheet = try sheet()
 
         sheet.show(event: .clock)
         try await wait("the end of the timed read") { self.log().count == 1 && sheet.calls.isEmpty }
         time += 10
         sheet.show(event: .panel)
-        try await wait("the record of the panel read") { self.log.text(of: "script").contains("title=panel.open") }
+        try await wait("the record of the panel read") { self.log.text(of: "script").contains("title=openspot.panel.open") }
 
         XCTAssertFalse(log.text(of: "script").contains("title=every"))
     }
 
     func testATimedReadThatFailsLeavesARecord() async throws {
-        try script(toml: "[on]\n'panel.open' = true", "echo 'The sensor is gone.' >&2; exit 2")
+        try script(toml: "[on]\n'openspot.panel.open' = true", "echo 'The sensor is gone.' >&2; exit 2")
         let sheet = try sheet()
 
         sheet.show(event: .clock)
@@ -75,14 +75,16 @@ final class CallLogTests: SpotRunsCase {
         try await wait("the record") { self.log.text(of: "script").contains("The sensor is gone.") }
     }
 
-    func testTheLogKeepsItsNewestCallsWithinItsLimit() async throws {
+    func testTheLogKeepsItsNewestCallsWithinItsLimitAndItsFileWithinTwiceIt() async throws {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
         for number in 0..<40 {
-            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .exited(0), started: time, seconds: 0.1))
+            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: Data(), end: .ended, started: time, seconds: 0.1))
         }
 
         let text = small.text(of: "big")
+        let file = try Data(contentsOf: folder.appendingPathComponent("small/big.log"))
 
+        XCTAssertLessThanOrEqual(file.count, 4_000)
         XCTAssertLessThanOrEqual(text.utf8.count, 2_000)
         XCTAssertTrue(text.contains("run 39"))
         XCTAssertFalse(text.contains("run 0\n"))
@@ -95,7 +97,7 @@ final class CallLogTests: SpotRunsCase {
         for number in 0..<100 {
             small.add("frame \(number) " + String(repeating: "x", count: 90), to: &frames)
         }
-        small.write(CallLog.Record(spot: "many", arguments: ["show"], input: nil, frames: frames, errors: "", end: .exited(0), started: time, seconds: 0.1))
+        small.write(CallLog.Record(spot: "many", arguments: ["show"], input: nil, frames: frames, errors: Data(), end: .ended, started: time, seconds: 0.1))
 
         let text = small.text(of: "many")
 
@@ -107,23 +109,31 @@ final class CallLogTests: SpotRunsCase {
     func testARecordMarksTheCutWhenItDropsAnOlderFrame() {
         let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
 
-        small.write(CallLog.Record(spot: "cut", arguments: ["show"], input: nil, frames: [String(repeating: "a", count: 10), String(repeating: "b", count: 500)], errors: "", end: .exited(0), started: time, seconds: 0.1))
+        small.write(CallLog.Record(spot: "cut", arguments: ["show"], input: nil, frames: [String(repeating: "a", count: 10), String(repeating: "b", count: 500)], errors: Data(), end: .ended, started: time, seconds: 0.1))
 
         XCTAssertTrue(small.text(of: "cut").contains("stdout:\n…" + String(repeating: "b", count: 500)))
     }
 
-    func testTheLogKeepsItsNewestCallsWhenItsFileHoldsMore() throws {
-        let small = CallLog(folder: folder.appendingPathComponent("small"), limit: 2_000)
-        for number in 0..<25 {
-            small.write(CallLog.Record(spot: "big", arguments: ["run", "\(number)"], input: nil, frames: [String(repeating: "x", count: 100)], errors: "", end: .exited(0), started: time, seconds: 0.1))
-        }
+    func testAStreamThatIsNotTextShowsAsItsSize() async throws {
+        try script(body: "cat > /dev/null; printf 'frame=\\ntitle=Done\\n'; printf '\\377\\376\\000\\001' >&2; exit 3")
+        let sheet = try sheet()
 
-        let text = small.text(of: "big")
-        let file = try Data(contentsOf: folder.appendingPathComponent("small/big.log"))
+        sheet.run(CommandAction(id: "send", title: "Send"), item: SpotItem(title: "Home", run: "home"))
+        try await wait("the record") { self.log.text(of: "script").contains("exit 3") }
 
-        XCTAssertLessThanOrEqual(file.count, 4_000)
-        XCTAssertLessThanOrEqual(text.utf8.count, 2_000)
-        XCTAssertTrue(text.contains("run 24"))
-        XCTAssertTrue(text.hasPrefix(CallLog.recordMark))
+        let text = log.text(of: "script")
+        XCTAssertTrue(text.contains("stderr:\nbinary, 4 bytes"), text)
+        XCTAssertFalse(text.contains("\u{FFFD}"), text)
+        XCTAssertTrue(text.contains("title=Done"), text)
+    }
+
+    func testAStreamOfTextThatHoldsTheReplacementCharacterShowsAsText() async throws {
+        try script(body: "cat > /dev/null; printf 'frame=\\ntitle=Done\\n'; printf 'odd \\357\\277\\275 sign' >&2; exit 3")
+        let sheet = try sheet()
+
+        sheet.run(CommandAction(id: "send", title: "Send"), item: SpotItem(title: "Home", run: "home"))
+        try await wait("the record") { self.log.text(of: "script").contains("exit 3") }
+
+        XCTAssertTrue(log.text(of: "script").contains("stderr:\nodd \u{FFFD} sign"), log.text(of: "script"))
     }
 }

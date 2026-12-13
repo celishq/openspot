@@ -1,0 +1,24 @@
+button=press
+title=Run
+
+button=clipboard
+title=Run with clipboard
+shortcut=cmd+return
+
+button=edit
+title=Open in Shortcuts
+shortcut=cmd+e
+
+item=Convert to PDF
+title=Convert to PDF
+icon=/System/Applications/Shortcuts.app
+data.place=Files
+
+item=Resize images
+title=Resize images
+icon=/System/Applications/Shortcuts.app
+data.place=Files
+
+item=Make GIF
+title=Make GIF
+icon=/System/Applications/Shortcuts.app

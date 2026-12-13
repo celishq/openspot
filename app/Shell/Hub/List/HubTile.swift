@@ -1,0 +1,82 @@
+import AppKit
+import OpenspotCore
+import SwiftUI
+
+struct HubTile: View {
+    let model: SpotsModel
+    let item: HubListItem
+    let isPicked: Bool
+
+    var body: some View {
+        let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .aspectRatio(SpotTokens.hubStageAspect, contentMode: .fit)
+                .padding(SpotTokens.storeTilePadding)
+                .overlay { HubItemStage(model: model, item: item) }
+            VStack(alignment: .leading, spacing: SpotTokens.hubRowGap) {
+                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.pageGroupGap) {
+                    Text(item.title)
+                        .font(SpotType.strong)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    marks
+                        .font(SpotType.pageCap)
+                        .fixedSize()
+                }
+                Text(item.line)
+                    .font(SpotType.pageLine)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .padding(SpotTokens.storeTilePadding)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(SpotTheme.hubTileFace, in: shape)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.pageRim))
+        .overlay(shape.strokeBorder(isPicked ? SpotTheme.settingsSelection : .clear, lineWidth: SpotTokens.hubTileRing))
+        .contentShape(shape)
+        .onTapGesture { Self.click(item.id, in: model) }
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
+            model.hub.keep(row: item.id, at: rect)
+        }
+        .onDisappear { [model, item] in model.hub.keep(row: item.id, at: nil) }
+        .help(item.note ?? "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(item.title)
+    }
+
+    static func click(_ id: String, in model: SpotsModel) {
+        let flags = NSEvent.modifierFlags
+        if flags.contains(.command) {
+            model.togglePick(id)
+        } else if flags.contains(.shift) {
+            model.extendPick(to: id)
+        } else {
+            model.pick(id)
+        }
+    }
+
+    private var marks: some View {
+        HStack(spacing: SpotTokens.hubRowPadding) {
+            if item.isYours, item.panel == .off {
+                Text("Off panel")
+                    .foregroundStyle(.secondary)
+            }
+            if item.mark == .get {
+                Button { model.get(item.id) } label: {
+                    Text("Get")
+                        .foregroundStyle(SpotTheme.settingsSelection)
+                        .padding(.horizontal, SpotTokens.hubRowPadding)
+                        .background { Capsule().fill(SpotTheme.ink.opacity(SpotTheme.fill)).padding(.vertical, -SpotTokens.hubRowGap) }
+                        .contentShape(Capsule().inset(by: -SpotTokens.hubRowGap))
+                }
+                .buttonStyle(.plain)
+            } else if let mark = item.mark {
+                HubRowMark(mark: mark)
+            }
+        }
+    }
+}

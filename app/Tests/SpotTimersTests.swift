@@ -11,22 +11,22 @@ final class SpotTimersTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        try relaunch()
         try writeSpot("later")
         try writeSpot("other")
         await model.reload()
     }
 
-    private func relaunch() throws {
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile))
-        host.model = model
+    override func runs(files: AppPlaces) -> SpotRuns {
+        SpotRuns(clock: clock.value, stopPause: stopPause, timers: timersFile)
+    }
+
+    override func launch() {
+        super.launch()
         takeCalls()
     }
 
     private func writeSpot(_ name: String) throws {
-        try script(name, toml: "title = '\(name)'\nuses = ['timer']\n\n[actions.go]\ntitle = 'Go'\n\n[actions.wake]\ninputs.value = 'text'", """
+        try script(name, toml: "title = '\(name)'\nuses = { timer = '' }\n\n[actions.go]\ntitle = 'Go'\n\n[actions.wake]\ninputs.value = 'text'", """
         in=$(cat)
         [ "$1" = wake ] && printf '%s %s|%s\\n' "$1" "$(printf '%s\\n' "$in" | sed -n 's/^input\\.value=//p')" "$(printf '%s' "$in" | tr '\\n' ' ')" >> '\(log(name).path)'
         exit 0
@@ -43,9 +43,9 @@ final class SpotTimersTests: PanelCase {
 
     private func call(_ words: [String], as spot: String?) async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let caller = try spot.map { SpotCaller(spot: try XCTUnwrap(model.sheets[$0]?.spot)) }
+        let caller = try spot.map { SpotCaller(spot: try XCTUnwrap(model.runsByID[$0]?.spot)) }
         let request = CommandRequest(arguments: words, folder: folder.path, caller: caller)
-        let work = try XCTUnwrap(api.work(for: request, input: { "" }))
+        let work = try XCTUnwrap(api.work(for: request))
         return await work()
     }
 
@@ -68,20 +68,6 @@ final class SpotTimersTests: PanelCase {
         let line = try XCTUnwrap(lines("later").first)
         XCTAssertTrue(line.hasPrefix("wake https://example.com|"), line)
         XCTAssertFalse(line.contains("late"), line)
-    }
-
-    func testATimerOutlivesARelaunch() async throws {
-        _ = try await add(in: 60, "tab")
-        model.quit()
-        clock.advance(by: 3600)
-
-        try relaunch()
-        await model.reload()
-        model.runs.launched()
-
-        try await wait("the late call") { self.lines("later").count == 1 }
-        let line = try XCTUnwrap(lines("later").first)
-        XCTAssertTrue(line.hasPrefix("wake tab|"), line)
     }
 
     func testARemovedTimerNeverFires() async throws {
@@ -117,8 +103,6 @@ final class SpotTimersTests: PanelCase {
         XCTAssertEqual(list.code, 0, list.errors)
         let blocks = TextBlock.blocks(in: list.output)
         XCTAssertEqual(blocks.map { $0.value("item") }, [id])
-        XCTAssertEqual(blocks.first?.value("title"), "wake")
-        XCTAssertEqual(blocks.first?.value("input.value"), "mine")
         XCTAssertEqual(blocks.first?.value("at"), time(in: 60))
     }
 

@@ -27,15 +27,12 @@ final class PanelDiskTests: PanelCase {
     private let reads = Reads()
     private let discards = Reads()
 
-    override func setUp() async throws {
-        try await super.setUp()
-        model.quit()
+    override func places() -> AppPlaces {
         let reads = reads
         let discards = discards
         let trash = folder.appendingPathComponent("trash", isDirectory: true)
-        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        let files = AppPlaces(
-            environment: ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": folder.appendingPathComponent("config").path],
+        return AppPlaces(
+            environment: environment,
             home: folder,
             defaults: defaults,
             trash: { url in
@@ -47,8 +44,11 @@ final class PanelDiskTests: PanelCase {
                 return FileKinds.Disk().read(paths)
             }
         )
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
-        host.model = model
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("trash", isDirectory: true), withIntermediateDirectories: true)
     }
 
     private func file(_ name: String) -> String {
@@ -58,8 +58,8 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testADragReadsItsFilesOnceAwayFromTheMainThreadAndEachTickReadsNone() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[on]\ndrop = ['mov']", "true")
-        try script("notes", toml: "title = 'Notes'\n[on]\ndrop = ['txt']", "true")
+        try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
+        try script("notes", toml: "title = 'Notes'\n[actions.drop]\ntakes = ['txt']\ninputs.file = { type = '[file]', required = true }", "true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -88,19 +88,19 @@ final class PanelDiskTests: PanelCase {
     }
 
     func testACheckOfADropThatNoDragBroughtReadsNothingAndTellsNoReader() async throws {
-        try script("shelf", toml: "title = 'Shelf'\n[on]\ndrop = ['mov']", "true")
+        try script("shelf", toml: "title = 'Shelf'\n[actions.drop]\ntakes = ['mov']\ninputs.file = { type = '[file]', required = true }", "true")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
         let movie = file("a.mov")
         nonisolated(unsafe) var told = false
-        withObservationTracking { _ = (model.draggedSpot, model.dragPaths, model.takesDrag("shelf")) } onChange: { told = true }
+        withObservationTracking { _ = (model.incomingDrop.spot, model.incomingDrop.paths, model.takesDrag("shelf")) } onChange: { told = true }
 
         XCTAssertFalse(model.acceptsDrop([movie], on: "shelf"))
         XCTAssertFalse(model.drop([movie], on: "shelf"))
 
         XCTAssertFalse(told)
-        XCTAssertNil(model.dragRead)
+        XCTAssertNil(model.incomingDrop.read)
         XCTAssertEqual(reads.count, 0)
     }
 
@@ -108,7 +108,7 @@ final class PanelDiskTests: PanelCase {
         await model.reload()
         model.isShown = true
         let file = folder.appendingPathComponent("Tea.spot")
-        try SpotPackage(files: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
+        try SpotPackage(naming: [.init(path: "tea.spot/tea.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).proven().zip(to: file)
         host.pastedPaths = [file.path]
 
         XCTAssertTrue(model.pasteSpot())
@@ -136,10 +136,10 @@ final class PanelDiskTests: PanelCase {
         let drop = SpotDrop(paths: [file("broken.spot")], folder: folder)
         let changes = host.motions.count
 
-        model.isPointerOverDrop = true
-        model.draggedSpot = drop
-        model.isPointerOverDrop = false
-        model.draggedSpot = nil
+        model.incomingDrop.isPointerOver = true
+        model.incomingDrop.spot = drop
+        model.incomingDrop.isPointerOver = false
+        model.incomingDrop.spot = nil
 
         XCTAssertEqual(host.motions.count, changes)
     }
@@ -155,13 +155,24 @@ final class PanelDiskTests: PanelCase {
         host.isPointerOverDrop = true
 
         model.followDrag()
-        try await wait("the drop") { self.model.showsFieldDrop }
+        try await wait("the drop") { self.model.incomingDrop.showsField }
         host.isPointerOverDrop = false
-        try await wait("the drop gone") { !self.model.showsFieldDrop }
+        try await wait("the drop gone") { !self.model.incomingDrop.showsField }
         host.isMouseDown = false
 
         XCTAssertEqual(host.fieldDropWrites.map(\.motion), [.grow(isOpen: true), .grow(isOpen: false)])
         XCTAssertEqual(host.fieldDropWrites.map(\.depth), [0, 0])
+    }
+
+    func testAPanelThatTheKeyOpenedAndADragFollowsHidesWhenTheDragEndsWithNoDrop() async throws {
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        host.draggedPaths = [file("a.txt")]
+
+        model.prepareForDrag()
+
+        try await wait("the panel hidden") { self.host.dismissals == 1 }
     }
 
     func testASpotFileOverThePanelIsOpenedAwayFromThePress() async throws {
@@ -176,7 +187,7 @@ final class PanelDiskTests: PanelCase {
 
         model.followDrag()
 
-        XCTAssertNil(model.draggedSpot)
+        XCTAssertNil(model.incomingDrop.spot)
         try await wait("the words of the drop") { self.model.spotDrop?.title == "Cannot open broken" }
         host.isMouseDown = false
         XCTAssertEqual(reads.count, 0)
@@ -201,6 +212,32 @@ final class PanelDiskTests: PanelCase {
         host.isMouseDown = false
     }
 
+    func testASpotFileDraggedOverTheHubShowsItsSpotOnlyWhileThePointerIsOverIt() async throws {
+        await model.reload()
+        let sent = try temporaryFolder()
+        try "#!/bin/sh\n".writeScript(to: sent.appendingPathComponent("tide.spot/tide.sh"), toml: "title = 'Tide'\ndetail = 'Tells the tide'")
+        let file = try temporaryFolder().appendingPathComponent("Tide.spot")
+        try SpotPackage(paths: ["tide.spot"], in: sent).zip(to: file)
+        host.draggedPaths = [file.path]
+        host.isMouseDown = true
+
+        model.followDrag()
+        try await wait("the spot of the drag") { self.model.incomingDrop.spot != nil }
+        XCTAssertNil(model.hubDrop)
+
+        model.dragOverHub(true)
+        XCTAssertEqual(model.hubDrop?.title, "Tide")
+
+        model.dragOverHub(false)
+        XCTAssertNil(model.hubDrop)
+
+        model.dragOverHub(true)
+        model.openInStore([file])
+        XCTAssertNil(model.hubDrop)
+        XCTAssertEqual(host.openedStores, [file])
+        host.isMouseDown = false
+    }
+
     func testAZipWithNoSpotIsDroppedAsAFile() async throws {
         await model.reload()
         model.isShown = true
@@ -215,7 +252,7 @@ final class PanelDiskTests: PanelCase {
         model.followDrag()
 
         try await wait("the kinds of the drag") { self.model.runs.dragged != FileKinds() }
-        XCTAssertNil(model.draggedSpot)
+        XCTAssertNil(model.incomingDrop.spot)
         XCTAssertFalse(model.dropsSpot([zip]))
         host.isMouseDown = false
     }
@@ -229,10 +266,10 @@ final class PanelDiskTests: PanelCase {
 
         XCTAssertTrue(model.act(.delete, on: "gone"))
 
-        XCTAssertEqual(discards.count, 0)
-        try await wait("the toast") { self.host.confirms.contains { $0.hasPrefix("Moved Gone to the Trash") } }
         XCTAssertNil(model.card(id: "gone"))
-        XCTAssertGreaterThan(discards.count, 0)
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
+        XCTAssertEqual(discards.count, 0)
+        try await wait("the discard") { self.discards.count > 0 }
         XCTAssertEqual(discards.countOnMain, 0)
     }
 }

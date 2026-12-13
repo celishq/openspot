@@ -50,11 +50,11 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testASpotThatListsTheSleepRunsBeforeTheMacSleepsAndTheSleepWaitsForItsEnd() async throws {
-        try listening("uses = ['power']\n[on]\n\"mac.sleep\" = true", untilRelease)
+        try listening("uses = { power = 'Holds the sleep.' }\n[on]\n\"openspot.mac.sleep\" = true", untilRelease)
 
         mac.heard?(.sleeping)
 
-        try await wait("the run of the sleep") { self.log("told") == ["mac.sleep none"] }
+        try await wait("the run of the sleep") { self.log("told") == ["openspot.mac.sleep none"] }
         XCTAssertEqual(mac.allowed, 0)
         XCTAssertFalse(runs.isPanelOpen)
         openGate()
@@ -62,9 +62,9 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testTheSleepGoesOnAfterSixSecondsWhenTheRunHasNotEnded() async throws {
-        try listening("uses = ['power']\n[on]\n\"mac.sleep\" = true", untilRelease)
+        try listening("uses = { power = 'Holds the sleep.' }\n[on]\n\"openspot.mac.sleep\" = true", untilRelease)
         mac.heard?(.sleeping)
-        try await wait("the run of the sleep") { self.log("told") == ["mac.sleep none"] }
+        try await wait("the run of the sleep") { self.log("told") == ["openspot.mac.sleep none"] }
 
         time += 5.9
         XCTAssertEqual(mac.allowed, 0)
@@ -77,7 +77,7 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testASleepThatNoSpotHoldsGoesOnAtOnce() throws {
-        try listening("[on]\n\"display.wake\" = true")
+        try listening("[on]\n\"openspot.display.wake\" = true")
 
         mac.heard?(.sleeping)
 
@@ -85,7 +85,7 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testASleepAfterABackgroundWakeRunsNothingAndGoesOnAtOnce() async throws {
-        try listening("uses = ['power']\n[on]\n\"mac.sleep\" = true")
+        try listening("uses = { power = 'Holds the sleep.' }\n[on]\n\"openspot.mac.sleep\" = true")
         mac.heard?(.sleeping)
         try await wait("the first sleep to go on") { self.mac.allowed == 1 }
 
@@ -93,7 +93,7 @@ final class SleepEventsTests: SpotRunsCase {
 
         XCTAssertEqual(mac.allowed, 2)
         try await allEnded()
-        XCTAssertEqual(log("told"), ["mac.sleep none"])
+        XCTAssertEqual(log("told"), ["openspot.mac.sleep none"])
     }
 
     private func listeningUnreviewed(_ toml: String) throws -> () -> [String] {
@@ -107,7 +107,7 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testTheAskToAllowARunAtSleepWaitsUntilTheMacIsAwakeAgain() async throws {
-        let asked = try listeningUnreviewed("uses = ['power']\n[on]\n\"mac.sleep\" = true")
+        let asked = try listeningUnreviewed("uses = { power = 'Holds the sleep.' }\n[on]\n\"openspot.mac.sleep\" = true")
 
         mac.heard?(.sleeping)
 
@@ -120,7 +120,7 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testTheAskComesAgainAfterEachHeldRunUntilThePersonAllowsIt() async throws {
-        let asked = try listeningUnreviewed("uses = ['power']\n[on]\n\"mac.sleep\" = true")
+        let asked = try listeningUnreviewed("uses = { power = 'Holds the sleep.' }\n[on]\n\"openspot.mac.sleep\" = true")
         mac.heard?(.sleeping)
         mac.heard?(.wake)
 
@@ -132,14 +132,14 @@ final class SleepEventsTests: SpotRunsCase {
 
         runs.allowSchedule(of: "script")
         mac.heard?(.sleeping)
-        try await wait("the run of the sleep") { self.log("told") == ["mac.sleep none"] }
+        try await wait("the run of the sleep") { self.log("told") == ["openspot.mac.sleep none"] }
         mac.heard?(.wake)
         XCTAssertEqual(asked(), ["script", "script"])
     }
 
     func testTheAskToAllowARunAtADarkDisplayWaitsUntilADisplayLights() async throws {
         mac.lit = [builtIn, studio]
-        let asked = try listeningUnreviewed("[on]\n\"display.sleep\" = true")
+        let asked = try listeningUnreviewed("[on]\n\"openspot.display.sleep\" = true")
 
         mac.lit = []
         mac.heard?(.displays)
@@ -153,7 +153,7 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testTheAskToAllowARunAtAWakeComesAtOnce() throws {
-        let asked = try listeningUnreviewed("[on]\n\"mac.wake\" = true")
+        let asked = try listeningUnreviewed("[on]\n\"openspot.mac.wake\" = true")
 
         mac.heard?(.wake)
 
@@ -161,13 +161,13 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testAShownSpotDrawsAgainAfterItsRunAtAnEventAndAHiddenOneDoesNot() async throws {
-        try listening("[on]\n\"mac.wake\" = true")
+        try listening("[on]\n\"openspot.mac.wake\" = true")
         mac.heard?(.wake)
-        try await wait("the run of the wake") { self.log("told") == ["mac.wake none"] }
+        try await wait("the run of the wake") { self.log("told") == ["openspot.mac.wake none"] }
         try await allEnded()
-        XCTAssertEqual(log("told"), ["mac.wake none"])
+        XCTAssertEqual(log("told"), ["openspot.mac.wake none"])
 
-        runs.take(grid: ["script"])
+        runs.take(panel: ["script"])
         runs.isPanelOpen = true
         try await allEnded()
         let shown = log("told").count
@@ -175,49 +175,49 @@ final class SleepEventsTests: SpotRunsCase {
 
         try await wait("the frame drawn after the run") {
             let later = self.log("told").dropFirst(shown)
-            return later.firstIndex(of: "mac.wake none").map { later[$0...].contains("spot.change none") } ?? false
+            return later.firstIndex(of: "openspot.mac.wake none").map { later[$0...].contains("openspot.spot.change none") } ?? false
         }
     }
 
     func testAFullWakeRunsTheSpotThatListsIt() async throws {
-        try listening("[on]\n\"mac.wake\" = true")
+        try listening("[on]\n\"openspot.mac.wake\" = true")
 
         mac.heard?(.wake)
 
-        try await wait("the run of the wake") { self.log("told") == ["mac.wake none"] }
+        try await wait("the run of the wake") { self.log("told") == ["openspot.mac.wake none"] }
     }
 
     func testADisplayThatGoesDarkAndLightsRunsTheSpotWithItsName() async throws {
         mac.lit = [builtIn, studio]
-        try listening("[on]\n\"display.sleep\" = true\n\"display.wake\" = true")
+        try listening("[on]\n\"openspot.display.sleep\" = true\n\"openspot.display.wake\" = true")
 
         mac.lit = [builtIn]
         mac.heard?(.displays)
-        try await wait("the run of the dark display") { self.log("told") == ["display.sleep Studio Display"] }
+        try await wait("the run of the dark display") { self.log("told") == ["openspot.display.sleep Studio Display"] }
         mac.lit = [builtIn, studio]
         mac.heard?(.displays)
 
-        try await wait("the run of the lit display") { self.log("told") == ["display.sleep Studio Display", "display.wake Studio Display"] }
+        try await wait("the run of the lit display") { self.log("told") == ["openspot.display.sleep Studio Display", "openspot.display.wake Studio Display"] }
     }
 
     func testADisplayEventWithAPatternRunsOnlyForADisplayThatMatches() async throws {
         mac.lit = [builtIn, studio]
-        try listening("[on]\n\"display.sleep\" = \"^Studio\"")
+        try listening("[on]\n\"openspot.display.sleep\" = \"^Studio\"")
 
         mac.lit = []
         mac.heard?(.displays)
 
-        try await wait("the run of the dark display") { self.log("told") == ["display.sleep Studio Display"] }
+        try await wait("the run of the dark display") { self.log("told") == ["openspot.display.sleep Studio Display"] }
         try await allEnded()
-        XCTAssertEqual(log("told"), ["display.sleep Studio Display"])
+        XCTAssertEqual(log("told"), ["openspot.display.sleep Studio Display"])
     }
 
     func testTheMacIsWatchedForSleepOnlyWhileASpotListsOneOfItsEvents() throws {
-        try listening("[on]\n\"mac.wake\" = true")
+        try listening("[on]\n\"openspot.mac.wake\" = true")
         XCTAssertEqual(mac.watches.last?.watches(EventName.macWake), true)
         XCTAssertTrue(runs.watchesSleep)
 
-        try script(toml: "[on]\n\"panel.open\" = true")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true")
         _ = try scanned()
         runs.watchMac()
 
@@ -226,7 +226,7 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testASpotThatListsTheSleepWithoutPowerIsRefused() throws {
-        try script(toml: "[on]\n\"mac.sleep\" = true")
+        try script(toml: "[on]\n\"openspot.mac.sleep\" = true")
 
         let refused = try KeptScan.shared.load(SpotsFolder(url: folder)).result(hosted: []).refused
 
@@ -235,7 +235,7 @@ final class SleepEventsTests: SpotRunsCase {
     }
 
     func testASpotOfActingEventsAloneShowsNothingByItself() throws {
-        try script(toml: "[on]\n\"display.wake\" = true")
+        try script(toml: "[on]\n\"openspot.display.wake\" = true")
 
         let spot = try sheet().spot
 

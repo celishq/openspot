@@ -7,12 +7,7 @@ final class CaptureFileTests: XCTestCase {
     private let zone = TimeZone(identifier: "Europe/Berlin")!
 
     override func setUpWithError() throws {
-        folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("capture-\(UUID().uuidString.prefix(8))", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder(named: "capture-\(UUID().uuidString.prefix(8))")
     }
 
     private func file(_ path: String?, _ kind: CaptureFile.Kind) throws -> URL {
@@ -23,6 +18,10 @@ final class CaptureFileTests: XCTestCase {
         XCTAssertEqual(try file(nil, .picture).lastPathComponent, "Screenshot 2026-11-10 at 09.21.07.png")
         XCTAssertEqual(try file(nil, .video).lastPathComponent, "Screen Recording 2026-11-10 at 09.21.07.mp4")
         XCTAssertEqual(try file(nil, .picture).deletingLastPathComponent().path, folder.path)
+    }
+
+    func testAFormatNamesTheFreeFileWithItsExtension() throws {
+        XCTAssertEqual(try CaptureFile(path: nil, kind: .picture, folder: folder, current: folder, now: moment, timeZone: zone, pathExtension: "jpg").url.lastPathComponent, "Screenshot 2026-11-10 at 09.21.07.jpg")
     }
 
     func testANameThatIsTakenGetsANumber() throws {

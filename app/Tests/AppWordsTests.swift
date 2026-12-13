@@ -9,27 +9,17 @@ final class AppWordsTests: XCTestCase {
         try "#!/bin/sh\n\(body)\n".writeScript(to: url, toml: toml)
     }
 
-    func testOnlyASpotOfTheAppTakesTheKeyEdits() throws {
+    func testOnlyASpotOfTheAppTakesTheKeysEditsAndStarts() throws {
         let folder = try temporaryFolder()
-        try write(folder.appendingPathComponent("core/openspot.spot/change.sh"), toml: "title = 'Change'\nedits = 'spots'")
-        try write(folder.appendingPathComponent("mine/change.spot/change.sh"), toml: "title = 'Mine'\nedits = 'spots'")
+        try write(folder.appendingPathComponent("core/openspot.spot/change.sh"), toml: "title = 'Change'\nedits = 'spots'\nstarts = 'first-launch'")
+        try write(folder.appendingPathComponent("mine/change.spot/change.sh"), toml: "title = 'Mine'\nedits = 'spots'\nstarts = 'first-launch'")
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
 
-        XCTAssertEqual(scan.spots.map(\.id), ["openspot/change"])
-        XCTAssertEqual(scan.spots.first?.editsSpots, true)
-        XCTAssertEqual(scan.refused.map(\.reason), ["Mine has an unknown key in its spot.toml: edits"])
-    }
-
-    func testOnlyASpotOfTheAppTakesTheKeyStarts() throws {
-        let folder = try temporaryFolder()
-        try write(folder.appendingPathComponent("core/openspot.spot/welcome.sh"), toml: "title = 'Welcome'\nstarts = 'first-launch'")
-        try write(folder.appendingPathComponent("mine/hello.spot/hello.sh"), toml: "title = 'Mine'\nstarts = 'first-launch'")
-
-        let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
-
-        XCTAssertEqual(scan.spots.map(\.id), ["openspot/welcome"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Mine has an unknown key in its spot.toml: starts"])
+        XCTAssertEqual(scan.spots.map(\.id), ["change", "openspot/change"])
+        XCTAssertEqual(scan.spots.map(\.editsSpots), [false, true])
+        XCTAssertEqual(scan.spots.map(\.starts), [nil, .firstLaunch])
+        XCTAssertEqual(scan.spots.map(\.unknownKeys), [["edits", "starts"], []])
     }
 
     func testOnlyAnActionOfASpotOfTheAppIsOfferedToEveryCardWithItsKeyAndItsClose() throws {
@@ -39,15 +29,16 @@ final class AppWordsTests: XCTestCase {
         try write(folder.appendingPathComponent("mine/acts.spot/acts.sh"), toml: "title = 'Mine'\n\(action)")
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
-        let acts = try XCTUnwrap(scan.spots.first)
+        let acts = try XCTUnwrap(scan.spots.last)
 
-        XCTAssertEqual(scan.spots.map(\.id), ["openspot/acts"])
+        XCTAssertEqual(scan.spots.map(\.id), ["acts", "openspot/acts"])
         XCTAssertEqual(acts.offeredActions.map(\.action.title), ["Share", "Copy Link"])
         XCTAssertEqual(acts.offeredActions.map { $0.action.key?.label ?? "" }, ["⇧⌘C", ""])
         XCTAssertEqual(acts.offeredActions.map(\.action.after), [.stay, .close])
         XCTAssertEqual(acts.offeredActions.map(\.origins), [[.mine, .core], [.mine, .core]])
         XCTAssertEqual(acts.commands.map(\.id), ["go"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Mine has an unknown key in [actions.share]: shortcut"])
+        XCTAssertEqual(scan.spots.first?.offeredActions, [])
+        XCTAssertEqual(scan.spots.first?.unknownKeys, ["[actions.share] shortcut", "[actions.share] offers"])
     }
 
     func testEverySpotMayOfferAnActionOnlyToAttachments() throws {
@@ -62,7 +53,7 @@ final class AppWordsTests: XCTestCase {
         XCTAssertEqual(keep.commands.map(\.id), [])
         XCTAssertNil(keep.soleCommand)
         XCTAssertEqual(keep.offeredActions, [])
-        XCTAssertTrue(keep.isOnGrid)
+        XCTAssertTrue(keep.isOnPanel)
         XCTAssertEqual(scan.refused.map(\.reason), ["Menu has offers = [\"actions\"] in [actions.go]. A spot offers only offers = [\"attachments\"]"])
     }
 
@@ -71,13 +62,13 @@ final class AppWordsTests: XCTestCase {
         let heard = folder.appendingPathComponent("heard")
         try write(
             folder.appendingPathComponent("core/openspot.spot/acts.sh"), toml: "title = 'Acts'\n[actions.share]\ntitle = 'Share'\noffers = ['actions']",
-            body: "printf '%s %s\\n' \"$1\" \"$(sed -n 's/^input.item=//p')\" >> '\(heard.path)'"
+            body: "printf '%s %s\\n' \"$1\" \"$(\(TestSpot.input("item")))\" >> '\(heard.path)'"
         )
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
         let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
         runs.take(scan, menuBar: [], stamps: [:])
         defer { runs.quit() }
-        let acts = try XCTUnwrap(runs.sheets["openspot/acts"])
+        let acts = try XCTUnwrap(runs.byID["openspot/acts"])
 
         acts.run(try XCTUnwrap(acts.spot.offeredActions.first).action, item: SpotItem(title: "Weather", run: "weather"))
 
@@ -86,7 +77,7 @@ final class AppWordsTests: XCTestCase {
 
     func testOnlyASpotOfTheAppGetsTheVariablesOfTheApp() async throws {
         let folder = try temporaryFolder()
-        let body = "printf 'text=v\\ntitle=%s\\n' \"" + variables.map { "${\($0)-none}" }.joined(separator: "|") + "\""
+        let body = "printf 'text=v\\nvalue=%s\\n' \"" + variables.map { "${\($0)-none}" }.joined(separator: "|") + "\""
         try write(folder.appendingPathComponent("core/openspot.spot/app.sh"), toml: "title = 'App'", body: body)
         try write(folder.appendingPathComponent("mine/mine.spot/mine.sh"), toml: "title = 'Mine'", body: body)
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
@@ -97,7 +88,7 @@ final class AppWordsTests: XCTestCase {
         let app = try await runs.answer(of: try XCTUnwrap(scan.spots.first { $0.id == "openspot/app" }), ScriptEntry.show.name, limit: 60, variables: given)
         let mine = try await runs.answer(of: try XCTUnwrap(scan.spots.first { $0.id == "mine" }), ScriptEntry.show.name, limit: 60, variables: given)
 
-        XCTAssertEqual(app, "text=v\ntitle=cups|/cups.sh|Down|\(folder.path)|\(folder.path)\n")
-        XCTAssertEqual(mine, "text=v\ntitle=none|none|none|none|none\n")
+        XCTAssertEqual(app, "text=v\nvalue=cups|/cups.sh|Down|\(folder.path)|\(folder.path)\n")
+        XCTAssertEqual(mine, "text=v\nvalue=none|none|none|none|none\n")
     }
 }

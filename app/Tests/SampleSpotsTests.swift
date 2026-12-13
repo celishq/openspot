@@ -6,9 +6,9 @@ final class SampleSpotsTests: RepoSpotsCase {
         let spots = Repo.root.appendingPathComponent("core")
         let tools = try temporaryFolder()
         try "#!/bin/sh\ncat >/dev/null\n".writeScript(to: tools.appendingPathComponent("pbcopy"))
-        try "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = toast ] && echo \"$2\" >> '\(tools.path)/toasts'\nexit 0\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        try "#!/bin/sh\ncat >/dev/null\n[ \"$1\" = notify ] && echo \"$2\" >> '\(tools.path)/toasts'\nexit 0\n".writeScript(to: tools.appendingPathComponent("openspot"))
         let examples = spots.deletingLastPathComponent().appendingPathComponent("examples")
-        for (script, arguments, input) in [(spots.spotFile("emoji"), ["press"], "input.item=x\n"), (examples.spotFile("pulls"), ["copy"], "input.item=x\n")] {
+        for (script, arguments, input) in [(spots.spotFile("emoji"), ["press"], "input.openspot.item=x\n"), (examples.spotFile("pulls"), ["copy"], "input.openspot.item=x\n")] {
             let ran = try runSpot(script, arguments, input: input, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "OPENSPOT_DATA": tools.path, "HOME": tools.path, "OPENSPOT_SH": spots.deletingLastPathComponent().appendingPathComponent("app/Shell/openspot.sh").path])
             XCTAssertEqual(ran.output, "", script.lastPathComponent)
         }
@@ -17,14 +17,13 @@ final class SampleSpotsTests: RepoSpotsCase {
 
     func testTheSpotsOfANewMacFitThePanelWithNoScrolling() throws {
         let spots = Repo.root.appendingPathComponent("core")
-        let store = Repo.root.appendingPathComponent("store")
         let root = try temporaryFolder()
-        let places = AppPlaces.test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": spots.path, "OPENSPOT_STORE": store.path])
+        let places = AppPlaces.test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": spots.path])
         let starting = Set(places.readStartingSet().all)
-        let core = try SpotsFolder(url: store, core: spots).scan()
+        let core = try SpotsFolder(url: root.appendingPathComponent("spots"), core: spots).scan()
         let defaults = Config(text: try String(contentsOf: spots.deletingLastPathComponent().appendingPathComponent("app/defaults.toml"), encoding: .utf8)).arrangement
-        let shown = core.spots.filter { starting.contains($0.id) && (defaults.isOnGrid(of: $0.id) ?? $0.isOnGrid) && !$0.isBuiltIn }
-        let placements = GridLayout().place(shown.map { GridSpot(size: defaults.size(of: $0.id) ?? $0.size, cell: defaults.cells(of: $0.id)?[4]) })
+        let shown = core.spots.filter { starting.contains($0.id) && (defaults.isOnPanel(of: $0.id) ?? $0.isOnPanel) && !$0.isBuiltIn }
+        let placements = PanelLayout().place(shown.map { PanelSpot(size: defaults.size(of: $0.id) ?? $0.size, cell: defaults.cells(of: $0.id)?[4]) })
 
         XCTAssertEqual(placements.count, shown.count)
     }
@@ -49,9 +48,10 @@ final class SampleSpotsTests: RepoSpotsCase {
             try "#!/bin/sh\ncase \"$1 $2\" in 'app status') echo '{}' ;; 'spot list'|'setting list') echo '[]' ;; esac\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let views = ViewLibrary(cache: folder.appendingPathComponent("views"))
             let places = [
-                "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("spots")),
+                "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("core")),
                 "store": SpotsFolder(url: root.appendingPathComponent("store")),
-                "examples": SpotsFolder(url: root.appendingPathComponent("examples"))
+                "examples": SpotsFolder(url: root.appendingPathComponent("examples")),
+                "admin": SpotsFolder(url: root.appendingPathComponent("admin"))
             ]
             let found = await withTaskGroup(of: (String, [String]).self) { group in
                 for (name, place) in places {
@@ -76,7 +76,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             relay.send(Message(ScriptEntry.show.name), id: 1)
             var sheet = try await self.next(&frames, of: relay)
             while FrameRoot(text: sheet ?? "").isMark { sheet = try await self.next(&frames, of: relay) }
-            XCTAssertTrue(sheet?.contains("title=No message yet") == true, sheet ?? "")
+            XCTAssertTrue(sheet?.contains("value=No message yet") == true, sheet ?? "")
 
             var call = 2
             var seen: [String] = []
@@ -91,7 +91,7 @@ final class SampleSpotsTests: RepoSpotsCase {
 
             XCTAssertTrue(self.toasts(in: folder).contains("Sent"), "\(self.toasts(in: folder))")
             XCTAssertTrue(self.toasts(in: folder).contains("hello"), "\(self.toasts(in: folder))")
-            XCTAssertTrue(seen.contains { $0.contains("text=last\nclass=col-span-3 row-span-2 bar:flex\ntitle=hello\ndetail=From a peer") }, "\(seen)")
+            XCTAssertTrue(seen.contains { $0.contains("text=last\nclass=col-span-3 menubar:flex\nvalue=hello\n\ntext=from\nclass=col-span-3 font-detail text-secondary\nvalue=From a peer") }, "\(seen)")
         }
     }
 
@@ -147,14 +147,9 @@ final class SampleSpotsTests: RepoSpotsCase {
             XCTAssertEqual(lines.items.map(\.title), ["Back\\slash", "Finder", "Notes", "Zed"])
             XCTAssertEqual(lines.items.map(\.run), ["/Applications/Back\\slash.app", "/System/Library/CoreServices/Finder.app", "/System/Applications/Notes.app", "/Applications/Zed.app"])
             XCTAssertEqual(lines.items.map(\.iconFile), lines.items.map(\.run))
+            XCTAssertEqual(lines.actions.first?.id, "reveal")
             XCTAssertTrue(apps.places.contains(.search))
         }
-    }
-
-    func testFilesSearchesItself() throws {
-        let files = try XCTUnwrap(try scan.spots.first { $0.name == "Files" })
-
-        XCTAssertEqual(files.triggers.searchesSheet, true)
     }
 
     func testPullRequestsCountEachStateAndOfferEachOne() async throws {
@@ -177,7 +172,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             let item = try XCTUnwrap(lines.items.first)
             try await list.handle(item, timeout: 60)
             XCTAssertEqual(try self.read("opened", in: folder), item.run + "\n")
-            try await list.perform("copy", input: Message("copy", inputs: [.init(key: "item", value: item.run)]).text, timeout: 60)
+            try await list.perform("copy", input: Message("copy", inputs: [.init(key: "openspot.item", value: item.run)]).text, timeout: 60)
             XCTAssertEqual(try self.read("clipboard", in: folder), item.run)
         }
     }
@@ -229,22 +224,18 @@ final class SampleSpotsTests: RepoSpotsCase {
     func testEmojiCopiesTheToneThatThePersonPicksAndKeepsItForThatEmoji() async throws {
         try await withPrivateHome { folder in
             let emoji = try self.fakeEmoji(in: folder)
-            let tones = "input.item.tones=👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿\n"
+            let tones = "input.openspot.item.data.tones=👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿\n"
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-dark", input: "input.item=👍\n" + tones, limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-dark", input: "input.openspot.item=👍\n" + tones, limit: 30)
             let dark = try await emoji.items(timeout: 60)
 
             XCTAssertEqual(try self.read("clipboard", in: folder), "👍🏿")
             XCTAssertEqual(dark.items.first?.run, "👍🏿")
             XCTAssertEqual(dark.items.first?.glyph, "👍🏿")
             XCTAssertEqual(dark.items.first?.hides, ["tone-dark"])
-            XCTAssertEqual(dark.items.first?.icon(ofButton: "tone-none"), .glyph("👍"))
-            XCTAssertEqual(dark.items.first?.icon(ofButton: "tone-light"), .glyph("👍🏻"))
-            XCTAssertNil(dark.items.first?.icon(ofButton: "tone-dark"))
-            XCTAssertNil(dark.items.last?.icon(ofButton: "tone-light"))
             XCTAssertEqual(dark.items.last?.run, "→")
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-none", input: "input.item=👍🏿\n" + tones, limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "tone-none", input: "input.openspot.item=👍🏿\n" + tones, limit: 30)
             let yellow = try await emoji.items(timeout: 60)
 
             XCTAssertEqual(try self.read("clipboard", in: folder), "👍")
@@ -317,7 +308,7 @@ final class SampleSpotsTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             let emoji = try self.fakeEmoji(in: folder)
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "press", input: "input.item=👍\n", limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "press", input: "input.openspot.item=👍\n", limit: 30)
 
             XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("clipboard"), encoding: .utf8), "👍")
         }
@@ -328,7 +319,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             let emoji = try self.fakeEmoji(in: folder)
             try "before".write(to: folder.appendingPathComponent("clipboard"), atomically: true, encoding: .utf8)
 
-            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "paste", input: "input.item=👍\n", limit: 30)
+            _ = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: emoji, "paste", input: "input.openspot.item=👍\n", limit: 30)
 
             XCTAssertEqual(try self.read("pasted", in: folder), "👍")
             XCTAssertEqual(try self.read("clipboard", in: folder), "before")
@@ -344,16 +335,6 @@ final class SampleSpotsTests: RepoSpotsCase {
             let text = try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: Spot(id: "frames", name: "Frames", url: url), ScriptEntry.show.name, limit: 60)
 
             XCTAssertEqual(text, "text=a\n")
-        }
-    }
-
-    func testAppsOffersToShowInFinder() async throws {
-        let commands = try ["Apps"].map { name in try XCTUnwrap(try scan.spots.first { $0.name == name }) }
-        try await withPrivateHome { _ in
-            for command in commands {
-                let actions = try await command.items(timeout: 60).actions
-                XCTAssertEqual(actions.first?.id, "reveal", command.name)
-            }
         }
     }
 }

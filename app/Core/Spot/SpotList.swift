@@ -64,8 +64,8 @@ struct SpotList {
             let listed = { (values: [MacAccess]) in values.isEmpty ? nil : values.map(\.rawValue).joined(separator: ",") }
             state = standing.readiness.rawValue
             uses = standing.uses.map(\.id.rawValue)
-            needs = standing.missing.map(\.rawValue)
-            refused = standing.refused.map(\.rawValue)
+            needs = standing.lock.own.map(\.rawValue)
+            refused = standing.lock.refused.map(\.rawValue)
             last = Dictionary(uniqueKeysWithValues: standing.last.map { ($0.key.rawValue, $0.value.formatted(.iso8601)) })
             byUse = Dictionary(uniqueKeysWithValues: standing.byUse.map { use in
                 (use.id.rawValue, ["access": listed(use.needs), "maybe": listed(use.maybe)].compactMapValues { $0 })

@@ -203,11 +203,19 @@ private struct SheetContentView: View {
 
     private var glyph: some View {
         ZStack {
-            SpotGlyph(entry: entry)
-            if glyphDiffersOnCard {
+            if let icon = state.icon {
                 SpotGlyph(entry: entry, showsDisc: !(isSmallCard || showsFill))
                     .environment(\.spotIsOnSolid, showsFill)
                     .morph(progress, opacity: { [morph] in morph.sourceOpacity(at: $0) })
+                SpotGlyph(entry: entry, icon: icon)
+                    .morph(progress, opacity: sheetWordsOpacity)
+            } else {
+                SpotGlyph(entry: entry)
+                if glyphDiffersOnCard {
+                    SpotGlyph(entry: entry, showsDisc: !(isSmallCard || showsFill))
+                        .environment(\.spotIsOnSolid, showsFill)
+                        .morph(progress, opacity: { [morph] in morph.sourceOpacity(at: $0) })
+                }
             }
         }
         .morph(progress, offset: { [smallCardShift] in SheetMorph.place(onCard: CGSize(width: smallCardShift, height: 0), at: $0) }, opacity: { [morph] in morph.headerOpacity(at: $0) })

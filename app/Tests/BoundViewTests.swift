@@ -8,35 +8,26 @@ final class BoundViewTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
-        try script("picker", toml: "title = 'Picker'\nplaces = ['grid', 'window']\n[actions.pick]\noutputs.until = 'text'", """
+        try script("picker", toml: "title = 'Picker'\nplaces = ['card']\n[actions.pick]\noutputs.until = 'text'", """
         case "$1" in
-          show) printf 'text=s\\ntitle=Show\\n' ;;
-          pick) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
-          press) echo "out.until=$(sed -n 's/^input.item=//p')" ;;
+          show) printf 'text=s\\nvalue=Show\\n' ;;
+          pick) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(\(TestSpot.input("item")))" ;;
         esac
         """)
         try script("asker", toml: "title = 'Asker'\n[bindings]\npicker = { spot = 'picker' }", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Asker\\n' ;;
+          show) printf 'text=x\\nvalue=Asker\\n' ;;
           *) '\(client.path)' run picker.pick --out until > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
         await model.reload()
     }
 
-    private func path(_ name: String) -> String {
-        folder.appendingPathComponent(name).path
-    }
-
-    private func log(_ name: String) -> [String] {
-        ((try? String(contentsOfFile: path(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
-    }
-
     private func runPick() async throws {
-        try XCTUnwrap(model.sheets["asker"]).pressCard()
+        try XCTUnwrap(model.runsByID["asker"]).pressCard()
         try await wait("the pushed view of the action") { self.model.transition.phase == .open && self.titles == ["Morning", "Evening"] }
     }
 
@@ -44,13 +35,40 @@ final class BoundViewTests: PanelCase {
         try await runPick()
 
         XCTAssertEqual(model.openSheetID, "picker")
-        model.sheets["picker"]?.list.select(run: "evening")
+        model.runsByID["picker"]?.list.select(run: "evening")
         model.runSelectedItem()
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
         XCTAssertEqual(log("out"), ["evening"])
         try await wait("the pushed view gone") { self.model.openSheetID != "picker" }
+    }
+
+    func testAViewThatAsksEndsTheRunWithItsSendAndTheNextRunAnswersOut() async throws {
+        try script("dial", toml: "title = 'Dial'\nviews = ['dial.swift']\n[actions.pick]\noutputs.until = 'text'\n[actions.time]\noutputs.until = 'text'", """
+        case "$1" in
+          show) printf 'text=s\\nvalue=Show\\n' ;;
+          pick) printf 'frame=\\n\\ndial=time\\nvalue=morning\\n' ;;
+          time) printf 'out=\\nuntil=%s\\n' "$(\(TestSpot.input("value")))" ;;
+        esac
+        """)
+        try "import SwiftUI\n".write(to: spots.spotFile("dial").deletingLastPathComponent().appendingPathComponent("dial.swift"), atomically: true, encoding: .utf8)
+        try script("asker", toml: "title = 'Asker'\n[bindings]\ndial = { spot = 'dial' }", """
+        case "$1" in
+          show) printf 'text=x\\nvalue=Asker\\n' ;;
+          *) '\(client.path)' run dial.pick --out until > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
+        esac
+        """)
+        await model.reload()
+        try XCTUnwrap(model.runsByID["asker"]).pressCard()
+        try await wait("the pushed view") { self.model.transition.phase == .open && self.model.openSheet?.panel?.tree.node("time")?.part != nil }
+
+        model.setPart(try XCTUnwrap(model.openSheet?.panel?.tree.node("time")?.part), to: "evening")
+
+        try await wait("the end of the run") { self.log("done").count == 1 }
+        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
+        XCTAssertEqual(log("out"), ["evening"])
+        try await wait("the pushed view gone") { self.model.openSheetID != "dial" }
     }
 
     func testARunFromAnOpenSheetIsAStepOfItsFlowAndBackEndsItWithExit4() async throws {
@@ -71,7 +89,7 @@ final class BoundViewTests: PanelCase {
     func testClosingThePushedViewCancelsTheRunWithExit4() async throws {
         try await runPick()
 
-        XCTAssertTrue(model.handleKey(toGrid))
+        XCTAssertTrue(model.handleKey(toPanel))
 
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["4"])
@@ -79,86 +97,56 @@ final class BoundViewTests: PanelCase {
     }
 
     func testThePushedViewTakesTheTitleOfItsRootAndARouteInItShowsItsPage() async throws {
-        try script("days", toml: "title = 'Days'\npages = ['date']\n[actions.pick]\noutputs.until = 'text'", """
+        try script("days", toml: "title = 'Days'\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
-        route=$(printf '%s\\n' "$in" | sed -n 's/^input.route=//p')
+        route=$(printf '%s\\n' "$in" | \(TestSpot.input("route")))
         case "$1:$route" in
-          show:date) printf 'text=monday\\ntitle=Monday\\n' ;;
-          show:*) printf 'text=s\\ntitle=Show\\n' ;;
-          pick:*) printf 'frame=\\ntitle=For the tab\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=pick\\ntitle=Pick Date\\nroute=date\\n' ;;
-          press:*) echo "out.until=$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
+          show:date) printf 'item=monday\\ntitle=Monday\\n' ;;
+          show:*) printf 'text=s\\nvalue=Show\\n' ;;
+          pick:*) printf 'frame=\\ntitle=For the tab\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=pick\\ntitle=Pick Date\\naction=route push date\\n' ;;
+          press:*) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | \(TestSpot.input("item")))" ;;
         esac
         """)
         try script("dater", toml: "title = 'Dater'\n[bindings]\ndays = { spot = 'days' }", """
         case "$1" in
-          show) printf 'text=x\\ntitle=Dater\\n' ;;
+          show) printf 'text=x\\nvalue=Dater\\n' ;;
           *) '\(client.path)' run days.pick --out until > '\(path("out"))' 2> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
         esac
         """)
         await model.reload()
-        try XCTUnwrap(model.sheets["dater"]).pressCard()
+        try XCTUnwrap(model.runsByID["dater"]).pressCard()
         try await wait("the pushed view") { self.model.transition.phase == .open && self.titles == ["Morning", "Pick Date"] }
 
         XCTAssertEqual(model.flow.current?.title, "For the tab")
-        model.sheets["days"]?.list.select(run: "pick")
+        model.runsByID["days"]?.list.select(run: "pick")
         model.runSelectedItem()
 
         try await wait("the page of the route") { self.titles == ["Monday"] }
-        model.sheets["days"]?.list.select(run: "monday")
+        model.runsByID["days"]?.list.select(run: "monday")
         model.runSelectedItem()
         try await wait("the end of the run") { self.log("done").count == 1 }
         XCTAssertEqual(log("out"), ["monday"])
     }
 
     func testEachCallOfAViewThatAnswersARunNamesTheSpotItAnswersFor() async throws {
-        try script("picker", toml: "title = 'Picker'\n[on]\n\"sheet.open\" = true\n\"sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
+        try script("picker", toml: "title = 'Picker'\n\(TestSpot.sheet)\n\"openspot.sheet.text\" = true\n[actions.pick]\noutputs.until = 'text'", """
         in=$(cat)
-        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | sed -n 's/^input.for=//p')" >> '\(path("calls"))'
+        printf '%s\\n' "$1 $(printf '%s\\n' "$in" | \(TestSpot.input("for")))" >> '\(path("calls"))'
         case "$1" in
-          pick|sheet.text) printf 'frame=\\n\\ntext=morning\\ntitle=Morning\\n\\ntext=evening\\ntitle=Evening\\n' ;;
-          show) printf 'text=s\\ntitle=Show\\n' ;;
-          press) echo "out.until=$(printf '%s\\n' "$in" | sed -n 's/^input.item=//p')" ;;
+          pick|openspot.sheet.text) printf 'frame=\\n\\nitem=morning\\ntitle=Morning\\n\\nitem=evening\\ntitle=Evening\\n' ;;
+          show) printf 'text=s\\nvalue=Show\\n' ;;
+          press) printf 'out=\\nuntil=%s\\n' "$(printf '%s\\n' "$in" | \(TestSpot.input("item")))" ;;
         esac
         """)
         await model.reload()
         try await runPick()
-        let picker = try XCTUnwrap(model.sheets["picker"])
+        let picker = try XCTUnwrap(model.runsByID["picker"])
         picker.search("mor")
-        try await wait("the typed text") { self.log("calls").contains { $0.hasPrefix("sheet.text") } }
+        try await wait("the typed text") { self.log("calls").contains { $0.hasPrefix("openspot.sheet.text") } }
         picker.list.select(run: "morning")
         model.runSelectedItem()
         try await wait("the end of the run") { self.log("done").count == 1 }
 
-        XCTAssertEqual(log("calls").filter { !$0.hasPrefix("show") }, ["pick ", "sheet.text asker", "press asker"])
-    }
-
-    private func runPickInAWindow() async throws -> SpotRun {
-        _ = try model.files.config.change { $0.arrangement.set(isWindow: true, of: "picker") }
-        await model.reload()
-        let picker = try XCTUnwrap(model.sheets["picker"])
-        try XCTUnwrap(model.sheets["asker"]).pressCard()
-        try await wait("the view in the window") { self.host.windows == ["picker"] && picker.list.all.map(\.title) == ["Morning", "Evening"] }
-        return picker
-    }
-
-    func testAPushedViewOfASpotPlacedInAWindowOpensTheWindowAndClosesItWhenAPressInItGivesValues() async throws {
-        let picker = try await runPickInAWindow()
-
-        picker.pick(try XCTUnwrap(picker.list.all.first { $0.run == "evening" }))
-
-        try await wait("the end of the run") { self.log("done").count == 1 }
-        XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        XCTAssertEqual(log("out"), ["evening"])
-        try await wait("the window closed") { !self.model.runs.floating.contains("picker") }
-    }
-
-    func testClosingTheWindowOfAPushedViewCancelsTheRunWithExit4() async throws {
-        _ = try await runPickInAWindow()
-
-        model.land("picker")
-
-        try await wait("the end of the run") { self.log("done").count == 1 }
-        XCTAssertEqual(log("done"), ["4"])
-        XCTAssertEqual(log("out"), [])
+        XCTAssertEqual(log("calls").filter { !$0.hasPrefix("show") }, ["pick ", "openspot.sheet.text asker", "press asker"])
     }
 }

@@ -3,38 +3,23 @@ import XCTest
 
 extension RepoSpotsCase {
     func swiftSpot(_ name: String, in folder: URL, standIns: [String: String] = [:]) async throws -> URL {
-        let spot = source(of: name)
-        let built = folder.appendingPathComponent("built")
-        try FileManager.default.createDirectory(at: built, withIntermediateDirectories: true)
-        let main = built.appendingPathComponent("main.swift")
-        try FileManager.default.copyItem(at: spot.appendingPathComponent("\(name).swift"), to: main)
-        let sources = spot.appendingPathComponent(name)
-        var paths = [main.path]
-        for file in try FileManager.default.contentsOfDirectory(atPath: sources.path).filter({ $0.hasSuffix(".swift") }).sorted() {
-            guard let standIn = standIns[file] else {
-                paths.append(sources.appendingPathComponent(file).path)
-                continue
-            }
-            let copy = built.appendingPathComponent(file)
-            try standIn.write(to: copy, atomically: true, encoding: .utf8)
-            paths.append(copy.path)
-        }
-        let program = built.appendingPathComponent(name)
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-Onone", "-module-name", "Spot"] + paths + ["-o", program.path], limit: 300, base: TestEnvironment.values)
-        return program
+        let copy = folder.appendingPathComponent("built/\(name).spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: source(of: name), to: copy)
+        for (file, text) in standIns { try text.write(to: copy.appendingPathComponent("sources/\(file)"), atomically: true, encoding: .utf8) }
+        let build = try XCTUnwrap(SpotBuild(folder: copy))
+        try await build.run()
+        return build.program
     }
 
     func typechecks(_ name: String) async throws {
         let spot = source(of: name)
-        let folder = try temporaryFolder()
-        let main = folder.appendingPathComponent("main.swift")
-        try FileManager.default.copyItem(at: spot.appendingPathComponent("\(name).swift"), to: main)
-        let sources = try FileManager.default.contentsOfDirectory(atPath: spot.appendingPathComponent(name).path).filter { $0.hasSuffix(".swift") }
-        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-typecheck", "-module-name", "Spot", main.path] + sources.map { spot.appendingPathComponent("\(name)/\($0)").path }, limit: 300, base: TestEnvironment.values)
+        let sources = try FileManager.default.contentsOfDirectory(atPath: spot.appendingPathComponent("sources").path).filter { $0.hasSuffix(".swift") }
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: ["-typecheck", "-module-name", "Spot", spot.appendingPathComponent("main.swift").path] + sources.map { spot.appendingPathComponent("sources/\($0)").path }, limit: 300, base: TestEnvironment.values)
     }
 
     func staying(_ program: URL, as name: String, home: URL, variables: [String: String] = [:]) -> ScriptProcess {
-        ScriptProcess(url: program, name: source(of: name).appendingPathComponent("\(name).swift").path, mode: .stays, variables: variables, base: ["PATH": "\(home.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": home.path])
+        ScriptProcess(url: program, name: source(of: name).appendingPathComponent(name).path, mode: .stays, variables: variables, base: ["PATH": "\(home.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": home.path])
     }
 
     func notes(in folder: URL) -> String {

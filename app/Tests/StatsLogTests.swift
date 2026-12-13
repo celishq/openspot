@@ -83,6 +83,20 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertEqual(runs.usage.counts["script"]?.runs, 1)
     }
 
+    func testASpotRunThatASpotStartsCountsItsFailureByItsExitCode() async throws {
+        try script("quiet", "exit 124")
+        try script("flood", toml: "[actions.go]", "head -c 34000000 /dev/zero | tr '\\0' 'a'")
+        let api = CommandAPI(mac: Mac(), places: .test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path, "OPENSPOT_SPOTS": folder.path]), app: FakeRunningApp(), runs: runs)
+        let caller = runs.callers.issue(for: spot("a", "Alpha", uses: [.spots]).builtIn())
+
+        for arguments in [["quiet"], ["flood", "go"]] {
+            _ = try await XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "run"] + arguments, folder: folder.path, caller: caller)))()
+        }
+
+        XCTAssertEqual(runs.usage.counts["quiet"]?.failures.kinds, ["timeout": 1])
+        XCTAssertEqual(runs.usage.counts["flood"]?.failures.kinds, ["exit": 1])
+    }
+
     private let day = Date(timeIntervalSince1970: 1_794_394_800)
 
     private func spot(_ id: String, _ name: String, uses: Set<SpotUse> = []) -> Spot {
@@ -104,21 +118,6 @@ final class StatsLogTests: SpotRunsCase {
 
         try await wait("the file of the day") { FileManager.default.fileExists(atPath: self.file("2026-11-11").path) }
         XCTAssertEqual(StatsLog(folder: stats, at: day).counts["a"]?.runs, 1)
-    }
-
-    func testAChangeIsNotWrittenBeforeItsPauseOfAMinute() async throws {
-        let usual = StatsLog(folder: stats, at: day)
-        let other = folder.appendingPathComponent("other", isDirectory: true)
-        let sooner = StatsLog(folder: other, at: day, pause: 0.5)
-
-        usual.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
-        sooner.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
-
-        for _ in 0..<1_000 where !FileManager.default.fileExists(atPath: other.appendingPathComponent("2026-11-11.json").path) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: other.appendingPathComponent("2026-11-11.json").path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file("2026-11-11").path))
     }
 
     func testTheCountsJustAfterANewDayHoldTheDayThatEnded() {
@@ -143,8 +142,8 @@ final class StatsLogTests: SpotRunsCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: stats.path).count, 1)
     }
 
-    func testACallWritesNoFileAtOnce() throws {
-        let usage = StatsLog(folder: stats, at: day, pause: 60)
+    func testACallWritesNoFileBeforeItsPause() throws {
+        let usage = StatsLog(folder: stats, at: day)
 
         usage.called(spot("a", "Alpha"), CallOutcome(seconds: 1), at: day)
 
@@ -231,7 +230,7 @@ final class StatsLogTests: SpotRunsCase {
         let count = try XCTUnwrap(runs.usage.counts["script"])
         XCTAssertEqual(count.acts, 1)
         XCTAssertNotNil(count.last)
-        XCTAssertEqual(count.reads, ["sheet.open": 1])
+        XCTAssertEqual(count.reads, ["openspot.sheet.open": 1])
         XCTAssertEqual(count.answers.total, 1)
     }
 
@@ -366,7 +365,7 @@ final class StatsLogTests: SpotRunsCase {
         failures.exit=1
         failed=\(ISO8601DateFormatter().string(from: day))
         fault=Alpha failed.\\nIt stopped.
-        tone=bad
+        color=bad
 
         use=1
         time=\(ISO8601DateFormatter().string(from: day.addingTimeInterval(60)))

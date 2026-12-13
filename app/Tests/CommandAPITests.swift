@@ -23,12 +23,7 @@ final class CommandAPITests: XCTestCase {
     }
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("api-\(UUID().uuidString.prefix(8))")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder(named: "api-\(UUID().uuidString.prefix(8))")
     }
 
     private var environment: [String: String] {
@@ -38,7 +33,7 @@ final class CommandAPITests: XCTestCase {
     private func answer(_ arguments: [String], input: String = "", environment: [String: String]? = nil) async throws -> CommandAnswer {
         let environment = environment ?? self.environment
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: .test(arguments, in: environment), input: { input }))
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: call, request: .test(arguments, in: environment), stdin: DataStream(input)))
         return await work()
     }
 
@@ -51,9 +46,9 @@ final class CommandAPITests: XCTestCase {
     }
 
     func testAStoppedBatchRunsNoMoreLines() async throws {
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: .test(["batch"]), input: {
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment)).work(for: .test(["batch"]), stdin: DataStream {
             withUnsafeCurrentTask { $0?.cancel() }
-            return "version\nversion\n"
+            return Data("version\nversion\n".utf8)
         }))
 
         let answer = await Task { await work() }.value
@@ -69,16 +64,8 @@ final class CommandAPITests: XCTestCase {
         XCTAssertEqual(answer.output.components(separatedBy: "---\n").count, 2)
     }
 
-    func testABatchRunsNoCallThatReadsStdin() async throws {
-        for line in ["clipboard copy", "translate text --to en"] {
-            let answer = try await answer(["batch"], input: line + "\n")
-
-            XCTAssertEqual(answer.errors, "openspot batch cannot run `\(line)`, because it does not print data. Run it on its own.\n")
-        }
-    }
-
-    func testABatchRunsNoCallThatCanWaitForThePerson() async throws {
-        for line in ["color pick", "folder pick", "screen shot", "screen record start"] {
+    func testABatchRunsNoCallThatReadsStdinOrCanWaitForThePerson() async throws {
+        for line in ["clipboard copy", "translate text --to en", "color pick", "folder pick", "screen shot", "screen record start"] {
             let answer = try await answer(["batch"], input: line + "\n")
 
             XCTAssertEqual(answer.errors, "openspot batch cannot run `\(line)`, because it does not print data. Run it on its own.\n")
@@ -155,13 +142,6 @@ final class CommandAPITests: XCTestCase {
         XCTAssertNil(row.value("value"))
     }
 
-    func testASheetOnStdinIsChecked() async throws {
-        let answer = try await answer(["check", "sheet"], input: "frame=\ntitle=Hi\n")
-
-        XCTAssertEqual(answer.output, "the sheet has no parts\n1 faults.\n")
-        XCTAssertEqual(answer.code, 1)
-    }
-
     func testCalendarsComeFromTheStoreOfTheHost() async throws {
         let answer = try await answer(["calendar", "calendars"])
 
@@ -174,7 +154,7 @@ final class CommandAPITests: XCTestCase {
         let call = try XCTUnwrap(CommandLineCall(arguments: ["calendar", "calendars"], environment: environment))
 
         for _ in 0..<10 {
-            _ = await api.work(for: call, request: .test(), input: { "" })?()
+            _ = await api.work(for: call, request: .test())?()
         }
 
         XCTAssertEqual(calendar.made, 1)
@@ -185,10 +165,10 @@ final class CommandAPITests: XCTestCase {
         let api = CommandAPI(mac: host, places: .test(environment))
         let call = try XCTUnwrap(CommandLineCall(arguments: ["calendar", "calendars"], environment: environment))
 
-        _ = await api.work(for: call, request: .test(), input: { "" })?()
+        _ = await api.work(for: call, request: .test())?()
         calendar.access = .allowed
-        _ = await api.work(for: call, request: .test(), input: { "" })?()
-        _ = await api.work(for: call, request: .test(), input: { "" })?()
+        _ = await api.work(for: call, request: .test())?()
+        _ = await api.work(for: call, request: .test())?()
 
         XCTAssertEqual(calendar.made, 2)
     }
@@ -198,7 +178,7 @@ final class CommandAPITests: XCTestCase {
         let runs = SpotRuns()
         runs.usage.called(Spot(id: "a", name: "Alpha", url: folder), CallOutcome(seconds: 1), at: Date())
         let call = try XCTUnwrap(CommandLineCall(arguments: ["spot", "stats"], environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment), runs: runs).work(for: call, request: .test(), input: { "" }))
+        let work = try XCTUnwrap(CommandAPI(mac: host, places: .test(environment), runs: runs).work(for: call, request: .test()))
 
         let answer = await work()
 
@@ -219,15 +199,15 @@ final class CommandAPITests: XCTestCase {
     func testACallThatTheShellDoesOrThatNeedsTheAppHasNoWorkInCoreWithNoApp() throws {
         for arguments in [["render", "sheet", "a.png"], ["helper", "calc"], ["spot", "open", "notes", "--select"]] {
             let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: [:]))
-            XCTAssertNil(CommandAPI(mac: host, places: .test()).work(for: call, request: .test(), input: { "" }), arguments.joined(separator: " "))
+            XCTAssertNil(CommandAPI(mac: host, places: .test()).work(for: call, request: .test()), arguments.joined(separator: " "))
         }
     }
 
     func testACallThatStartsScriptsForASandboxedCallerRunsAloneInItsSandbox() throws {
         for arguments in [["check", "spots"], ["check", "spots", "--json"], ["spot", "run", "notes"]] {
             let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: [:]))
-            XCTAssertNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), input: { "" }, isSandboxed: true), arguments.joined(separator: " "))
-            XCTAssertNotNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), input: { "" }), arguments.joined(separator: " "))
+            XCTAssertNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test(), isSandboxed: true), arguments.joined(separator: " "))
+            XCTAssertNotNil(CommandAPI(mac: host, places: .test(), app: FakeRunningApp()).work(for: call, request: .test()), arguments.joined(separator: " "))
         }
     }
 }

@@ -107,54 +107,25 @@ final class WindowMoveTests: XCTestCase {
         XCTAssertEqual(window.shown, 1)
     }
 
-    func testAnAppThatTakesEachAxisToItsSmallestSizeGetsThePickedWidthAndItsSmallestHeight() {
-        let window = FakeWindow(size: CGSize(width: 500, height: 500), smallest: CGSize(width: 400, height: 300), refuses: false)
+    func testAPickUnderTheSmallestSizeGetsThePickedSizeOnTheOtherAxisAndNearlyTheSmallestInOneChange() {
+        let cases: [(name: String, refuses: Bool, pick: CGSize, width: ClosedRange<CGFloat>, height: ClosedRange<CGFloat>, isKept: Bool, shown: Int?)] = [
+            ("an app that takes each axis", false, CGSize(width: 900, height: 181), 900...900, 300...300, false, 1),
+            ("a refused height", true, CGSize(width: 900, height: 181), 900...900, 300...304, false, 1),
+            ("a refused width", true, CGSize(width: 288, height: 900), 400...404, 900...900, false, 1),
+            ("a refused width with a height that fits", true, CGSize(width: 288, height: 400), 400...404, 400...400, true, 1),
+            ("both axes refused", true, CGSize(width: 288, height: 181), 400...404, 300...304, true, nil)
+        ]
 
-        let size = WindowMove.fit(CGSize(width: 900, height: 181), from: window.size, ask: window.ask)
+        for test in cases {
+            let window = FakeWindow(size: CGSize(width: 500, height: 500), smallest: CGSize(width: 400, height: 300), refuses: test.refuses)
 
-        XCTAssertEqual(size, CGSize(width: 900, height: 300))
-        XCTAssertEqual(window.shown, 1)
-    }
+            let size = WindowMove.fit(test.pick, from: window.size, ask: window.ask)
 
-    func testAnAppThatRefusesASmallerSizeWholeGetsThePickedWidthAndNearlyItsSmallestHeightInOneChange() {
-        let window = FakeWindow(size: CGSize(width: 500, height: 500), smallest: CGSize(width: 400, height: 300), refuses: true)
-
-        let size = WindowMove.fit(CGSize(width: 900, height: 181), from: window.size, ask: window.ask)
-
-        XCTAssertEqual(size.width, 900)
-        XCTAssertTrue((300...304).contains(size.height), "\(size)")
-        XCTAssertEqual(window.shown, 1)
-    }
-
-    func testAnAppThatRefusesASmallerSizeWholeGetsThePickedHeightAndNearlyItsSmallestWidthInOneChange() {
-        let window = FakeWindow(size: CGSize(width: 500, height: 500), smallest: CGSize(width: 400, height: 300), refuses: true)
-
-        let size = WindowMove.fit(CGSize(width: 288, height: 900), from: window.size, ask: window.ask)
-
-        XCTAssertTrue((400...404).contains(size.width), "\(size)")
-        XCTAssertEqual(size.height, 900)
-        XCTAssertEqual(window.shown, 1)
-    }
-
-    func testAnAppThatRefusesASmallerSizeWholeGetsThePickedHeightExactlyWhenOnlyTheWidthIsTooSmall() {
-        let window = FakeWindow(size: CGSize(width: 500, height: 500), smallest: CGSize(width: 400, height: 300), refuses: true)
-
-        let size = WindowMove.fit(CGSize(width: 288, height: 400), from: window.size, ask: window.ask)
-
-        XCTAssertTrue((400...404).contains(size.width), "\(size)")
-        XCTAssertEqual(size.height, 400)
-        XCTAssertEqual(window.size, size)
-        XCTAssertEqual(window.shown, 1)
-    }
-
-    func testAnAppThatRefusesASmallerSizeWholeGetsNearlyItsSmallestSizeWhenBothAxesAreTooSmall() {
-        let window = FakeWindow(size: CGSize(width: 500, height: 500), smallest: CGSize(width: 400, height: 300), refuses: true)
-
-        let size = WindowMove.fit(CGSize(width: 288, height: 181), from: window.size, ask: window.ask)
-
-        XCTAssertTrue((400...404).contains(size.width), "\(size)")
-        XCTAssertTrue((300...304).contains(size.height), "\(size)")
-        XCTAssertEqual(window.size, size)
+            XCTAssertTrue(test.width.contains(size.width), "\(test.name): \(size)")
+            XCTAssertTrue(test.height.contains(size.height), "\(test.name): \(size)")
+            if test.isKept { XCTAssertEqual(window.size, size, test.name) }
+            if let shown = test.shown { XCTAssertEqual(window.shown, shown, test.name) }
+        }
     }
 
     func testAnAppAtItsSmallestWidthGetsATallerPickInOneChange() {

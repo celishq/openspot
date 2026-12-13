@@ -2,46 +2,38 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class WelcomeLaunchTests: XCTestCase {
+final class WelcomeLaunchTests: PanelCase {
     private static let welcome = "openspot/welcome"
 
-    private var root: URL!
-    private var suite = ""
-    private var host: FakeHost!
-    private var model: SpotsModel!
     private var socket: CommandSocket?
 
+    override var folderName: String {
+        "wl-\(UUID().uuidString.prefix(8))"
+    }
+
+    override var runEnvironment: [String: String] {
+        super.runEnvironment.merging(environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }) { _, new in new }
+    }
+
+    private var tools: URL {
+        folder.appendingPathComponent("tools", isDirectory: true)
+    }
+
     override func setUp() async throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("wl-\(UUID().uuidString.prefix(8))")
-        let spots = root.appendingPathComponent("spots", isDirectory: true)
-        let core = root.appendingPathComponent("core", isDirectory: true)
-        let tools = root.appendingPathComponent("tools", isDirectory: true)
-        let config = root.appendingPathComponent("config", isDirectory: true)
-        for folder in [spots, core.appendingPathComponent("openspot.spot"), tools, config] {
+        try await super.setUp()
+        for folder in [core.appendingPathComponent("openspot.spot"), tools, configFolder] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
+        let repoSpots = Repo.root.appendingPathComponent("core")
         try FileManager.default.createSymbolicLink(at: core.spotFile(Self.welcome), withDestinationURL: repoSpots.spotFile(Self.welcome))
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot/spot.toml"), withDestinationURL: repoSpots.appendingPathComponent("openspot.spot/spot.toml"))
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: tools.appendingPathComponent("openspot"))
-        let environment = ["OPENSPOT_SPOTS": spots.path, "OPENSPOT_CONFIG": config.path, "OPENSPOT_CORE": core.path]
-        suite = "openspot-welcome-\(UUID().uuidString)"
-        let files = AppPlaces(environment: environment, home: root, defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
-        let base = ProcessInfo.processInfo.environment.merging(environment.merging(["PATH": "\(tools.path):/usr/bin:/bin"]) { _, new in new }) { _, new in new }
-        host = FakeHost()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(environment: base, stopPause: 0.2))
-        host.model = model
-        socket = CommandSocket(folder: config, api: CommandAPI(mac: Mac(), places: files, app: ModelApp(model: model), runs: model.runs))
+        try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
+        socket = CommandSocket(folder: configFolder, api: CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     override func tearDown() async throws {
         socket?.close()
-        model.quit()
-        UserDefaults().removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: root)
-    }
-
-    private var repoSpots: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core")
+        try await super.tearDown()
     }
 
     private var keyField: SpotPart? {
@@ -49,7 +41,7 @@ final class WelcomeLaunchTests: XCTestCase {
     }
 
     private var hasEnded: Bool {
-        model.sheets[Self.welcome]?.calls.isEmpty == true
+        model.runsByID[Self.welcome]?.calls.isEmpty == true
     }
 
     private var focus: String? {
@@ -87,7 +79,7 @@ final class WelcomeLaunchTests: XCTestCase {
         model.handleKey(ActionKey(name: name))
     }
 
-    func testThreeReturnsOnTheFocusedButtonsWalkThePagesToTheGridAndKeepTheKey() async throws {
+    func testThreeReturnsOnTheFocusedButtonsWalkThePagesToThePanelAndKeepTheKey() async throws {
         try await launch()
         try await toKeyPage()
         try await toLastPage()
@@ -96,16 +88,16 @@ final class WelcomeLaunchTests: XCTestCase {
         XCTAssertEqual(model.flow.pages.dropLast().map { model.title(of: $0) }, ["Welcome spot", "Choose your key"])
         XCTAssertTrue(press("return"))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(model.files.config.read().panelKey, .standard)
     }
 
-    func testEscOnTheWelcomeShowsTheGridAndKeepsTheKey() async throws {
+    func testEscOnTheWelcomeShowsThePanelAndKeepsTheKey() async throws {
         try await launch()
 
         XCTAssertTrue(press("escape"))
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
         XCTAssertEqual(model.files.config.read().panelKey, .standard)
     }
 
@@ -150,7 +142,7 @@ final class WelcomeLaunchTests: XCTestCase {
         XCTAssertEqual(model.files.config.read().panelKey, key)
         XCTAssertTrue(press("return"))
 
-        try await wait("the grid") { self.model.openSheetID == nil && self.host.confirms.last == key.openHint }
+        try await wait("the panel") { self.model.openSheetID == nil && self.host.confirms.last == key.openHint }
     }
 
     func testTheArrowsReachRecordAndSpacePressesIt() async throws {

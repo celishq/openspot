@@ -2,8 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class ThemeLayoutTests: XCTestCase {
-    private let builtInURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Themes/openspot.theme/theme.toml")
-
     override func tearDown() {
         SpotTokens.take(Theme().layout)
     }
@@ -13,21 +11,21 @@ final class ThemeLayoutTests: XCTestCase {
         let copy = folder.appendingPathComponent("themes/openspot.theme/theme.toml")
         try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
         try text.write(to: copy, atomically: true, encoding: .utf8)
-        return ThemeFolder.read(builtIn: builtInURL, copy: copy)
+        return ThemeFolder.read(builtIn: Repo.theme, copy: copy)
     }
 
     func testTheBuiltInThemeKeepsTodaysLayout() {
-        SpotTokens.take(ThemeFolder.read(builtIn: builtInURL).layout)
+        SpotTokens.take(ThemeFolder.read(builtIn: Repo.theme).layout)
 
         XCTAssertEqual(SpotTokens.cell, 64)
-        XCTAssertEqual(SpotTokens.gridWidth, 289)
-        XCTAssertEqual(SpotTokens.panelWidth, 469)
-        XCTAssertEqual(SpotTokens.panelHeight, 734 + SpotTokens.cell + SpotTokens.rowGap)
+        XCTAssertEqual(SpotTokens.panelWidth, 289)
+        XCTAssertEqual(SpotTokens.windowWidth, 469)
+        XCTAssertEqual(SpotTokens.windowHeight, 734 + SpotTokens.cell + SpotTokens.rowGap)
         XCTAssertEqual(SpotTokens.sheetRect(rows: 1), CGRect(x: 90, y: 90, width: 289, height: 166))
         XCTAssertEqual(SpotTokens.partsWidth, 263)
     }
 
-    func testACopyWithNewSizesMovesTheGridAndTheSheet() throws {
+    func testACopyWithNewSizesMovesThePanelAndTheSheet() throws {
         let before = SpotTokens.sheetRect(rows: 1)
 
         SpotTokens.take(try read(copy: "[look]\ncorner = 30\n\n[advanced]\npadding = 20\ncell = 70\ncolumn-gap = 15\n").layout)
@@ -35,8 +33,8 @@ final class ThemeLayoutTests: XCTestCase {
         XCTAssertEqual(SpotTokens.padding, 20)
         XCTAssertEqual(SpotTokens.cardRadius, 30)
         XCTAssertEqual(SpotTokens.width(columns: 2), 155)
-        XCTAssertEqual(SpotTokens.gridWidth, 325)
-        XCTAssertEqual(SpotTokens.gridOrigin(), CGPoint(x: 90, y: 172))
+        XCTAssertEqual(SpotTokens.panelWidth, 325)
+        XCTAssertEqual(SpotTokens.panelOrigin(), CGPoint(x: 90, y: 172))
         XCTAssertEqual(SpotTokens.sheetRect(rows: 1).height, before.height + 14)
         XCTAssertEqual(SpotTokens.sheetRect(rows: 1).width, 325)
         XCTAssertEqual(SurfaceEdge.sheet.radius, 30)

@@ -8,15 +8,14 @@ final class BindingsTests: SpotRunsCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
+        try BuiltClient.copy(to: client)
         takeCalls()
     }
 
     private func picker(_ body: String = "") throws {
         try script("picker", toml: "[actions.pick]\ninputs.when = 'text'\noutputs.until = 'text'", log: "picker-log", """
         case "$1" in
-          pick) w=$(sed -n 's/^input.when=//p'); printf 'out.until=%s-later\\n' "$w" ;;
+          pick) w=$(sed -n 's/^input.when=//p'); printf 'out=\\nuntil=%s-later\\n' "$w" ;;
         esac
         \(body)
         """)
@@ -28,7 +27,7 @@ final class BindingsTests: SpotRunsCase {
 
     private func press() async throws {
         _ = try scanned()
-        let asker = try XCTUnwrap(runs.sheets["asker"])
+        let asker = try XCTUnwrap(runs.byID["asker"])
         asker.pressCard()
         try await wait("the end of the run") { self.log("done").count == 1 && asker.calls.isEmpty }
     }
@@ -41,7 +40,7 @@ final class BindingsTests: SpotRunsCase {
         let scan = try SpotsFolder(url: spots).scan()
 
         XCTAssertEqual(scan.spots.first { $0.id == "snooze" }?.bindings.map(\.line), ["picker: time-picker"])
-        XCTAssertEqual(scan.refused.map(\.reason), ["Broken cannot load: spot.toml: [bindings] picker has an unknown key: id. Use spot."])
+        XCTAssertEqual(scan.refused.map(\.reason), ["Broken cannot load: spot.toml: [bindings] picker needs the ID of a spot, such as picker = { spot = \"time-picker\" }."])
     }
 
     func testARunThroughABindingThatTheSpotDoesNotDeclareExits2() async throws {
@@ -70,7 +69,7 @@ final class BindingsTests: SpotRunsCase {
         try await press()
 
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        XCTAssertEqual(log("out"), ["out.until=now-later"])
+        XCTAssertEqual(log("out"), ["out=", "until=now-later"])
         XCTAssertEqual(log("picker-log"), ["pick"])
     }
 
@@ -109,44 +108,57 @@ final class BindingsTests: SpotRunsCase {
         XCTAssertEqual(log("picker-log"), [])
     }
 
-    func testARunThatWaitsInsideTheCommandOutlastsTheTimeLimitOfItsShow() async throws {
+    func testARunToAStayingSpotThatWaitsInsideTheCommandOutlastsTheTimeLimitOfItsShow() async throws {
         runs.quit()
-        runs = SpotRuns(environment: ProcessInfo.processInfo.environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
+        runs = SpotRuns(environment: environment, showLimit: 2, clock: clock.value, stopPause: 0.2)
         takeCalls()
-        try script("picker", toml: "[actions.slow]\noutputs.v = 'text'", log: "picker-log", "[ \"$1\" = slow ] && sleep 4 && echo out.v=late")
-        try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'panel.open' = true", log: "asker-log", """
+        try script("picker", toml: "stay = true\n[actions.slow]\noutputs.v = 'text'", log: "picker-log", """
+        while IFS= read -r line; do
+          case "$line" in call=*) call=${line#call=} ;; arg=*) arg=${line#arg=} ;; esac
+          [ -n "$line" ] && continue
+          case "$arg" in
+            slow) touch '\(path("waiting"))'; until [ -f '\(path("gate"))' ]; do sleep 0.05; done; printf 'end=%s\\n\\nout=\\nv=late\\n---\\n' "$call" ;;
+            *) printf 'end=%s\\n\\ntext=s\\nvalue=S\\n---\\n' "$call" ;;
+          esac
+        done
+        """)
+        try script("asker", toml: "[bindings]\npicker = { spot = 'picker' }\n[on]\n'openspot.panel.open' = true", log: "asker-log", """
         v=$('\(client.path)' run picker.slow --out v 2> '\(path("errors"))'); echo $? >> '\(path("done"))'
-        printf 'text=v\\ntitle=%s\\n' "$v"
+        printf 'text=v\\nvalue=%s\\n' "$v"
         """)
         _ = try scanned()
 
         runs.panelOpened()
+        try await wait("the slow run") { self.exists("waiting") }
+        clock.advance(by: 3)
+        FileManager.default.createFile(atPath: path("gate"), contents: nil)
 
         try await wait("the end of the show") { self.log("done").count == 1 }
         XCTAssertEqual(log("done"), ["0"], log("errors").joined(separator: "\n"))
-        try await wait("the value in the show") { self.runs.sheets["asker"]?.rows.all.first?.title == "late" }
+        try await wait("the value in the show") { self.runs.byID["asker"]?.rows.all.first?.title == "late" }
     }
 
-    func testAProcessWithNoChannelCannotRunOrEmit() async throws {
+    func testAProcessOutsideEachRunCannotRunOrEmit() async throws {
         let config = try temporaryFolder()
         let socket = try XCTUnwrap(CommandSocket(folder: config, api: try XCTUnwrap(runs.api)))
         defer { socket.close() }
         try picker()
-        try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[events.asked]\nwhen = 'text'", log: "asker-log", """
-        export OPENSPOT_CONFIG='\(config.path)'
-        '\(client.path)' run picker.pick when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
-        '\(client.path)' emit asked when=now 11>&- 2>> '\(path("errors"))'; echo $? >> '\(path("done"))'
-        """)
+        try script("asker", toml: "\(TestSpot.command)\n[bindings]\npicker = { spot = 'picker' }\n[events.asked]\nwhen = 'text'", log: "asker-log", "true")
         _ = try scanned()
+        var errors: [String] = []
 
-        try XCTUnwrap(runs.sheets["asker"]).pressCard()
+        for words in [["run", "picker.pick", "when=now"], ["emit", "asked", "when=now"]] {
+            let process = ScriptProcess(url: client, arguments: words, limit: 60, base: ["OPENSPOT_CONFIG": config.path, "PATH": "/usr/bin:/bin"])
+            do {
+                for try await _ in process.start() {}
+                XCTFail("\(words[0]) ran outside a run")
+            } catch SpotError.failed(let code, let line, _) {
+                XCTAssertEqual(code, 2)
+                errors.append(line)
+            }
+        }
 
-        try await wait("both calls") { self.log("done").count == 2 }
-        XCTAssertEqual(log("done"), ["2", "2"])
-        XCTAssertEqual(log("errors"), [
-            "`openspot run` runs only in a run of a spot, through the channel that Openspot gives it on descriptor 11.",
-            "`openspot emit` runs only in a run of a spot, through the channel that Openspot gives it on descriptor 11."
-        ])
+        XCTAssertEqual(errors, ["`openspot run` runs only in a run of a spot.", "`openspot emit` runs only in a run of a spot."])
         XCTAssertEqual(log("picker-log"), [])
     }
 }

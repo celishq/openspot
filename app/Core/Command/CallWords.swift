@@ -3,6 +3,7 @@ import Foundation
 public struct CallWords: Sendable {
     static let spotWord = "--spot"
     public static let spotVariable = "OPENSPOT_ID"
+    static let staysVariable = "OPENSPOT_STAYS"
 
     public let rest: [String]
     public let spot: String?

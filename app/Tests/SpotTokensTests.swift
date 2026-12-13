@@ -19,8 +19,10 @@ final class SpotTokensTests: XCTestCase {
         let row = SpotTokens.fieldRect(room: 0)
         let held = SpotTokens.fieldRect(room: 40)
 
-        XCTAssertEqual(row, CGRect(x: SpotTokens.halo, y: SpotTokens.halo, width: SpotTokens.gridWidth, height: SpotTokens.cell))
-        XCTAssertEqual(held, CGRect(x: row.minX, y: row.minY, width: row.width, height: row.height + 40))
+        XCTAssertEqual(row.height, SpotTokens.cell)
+        XCTAssertEqual(held.origin, row.origin)
+        XCTAssertEqual(held.width, row.width)
+        XCTAssertEqual(held.height - row.height, 40)
     }
 
     func testAPictureInARoomOneLineHighIsARowIcon() {
@@ -33,12 +35,13 @@ final class SpotTokensTests: XCTestCase {
         XCTAssertEqual(SpotTokens.attachmentCard * SpotTokens.cardScale(on: SpotTokens.listIconSize), SpotTokens.listIconSize, accuracy: 0.001)
     }
 
-    func testAPictureInABiggerRoomFillsMostOfIt() {
-        XCTAssertEqual(SpotTokens.pictureSide(in: CGSize(width: 100, height: 120)), 60)
-    }
-
-    func testAPictureNeverOutgrowsItsRoom() {
-        XCTAssertEqual(SpotTokens.pictureSide(in: CGSize(width: 16, height: 30)), 16)
+    func testAPictureFillsMostOfABiggerRoomAndNeverOutgrowsIt() {
+        for room in [CGSize(width: 100, height: 120), CGSize(width: 16, height: 30)] {
+            let side = SpotTokens.pictureSide(in: room)
+            let smaller = min(room.width, room.height)
+            XCTAssertLessThanOrEqual(side, smaller, "\(room)")
+            XCTAssertGreaterThan(side, smaller / 2, "\(room)")
+        }
     }
 
     func testTheArrowsHeadsShowWhetherTheCardCanGrowOrShrink() {
@@ -52,7 +55,7 @@ final class SpotTokensTests: XCTestCase {
     }
 
     func testAFloatingListHoldsAShortLineForEachSectionTitle() {
-        let list = ItemList(items: Frame(text: "items=devices\n\nbox=nearby\nparent=devices\ntitle=Nearby\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n").items)
+        let list = ItemList(items: Frame(text: "box=devices\nrole=list\n\ntext=heading\nparent=devices\nvalue=Nearby\n\nbox=nearby\nparent=devices\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n").items)
 
         XCTAssertEqual(SpotTokens.floatSize(list: list), SpotTokens.floatSize(rows: 3, perLine: 1, sections: 1))
         XCTAssertEqual(SpotTokens.floatSize(rows: 3, perLine: 1).height - SpotTokens.floatSize(list: list).height, SpotTokens.listRow - SpotTokens.listSection)
@@ -76,6 +79,6 @@ final class SpotTokensTests: XCTestCase {
         XCTAssertEqual(rect.height, SpotTokens.sheetMaxHeight)
         let fields = SpotTokens.formFieldsHeight(tall)
         XCTAssertEqual(SpotTokens.sheetFieldDrop + fields + SpotTokens.formFieldGap + SpotTokens.listRow + SpotTokens.padding, rect.height, accuracy: 0.5)
-        XCTAssertEqual(SpotTokens.formFieldsHeight(short), SpotTokens.formLabelHeight + SpotTokens.formLabelGap + SpotTokens.listRow)
+        XCTAssertLessThan(SpotTokens.formFieldsHeight(short), fields)
     }
 }

@@ -28,24 +28,20 @@ final class ConfigDocumentTests: XCTestCase {
         XCTAssertEqual(document.tables(named: "widgets").first?["places"], .table(["a": .string("one"), "b": .string("two")]))
     }
 
-    func testRefusesATableWithARepeatedKey() {
-        XCTAssertThrowsError(try ConfigDocument(text: "places = { a = \"one\", a = \"two\" }\n"))
-    }
+    func testRefusesAFaultAndNamesItsLine() {
+        let cases: [(name: String, text: String, fault: String?)] = [
+            ("a table with a repeated key", "places = { a = \"one\", a = \"two\" }\n", nil),
+            ("a line that is no pair", "name = \"A\"\nnot a pair\n", "line 2: expected a key and a value"),
+            ("a repeated key", "a = 1\na = 2\n", "line 2: a is set twice"),
+            ("an unclosed string", "a = \"open\n", nil),
+            ("a section set twice", "[dark]\n[light]\n[dark]\n", "line 3: [dark] is set twice")
+        ]
 
-    func testNamesTheLineOfAFault() {
-        XCTAssertThrowsError(try ConfigDocument(text: "name = \"A\"\nnot a pair\n")) { error in
-            XCTAssertEqual(error as? SpotError, .fault("line 2: expected a key and a value"))
+        for document in cases {
+            XCTAssertThrowsError(try ConfigDocument(text: document.text), document.name) { error in
+                if let fault = document.fault { XCTAssertEqual(error as? SpotError, .fault(fault), document.name) }
+            }
         }
-    }
-
-    func testRefusesARepeatedKey() {
-        XCTAssertThrowsError(try ConfigDocument(text: "a = 1\na = 2\n")) { error in
-            XCTAssertEqual(error as? SpotError, .fault("line 2: a is set twice"))
-        }
-    }
-
-    func testRefusesAnUnclosedString() {
-        XCTAssertThrowsError(try ConfigDocument(text: "a = \"open\n"))
     }
 
     func testReadsSectionsAndNumbersAndWritesThemBack() throws {
@@ -60,12 +56,6 @@ final class ConfigDocumentTests: XCTestCase {
         XCTAssertEqual(document.sections.last?["fill"], .integer(0))
         XCTAssertEqual(document.tables(named: "commands").first?["name"], .string("B"))
         XCTAssertEqual(document.text, text)
-    }
-
-    func testRefusesASectionSetTwice() {
-        XCTAssertThrowsError(try ConfigDocument(text: "[dark]\n[light]\n[dark]\n")) { error in
-            XCTAssertEqual(error as? SpotError, .fault("line 3: [dark] is set twice"))
-        }
     }
 
     func testReadsATableOfTextsBooleansNumbersAndListsAndWritesItBack() throws {

@@ -12,38 +12,29 @@ final class SpotEffectTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
-        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("openspot"), to: client)
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
-    }
-
-    private func path(_ name: String) -> String {
-        folder.appendingPathComponent(name).path
-    }
-
-    private func log(_ name: String) -> [String] {
-        ((try? String(contentsOfFile: path(name), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+        try BuiltClient.copy(to: client)
+        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     private func writeFlow(show: String = "") throws {
         let buttons = ["next", "root", "back", "close", "saved", "pick", "late", "other", "upload", "wrong", "drop"].map { "button=\($0)\\ntitle=\($0)\\nscope=spot\\n\\n" }.joined()
-        try script("flow", toml: "title = 'Flow'\npages = ['*']\n\n[actions.again]", """
+        try script("flow", toml: "title = 'Flow'\n\n[actions.again]", """
         os='\(client.path)'
         codes='\(path("codes"))'
         in=$(cat)
-        route=$(printf '%s\\n' "$in" | sed -n 's/^input\\.route=//p')
+        route=$(printf '%s\\n' "$in" | \(TestSpot.input("route")))
         case "$1" in
           show) echo "${route:-first}" >> '\(path("routes"))'; \(show) printf '\(buttons)item=a\\ntitle=Page %s\\n\\nitem=b\\ntitle=B\\n\\nitem=c\\ntitle=C\\n' "${route:-first}" ;;
           next) "$os" route push "n${#route}" --title "Next page" ;;
           root) "$os" route back --root ;;
           back) "$os" route back ;;
           close) "$os" route close ;;
-          saved) "$os" toast Saved ;;
+          saved) "$os" notify Saved ;;
           pick) "$os" select c ;;
-          upload) "$os" toast --id up --action again Uploading ;;
-          wrong) "$os" toast --id up --action nothing Uploading ;;
-          drop) "$os" toast --remove up ;;
-          late) trap '"$os" toast Late; echo "late $?" >> "$codes"; exit 0' TERM; echo up >> "$codes"; sleep 30 & wait ;;
+          upload) "$os" notify --id up --action again Uploading ;;
+          wrong) "$os" notify --id up --action nothing Uploading ;;
+          drop) "$os" notify --remove up ;;
+          late) trap '"$os" notify Late; echo "late $?" >> "$codes"; exit 0' TERM; echo up >> "$codes"; sleep 30 & wait ;;
         esac
         echo "$1 $?" >> "$codes"
         """)
@@ -55,12 +46,12 @@ final class SpotEffectTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.press("flow")
-        try await wait("the flow") { self.model.transition.phase == .open && self.titles.first == "Page first" && self.model.sheets["flow"]?.spot.frameActions.contains { $0.id == "drop" } == true }
+        try await wait("the flow") { self.model.transition.phase == .open && self.titles.first == "Page first" && self.model.runsByID["flow"]?.spot.frameActions.contains { $0.id == "drop" } == true }
     }
 
     private func press(_ id: String, in spot: String = "flow") throws {
-        let sheet = try XCTUnwrap(model.sheets[spot])
-        sheet.run(try XCTUnwrap(sheet.spot.frameActions.first { $0.id == id }), item: nil)
+        let run = try XCTUnwrap(model.runsByID[spot])
+        run.run(try XCTUnwrap(run.spot.frameActions.first { $0.id == id }), item: nil)
     }
 
     private func pressed(_ id: String) async throws -> String? {
@@ -70,9 +61,9 @@ final class SpotEffectTests: PanelCase {
         return log("codes").last { $0.hasPrefix("\(id) ") }
     }
 
-    private func call(_ words: [String]) async throws -> CommandAnswer {
+    private func call(_ words: [String], input: String = "") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
-        let work = try XCTUnwrap(api.work(for: .test(words), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: .test(words), stdin: DataStream(input)))
         return await work()
     }
 
@@ -86,7 +77,7 @@ final class SpotEffectTests: PanelCase {
     }
 
     func testAToastFromAReadShowsToo() async throws {
-        try await openFlow(show: "\"$os\" toast Read;")
+        try await openFlow(show: "\"$os\" notify Read;")
 
         try await wait("the toast") { self.host.confirms == ["Read"] }
     }
@@ -126,12 +117,12 @@ final class SpotEffectTests: PanelCase {
         XCTAssertNil(model.flow.ahead)
     }
 
-    func testRouteCloseOnASpotWithNothingBehindGoesToTheGrid() async throws {
+    func testRouteCloseOnASpotWithNothingBehindGoesToThePanel() async throws {
         try await openFlow()
 
         _ = try await pressed("close")
 
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
     }
 
     func testASpotCannotMoveARouteOfAnotherSpot() async throws {
@@ -143,7 +134,7 @@ final class SpotEffectTests: PanelCase {
         '\(client.path)' route push x; echo "go $?" >> '\(path("codes"))'
         """)
         await model.reload()
-        let mover = try XCTUnwrap(model.sheets["mover"])
+        let mover = try XCTUnwrap(model.runsByID["mover"])
 
         mover.pressCard()
 
@@ -164,23 +155,23 @@ final class SpotEffectTests: PanelCase {
 
     func testSelectSelectsTheItemAfterTheNextFrame() async throws {
         try await openFlow()
-        let sheet = try XCTUnwrap(model.sheets["flow"])
-        XCTAssertEqual(sheet.list.selectedItem?.run, "a")
+        let run = try XCTUnwrap(model.runsByID["flow"])
+        XCTAssertEqual(run.list.selectedItem?.run, "a")
 
         let code = try await pressed("pick")
 
         XCTAssertEqual(code, "pick 0")
-        try await wait("c selected") { sheet.list.selectedItem?.run == "c" }
+        try await wait("c selected") { run.list.selectedItem?.run == "c" }
     }
 
     func testACommandOfACallThatWasStoppedDoesNothingAndExitsZero() async throws {
         try await openFlow()
-        let sheet = try XCTUnwrap(model.sheets["flow"])
+        let run = try XCTUnwrap(model.runsByID["flow"])
         try press("late")
         try await wait("the call to wait") { self.log("codes").contains("up") }
-        let call = try XCTUnwrap(sheet.calls.first { $0.handler == "late" })
+        let call = try XCTUnwrap(run.calls.first { $0.handler == "late" })
 
-        sheet.stop(call)
+        run.stop(call)
 
         try await wait("the late toast to end") { self.log("codes").contains("late 0") }
         XCTAssertEqual(host.confirms, [])
@@ -191,7 +182,7 @@ final class SpotEffectTests: PanelCase {
         _ = try await pressed("next")
         try await wait("the pushed page") { self.titles.first == "Page n0" }
 
-        let toast = try await call(["toast", "Hello", "there"])
+        let toast = try await call(["notify", "Hello", "there"])
         let back = try await call(["route", "back"])
 
         XCTAssertEqual(toast.code, 0)
@@ -203,7 +194,7 @@ final class SpotEffectTests: PanelCase {
     func testAToastOfWorkStaysAsWork() async throws {
         try await openFlow()
 
-        let toast = try await call(["toast", "--work", "--id", "build", "Building a spot…"])
+        let toast = try await call(["notify", "--work", "--id", "build", "Building a spot…"])
 
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.map(\.note.kind), [.work])
@@ -213,7 +204,7 @@ final class SpotEffectTests: PanelCase {
     func testThePersonsRouteMoveFailsWhenNoSheetShows() async throws {
         try await openFlow()
         model.closeSheet(moving: false)
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
 
         let back = try await call(["route", "back"])
 
@@ -271,21 +262,56 @@ final class SpotEffectTests: PanelCase {
         XCTAssertEqual(host.opened, [link])
     }
 
-    func testAToastDrawsAViewWithAHeadThatItsFlagsOverride() async throws {
+    func testANotificationDrawsTheFrameOnStdinWithAHeadThatItsFlagsOverride() async throws {
         try await openFlow()
 
-        let toast = try await call(["toast", "--id", "backup", "--view", "toast=old\nclass=flex-col\n\ntext=words\ntitle=Backup\n", "Backup"])
+        let toast = try await call(["notify", "--id", "backup", "--icon", "tray"], input: "frame=\nclass=flex-col\nicon=star\n\ntext=words\nvalue=Backup\n")
 
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.first?.note.id, "backup")
-        guard case .view(let tree)? = host.toasts.first?.note.face else { return XCTFail("the toast draws its view") }
+        guard case .view(let tree)? = host.toasts.first?.note.face else { return XCTFail("the notification draws its frame") }
         XCTAssertEqual(tree.children, ["words"])
+    }
+
+    func testANotificationDrawsAViewOfItsSpotFromTheFrameOnStdin() async throws {
+        try script("cups", toml: "title = 'Cups'\nviews = ['week.swift']\n\n[actions.backup]\ntitle = 'Backup'", """
+        printf 'frame=\\nclass=flex-row\\n\\nweek=chart\\nvalue=3\\n' | '\(client.path)' notify --id backup
+        echo "$1 $?" >> '\(path("codes"))'
+        """)
+        await model.reload()
+
+        try XCTUnwrap(model.runsByID["cups"]).pressKey("backup")
+
+        try await wait("the notification") { self.log("codes") == ["backup 0"] }
+        guard case .view(let tree)? = host.toasts.first?.note.face else { return XCTFail("the notification draws its frame") }
+        XCTAssertEqual(tree.node("chart")?.kind.name, "week")
+    }
+
+    func testADryRunIsAReadInWhichACommandThatChangesTheMacFails() async throws {
+        try script("water", toml: "title = 'Water'\n\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n\n[actions.drink]\ntitle = 'Drink'", """
+        in=$(cat)
+        '\(client.path)' session back
+        echo "$1 $?" >> '\(path("codes"))'
+        printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$' && printf 'frame=\\n\\ntext=plan\\nvalue=Removes 3 glasses\\n'
+        exit 0
+        """)
+        await model.reload()
+
+        let preview = try await call(["spot", "run", "water", "reset", "--dry-run"])
+        let refused = try await call(["spot", "run", "water", "drink", "--dry-run"])
+
+        XCTAssertEqual(preview.code, 0, preview.errors)
+        XCTAssertTrue(preview.output.contains("value=Removes 3 glasses"), preview.output)
+        XCTAssertEqual(log("codes").count, 1)
+        XCTAssertNotEqual(log("codes").first, "reset 0")
+        XCTAssertEqual(refused.code, 2)
+        XCTAssertTrue(refused.errors.contains("has no dry-run"), refused.errors)
     }
 
     func testAToastTakesADetailAndAnIconFromItsFlags() async throws {
         try await openFlow()
 
-        let toast = try await call(["toast", "--detail", "3 files", "--icon", "tray", "Uploaded"])
+        let toast = try await call(["notify", "--detail", "3 files", "--icon", "tray", "Uploaded"])
 
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.first?.note.face, .message(ToastLines("Uploaded", detail: "3 files"), icon: .symbol("tray")))

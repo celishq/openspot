@@ -6,15 +6,15 @@ struct PlaygroundHeader: View {
 
     var body: some View {
         let page = playground.page
-        HStack(alignment: .center, spacing: SpotTokens.settingsCompactGap) {
-            PlaygroundTile(kind: page.place.kind, side: SpotTokens.settingsCompactTile)
-            VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+        HStack(alignment: .center, spacing: SpotTokens.pageCompactGap) {
+            PlaygroundTile(kind: page.place.kind, side: SpotTokens.pageCompactTile)
+            VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(page.title)
-                    .font(SpotType.settingsHeader)
+                    .font(SpotType.pageGroup)
                     .lineLimit(1)
                 if !page.detail.isEmpty {
                     Text(page.detail)
-                        .font(SpotType.settingsPageLine)
+                        .font(SpotType.pageLead)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -25,7 +25,7 @@ struct PlaygroundHeader: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             if page.place.kind == .mine {
                 Button("Remove", role: .destructive) { playground.remove(page.place) }
             }

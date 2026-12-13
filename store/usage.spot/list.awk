@@ -18,8 +18,7 @@ END {
     id = v["item"]
     if (id ~ /^openspot\//) continue
     graph = ""; via = ""
-    for (i = 1; i <= ndays; i++) graph = graph (i == 1 ? "value=" : ",") days[i]
-    if (graph != "") graph = graph "\n"
+    for (i = 1; i <= ndays; i++) graph = graph "value=" days[i] "\n"
     for (i = 1; i <= nkeys; i++) if (keys[i] ~ /^runs\.by\./) via = via (via == "" ? "Started by " : ", ") name(substr(keys[i], 9))
     acts = counted ? v["acts"] / counted : 0
     day = v["cpu"] / (v["seen"] > 0 ? v["seen"] : 1)
@@ -37,15 +36,19 @@ END {
       order = 1
       detail = (v["acts"] == 0 && via != "" ? via : sprintf("%.1f a day", acts)) " · " seconds(day) " CPU"
     }
-    tone = s == "bad" ? "tone=bad\n" : s == "warn" ? "tone=warn\n" : ""
-    row(order, 100000 - acts * 100, "series=" id "\nparent=" sections[order, "id"] "\ntitle=" v["title"] "\ndetail=" detail "\nroute=spot:" id "\n" tone graph sprintf("acts=%.2f\ncpu=%.3f\nstate=%s\n", acts, day, s))
+    tone = s == "bad" ? "color=bad\n" : s == "warn" ? "color=warn\n" : ""
+    row(order, 100000 - acts * 100, "item=" id "\nparent=" sections[order, "id"] "\ntitle=" v["title"] "\ndetail=" detail "\naction=route push spot:" id "\n" sprintf("data.acts=%.2f\ndata.cpu=%.3f\ndata.state=%s\n", acts, day, s) "\nnumber=" id "-acts\nparent=" id "\nvariant=series\n" tone graph)
     listed[order] = 1
     if (topcpu == "" || day > topcpu) { topcpu = day; toptitle = v["title"]; topdetail = seconds(day) " CPU a day" }
   }
   for (i = 1; i <= searches; i++) {
-    row(5, 100000 - searchedTimes[i], "item=search:" searched[i] "\nparent=" sections[5, "id"] "\ntitle=" searched[i] "\ndetail=Searched " times(searchedTimes[i]) ", found nothing\nopen.title=Copy prompt\nclose=false\n")
+    row(5, 100000 - searchedTimes[i], "item=search:" searched[i] "\nparent=" sections[5, "id"] "\ntitle=" searched[i] "\ndetail=Searched " times(searchedTimes[i]) ", found nothing\nclose=false\n\nbutton=press\nparent=search:" searched[i] "\ntitle=Copy prompt\n")
     listed[5] = 1
   }
-  for (order in listed) row(order, -1, "box=" sections[order, "id"] "\nparent=spots\ntitle=" sections[order, "title"] "\n")
-  row(0, 0, "text=top\nclass=hidden card:flex\ntitle=" (toptitle == "" ? "No spot ran yet" : toptitle) "\ndetail=" topdetail "\n")
+  for (order in listed) {
+    row(order, -2, "text=" sections[order, "id"] "-head\nparent=spots\nclass=font-section\nvalue=" sections[order, "title"] "\n")
+    row(order, -1, "box=" sections[order, "id"] "\nparent=spots\n")
+  }
+  row(0, 0, "text=top\nclass=hidden card:flex\nvalue=" (toptitle == "" ? "No spot ran yet" : toptitle) "\n")
+  row(0, 1, "text=top-detail\nclass=hidden card:flex font-detail text-secondary\nvalue=" topdetail "\n")
 }

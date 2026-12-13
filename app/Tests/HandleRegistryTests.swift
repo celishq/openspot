@@ -3,17 +3,13 @@ import XCTest
 
 final class HandleRegistryTests: XCTestCase {
     private let domain = "registry.test"
-    private let phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private let phrase = DemoAccount.alice.phrase
     private var folder: URL!
 
-    override func setUp() {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    override func setUpWithError() throws {
+        folder = try temporaryFolder().appendingPathComponent("registry", isDirectory: true)
         FakeWeb.answers.withLock { $0 = $0.filter { !$0.key.contains(domain) } }
         FakeWeb.asked.withLock { $0 = $0.filter { $0.url?.host() != domain } }
-    }
-
-    override func tearDown() {
-        try? FileManager.default.removeItem(at: folder)
     }
 
     private var registry: HandleRegistry {
@@ -54,6 +50,17 @@ final class HandleRegistryTests: XCTestCase {
         XCTAssertEqual(AccountHandle("tony")?.text, "tony")
         XCTAssertNil(AccountHandle("tony@nodot"))
         XCTAssertNil(AccountHandle("T@openspot.sh"))
+        XCTAssertEqual(AccountHandle("tony", domain: "localhost:8789")?.text, "tony@localhost:8789")
+        XCTAssertNil(AccountHandle("tony@example.com:8789"))
+    }
+
+    func testALocalRegistryIsAskedOverHTTP() async {
+        let local = HandleRegistry(domain: "localhost:8789", fetch: Fetch(configuration: FakeWeb.configuration))
+        FakeWeb.answers.withLock { $0["http://localhost:8789/.well-known/nostr.json?name=tony"] = .init(status: 404, body: Data("{}".utf8), headers: [:]) }
+
+        let answer = await local.entry(named: "tony")
+
+        XCTAssertEqual(answer, .none)
     }
 
     func testAnEntryNamesTheHandleWithItsDomainAndTheAccountThatHoldsItsKey() async throws {
@@ -104,14 +111,91 @@ final class HandleRegistryTests: XCTestCase {
         XCTAssertNil(unconfirmed.confirmedMark)
     }
 
-    func testMakingAndNamingAnAccountTakesTheFirstRegistryAndAsksNoOne() async throws {
+    private func claims(_ status: Int) {
+        FakeWeb.answers.withLock { $0["https://\(domain)/handles"] = .init(status: status, body: Data(), headers: [:]) }
+    }
+
+    private var claimed: Int {
+        asked.filter { $0.httpMethod == "POST" }.count
+    }
+
+    func testMakingAnAccountClaimsTheHandleOnTheFirstRegistryBeforeItKeepsIt() async throws {
+        claims(200)
+
         try await account.make(handle: "tony")
+
+        XCTAssertEqual(try store.record()?.handle, "tony@\(domain)")
+        XCTAssertEqual(try store.record()?.isClaimed, true)
+        XCTAssertEqual(claimed, 1)
+    }
+
+    func testATakenHandleKeepsNoAccount() async throws {
+        claims(409)
+
+        let taken = await reason { try await self.account.make(handle: "tony") }
+
+        XCTAssertEqual(taken, "Another account has tony on \(domain). Pick another handle.")
+        XCTAssertNil(try store.record())
+    }
+
+    func testAHandleWithNoAnswerIsKeptUnclaimedAndClaimedAgainLater() async throws {
+        claims(0)
+        try await account.make(handle: "tony")
+        XCTAssertEqual(try store.record()?.isClaimed, false)
+        XCTAssertEqual(try AccountRecord(lines: try XCTUnwrap(store.record()).lines)?.isClaimed, false)
+
+        claims(200)
+        try await account.claim(quietly: true)
+
+        XCTAssertEqual(try store.record()?.isClaimed, true)
+        XCTAssertEqual(claimed, 2)
+        try await account.claim(quietly: true)
+        XCTAssertEqual(claimed, 2)
+    }
+
+    func testACheckSaysWhetherAHandleIsFree() async throws {
+        answer("name=tony", 200, entry("tony", try chain(through: 0)))
+        answer("name=anna", 404)
+        answer("name=down", 0)
+
+        let tony = await account.check("tony")
+        let anna = await account.check("Anna")
+        let down = await account.check("down")
+        let short = await account.check("ab")
+
+        XCTAssertEqual(tony, .taken("tony@\(domain)"))
+        XCTAssertEqual(anna, .free("anna@\(domain)"))
+        XCTAssertEqual(down, .unknown("down@\(domain)"))
+        XCTAssertEqual(short, .invalid)
+        XCTAssertTrue(anna.canCreate && down.canCreate)
+        XCTAssertFalse(tony.canCreate || short.canCreate)
+    }
+
+    func testRenamingAnAccountClaimsTheNewHandleAndATakenOneKeepsTheOld() async throws {
+        claims(200)
+        try await account.make(handle: "tony")
+
+        claims(409)
+        let taken = await reason { try await self.account.name("anna") }
+        XCTAssertEqual(taken, "Another account has anna on \(domain). Pick another handle.")
         XCTAssertEqual(try store.record()?.handle, "tony@\(domain)")
 
-        try account.name("anna@openspot.sh")
-        XCTAssertEqual(try store.record()?.handle, "anna@openspot.sh")
+        claims(200)
+        try await account.name("anna")
+        XCTAssertEqual(try store.record()?.handle, "anna@\(domain)")
+        XCTAssertEqual(claimed, 3)
+    }
 
-        XCTAssertTrue(asked.isEmpty)
+    func testAClaimSaysWhenTheRegistryGivesNoAnswerAndAQuietClaimDoesNot() async throws {
+        claims(0)
+        try await account.make(handle: "tony")
+
+        let loud = await reason { try await self.account.claim() }
+        let quiet = await reason { try await self.account.claim(quietly: true) }
+
+        XCTAssertEqual(loud, "\(domain) gave no answer. Check the connection, then try again.")
+        XCTAssertNil(quiet)
+        XCTAssertEqual(try store.record()?.isClaimed, false)
     }
 
     func testASignInTakesTheHandleAndTheNewestKeyThatTheRegistryHolds() async throws {
@@ -134,11 +218,23 @@ final class HandleRegistryTests: XCTestCase {
         XCTAssertEqual(try store.record()?.handle, "old@\(domain)")
     }
 
-    func testReservePostsAProfileOfTheNameAndSaysWhenItIsTaken() async throws {
-        try await account.make(handle: "tony")
-        FakeWeb.answers.withLock { $0["https://\(domain)/handles"] = .init(status: 409, body: Data(), headers: [:]) }
+    func testASignInWithATypedHandleThatTheRegistryLacksKeepsItUnclaimedThenAQuietClaimReservesIt() async throws {
+        answer("account=\(try chain(through: 0).id)", 404)
 
-        let taken = await reason { try await self.account.reserve() }
+        _ = try await account.signIn(AccountPhrase(phrase), handle: "tony")
+
+        XCTAssertEqual(try store.record()?.isClaimed, false)
+        claims(200)
+        try await account.claim(quietly: true)
+        XCTAssertEqual(try store.record()?.isClaimed, true)
+    }
+
+    func testReservePostsAProfileOfTheNameAndSaysWhenItIsTaken() async throws {
+        claims(200)
+        try await account.make(handle: "tony")
+        claims(409)
+
+        let taken = await reason { try await self.account.claim() }
 
         XCTAssertEqual(taken, "Another account has tony on \(domain). Pick another handle.")
         let body = try XCTUnwrap(asked.first { $0.httpMethod == "POST" }.flatMap(Self.body))
@@ -147,9 +243,9 @@ final class HandleRegistryTests: XCTestCase {
     }
 
     func testReserveRefusesAHandleOfARegistryNotInTheList() async throws {
-        try await account.make(handle: "tony@example.com")
+        try store.keep(AccountRecord(key: try AccountKey.make(), handle: "tony@example.com"))
 
-        let refused = await reason { try await self.account.reserve() }
+        let refused = await reason { try await self.account.claim() }
 
         XCTAssertEqual(refused, "example.com is not in your registries. Add it in Settings › Developer.")
         XCTAssertTrue(asked.isEmpty)

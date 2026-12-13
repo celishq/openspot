@@ -15,7 +15,7 @@ private enum BellCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
         case .ring(let words): { CommandAnswer(output: "rang \(words)\n") }
-        case .count: { [input = context.input] in CommandAnswer(output: "\(await input().split(separator: "\n").count)\n") }
+        case .count: { [stdin = context.stdin] in CommandAnswer(output: "\(await stdin.text().split(separator: "\n").count)\n") }
         }
     }
 }
@@ -28,19 +28,14 @@ final class CommandNounTests: XCTestCase {
     private var api: CommandAPI!
 
     override func setUp() async throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folder = try temporaryFolder()
         runs = SpotRuns()
         api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path]), app: FakeRunningApp(), runs: runs, nouns: nouns)
     }
 
-    override func tearDown() async throws {
-        try? FileManager.default.removeItem(at: folder)
-    }
-
     private func ask(_ arguments: [String], from spot: Spot? = nil, input: String = "") async throws -> CommandAnswer {
         let request = CommandRequest(arguments: arguments, folder: folder.path, caller: spot.map { runs.callers.issue(for: $0) })
-        return try await XCTUnwrap(api.work(for: request, input: { input }))()
+        return try await XCTUnwrap(api.work(for: request, stdin: DataStream(input)))()
     }
 
     private func spot(uses: Set<SpotUse>) -> Spot {
@@ -64,12 +59,12 @@ final class CommandNounTests: XCTestCase {
         let caller = Spot(id: "board", name: "Board", url: folder.appendingPathComponent("board.sh"), dataName: "board", uses: [.spots])
         let request = CommandRequest(arguments: ["spot", "run", "echo"], folder: folder.path, caller: runs.callers.issue(for: caller))
 
-        XCTAssertNil(api.work(for: request, input: { "" }))
+        XCTAssertNil(api.work(for: request))
     }
 
     func testARunThatOpenspotRefusesCountsNothing() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
-        try "#!/bin/sh\necho 'title=hi'\n".writeScript(to: core.appendingPathComponent("openspot.spot/keyed.sh"), toml: "title = 'Keyed'\nuses = ['account']")
+        try "#!/bin/sh\necho 'title=hi'\n".writeScript(to: core.appendingPathComponent("openspot.spot/keyed.sh"), toml: "title = 'Keyed'\nuses = { account = '' }")
         api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": folder.path, "OPENSPOT_CORE": core.path]), app: FakeRunningApp(), runs: runs, nouns: nouns)
 
         let answer = try await ask(["spot", "run", "openspot/keyed"])
@@ -80,10 +75,10 @@ final class CommandNounTests: XCTestCase {
 
     func testTheRuleOfAVerbRefusesItInARead() {
         XCTAssertEqual(
-            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "panel.open", nouns: nouns)?.value as? CallFault,
+            CommandLineCall(arguments: ["bell", "ring", "hi"], reason: "openspot.panel.open", nouns: nouns)?.value as? CallFault,
             .refused("`openspot bell ring` rings a bell, so it cannot run in a show. Run it from a pick or an action.")
         )
-        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "panel.open", nouns: nouns)?.value as? BellCall, .count)
+        XCTAssertEqual(CommandLineCall(arguments: ["bell", "count"], reason: "openspot.panel.open", nouns: nouns)?.value as? BellCall, .count)
     }
 
     func testADeclaredUseOfAVerbIsAdmittedAndCountedAndAnUndeclaredOneIsRefused() async throws {
@@ -100,7 +95,7 @@ final class CommandNounTests: XCTestCase {
     func testEachVerbThatReachesTheKeyRefusesACallerThatHoldsNoKey() async throws {
         for noun in CommandNoun.all {
             for verb in noun.verbs where verb.rule.flags.contains(.reachesKey) {
-                let arguments = [noun.name] + verb.words + (verb.form == "on|off" ? ["off"] : verb.form == "<id>" ? ["x"] : [])
+                let arguments = [noun.name] + verb.words + (verb.form == "on|off" ? ["off"] : ["<id>", "<handle>"].contains(verb.form) ? ["x"] : [])
                 for caller in [nil, spot(uses: [.account])] {
                     let answer = try await ask(arguments, from: caller)
                     XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n", arguments.joined(separator: " "))

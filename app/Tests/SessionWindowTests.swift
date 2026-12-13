@@ -8,13 +8,13 @@ final class SessionWindowTests: PanelCase {
     private let earlier = ActionKey(name: "{", isCommand: true, isShift: true)
     private let later = ActionKey(name: "}", isCommand: true, isShift: true)
 
+    override var runClock: RunClock {
+        clock.value
+    }
+
     override func setUp() async throws {
         try await super.setUp()
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
-        host.model = model
-        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-part\\n\\ntext=a\\ntitle=A\\n'")
+        try script("parts", toml: "title = 'Parts'", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n'")
         try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
         model.isShown = true
@@ -23,7 +23,7 @@ final class SessionWindowTests: PanelCase {
     }
 
     private func waitForSessions() async throws {
-        try await wait("the read of the sessions") { !self.model.isReadingSessions }
+        try await wait("the read of the sessions") { self.model.sessionRead == .idle }
     }
 
     private func visit(_ id: String, for seconds: TimeInterval = 3) async throws {
@@ -31,7 +31,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the open \(id)") { self.model.openSheetID == id && self.model.transition.phase == .open }
         clock.advance(by: seconds)
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid after \(id)") { self.model.openSheetID == nil }
+        try await wait("the panel after \(id)") { self.model.openSheetID == nil }
     }
 
     private func walk(_ key: ActionKey, to id: String?) async throws {
@@ -39,20 +39,18 @@ final class SessionWindowTests: PanelCase {
         try await wait("the sheet \(id ?? "none")") { self.model.openSheetID == id && self.model.transition.phase != .opening }
     }
 
-    func testCommandBracketOnTheGridBringsBackTheSheetThatEscLeft() async throws {
-        try await visit("other")
-
-        try await walk(earlier, to: "other")
-    }
-
-    func testAQuickLookIsNotKept() async throws {
+    func testAQuickLookIsNotKeptByLaterTimeOnThePanelNorByARunThere() async throws {
         try await visit("other", for: 0.5)
 
-        XCTAssertFalse(model.handleKey(earlier))
+        XCTAssertFalse(model.handleKey(earlier), "right after the look")
+        clock.advance(by: 3)
+        XCTAssertFalse(model.handleKey(earlier), "after time on the panel")
+        model.noteRun()
+        XCTAssertFalse(model.handleKey(earlier), "after a run on the panel")
         XCTAssertNil(model.openSheetID)
     }
 
-    func testCommandBracketWalksBackThroughTheVisitsAndForwardToTheGrid() async throws {
+    func testCommandBracketWalksBackThroughTheVisitsAndForwardToThePanel() async throws {
         try await visit("other")
         try await visit("parts")
 
@@ -90,7 +88,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the open other") { self.model.openSheetID == "other" }
         model.noteRun()
         XCTAssertTrue(model.handleKey(escape))
-        try await wait("the grid") { self.model.openSheetID == nil }
+        try await wait("the panel") { self.model.openSheetID == nil }
 
         try await walk(earlier, to: "other")
     }
@@ -120,6 +118,18 @@ final class SessionWindowTests: PanelCase {
         XCTAssertEqual(visits.map { $0.session?.flow.current?.spot }, ["other"])
     }
 
+    func testCommandYOnACardThatBindsAHistoryOpensThatSpotWithItsTitleInTheMenu() async throws {
+        try script("copies", toml: "title = 'Copies'\n\n\(TestSpot.sheet)", "printf 'item=c\\ntitle=C\\n'")
+        try script("clips", toml: "title = 'Clips'\n\n[bindings]\nhistory = { spot = 'copies' }", "printf 'item=k\\ntitle=K\\n'")
+        await model.reload()
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "clips" })
+
+        XCTAssertEqual(model.extras(on: try XCTUnwrap(model.target)).first { $0.kind == .history }?.title, "Copies")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "y", isCommand: true)))
+
+        try await wait("the history of clips") { self.model.flow.current?.spot == "copies" && self.model.searchText.isEmpty }
+    }
+
     func testCommandYOnACardOpensTheTimelineWithTheWordOfThatSpotTyped() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
@@ -141,16 +151,11 @@ final class SessionWindowTests: PanelCase {
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "y", isCommand: true, isShift: true), over: defaults.arrangement), SpotsModel.timelineSpot)
     }
 
-    func testASpotsQueryIsTypedWhenItsSheetOpensAndAnOpenersWordsComeFirst() async throws {
-        try script("kept", toml: "title = 'Kept'\nquery = 'spot:kept '", "printf 'item=k\\ntitle=Kept\\n'")
+    func testAnOpenersWordsAreTypedWhenTheSheetOpens() async throws {
+        try script("kept", toml: "title = 'Kept'", "printf 'item=k\\ntitle=Kept\\n'")
         await model.reload()
-
-        model.pushFirst("kept", moving: true)
-        try await wait("the words of kept") { self.model.flow.current == FlowSheet(spot: "kept") && self.model.searchText == "spot:kept " }
-        XCTAssertNil(model.flow.current?.query)
-        model.closeSheet(moving: false)
         let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "open", "kept", "--query", "is:session "], folder: folder.path), input: { "" }))
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "open", "kept", "--query", "is:session "], folder: folder.path)))
         let answer = await work()
 
         XCTAssertEqual(answer.code, 0, answer.errors)
@@ -163,35 +168,19 @@ final class SessionWindowTests: PanelCase {
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
-        model.runs.api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
         await model.reload()
 
         model.query = "/timeline"
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
 
         try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText.isEmpty }
-        try await wait("the rows of the timeline") { self.model.sheets[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
+        try await wait("the rows of the timeline") { self.model.runsByID[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertNotNil(model.openSheetID)
     }
 
-    func testTimeOnTheGridAfterAQuickLookDoesNotKeepIt() async throws {
-        try await visit("other", for: 0.5)
-        clock.advance(by: 3)
-
-        XCTAssertFalse(model.handleKey(earlier))
-        XCTAssertNil(model.openSheetID)
-    }
-
-    func testARunOnTheGridAfterAQuickLookDoesNotKeepTheLook() async throws {
-        try await visit("other", for: 0.5)
-        model.noteRun()
-
-        XCTAssertFalse(model.handleKey(earlier))
-        XCTAssertNil(model.openSheetID)
-    }
-
-    func testTheFirstCommandBracketOnTheGridSkipsThePlaceItShows() async throws {
+    func testTheFirstCommandBracketOnThePanelSkipsThePlaceItShows() async throws {
         model.search("calc")
         model.noteRun()
 
@@ -222,7 +211,7 @@ final class SessionWindowTests: PanelCase {
 
     func testTheCommandOpensASessionWithItsPagesAndFailsOnAnUnknownOne() async throws {
         let id = try keptSession(of: "other", route: "o")
-        try script("other", toml: "title = 'Other'\npages = ['*']", "printf 'item=o\\ntitle=Other\\n'")
+        try script("other", toml: "title = 'Other'", "printf 'item=o\\ntitle=Other\\n'")
         await model.reload()
 
         let opened = await ModelApp(model: model).openSession(id)
@@ -266,10 +255,7 @@ final class SessionWindowTests: PanelCase {
 
     func testANewModelOnTheSameTimelineReachesTheSessionsOfTheLastRun() async throws {
         try keep(["parts"])
-        let files = model.files
-        model.quit()
-        model = SpotsModel(host: host, files: files, runs: SpotRuns(opening: SheetOpening(motionLength: motionLength), clock: clock.value, stopPause: stopPause, timeline: files.timeline))
-        host.model = model
+        relaunch()
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -293,7 +279,7 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.window.index)
     }
 
-    func testATextSessionOnTheGridIsKeptInTheTimelineAndComesBackAfterAShow() async throws {
+    func testATextSessionOnThePanelIsKeptInTheTimelineAndComesBackAfterAShow() async throws {
         model.search("2+2")
         model.noteRun()
         try await visit("other")

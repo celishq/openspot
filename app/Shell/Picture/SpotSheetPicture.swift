@@ -20,7 +20,7 @@ enum SpotSheetPicture {
         let output = Frame(text: text, kinds: kinds)
         let panel = SheetParts(output: output, variants: [.sheet, isLight ? .light : .dark])
         guard panel.holdsParts || !output.items.isEmpty else {
-            FileHandle.standardError.write(Data("The sheet has no blocks and no rows.\n".utf8))
+            FileHandle.standardError.write(Data("The sheet has no blocks and no items.\n".utf8))
             exit(1)
         }
         let list = Self.list(of: output)

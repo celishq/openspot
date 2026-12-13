@@ -10,6 +10,7 @@ final class IconTests: XCTestCase {
         XCTAssertEqual(Icon(text: "/tmp/photo.JPG"), .image("/tmp/photo.JPG"))
         XCTAssertEqual(Icon(text: "cups.png"), .image("cups.png"))
         XCTAssertEqual(Icon(text: "https://avatars.example.com/u/1?s=64"), .image("https://avatars.example.com/u/1?s=64"))
+        XCTAssertEqual(["/tmp/a.mov", "/tmp/b.MP4", "/tmp/c.m4v", "/tmp/d.txt"].map(Icon.init(text:)), [.image("/tmp/a.mov"), .image("/tmp/b.MP4"), .image("/tmp/c.m4v"), .file("/tmp/d.txt")])
         XCTAssertEqual(Icon(text: "😀"), .glyph("😀"))
         XCTAssertEqual(Icon(text: "→"), .glyph("→"))
         XCTAssertEqual(Icon(text: "A"), .glyph("A"))
@@ -18,7 +19,7 @@ final class IconTests: XCTestCase {
     }
 
     func testARowAndAComponentTakeTheirPictureFromIcon() throws {
-        let outputCheck = FrameCheck(text: "frame=\nclass=gap-part\n\npicture=p\nicon=/tmp/a.png\n\nitems=list\n\nitem=a\nparent=list\nicon=/Applications/Safari.app\n\nitem=b\nparent=list\nicon=😀\n")
+        let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\npicture=p\nvalue=/tmp/a.png\n\nbox=list\nrole=list\n\nitem=a\nparent=list\nicon=/Applications/Safari.app\n\nitem=b\nparent=list\nicon=😀\n")
         let output = outputCheck.output
 
         XCTAssertEqual(output.items.map(\.iconFile), ["/Applications/Safari.app", nil])

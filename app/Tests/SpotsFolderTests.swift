@@ -5,20 +5,14 @@ final class SpotsFolderTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("openspot-tests-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: folder)
+        folder = try temporaryFolder()
     }
 
     @discardableResult
     private func write(_ path: String, toml: String = "", body: String = "", loose: Bool = false) throws -> URL {
         let url = folder.appendingPathComponent(loose || path.split(separator: "/").contains { $0.hasSuffix(".spot") } ? path : path.inSpotFolder)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "#!/bin/sh\n\(body)\n".writeScript(to: url, toml: toml)
+        if loose { try "#!/bin/sh\n\(body)\n".writeScript(to: url) } else { try "#!/bin/sh\n\(body)\n".writeScript(to: url, toml: toml) }
         try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: url.path)
         return url
     }
@@ -119,13 +113,21 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertFalse(spots.reads("/elsewhere/tool.sh"))
     }
 
-    func testADebugBuildKeepsItsStateInItsOwnFolder() {
+    func testTheConfigAndTheSpotsFolderComeFromTheEnvironmentTheDebugStateOrTheHome() {
         let home = URL(fileURLWithPath: "/Users/a")
 
         XCTAssertEqual(SpotsFolder.config(environment: [:], home: home, devState: "/repo/app/../.temp/openspot").path, "/repo/.temp/openspot")
         XCTAssertEqual(SpotsFolder.config(environment: [:], home: home, devState: "").path, "/Users/a/.config/openspot")
         XCTAssertEqual(SpotsFolder.config(environment: [:], home: home, devState: nil).path, "/Users/a/.config/openspot")
         XCTAssertEqual(SpotsFolder.config(environment: ["OPENSPOT_CONFIG": "/x"], home: home, devState: "/repo").path, "/x")
+        let spots: [(environment: [String: String], path: String)] = [
+            (["OPENSPOT_CONFIG": "/tmp/debug"], "/tmp/debug/spots"),
+            (["OPENSPOT_CONFIG": "/tmp/debug", "OPENSPOT_SPOTS": "/tmp/own"], "/tmp/own"),
+            ([:], "/home/.config/openspot/spots")
+        ]
+        for (environment, path) in spots {
+            XCTAssertEqual(SpotsFolder.standard(environment: environment, home: URL(fileURLWithPath: "/home")).url.path, path, "\(environment)")
+        }
     }
 
     func testAScriptNamedAfterItsSpotFolderHasTheFolderNameAsItsID() throws {
@@ -187,9 +189,10 @@ final class SpotsFolderTests: XCTestCase {
 
     func testRemoveTakesTheWholeSpotFolderOfItsOnlySpot() throws {
         try write("weather.spot/weather.sh")
+        try write("two.sh")
         try "Shows the weather.".write(to: folder.appendingPathComponent("weather.spot/readme.md"), atomically: true, encoding: .utf8)
         var discarded: [String] = []
-        let command = try XCTUnwrap(try scan.spots.first)
+        let command = try XCTUnwrap(try scan.spots.first { $0.id == "weather" })
 
         try SpotsFolder(url: folder).remove(command) { url in
             discarded.append(url.lastPathComponent)
@@ -197,20 +200,6 @@ final class SpotsFolderTests: XCTestCase {
         }
 
         XCTAssertEqual(discarded, ["weather.spot"])
-    }
-
-    func testRemoveTakesOnlyTheFileOfTheSpot() throws {
-        try write("one.sh")
-        try write("two.sh")
-        var discarded: [String] = []
-        let command = try XCTUnwrap(try scan.spots.first { $0.id == "one" })
-
-        try SpotsFolder(url: folder).remove(command) { url in
-            discarded.append(url.lastPathComponent)
-            try FileManager.default.removeItem(at: url)
-        }
-
-        XCTAssertEqual(discarded, ["one.spot"])
         XCTAssertEqual(try scan.spots.map(\.id), ["two"])
     }
 
@@ -232,7 +221,7 @@ final class SpotsFolderTests: XCTestCase {
     func testAFolderOfThePersonWithTheNameOfTheAppsSpotsIsRefused() throws {
         _ = try write("core/openspot.spot/spots.sh", toml: "title = 'Spots'")
         _ = try write("mine/openspot.spot/spots.sh", toml: "title = 'Mine'")
-        _ = try write("mine/Openspot.spot/store.sh", toml: "title = 'Store'\nuses = ['account']")
+        _ = try write("mine/Openspot.spot/store.sh", toml: "title = 'Store'\nuses = { account = '' }")
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
 
@@ -305,8 +294,8 @@ final class SpotsFolderTests: XCTestCase {
 
     func testReadSaysWhatKindOfSpotItIsBeforeAnyRun() throws {
         try write("a.sh", toml: "")
-        try write("b.sh", toml: "[on]\n\"panel.open\" = true")
-        try write("c.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
+        try write("b.sh", toml: "[on]\n\"openspot.panel.open\" = true")
+        try write("c.sh", toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
 
         let commands = try scan.spots
 
@@ -316,7 +305,7 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testReadIsAListOfPlacesBesideItsSeconds() throws {
-        try write("a.sh", toml: "[on]\n\"panel.open\" = true\n\"sheet.open\" = true\nevery = 30")
+        try write("a.sh", toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true\nevery = 30")
 
         let read = try XCTUnwrap(try scan.spots.first?.triggers)
 
@@ -333,12 +322,10 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(scan.refused, [])
     }
 
-    func testAJavaScriptFileThatItsSpotTomlDescribesRunsInlineAndAnotherIsLeft() throws {
-        for (name, toml) in [("sum", "title = 'Sum'"), ("plain", nil), ("stays", "stay = true")] {
+    func testAJavaScriptFileThatItsSpotTomlDescribesRunsInlineAndTakesNoStay() throws {
+        for (name, toml) in [("sum", "title = 'Sum'"), ("stays", "stay = true")] {
             let file = folder.spotFile(name, extension: "js")
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try "export default { async show() { return '' } }\n".write(to: file, atomically: true, encoding: .utf8)
-            try toml?.write(to: file.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+            try "export default { async show() { return '' } }\n".writeInline(to: file, toml: toml)
         }
 
         let scan = try scan
@@ -356,30 +343,21 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testAHeaderKeepsTheFilesItsCardTakes() throws {
-        try write("a.sh", toml: "[on]\ndrop = [\"mov\", \"mkv\", \"folder\"]")
+        try write("a.sh", toml: "[actions.drop]\ntakes = [\"mov\", \"mkv\", \"folder\"]\ninputs.file = { type = '[file]', required = true }")
         try write("b.sh")
 
-        XCTAssertEqual(try scan.spots.map(\.triggers.drop), [DropKinds(["mov", "mkv", "folder"]), DropKinds()])
-    }
-
-    func testANumberInAListOfMomentsMakesTheSpotAMetric() throws {
-        try write("a.sh", toml: "[on]\n\"panel.open\" = true\nevery = 30")
-
-        let scan = try scan
-
-        XCTAssertEqual(scan.spots.map(\.id), ["a"])
-        XCTAssertEqual(scan.metrics.map(\.triggers.every), [30])
+        XCTAssertEqual(try scan.spots.map { $0.actions.compactMap(\.files) }, [[DropKinds(["mov", "mkv", "folder"])], []])
     }
 
     func testASpotThatOffersSearchAndCardHasACard() throws {
-        try write("a.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
+        try write("a.sh", toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
 
-        XCTAssertEqual(try scan.spots.map(\.headerState.isOnGrid), [true])
+        XCTAssertEqual(try scan.spots.map(\.headerState.isOnPanel), [true])
     }
 
     func testThePanelSearchNeedsAMomentOutsideTheSheet() throws {
-        try write("a.sh", toml: "places = ['grid', 'search']\n[on]\n\"panel.open\" = true")
-        try write("c.sh", toml: "places = ['grid', 'search']\n[on]\nevery = 30")
+        try write("a.sh", toml: "places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true")
+        try write("c.sh", toml: "places = ['card', 'search']\n[on]\nevery = 30")
 
         XCTAssertEqual(try scan.refused, [])
         XCTAssertEqual(try scan.spots.map { $0.places.contains(.search) }, [true, true])
@@ -388,26 +366,20 @@ final class SpotsFolderTests: XCTestCase {
 
     func testANumberAsTheReadIsAMetric() throws {
         try write("cups.sh", toml: "title = 'Cups'\nicon = 'cup.and.saucer'\n\n[on]\nevery = 30")
+        try write("pulls.sh", toml: "[on]\n\"openspot.panel.open\" = true\nevery = 120")
 
         let scan = try scan
-        let metric = try XCTUnwrap(scan.metrics.first)
+        let metric = try XCTUnwrap(scan.metrics.first { $0.id == "cups" })
 
-        XCTAssertEqual(scan.spots.map(\.id), ["cups"])
+        XCTAssertEqual(Set(scan.spots.map(\.id)), ["cups", "pulls"])
+        XCTAssertEqual(Set(scan.metrics.map(\.id)), ["cups", "pulls"])
+        XCTAssertEqual(scan.spots.map(\.kind), [.list, .list])
+        XCTAssertEqual(scan.spots.first { $0.id == "cups" }?.showsState, false)
+        XCTAssertEqual(scan.metrics.first { $0.id == "pulls" }?.triggers.every, 120)
         XCTAssertEqual(metric.id, "cups")
         XCTAssertEqual(metric.name, "Cups")
         XCTAssertEqual(metric.symbol, "cup.and.saucer")
         XCTAssertEqual(metric.triggers.every, 30)
-    }
-
-    func testAMetricIsAlsoAList() throws {
-        try write("pulls.sh", toml: "[on]\nevery = 120")
-
-        let scan = try scan
-
-        XCTAssertEqual(scan.metrics.map(\.id), ["pulls"])
-        XCTAssertEqual(scan.spots.map(\.id), ["pulls"])
-        XCTAssertEqual(scan.spots.first?.kind, .list)
-        XCTAssertEqual(scan.spots.first?.showsState, false)
     }
 
     func testTheNewestFileComesFirstAndTheFolderSetsTheRest() throws {
@@ -420,68 +392,48 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testRefusesAHeaderWithAFault() throws {
-        try write("b.sh", toml: "answers = 'huge'")
+        try write("b.sh", toml: "state = 'huge'")
 
         XCTAssertEqual(try scan.files, [])
         XCTAssertEqual(try scan.refused, [
-            ScanResult.Refusal(file: "b", reason: "B has an unknown answers: huge. Use answers = \"last\" or answers = \"card\"")
+            ScanResult.Refusal(file: "b", reason: "B has an unknown state: huge. Use state = \"draft\" while it is built, or remove it.")
         ])
     }
 
-    func testRefusesAnAnswersPatternThatIsNoneAndTakesOneThatStays() throws {
-        try write("m.sh", toml: "[on]\nsearch = '[0-9'")
-        try write("n.sh", toml: "stay = true\n\n[on]\nsearch = '^[0-9]'")
-        try write("o.sh", toml: "stay = true\n\n[on]\nsearch = '^[0-9]'\n\"app.launch\" = true")
+    func testRefusesASearchThatIsARegexAndTakesOneThatStays() throws {
+        try write("m.sh", toml: "[on]\nsearch = '^[0-9]'")
+        try write("n.sh", toml: "stay = true\n\n[on]\nsearch = true")
+        try write("o.sh", toml: "stay = true\n\n[on]\nsearch = true\n\"openspot.app.launch\" = true")
 
         XCTAssertEqual(try scan.spots.map(\.id), ["n", "o"])
         XCTAssertEqual(try scan.refused, [
-            ScanResult.Refusal(file: "m", reason: "M cannot load: spot.toml: [on] search is not a regular expression: [0-9."),
+            ScanResult.Refusal(file: "m", reason: "M cannot load: spot.toml: [on] search takes true, and your spot decides which queries it answers."),
         ])
     }
 
     func testASpotThatOnlyAnswersTheSearchHasNoCardAndIsNotFound() throws {
-        try write("calc.sh", toml: "[on]\nsearch = '^[0-9]'")
-        try write("dict.sh", toml: "[on]\n\"sheet.open\" = true\nsearch = '^define '")
+        try write("calc.sh", toml: "[on]\nsearch = true")
+        try write("dict.sh", toml: "\(TestSpot.sheet)\nsearch = true")
 
         let commands = try scan.spots
         let calc = commands.first { $0.id == "calc" }
         let dict = commands.first { $0.id == "dict" }
 
-        XCTAssertEqual(calc?.triggers.search?.text, "^[0-9]")
-        XCTAssertEqual(calc?.triggers.search?.matches("2+2"), true)
-        XCTAssertEqual(calc?.triggers.search?.matches("safari"), false)
-        XCTAssertEqual(calc?.isOnGrid, false)
+        XCTAssertEqual(calc?.triggers.search, true)
+        XCTAssertEqual(calc?.isOnPanel, false)
         XCTAssertEqual(calc?.isFound, false)
-        XCTAssertEqual(dict?.isOnGrid, true)
+        XCTAssertEqual(dict?.isOnPanel, true)
         XCTAssertEqual(dict?.isFound, true)
     }
 
     func testAScanDoesNotRunAScript() throws {
         let marker = folder.appendingPathComponent("marker")
-        try write("one.sh", toml: "[on]\n\"panel.open\" = true", body: "touch '\(marker.path)'")
+        try write("one.sh", toml: "[on]\n\"openspot.panel.open\" = true", body: "touch '\(marker.path)'")
         try write("two.sh", body: "touch '\(marker.path)'")
 
         _ = try scan
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
-    }
-
-    func testAConfigPathHoldsTheSpotsFolder() {
-        let folder = SpotsFolder.standard(environment: ["OPENSPOT_CONFIG": "/tmp/debug"], home: URL(fileURLWithPath: "/home"))
-
-        XCTAssertEqual(folder.url.path, "/tmp/debug/spots")
-    }
-
-    func testASpotsPathBeatsAConfigPath() {
-        let folder = SpotsFolder.standard(environment: ["OPENSPOT_CONFIG": "/tmp/debug", "OPENSPOT_SPOTS": "/tmp/own"], home: URL(fileURLWithPath: "/home"))
-
-        XCTAssertEqual(folder.url.path, "/tmp/own")
-    }
-
-    func testWithNoPathTheHomeHoldsTheSpotsFolder() {
-        let folder = SpotsFolder.standard(environment: [:], home: URL(fileURLWithPath: "/home"))
-
-        XCTAssertEqual(folder.url.path, "/home/.config/openspot/spots")
     }
 
 
