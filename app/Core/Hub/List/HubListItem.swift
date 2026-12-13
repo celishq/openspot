@@ -3,7 +3,6 @@ import Foundation
 public struct HubListItem: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case page(SettingsPage.Section)
-        case account
         case spot(Spot)
         case store(Spot)
         case row(SettingRow)
@@ -32,7 +31,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
 
     public var spot: Spot? {
         switch kind {
-        case .page, .account, .row: nil
+        case .page, .row: nil
         case .spot(let spot), .store(let spot): spot
         }
     }
@@ -59,7 +58,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case .store where proposal != nil: .approve
         case .store where !isInstalled: .get
         case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishState?.offer : .openInSpots)
-        case .page, .account, .row: nil
+        case .page, .row: nil
         }
     }
 
@@ -104,7 +103,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         switch kind {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get
         case .spot: need.map(HubMark.needsYou) ?? (hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil)
-        case .page, .account, .row: nil
+        case .page, .row: nil
         }
     }
 
@@ -121,7 +120,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         switch kind {
         case .spot: [.stage, .title, .banner, .settings, .openIt, .hidden, .permissions, .about]
         case .store: [.stage, .title, .facts, .about]
-        case .page, .account, .row: []
+        case .page, .row: []
         }
     }
 }

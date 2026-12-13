@@ -149,13 +149,13 @@ final class HubBookTests: PanelCase {
     func testTheSettingsTabListsTheAccountThenOpenspotsSettingsInGroupsByWhatTheyDecide() async throws {
         try await arrange()
         model.show(tab: .settings)
-        let pages = [["account"], ["openspot:general", "openspot:look"], ["openspot:keyboard", "openspot:context-menu"], ["openspot:access"], ["openspot:developer"]]
+        let pages = [["openspot:account"], ["openspot:general", "openspot:look"], ["openspot:keyboard", "openspot:context-menu"], ["openspot:access"], ["openspot:developer"]]
 
         XCTAssertEqual(hub.groups.map { $0.items.map(\.id) }, pages)
         XCTAssertEqual(hub.groups.map(\.title), ["", "", "", "", ""])
         XCTAssertEqual(Array(hub.items.map(\.title)), ["Sign In", "General", "Appearance", "Keyboard", "Context Menu", "Privacy", "Developer"])
         XCTAssertEqual(hub.items.first?.line, "Openspot Account")
-        XCTAssertFalse(hub.installed.contains { $0.id == "account" })
+        XCTAssertFalse(hub.installed.contains { $0.id == "openspot:account" })
         model.show(grouping: .location)
         XCTAssertEqual(hub.groups.map { $0.items.map(\.id) }, pages)
     }
@@ -180,9 +180,9 @@ final class HubBookTests: PanelCase {
         model.searchHub("keyboard")
 
         XCTAssertTrue(hub.items.contains { $0.id == "openspot:keyboard" })
-        XCTAssertFalse(hub.items.contains { $0.id == "openspot:general" || $0.id == "account" })
+        XCTAssertFalse(hub.items.contains { $0.id == "openspot:general" || $0.id == "openspot:account" })
         model.searchHub("")
-        XCTAssertEqual(hub.items.first?.id, "account")
+        XCTAssertEqual(hub.items.first?.id, "openspot:account")
         XCTAssertTrue(hub.items.contains { $0.id == "openspot:context-menu" })
     }
 
@@ -211,9 +211,9 @@ final class HubBookTests: PanelCase {
         try await arrange()
         model.show(tab: .settings)
 
-        model.pick("account")
+        model.pick("openspot:account")
 
-        XCTAssertEqual(hub.picked, "account")
+        XCTAssertEqual(hub.picked, "openspot:account")
         XCTAssertEqual(model.settingsBook.page, .account)
     }
 

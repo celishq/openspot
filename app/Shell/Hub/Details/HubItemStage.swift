@@ -37,7 +37,7 @@ struct HubItemStage: View {
             HubTilePreview(model: model, id: item.id, spot: spot, scale: scale)
         case .store(let spot):
             StoreCardPreview(spot: spot, card: model.storeCard(of: spot, id: item.id), scale: scale)
-        case .page, .account, .row:
+        case .page, .row:
             EmptyView()
         }
     }

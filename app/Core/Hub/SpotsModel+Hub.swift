@@ -301,7 +301,6 @@ extension SpotsModel {
             case .page(.accessOf(let id)):
                 hub.open(picking: Self.item(of: .access), in: tab)
                 hub.go(to: .accessOf(id))
-            case .page(.account): hub.open(picking: Self.accountItem, in: tab)
             case .page(.spotOf(let id)): hub.open(picking: id, in: tab)
             case .row(let item):
                 guard let row = settingsBook.rows.row(item) else { return hub.open(picking: Self.item(of: .general), in: tab) }
@@ -374,8 +373,8 @@ extension SpotsModel {
             item.isOfferRunning = item.proposal != nil && hubStore?.running.contains(card.id) == true
             return item
         }
-        let settings = Self.sections.map { $0.map { HubListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) } }
-        hub.take(installed: yours, store: offered, pages: [[accountItem]] + settings, stores: hubStore?.stores ?? [])
+        let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
+        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [])
         if pressDepth == 0 { takePick() }
     }
 
@@ -395,7 +394,6 @@ extension SpotsModel {
         let page = hub.settingsPage
         switch item.kind {
         case .page(let section): settingsBook.show(page ?? .top(section))
-        case .account: settingsBook.show(page ?? .account)
         case .row(let row): settingsBook.reveal(row)
         case .spot:
             settingsBook.show(page ?? .spotOf(item.id))
@@ -405,18 +403,17 @@ extension SpotsModel {
         }
     }
 
-    static let accountItem = "account"
     static let newSpot = "openspot/new"
-    static let sections: [[SettingsPage.Section]] = [[.general, .look], [.keyboard, .contextMenu], [.access], [.developer]]
 
     static func item(of section: SettingsPage.Section) -> String {
         "openspot:\(section.rawValue)"
     }
 
-    private var accountItem: HubListItem {
+    private func settingsItem(_ section: SettingsPage.Section) -> HubListItem {
+        guard section == .account else { return HubListItem(id: Self.item(of: section), kind: .page(section), title: section.title, line: section.summary) }
         let account = settingsBook.account?.signedIn == true ? settingsBook.account : nil
         let handle = account?.handle.map { AccountHandle($0)?.name ?? $0 }
-        return HubListItem(id: Self.accountItem, kind: .account, title: account == nil ? "Sign In" : handle.map { "@\($0)" } ?? "Signed In", line: "Openspot Account")
+        return HubListItem(id: Self.item(of: section), kind: .page(section), title: account == nil ? "Sign In" : handle.map { "@\($0)" } ?? "Signed In", line: section.summary)
     }
 
     public func hubRow(atWindow point: CGPoint) -> String? {

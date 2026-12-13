@@ -6,7 +6,7 @@ struct HubRow: View {
     let item: HubListItem
 
     var body: some View {
-        let isAccount = item.kind == .account
+        let isAccount = item.kind == .page(.account)
         HStack(spacing: 0) {
             if isAccount {
                 HubAccountLabel(item: item, icon: icon(side: SpotTokens.hubAccountIcon))
