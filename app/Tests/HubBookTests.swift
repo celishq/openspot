@@ -146,16 +146,18 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(hub.title, "Hub")
     }
 
-    func testTheSettingsTabListsTheAccountAndEachOfOpenspotsSettingsUnderEveryGroup() async throws {
+    func testTheSettingsTabListsTheAccountThenOpenspotsSettingsInGroupsByWhatTheyDecide() async throws {
         try await arrange()
         model.show(tab: .settings)
-        let pages = ["account", "openspot:general", "openspot:keyboard", "openspot:look", "openspot:access", "openspot:context-menu", "openspot:developer"]
+        let pages = [["account"], ["openspot:general", "openspot:look"], ["openspot:keyboard", "openspot:context-menu"], ["openspot:access"], ["openspot:developer"]]
 
-        XCTAssertEqual(Array(hub.items.map(\.id).prefix(7)), pages)
-        XCTAssertEqual(Array(hub.items.map(\.title).prefix(7)), ["Account", "General", "Keyboard", "Appearance", "Privacy", "Context Menu", "Developer"])
+        XCTAssertEqual(hub.groups.map { $0.items.map(\.id) }, pages)
+        XCTAssertEqual(hub.groups.map(\.title), ["", "", "", "", ""])
+        XCTAssertEqual(Array(hub.items.map(\.title)), ["Sign In", "General", "Appearance", "Keyboard", "Context Menu", "Privacy", "Developer"])
+        XCTAssertEqual(hub.items.first?.line, "Openspot Account")
         XCTAssertFalse(hub.installed.contains { $0.id == "account" })
         model.show(grouping: .location)
-        XCTAssertEqual(hub.groups.first?.items.map(\.id), pages)
+        XCTAssertEqual(hub.groups.map { $0.items.map(\.id) }, pages)
     }
 
     func testEachOfOpenspotsSettingsIsItsOwnRowWithItsOwnPage() async throws {

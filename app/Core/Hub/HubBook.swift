@@ -65,6 +65,7 @@ public final class HubBook {
     @ObservationIgnored var yours = SearchList<HubListItem>()
     @ObservationIgnored var offered = SearchList<HubListItem>()
     @ObservationIgnored private var pages: [HubListItem] = []
+    @ObservationIgnored private var pageGroups: [[HubListItem]] = []
     @ObservationIgnored var pageList = SearchList<HubListItem>()
     @ObservationIgnored var followsSearch = false
 
@@ -88,8 +89,8 @@ public final class HubBook {
     }
 
     @discardableResult
-    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPages: [HubListItem] = [], stores nextStores: [StoreShelf] = []) -> Bool {
-        if nextInstalled != installed || nextStore != store || nextPages != pages || nextStores != stores {
+    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = []) -> Bool {
+        if nextInstalled != installed || nextStore != store || nextPageGroups != pageGroups || nextStores != stores {
             stores = nextStores
             if nextInstalled != installed {
                 yours = SearchList(nextInstalled, text: { Self.text(of: $0) })
@@ -101,11 +102,12 @@ public final class HubBook {
                 HubMeter.meter?.listBuilds += 1
                 store = nextStore
             }
-            if nextPages != pages {
-                pageList = SearchList(nextPages, text: { Self.text(of: $0) })
+            if nextPageGroups != pageGroups {
+                pageList = SearchList(nextPageGroups.flatMap(\.self), text: { Self.text(of: $0) })
                 HubMeter.meter?.listBuilds += 1
             }
-            pages = nextPages
+            pageGroups = nextPageGroups
+            pages = nextPageGroups.flatMap(\.self)
             holdUpdates()
             reshelve()
             regroup()
@@ -348,7 +350,7 @@ public final class HubBook {
         let listed: [HubGroup]
         switch tab {
         case .settings:
-            listed = pages.isEmpty ? [] : [HubGroup(id: HubGroup.pages, title: "", items: pages)]
+            listed = pageGroups.enumerated().map { HubGroup(id: "\(HubGroup.pages)/\($0.offset)", title: "", items: $0.element) }
         case .spots:
             listed = [
                 HubGroup(title: "Needs You", items: installed.filter(\.needsYou), isCounted: true),

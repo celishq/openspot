@@ -374,8 +374,8 @@ extension SpotsModel {
             item.isOfferRunning = item.proposal != nil && hubStore?.running.contains(card.id) == true
             return item
         }
-        let settings = Self.sections.map { HubListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) }
-        hub.take(installed: yours, store: offered, pages: [accountItem] + settings, stores: hubStore?.stores ?? [])
+        let settings = Self.sections.map { $0.map { HubListItem(id: Self.item(of: $0), kind: .page($0), title: $0.title, line: $0.summary) } }
+        hub.take(installed: yours, store: offered, pages: [[accountItem]] + settings, stores: hubStore?.stores ?? [])
         if pressDepth == 0 { takePick() }
     }
 
@@ -407,7 +407,7 @@ extension SpotsModel {
 
     static let accountItem = "account"
     static let newSpot = "openspot/new"
-    static let sections: [SettingsPage.Section] = [.general, .keyboard, .look, .access, .contextMenu, .developer]
+    static let sections: [[SettingsPage.Section]] = [[.general, .look], [.keyboard, .contextMenu], [.access], [.developer]]
 
     static func item(of section: SettingsPage.Section) -> String {
         "openspot:\(section.rawValue)"
@@ -416,7 +416,7 @@ extension SpotsModel {
     private var accountItem: HubListItem {
         let account = settingsBook.account?.signedIn == true ? settingsBook.account : nil
         let handle = account?.handle.map { AccountHandle($0)?.name ?? $0 }
-        return HubListItem(id: Self.accountItem, kind: .account, title: "Account", line: account == nil ? "Sign in to publish spots" : handle.map { "@\($0)" } ?? "Signed in")
+        return HubListItem(id: Self.accountItem, kind: .account, title: account == nil ? "Sign In" : handle.map { "@\($0)" } ?? "Signed In", line: "Openspot Account")
     }
 
     public func hubRow(atWindow point: CGPoint) -> String? {
