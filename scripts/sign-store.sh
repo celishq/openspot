@@ -14,6 +14,7 @@ if [ -n "$into" ]; then
   mkdir -p "$source"
   cp -R "$root/store" "$root/core" "$source/"
 fi
+sh "$root/scripts/spot-build.sh" "$source"/store/*.spot "$source"/core/*.spot || { echo "FAIL a spot didn't build, so nothing was signed."; exit 1; }
 failed=0
 for spot in "$source"/store/*.spot "$source"/core/*.spot; do
   [ "$spot" = "$source/core/openspot.spot" ] && continue
