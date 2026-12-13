@@ -82,8 +82,6 @@ Closes the front tab of the browser's front window, with `--url` only while it s
 
 Puts a value in the panel's field as an [attachment](../connect/a-source.md#give-a-value). Needs `attachment`.
 
-<details><summary>Details</summary>
-
 - It works in `show` and `openspot.attachment.pick`.
 - `file=`, `url=` or `text=` is the value. Give `file=` once for each file; several make one attachment.
 - `title=` is the words under the field. `app=` is the app whose icon the attachment shows. `icon=` is as
@@ -107,8 +105,6 @@ Puts a value in the panel's field as an [attachment](../connect/a-source.md#give
   else Open Settings at the source's page. The next Tab reads again.
 - People hide a source's attachment in its Settings, or with `openspot setting set --spot <id> attachment false`;
   `true` shows it again. A hidden source runs nothing when the panel opens, and its spot stays on.
-
-</details>
 
 ## attachment add clipboard
 
@@ -152,8 +148,6 @@ Prints the text on the clipboard. Needs `clipboard`.
 Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the weekend`, `3 days ago` or
 `morgen 15:00`, as `item`, `time` and `at` in ISO 8601.
 
-<details><summary>Details</summary>
-
 - `item` is `yyyy-MM-dd`, with `HH:mm` in the zone of the Mac when the words name a time.
 - A day with no time comes at the morning.
 - Six or eight digits are a date in the order of the region.
@@ -161,8 +155,6 @@ Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the 
   `--weekend` (saturday) the day the weekend starts.
 - With no words, it reads each line of stdin and prints a block for each, with `words=`.
 - It prints nothing when the words are more than a date.
-
-</details>
 
 ## The clipboard
 

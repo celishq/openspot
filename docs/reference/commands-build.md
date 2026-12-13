@@ -166,8 +166,6 @@ Draws the sheet of an installed spot, or its card with `--card`, dark or light.
 
 Draws the panel with each installed spot on it, dark or light.
 
-<details><summary>Details</summary>
-
 - `--search` alone draws what a search finds.
 - `--hold` draws the panel while `⌘` is held.
 - `--arrange` draws the Hub window, with the words of `--search` in its search. These flags then change what it
@@ -186,8 +184,6 @@ Draws the panel with each installed spot on it, dark or light.
   - `--zoom` draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.
   - `--place` puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and
     draws its preview.
-
-</details>
 
 ## render settings
 

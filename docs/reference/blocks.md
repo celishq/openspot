@@ -46,8 +46,7 @@ Every kind takes these keys:
 | `parent` | an id   | the frame | The block it sits in.                              |
 | `class`  | classes | none      | How it looks and where it shows; see [Classes](classes.md). |
 
-<details>
-<summary>Rules of every key</summary>
+#### Rules of every key
 
 - `class=grow` takes the free height of its box.
 - Every other key belongs to the kinds whose table lists it, and means one thing.
@@ -55,8 +54,6 @@ Every kind takes these keys:
 - A kind that a later version adds has a dot, such as `chart.line`. A view's name never has one.
 - For an unknown key or kind, see [Versions](protocol.md#versions).
 - The Playground opens an example of each kind.
-
-</details>
 
 ## The head
 
@@ -72,8 +69,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | none             | What Save says while a form is sent.            |
 
-<details>
-<summary>When the head's keys show</summary>
+#### When the head's keys show
 
 - `title` names the sheet only while the sheet shows this answer.
 - `icon` shows in the sheet's header while the sheet shows this answer. It shows on the card while the action that
@@ -81,8 +77,6 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 - With `class`, the frame has a layout.
 - With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
 - When several blocks show on the card or in the menu bar, the first one leads.
-
-</details>
 
 ## Selected blocks
 
@@ -109,9 +103,6 @@ A `box` lays out its children in the order you print them.
 | `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
-
-<details>
-<summary>Example</summary>
 
 ```ini
 frame=
@@ -145,10 +136,7 @@ title=:5432
 detail=postgres
 ```
 
-</details>
-
-<details>
-<summary>Rules of a list and a peek</summary>
+#### Rules of a list and a peek
 
 - `role=peek` makes the box the [peek](../show/peek.md) of its `parent`. A `parent` that names no selectable block is a
   fault of the frame.
@@ -162,8 +150,6 @@ detail=postgres
 - `hotkeys=true` keeps your order and presses the first nine selectable blocks with `⌘1` to `⌘9`, shown while `⌘` is
   held. An item that hides `press` takes no number.
 - `peek=true` opens the peek when the sheet opens. `⌘P` still closes it.
-
-</details>
 
 ## Items
 
@@ -191,9 +177,6 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `selected`    | bool                                                 | `false` | `true` selects it first.              |
 | `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
 
-<details>
-<summary>Example</summary>
-
 ```ini
 frame=
 
@@ -219,10 +202,7 @@ parent=preview
 value=Milk, bread, eggs and tea
 ```
 
-</details>
-
-<details>
-<summary>How an item hands on, waits and peeks</summary>
+#### How an item hands on, waits and peeks
 
 - A drag of an item with `file` runs `drag`, and Tab hands the file on.
 - Tab hands on `url` or `text` with the item's title. Openspot works out its kind, such as a colour.
@@ -234,8 +214,6 @@ value=Milk, bread, eggs and tea
   of `file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted
   on a loop once the peek is open, and `⌘K` pauses it.
 - `selected=true` selects the item when the list opens with no words typed, in place of the first item.
-
-</details>
 
 ### What a press runs
 
@@ -261,9 +239,6 @@ A `text` is words. A class sets its font, such as `font-title` or `font-detail`.
 | `color`      | a colour | the theme's | Their colour.                                     |
 | `selectable` | bool     | `false`     | `true` lets people [select](#selected-blocks) it. |
 
-<details>
-<summary>Example</summary>
-
 ```ini
 frame=
 class=gap-inner
@@ -277,8 +252,6 @@ text=time
 class=font-detail
 value=2:14 / 3:40
 ```
-
-</details>
 
 ## Numbers
 
@@ -297,9 +270,6 @@ A `number` is one value, or the sum of its children.
 | `keep`       | a number up to 600                | `60`                    | The most points a series holds.        |
 | `color`      | a colour                          | none                    | The colour a part draws its share in.  |
 | `selectable` | bool                              | `false`                 | `true` lets people [select](#selected-blocks) it. |
-
-<details>
-<summary>Example</summary>
 
 ```ini
 frame=
@@ -330,18 +300,13 @@ value=60
 color=good
 ```
 
-</details>
-
-<details>
-<summary>How a number draws</summary>
+#### How a number draws
 
 - `detail` suits a line such as `2:10 left`.
 - A series takes one `value=` for each point, and `-` for a gap.
 - An empty `display` shows no words.
 - `variant=ring` draws a ring, `bar` a bar, `list` its parts as items, and `series` a bar for each point. With no
   `variant`, the number shows as words.
-
-</details>
 
 ## Pictures
 
@@ -351,9 +316,6 @@ A `picture` is an image that fills its space.
 | ------------ | --------------------------------------------------------------- | ------- | ------------------------------------------------- |
 | `value`      | an SF Symbol, an emoji, an image file, a web image or `#rrggbb` | none    | The image.                                        |
 | `selectable` | bool                                                            | `false` | `true` lets people [select](#selected-blocks) it. |
-
-<details>
-<summary>Example</summary>
 
 ```ini
 frame=
@@ -367,8 +329,6 @@ picture=art
 class=h-56
 value=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
 ```
-
-</details>
 
 - With a colour class, such as `text-accent`, the picture fits at the left.
 - With a colour class, an SVG paints each `currentColor` in that colour and keeps its other colours. Any other image
@@ -390,9 +350,6 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | text                                    | none                 | The words it shows while people type its text. |
 
-<details>
-<summary>Example</summary>
-
 ```ini
 frame=
 class=flex-row gap-inner
@@ -409,10 +366,7 @@ title=Clear
 confirm=Clearing all.
 ```
 
-</details>
-
-<details>
-<summary>Where a button shows, and its keys</summary>
+#### Where a button shows, and its keys
 
 - A button that acts on no item shows its `wait` in the sheet's foot.
 - `shortcut` takes `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`.
@@ -425,8 +379,6 @@ confirm=Clearing all.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
 - A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is
   also the first item of the list, selected, so Return runs it.
-
-</details>
 
 ## Fields
 
@@ -445,9 +397,6 @@ A `field` draws a parameter that people change live.
 | `shake`       | bool                         | `false`              | `true` lets a `shortcut` field record a shake of the mouse. |
 | `action`      | a word or a command          | the action of its id | What a change runs, as [a press](#what-a-press-runs). |
 | `selectable`  | bool                         | `false`              | `true` lets people [select](#selected-blocks) it.   |
-
-<details>
-<summary>Example</summary>
 
 ```ini
 frame=
@@ -477,17 +426,12 @@ parent=quality
 title=Low quality
 ```
 
-</details>
-
-<details>
-<summary>How a change runs, and Return in a form</summary>
+#### How a change runs, and Return in a form
 
 - Each change runs `action` as people type or drag, with the new value as `input.openspot.value`.
 - A `[choice]` takes one `value=` for each choice.
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.
-
-</details>
 
 A field draws a value of its type:
 
@@ -529,9 +473,6 @@ An `option` is one choice of its `parent` field.
 | `icon`  | an SF Symbol or an emoji | none    | Its icon.                              |
 | `color` | a colour                 | none    | Its colour, which `swatches` draws.    |
 
-<details>
-<summary>Example</summary>
-
 ```ini
 frame=
 class=gap-inner
@@ -552,8 +493,6 @@ parent=folder
 title=Downloads
 icon=arrow.down.circle
 ```
-
-</details>
 
 ## Views
 

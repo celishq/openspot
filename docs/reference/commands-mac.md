@@ -50,17 +50,12 @@ openspot screen shot
 Prints an `item=<id>` record for each macOS permission that a spot can need, then `app=`, `path=` and `access=` for
 each app that Openspot reads. Needs `context`.
 
-<details>
-<summary>Details</summary>
-
 - The permissions are `accessibility`, `automation`, `screen`, `calendars`, `reminders`, `camera`, `microphone`,
   `input` and `helper`.
 - Each has its `title=`, its `access=`, the `spots=` that are on and need it for a call they make, and as `maybe=` the
   spots that need it only for some forms of a call.
 - A permission is `allowed`, `denied`, `unasked`, or `unknown`, as for an app that is closed.
 - The record of the selected text has `app=accessibility`.
-
-</details>
 
 ## access ask
 
@@ -76,9 +71,6 @@ record. Needs `context`. Fails in a read.
 Opens the ask in the panel, which walks people through each macOS permission that a spot lacks, one at a time. Needs
 `spots`.
 
-<details>
-<summary>Details</summary>
-
 - With a permission, such as `screen`, it walks them through that one.
 - `--next` takes the step the ask waits on: it asks macOS, which shows its own question or its switch in System
   Settings, or restarts Openspot for a step that needs it.
@@ -88,8 +80,6 @@ Opens the ask in the panel, which walks people through each macOS permission tha
 - Then it prints an `item=<access>` block for each step, with `title=`, the `icon=` and `color=` it has in Settings,
   `state=` (`done`, `now` or `next`), the `place=` of its switch in System Settings, `how=`, the line that says where
   to turn it on when it turns on only there, and `why=` the spot needs it.
-
-</details>
 
 ## calendar events
 
@@ -300,9 +290,6 @@ Prints a block for each link, in the order you give them: its `url=`, its `title
 openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 ```
 
-<details>
-<summary>Details</summary>
-
 - Openspot keeps what it reads. A link it has read answers at once, and each page of a site shares the site's icon.
 - With `--cached` it answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's
   icon when it has read the site before. Use it for a list that shows many links.
@@ -310,4 +297,3 @@ openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 - Openspot may remove a kept icon to make room. To keep one for good, copy the file into your spot's data.
 - When it can't reach a site, it still prints that link's `url=`, says why, and ends with code 1.
 
-</details>

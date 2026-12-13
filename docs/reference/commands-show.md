@@ -29,13 +29,9 @@ openspot notify Saved.
 
 Pushes another sheet of your spot over the sheet. Fails in a read.
 
-<details><summary>Details</summary>
-
 - `<route>` can be any name.
 - `--replace` takes the place of the sheet that shows.
 - `--query` types the text in its field.
-
-</details>
 
 ### route back
 
@@ -61,13 +57,9 @@ Selects an item of your sheet once your next frame shows. Works in a read.
 
 Opens the panel on a spot, as a new flow. Fails in a read.
 
-<details><summary>Details</summary>
-
 - `--select` only selects its card on the panel.
 - `--query` types the text in the field of its sheet, and `show` gets it as `input.openspot.query`.
 - An `openspot.spot.install` handler opens nothing while a sheet or a form shows.
-
-</details>
 
 ### spot push
 
@@ -113,14 +105,10 @@ Shows a notification of the words, or of the frame on stdin. Works in a read.
 | `--detail <words>` | A second, quieter line.                                                               |
 | `--icon <icon>`    | An SF Symbol, an emoji or an image file of your spot, in place of your spot's icon.   |
 
-<details><summary>Details</summary>
-
 - Put the flags before the words, which are the title.
 - With no `--detail`, the first sentence is the title and the rest is the detail.
 - `--work` lasts until `--remove` or your spot's next notification.
 - A failure shows a warning sign in place of your spot's icon.
-
-</details>
 
 ### notify with a frame
 
@@ -136,14 +124,10 @@ max=100
 variant=ring
 ```
 
-<details><summary>Details</summary>
-
 - It may use your spot's [views](../further/views.md).
 - Its head takes `title`, `detail`, `icon` and `class`, and a flag wins over its key.
 - A button in it does nothing, because a click on the notification is one act.
 - A `notification:` class applies only there.
-
-</details>
 
 ### notify --remove
 
@@ -164,8 +148,6 @@ shows the screen as it records:
 openspot screen record start display - | openspot media play screen &
 ```
 
-<details><summary>Details</summary>
-
 - Stdin holds fragmented MP4, or PNG or JPEG pictures one after another. Openspot tells them apart by the first bytes.
 - Fragmented MP4 holds H.264 or HEVC video. `openspot screen record start display -` writes it, and so does ffmpeg with
   `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof`. Openspot shows the first video track, and skips sound.
@@ -180,4 +162,3 @@ openspot screen record start display - | openspot media play screen &
 - A name has no dot and no slash. A new `media play` of a name ends the live media that played under it.
 - It runs only in a run of a spot.
 
-</details>

@@ -201,7 +201,6 @@ Goes to the session before, as `⇧⌘[` does. Fails in a read.
 
 Goes to the session after, as `⇧⌘]` does, and past the newest one to the panel. Fails in a read.
 
-
 ## Openspot
 
 ### app status
@@ -241,14 +240,9 @@ Ends the running app and starts it again. Needs `app`. Fails in a read.
 Moves the settings, spots, data and caches of Openspot to the Trash, removes its account key and the secrets of its
 spots from the Keychain, then quits, so its next start is a first start. Fails in a read.
 
-<details>
-<summary>Details</summary>
-
 - The app stays.
 - It asks for Touch ID or your password first.
 - Only you, in Terminal, and Openspot's own spots can run it.
-
-</details>
 
 ### state backup
 
@@ -257,14 +251,9 @@ spots from the Keychain, then quits, so its next start is a first start. Fails i
 Writes a backup of the settings, spots and data of Openspot into the folder, and prints its path. Needs `app`. Fails in
 a read.
 
-<details>
-<summary>Details</summary>
-
 - With `--keep`, it then moves all but the newest backups of the folder to the Trash.
 - The backup leaves out the secrets, the clipboard history and the logs.
 - Only you, in Terminal, and Openspot's own spots can run it.
-
-</details>
 
 ### state backups
 
@@ -279,15 +268,10 @@ Prints an item for each backup in the folder, newest first: its `path`, when it 
 Replaces the settings, spots and data of Openspot with those of a backup, then starts again. Needs `app`. Fails in a
 read.
 
-<details>
-<summary>Details</summary>
-
 - What it replaces goes to the Trash.
 - It asks for Touch ID or your password first.
 - It refuses a backup of a newer Openspot.
 - Only you, in Terminal, and Openspot's own spots can run it.
-
-</details>
 
 ### update check
 

@@ -85,8 +85,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | <a id="envlocale-envcurrency"></a>`env.locale`, `env.currency` | The language and region of the Mac, such as `en-US`, and its currency, such as `USD`. |
 | <a id="envsettings"></a>`env.settings` | Your spot's settings, by name; see [Inputs](#inputs). |
 
-<details>
-<summary><code>env.&lt;noun&gt;.&lt;verb&gt;()</code>: verbs, commands of one word, stdin and bytes</summary>
+#### `env.<noun>.<verb>()`: verbs, commands of one word, stdin and bytes
 
 - A verb of two words is in camelCase, such as `env.screen.recordStop()`.
 - A command of one word is a method of `env`, such as `env.notify()`.
@@ -98,19 +97,13 @@ const picture = await env.screen.shot("area", "-", { bytes: true })
 await env.clipboard.copy(undefined, { stdin: picture })
 ```
 
-</details>
-
-<details>
-<summary><code>env.&lt;binding&gt;.&lt;action&gt;()</code>: streams of bytes</summary>
+#### `env.<binding>.<action>()`: streams of bytes
 
 - A `Uint8Array` as the value of its [`pipe` input](spot-toml.md#inputsname) is the stream of that input.
 - `{ bytes: true }` after the inputs gives back its [`pipe` output](spot-toml.md#outputsname) as a `Uint8Array`, such as
   `await env.optimizer.optimize({ picture }, { bytes: true })`.
 
-</details>
-
-<details>
-<summary><code>env.fetch</code>: its answer, its limits and why it fails</summary>
+#### `env.fetch`: its answer, its limits and why it fails
 
 - It takes `http` and `https` addresses.
 - Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
@@ -126,16 +119,11 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `refused`     | The spot has no `network` in `[uses]`.                     |
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 
-</details>
-
-<details>
-<summary><code>env.words()</code>, <code>env.group()</code> and <code>env.item()</code>: their arguments</summary>
+#### `env.words()`, `env.group()` and `env.item()`: their arguments
 
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
 - `env.group(id, title, parent)` gives a group of a list.
 - `env.item(block, press)` gives an item with its `button=press`.
-
-</details>
 
 ## openspot
 
@@ -146,8 +134,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | <a id="openspotcall"></a>`openspot.call()` | `openspot.call(words, stdin)` runs a command at once and gives back `{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`. |
 | <a id="openspotblocks"></a>`openspot.blocks()` | `openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated key, such as `file`, becomes a list. |
 
-<details>
-<summary><code>openspot.call()</code>: stdin and bytes</summary>
+#### `openspot.call()`: stdin and bytes
 
 `stdin` is a string or a `Uint8Array`, and a command gets the bytes of a `Uint8Array` unchanged. `stdout` is a string.
 To get it as a `Uint8Array`, such as the bytes of a picture, pass `{ bytes: true }` after `stdin`:
@@ -156,8 +143,6 @@ To get it as a `Uint8Array`, such as the bytes of a picture, pass `{ bytes: true
 const picture = openspot.call(["screen", "shot", "area", "-"], null, { bytes: true }).stdout
 openspot.call(["clipboard", "copy"], picture)
 ```
-
-</details>
 
 ## Limits
 

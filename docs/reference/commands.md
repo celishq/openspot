@@ -42,9 +42,6 @@ A call ends with one of these exit codes:
 | `3`       | It needs the app, and no app answered.                                                         |
 | `4`       | The person closed what it showed, such as the form of an action that `run` runs. It's not a failure. |
 
-<details>
-<summary>Details</summary>
-
 - Words that `openspot` doesn't take print the verbs of the noun they name, or the command they're closest to.
 - `openspot help <noun>`, or `--help` after a noun or a verb, prints only its verbs. `openspot help --json` prints each
   verb with its form, its effect and whether it needs the app.
@@ -57,8 +54,6 @@ A call ends with one of these exit codes:
 - Each call that lists or reports, such as `app status`, `power readings`, `account show`, `spot list`, `spot stats`,
   `store list`, `setting list` and `theme list`, prints blocks, the format of a frame. `--json` prints JSON.
 - Commands only grow; see [Versions](protocol.md#versions).
-
-</details>
 
 ## The commands that fail in a read
 
@@ -76,11 +71,7 @@ A notification or a failure line says what happened and what to do next, in one 
 - A failure line of an attachment source shows in three short lines at most.
 - Keep it under 90 characters, since Openspot cuts a longer one.
 
-<details>
-<summary>Examples</summary>
-
 - Instead of `Oops! Something went wrong.`, write `Openspot cannot find a screenshot.`
 - Instead of `Error 1: osascript failed.`, write
   ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in Accessibility.``
 
-</details>

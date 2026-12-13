@@ -105,8 +105,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share. It stays the same when you rename the folder; see [The .spot file](spot-file.md). |
 | <a id="protocol"></a>`protocol`  | Number       | `1`               | The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update. |
 
-<details>
-<summary><code>places</code>: what each place does</summary>
+#### `places`: what each place does
 
 - `"card"` gives the spot a card. The card stays off the panel until people add it in Arrange.
 - `"search"` puts the items of `show` in the panel's search; see [Answer as people type](../react/typing.md). With
@@ -124,23 +123,15 @@ A spot also has no card, whatever `places` says, when all of these are true:
 - It runs no `every`.
 - It answers only through `search = true`, or shows each titled action only in the `⌘K` menus of other spots.
 
-</details>
-
-<details>
-<summary><code>views</code>: when Openspot builds them</summary>
+#### `views`: when Openspot builds them
 
 - Openspot builds a view with Apple's Command Line Tools the first time it shows, and again when it changes.
 - A view that fails to build shows its block's title and detail. The fault goes to `openspot check` and the spot's log.
 
-</details>
-
-<details>
-<summary><code>state</code>: what a draft does</summary>
+#### `state`: what a draft does
 
 A draft loads for `openspot check`, `openspot render` and `openspot spot run`, but it shows nowhere and runs nothing on
 its own. `openspot spot open` refuses it. Remove the key when the spot works.
-
-</details>
 
 ### Names
 
@@ -325,8 +316,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). |
 | `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
-<details>
-<summary><code>pipe</code> inputs and outputs</summary>
+#### `pipe` inputs and outputs
 
 A `pipe` input holds the bytes that the caller of [`openspot run`](commands-spots.md#run) pipes in, or the bytes of
 [an attachment](../connect/attachments.md#take-the-bytes) or a drop. Your program reads
@@ -338,20 +328,14 @@ A `pipe` output holds the bytes that your program sends with [`openspot pipe out
 An action has one `pipe` input and one `pipe` output at most, and `openspot check spots` fails on a second. Only an
 input or an output of an action takes `pipe`.
 
-</details>
-
-<details>
-<summary><code>confirm</code>: the wait and its undo</summary>
+#### `confirm`: the wait and its undo
 
 A press shows a toast of its words, such as `Deleting the link.`, and a ring that empties over the Time to undo people
 set, 5 seconds by default. Then the action runs. To undo the press, people click the toast or press `⌥⌘O`.
 
 A run by `openspot spot run` or by another spot doesn't wait. A quit during the wait drops the run.
 
-</details>
-
-<details>
-<summary><code>dry-run</code>: the read and how an agent asks for it</summary>
+#### `dry-run`: the read and how an agent asks for it
 
 The read gets `input.openspot.dry-run=true`. People see what it prints, and Return runs the action for real. An agent
 asks for a dry run with `--dry-run`:
@@ -363,10 +347,7 @@ openspot spot run cleanup purge --dry-run
 An act that can be undone, such as a move to the Trash, takes no dry-run: it just happens and names what it moved;
 see [Show what it would do first](../act/actions.md#show-what-it-would-do-first).
 
-</details>
-
-<details>
-<summary><code>offers</code>: the order of actions under an attachment</summary>
+#### `offers`: the order of actions under an attachment
 
 The actions under an attachment come in this order, five at most:
 
@@ -374,8 +355,6 @@ The actions under an attachment come in this order, five at most:
    [Hand what you work on to a spot](../use/hand-to-a-spot.md).
 2. The actions whose `pattern` matches.
 3. The rest.
-
-</details>
 
 ### A spot with no sheet
 

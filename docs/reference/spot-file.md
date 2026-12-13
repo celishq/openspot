@@ -65,16 +65,13 @@ calls an event.
 - Each later record is signed by the key that the one before named in `next`, so only the holder of the next key can
   replace a key.
 
-<details>
-<summary>Keys and their replacement</summary>
+#### Keys and their replacement
 
 - Key n is account n of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
 - Replace Key adds a record with a `vouch` for the last release of each of the account's spots that the Mac knows.
 - After a replacement, Openspot refuses a release that the old key signs, even in a file whose record stops before
   the replacement.
 - The first record, and any later one with no `vouch`, come out the same on any Mac from the same words.
-
-</details>
 
 ### Release, kind 30063
 
@@ -105,8 +102,7 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - The 12 words follow [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), so the account's first key
   also opens in another Nostr client.
 
-<details>
-<summary>How Openspot asks a registry</summary>
+#### How Openspot asks a registry
 
 - Openspot asks a registry about a handle only when the registry is in that list, with a NIP-05 request such as
   `https://openspot.sh/.well-known/nostr.json?name=alice`. It confirms the handle when the answer names the current key
@@ -114,8 +110,6 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - Openspot keeps the last answer, so a handle reads the same when a registry is out of reach.
 - Signing in and changing a handle send nothing, but signing in asks each registry in the list for the account's handle
   and newest key, by its id.
-
-</details>
 
 ## The chop
 
@@ -139,8 +133,7 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 4. Each account is checked against the newest chain of its records that this Mac knows.
 5. The files are the ones that the last release names, with none missing or added.
 
-<details>
-<summary>Forks, replaced keys and the chains this Mac knows</summary>
+#### Forks, replaced keys and the chains this Mac knows
 
 - A fork goes on counting: a fork of Version 3 is Version 4.
 - A release by a replaced key counts only when a later release of its account is signed by a newer key, or a later
@@ -151,8 +144,6 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
   fails.
 - The app's tests check these rules against `app/Tests/Vectors/proof.jsonl`: an account that replaced its key, then a
   fork by a second account.
-
-</details>
 
 ## Who owns the spot
 

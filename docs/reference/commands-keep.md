@@ -61,16 +61,12 @@ Prints a setting, such as a `secret`, which never comes on stdin, or nothing.
 
 Keeps a setting, or removes it with no value.
 
-<details><summary>Details</summary>
-
 - `openspot help setting` lists the keys that Openspot keeps for people, such as `menubar` and `float`, and those of
   the spot `openspot`.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it writes to in the spot's
   Settings, or in Terminal.
-
-</details>
 
 ## setting list
 
@@ -186,8 +182,6 @@ Removes a timer of your spot. Needs `timer`.
 
 Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its id. Needs `timeline`. Works in a read.
 
-<details><summary>Details</summary>
-
 - An entry holds one value: `text=`, `url=`, or `file=` once for each file. The command takes it as words or as lines
   on stdin, and adds nothing without one.
 - `title=`, `detail=` and `icon=` draw the entry, and `app=` names the bundle ID of the app it came from.
@@ -197,8 +191,6 @@ Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its 
 - A [peek](../show/peek.md) on stdin after the value is kept with the entry, with a copy of each picture;
   [Who may call](spot-toml.md#who-may-call) says which buttons it keeps. By default, a peek over 8 KB fails, and the
   entry is kept without it.
-
-</details>
 
 ## timeline get
 
@@ -212,13 +204,9 @@ Prints the whole value of an entry: its text, its link, or a line for each file.
 
 Prints an item for each entry of your spot's timeline, newest first. Needs `timeline`.
 
-<details><summary>Details</summary>
-
 - Each item holds its `kind` and its kept peek.
 - While a spot that read a timeline has its sheet open, another spot's add to that timeline runs its `show` again.
 - [The timeline guide](timeline-and-sessions.md) has every flag and search word.
-
-</details>
 
 ## timeline forget
 
