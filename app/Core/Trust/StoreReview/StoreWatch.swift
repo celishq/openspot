@@ -122,7 +122,7 @@ final class StoreWatch {
     @concurrent
     private nonisolated static func read(_ own: OwnReleases, _ moderation: StoreModeration, places: AppPlaces, now: Date, readsProposals: Bool) async -> Read {
         let failure = await places.refreshStores(now: now)
-        let updates = failure == nil ? SpotUpdate(places: places).readUpdates() : nil
+        let updates = failure == nil ? InstalledSpots(places: places).readUpdates() : nil
         let releases = try? await own.read()
         let proposals = readsProposals ? try? await moderation.proposed() : nil
         return Read(updates: updates, releases: releases, proposals: proposals)

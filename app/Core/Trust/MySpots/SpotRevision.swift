@@ -64,6 +64,10 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         }.map { "\(root)/\($0)" }
     }
 
+    init(of release: Release) {
+        self.init(date: Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)), hash: String(SpotDigest(Array(release.files)).written.hash.prefix(Self.hashLength)))
+    }
+
     private static func hash(of digest: SpotDigest) -> String {
         let files = digest.files.map { file in
             Release.File(path: file.path.split(separator: "/").dropFirst().joined(separator: "/"), hash: file.hash, size: file.size, isExecutable: file.isExecutable)

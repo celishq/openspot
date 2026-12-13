@@ -91,6 +91,8 @@ public struct SpotLock: Equatable, Sendable {
     private static let changed = SpotError.fault("The file changed after you looked at it, so Openspot added nothing. Open it again to see it.")
     private static let lockPause: Duration = .milliseconds(20)
 
+    static let formerStore = "openspot:"
+
     public let url: URL
     public let environment: [String: String]
     let network: StoreNetwork?
@@ -298,15 +300,28 @@ public struct SpotLock: Equatable, Sendable {
         return RelayStore.all(environment: environment, config: config.read(), keptIn: config.keptStores).first { $0.relay.absoluteString == named }
     }
 
-    func update(of entry: Entry) -> SpotSource? {
-        let origin = origin(of: entry)
-        guard case .relay = origin, let store = relayStore(for: origin), let release = entry.release, let account = entry.account, let listing = store.copy.update(of: release, by: account) else { return nil }
-        return .relay(event: listing.event, store: store.relay.absoluteString)
+    func update(of entry: Entry) -> RelaySpot? {
+        relayStore(for: origin(of: entry)).flatMap { update(of: entry, in: $0) }
     }
 
-    func find(_ entry: Entry) -> URL? {
+    func relaySpot(of entry: Entry) -> RelaySpot? {
         let origin = origin(of: entry)
-        return origin.find(in: relayStore(for: origin))
+        if case .relay(let event, _) = origin, let store = relayStore(for: origin) {
+            return update(of: entry, in: store) ?? store.copy.listing(event: event).map { RelaySpot(store: store, listing: $0) }
+        }
+        guard entry.source.hasPrefix(Self.formerStore), let path = entry.paths.first, let config else { return nil }
+        let store = RelayStore.defaultStore(environment: environment, config: config.read(), keptIn: config.keptStores)
+        return store.copy.listing(named: path).map { RelaySpot(store: store, listing: $0) }
+    }
+
+    func revision(of entry: Entry) -> SpotRevision? {
+        guard entry.source.hasPrefix(Self.formerStore) else { return entry.revision.flatMap(SpotRevision.init(text:)) }
+        return relaySpot(of: entry)?.readRevision()
+    }
+
+    private func update(of entry: Entry, in store: RelayStore) -> RelaySpot? {
+        guard let release = entry.release, let account = entry.account, let listing = store.copy.update(of: release, by: account) else { return nil }
+        return RelaySpot(store: store, listing: listing)
     }
 
     func origin(of entry: Entry) -> SpotSource {

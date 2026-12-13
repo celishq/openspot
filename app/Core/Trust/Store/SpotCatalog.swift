@@ -9,7 +9,7 @@ public struct SpotCatalog: Sendable {
         public let hasSample: Bool
         public let store: StoreSource?
         public let revision: SpotRevision?
-        public let copy: SpotUpdate.State?
+        public let copy: InstalledSpots.State?
         let isCore: Bool
 
         public var origin: SpotOrigin {
@@ -52,7 +52,7 @@ public struct SpotCatalog: Sendable {
         }
         let mine = own.files.filter { wanted($0.id) }.compactMap { file in
             file.spots.first.flatMap { $0.isDraft ? nil : $0 }.map { spot in
-                let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { SpotUpdate.state(of: $0, in: folder.url, lock: lock) } }
+                let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { InstalledSpots.state(of: $0, in: folder.url, lock: lock) } }
                 return item(spot, id: file.id, isAdded: true, revision: copy?.revision, copy: copy?.state)
             }
         }
@@ -73,7 +73,7 @@ public struct SpotCatalog: Sendable {
 
     private func item(
         _ spot: Spot, id: String, isAdded: Bool, isCore: Bool = false, store: StoreSource? = nil, revision: SpotRevision? = nil,
-        copy: SpotUpdate.State? = nil
+        copy: InstalledSpots.State? = nil
     ) -> Item {
         Item(
             id: id, spot: spot, isAdded: isAdded, size: arrangement.size(of: id) ?? spot.size,

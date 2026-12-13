@@ -8,7 +8,7 @@ extension StoreCall {
             CommandAnswer.work {
                 _ = try places.lock.entries()
                 await places.refreshStores(now: RunClock().now())
-                if await SpotUpdate(places: places).takeEachWithNoNewPower() { await app?.spotsChanged() }
+                if await InstalledSpots(places: places).takeEachWithNoNewPower() { await app?.spotsChanged() }
                 return try Self.catalog(in: places).text(form)
             }
         case .get(let id, let isConfirmed, let clash):
@@ -28,7 +28,7 @@ extension StoreCall {
                 let unchecked = await places.refreshStores(now: RunClock().now(), within: 0)?.errorDescription
                 let said: String
                 do {
-                    said = try await SpotUpdate(places: places).run(id, isConfirmed: isConfirmed)
+                    said = try await InstalledSpots(places: places).update(id, isConfirmed: isConfirmed)
                 } catch let fault as StoreFault {
                     await app?.spotsChanged()
                     throw StoreFault.other([fault.errorDescription, unchecked].compactMap { $0 }.joined(separator: "\n"))
@@ -39,7 +39,7 @@ extension StoreCall {
             }
         case .revert(let id, let isConfirmed):
             CommandAnswer.work {
-                let said = try await SpotUpdate(places: places).revert(id, isConfirmed: isConfirmed)
+                let said = try await InstalledSpots(places: places).revert(id, isConfirmed: isConfirmed)
                 await app?.spotsChanged()
                 return said
             }
