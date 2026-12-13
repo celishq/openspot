@@ -300,7 +300,7 @@ public struct SpotLock: Equatable, Sendable {
 
     func update(of entry: Entry) -> SpotSource? {
         let origin = origin(of: entry)
-        guard case .relay = origin, let store = relayStore(for: origin), let release = entry.release, let account = entry.account, let listing = store.update(of: release, by: account) else { return nil }
+        guard case .relay = origin, let store = relayStore(for: origin), let release = entry.release, let account = entry.account, let listing = store.copy.update(of: release, by: account) else { return nil }
         return .relay(event: listing.event, store: store.relay.absoluteString)
     }
 

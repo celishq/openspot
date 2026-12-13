@@ -63,7 +63,7 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
-        hearing = Task { [weak self, ends = places.storeChecks.ends()] in
+        hearing = Task { [weak self, ends = places.relayCopies.ends()] in
             for await _ in ends {
                 guard let self else { return }
                 await self.readIfChanged()
@@ -146,7 +146,7 @@ public final class Store {
         let places = places
         let now = clock.now()
         checking = Task { [weak self] in
-            await places.refreshStores(now: now, within: RelayStore.checkOnOpen)
+            await places.refreshStores(now: now, within: RelayCopy.checkOnOpen)
             self?.checking = nil
         }
     }
@@ -508,9 +508,9 @@ public final class Store {
             }, kept: orders[.source(source)])
         }
         let relays = sources.compactMap(\.relay)
-        let copies = Dictionary(relays.compactMap { relay in relay.readCopy().map { (relay, $0) } }) { first, _ in first }
+        let copies = Dictionary(relays.compactMap { relay in relay.copy.read().map { (relay, $0) } }) { first, _ in first }
         let marks = StoreMarks(
-            stamps: copies.mapValues(\.checked), failures: Dictionary(relays.compactMap { relay in places.storeChecks.failure(of: relay).map { (relay, $0) } }) { first, _ in first }
+            stamps: copies.mapValues(\.checked), failures: Dictionary(relays.compactMap { relay in places.relayCopies.failure(of: relay.copy).map { (relay, $0) } }) { first, _ in first }
         )
         let states = sources.map { source in
             (source, source.state(copy: source.relay.flatMap { copies[$0] }, failure: source.relay.flatMap { marks.failures[$0] }, hasSpots: cards[.source(source)]?.isEmpty == false))

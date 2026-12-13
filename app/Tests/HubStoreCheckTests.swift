@@ -29,7 +29,7 @@ final class HubStoreCheckTests: PanelCase {
         let store = places().defaultStore(in: Config())
         let start = clock.time
         model.arrange()
-        try await wait("the open Hub keeps a copy", until: { store.readRecord()?.checked == start })
+        try await wait("the open Hub keeps a copy", until: { store.copy.readRecord()?.checked == start })
         model.endArranging()
         clock.advance(by: 29)
         model.arrange()
@@ -37,7 +37,7 @@ final class HubStoreCheckTests: PanelCase {
         model.endArranging()
         clock.advance(by: 2)
         model.arrange()
-        try await wait("the Hub asks again past 30 s", until: { store.readRecord()?.checked == start.addingTimeInterval(31) })
+        try await wait("the Hub asks again past 30 s", until: { store.copy.readRecord()?.checked == start.addingTimeInterval(31) })
     }
 
     func testAnOpenStoreShowsTheCopyThatAnotherRefreshKeptWhileItsCheckWaited() async throws {
@@ -53,7 +53,7 @@ final class HubStoreCheckTests: PanelCase {
         XCTAssertEqual(store.state(of: source), .loading)
 
         try FileManager.default.createDirectory(at: relayStore.folder, withIntermediateDirectories: true)
-        let record = RelayStore.Record(blossom: relayStore.blossom.absoluteString, listings: [], checked: clock.time)
+        let record = RelayCopy.Record(blossom: relayStore.blossom.absoluteString, listings: [], checked: clock.time)
         try JSONEncoder().encode(record).write(to: stores.appendingPathComponent(".relay.json"))
         close(lock)
 
@@ -87,7 +87,7 @@ final class HubStoreCheckTests: PanelCase {
         let now = clock.time
         let first = Task { await places.refreshStores(now: now, within: 0) }
         let second = Task { await places.refreshStores(now: now, within: 0) }
-        try await wait("both refreshes are running") { places.storeChecks.isRunning(places.defaultStore(in: Config())) }
+        try await wait("both refreshes are running") { places.relayCopies.isRunning(places.defaultStore(in: Config()).copy) }
         close(lock)
         _ = await (first.value, second.value)
 

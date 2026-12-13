@@ -1,36 +1,36 @@
 import Foundation
 import Synchronization
 
-public final class StoreChecks: Sendable {
+public final class RelayCopies: Sendable {
     private let running = Mutex<[URL: Task<Void, Error>]>([:])
     private let failures = Mutex<[URL: StoreFault]>([:])
     private let listeners = Mutex<[UUID: AsyncStream<Void>.Continuation]>([:])
 
     public init() {}
 
-    public func isRunning(_ store: RelayStore) -> Bool {
-        running.withLock { $0[store.folder] != nil }
+    public func isRunning(_ copy: RelayCopy) -> Bool {
+        running.withLock { $0[copy.folder] != nil }
     }
 
-    public func failure(of store: RelayStore) -> StoreFault? {
-        failures.withLock { $0[store.folder] }
+    public func failure(of copy: RelayCopy) -> StoreFault? {
+        failures.withLock { $0[copy.folder] }
     }
 
-    func refresh(_ store: RelayStore, network: StoreNetwork?, now: Date, within limit: TimeInterval) async throws {
+    func refresh(_ copy: RelayCopy, network: StoreNetwork?, now: Date, within limit: TimeInterval) async throws {
         let task = running.withLock { running in
-            if let task = running[store.folder] { return task }
+            if let task = running[copy.folder] { return task }
             let task = Task { [self] in
-                defer { end(store) }
+                defer { end(copy) }
                 do {
                     guard let network else { throw StoreFault.noNetwork }
-                    try await store.refresh(network: network, now: now, within: limit)
-                    failures.withLock { _ = $0.removeValue(forKey: store.folder) }
+                    try await copy.refresh(network: network, now: now, within: limit)
+                    failures.withLock { _ = $0.removeValue(forKey: copy.folder) }
                 } catch {
-                    failures.withLock { $0[store.folder] = StoreFault(error) }
+                    failures.withLock { $0[copy.folder] = StoreFault(error) }
                     throw error
                 }
             }
-            running[store.folder] = task
+            running[copy.folder] = task
             return task
         }
         try await task.value
@@ -44,8 +44,8 @@ public final class StoreChecks: Sendable {
         return stream
     }
 
-    private func end(_ store: RelayStore) {
-        running.withLock { _ = $0.removeValue(forKey: store.folder) }
+    private func end(_ copy: RelayCopy) {
+        running.withLock { _ = $0.removeValue(forKey: copy.folder) }
         for listener in listeners.withLock({ Array($0.values) }) { listener.yield() }
     }
 }
