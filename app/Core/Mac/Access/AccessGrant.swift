@@ -33,7 +33,7 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     public var question: String {
-        step.map { reason(of: $0).trimmingCharacters(in: CharacterSet(charactersIn: ".")) } ?? "\(name ?? "Openspot") would like to \(MacAccess.wish(steps))"
+        step.map { reason(of: $0).trimmingCharacters(in: CharacterSet(charactersIn: ".")) } ?? name ?? MacAccess.names(steps)
     }
 
     public var message: String {

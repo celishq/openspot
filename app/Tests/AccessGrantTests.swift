@@ -336,13 +336,6 @@ final class AccessGrantTests: PanelCase {
         model.closeSheet(moving: false)
     }
 
-    func testTheGrantAsksInTheWordsOfMacOSsOwnQuestion() {
-        XCTAssertEqual(MacAccess.wish([.calendars, .reminders]), "access your calendars and reminders")
-        XCTAssertEqual(MacAccess.wish([.calendars, .screen]), "access your calendars and record your screen")
-        XCTAssertEqual(MacAccess.wish([.accessibility]), "control your Mac")
-        XCTAssertEqual(MacAccess.wish([.camera, .microphone, .screen]), "use your camera and microphone, and record your screen")
-    }
-
     func testAllowInSettingsAsksInAnAlertOverSettingsNotThePanel() async throws {
         model.openSettings()
 
