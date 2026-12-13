@@ -374,6 +374,7 @@ extension SpotsModel {
                 switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
                     self.form = nil
+                    if form.openedSheet { closeSheet(moving: isShown) }
                     hidePanel(after: form.action.after)
                 case .form(let next)? where self.form?.id == form.id:
                     let kept = FormDraft(form: next, after: self.form?.draft ?? draft)

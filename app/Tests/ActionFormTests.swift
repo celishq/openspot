@@ -107,4 +107,36 @@ final class ActionFormTests: PanelCase {
         try await wait("the form in its sheet") { self.model.form?.draft.form.title == "Edit link" && self.model.transition.id == "links" }
         XCTAssertEqual(SpotSheetCard.of("links", in: model)?.id, row.id)
     }
+
+    func testASaveOfAFormThatOpenedItsSheetClosesTheSheet() async throws {
+        try script("links", toml: "title = 'Links'\nplaces = ['card', 'search']\n[actions.edit]", """
+        input=$(cat)
+        case "$1" in
+          edit)
+            case $input in
+              *input.title=*) ;;
+              *) printf 'form=edit\\ntitle=Edit link\\n\\nfield=title\\ntitle=Name\\n' ;;
+            esac
+            ;;
+          *) printf 'button=edit\\ntitle=Edit\\nclose=false\\n\\nitem=gh\\ntitle=Openspot (github)\\n' ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "openspot github"
+        try await wait("the row") { self.model.visible.contains { $0.item?.run == "gh" } }
+        let row = try XCTUnwrap(model.visible.first { $0.item?.run == "gh" })
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == row.id })
+        try await wait("the edit button") { self.model.entry("links")?.spot.frameActions.contains { $0.id == "edit" } == true }
+        let entry = try XCTUnwrap(model.entry("links"))
+        model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "edit" }), on: SpotsModel.Target(entry: entry, item: row.item))
+        try await wait("the form in its sheet") { self.model.form?.draft.form.title == "Edit link" && self.model.openSheetID == "links" }
+
+        model.setFormValue("Openspot", for: "title")
+        model.submitForm()
+
+        try await wait("the closed sheet") { self.model.form == nil && self.model.openSheetID == nil }
+        XCTAssertEqual(host.dismissals, 0)
+    }
 }
