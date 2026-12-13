@@ -33,49 +33,4 @@ enum BluetoothCall: NounCall {
             return Self.write(devices: first, writes: Array(fit.rest.dropFirst()), fit.form)
         }
     ])
-
-    func work(in context: CallContext) -> CommandAPI.Work? {
-        let calls = BluetoothCalls(mac: context.mac.bluetooth)
-        do {
-            switch self {
-            case .devices(let services, let seconds, let form):
-                return calls.devices(BluetoothAsk(kind: .devices, services: try services.map(Self.characteristic), seconds: try Self.seconds(seconds)), form)
-            case .read(let devices, let characteristics, let form):
-                return calls.values(BluetoothAsk(kind: .read, devices: try Self.devices(devices), characteristics: try characteristics.map(Self.characteristic)), form)
-            case .write(let devices, let writes, let form):
-                return calls.values(BluetoothAsk(kind: .write, devices: try Self.devices(devices), writes: try writes.map(Self.write)), form)
-            }
-        } catch {
-            return { CommandAnswer(failure: error) }
-        }
-    }
-
-    private static func devices(_ word: String) throws -> [String] {
-        guard let devices = BluetoothAsk.devices(word) else {
-            throw SpotError.fault("\(word) is not the id of a device. Run `openspot bluetooth devices` for the ids, and put a comma between two.")
-        }
-        return devices
-    }
-
-    private static func characteristic(_ word: String) throws -> String {
-        guard let characteristic = BluetoothAsk.characteristic(word) else {
-            throw SpotError.fault("\(word) is not a characteristic. Write its UUID, or its short form of 4 or 8 hex digits, such as 2A19.")
-        }
-        return characteristic
-    }
-
-    private static func write(_ word: String) throws -> BluetoothAsk.Write {
-        guard let write = BluetoothAsk.Write(word) else {
-            throw SpotError.fault("\(word) is not a write. Write <characteristic>=<hex>, with two hex digits for each byte, such as 2A19=01.")
-        }
-        return write
-    }
-
-    private static func seconds(_ word: String?) throws -> TimeInterval {
-        guard let word else { return BluetoothAsk.scanSeconds }
-        guard let seconds = TimeInterval(word), seconds > 0, seconds <= BluetoothAsk.scanLimit else {
-            throw SpotError.fault("--for takes the seconds to look, \(Int(BluetoothAsk.scanLimit)) at most, such as --for 5.")
-        }
-        return seconds
-    }
 }
