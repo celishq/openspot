@@ -6,11 +6,11 @@ extension BluetoothCall {
         do {
             switch self {
             case .devices(let services, let seconds, let form):
-                return Self.devices(mac, BluetoothAsk(kind: .devices, services: try services.map(Self.characteristic), seconds: try Self.seconds(seconds)), form)
+                return Self.devices(mac, .devices(services: try services.map(Self.characteristic), seconds: try Self.seconds(seconds)), form)
             case .read(let devices, let characteristics, let form):
-                return Self.values(mac, BluetoothAsk(kind: .read, devices: try Self.devices(devices), characteristics: try characteristics.map(Self.characteristic)), form)
+                return Self.values(mac, .read(devices: try Self.devices(devices), characteristics: try characteristics.map(Self.characteristic)), form)
             case .write(let devices, let writes, let form):
-                return Self.values(mac, BluetoothAsk(kind: .write, devices: try Self.devices(devices), writes: try writes.map(Self.write)), form)
+                return Self.values(mac, .write(devices: try Self.devices(devices), writes: try writes.map(Self.write)), form)
             }
         } catch {
             return { CommandAnswer(failure: error) }

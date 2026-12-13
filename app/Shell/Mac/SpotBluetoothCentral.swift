@@ -48,9 +48,13 @@ final class SpotBluetoothCentral: NSObject, CBCentralManagerDelegate, CBPeripher
 
     func answer(_ ask: BluetoothAsk) async -> BluetoothAnswer {
         if let fault = await fault() { return BluetoothAnswer(fault: fault) }
-        if ask.kind == .devices { return BluetoothAnswer(devices: await devices(advertising: ask.services, for: ask.seconds)) }
+        let devices: [String]
+        switch ask {
+        case .devices(let services, let seconds): return BluetoothAnswer(devices: await self.devices(advertising: services, for: seconds))
+        case .read(let ids, _), .write(let ids, _): devices = ids
+        }
         let values = await withTaskGroup(of: (Int, [BluetoothValue]).self) { group in
-            for (index, device) in ask.devices.enumerated() {
+            for (index, device) in devices.enumerated() {
                 group.addTask { (index, await self.values(of: device, ask)) }
             }
             var all: [(Int, [BluetoothValue])] = []
@@ -77,13 +81,17 @@ final class SpotBluetoothCentral: NSObject, CBCentralManagerDelegate, CBPeripher
     }
 
     private func values(of device: String, _ ask: BluetoothAsk) async -> [BluetoothValue] {
-        let names = ask.kind == .write ? ask.writes.map(\.characteristic) : ask.characteristics
+        let names = switch ask {
+        case .devices: [String]()
+        case .read(_, let characteristics): characteristics
+        case .write(_, let writes): writes.map(\.characteristic)
+        }
         guard let id = UUID(uuidString: device), await connect(id) else {
             return names.map { BluetoothValue(device: device, characteristic: $0, failure: Self.noLink) }
         }
         var values: [BluetoothValue] = []
-        if ask.kind == .write {
-            for write in ask.writes {
+        if case .write(_, let writes) = ask {
+            for write in writes {
                 var outcome = await self.write(write, to: id)
                 if case .failure(Self.noValue) = outcome {
                     await drop(id)
@@ -92,7 +100,7 @@ final class SpotBluetoothCentral: NSObject, CBCentralManagerDelegate, CBPeripher
                 values.append(Self.value(outcome, of: write.characteristic, device: device))
             }
         } else {
-            for name in ask.characteristics {
+            for name in names {
                 values.append(Self.value(await read(name, of: id), of: name, device: device))
             }
         }

@@ -45,7 +45,7 @@ struct SpotAccesses: MacAccesses {
         case .microphone where isUnasked:
             return await AVCaptureDevice.requestAccess(for: .audio) ? .allowed : .denied
         case .bluetooth where isUnasked:
-            _ = try? await SpotBluetooth().answer(BluetoothAsk(kind: .devices, seconds: 1))
+            _ = try? await SpotBluetooth().answer(.devices(seconds: 1))
             return await status(of: access)
         case .input where isUnasked:
             _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)

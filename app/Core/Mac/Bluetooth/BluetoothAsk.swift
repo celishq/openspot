@@ -1,9 +1,9 @@
 import Foundation
 
-public struct BluetoothAsk: Equatable, Codable, Sendable {
-    public enum Kind: String, Codable, Sendable {
-        case devices, read, write
-    }
+public enum BluetoothAsk: Equatable, Codable, Sendable {
+    case devices(services: [String] = [], seconds: TimeInterval = BluetoothAsk.scanSeconds)
+    case read(devices: [String], characteristics: [String])
+    case write(devices: [String], writes: [Write])
 
     public struct Write: Equatable, Codable, Sendable {
         public let characteristic: String
@@ -27,22 +27,6 @@ public struct BluetoothAsk: Equatable, Codable, Sendable {
 
     public static let scanSeconds: TimeInterval = 3
     public static let scanLimit: TimeInterval = 30
-
-    public var kind: Kind
-    public var devices: [String]
-    public var characteristics: [String]
-    public var writes: [Write]
-    public var services: [String]
-    public var seconds: TimeInterval
-
-    public init(kind: Kind, devices: [String] = [], characteristics: [String] = [], writes: [Write] = [], services: [String] = [], seconds: TimeInterval = BluetoothAsk.scanSeconds) {
-        self.kind = kind
-        self.devices = devices
-        self.characteristics = characteristics
-        self.writes = writes
-        self.services = services
-        self.seconds = seconds
-    }
 
     public init?(data: Data) {
         guard let ask = try? JSONDecoder().decode(Self.self, from: data) else { return nil }

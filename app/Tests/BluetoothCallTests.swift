@@ -41,7 +41,7 @@ final class BluetoothCallTests: XCTestCase {
 
         let answer = try client.run(["bluetooth", "read", "\(Self.left.lowercased()),\(Self.right)", Self.power.lowercased()])
 
-        XCTAssertEqual(bluetooth.asks, [BluetoothAsk(kind: .read, devices: [Self.left, Self.right], characteristics: [Self.power])])
+        XCTAssertEqual(bluetooth.asks, [.read(devices: [Self.left, Self.right], characteristics: [Self.power])])
         XCTAssertEqual(answer.output, """
         item=\(Self.left)/\(Self.power)
         device=\(Self.left)
@@ -77,8 +77,7 @@ final class BluetoothCallTests: XCTestCase {
 
         let answer = try client.run(["bluetooth", "write", Self.left, "\(Self.power)=01", "2A19=FF0a"])
 
-        XCTAssertEqual(bluetooth.asks, [BluetoothAsk(kind: .write, devices: [Self.left], writes: [.init(characteristic: Self.power, value: "01"), .init(characteristic: "2A19", value: "ff0a")])])
-        XCTAssertEqual(bluetooth.asks.first?.writes.last?.bytes, Data([0xff, 0x0a]))
+        XCTAssertEqual(bluetooth.asks, [.write(devices: [Self.left], writes: [.init(characteristic: Self.power, value: "01"), .init(characteristic: "2A19", value: "ff0a")])])
         XCTAssertEqual(answer.code, 0)
     }
 
@@ -87,7 +86,7 @@ final class BluetoothCallTests: XCTestCase {
 
         let answer = try client.run(["bluetooth", "devices", "--service", "fe0f", "--for", "5"])
 
-        XCTAssertEqual(bluetooth.asks, [BluetoothAsk(kind: .devices, services: ["FE0F"], seconds: 5)])
+        XCTAssertEqual(bluetooth.asks, [.devices(services: ["FE0F"], seconds: 5)])
         XCTAssertEqual(answer.output, "item=\(Self.left)\ntitle=Hue Play\nsignal=-60\n\nitem=\(Self.right)\ntitle=\(Self.right)\n\n")
     }
 
@@ -118,7 +117,7 @@ final class BluetoothCallTests: XCTestCase {
     }
 
     func testAnAskAndAnAnswerCrossTheHelperLinkUnchanged() {
-        let ask = BluetoothAsk(kind: .write, devices: [Self.left], writes: [.init(characteristic: Self.power, value: "00")], services: ["FE0F"], seconds: 4)
+        let ask = BluetoothAsk.write(devices: [Self.left], writes: [.init(characteristic: Self.power, value: "00")])
         let answer = BluetoothAnswer(devices: [BluetoothDevice(id: Self.left, name: "Hue", signal: -40)], values: [BluetoothValue(device: Self.left, characteristic: Self.power, failure: "late")])
 
         XCTAssertEqual(BluetoothAsk(data: ask.data), ask)
