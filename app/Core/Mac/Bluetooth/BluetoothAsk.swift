@@ -28,15 +28,6 @@ public enum BluetoothAsk: Equatable, Codable, Sendable {
     public static let scanSeconds: TimeInterval = 3
     public static let scanLimit: TimeInterval = 30
 
-    public init?(data: Data) {
-        guard let ask = try? JSONDecoder().decode(Self.self, from: data) else { return nil }
-        self = ask
-    }
-
-    public var data: Data {
-        (try? JSONEncoder().encode(self)) ?? Data()
-    }
-
     static func devices(_ word: String) -> [String]? {
         let ids = word.split(separator: ",", omittingEmptySubsequences: false).map { UUID(uuidString: String($0))?.uuidString }
         guard !ids.isEmpty, !ids.contains(nil) else { return nil }

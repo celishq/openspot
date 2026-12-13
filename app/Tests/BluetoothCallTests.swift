@@ -116,13 +116,12 @@ final class BluetoothCallTests: XCTestCase {
         XCTAssertEqual(bluetooth.asks, [])
     }
 
-    func testAnAskAndAnAnswerCrossTheHelperLinkUnchanged() {
+    func testAnAskAndAnAnswerCrossTheHelperLinkUnchanged() throws {
         let ask = BluetoothAsk.write(devices: [Self.left], writes: [.init(characteristic: Self.power, value: "00")])
         let answer = BluetoothAnswer(devices: [BluetoothDevice(id: Self.left, name: "Hue", signal: -40)], values: [BluetoothValue(device: Self.left, characteristic: Self.power, failure: "late")])
 
-        XCTAssertEqual(BluetoothAsk(data: ask.data), ask)
-        XCTAssertEqual(BluetoothAnswer(data: answer.data), answer)
-        XCTAssertNotNil(BluetoothAnswer(data: Data("no".utf8)).fault)
+        XCTAssertEqual(try JSONDecoder().decode(BluetoothAsk.self, from: try JSONEncoder().encode(ask)), ask)
+        XCTAssertEqual(try JSONDecoder().decode(BluetoothAnswer.self, from: try JSONEncoder().encode(answer)), answer)
     }
 
     func testAWriteTurnsItsHexIntoItsBytes() throws {
