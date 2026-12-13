@@ -17,7 +17,7 @@ struct StoreModeration: Sendable {
             version = String(release.last.version)
             author = release.last.handle.map { "@\($0)" } ?? release.proof.owner.id
             created = release.event.createdAt
-            tests = Manifest(text: release.manifest, folder: SpotID(release.last.spot).folderName).test != nil
+            tests = release.manifest.test != nil
         }
     }
 

@@ -3,7 +3,7 @@ import Foundation
 extension RelayCopy {
     static func writeCard(of release: StoreRelease, to place: URL, from server: BlobServer) async throws {
         let named = Dictionary(release.last.files.map { ($0.path, $0) }) { first, _ in first }
-        var files = [Manifest.fileName: Data(release.manifest.utf8), SpotProof.folder + "/" + SpotProof.fileName: Data(release.proof.text.utf8)]
+        var files = [Manifest.fileName: Data(release.manifestText.utf8), SpotProof.folder + "/" + SpotProof.fileName: Data(release.proof.text.utf8)]
         let readme = Data(release.last.readme.utf8)
         if named[Readme.name]?.hash == FileHash.name(of: readme) { files[Readme.name] = readme }
         let pictures = release.last.readme.matches(of: #/!\[[^\]]*\]\(([^)\s]+)\)/#).map { String($0.1) }
