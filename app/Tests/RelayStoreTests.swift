@@ -232,6 +232,25 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(listedAgain, ["cups"])
     }
 
+    func testMineListsEachOfYourReleasesWithItsStateAndTheReasonOfARejection() async throws {
+        let release = try await published()
+
+        let waiting = try await call(["store", "mine", "--json"], on: "author")
+        _ = try await call(["store", "reject", release.id, "It reads the clipboard | without saying so."], on: "admin")
+        let rejected = try await call(["store", "mine"], on: "author")
+        let stranger = try await call(["store", "mine", "--json"], on: "reader")
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(waiting.output.utf8)) as? [[String: Any]], waiting.output + waiting.errors)
+
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?["spot"] as? String, "cups")
+        XCTAssertEqual(rows.first?["title"] as? String, "Cups")
+        XCTAssertEqual(rows.first?["version"] as? Int, 1)
+        XCTAssertEqual(rows.first?["state"] as? String, "waiting")
+        XCTAssertEqual(rows.first?["event"] as? String, release.id)
+        XCTAssertEqual(rejected.output, "spot=cups\ntitle=Cups\nversion=1\nstate=rejected\nevent=\(release.id)\nreason=It reads the clipboard | without saying so.\n\n", rejected.errors)
+        XCTAssertEqual(stranger.output, "[]\n", stranger.errors)
+    }
+
     func testStoreOpenOfAnEventChecksTheReleaseOpensItsPageAndPrintsTheFolderOfItsFiles() async throws {
         let release = try await published()
         let app = FakeRunningApp()

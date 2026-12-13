@@ -8,6 +8,7 @@ enum StoreCall: NounCall {
     case add(String)
     case open(String?, search: String?, file: String? = nil)
     case proposed(PrintForm)
+    case mine(PrintForm)
     case approve(String)
     case reject(String, reason: String)
 
@@ -35,6 +36,9 @@ enum StoreCall: NounCall {
         },
         CommandVerb("proposed", "[--json]", "Prints each proposed release of the Store, one that no admin approved or rejected yet, with its event id, spot, title, version and author. Your account signs in to the Store's relay, since only an admin sees a proposed release. --json prints them as JSON, each with the time it was proposed.", rule: CallRule(use: .spots, used: "read the proposed releases of the Store", flags: .needsApp)) { words in
             words.form.map(Self.proposed)
+        },
+        CommandVerb("mine", "[--json]", "Prints the newest release of each of your spots in the Store, with its spot, title, version, state and event id: waiting, approved, or rejected with the admin's reason last. Your account signs in to the Store's relay, with no Touch ID.", rule: CallRule(use: .spots, used: "read your releases in the Store", flags: .needsApp)) { words in
+            words.form.map(Self.mine)
         },
         CommandVerb("approve", "<event>", "Approves a release by the event id that store proposed prints, signed by your account after Touch ID, so the Store lists it, also after a rejection. Only an admin of the Store can.", rule: CallRule(use: .spots, used: "approved a release", inShow: .changes("signs an approval"), flags: .needsApp)) { $0.one.map(Self.approve) },
         CommandVerb("reject", "<event> <reason>", "Rejects a release by its event id, signed by your account after Touch ID, so the Store doesn't list it and its author reads the reason. An approval after it lists the release again. Only an admin of the Store can.", rule: CallRule(use: .spots, used: "rejected a release", inShow: .changes("signs a rejection"), flags: .needsApp)) { words in
