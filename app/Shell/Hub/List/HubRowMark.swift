@@ -30,6 +30,11 @@ struct HubRowMark: View {
                 .foregroundStyle(.secondary)
                 .help("Update")
                 .accessibilityLabel("Update")
+        case .changed:
+            Image(systemName: "arrow.up.circle")
+                .foregroundStyle(.secondary)
+                .help("Changed since published")
+                .accessibilityLabel("Changed since published")
         case .running:
             Circle()
                 .fill(SpotTheme.settingsDone)

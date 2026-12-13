@@ -470,16 +470,13 @@ final class SpotAddTests: XCTestCase {
         }
     }
 
-    func testAFileThatNoOneSignedIsNotAdded() async throws {
+    func testAFileThatNoOneSignedIsAddedOnceConfirmed() async throws {
         let file = root.appendingPathComponent("Cups.spot")
         try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
 
-        do {
-            _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
-            XCTFail("An unsigned file is refused.")
-        } catch {
-            XCTAssertEqual((error as? SpotError)?.reason, "No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
-        }
+        _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/cups.sh").path))
     }
 
     func testAFolderThatCannotTravelIsStillAddedWithItsHash() async throws {

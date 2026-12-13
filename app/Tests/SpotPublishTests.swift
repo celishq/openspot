@@ -59,7 +59,7 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.path))
     }
 
-    func testAnInstallFromAnImportedFolderNeedsAProofAndASpotAddOfAFolderDoesNot() async throws {
+    func testAnInstallFromAnImportedFolderAndASpotAddOfAFolderTakeAnUnsignedSpot() async throws {
         let friends = root.appendingPathComponent("friends", isDirectory: true)
         try "#!/bin/sh\n".writeScript(to: friends.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         let catalog = SpotCatalog(folder: places.spots, arrangement: places.config.read().arrangement, stores: [StoreSource(url: friends)])
@@ -69,17 +69,19 @@ final class SpotPublishTests: XCTestCase {
         do { _ = try await install.run(isConfirmed: true) } catch { refusal = (error as? SpotError)?.reason }
         let added = try await call(["spot", "add", friends.appendingPathComponent("clock.spot").path, "--yes"])
 
-        XCTAssertEqual(refusal, "No one signed this spot, so Openspot added nothing. Ask its author to publish it with `openspot spot publish`.")
+        XCTAssertNil(refusal)
         XCTAssertEqual(added.code, 0, added.errors)
     }
 
-    func testASpotAddOfAGitRepositoryNeedsAProof() async throws {
+    func testASpotAddOfAnUnsignedGitRepositoryAsksAndThenAddsIt() async throws {
         let repo = try GitRepo(at: root.appendingPathComponent("sources/coffee"))
         try repo.commit(["coffee.sh": "#!/bin/sh\necho one\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'"], isSigned: false)
 
+        let asked = try await call(["spot", "add", repo.url.path])
         let answer = try await call(["spot", "add", repo.url.path, "--yes"])
 
-        XCTAssertEqual(answer.code, 1)
-        XCTAssertTrue(answer.errors.contains("No one signed this spot"), answer.errors)
+        XCTAssertEqual(asked.code, 1)
+        XCTAssertTrue(asked.errors.hasPrefix("No one signed it, so add it only if you trust where it came from."), asked.errors)
+        XCTAssertEqual(answer.code, 0, answer.errors)
     }
 }

@@ -16,16 +16,15 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var location = HubLocation.openspot
     public var size: SpotSize?
     public var isRunning = false
-    public var needsYou = false
+    public var isWaiting = false
     public var standing = HubStanding()
     public var isInstalled = false
-    public var isInstalling = false
     public var proposal: String?
-    public var standingInStore: ReleaseStanding?
-    public var isJudging = false
+    public var inStore: PublishState?
+    public var isOfferRunning = false
     public var canRemove = false
     public var author: String?
-    public var version: String?
+    public var version: Int?
     public var updated: String?
     public var published: Date?
     public var isEdited = false
@@ -57,11 +56,23 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
 
     public var offer: HubOffer? {
         switch kind {
-        case .store where proposal != nil: isJudging ? .approving : .approve
-        case .store where !isInstalled: isInstalling ? .installing : .get
-        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? nil : .openInSpots)
+        case .store where proposal != nil: .approve
+        case .store where !isInstalled: .get
+        case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishState?.offer : .openInSpots)
         case .page, .account, .row: nil
         }
+    }
+
+    public var needsYou: Bool {
+        isWaiting || publishState?.reason != nil
+    }
+
+    public var publishState: PublishState? {
+        inStore?.local(version: version, isEdited: isEdited)
+    }
+
+    private var isChanged: Bool {
+        if case .changed = publishState { true } else { false }
     }
 
     public var stage: HubStage {
@@ -88,7 +99,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var mark: HubMark? {
         switch kind {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get
-        case .spot: needsYou ? .needsYou : hasUpdate ? .update : isRunning ? .running : nil
+        case .spot: needsYou ? .needsYou : hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil
         case .page, .account, .row: nil
         }
     }

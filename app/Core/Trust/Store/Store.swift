@@ -27,8 +27,8 @@ public final class Store {
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
     public private(set) var proposal: StoreProposalPage?
-    public private(set) var isJudging = false
-    public private(set) var standings: [String: ReleaseStanding] = [:]
+    public internal(set) var published: [String: PublishState] = [:]
+    public internal(set) var running: Set<String> = []
     @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored private var opening: String?
@@ -40,14 +40,14 @@ public final class Store {
     @ObservationIgnored private var failure: StoreFault?
     @ObservationIgnored private var offers: [String: String] = [:]
     @ObservationIgnored private(set) var reads = 0
-    @ObservationIgnored private let places: AppPlaces
+    @ObservationIgnored let places: AppPlaces
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private let tools: SwiftBuild
     @ObservationIgnored private let changed: @MainActor () async -> Void
     @ObservationIgnored private let installed: @MainActor (String, PanelCell?) async -> [String]
     @ObservationIgnored private var clashCell: PanelCell?
-    @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
-    @ObservationIgnored private let listed: @MainActor () -> Void
+    @ObservationIgnored let toast: @MainActor (ToastNote) -> Void
+    @ObservationIgnored let listed: @MainActor () -> Void
 
     public init(
         places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
@@ -183,21 +183,13 @@ public final class Store {
         }
     }
 
-    func readStandings(by account: Account) async {
-        guard let network = places.network else { return }
-        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
-        guard case .success(let next) = await Self.run({ try await moderation.standings() }), next != standings else { return }
-        standings = next
-        listed()
-    }
-
     func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
-        guard let shown = proposal, !isJudging, let network = places.network else { return nil }
+        guard let shown = proposal, !running.contains(shown.item), let network = places.network else { return nil }
         let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
-        isJudging = true
+        running.insert(shown.item)
         listed()
         let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }
-        isJudging = false
+        running.remove(shown.item)
         switch result {
         case .success(let said):
             if proposal == shown { proposal = nil }
@@ -459,7 +451,7 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func run<T: Sendable>(_ work: @Sendable () async throws -> T) async -> Result<T, Error> {
+    nonisolated static func run<T: Sendable>(_ work: @Sendable () async throws -> T) async -> Result<T, Error> {
         do { return .success(try await work()) } catch { return .failure(error) }
     }
 
@@ -473,8 +465,12 @@ public final class Store {
         let tookUpdates = await update.takeEachWithNoNewPower()
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
-        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map {
-            card(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), proof: places.readProof(of: $0.spot), updated: $0.revision?.day(now: now), in: places)
+        let account = (try? places.account.record())?.account
+        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map { item in
+            let proof = places.readProof(of: item.spot)
+            var card = card(id: item.id, spot: item.spot, mark: StoreMark(of: item), proof: proof, updated: item.revision?.day(now: now), in: places)
+            card.ownership = SpotOwnership.read(item.spot, proof: proof, account: account, in: places.spots)
+            return card
         }
         let had = Set(mine.map(\.id))
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
@@ -495,7 +491,7 @@ public final class Store {
     }
 
     private nonisolated static func card(id: String, spot: Spot, mark: StoreMark?, proof: SpotProof?, updated: String?, published: Date? = nil, in places: AppPlaces) -> StoreCard {
-        StoreCard(id: id, spot: spot, mark: mark, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof.map { String($0.version) }, updated: updated, published: published)
+        StoreCard(id: id, spot: spot, mark: mark, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published)
     }
 
     private nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {

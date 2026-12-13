@@ -280,17 +280,81 @@ final class RelayStoreTests: XCTestCase {
         let store = Store(places: places("author"))
         let author = Account(store: places("author").account, allows: { _ in false })
 
-        await store.readStandings(by: author)
-        let waiting = store.standings["cups"]
+        await store.readPublished(by: author)
+        let waiting = store.published["cups"]
         _ = try await call(["store", "reject", release.id, "It reads the clipboard without saying so."], on: "admin")
-        await store.readStandings(by: author)
-        let rejected = store.standings["cups"]
+        await store.readPublished(by: author)
+        let rejected = store.published["cups"]
         _ = try await approve(release)
-        await store.readStandings(by: author)
+        await store.readPublished(by: author)
 
-        XCTAssertEqual(waiting, .waiting)
-        XCTAssertEqual(rejected, .rejected("It reads the clipboard without saying so."))
-        XCTAssertEqual(store.standings["cups"], .approved)
+        XCTAssertEqual(waiting, .waiting(1))
+        XCTAssertEqual(rejected, .rejected(1, reason: "It reads the clipboard without saying so."))
+        XCTAssertEqual(store.published["cups"], .approved(1))
+    }
+
+    func testTheStorePublishesASpotOnceAndReadsItsStandingAfter() async throws {
+        let store = Store(places: places("author"))
+        let author = Account(store: places("author").account, allows: { _ in true })
+
+        async let first = store.publish("cups", by: author)
+        async let second = store.publish("cups", by: author)
+        let said = await [first, second]
+
+        XCTAssertEqual(said.compactMap { $0?.prefix(46) }, ["Published Cups Version 1 to relay.openspot.sh."])
+        XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
+        XCTAssertEqual(store.published["cups"], .waiting(1))
+        XCTAssertTrue(store.running.isEmpty)
+    }
+
+    func testASpotAnotherAccountReleasedFirstIsNotYoursToPublish() async throws {
+        _ = try await approved()
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        let reader = Store(places: places("reader"))
+        let author = Store(places: places("author"))
+        await reader.read()
+        await author.read()
+
+        let refused = try await call(["spot", "publish", "cups", "--store"], on: "reader")
+
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertEqual(refused.errors, "Cups isn't yours to publish. Change it first, and it publishes as your own.\n")
+        XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
+        XCTAssertEqual(reader.mine["cups"]?.ownership, .others)
+        XCTAssertEqual(author.mine["cups"]?.ownership, .yours)
+    }
+
+    func testAnEditedSpotOfAnotherAccountPublishesAsAFork() async throws {
+        _ = try await approved()
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        try change("cups", to: "Carol's cups", on: "reader")
+        let reader = Store(places: places("reader"))
+        await reader.read()
+
+        let fork = try await call(["spot", "publish", "cups", "--store"], on: "reader")
+
+        XCTAssertEqual(reader.mine["cups"]?.ownership, .yours)
+        XCTAssertEqual(fork.code, 0, fork.errors)
+    }
+
+    func testACopyOfASpotThatShipsWithOpenspotIsNotYoursToPublish() async throws {
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: root.appendingPathComponent("none/cups.spot/cups.sh"), toml: "title = 'Cups'")
+        let author = Store(places: places("author"))
+        await author.read()
+
+        let refused = try await call(["spot", "publish", "cups", "--store"], on: "author")
+
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertEqual(refused.errors, "Cups comes with Openspot, so it isn't yours to publish.\n")
+        XCTAssertTrue(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).isEmpty)
+        XCTAssertEqual(author.mine["cups"]?.ownership, .shipped)
+    }
+
+    func testOnlyASpotThatShipsWithOpenspotOrThatAnotherAccountReleasedFirstIsRefused() {
+        XCTAssertEqual(SpotOwnership(proof: nil, isShipped: false, isEdited: false, account: nil), .yours)
+        XCTAssertEqual(SpotOwnership(proof: nil, isShipped: true, isEdited: true, account: "me"), .shipped)
     }
 
     func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {
@@ -298,11 +362,10 @@ final class RelayStoreTests: XCTestCase {
         item.isInstalled = true
         item.proposal = "event"
 
-        let offer = item.offer
-        item.isJudging = true
+        item.isOfferRunning = true
 
-        XCTAssertEqual(offer, .approve)
-        XCTAssertEqual(item.offer, .approving)
+        XCTAssertEqual(item.offer, .approve)
+        XCTAssertEqual(item.offer?.runningTitle, "Approving")
     }
 
     private func proposalFile(_ release: StoreRelease) async throws -> URL {
@@ -348,7 +411,7 @@ final class RelayStoreTests: XCTestCase {
         await store.read()
 
         XCTAssertEqual(store.offered.map(\.id), ["cups"])
-        XCTAssertEqual(store.offered.first?.version, "1")
+        XCTAssertEqual(store.offered.first?.version, 1)
         XCTAssertFalse(server.fetched.contains(FileHash.blobName(of: script.hash)))
         let card = places("reader").defaultStore(in: Config()).folder.appendingPathComponent("cups.spot")
         XCTAssertEqual(try Data(contentsOf: card.appendingPathComponent("cup.png")), Data("png".utf8))

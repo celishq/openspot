@@ -12,7 +12,7 @@ extension PromptCall {
         case .change(let id, let words, let failure):
             CommandAnswer.work { [runs = context.runs] in
                 let folder = places.spots
-                guard !folder.isCore(id: id) else { throw SpotError.failed(1, SpotsFolder.uneditable(id)) }
+                guard !folder.runsFromCore(id: id) else { throw SpotError.failed(1, SpotsFolder.uneditable(id)) }
                 guard let spot = try folder.scan().scripts.first(where: { $0.id == id }), !spot.isBuiltIn else {
                     throw SpotError.failed(1, "Openspot cannot find \(id). Check its ID with `openspot spot list`.")
                 }

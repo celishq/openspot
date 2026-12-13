@@ -17,7 +17,7 @@ help:
 	@echo "make perf | memory | film | shots   measure and picture motions, memory and the menu"
 	@echo "make settings-fit | docs-images     check Settings at its smallest width, take the images of the docs"
 	@echo "make eval-agent | eval-compare      grade an agent on the tasks of scripts/agent-eval"
-	@echo "make dev-state [EMPTY=1|FRESH=1]    resets the Debug state; FRESH=1 also quits the app, so it opens the Welcome"
+	@echo "make dev-state                      quits the Debug app and resets its state, so its next run opens the Welcome"
 	@echo "make dev-sign | dev-revoke          keeps or removes the permissions of a Debug build"
 	@echo "make account [AS=alice|bob|carol|none]  signs the Debug build in as a test account, or out"
 	@echo "make examples | samples             adds the example spots, writes the samples of the store spots"
@@ -103,11 +103,9 @@ samples:
 	sh scripts/samples.sh
 
 dev-state:
-	[ -z "$(FRESH)" ] || $(MAKE) quit
+	$(MAKE) quit
 	rm -rf .temp/openspot
 	mkdir -p .temp/openspot/spots
-	[ -n "$(EMPTY)$(FRESH)" ] || cp -R core/. .temp/openspot/spots/
-	rm -rf .temp/openspot/spots/openspot.spot
 
 dev-sign:
 	security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ { print "CODE_SIGN_IDENTITY = " $$2; exit }' > app/Local.xcconfig

@@ -309,7 +309,7 @@ final class ArrangeStoreTests: PanelCase {
 
         model.takeOffer()
 
-        XCTAssertEqual(model.hub.pickedItem?.offer, .installing)
+        XCTAssertEqual(model.hub.pickedItem?.isOfferRunning, true)
         try await wait("clock is on the panel", until: { model.hub.pickedItem?.panelAct == .remove })
         XCTAssertEqual(model.hub.pickedItem?.offer, .openInSpots)
     }

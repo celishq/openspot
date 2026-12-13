@@ -42,6 +42,10 @@ public enum SpotSource: Equatable, Sendable {
         self.init(text: text, place: URL(fileURLWithPath: "/", isDirectory: true))
     }
 
+    var isFile: Bool {
+        if case .file = self { true } else { false }
+    }
+
     var isPublished: Bool {
         switch self {
         case .git, .github, .relay: true

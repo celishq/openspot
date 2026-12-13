@@ -70,8 +70,12 @@ public struct SpotLoad: Sendable {
         Set(entries.filter { $0.origin == .own }.map(\.id))
     }
 
+    var shippedIDs: Set<String> {
+        Set(entries.filter { $0.origin == .core }.map(\.id))
+    }
+
     var coreIDs: Set<String> {
-        Set(entries.filter { $0.origin == .core }.map(\.id)).subtracting(ownIDs)
+        shippedIDs.subtracting(ownIDs)
     }
 
     public var coreChoices: [Spot] {

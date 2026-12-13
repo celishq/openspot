@@ -92,7 +92,7 @@ extension SpotCall {
         case .allow(let id, let use):
             return CommandAnswer.work {
                 guard let use = try SpotUse.set([use], of: id).first else { return "" }
-                guard !places.spots.isCore(id: id) else { throw SpotError.failed(1, SpotsFolder.unallowable(id)) }
+                guard !places.spots.runsFromCore(id: id) else { throw SpotError.failed(1, SpotsFolder.unallowable(id)) }
                 let answer = try await places.lock.allow(use, for: id)
                 await app?.spotsChanged()
                 return answer
@@ -164,7 +164,7 @@ extension SpotCall {
                 let spot = id.contains("/") ? place(id) : nil
                 let publication = Publication(places: places, account: account)
                 guard let store else { return try await publication.publish(id, at: spot, to: places.defaultStore(in: places.config.read())) }
-                return try await publication.publish(id, at: spot, to: place(store))
+                return try await publication.sign(id, at: spot, into: place(store))
             }
         }
     }
@@ -174,7 +174,7 @@ extension SpotCall {
     }
 
     private static func refuseCore(_ id: String, _ act: CardAct, in places: AppPlaces) throws {
-        guard [.edit, .prompt, .delete].contains(act), places.spots.isCore(id: id) else { return }
+        guard [.edit, .prompt, .delete].contains(act), places.spots.runsFromCore(id: id) else { return }
         throw SpotError.failed(1, act == .delete ? SpotsFolder.unremovable(id) : SpotsFolder.uneditable(id))
     }
 
