@@ -42,13 +42,12 @@ struct HubOverviewPage: PageView {
                 } header: {
                     HStack(alignment: .firstTextBaseline) {
                         Text("From the Store")
-                            .font(SpotType.settingsGroup)
-                            .foregroundStyle(.primary)
                         Spacer(minLength: SpotTokens.settingsValueGap)
                         Button("See All") { model.show(tab: .store) }
                             .buttonStyle(.link)
                             .foregroundStyle(SpotTheme.accent)
                     }
+                    .modifier(GroupHead())
                 }
             }
         }

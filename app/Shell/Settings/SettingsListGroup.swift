@@ -51,8 +51,7 @@ struct SettingsListGroup: View {
             }
         } header: {
             Text(row.title)
-                .font(SpotType.settingsGroup)
-                .foregroundStyle(.primary)
+                .modifier(GroupHead())
         } footer: {
             if let detail = row.detail {
                 Text(detail)

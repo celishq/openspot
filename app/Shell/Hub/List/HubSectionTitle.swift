@@ -23,7 +23,6 @@ struct HubSectionTitle: View {
                     .fixedSize()
             }
         }
-        .font(SpotType.hubHead)
-        .foregroundStyle(.secondary)
+        .modifier(GroupHead())
     }
 }

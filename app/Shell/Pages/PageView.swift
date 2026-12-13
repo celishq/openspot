@@ -94,8 +94,7 @@ extension PageView {
         } header: {
             if let title {
                 Text(title)
-                    .font(SpotType.settingsGroup)
-                    .foregroundStyle(.primary)
+                    .modifier(GroupHead())
             }
         }
     }
@@ -106,8 +105,6 @@ extension PageView {
         } header: {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(SpotType.settingsGroup)
-                    .foregroundStyle(.primary)
                 Spacer(minLength: SpotTokens.settingsValueGap)
                 if items.count > SpotTokens.foldedRows {
                     Button {
@@ -124,6 +121,7 @@ extension PageView {
                     .foregroundStyle(Color.accentColor)
                 }
             }
+            .modifier(GroupHead())
         }
     }
 
