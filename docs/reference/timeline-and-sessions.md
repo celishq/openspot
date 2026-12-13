@@ -21,6 +21,9 @@ openspot timeline list --fold 6h
 | `openspot session open <id>`                          | Opens a session again, as it was.                                             |
 | `openspot session back [<steps>]`, `forward [<steps>]` | Goes to the session before or after.                                         |
 
+<details>
+<summary><b>List</b> — The filters of <code>timeline list</code>.</summary>
+
 ## List
 
 - `--within 1d` keeps the entries of the last day.
@@ -49,6 +52,11 @@ Two kinds of entry list only when a word asks for them. A failed run of a spot i
 `tag:failure` or `spot:<id>` of its spot. A session is tagged `session`, and lists only under `is:session`,
 `tag:session` or `spot:openspot`.
 
+</details>
+
+<details>
+<summary><b>Fold</b> — How <code>--fold</code> groups the older entries.</summary>
+
 ## Fold
 
 `--fold <age>` works when the words only pick a spot or a kind. It prints the entries of the age, then the older ones in
@@ -59,10 +67,20 @@ spot, and its three most common `icon=` lines. Its newest 8 entries follow it.
 The night starts at 0:00, the morning at 5:00, the afternoon at 12:00 and the evening at 17:00. `--parts 5,12,17` sets
 the hours at which the morning, the afternoon and the evening start, for the groups and for `on:`.
 
+</details>
+
+<details>
+<summary><b>Tags</b> — The tags that Openspot sets, and the one that keeps an entry.</summary>
+
 ## Tags
 
 Keep for never removes an entry tagged `pinned`. Openspot sets `failure` and `session` itself, so a `tag` or an
 `untag` of them fails with exit code 2.
+
+</details>
+
+<details>
+<summary><b>Keep and pause</b> — How long Openspot keeps entries, and how to pause it.</summary>
 
 ## Keep and pause
 
@@ -72,6 +90,11 @@ entry names the copy. A larger file, a folder, or a file on another disk keeps o
 2 GB in all by default, and past that its oldest entries go first.
 
 `timeline keep`, `pause` and `resume` change every timeline. Only the person and Openspot's own spots can run them.
+
+</details>
+
+<details>
+<summary><b>Sessions</b> — How a kept session becomes an entry.</summary>
 
 ## Sessions
 
@@ -86,3 +109,5 @@ Openspot writes each session the person keeps as an entry of the spot `openspot`
 `openspot session open <id>` opens the session as it was: its sheets, the sheet it showed and its text. It asks the spot
 again and runs no action. `session back` and `session forward` go to the session before or after, as `⇧⌘[` and `⇧⌘]`
 do, and past the newest one to the panel.
+
+</details>

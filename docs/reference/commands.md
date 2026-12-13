@@ -30,6 +30,9 @@ Each command follows these rules:
 - A command that only you can run fails for a spot, and works in Terminal.
 - A command whose entry names no use, such as `notify` or `folder pick`, needs none.
 
+<details>
+<summary><b>How a command ends</b> — The exit codes of a call.</summary>
+
 ## How a command ends
 
 A call ends with one of these exit codes:
@@ -55,11 +58,21 @@ A call ends with one of these exit codes:
   `store list`, `setting list` and `theme list`, prints blocks, the format of a frame. `--json` prints JSON.
 - Commands only grow; see [Versions](protocol.md#versions).
 
+</details>
+
+<details>
+<summary><b>The commands that fail in a read</b> — The calls that a read refuses.</summary>
+
 ## The commands that fail in a read
 
 A read, such as `show`, `search`, `every` or an event's handler, changes nothing and opens nothing. So a call fails in
 it when it waits for the person, captures the screen, changes the Mac, the person's data or Openspot, moves the flow of
 sheets, or opens a window or the panel. Each such entry on these pages says "Fails in a read".
+
+</details>
+
+<details>
+<summary><b>Write a message</b> — How a notification or a failure line reads.</summary>
 
 ## Write a message
 
@@ -75,3 +88,4 @@ A notification or a failure line says what happened and what to do next, in one 
 - Instead of `Error 1: osascript failed.`, write
   ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in Accessibility.``
 
+</details>

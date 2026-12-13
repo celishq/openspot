@@ -32,6 +32,9 @@ The protocol has these parts:
 | [The shell helper](#the-shell-helper)        | The functions of `$OPENSPOT_SH`.               |
 | [Versions](#versions)                        | What each version keeps.                       |
 
+<details>
+<summary><b>Lines</b> — How a line and a block are written.</summary>
+
 ## Lines
 
 - `key=value` is one line. It splits at the first `=`.
@@ -51,6 +54,11 @@ The protocol has these parts:
 - A later frame that starts with `frame=` replaces what shows too.
 - A later frame without it changes only the blocks it prints.
 - A known id changes only the keys it prints. A new id joins the end.
+
+</details>
+
+<details>
+<summary><b>The answer</b> — The four kinds of answer a program prints.</summary>
 
 ## The answer
 
@@ -88,6 +96,11 @@ tag=work
 - The caller gets this block, through `openspot run` or `env.<binding>.<action>()`.
 - A view that asks people something, such as a picker, ends its call with `spot.send`. The action's next run answers
   `out=`.
+
+</details>
+
+<details>
+<summary><b>The words</b> — The words that Openspot runs your program with, and their modes.</summary>
 
 ## The words
 
@@ -242,6 +255,11 @@ A sheet opens only when the handler runs `openspot spot open`, with any id. A sh
 in the panel stays, and the panel then doesn't open on your spot. See
 [Set up after an install](../remember/settings.md#set-up-after-an-install).
 
+</details>
+
+<details>
+<summary><b>How a run ends</b> — When a run answers, and what happens to what it left running.</summary>
+
 ## How a run ends
 
 A run answers when your program exits. A program it started in the background, such as `long-job &`, keeps running
@@ -276,6 +294,11 @@ Openspot stops a run that goes over its limit:
 | A run that waits on people, such as a form | None.                   |
 
 These limits are defaults; see [Versions](#versions).
+
+</details>
+
+<details>
+<summary><b>The link</b> — How each <code>openspot</code> command finds its run.</summary>
 
 ## The link
 
@@ -313,6 +336,11 @@ Your program gets these variables:
 - `/usr/bin`, `/bin`, `/usr/sbin` and `/sbin`.
 
 Your login shell's paths aren't on it.
+
+</details>
+
+<details>
+<summary><b>Stay framing</b> — How a spot that stays answers more than once.</summary>
 
 ## Stay framing
 
@@ -367,6 +395,11 @@ end=7
   Openspot starts the program again and asks it.
 - With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it runs from when Openspot starts until it quits.
 
+</details>
+
+<details>
+<summary><b>The shell helper</b> — The functions that <code>$OPENSPOT_SH</code> gives a shell program.</summary>
+
 ## The shell helper
 
 `. "$OPENSPOT_SH"` reads stdin once and gives you these functions. After that, read stdin only with `value` or
@@ -392,6 +425,11 @@ end=7
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
 | `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |
+
+</details>
+
+<details>
+<summary><b>Versions</b> — The version of the protocol.</summary>
 
 ## Versions
 
@@ -441,3 +479,5 @@ each word it doesn't know. When Openspot loads or reads such a word:
 - It draws an unknown kind of block as the block's title and detail.
 - It refuses a spot with an unknown use.
 - It refuses a spot whose `protocol` has a newer major version, and says "Update Openspot".
+
+</details>

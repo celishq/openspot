@@ -22,6 +22,9 @@ title=Refresh
 
 Each block but the head starts with its kind and its id, such as `item=4120`.
 
+<details>
+<summary><b>Each kind owns its keys</b> — The kinds of block, and the keys each one takes.</summary>
+
 ## Each kind owns its keys
 
 | Kind                  | Is                                          |
@@ -55,6 +58,11 @@ Every kind takes these keys:
 - For an unknown key or kind, see [Versions](protocol.md#versions).
 - The Playground opens an example of each kind.
 
+</details>
+
+<details>
+<summary><b>The head</b> — The keys of the first block of an answer.</summary>
+
 ## The head
 
 The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, takes these keys.
@@ -78,6 +86,11 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 - With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
 - When several blocks show on the card or in the menu bar, the first one leads.
 
+</details>
+
+<details>
+<summary><b>Selected blocks</b> — How people select a block, and what a selection does.</summary>
+
 ## Selected blocks
 
 People select a block with the arrow keys or the pointer.
@@ -91,6 +104,11 @@ People select a block with the arrow keys or the pointer.
 - A press sends back only the block's id, as `input.openspot.item`, and `input.openspot.item.data.<key>` for each
   `data.*` key of an item.
 - A press of the card is the same as Return. A press of a `type=bool` field on the card flips it.
+
+</details>
+
+<details>
+<summary><b>Boxes</b> — A box lays out its children.</summary>
 
 ## Boxes
 
@@ -150,6 +168,11 @@ detail=postgres
 - `hotkeys=true` keeps your order and presses the first nine selectable blocks with `⌘1` to `⌘9`, shown while `⌘` is
   held. An item that hides `press` takes no number.
 - `peek=true` opens the peek when the sheet opens. `⌘P` still closes it.
+
+</details>
+
+<details>
+<summary><b>Items</b> — One entry of a list, and what its press runs.</summary>
 
 ## Items
 
@@ -229,6 +252,11 @@ On an item, a button or a field, `action=` says what a press runs:
 - With no `action=`, a selected button runs the action of its id. Any other selected block runs `press`, which needs no
   declaration.
 
+</details>
+
+<details>
+<summary><b>Text</b> — Words, set by their class.</summary>
+
 ## Text
 
 A `text` is words. A class sets its font, such as `font-title` or `font-detail`.
@@ -252,6 +280,11 @@ text=time
 class=font-detail
 value=2:14 / 3:40
 ```
+
+</details>
+
+<details>
+<summary><b>Numbers</b> — One value, or the sum of its children.</summary>
 
 ## Numbers
 
@@ -308,6 +341,11 @@ color=good
 - `variant=ring` draws a ring, `bar` a bar, `list` its parts as items, and `series` a bar for each point. With no
   `variant`, the number shows as words.
 
+</details>
+
+<details>
+<summary><b>Pictures</b> — An image that fills its space.</summary>
+
 ## Pictures
 
 A `picture` is an image that fills its space.
@@ -333,6 +371,11 @@ value=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
 - With a colour class, such as `text-accent`, the picture fits at the left.
 - With a colour class, an SVG paints each `currentColor` in that colour and keeps its other colours. Any other image
   shows its shape in that colour.
+
+</details>
+
+<details>
+<summary><b>Buttons</b> — A verb people press.</summary>
 
 ## Buttons
 
@@ -379,6 +422,11 @@ confirm=Clearing all.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
 - A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is
   also the first item of the list, selected, so Return runs it.
+
+</details>
+
+<details>
+<summary><b>Fields</b> — A parameter that people change live.</summary>
 
 ## Fields
 
@@ -462,6 +510,11 @@ A `choice` spins while it has no options.
 
 - `variant=search` shows its `placeholder` in the sheet's field, such as `Search or type minutes`.
 
+</details>
+
+<details>
+<summary><b>Options</b> — One choice of a field.</summary>
+
 ## Options
 
 An `option` is one choice of its `parent` field.
@@ -494,6 +547,11 @@ title=Downloads
 icon=arrow.down.circle
 ```
 
+</details>
+
+<details>
+<summary><b>Views</b> — A block that your SwiftUI file draws.</summary>
+
 ## Views
 
 A view is a block your SwiftUI file draws: `views = ["week.swift"]` makes the kind `week`. It takes any key, which the
@@ -508,3 +566,5 @@ value=3
 value=1
 value=2
 ```
+
+</details>
