@@ -9,6 +9,10 @@ final class LaunchSettingsTests: XCTestCase {
         XCTAssertEqual(settings.variables, ["OPENSPOT_CONFIG": "/c", "OPENSPOT_PICTURE_ON_SCREEN": "1", "OPENSPOT_SPOTS": "/s"])
     }
 
+    func testAFolderOfWallpapersIsASetting() {
+        XCTAssertEqual(LaunchSettings(arguments: ["--wallpapers", "/w", "render"]).variables, ["OPENSPOT_WALLPAPERS": "/w"])
+    }
+
     func testAFlagThatIsNotASettingStartsTheWords() {
         XCTAssertEqual(LaunchSettings(arguments: ["--help"]).words, ["--help"])
         XCTAssertEqual(LaunchSettings(arguments: ["--version"]).variables, [:])
