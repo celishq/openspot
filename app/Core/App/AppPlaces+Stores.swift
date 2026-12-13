@@ -24,18 +24,21 @@ extension AppPlaces {
     @concurrent
     @discardableResult
     public func refreshStores(now: Date, within limit: TimeInterval = RelayStore.checkEvery) async -> StoreRefresh {
-        var changed = false
         let found = foundStores(in: config.read())
         var failure: StoreFault?
         for store in found.compactMap(\.relay) {
             do {
                 guard let network else { throw StoreFault.noNetwork }
-                if try await store.refresh(network: network, now: now, within: limit) { changed = true }
+                try await store.refresh(network: network, now: now, within: limit)
             } catch {
                 failure = StoreFault(error)
             }
         }
-        return StoreRefresh(changed: changed, failure: failure)
+        return StoreRefresh(failure: failure)
+    }
+
+    public func readStoreStamps() -> [RelayStore: Date] {
+        Dictionary(relayStores(in: config.read()).compactMap { store in store.readCopy().map { (store, $0.checked) } }) { first, _ in first }
     }
 
     @concurrent

@@ -75,9 +75,14 @@ public struct RelayStore: Hashable, Sendable {
         (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
     }
 
-    func holdsCopy() -> Bool {
+    func readCopy() -> Record? {
         var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue && readRecord() != nil
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
+        return readRecord()
+    }
+
+    func holdsCopy() -> Bool {
+        readCopy() != nil
     }
 
     func listing(named name: String) -> StoreListing? {
@@ -92,21 +97,19 @@ public struct RelayStore: Hashable, Sendable {
         readRecord()?.listings.first { SpotProof(installedIn: folder.appendingPathComponent($0.folder, isDirectory: true))?.isUpdate(of: release, by: account) == true }
     }
 
-    @discardableResult
-    public func refresh(network: StoreNetwork, now: Date, within limit: TimeInterval = checkEvery) async throws -> Bool {
+    public func refresh(network: StoreNetwork, now: Date, within limit: TimeInterval = checkEvery) async throws {
         try FileManager.default.createDirectory(at: lockURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let lock = open(lockURL.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
         guard lock >= 0 else { throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: lockURL.path]) }
         defer { close(lock) }
         while flock(lock, LOCK_EX | LOCK_NB) != 0 { try await Task.sleep(for: Self.lockPause) }
         let record = readRecord()
-        if holdsCopy(), let record, abs(now.timeIntervalSince(record.checked)) < limit { return false }
+        if holdsCopy(), let record, abs(now.timeIntervalSince(record.checked)) < limit { return }
         let events = try await network.relay(relay).events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: nil)
         let releases = Self.newest(events.compactMap { try? StoreRelease(event: $0) })
         let listings = try await keep(releases, from: network.blobs(blossom), over: record)
         let next = Record(blossom: blossom.absoluteString, listings: listings, checked: now)
         try JSONEncoder().encode(next).write(to: recordURL, options: .atomic)
-        return record?.listings != next.listings
     }
 
     private static func newest(_ releases: [StoreRelease]) -> [StoreRelease] {

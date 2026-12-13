@@ -37,6 +37,7 @@ public final class Store {
     @ObservationIgnored private var opened: StoreSource?
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private var failure: StoreFault?
+    @ObservationIgnored private var stamps: [RelayStore: Date] = [:]
     @ObservationIgnored private var offers: [String: String] = [:]
     @ObservationIgnored private(set) var reads = 0
     @ObservationIgnored let places: AppPlaces
@@ -92,6 +93,7 @@ public final class Store {
         if shelf.tookUpdates { await changed() }
         if sources != shelf.sources { sources = shelf.sources }
         if states != shelf.states { states = shelf.states }
+        stamps = shelf.stamps
         shelves = shelf.shelves
         offers = shelf.offers
         orders = shelves.filter { $0.key != .mine }.mapValues { $0.all.map(\.id) }
@@ -127,7 +129,8 @@ public final class Store {
             self.checking = nil
             let failed = refresh.failure != self.failure
             self.failure = refresh.failure
-            if refresh.changed || failed || self.states.values.contains(.loading) { await self.read(checking: false) }
+            let stamps = await Self.readStamps(places)
+            if failed || stamps != self.stamps { await self.read(checking: false) }
         }
     }
 
@@ -454,6 +457,11 @@ public final class Store {
         do { return .success(try await work()) } catch { return .failure(error) }
     }
 
+    @concurrent
+    private nonisolated static func readStamps(_ places: AppPlaces) async -> [RelayStore: Date] {
+        places.readStoreStamps()
+    }
+
     nonisolated static func sources(in places: AppPlaces, config: Config, opened: StoreSource?) -> [StoreSource] {
         places.foundStores(in: config) + [opened].compactMap { $0 }
     }
@@ -482,9 +490,12 @@ public final class Store {
                 }
             }, kept: orders[.source(source)])
         }
-        let states = sources.map { ($0, $0.readState(failure: $0.relay == nil ? nil : failure, hasSpots: cards[.source($0)]?.isEmpty == false)) }
+        let copies = Dictionary(sources.compactMap(\.relay).compactMap { relay in relay.readCopy().map { (relay, $0) } }) { first, _ in first }
+        let states = sources.map { source in
+            (source, source.state(copy: source.relay.flatMap { copies[$0] }, failure: source.relay == nil ? nil : failure, hasSpots: cards[.source(source)]?.isEmpty == false))
+        }
         return StoreRead(
-            sources: sources, states: Dictionary(states.filter { $0.1 != .ready }) { first, _ in first }, shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } },
+            sources: sources, states: Dictionary(states.filter { $0.1 != .ready }) { first, _ in first }, stamps: copies.mapValues(\.checked), shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } },
             tookUpdates: tookUpdates, offers: update.readOffers()
         )
     }

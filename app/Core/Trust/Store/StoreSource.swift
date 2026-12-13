@@ -96,10 +96,10 @@ public enum StoreSource: Hashable, Sendable {
         if case .file = self { true } else { false }
     }
 
-    public func readState(failure: StoreFault? = nil, hasSpots: Bool = true) -> StoreState {
-        guard let relay else { return .ready }
+    func state(copy: RelayStore.Record?, failure: StoreFault?, hasSpots: Bool) -> StoreState {
+        guard relay != nil else { return .ready }
         if let failure { return .failed(failure) }
-        guard relay.holdsCopy() else { return .loading }
+        guard copy != nil else { return .loading }
         return hasSpots ? .ready : .empty
     }
 

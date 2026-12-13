@@ -59,4 +59,22 @@ final class HubStoreCheckTests: PanelCase {
 
         try await wait("the store shows the kept copy as empty") { store.state(of: source) == .empty }
     }
+
+    func testAnOpenStoreShowsTheNewerCopyThatAnotherRefreshKeptWhileItsCheckWaited() async throws {
+        let relayStore = places().defaultStore(in: Config())
+        let stores = relayStore.folder.deletingLastPathComponent()
+        try relayStore.keepEachSpot(checked: clock.time)
+        let lock = open(stores.appendingPathComponent(".relay.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
+        XCTAssertEqual(flock(lock, LOCK_EX), 0)
+        model.arrange()
+        try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
+        let store = try XCTUnwrap(model.hubStore)
+        XCTAssertEqual(store.stores.first { $0.isRelay }?.spots, [])
+
+        try "#!/bin/sh\necho one\n".writeScript(to: relayStore.folder.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try relayStore.keepEachSpot(checked: clock.time.addingTimeInterval(1))
+        close(lock)
+
+        try await wait("the store shows the spot of the newer copy") { store.stores.first { $0.isRelay }?.spots == ["clock"] }
+    }
 }
