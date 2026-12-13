@@ -71,7 +71,6 @@ final class Publication: Equatable, Sendable {
 
     private func signed(_ id: String, at place: URL?) async throws -> (spot: Spot, package: SpotPackage, proof: SpotProof) {
         let (spot, folder) = try find(id, at: place)
-        _ = try await SpotTest(folder: spot.url.deletingLastPathComponent()).run()
         guard let owner = try places.account.record() else {
             throw SpotError.failed(1, "This Mac has no account to sign \(spot.name). Share a spot once in the panel to make one.")
         }

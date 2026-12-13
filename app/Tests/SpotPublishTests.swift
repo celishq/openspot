@@ -91,6 +91,17 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertEqual(asked, [])
     }
 
+    func testPublishRunsTheTestsAfterTheBuild() async throws {
+        try signIn()
+        let script = spots.appendingPathComponent("cups.spot/cups.sh")
+        try "#!/bin/sh\necho 'title=Cups'\n".writeScript(to: script, toml: "title = 'Cups'\nbuild = 'touch built'\ntest = 'test -f built'")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: script.path)
+
+        let answer = try await call(["spot", "publish", "cups", store.path])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+    }
+
     func testPublishNeedsAnAccountAndTheApp() async throws {
         let none = try await call(["spot", "publish", "cups", store.path])
         let api = CommandAPI(mac: Mac(), places: places)

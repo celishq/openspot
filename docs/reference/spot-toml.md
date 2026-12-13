@@ -253,7 +253,7 @@ openspot spot test ports
 
 - Keep your tests in the `tests` folder. A share ships them and signs them with the rest, so the next author of a fork
   can run them.
-- `openspot spot publish` runs your tests first, and publishes nothing when they fail.
+- A share and `openspot spot publish` run your tests after the build, and share nothing when they fail.
 - Openspot never runs them on its own, and a person who installs your spot doesn't need them.
 
 ## [uses]
