@@ -1,6 +1,8 @@
 import Foundation
 
 public struct SpotTest: Sendable {
+    static let folderName = "tests"
+
     let name: String
     let command: ShellCommand?
 

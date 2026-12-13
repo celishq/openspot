@@ -13,7 +13,7 @@ public struct SpotPackage: Equatable, Sendable {
         }
 
         public var runs: Bool {
-            !path.hasSuffix(".\(Readme.fileExtension)") && Set(path.split(separator: "/").map(String.init)).isDisjoint(with: [SpotPackage.testsFolder, SpotSample.folderName])
+            !path.hasSuffix(".\(Readme.fileExtension)") && Set(path.split(separator: "/").map(String.init)).isDisjoint(with: [SpotTest.folderName, SpotSample.folderName])
         }
 
         public var text: String? {
@@ -356,8 +356,6 @@ public struct SpotPackage: Equatable, Sendable {
         else { return nil }
         return first.url.deletingLastPathComponent()
     }
-
-    static let testsFolder = "tests"
 
     private static func files(at url: URL, path: String, total: inout Int, limit: Int) throws -> [File] {
         var isFolder: ObjCBool = false

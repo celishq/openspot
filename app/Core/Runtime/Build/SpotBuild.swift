@@ -19,7 +19,7 @@ public struct SpotBuild: Sendable {
 
     func isDue() -> Bool {
         guard let built = Self.date(of: program) else { return true }
-        let skipped = [program.standardizedFileURL.path, folder.appendingPathComponent(SpotPackage.testsFolder).standardizedFileURL.path]
+        let skipped = [program.standardizedFileURL.path, folder.appendingPathComponent(SpotTest.folderName).standardizedFileURL.path]
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
         while let file = files?.nextObject() as? URL {
             let path = file.standardizedFileURL.path
