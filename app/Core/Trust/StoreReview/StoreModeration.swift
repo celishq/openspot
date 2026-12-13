@@ -25,30 +25,22 @@ struct StoreModeration: Sendable {
 
     func proposed(_ form: PrintForm) async throws -> String {
         guard let signIn = try account.relaySignIn() else { throw Self.noAccount }
-        let relay = network.relay(store.relay)
-        let releases = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
-        let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
-        let judged = Set(labels.filter { StoreVerdict(label: $0) != nil }.compactMap { $0.value(of: "e") })
-        let proposed = releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
+        let proposed = try await proposed(signedIn: signIn)
         guard form == .json || !proposed.isEmpty else { return "\(store.name) shows no proposed release to your key \(signIn.key.publicKey). Only an admin of the Store sees them.\n" }
         return try form.text(of: proposed.map(Proposal.init))
     }
 
-    func published() async throws -> [String: PublishState] {
-        guard let signIn = try account.relaySignIn() else { return [:] }
+    func proposed() async throws -> Set<String> {
+        guard let signIn = try account.relaySignIn() else { return [] }
+        return Set(try await proposed(signedIn: signIn).map(\.id))
+    }
+
+    private func proposed(signedIn signIn: RelaySignIn) async throws -> [StoreRelease] {
         let relay = network.relay(store.relay)
-        let own = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn)
-            .filter { $0.publicKey == signIn.key.publicKey }.compactMap { try? StoreRelease(event: $0) }
+        let releases = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
         let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
-        var newest: [String: StoreRelease] = [:]
-        for release in own where newest[release.last.spot].map({ ($0.last.version, $0.event.createdAt) < (release.last.version, release.event.createdAt) }) ?? true {
-            newest[release.last.spot] = release
-        }
-        return newest.mapValues { release in
-            let version = release.last.version
-            guard let label = StoreVerdict.newest(of: release.id, in: labels) else { return .waiting(version) }
-            return StoreVerdict(label: label) == .approved ? .approved(version) : .rejected(version, reason: label.content)
-        }
+        let judged = Set(labels.filter { StoreVerdict(label: $0) != nil }.compactMap { $0.value(of: "e") })
+        return releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
     }
 
     func fetch(_ event: String, into folder: URL) async throws -> URL {

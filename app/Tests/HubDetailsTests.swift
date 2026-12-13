@@ -91,8 +91,8 @@ final class HubDetailsTests: PanelCase {
         XCTAssertEqual(item.mark, .running)
         item.standing.hasUpdate = true
         XCTAssertEqual(item.mark, .update)
-        item.isWaiting = true
-        XCTAssertEqual(item.mark, .needsYou)
+        item.attention = .permission
+        XCTAssertEqual(item.mark, .needsYou(.permission))
         model.pick("openspot:general")
         XCTAssertNil(hub.pickedItem?.mark)
     }

@@ -362,6 +362,7 @@ public final class SpotsModel {
     public internal(set) var hubStore: Store?
     @ObservationIgnored var storeOpening: Task<Void, Never>?
     @ObservationIgnored var storeAhead: Store?
+    @ObservationIgnored var storeWatch: StoreWatch?
     @ObservationIgnored public let hub = HubBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?

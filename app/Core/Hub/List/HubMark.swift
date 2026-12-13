@@ -3,7 +3,7 @@ import Foundation
 public enum HubMark: Equatable, Sendable {
     case get
     case installed
-    case needsYou
+    case needsYou(HubAttention)
     case update
     case changed
     case running
