@@ -26,6 +26,15 @@ extension SpotCall {
                 try await build.run()
                 return "Built \(build.name).\n"
             }
+        case .test(let name):
+            return CommandAnswer.work {
+                let expanded = (name as NSString).expandingTildeInPath
+                let place = name.contains("/") ? (expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded, isDirectory: true) : folder.appendingPathComponent(expanded, isDirectory: true)) : nil
+                guard let spot = place ?? places.spots.readFolder(of: name) else {
+                    throw SpotError.failed(1, "Openspot has no spot \(name). Run `openspot spot list` to see each one.")
+                }
+                return try await SpotTest(folder: spot).run()
+            }
         case .actions(let id):
             return CommandAnswer.work {
                 let spots = try places.spots.scan().scripts.filter { id == nil || $0.id == id }

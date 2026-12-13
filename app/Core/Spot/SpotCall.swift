@@ -5,6 +5,7 @@ public enum SpotCall: NounCall {
     case run(id: String, arguments: [String], isDryRun: Bool = false)
     case log(String)
     case build(String)
+    case test(String)
     case actions(String?)
     case stats(days: Int, spot: String?, format: Stats.Form, byVersion: Bool = false)
     case show(String)
@@ -36,6 +37,7 @@ public enum SpotCall: NounCall {
             return rest.first.map { Self.run(id: $0, arguments: Array(rest.dropFirst()), isDryRun: rest.count < words.rest.count) }
         },
         CommandVerb("build", "<id>", "Runs the build of a spot, the `build` of its spot.toml, when a file of its folder is newer than its program.", rule: CallRule(use: .spots, used: "built a spot")) { $0.one.map(Self.build) },
+        CommandVerb("test", "<id | folder>", "Runs the tests of a spot, the `test` of its spot.toml, in its folder, and fails when they fail. A spot with no `test` passes.", rule: CallRule(use: .spots, used: "tested a spot", flags: .startsScripts)) { $0.one.map(Self.test) },
         CommandVerb("actions", "[id]", "Prints each action of a spot, or of every spot, and each command of its uses, with their inputs and outputs as JSON Schema.") { words in
             words.fit.flatMap { $0.rest.count <= 1 ? Self.actions($0.rest.first) : nil }
         },

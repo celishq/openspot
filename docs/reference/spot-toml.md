@@ -235,6 +235,27 @@ A share ships the built program, so a Mac with no developer tools runs it. Keep 
 - A fork runs the same `build`.
 - Openspot builds each view itself.
 
+### Tests
+
+`test` names the command that runs your spot's tests. It's optional:
+
+```toml
+main = "ports"
+build = "make"
+test = "sh tests/run.sh"
+```
+
+`/bin/sh` runs it in the spot's folder, and a test fails when the command exits with an error. To run it, do:
+
+```sh norun
+openspot spot test ports
+```
+
+- Keep your tests in the `tests` folder. A share ships them and signs them with the rest, so the next author of a fork
+  can run them.
+- `openspot spot publish` runs your tests first, and publishes nothing when they fail.
+- Openspot never runs them on its own, and a person who installs your spot doesn't need them.
+
 ## [uses]
 
 `[uses]` lists the [commands](commands.md) of Openspot that your spot may call. Each key is one use, and its value says

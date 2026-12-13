@@ -247,6 +247,9 @@
         "stay" : {
           "type" : "boolean"
         },
+        "test" : {
+          "type" : "string"
+        },
         "title" : {
           "$ref" : "#/$defs/texts"
         },
@@ -488,6 +491,9 @@
     },
     "stay" : {
       "type" : "boolean"
+    },
+    "test" : {
+      "type" : "string"
     },
     "title" : {
       "$ref" : "#/$defs/texts"

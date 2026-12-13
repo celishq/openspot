@@ -66,6 +66,13 @@ Writes a spot folder that works, from the kind `button`, `list`, `number` or `fo
 
 Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than its program. Needs `spots`.
 
+## spot test
+
+`openspot spot test <id | folder>`
+
+Runs the `test` of a spot's `spot.toml` in its folder, and fails with the last line of a test that fails. A spot with no
+`test` passes. Needs `spots`.
+
 ## spot run
 
 `openspot spot run <id> [call] [--dry-run] [value]...`
