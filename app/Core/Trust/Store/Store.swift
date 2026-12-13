@@ -123,7 +123,7 @@ public final class Store {
         let places = places
         let now = clock.now()
         checking = Task { [weak self] in
-            let refresh = await places.refreshStores(now: now)
+            let refresh = await places.refreshStores(now: now, within: RelayStore.checkOnOpen)
             guard let self else { return }
             self.checking = nil
             let failed = refresh.failure != self.failure
