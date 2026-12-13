@@ -1,3 +1,4 @@
+id = "calculator"
 main = "calculator.js"
 title = "Calculator"
 icon = "equal.square"

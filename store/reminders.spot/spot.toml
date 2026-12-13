@@ -1,3 +1,4 @@
+id = "reminders"
 main = "reminders.js"
 title = "Reminders"
 icon = "checklist"

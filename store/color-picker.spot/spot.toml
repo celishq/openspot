@@ -1,3 +1,4 @@
+id = "color-picker"
 main = "color-picker.sh"
 icon = "eyedropper"
 detail = "Pick any color on screen"

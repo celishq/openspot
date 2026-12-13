@@ -1,3 +1,4 @@
+id = "usage"
 main = "usage.sh"
 title = "Usage"
 keywords = ["Running spots", "statistics"]

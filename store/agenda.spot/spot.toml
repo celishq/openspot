@@ -1,3 +1,4 @@
+id = "agenda"
 main = "agenda.sh"
 title = "Agenda"
 icon = "calendar"

@@ -1,3 +1,4 @@
+id = "system"
 main = "system.sh"
 title = "System"
 icon = "macbook"
