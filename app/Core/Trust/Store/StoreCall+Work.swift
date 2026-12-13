@@ -25,7 +25,7 @@ extension StoreCall {
             }
         case .update(let id, let isConfirmed):
             CommandAnswer.work {
-                let unchecked = await places.refreshStores(now: RunClock().now(), within: 0).failure?.errorDescription
+                let unchecked = await places.refreshStores(now: RunClock().now(), within: 0)?.errorDescription
                 let said: String
                 do {
                     said = try await SpotUpdate(places: places).run(id, isConfirmed: isConfirmed)
