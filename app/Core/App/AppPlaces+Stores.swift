@@ -28,7 +28,6 @@ extension AppPlaces {
         var failure: StoreFault?
         for store in found.compactMap(\.relay) {
             do {
-                guard let network else { throw StoreFault.noNetwork }
                 try await storeChecks.refresh(store, network: network, now: now, within: limit)
             } catch {
                 failure = StoreFault(error)
@@ -37,8 +36,12 @@ extension AppPlaces {
         return StoreRefresh(failure: failure)
     }
 
-    public func readStoreStamps() -> [RelayStore: Date] {
-        Dictionary(relayStores(in: config.read()).compactMap { store in store.readCopy().map { (store, $0.checked) } }) { first, _ in first }
+    public func readStoreMarks() -> StoreMarks {
+        let stores = relayStores(in: config.read())
+        return StoreMarks(
+            stamps: Dictionary(stores.compactMap { store in store.readCopy().map { (store, $0.checked) } }) { first, _ in first },
+            failures: Dictionary(stores.compactMap { store in storeChecks.failure(of: store).map { (store, $0) } }) { first, _ in first }
+        )
     }
 
     @concurrent

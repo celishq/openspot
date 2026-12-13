@@ -3,6 +3,7 @@ import Synchronization
 
 public final class StoreChecks: Sendable {
     private let running = Mutex<[URL: Task<Void, Error>]>([:])
+    private let failures = Mutex<[URL: StoreFault]>([:])
     private let listeners = Mutex<[UUID: AsyncStream<Void>.Continuation]>([:])
 
     public init() {}
@@ -11,12 +12,23 @@ public final class StoreChecks: Sendable {
         running.withLock { $0[store.folder] != nil }
     }
 
-    func refresh(_ store: RelayStore, network: StoreNetwork, now: Date, within limit: TimeInterval) async throws {
+    public func failure(of store: RelayStore) -> StoreFault? {
+        failures.withLock { $0[store.folder] }
+    }
+
+    func refresh(_ store: RelayStore, network: StoreNetwork?, now: Date, within limit: TimeInterval) async throws {
         let task = running.withLock { running in
             if let task = running[store.folder] { return task }
             let task = Task { [self] in
                 defer { end(store) }
-                try await store.refresh(network: network, now: now, within: limit)
+                do {
+                    guard let network else { throw StoreFault.noNetwork }
+                    try await store.refresh(network: network, now: now, within: limit)
+                    failures.withLock { _ = $0.removeValue(forKey: store.folder) }
+                } catch {
+                    failures.withLock { $0[store.folder] = StoreFault(error) }
+                    throw error
+                }
             }
             running[store.folder] = task
             return task

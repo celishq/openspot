@@ -108,4 +108,19 @@ final class HubStoreCheckTests: PanelCase {
 
         try await wait("the store shows the spot of the newer copy") { store.stores.first { $0.isRelay }?.spots == ["clock"] }
     }
+
+    func testAnOpenStoreShowsTheFailureOfARefreshThatItDidNotStart() async throws {
+        let relayStore = places().defaultStore(in: Config())
+        try relayStore.keepEachSpot(checked: clock.time)
+        model.arrange()
+        try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
+        let store = try XCTUnwrap(model.hubStore)
+        let source = try XCTUnwrap(store.sources.first { $0.relay != nil })
+        try await wait("the store shows the relay with no spot") { store.state(of: source) == .empty }
+
+        relay.goDown()
+        await model.files.refreshStores(now: clock.time, within: 0)
+
+        try await wait("the store shows that it can't reach the relay") { store.state(of: source).line == "Can't reach this store right now" }
+    }
 }
