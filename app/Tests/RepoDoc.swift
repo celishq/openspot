@@ -69,7 +69,7 @@ struct RepoDoc {
     }
 
     var anchors: Set<String> {
-        Set(headings.map(Self.anchor))
+        Set(headings.map(Self.anchor)).union(Self.matches(#"<a id="([^"]+)"></a>"#, in: prose).map { $0[1] })
     }
 
     static func anchor(of heading: String) -> String {

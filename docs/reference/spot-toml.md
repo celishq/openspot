@@ -88,53 +88,25 @@ The frames the Store draws for the spot, with made-up data, such as `samples/1-s
 
 These keys go at the top of the file, before the first table. Only `main` is required.
 
-### main
+| Key                              | Type         | Default           | What it does                                                                     |
+| -------------------------------- | ------------ | ----------------- | -------------------------------------------------------------------------------- |
+| <a id="main"></a>`main`          | Text         | Required          | The program that runs, such as `"ports.sh"`. See [The program](#the-program).    |
+| <a id="title"></a>`title`        | Text         | The folder's name | The spot's name, on its card and in the search.                                  |
+| <a id="icon"></a>`icon`          | Text         | None              | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square. |
+| <a id="detail"></a>`detail`      | Text         | None              | The line under the title.                                                        |
+| <a id="size"></a>`size`          | Text         | `"wide"`          | The card's first size: `"small"` is one cell, `"wide"` two side by side, `"square"` two by two, `"strip"` four in a row and `"large"` four by two. People change it in Arrange. |
+| <a id="keywords"></a>`keywords`  | List of text | None              | More words that find the spot in the panel's search.                             |
+| <a id="places"></a>`places`      | List of text | `["card"]`        | The places people can turn on: `"card"`, `"search"` and `"menubar"`.             |
+| <a id="stay"></a>`stay`          | Bool         | `false`           | `true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md). A `.js` spot can't stay, and neither can a spot with `files`. |
+| <a id="files"></a>`files`        | List of text | None              | The only folders the spot writes to outside its data folder, each starting with `/` or `~`. Your spot gets each one as a `setting.files=` line. See [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
+| <a id="build"></a>`build`        | Text         | None              | The command line that makes `main`, such as `"make"`. See [The program](#the-program). |
+| <a id="views"></a>`views`        | List of text | None              | The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See [Draw your own view](../further/views.md). |
+| <a id="state"></a>`state`        | Text         | None              | `"draft"` while you build the spot.                                              |
+| <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share. It stays the same when you rename the folder; see [The .spot file](spot-file.md). |
+| <a id="protocol"></a>`protocol`  | Number       | `1`               | The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update. |
 
-Text. Required.
-
-The program that runs, such as `"ports.sh"`. See [The program](#the-program).
-
-### title
-
-Text. Default: the folder's name.
-
-The spot's name, on its card and in the search.
-
-### icon
-
-Text. Default: none.
-
-An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square.
-
-### detail
-
-Text. Default: none.
-
-The line under the title.
-
-### size
-
-Text. Default: `"wide"`.
-
-The card's first size. People change it in Arrange.
-
-- `"small"` is one cell.
-- `"wide"` is two cells side by side.
-- `"square"` is two by two.
-- `"strip"` is four in a row.
-- `"large"` is four by two.
-
-### keywords
-
-List of text. Default: none.
-
-More words that find the spot in the panel's search.
-
-### places
-
-List of text. Default: `["card"]`.
-
-The places people can turn on. Each place is one of these:
+<details>
+<summary><code>places</code>: what each place does</summary>
 
 - `"card"` gives the spot a card. The card stays off the panel until people add it in Arrange.
 - `"search"` puts the items of `show` in the panel's search; see [Answer as people type](../react/typing.md). With
@@ -152,55 +124,23 @@ A spot also has no card, whatever `places` says, when all of these are true:
 - It runs no `every`.
 - It answers only through `search = true`, or shows each titled action only in the `⌘K` menus of other spots.
 
-### stay
+</details>
 
-Bool. Default: `false`.
-
-`true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md).
-A `.js` spot can't stay, and neither can a spot with `files`.
-
-### files
-
-List of text. Default: none.
-
-The only folders the spot writes to outside its data folder. Each starts with `/` or `~`. See
-[Write only to some folders](../remember/settings.md#write-only-to-some-folders). Your spot gets each folder as a
-`setting.files=` line.
-
-### build
-
-Text. Default: none.
-
-The command line that makes `main`, such as `"make"`. See [The program](#the-program).
-
-### views
-
-List of text. Default: none.
-
-The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See
-[Draw your own view](../further/views.md).
+<details>
+<summary><code>views</code>: when Openspot builds them</summary>
 
 - Openspot builds a view with Apple's Command Line Tools the first time it shows, and again when it changes.
 - A view that fails to build shows its block's title and detail. The fault goes to `openspot check` and the spot's log.
 
-### state
+</details>
 
-Text. Default: none.
+<details>
+<summary><code>state</code>: what a draft does</summary>
 
-`"draft"` while you build the spot. A draft loads for `openspot check`, `openspot render` and `openspot spot run`, but
-it shows nowhere and runs nothing on its own. `openspot spot open` refuses it. Remove the key when the spot works.
+A draft loads for `openspot check`, `openspot render` and `openspot spot run`, but it shows nowhere and runs nothing on
+its own. `openspot spot open` refuses it. Remove the key when the spot works.
 
-### id
-
-Text. Default: the folder's name.
-
-Openspot writes it on the first share. It stays the same when you rename the folder; see [The .spot file](spot-file.md).
-
-### protocol
-
-Number. Default: `1`.
-
-The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update.
+</details>
 
 ### Names
 
@@ -424,67 +364,50 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 
 `press` needs no table.
 
-### title
+| Key                                       | Type                        | Default         | What it does                                              |
+| ----------------------------------------- | --------------------------- | --------------- | --------------------------------------------------------- |
+| `title`                                   | Text                        | None            | The words people run the action by. An action with no title runs only from a button, a view, a timer or another spot. |
+| `detail`                                  | Text                        | None            | A line under the title, in the `⌘K` menu, the search and `openspot spot actions`. |
+| `icon`                                    | Text                        | The spot's icon |                                                           |
+| <a id="inputsname"></a>`inputs.<name>`    | A type or an [input](#an-input) table | None  | A value the action takes. [Ask for details in a form](../act/forms.md) shows how people fill it in. |
+| <a id="outputsname"></a>`outputs.<name>`  | A type or an [input](#an-input) table | None  | A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
+| `close`                                   | Bool                        | `true`          | `false` keeps the panel open after the action runs.       |
+| <a id="confirm"></a>`confirm`             | Text                        | None            | The words of a toast that waits before the action runs, written as what will happen. |
+| <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` runs the action first as a read and prints what it would do. |
+| `takes`                                   | List of text                | None            | The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
+| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). |
+| `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
-Text. Default: none.
-
-The words people run the action by. An action with no title runs only from a button, a view, a timer or another spot.
-
-### detail
-
-Text. Default: none.
-
-A line under the title, in the `⌘K` menu, the search and `openspot spot actions`.
-
-### icon
-
-Text. Default: the spot's icon.
-
-### inputs.\<name\>
-
-A type or an [input](#an-input) table. Default: none.
-
-A value the action takes. [Ask for details in a form](../act/forms.md) shows how people fill it in.
+<details>
+<summary><code>pipe</code> inputs and outputs</summary>
 
 A `pipe` input holds the bytes that the caller of [`openspot run`](commands-spots.md#run) pipes in, or the bytes of
 [an attachment](../connect/attachments.md#take-the-bytes) or a drop. Your program reads
-it with [`openspot pipe in`](commands-spots.md#pipe-in), since its own stdin carries the protocol. An action has one
-`pipe` input at most, and `openspot check spots` fails on a second. Only an input or an output of an action takes
-`pipe`.
-
-### outputs.\<name\>
-
-A type or an [input](#an-input) table. Default: none.
-
-A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer).
+it with [`openspot pipe in`](commands-spots.md#pipe-in), since its own stdin carries the protocol.
 
 A `pipe` output holds the bytes that your program sends with [`openspot pipe out`](commands-spots.md#pipe-out), and that
-`openspot run` prints in place of the `out=` block. Run on an attachment or a drop, it replaces the clipboard. An action
-has one `pipe` output at most.
+`openspot run` prints in place of the `out=` block. Run on an attachment or a drop, it replaces the clipboard.
 
-### close
+An action has one `pipe` input and one `pipe` output at most, and `openspot check spots` fails on a second. Only an
+input or an output of an action takes `pipe`.
 
-Bool. Default: `true`.
+</details>
 
-`false` keeps the panel open after the action runs.
+<details>
+<summary><code>confirm</code>: the wait and its undo</summary>
 
-### confirm
-
-Text. Default: none.
-
-The words of a toast that waits before the action runs. A press shows a toast of its words, such as `Deleting the link.`, and a
-ring that empties over the Time to undo people set, 5 seconds by default. Then the action runs.
-
-To undo the press, people click the toast or press `⌥⌘O`. Write the words as what will happen.
+A press shows a toast of its words, such as `Deleting the link.`, and a ring that empties over the Time to undo people
+set, 5 seconds by default. Then the action runs. To undo the press, people click the toast or press `⌥⌘O`.
 
 A run by `openspot spot run` or by another spot doesn't wait. A quit during the wait drops the run.
 
-### dry-run
+</details>
 
-Bool. Default: `false`.
+<details>
+<summary><code>dry-run</code>: when to use it</summary>
 
-`true` runs the action first as a read, with `input.openspot.dry-run=true`, and prints what it would do.
-People see it, and Return runs the action for real. An agent asks for a dry run with `--dry-run`:
+The read gets `input.openspot.dry-run=true`. People see what it prints, and Return runs the action for real. An agent
+asks for a dry run with `--dry-run`:
 
 ```sh
 openspot spot run cleanup purge --dry-run
@@ -493,18 +416,10 @@ openspot spot run cleanup purge --dry-run
 Give it only to an act that can't be undone, such as `rm`. An act that can be undone, such as a move to the Trash,
 just happens and names what it moved.
 
-### takes
+</details>
 
-List of text. Default: none.
-
-The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See
-[How it takes it](../connect/attachments.md#how-it-takes-it).
-
-### offers
-
-List of text. Default: none.
-
-`["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action).
+<details>
+<summary><code>offers</code>: the order of actions under an attachment</summary>
 
 The actions under an attachment come in this order, five at most:
 
@@ -513,12 +428,7 @@ The actions under an attachment come in this order, five at most:
 2. The actions whose `pattern` matches.
 3. The rest.
 
-### uses
-
-Table. Default: none.
-
-The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them,
-and only this action waits for people to allow them.
+</details>
 
 ### A spot with no sheet
 
