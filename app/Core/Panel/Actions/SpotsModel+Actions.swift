@@ -238,7 +238,7 @@ extension SpotsModel {
         case .form(let form):
             closeMenu()
             let opensSheet = openSheetID != id
-            if opensSheet { pushFirst(id, moving: isShown) }
+            if opensSheet { pushFirst(id, moving: isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
             self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet)
         case .shown where target.entry.spot.kind.opensSheet:
             if openSheetID != id { pushFirst(id, moving: isShown) }
