@@ -33,7 +33,7 @@ An entry can hold more than its text. A [peek](../show/peek.md) on stdin after t
 
 ## List your entries
 
-Moods reads its entries back to show your last moods. `openspot timeline list` prints your spot's entries, newest first,
+`openspot timeline list` prints your spot's entries, newest first,
 as items, and Moods prints them under its own:
 
 ```sh part

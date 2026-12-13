@@ -94,7 +94,7 @@ The content is the spot's `readme.md`.
 ## Handles and registries
 
 A handle names its registry, such as `alice@openspot.sh`. A handle typed without one takes the first registry in
-Settings › General › Handle registries, `openspot.sh` by default.
+Settings › Developer › Handle registries, `openspot.sh` by default.
 
 - Create Account claims the handle before it keeps the account. It sends the handle, the account's public record and a
   profile that its key signs.

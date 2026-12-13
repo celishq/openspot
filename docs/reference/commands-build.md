@@ -156,8 +156,7 @@ Draws the card of the sheet on stdin at a size, such as `wide`, to a picture.
 
 `openspot render spot <id> [--sample <name>] [--card <size>] [--light] <file.png>`
 
-Draws the sheet of an installed spot, or with `--card` its card, in the dark appearance, or the light one with
-`--light`.
+Draws the sheet of an installed spot, or its card with `--card`, dark or light.
 
 - With `--sample`, it draws one of its samples, such as `1-sunny-morning`, and runs none of its code.
 

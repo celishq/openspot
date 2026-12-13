@@ -105,8 +105,6 @@ Puts a value in the panel's field as an [attachment](../connect/a-source.md#give
 - When the run fails, or gives no answer in 3 seconds by default, the field says why. While the field is empty, the
   first item is the fix: the `link=` of its `error=` or of a failed `openspot` command, such as Allow Automation, or
   else Open Settings at the source's page. The next Tab reads again.
-- A source stays off the panel and out of search, unless `"openspot.sheet.open"` or `"openspot.sheet.text"` in
-  `[on]` gives it a sheet.
 - People hide a source's attachment in its Settings, or with `openspot setting set --spot <id> attachment false`;
   `true` shows it again. A hidden source runs nothing when the panel opens, and its spot stays on.
 

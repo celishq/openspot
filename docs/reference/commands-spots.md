@@ -76,8 +76,8 @@ that `run`, an attachment or a drop called, and exits 2 in an action with no `pi
 
 Sends its stdin, byte for byte, as the action's [`pipe` output](spot-toml.md#outputsname) to the stdout of `run`, or
 to the clipboard after an attachment or a drop. It runs only in an action that `run`, an attachment or a drop called,
-and exits 2 in an action with no `pipe` output. When the reader of that
-stdout quits early, it exits 141, as a command that a broken pipe ends does.
+and exits 2 in an action with no `pipe` output. When the reader of that stdout quits early, it exits 141, as a command
+that a broken pipe ends does.
 
 ### emit
 
@@ -242,16 +242,15 @@ panel. Needs `spots`. Fails in a read.
 
 `openspot store update [<id>] [--yes]`
 
-To update a spot that `store get` installed, run `openspot store update <id>`. With no id, it updates each such spot.
-`store list` shows `copy=update` on each spot with an update. Needs `spots`. Fails in a read.
+Updates a spot that `store get` installed, or each such spot with no id. `store list` shows `copy=update` on each spot
+with an update. Needs `spots`. Fails in a read.
 
 <details>
 <summary>Details</summary>
 
-- When a newer version of a spot of the Store is approved, it's an update. It must come from the same account, and
-  its proof must hold each release you have. A release by another account, a fork, or one not yet approved is no update.
-  Openspot checks the relay first, fetches the new version's files, checks each hash, and records its `store:<relay>#<event id>`
-  in `spots.lock`.
+- An update is a newer approved version from the same account, whose proof holds each release you have. A release by
+  another account, a fork, or one not yet approved is no update.
+- It fetches, checks and records the new version as `store get` does.
 - When the relay, a file or the proof fails, the update stops, prints why, and keeps the version you have.
 - Only a spot of the Store takes an update. A spot you imported from a folder or GitHub takes none, and Openspot reads
   the folder or asks GitHub nothing.

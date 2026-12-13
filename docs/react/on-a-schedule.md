@@ -8,8 +8,8 @@ Each section shows only the lines it adds, and [the whole spot](#the-whole-spot)
 
 ## Keep the card up to date
 
-Use `every` when what your spot shows goes stale with time, such as a countdown. Stand-up asks for a run each minute in
-the `[on]` table of its `spot.toml`:
+Use `every` when what your spot shows goes stale with time, such as a countdown. Stand-up asks for it in the `[on]` table
+of its `spot.toml`:
 
 ```toml
 [on]
@@ -41,15 +41,14 @@ openspot panel top standup
 
 ## Run at set times
 
-The countdown helps only while you look at the panel, but the reminder at 9:25 must come even when you don't. Use
-`schedule` for work that must happen at a time, even with the panel closed. Each entry is a cron line of minute, hour,
-day, month and weekday. Stand-up adds one to `[on]`:
+Use `schedule` for work that must happen at a time even with the panel closed, such as the reminder at 9:25. Each entry
+is a cron line of minute, hour, day, month and weekday. Stand-up adds one to `[on]`:
 
 ```toml
 schedule = ["25 9 * * 1-5"]
 ```
 
-So `standup.sh schedule` runs at 9:25 from Monday to Friday, and sends a notification that says Stand-up in 5 minutes:
+So `standup.sh schedule` runs at 9:25 from Monday to Friday, and sends a notification:
 
 ```sh part
 schedule) openspot notify "Stand-up in 5 minutes" ;;
@@ -65,10 +64,9 @@ When you put a spot in your spots folder yourself, Openspot asks you to allow it
 
 ## Run once, at a time
 
-A cron line fits a time that repeats, such as each weekday at 9:25. For a time that comes once, such as an hour from
-now, use a timer. Its time can come from people or from data. Any run of your spot can add one.
-The timer runs an [action](../act/actions.md) of your spot at that time, even after a restart. It needs `timer` in
-`[uses]`:
+For a time that comes once, such as an hour from now, use a timer. Any run of your spot can add one, at a time that
+people or data give. The timer runs an [action](../act/actions.md) of your spot at that time, even after a restart. It
+needs `timer` in `[uses]`:
 
 ```sh
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"

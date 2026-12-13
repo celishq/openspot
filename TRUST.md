@@ -74,9 +74,6 @@ scheduled run, a toast asks you to allow it, and the run waits for your click. O
 
 ## Uses
 
-Each spot names what it uses, such as the clipboard or the network, with a reason for each. Openspot shows you these
-uses when you add the spot, and the spot gets only the uses it names.
-
 When a spot tries a use it didn't name, the call fails. Openspot tells you once a day, and the spot shows Needs
 permission in Settings until you allow it; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
 
@@ -156,8 +153,7 @@ that its files are the ones they signed. [The .spot file](docs/reference/spot-fi
 Openspot refuses a `.spot` file whose files don't match its last release. A spot that no one signed installs only
 after you confirm it, since nothing shows who made it. A spot can't read anything from the record. The same rules apply
 to a spot from the Store, and to one you import from a folder or a GitHub repository, and to `openspot spot add` with a
-git URL. A folder you add with `openspot spot add <folder>` installs without that question. An update of a signed spot
-still needs the signature of the account that made the version you have.
+git URL. A folder you add with `openspot spot add <folder>` installs without that question.
 
 - A version counts on across signers, so a fork of Version 3 is Version 4.
 - The review and the Store list every account that signed a release of the spot, the owner first. Each shows its chop,

@@ -62,8 +62,7 @@ action=clipboard paste
 ```
 
 Each `action=` line runs in order, as [Items](../reference/blocks.md#items) says. Rename has no `action=`, so it runs
-`swatches.sh rename` with `input.openspot.item=red`. The script reads the item with `value`, from the
-[shell helper](../reference/protocol.md#the-shell-helper):
+`swatches.sh rename` with `input.openspot.item=red`, as a button of a [list](a-list.md#add-an-action-to-each-item) does:
 
 ```sh part
 rename)
@@ -73,8 +72,7 @@ rename)
 
 ## Open the peek with the sheet
 
-People open Swatches to look at colours, so `⌘P` on each one is a key too many. To show the peek of the selected item as
-soon as the sheet opens, give the list `peek=true`:
+To show the peek of the selected item as soon as the sheet opens, give the list `peek=true`:
 
 ```ini
 box=colors

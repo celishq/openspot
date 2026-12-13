@@ -38,7 +38,6 @@ such as `search`, `press` or the id of an action. Openspot calls it with `(input
 
 - Don't make the file executable. An executable `.js` file runs as a program, as a script does.
 - It can't [stay](spot-toml.md#stay).
-- `openspot types <id>` writes `openspot.d.ts` beside it, for your editor.
 
 ## Inputs
 
@@ -144,7 +143,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 
 | Call | What it does |
 | ---- | ------------ |
-| <a id="openspotcall"></a>`openspot.call()` | `openspot.call(words, stdin)` runs a command at once, so the function can answer in the same keystroke. It gives back `{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`. |
+| <a id="openspotcall"></a>`openspot.call()` | `openspot.call(words, stdin)` runs a command at once and gives back `{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`. |
 | <a id="openspotblocks"></a>`openspot.blocks()` | `openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated key, such as `file`, becomes a list. |
 
 <details>

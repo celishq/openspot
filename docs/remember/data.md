@@ -9,8 +9,7 @@ only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
 
 ## Keep a value
 
-Use the data folder for a value that must last through a restart and an update of your spot. Water keeps the count in
-`$OPENSPOT_DATA/glasses`, as a line such as `2026-12-10=3`, and each run reads today's count from it:
+Water keeps the count in `$OPENSPOT_DATA/glasses`, as a line such as `2026-12-10=3`, and each run reads today's count from it:
 
 ```sh part
 file="$OPENSPOT_DATA/glasses"
@@ -28,7 +27,7 @@ show) printf 'item=drink\ntitle=Glasses today: %s\ndetail=Press to add one\nclos
 ![Water's sheet, with Glasses today: 3 and Press to add one.](../images/water-today.png)
 
 When you open Water, it shows Glasses today: 0. When you press the item, `press` adds one glass, and it shows Glasses
-today: 1. `close=false` keeps the panel open after the press, and Openspot runs `show` again with the new count.
+today: 1, since [`close=false`](../show/a-list.md#keep-the-panel-open) keeps the sheet open.
 
 ## Write a file whole
 
@@ -56,9 +55,7 @@ openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
 The data folder sits outside your spot's folder, so updating or removing the spot leaves the data alone. Never
 keep data in the spot's own folder.
 
-Outside its data folder, your spot writes only where [The sandbox](../../TRUST.md#the-sandbox) lets it, such as the
-folders that [Write only to some folders](settings.md#write-only-to-some-folders) names. People see those folders
-when they add your spot.
+To write outside it, see [Write only to some folders](settings.md#write-only-to-some-folders).
 
 ## The whole spot
 

@@ -37,8 +37,8 @@ The file has these parts:
 | [`[events.<name>]`](#eventsname)  | The events it sends.                      |
 | [`[on]`](#on)                     | When it runs on its own.                  |
 
-To check the file in your editor, point it at the JSON Schema that `openspot schema` prints. Openspot skips a key it
-doesn't know; see [Versions](protocol.md#versions).
+[`openspot schema`](commands-build.md#schema) prints its JSON Schema for your editor. Openspot skips a key it doesn't
+know; see [Versions](protocol.md#versions).
 
 ## The folder
 
@@ -145,7 +145,7 @@ its own. `openspot spot open` refuses it. Remove the key when the spot works.
 ### Names
 
 A name you give, such as of an action, a binding, an event, a setting or a view, holds no dot and no space. It can't
-be a [reserved word](#reserved-words).
+be a [reserved word](#reserved-words). Otherwise `openspot check spots` fails.
 
 ## The program
 
@@ -168,7 +168,7 @@ the folder is newer than the program. A load never runs it, so build after each 
 openspot spot build ports
 ```
 
-A share ships the built program, so a Mac with no developer tools runs it. Keep these in mind:
+A share ships the built program, so a Mac with no developer tools runs it.
 
 - The program must be a universal binary, for Apple silicon and Intel, or the share fails.
 - A share also holds the source of the program and of each view. `openspot check spots` fails without it.
@@ -342,8 +342,7 @@ A setting's table takes these keys:
 | `default`     | Its value until people choose one. Not for a list.          |
 | `options`     | The values of a `choice`. A `choice` needs one at least.    |
 
-A setting's name holds no space and isn't a [reserved word](#reserved-words). A setting with neither a value nor a
-`default` sends no line.
+A setting with neither a value nor a `default` sends no line.
 
 ## [actions.\<id\>]
 
@@ -404,7 +403,7 @@ A run by `openspot spot run` or by another spot doesn't wait. A quit during the 
 </details>
 
 <details>
-<summary><code>dry-run</code>: when to use it</summary>
+<summary><code>dry-run</code>: the read and how an agent asks for it</summary>
 
 The read gets `input.openspot.dry-run=true`. People see what it prints, and Return runs the action for real. An agent
 asks for a dry run with `--dry-run`:
@@ -413,8 +412,8 @@ asks for a dry run with `--dry-run`:
 openspot spot run cleanup purge --dry-run
 ```
 
-Give it only to an act that can't be undone, such as `rm`. An act that can be undone, such as a move to the Trash,
-just happens and names what it moved.
+An act that can be undone, such as a move to the Trash, takes no dry-run: it just happens and names what it moved;
+see [Show what it would do first](../act/actions.md#show-what-it-would-do-first).
 
 </details>
 
@@ -468,9 +467,6 @@ runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't
 A spot bound as `history` opens on `⌘Y` in place of the Timeline, such as
 `history = { spot = "clipboard-history" }`.
 
-A binding's name holds no space and no dot, and isn't a [reserved word](#reserved-words). Otherwise
-`openspot check spots` fails.
-
 ## [events.\<name\>]
 
 Each table is one event your spot sends with `openspot emit`:
@@ -480,8 +476,7 @@ Each table is one event your spot sends with `openspot emit`:
 days = "number"
 ```
 
-Each key is one value of the event, with a type or an [input](#an-input) table. The event's name holds no space and no
-dot.
+Each key is one value of the event, with a type or an [input](#an-input) table.
 
 ## [on]
 

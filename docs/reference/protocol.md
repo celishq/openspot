@@ -243,7 +243,7 @@ An event of the Mac reaches your spot only while it shows. These always come:
 A reaction may call the actions of a spot it binds, run the commands its uses allow, and write its own data.
 
 It opens a sheet or a form only when an act of a person started its chain, such as an install or a press in another
-spot. A reaction to the Mac, a timer or a schedule runs the [`notify` command](commands-show.md#a-notification) instead. See
+spot. In a reaction to the Mac, a timer or a schedule, a command that would open one fails; see
 [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
 
 ### After an install
@@ -307,8 +307,8 @@ your spot, so Openspot knows which spot and which run asks.
 <summary>Which processes are your spot</summary>
 
 - Openspot knows the caller by its process group, not by the variables of the process.
-- Each process your program starts joins its group. From Swift, start a process with `posix_spawn`, since Foundation's
-  `Process` starts it in a group of its own.
+- Each process your program starts joins its group, except one that Foundation's `Process` starts, which makes a group
+  of its own; see [Call openspot from a program](../further/swift.md#call-openspot-from-a-program).
 - A process that leaves the group, such as with `setsid`, and an app your spot opens are no longer your spot.
 - The link ends when the last process of the run ends.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
@@ -457,8 +457,6 @@ Protocol 1.0 freezes only what the reference specifies:
 
 <details>
 <summary>What isn't frozen</summary>
-
-These are not frozen:
 
 - The commands and the Swift API of a view only grow, and never change a word, but aren't frozen whole.
 - The commands for tests, such as `panel press`, `panel key` and `panel type`, aren't part of the protocol and may change.

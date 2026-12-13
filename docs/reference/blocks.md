@@ -36,8 +36,8 @@ Each block but the head starts with its kind and its id, such as `item=4120`.
 | [`option`](#options)  | One choice of a field.                      |
 | [A view](#views)      | A block your SwiftUI file draws.            |
 
-The first block of the frame is [the head](#the-head). [Selected blocks](#selected-blocks) says what people can select
-and what a press sends.
+The first block is [the head](#the-head). [Selected blocks](#selected-blocks) says what people can select and what a
+press sends.
 
 Every kind takes these keys:
 
@@ -234,7 +234,6 @@ value=Milk, bread, eggs and tea
   of `file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted
   on a loop once the peek is open, and `⌘K` pauses it.
 - `selected=true` selects the item when the list opens with no words typed, in place of the first item.
-- A press sends `data.path=` back as `input.openspot.item.data.path=`.
 
 </details>
 
@@ -377,8 +376,7 @@ value=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
 
 ## Buttons
 
-A `button` is a verb people press. With no `action=`, it runs the action of its id, which
-[`[actions]`](spot-toml.md#actionsid) declares.
+A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declares the action of its id.
 
 | Key           | Value                                   | Default              | Is                                  |
 | ------------- | --------------------------------------- | -------------------- | ----------------------------------- |
@@ -484,8 +482,7 @@ title=Low quality
 <details>
 <summary>How a change runs, and Return in a form</summary>
 
-- With no `action=`, each change runs the action of the field's id, with the new value as `input.openspot.value`, as
-  people type or drag.
+- Each change runs `action` as people type or drag, with the new value as `input.openspot.value`.
 - A `[choice]` takes one `value=` for each choice.
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.

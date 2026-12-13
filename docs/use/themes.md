@@ -39,8 +39,7 @@ openspot theme reload
 
 ## The keys of a theme
 
-The Dracula file sets only 11 values, and every key it leaves out keeps the value of `Openspot`. A theme has three
-sections. `[dark]` and `[light]` each hold the colours for one
+Every key a theme leaves out keeps the value of `Openspot`. `[dark]` and `[light]` each hold the colours for one
 appearance of the Mac, and `[look]` holds the choices for both:
 
 | Key                   | Section             | `Openspot`               | Is                                                       |
@@ -63,7 +62,7 @@ appearance of the Mac, and `[look]` holds the choices for both:
 
 ## Keep more than one theme
 
-You can keep as many themes as you like and switch between them. Each one is a folder, `themes/<name>.theme`, in your
+Each theme is a folder, `themes/<name>.theme`, in your
 config folder, with its `theme.toml` inside. To list your themes, make a new one, or switch to another, run:
 
 ```sh

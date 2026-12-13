@@ -1,16 +1,15 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's the last tab at the top of the list of the Hub window, after Settings
-and Spots, which holds your spots. A dot on its icon tells you that updates wait.
+The Store shows the spots you can install. It's the last tab of the Hub window, after Settings and Spots. A dot on its
+icon tells you that updates wait.
 
 To open the Store, click its tab, press the Store card, choose Look in the Store for … at the end of a search, click See
-All beside From the Store when no spot is chosen, or run `openspot store open`. Each opens the Store tab at its first
-spot.
+All beside From the Store when no spot is chosen, or run `openspot store open`.
 
 ## Install a spot
 
-The Store holds the spots that people publish to the relay store, relay.openspot.sh, once an admin approves them. Those of
-each folder you added follow them.
+The Store holds the spots that people publish to the relay store, relay.openspot.sh, once an admin approves them, and
+then the spots of each folder you added.
 
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
    Update.
@@ -19,13 +18,14 @@ each folder you added follow them.
    click the author.
 3. Click Get.
 
-Openspot copies the spot at once, because its page is the review, and Get turns into Open in Spots, which opens its page in the Spots tab.
+Openspot copies the spot at once, because its page is the review. Get turns into Open in Spots, which opens its page in
+the Spots tab.
 [The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
 
 ### Install by a drag
 
-To install a spot and place it at once, drag the spot, or its card, onto the panel. It installs the same way, and lands
-on the slot under the pointer.
+To install a spot and place it at once, drag the spot, or its card, onto the panel. It lands on the slot under the
+pointer.
 
 ### Install a spot whose id you already have
 
@@ -43,8 +43,8 @@ You rarely know the name of a spot you haven't seen. A store shows each spot as 
 icon if it draws no card.
 
 - To search, type a spot's name or what you want to do, such as "keep my Mac awake", in the search at the top of the
-  list. It searches the open tab. When another tab also has matches, the list ends with a row for the one with the
-  most, such as "2 Results in the Store", which opens that tab with the same search.
+  list. When another tab also has matches, the list ends with a row for the one with the most, such as "2 Results in
+  the Store", which opens that tab with the same search.
 - To show the spots as a list or as a grid, use the View menu at the top of the list. Its Group By sorts your spots into
   sections by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
 - To see a spot at another size, use the size switch under its card. It shows each size the spot draws, from 1×1 to
@@ -55,9 +55,17 @@ icon if it draws no card.
 
 ## Manage a spot you have
 
-Once a spot is yours, the Spots tab is where you look after it. Choose it in the list. Its details start with its card
-and its name, then show its settings, and Open It, where the Panel switch puts it on the panel or takes it off. About,
-at the end, shows its author, version and size. In the toolbar, ⋯ opens its menu, with Show in Store and Reset to Defaults.
+Once a spot is yours, you look after it in the Spots tab. Choose it in the list to see its page:
+
+- Its live card, which you can drag onto the panel. A spot that can't go on the panel, such as Clipboard, shows the
+  search field it works from instead.
+- Its name and its line, with Update or Allow… when one waits.
+- Its settings, then Open It, where the Panel switch puts it on the panel or takes it off.
+- About, which says what it does and what it can do, and shows its author with the author's chop, its version and date,
+  and its size. To see who signed each version, click the author.
+
+The toolbar holds Back, Forward and ⋯, and names the spot once you scroll past its card. ⋯ holds Show in Store and Reset
+to Defaults.
 
 - To act on several spots at once, ⌘-click or ⇧-click their rows. The details then offer Add to Panel, Remove from
   Panel, Update and Move to Trash, each when it fits at least one of them.
@@ -66,18 +74,14 @@ at the end, shows its author, version and size. In the toolbar, ⋯ opens its me
 
 ### Update a spot
 
-To update a spot, choose Update on its row or its page. To update every spot that waits, choose Update All. A spot
-you installed from the Store takes updates until you edit it. The Store shows the date of its version, such as
+To update a spot, choose Update on its row or its page. To update every spot that waits, choose Update All, beside the
+title of Updates. A spot you installed from the Store takes updates until you edit it. The Store shows the date of its version, such as
 "Updated 3 Nov".
 
-When a newer version of a spot of the Store is approved, it's an update, but only when the same account that made
-yours signed it, never someone else's copy. If it asks for nothing new, Openspot installs it quietly, as it does for
-any store. If it asks for more, Update shows on that spot and waits for you. If the version changes after you look at
-it, Openspot installs nothing and shows the spot again.
-
-Updates, near the top of the list, lists each spot whose newer version waits for your yes. Update names only what the
-new version adds, and Update All, beside the title of Updates, updates each one. A spot that updated keeps its row
-until you open the Hub again.
+An update that asks for nothing new installs quietly. One that asks for more waits under Updates, near the top of the
+list, where Update names only what it adds. [Updates](../../TRUST.md#updates) says which versions count as an update.
+If the version changes after you look at it, Openspot installs nothing and shows the spot again. A spot that updated
+keeps its row until you open the Hub again.
 
 Openspot tells you when your spots have updates. To update them all, click the notification.
 
@@ -108,9 +112,11 @@ To import spots from a folder, a `.spot` file or a GitHub repository, click Impo
 Store tab's list:
 
 - Choose Folder or Spot File… to pick a folder of spots, one `.spot` folder or one `.spot` file. Openspot lists every
-  `.spot` folder in a folder, at any depth, and opens the page of the first one, where Get is the review.
+  `.spot` folder in a folder, at any depth.
 - Choose GitHub Repository… to paste a link to a public repository, and optionally a folder in it, then click Import.
-  Openspot fetches its spots once and opens the page of the first one, where Get is the review.
+  Openspot fetches its spots once.
+
+Either way, Openspot opens the page of the first spot, where Get is the review.
 
 An import never installs a spot by itself. A folder and a GitHub repository aren't stores: Openspot never reads them
 again, so a spot you import gets no update. To take a newer version, import it again.
@@ -122,8 +128,7 @@ You can also use the Import spot:
 1. Search for Import and press Return.
 2. Type a folder, or a link to a public GitHub repository, such as `github.com/celishq/openspot/tree/main/examples`.
    You can drag a folder into the field.
-3. Press Find Spots (`⌘⏎`). Import opens the spots of the folder, of the repository or of the folder the link names in
-   the Store, where Get is the review.
+3. Press Find Spots (`⌘⏎`). Import opens the spots it finds in the Store.
 
 - Openspot installs only a spot that someone signed.
 - A spot with a view that its author didn't build needs the Command Line Tools. On a Mac without them, its page says

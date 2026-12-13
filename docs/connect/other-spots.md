@@ -1,7 +1,7 @@
 # Talk to other spots
 
-Your spot doesn't have to do everything itself. It can call an action of another spot and use the answer, or tell other
-spots what happened and let them react.
+Your spot can call an action of another spot and use the answer, or tell other spots what happened and let them
+react.
 
 The examples on this page come from three spots. Focus asks Reminders when to start your next session, and when a
 session ends, Streak counts your minutes. Each section shows only the lines it adds, and
@@ -30,7 +30,7 @@ sends an event that Streak hears:
 ## Call an action
 
 Use an action of another spot when it already does what you need, such as asking people for a time. Reminders, a spot
-of the relay store, draws the time picker. Focus binds it as `picker` in its `spot.toml`:
+of the relay store, draws a time picker. Focus binds it as `picker` in its `spot.toml`:
 
 ```toml
 [bindings]
@@ -56,7 +56,7 @@ notification says Time to focus.
 `openspot run picker.pick` runs `pick` and waits. `--out until` prints only that output;
 [run](../reference/commands-spots.md#run) says what it prints without it.
 
-Exit code 4 means people closed what the action showed, which isn't a failure.
+Exit code 4 means people closed what the action showed, which isn't a failure;
 [How a command ends](../reference/commands.md#how-a-command-ends) lists each code. To see a spot's actions with their
 inputs and outputs, run:
 
@@ -64,16 +64,15 @@ inputs and outputs, run:
 openspot spot actions reminders
 ```
 
-When `pick` answers with a view, the view shows over your sheet; see [run](../reference/commands-spots.md#run).
-[The answer](../reference/protocol.md#the-answer) says how the view ends the call.
+When `pick` answers with a view, it shows over your sheet; [The answer](../reference/protocol.md#the-answer) says how
+the view ends the call.
 
 In JavaScript, `env.picker.pick()` runs the same action.
 
 ## Pipe through another spot
 
-An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Take Optimize, a
-spot that makes a picture smaller. Its `optimize` action takes the picture as a `pipe` input and gives it back as a
-`pipe` output:
+An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Optimize, a spot
+that makes a picture smaller, takes the picture as a `pipe` input and gives it back as a `pipe` output:
 
 ```toml
 [actions.optimize]
@@ -106,8 +105,8 @@ openspot screen shot area - | openspot run optimizer.optimize | openspot clipboa
 
 ## Tell other spots what happened
 
-Focus doesn't need to know who counts its minutes, or wait while they do. Use an event when other spots may want to
-react, and your spot shouldn't wait for them. `[events.finished]` declares Focus's event and the type of each value:
+Use an event when other spots may want to react, and your spot shouldn't wait for them, as Focus doesn't wait for
+whoever counts its minutes. `[events.finished]` declares Focus's event and the type of each value:
 
 ```toml
 [events.finished]

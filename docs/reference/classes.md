@@ -103,14 +103,11 @@ The classes come in five families:
 | `uppercase`                                               | yes          | Words in capitals.                                     |
 | `line-clamp-<n>`                                          | yes          | Words cut at `<n>` lines.                              |
 | `tabular-nums`                                            | yes          | Digits of one width.                                   |
-| `animate-pulse`                                           | none         | An icon breathes while the spot shows.                 |
-| `animate-layout`                                          | none         | On the frame: blocks fade in and out, and the rest slide. |
+| `animate-pulse`                                           | none         | An icon breathes, layer by layer, while the spot shows. |
+| `animate-layout`                                          | none         | On the frame, the blocks that a new frame adds or drops fade, and the rest slide. |
 | `sr-only`                                                 | yes          | Words that don't show, but VoiceOver reads.            |
 | `text-primary`, `text-secondary`                          | none         | The colour of words, and of a second line.             |
 | `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | Words in that colour.                                  |
-
-- `animate-pulse` breathes the icon layer by layer.
-- With `animate-layout`, the blocks that a new frame adds or drops fade.
 
 ## Fills, edges and corners
 

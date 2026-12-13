@@ -8,8 +8,8 @@ grows while the panel is open, and is still there when you open it again.
 
 ## Keep a value in memory
 
-Use this when your spot builds something up over time, such as a chart of the last minutes. CPU trend keeps its points
-in a variable. Set `stay` in `spot.toml`, and hear the event that brings each point:
+Use this when your spot builds something up over time. CPU trend keeps its points in a variable. Set `stay` in
+`spot.toml`, and hear the event that brings each point:
 
 ```toml
 main = "cpu-trend.sh"
@@ -47,8 +47,7 @@ between them, and every 5 seconds the chart gains a bar. When you open the panel
 
 ## Try it in Terminal
 
-You can try CPU trend before it ever runs in the panel. The same script still works without `stay`, so you can run one
-word of it:
+The same script works without `stay`, so you can run one word of it before it runs in the panel:
 
 ```sh
 openspot spot run cpu-trend show
@@ -64,8 +63,7 @@ To keep it running from when Openspot starts until it quits, add `"openspot.app.
 
 ## Without the helper
 
-The shell helper hides how each word reaches CPU trend. Use this when your program isn't a shell script. It reads each
-word as one block on stdin:
+When your program isn't a shell script, it reads each word as one block on stdin:
 
 ```ini
 call=7

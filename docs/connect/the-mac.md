@@ -1,7 +1,7 @@
 # Use the Mac: clipboard, screen, timers
 
-Your spot reaches the Mac, such as the clipboard, the screen or a timer, through the `openspot` command. It's the same
-command you run in Terminal, so you can try each call by hand.
+Your spot reaches the Mac, such as the clipboard, the screen or a timer, through the `openspot` command. You can try
+each call by hand in Terminal.
 
 The examples on this page come from Dates, a spot that lists today's date in three forms and copies the one you press.
 Each section shows only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
@@ -36,8 +36,8 @@ When you press 2026-11-23, it's on your clipboard, and a notification says Copie
 
 ## Tell people
 
-Dates tells you what it copied with a notification. `openspot notify` reaches people even when the panel is closed,
-such as from a schedule, and it works in a read too. It takes words:
+`openspot notify` reaches people even when the panel is closed, such as from a schedule, and it works in a read too. It
+takes words:
 
 ```sh
 openspot notify "Copied the date"
@@ -48,8 +48,7 @@ It also takes a frame on stdin, with the same lines that `show` prints.
 
 ## Find the command you need
 
-Dates needs only the clipboard, but your spot may need the screen, a timer or something else. Each use lets your spot
-run one family of commands, such as `clipboard` or `timer`;
+Each use lets your spot run one family of commands, such as `clipboard` or `timer`;
 [The commands of each use](../reference/spot-toml.md#the-commands-of-each-use) lists them. To see the verbs of a family,
 run `openspot help` with its name:
 
@@ -61,13 +60,13 @@ openspot help screen
 
 ## Ask for a permission of macOS
 
-A use isn't always enough. Some commands also need a permission that macOS gives Openspot, such as Accessibility for
+Some commands also need a permission that macOS gives Openspot, such as Accessibility for
 `clipboard paste`. People allow it in Settings.
 [The permissions each call needs](../reference/spot-toml.md#the-permissions-each-call-needs) lists them all.
 
 ## Know what your spot can't reach
 
-Uses also mark what your spot can't do. Without the use `network`, your spot can't reach the network. It writes only to
+Without the use `network`, your spot can't reach the network. It writes only to
 its [data folder](../remember/data.md), the temp folders and the folders of
 [`files`](../remember/settings.md#write-only-to-some-folders). [The sandbox](../../TRUST.md#the-sandbox) says what else
 it holds.

@@ -2,9 +2,12 @@
 
 When you open the panel, what you're working on shows as attachments to the right of the search field.
 
-The attachments come from three spots: Active App, Clipboard and Files. Active App shows the app in front, and Tab
-reads what you work on there: the files you selected in Finder, the text you selected, or else your browser's front
-tab. Files shows a new download or screenshot. Nothing happens to them until you press Tab.
+The attachments come from three spots. Nothing happens to them until you press Tab.
+
+- Active App shows the app in front, and Tab reads what you work on there: the files you selected in Finder, the text
+  you selected, or else your browser's front tab.
+- Clipboard shows what you copied in the last 2 minutes, and the copy before it as a second attachment.
+- Files shows a new download, screenshot or file in a watched folder for 2 minutes. Its Settings choose the folders.
 
 To hand an attachment to a spot, press Tab, choose an action, and press Return.
 
@@ -20,25 +23,23 @@ To hand an attachment to a spot, press Tab, choose an action, and press Return.
 - A right click or a force click on the attachments opens the same menu.
 - To filter the actions in the menu, type.
 - When your text starts with `/`, Tab completes the slash command instead.
-- An attachment shows only when a spot takes it. Clipboard shows what you copied in the last 2 minutes, and the copy
-  before it as a second attachment.
-- Files shows a new download, screenshot or file in a watched folder for 2 minutes. Its Settings choose the folders.
+- An attachment shows only when a spot takes it.
 
 ## Act on an attachment
 
-Each kind of attachment comes with actions of its own:
+Each kind of attachment has its own actions:
 
 - A file comes with Copy, Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return).
 - A link comes with Copy URL and Open. Text or a colour comes with Copy.
 - A copied picture has no Show in Finder, because its file is Openspot's own copy.
-- Each menu ends with Settings (`⌘,`), which opens the Settings of the spot that gave the attachment.
+- Each menu ends with Settings (`⌘,`).
 
 A file in Files, the Timeline or the search gets the same actions in its `⌘K` menu, after its own.
 
 ## Show beside the search field
 
-You may not want some attachments at all, such as each new download. Each spot that gives attachments has a page in
-Settings. To hide or show its attachment, use the Search Field switch under Open It on that page. Permissions, on
+To hide or show the attachments of a spot, such as each new download, use the Search Field switch under Open It on its
+page in Settings. Permissions, on
 the same page, shows whether macOS lets Openspot read what the spot needs.
 
 To open that page, press `⌘,` on an attachment. On an attachment that Openspot isn't allowed to read yet, Return opens it
@@ -46,8 +47,7 @@ too.
 
 ## Put an action first
 
-When you always do the same thing with a kind of file, you shouldn't have to pick it each time. You can choose which
-action Return runs for each type, such as every image.
+You can choose which action Return runs for each type, such as every image.
 
 - To run the selected action and put it first, hold `⌥` and press Return. While you hold `⌥`, the action reads Always first.
   Next time, Return runs it.
@@ -67,7 +67,7 @@ link = ["openspot/things.url", "openspot/things.link", "*"]
 
 ## Read another browser
 
-Your browser may not be on Active App's list yet. Active App reads the tabs of Safari, Safari Technology Preview,
+Active App reads the tabs of Safari, Safari Technology Preview,
 Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge, Vivaldi and Opera. To read another browser, add its
 bundle ID and its family, `chromium` or `safari`, to `~/.config/openspot/config.toml`:
 
