@@ -1,3 +1,4 @@
+id = "settings"
 main = "settings.sh"
 title = "System Settings"
 icon = "gearshape"

@@ -1,3 +1,4 @@
+id = "clipboard-history"
 main = "history.js"
 title = "Clipboard History"
 icon = "list.clipboard"

@@ -1,3 +1,4 @@
+id = "apps"
 main = "apps.sh"
 icon = "/System/Applications/Apps.app"
 detail = "Open your apps"

@@ -1,3 +1,4 @@
+id = "start"
 main = "start.sh"
 title = "Get started"
 icon = "hand.wave"

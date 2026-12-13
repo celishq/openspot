@@ -1,3 +1,4 @@
+id = "emoji"
 main = "emoji.sh"
 title = "Emojis & Symbols"
 icon = "face.smiling"
