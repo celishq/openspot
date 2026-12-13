@@ -12,7 +12,7 @@ struct StorePreview: View {
         let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet } } ?? []
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             if let shown, sizes.count > 1 || samples.all.count > 1 {
-                HStack(spacing: SpotTokens.settingsValueGap) {
+                HStack(spacing: SpotTokens.pageValueGap) {
                     if sizes.count > 1 {
                         SpotSegments("Size", selection: Binding(get: { shown.size }, set: { store.show(size: $0) }), options: sizes.map { (title($0), $0) })
                     }

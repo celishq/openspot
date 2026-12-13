@@ -5,7 +5,7 @@ struct RemarkLine: View {
     let remark: Remark
 
     var body: some View {
-        HStack(spacing: SpotTokens.settingsUseGap) {
+        HStack(spacing: SpotTokens.pageUseGap) {
             Label {
                 Text(remark.text)
             } icon: {

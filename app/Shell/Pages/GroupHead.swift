@@ -15,7 +15,7 @@ struct GroupHead<Marks: View, Link: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
             HStack(spacing: SpotTokens.groupGap) {
                 Text(title)
                 marks
@@ -26,7 +26,7 @@ struct GroupHead<Marks: View, Link: View>: View {
             .foregroundStyle(.secondary)
             if let line {
                 Text(line)
-                    .font(SpotType.settingsPageLine)
+                    .font(SpotType.pageLead)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }

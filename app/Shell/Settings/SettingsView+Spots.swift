@@ -47,36 +47,36 @@ extension SettingsView {
 
     private func banner(_ standing: SpotStanding, _ title: String, _ line: String) -> some View {
         Section {
-            HStack(spacing: SpotTokens.settingsRowGap) {
+            HStack(spacing: SpotTokens.pageRowGap) {
                 Circle()
                     .fill(SpotTheme.settingsState(standing.readiness))
-                    .frame(width: SpotTokens.settingsDot, height: SpotTokens.settingsDot)
-                    .frame(width: SpotTokens.settingsRowTile)
+                    .frame(width: SpotTokens.pageDot, height: SpotTokens.pageDot)
+                    .frame(width: SpotTokens.pageRowTile)
                 titled(title, line)
-                Spacer(minLength: SpotTokens.settingsTrailingGap)
+                Spacer(minLength: SpotTokens.pageTrailingGap)
             }
         }
     }
 
     func spotLine(_ standing: SpotStanding) -> some View {
         row(open: .spotOf(standing.id)) {
-            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
+            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
             titled(standing.title, "")
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             SettingsSpotMark(readiness: standing.readiness)
             chevron
         }
     }
 
     func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
+        HStack(spacing: SpotTokens.pageValueGap) {
             if isOutOfSpot, let spot = book.spots.standing(row.spot)?.spot {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.settingsRowTile)
+                SettingsSpotIcon(spot: spot, side: SpotTokens.pageRowTile)
             } else {
                 rowTile(row)
             }
             titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.clash(of: row.item) ?? "")
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             keycaps(row)
         }
         .settingsTarget(row.item, of: book)
@@ -86,7 +86,7 @@ extension SettingsView {
         let caps = book.value(of: row).caps
         let clash = book.rows.clashing.contains(row.item)
         let isRecording = book.recording == row.item
-        let field = SpotRoundShape(radius: SpotTokens.settingsRecordCorner)
+        let field = SpotRoundShape(radius: SpotTokens.pageRecordCorner)
         let ink: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : caps.isEmpty ? .secondary : .primary
         let rim: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : Color.primary.opacity(SpotTheme.settingsCapRim)
         return ZStack(alignment: .trailing) {
@@ -94,12 +94,12 @@ extension SettingsView {
                 book.startRecording(row)
             } label: {
                 Text(isRecording ? (row.isSpotKey ? "Type Shortcut or Shake" : "Type Shortcut") : caps.isEmpty ? "Record Shortcut" : caps.joined())
-                    .font(caps.isEmpty || isRecording ? SpotType.settingsLine : SpotType.settingsCap)
+                    .font(caps.isEmpty || isRecording ? SpotType.pageLine : SpotType.pageCap)
                     .foregroundStyle(ink)
                     .lineLimit(1)
-                    .frame(maxWidth: SpotTokens.settingsRecordWidth, minHeight: SpotTokens.settingsRecordHeight, maxHeight: SpotTokens.settingsRecordHeight)
+                    .frame(maxWidth: SpotTokens.pageRecordWidth, minHeight: SpotTokens.pageRecordHeight, maxHeight: SpotTokens.pageRecordHeight)
                     .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: field)
-                    .overlay(field.strokeBorder(rim, lineWidth: isRecording ? SpotTokens.settingsRecordRing : SpotTokens.settingsRim))
+                    .overlay(field.strokeBorder(rim, lineWidth: isRecording ? SpotTokens.pageRecordRing : SpotTokens.pageRim))
                     .contentShape(field)
             }
             .buttonStyle(.plain)
@@ -108,11 +108,11 @@ extension SettingsView {
             if !caps.isEmpty, !isRecording {
                 Button { act { await $0.remove(row) } } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(SpotType.settingsLine)
+                        .font(SpotType.pageLine)
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, SpotTokens.settingsRecordClear)
+                .padding(.trailing, SpotTokens.pageRecordClear)
                 .help("Remove the shortcut")
             }
         }

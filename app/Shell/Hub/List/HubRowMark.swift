@@ -8,20 +8,20 @@ struct HubRowMark: View {
         switch mark {
         case .get:
             Text("Get")
-                .font(SpotType.settingsCap)
+                .font(SpotType.pageCap)
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .padding(.vertical, SpotTokens.hubRowGap)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
                 .accessibilityLabel("Get")
         case .installed:
             Text("Installed")
-                .font(SpotType.settingsCap)
+                .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
         case .needsYou(let need):
             Text("!")
-                .font(SpotType.settingsBadge)
+                .font(SpotType.pageBadge)
                 .foregroundStyle(SpotTheme.settingsBadgeInk)
-                .frame(width: SpotTokens.settingsBadge, height: SpotTokens.settingsBadge)
+                .frame(width: SpotTokens.pageBadge, height: SpotTokens.pageBadge)
                 .background(SpotTheme.settingsBadge, in: Circle())
                 .help(need.title)
                 .accessibilityLabel(need.title)

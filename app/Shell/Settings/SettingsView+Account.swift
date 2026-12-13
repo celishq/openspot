@@ -64,7 +64,7 @@ extension SettingsView {
             Divider()
             Button("Sign Out…", role: .destructive) { step = .leave }
         } label: {
-            Image(systemName: "ellipsis.circle").font(SpotType.settingsTitle)
+            Image(systemName: "ellipsis.circle").font(SpotType.pageTitle)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -77,7 +77,7 @@ extension SettingsView {
         if let mark = book.author?.confirmedMark {
             Text(mark).foregroundStyle(SpotTheme.settingsDone)
         } else if account.claimed == false {
-            HStack(spacing: SpotTokens.settingsUseGap) {
+            HStack(spacing: SpotTokens.pageUseGap) {
                 Text("Not claimed yet").foregroundStyle(SpotTheme.settingsLate)
                 Button("Try Now") { Task { await book.claim() } }.buttonStyle(.link).foregroundStyle(Color.accentColor)
             }

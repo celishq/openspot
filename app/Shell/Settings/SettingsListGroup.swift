@@ -11,18 +11,18 @@ struct SettingsListGroup: View {
     var body: some View {
         Section {
             ForEach(book.entries(of: row)) { entry in
-                HStack(spacing: SpotTokens.settingsValueGap) {
-                    VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+                HStack(spacing: SpotTokens.pageValueGap) {
+                    VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                         Text(entry.title).lineLimit(1).truncationMode(.middle)
                         if let line = entry.line {
                             Text(line)
-                                .font(SpotType.settingsLine)
+                                .font(SpotType.pageLine)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
                     }
-                    Spacer(minLength: SpotTokens.settingsValueGap)
+                    Spacer(minLength: SpotTokens.pageValueGap)
                     if entry.isDefault {
                         Text("Default").foregroundStyle(.secondary)
                     } else {
@@ -39,7 +39,7 @@ struct SettingsListGroup: View {
                     }
                 }
             }
-            HStack(spacing: SpotTokens.settingsValueGap) {
+            HStack(spacing: SpotTokens.pageValueGap) {
                 ForEach(prompts.indices, id: \.self) { place in
                     TextField("", text: draft(place), prompt: Text(prompts[place]))
                         .labelsHidden()
@@ -54,7 +54,7 @@ struct SettingsListGroup: View {
         } footer: {
             if let detail = row.detail {
                 Text(detail)
-                    .font(SpotType.settingsLine)
+                    .font(SpotType.pageLine)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -9,12 +9,12 @@ extension PageView {
         switch style {
         case .heading:
             bare {
-                VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+                VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                     Text(title)
-                        .font(SpotType.settingsTitle)
+                        .font(SpotType.pageTitle)
                     if !line.isEmpty {
                         Text(line)
-                            .font(SpotType.settingsPageLine)
+                            .font(SpotType.pageLead)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -23,27 +23,27 @@ extension PageView {
             if !line.isEmpty || link != nil {
                 bare {
                     lineText(line, link)
-                        .font(SpotType.settingsPageLine)
+                        .font(SpotType.pageLead)
                 }
             }
         case .card:
             Section {
-                HStack(alignment: .center, spacing: SpotTokens.settingsCompactGap) {
+                HStack(alignment: .center, spacing: SpotTokens.pageCompactGap) {
                     icon
-                    VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+                    VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                         Text(title)
-                            .font(SpotType.settingsGroup)
+                            .font(SpotType.pageGroup)
                             .lineLimit(1)
                         if !line.isEmpty || link != nil {
                             lineText(line, link)
-                                .font(SpotType.settingsLine)
+                                .font(SpotType.pageLine)
                         }
                     }
-                    Spacer(minLength: SpotTokens.settingsTrailingGap)
-                    HStack(spacing: SpotTokens.settingsValueGap) { actions() }
+                    Spacer(minLength: SpotTokens.pageTrailingGap)
+                    HStack(spacing: SpotTokens.pageValueGap) { actions() }
                         .fixedSize()
                 }
-                .padding(.vertical, SpotTokens.settingsCompactPadding)
+                .padding(.vertical, SpotTokens.pageCompactPadding)
             }
         }
     }
@@ -72,14 +72,14 @@ extension PageView {
             content()
                 .textCase(nil)
                 .foregroundStyle(.primary)
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
+                .padding(.bottom, SpotTokens.pageHeadingGap)
         }
     }
 
     func setting<Control: View>(_ title: String, _ line: String, @ViewBuilder _ control: () -> Control) -> some View {
         HStack {
             titled(title, line)
-            Spacer(minLength: SpotTokens.settingsValueGap)
+            Spacer(minLength: SpotTokens.pageValueGap)
             control()
         }
     }
@@ -131,7 +131,7 @@ extension PageView {
     }
 
     func row<Content: View>(action: @escaping () -> Void, @ViewBuilder _ content: () -> Content) -> some View {
-        HStack(spacing: SpotTokens.settingsRowGap) {
+        HStack(spacing: SpotTokens.pageRowGap) {
             content()
         }
         .contentShape(Rectangle())
@@ -141,32 +141,32 @@ extension PageView {
 
     func empty<Actions: View>(_ symbol: String, _ title: String, _ line: String, @ViewBuilder actions: () -> Actions = { EmptyView() }) -> some View {
         Section {
-            VStack(spacing: SpotTokens.settingsHeroGap) {
+            VStack(spacing: SpotTokens.pageHeroGap) {
                 Image(systemName: symbol)
-                    .font(SpotType.settingsEmptySymbol)
+                    .font(SpotType.pageEmptySymbol)
                     .foregroundStyle(.secondary)
-                    .padding(.bottom, SpotTokens.settingsHeroGap)
+                    .padding(.bottom, SpotTokens.pageHeroGap)
                 Text(title)
-                    .font(SpotType.settingsGroup)
+                    .font(SpotType.pageGroup)
                 Text(line)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: SpotTokens.settingsValueGap) { actions() }
-                    .padding(.top, SpotTokens.settingsHeroGap)
+                HStack(spacing: SpotTokens.pageValueGap) { actions() }
+                    .padding(.top, SpotTokens.pageHeroGap)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, SpotTokens.settingsEmptyPadding)
+            .padding(.vertical, SpotTokens.pageEmptyPadding)
         }
     }
 
     func titled(_ title: String, _ line: String) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
             Text(title)
                 .lineLimit(1)
             if !line.isEmpty {
                 Text(line)
-                    .font(SpotType.settingsLine)
+                    .font(SpotType.pageLine)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -175,7 +175,7 @@ extension PageView {
 
     var chevron: some View {
         Image(systemName: "chevron.right")
-            .font(SpotType.settingsChevron)
+            .font(SpotType.pageChevron)
             .foregroundStyle(.tertiary)
     }
 

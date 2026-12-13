@@ -48,7 +48,7 @@ struct PlaygroundView: PageView {
                     .foregroundStyle(.secondary)
             } else {
                 Text(playground.faults.count == 1 ? "1 fault" : "\(playground.faults.count) faults")
-                    .font(SpotType.settingsGroup)
+                    .font(SpotType.pageGroup)
                     .foregroundStyle(SpotTheme.warn)
             }
             ForEach(Array(playground.faults.enumerated()), id: \.offset) { _, fault in
@@ -71,14 +71,14 @@ struct PlaygroundView: PageView {
                 Button {
                     playground.go(page.place)
                 } label: {
-                    HStack(spacing: SpotTokens.settingsGroupGap) {
-                        PlaygroundTile(kind: page.place.kind, side: SpotTokens.settingsSectionTile)
-                        VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+                    HStack(spacing: SpotTokens.pageGroupGap) {
+                        PlaygroundTile(kind: page.place.kind, side: SpotTokens.pageSectionTile)
+                        VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                             Text(page.title)
                                 .foregroundStyle(.primary)
                             if !page.detail.isEmpty {
                                 Text(page.detail)
-                                    .font(SpotType.settingsLine)
+                                    .font(SpotType.pageLine)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
                             }

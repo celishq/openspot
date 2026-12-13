@@ -6,7 +6,7 @@ extension SettingsView {
         Group {
             title(of: .look)
             bare {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.settingsLookColumns), spacing: SpotTokens.pageTileGap) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpotTokens.pageTileGap), count: SpotTokens.pageLookColumns), spacing: SpotTokens.pageTileGap) {
                     ForEach(book.looks) { tile($0) }
                     makeTile
                 }
@@ -16,20 +16,20 @@ extension SettingsView {
     }
 
     private func lookTile<Content: View>(_ label: String, traits: AccessibilityTraits = .isButton, help: String, isMarked: Bool = false, isDashed: Bool = false, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
-        let shape = SpotRoundShape(radius: SpotTokens.settingsLookChip / 2)
-        return HStack(spacing: SpotTokens.settingsLookWords) {
+        let shape = SpotRoundShape(radius: SpotTokens.pageLookChip / 2)
+        return HStack(spacing: SpotTokens.pageLookWords) {
             content()
         }
-        .font(SpotType.settingsLine)
+        .font(SpotType.pageLine)
         .lineLimit(1)
-        .padding(.horizontal, SpotTokens.settingsLookChipPadding)
-        .frame(maxWidth: .infinity, minHeight: SpotTokens.settingsLookChip, alignment: .leading)
+        .padding(.horizontal, SpotTokens.pageLookChipPadding)
+        .frame(maxWidth: .infinity, minHeight: SpotTokens.pageLookChip, alignment: .leading)
         .background(isDashed ? Color.clear : Color.primary.opacity(SpotTheme.settingsQuietFill), in: shape)
         .overlay {
             if isMarked {
-                shape.strokeBorder(Color.accentColor, lineWidth: SpotTokens.settingsLookRing)
+                shape.strokeBorder(Color.accentColor, lineWidth: SpotTokens.pageLookRing)
             } else if isDashed {
-                shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: SpotTokens.settingsLookDash))
+                shape.strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), style: StrokeStyle(lineWidth: SpotTokens.pageRim, dash: SpotTokens.pageLookDash))
             }
         }
         .contentShape(shape)
@@ -51,9 +51,9 @@ extension SettingsView {
         ) {
             Circle()
                 .fill(swatch.background.color)
-                .overlay(Circle().fill(swatch.accent.color).padding(SpotTokens.settingsLookSwatchRim))
-                .overlay(Circle().strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.settingsRim))
-                .frame(width: SpotTokens.settingsLookSwatch, height: SpotTokens.settingsLookSwatch)
+                .overlay(Circle().fill(swatch.accent.color).padding(SpotTokens.pageLookSwatchRim))
+                .overlay(Circle().strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.pageRim))
+                .frame(width: SpotTokens.pageLookSwatch, height: SpotTokens.pageLookSwatch)
             Text(look.id)
                 .fontWeight(look.isUsed ? .semibold : .regular)
             if !look.isBuiltIn {
@@ -77,20 +77,20 @@ extension SettingsView {
     private var makeTile: some View {
         lookTile("Make a Theme", help: "Describe a theme and get a prompt for your coding agent", isDashed: true, action: { isThemeAsked = true }) {
             Image(systemName: "plus")
-                .frame(width: SpotTokens.settingsLookSwatch)
+                .frame(width: SpotTokens.pageLookSwatch)
             Text("Make a Theme")
         }
         .foregroundStyle(.secondary)
     }
 
     var themeForm: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsSheetGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
             SettingsSheetTitle(title: "Make a theme", line: "Describe the look you want. Copy the prompt, and give it to your coding agent.")
             TextField("Warm colours, round corners, clear glass", text: $themeWish, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
-                .lineLimit(SpotTokens.settingsWishLines, reservesSpace: true)
+                .lineLimit(SpotTokens.pageWishLines, reservesSpace: true)
                 .onChange(of: themeWish) { isThemeCopied = false }
-            HStack(spacing: SpotTokens.settingsRowGap) {
+            HStack(spacing: SpotTokens.pageRowGap) {
                 Spacer()
                 Button("Cancel") { isThemeAsked = false }
                     .keyboardShortcut(.cancelAction)
@@ -99,7 +99,7 @@ extension SettingsView {
                     .keyboardShortcut(.return, modifiers: .command)
             }
             .controlSize(.large)
-            .padding(.top, SpotTokens.settingsSheetTop)
+            .padding(.top, SpotTokens.pageSheetTop)
         }
         .settingsSheet()
     }

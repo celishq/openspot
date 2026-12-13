@@ -123,10 +123,10 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
 
     static func make(pages title: String, name: String, size: CGSize, content: some View) -> SpotSheetWindow {
         let window = make(
-            remembers: false, title: title, name: name, size: size, minSize: SpotTokens.settingsWindowMinSize, bridges: true, content: content
+            remembers: false, title: title, name: name, size: size, minSize: SpotTokens.pageWindowMinSize, bridges: true, content: content
         )
         window.declared = size
-        window.sidebar = SpotTokens.settingsSidebarIdeal
+        window.sidebar = SpotTokens.pageSidebarIdeal
         return window
     }
 

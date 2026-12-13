@@ -11,7 +11,7 @@ struct HubOverviewPage: PageView {
             if overview.isEmpty {
                 bare {
                     Text("Nothing waits for you")
-                        .font(SpotType.settingsLine)
+                        .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -47,10 +47,10 @@ struct HubOverviewPage: PageView {
     }
 
     private func line(_ item: HubListItem, @ViewBuilder _ action: () -> some View) -> some View {
-        HStack(spacing: SpotTokens.settingsRowGap) {
-            HubItemIcon(model: model, item: item, side: SpotTokens.settingsRowTile)
+        HStack(spacing: SpotTokens.pageRowGap) {
+            HubItemIcon(model: model, item: item, side: SpotTokens.pageRowTile)
             titled(item.title, item.line)
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             action()
         }
     }

@@ -115,13 +115,13 @@ extension SpotsModel {
 
     private func placeDemo(of preview: PlacePreview, for id: String) -> PlaceDemo? {
         guard let entry = card(id: id) else { return nil }
-        let typed = { (text: String) in String(text.prefix(SpotTokens.settingsPlaceTyped)) }
+        let typed = { (text: String) in String(text.prefix(SpotTokens.pagePlaceTyped)) }
         guard preview == .searchItems, let first = runsByID[id]?.list.shown.first else {
             if preview == .field { return PlaceDemo(query: "", rows: [], placements: [], chip: entry.spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)) }
             return laidDemo(query: typed(entry.spot.name), rows: [entry])
         }
         let query = typed(first.title)
-        let items = (runsByID[id]?.list.shown ?? []).filter { $0.title.localizedCaseInsensitiveContains(query) }.prefix(SpotTokens.settingsPlaceItems)
+        let items = (runsByID[id]?.list.shown ?? []).filter { $0.title.localizedCaseInsensitiveContains(query) }.prefix(SpotTokens.pagePlaceItems)
         return laidDemo(query: query, rows: items.map { Entry(spot: entry.spot, item: $0) })
     }
 

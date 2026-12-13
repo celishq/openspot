@@ -21,14 +21,14 @@ struct HubHero: PageView {
                             Spacer(minLength: 0)
                             button
                         }
-                        VStack(alignment: .leading, spacing: SpotTokens.settingsHeroGap) {
+                        VStack(alignment: .leading, spacing: SpotTokens.pageHeroGap) {
                             words
                             button
                         }
                     }
                     if let note = item.note {
                         Text(note)
-                            .font(SpotType.settingsLine)
+                            .font(SpotType.pageLine)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -52,11 +52,11 @@ struct HubHero: PageView {
                 if let entry = model.entry(item.id) {
                     let edge = SurfaceEdge(card: entry.size)
                     Text("On the Panel")
-                        .font(SpotType.settingsLine)
+                        .font(SpotType.pageLine)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
                         .frame(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
-                        .overlay(SpotRoundShape(radius: edge.radius).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: SpotTokens.settingsRim, dash: [SpotTokens.hubStageDash])))
+                        .overlay(SpotRoundShape(radius: edge.radius).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: SpotTokens.pageRim, dash: [SpotTokens.hubStageDash])))
                         .modifier(HubStageWell())
                 }
             case .searchField(let place):
@@ -78,15 +78,15 @@ struct HubHero: PageView {
     }
 
     private var words: some View {
-        HStack(spacing: SpotTokens.settingsRowGap) {
-            HubItemIcon(model: model, item: item, side: SpotTokens.settingsCompactTile)
-            VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+        HStack(spacing: SpotTokens.pageRowGap) {
+            HubItemIcon(model: model, item: item, side: SpotTokens.pageCompactTile)
+            VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(item.title)
-                    .font(SpotType.settingsHero)
+                    .font(SpotType.pageHero)
                     .foregroundStyle(.primary)
                 if !item.line.isEmpty {
                     Text(item.line)
-                        .font(SpotType.settingsLine)
+                        .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)
                 }
             }

@@ -7,8 +7,8 @@ extension PageView {
         if !page.sentences.isEmpty {
             group("What It Can Do") {
                 ForEach(page.sentences, id: \.words) { sentence in
-                    HStack(spacing: SpotTokens.settingsRowGap) {
-                        let tile = SettingsTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.settingsRowTile)
+                    HStack(spacing: SpotTokens.pageRowGap) {
+                        let tile = SettingsTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.pageRowTile)
                         if let owner = sentence.owner {
                             UseOwnerTile(owner: owner, fallback: tile)
                         } else {
