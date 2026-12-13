@@ -342,7 +342,7 @@ final class AccessGrantTests: PanelCase {
         await model.settingsBook.allow("standup")
 
         XCTAssertEqual(model.grant?.spot, "standup")
-        XCTAssertEqual(host.alerts.map(\.title), ["Reads the meeting you are in"])
+        XCTAssertEqual(host.alerts.map(\.ask), ["Reads the meeting you are in"])
         XCTAssertNotEqual(model.openSheetID, ask)
     }
 
@@ -357,9 +357,9 @@ final class AccessGrantTests: PanelCase {
     }
 
     func testTheAlertOfAStepInSettingsNamesItsSwitch() {
-        let alert = AccessAlert(AccessGrant(spot: "improve", steps: [.accessibility]))
+        let alert = AccessGrant(spot: "improve", steps: [.accessibility])
 
-        XCTAssertEqual(alert.title, "Reads selected text, types for you and moves windows")
+        XCTAssertEqual(alert.ask, "Reads selected text, types for you and moves windows")
         XCTAssertEqual(alert.message, "To do this, turn on Openspot in System Settings › \(MacAccess.accessibility.place).")
     }
 

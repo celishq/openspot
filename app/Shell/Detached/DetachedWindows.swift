@@ -46,9 +46,9 @@ final class DetachedWindows {
         }
     }
 
-    func alert(_ ask: AccessAlert) {
+    func alert(_ ask: AccessGrant) {
         let alert = NSAlert()
-        alert.messageText = ask.title
+        alert.messageText = ask.ask
         alert.informativeText = ask.message
         alert.addButton(withTitle: ask.allow)
         alert.addButton(withTitle: "Not Now")

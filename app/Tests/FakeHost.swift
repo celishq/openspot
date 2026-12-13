@@ -43,9 +43,9 @@ final class FakeHost: SpotsHost {
     }
 
     var presents = 0
-    var alerts: [AccessAlert] = []
+    var alerts: [AccessGrant] = []
 
-    func alert(_ ask: AccessAlert) {
+    func alert(_ ask: AccessGrant) {
         alerts.append(ask)
     }
     var atPresent: (() -> Void)?
