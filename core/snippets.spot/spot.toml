@@ -1,3 +1,4 @@
+id = "snippets"
 main = "snippets.sh"
 icon = "text.quote"
 detail = "Copy text you use often"
