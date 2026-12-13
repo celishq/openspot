@@ -1,22 +1,15 @@
 # Change Settings
 
-Settings holds every setting of Openspot and of your spots. It's in the Hub window, which holds the panel in a
-pane at its right. Close the window to finish, and the panel goes back to its place.
-When a page opens macOS System Settings, for a permission, the Hub stays open on the same page behind it.
+Settings holds every setting of Openspot and of your spots. It opens in the Hub window, with the panel in a pane at its
+right. To finish, close the window, and the panel goes back to its place. When a page opens System Settings for a
+permission, the Hub stays open on the same page behind it.
 
-To open Settings, press `⌘,` in the panel, press the Settings card, or search for Settings and press Return. To put the
-Settings card on the panel, choose Add to Panel in its `⌘K` menu. To open it at one spot, press `⌘,`
-on its card.
+To open Settings, press `⌘,` in the panel, press the Settings card, or search for Settings and press Return. To open it
+at one spot, press `⌘,` on its card. To put the Settings card on the panel, choose Add to Panel in its `⌘K` menu.
 
-The Settings tab, the first at the top of the list at the left, holds Account and Openspot's own General, Keyboard,
-Appearance, Privacy and Context Menu. The Spots tab lists your spots, with New Spot… in the bar at its bottom. Choose a row, and the
-details in the middle show its settings. A search keeps each of these rows that it matches. A spot's details start with its live card, which you can drag onto
-the panel, then its name and its line, with Update or Allow… when one waits. A spot that can't go on
-the panel, such as Clipboard, shows the search field it works from in place of its card. Its settings come next, then
-Open It, then About, which says what it does and what it can do, and shows its author with the author's chop, its version and
-date, and its size. To see who signed each version, click the author. The toolbar holds Back,
-Forward and ⋯, and names the spot once you scroll past its card. The search at the top of the list finds what the open tab holds:
-each row of Settings in the Settings tab, your spots in the Spots tab, and the spots of the Store in the Store tab:
+The Settings tab, first at the top of the list at the left, holds Account and Openspot's own pages. The Spots tab lists
+your spots, with New Spot… in the bar at its bottom. Choose a row to see its page in the middle.
+[Manage a spot you have](store.md#manage-a-spot-you-have) says what a spot's page shows.
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
@@ -35,17 +28,14 @@ each row of Settings in the Settings tab, your spots in the Spots tab, and the s
 - To change a shortcut, click it and press the new one. To keep the old one, press Esc. To remove it, press `⌫`.
 - A shortcut can be a key combination such as `⌃⌥K`, a shake, or a tap of one modifier key, such as `⌥`.
 - A switch takes effect at once.
-- To put a spot on the panel or take it off, use the Panel switch under Open It. Each place there holds its switch
-  and its shortcut on one row.
-- To see a place before you turn it on, point at its row under Open It. Menu Bar shows the spot's icon in the
-  menu bar, and Float outlines where the float opens; click Try to open it. Search, Items in Search, Search Field and
-  Context Menu show that moment on the panel beside the page. Pointing changes nothing.
+- To choose where a spot shows, use the switches under Open It; see
+  [Choose where a spot shows](the-panel.md#choose-where-a-spot-shows).
 - A text field keeps its value when you press Return. An empty field removes the value.
 
 ## Find a setting
 
-With a row for each of your spots, the list grows long. To find a row in any page, type in the search field at the top
-of the list, then click a result to open its page.
+To find a row, type in the search field at the top of the list, then click a result to open its page. The search finds
+what the open tab holds: the rows of Settings, your spots, or the spots of the Store.
 
 - The panel's search finds each row too. To open Settings at a row, press Return on it.
 - In Terminal, `openspot app settings --at <where>` opens Settings at a place, and `openspot setting list` prints each

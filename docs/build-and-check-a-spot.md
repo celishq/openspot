@@ -52,8 +52,7 @@ openspot spot run weather press openspot.item=kyiv
 ```
 
 Each run prints what your spot printed. [What each word gets](reference/protocol.md#what-each-word-gets) lists the
-inputs you can give. To run an action as a [dry-run](reference/spot-toml.md#dry-run), add `--dry-run`. A compiled
-spot needs `openspot spot build` after each edit; see [Build a compiled spot](further/swift.md).
+inputs you can give. To run an action as a [dry-run](reference/spot-toml.md#dry-run), add `--dry-run`.
 
 ## Look at it
 
@@ -100,7 +99,8 @@ code, run:
 openspot spot log weather
 ```
 
-To open the failed calls in the Timeline, click the warning sign on the card.
+To open the failed calls in the Timeline, click the warning sign, or press `⌘Y` on the card. To have a coding agent fix
+one, press `⌘K` on the run to copy a prompt for the agent.
 
 ## Check it
 

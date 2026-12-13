@@ -13,7 +13,7 @@ enum RemindersCall: NounCall {
     private static let read = "read your reminders"
     private static let change = "changes your reminders"
 
-    static let noun = CommandNoun("reminders", group: .mac, guide: "calendar", verbs: [
+    static let noun = CommandNoun("reminders", group: .mac, guide: "calendar-and-reminders", verbs: [
         CommandVerb("due", "[--days n] [--hide id]...", "Prints each open reminder that is late or due through the end of day n, and each one done today, as a row. --hide leaves out a list.", rule: CallRule(use: .reminders, used: read, needs: [.reminders])) { words in
             words.fit.flatMap { fit in fit.rest.isEmpty ? fit.days.map { Self.due(days: $0, hidden: fit.values("--hide")) } : nil }
         },

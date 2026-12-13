@@ -70,7 +70,7 @@ you open a pull request.
 
 ## Roadmap
 
-Openspot is in beta, and we use it every day.
+Openspot is in beta, and any feedback is valuable.
 
 |  #  | Step                                                    | Status |
 | :-: | ------------------------------------------------------- | :----: |
@@ -81,14 +81,14 @@ Openspot is in beta, and we use it every day.
 |  5  | Any spot in any place: panel, menu bar, window, float   |   ✅   |
 |  6  | Imports from a folder or GitHub                         |   ✅   |
 |  7  | A stable protocol                                       |   ✅   |
-|  8  | A store on Nostr                                        |   🚧   |
+|  8  | A store on Nostr                                        |   ✅   |
 |  9  | macOS before 26                                         |   ❌   |
 
 The [protocol](docs/reference/protocol.md#versions) is frozen at version 1, so a spot you write today keeps working. A
 minor version only adds. Only a major version may break a spot.
 
-Spots are already signed with Nostr keys. The store will move to Nostr too, so no one company decides what you can
-share. You'll be able to run your own relays.
+Spots are signed with Nostr keys, and the Store is a Nostr relay, so no one company decides what you can share. To add
+another relay, open Settings › Developer.
 
 ## License
 

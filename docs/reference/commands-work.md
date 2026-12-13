@@ -8,63 +8,116 @@ openspot browser tab com.apple.Safari
 openspot clipboard read --within 2m
 ```
 
+<details>
+<summary><code>front app</code> — Prints the app in front of Openspot.</summary>
+
 ## front app
 
 `openspot front app`
 
-Prints the `app=` bundle ID, `name=` and `path=` of the app in front of Openspot, or nothing. Needs `context`.
+Needs `context`. Works in a read. Any spot can run it.
+
+Prints the `app=` bundle ID, `name=` and `path=` of the app in front of Openspot, or nothing.
 
 - It fails in `show` while Openspot may not read it yet. So do `browser tab`, `browser tabs` and `selection read`.
+
+</details>
+
+<details>
+<summary><code>browser tab</code> — Prints the front tab of a browser.</summary>
 
 ## browser tab
 
 `openspot browser tab <app>`
 
-Prints the `url=`, `title=` and `app=` of the front tab of the browser, or nothing when it is not running. Needs
-`context`.
+Needs `context`. Works in a read. Any spot can run it.
+
+Prints the `url=`, `title=` and `app=` of the front tab of the browser, or nothing when it is not running.
+
+</details>
+
+<details>
+<summary><code>browser tabs</code> — Prints each tab of a browser.</summary>
 
 ## browser tabs
 
 `openspot browser tabs <app>`
 
-Prints a record for each tab of each window of the browser. Needs `context`.
+Needs `context`. Works in a read. Any spot can run it.
+
+Prints a record for each tab of each window of the browser.
 
 - Each has `url=`, `title=`, `window=` (1 is the front window), `index=`, `active=` and `app=`.
+
+</details>
+
+<details>
+<summary><code>browser page</code> — Prints the tab that shows a page.</summary>
 
 ## browser page
 
 `openspot browser page <url> [--html]`
 
+Needs `context`. Works in a read. Any spot can run it.
+
 Prints the `url=`, `title=` and `app=` of the open tab that shows the page, in any browser, or with `--html` the HTML
 of its page. It prints nothing when no tab shows it.
+
+</details>
+
+<details>
+<summary><code>selection read</code> — Prints what is selected in an app.</summary>
 
 ## selection read
 
 `openspot selection read <app>`
 
+Needs `context`. Works in a read. Any spot can run it.
+
 Prints what is selected in the app, and its `app=`: a `file=` for each file selected in Finder, or the `text=`
-selected in another app. Needs `context`.
+selected in another app.
 
 - It prints nothing when the app is not running or has no selection.
+
+</details>
+
+<details>
+<summary><code>browser open</code> — Opens a page in a browser.</summary>
 
 ## browser open
 
 `openspot browser open <url> [--app <app>]`
 
-Opens a page in the browser, or in the default browser. Needs `browser`.
+Needs `browser`. Fails in a read. Any spot can run it.
+
+Opens a page in the browser, or in the default browser.
+
+</details>
+
+<details>
+<summary><code>browser close</code> — Closes the front tab of a browser.</summary>
 
 ## browser close
 
 `openspot browser close <app> [--url <url>]`
 
+Needs `browser`. Fails in a read. Any spot can run it.
+
 Closes the front tab of the browser's front window, with `--url` only while it shows the page, and prints
-`closed=true` or `false`. Needs `browser`.
+`closed=true` or `false`.
+
+</details>
+
+<details>
+<summary><code>attachment add</code> — Puts a value in the field.</summary>
 
 ## attachment add
 
 `openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]`
 
-Puts a value in the panel's field as an [attachment](../connect/a-source.md#give-a-value). Needs `attachment`.
+Needs `attachment`. Works in a read. Any spot can run it.
+
+Puts a value in the panel's field as an [attachment](../connect/a-source.md#give-a-value).
 
 - It works in `show` and `openspot.attachment.pick`.
 - `file=`, `url=` or `text=` is the value. Give `file=` once for each file; several make one attachment.
@@ -87,49 +140,81 @@ Puts a value in the panel's field as an [attachment](../connect/a-source.md#give
 - When the run fails, or gives no answer in 3 seconds by default, the field says why. While the field is empty, the
   first item is the fix: the `link=` of its `error=` or of a failed `openspot` command, such as Allow Automation, or
   else Open Settings at the source's page. The next Tab reads again.
-- A source stays off the panel and out of search, unless `"openspot.sheet.open"` or `"openspot.sheet.text"` in
-  `[on]` gives it a sheet.
 - People hide a source's attachment in its Settings, or with `openspot setting set --spot <id> attachment false`;
   `true` shows it again. A hidden source runs nothing when the panel opens, and its spot stays on.
+
+</details>
+
+<details>
+<summary><code>attachment add clipboard</code> — Puts the clipboard in the field.</summary>
 
 ## attachment add clipboard
 
 `openspot attachment add clipboard [--within <age>]`
 
-Puts the [clipboard](#the-clipboard) in the field as an attachment. Needs `attachment` and `clipboard`.
+Needs `attachment`. Works in a read. Any spot can run it.
+
+Puts the [clipboard](#the-clipboard) in the field as an attachment. It also needs `clipboard`.
+
+</details>
+
+<details>
+<summary><code>clipboard copy</code> — Copies a file, words or stdin.</summary>
 
 ## clipboard copy
 
 `openspot clipboard copy [file] [--text <words>]`
 
-Copies the file as Finder does, the words of `--text`, or stdin. Needs `clipboard`. Fails in a read.
+Needs `clipboard`. Fails in a read. Any spot can run it.
+
+Copies the file as Finder does, the words of `--text`, or stdin.
 
 Stdin that holds a PNG, JPEG, HEIC or TIFF copies as a picture, which pastes into an app such as Preview. Other bytes
 copy as text, and empty stdin copies nothing.
+
+</details>
+
+<details>
+<summary><code>clipboard paste</code> — Pastes into the front app.</summary>
 
 ## clipboard paste
 
 `openspot clipboard paste [file] [--text <words>]`
 
-Pastes the clipboard into the front app, or into the app that was in front when Openspot showed. Needs `paste`. Fails
-in a read.
+Needs `paste`. Fails in a read. Any spot can run it.
+
+Pastes the clipboard into the front app, or into the app that was in front when Openspot showed.
 
 - It never pastes into Openspot.
 - With a file or `--text`, it pastes that instead, marked so that no clipboard history keeps it, then puts back what
   the clipboard held.
 
+</details>
+
+<details>
+<summary><code>clipboard read</code> — Prints the text on the clipboard.</summary>
+
 ## clipboard read
 
 `openspot clipboard read [--within <age>] [--blocks]`
 
-Prints the text on the clipboard. Needs `clipboard`.
+Needs `clipboard`. Works in a read. Any spot can run it.
+
+Prints the text on the clipboard.
 
 - `--blocks` prints the copy as `timeline add` takes it: `text=`, `url=` or `file=` once for each file, with `app=`
   and `icon=`.
 
+</details>
+
+<details>
+<summary><code>date read</code> — Prints the date that words name.</summary>
+
 ## date read
 
 `openspot date read [--morning h:mm] [--evening h:mm] [--later hours] [--weekend saturday|sunday] [words...]`
+
+Needs no use. Works in a read. Any spot can run it.
 
 Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the weekend`, `3 days ago` or
 `morgen 15:00`, as `item`, `time` and `at` in ISO 8601.
@@ -141,6 +226,8 @@ Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the 
   `--weekend` (saturday) the day the weekend starts.
 - With no words, it reads each line of stdin and prints a block for each, with `words=`.
 - It prints nothing when the words are more than a date.
+
+</details>
 
 ## The clipboard
 

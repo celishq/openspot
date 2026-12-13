@@ -11,10 +11,10 @@ The Hub window shows every spot you have beside the panel, so you can choose wha
 1. To open it, press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit --tab spots`.
    The Hub window opens at the list of your spots, and the panel moves into the pane at its right.
 2. To find a spot, type in the search field at the top of the window.
-3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. To take it off, press
-   Space again, or choose Remove from Panel. You can also drag a row, or a tile's card, onto the panel: the spot lands
-   on the slot under the pointer. To fill a free slot of the panel, click its +, and choose a spot that's off the panel.
-   Type to narrow the list, then press Return. To move a card, drag it on the panel. To take it off, drag it off the panel.
+3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. You can also drag a row,
+   or a tile's card, onto the slot you want. To fill a free slot, click its +, type to narrow the spots that are off
+   the panel, and press Return. To take a spot off, press Space again, choose Remove from Panel, or drag its card off
+   the panel. To move a card, drag it.
 4. To finish, close the window or press `⌘W`. The panel goes back to its place.
 
 - The list holds your spots under On the Panel and Off the Panel. Click a section's title to fold it.
@@ -24,13 +24,12 @@ The Hub window shows every spot you have beside the panel, so you can choose wha
 - While the Hub is open, the panel key brings the window to the front.
 - The Hub spot, and `openspot panel edit` with no tab, open the Hub at the tab you left it on.
 - The list ends with the Store's spots you don't have yet.
-- In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows the list and `⌘2` the grid, Space adds it to the
-  panel or takes it off, and `⌘⌫` moves it to the Trash.
+- In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows the list and `⌘2` the grid, and `⌘⌫` moves the spot to the
+  Trash.
 
 ## Make a quick change
 
-For one card, the Hub is more than you need. To change the panel without it, hold `⌘` and move the pointer over the
-panel. When you release `⌘`, you're done.
+To change the panel without the Hub, hold `⌘` and move the pointer over the panel. When you release `⌘`, you're done.
 
 - To move a card, drag it. To take it off, click its −.
 - The hint shows how many of your spots are off the panel.
@@ -46,14 +45,14 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 - To put a spot at the top of the panel, find it in search or in `/spots`, then choose Add to Panel in its `⌘K` menu.
   From a search, it also clears the search and selects the card.
 - To take a spot off the panel, choose Remove from Panel in the `⌘K` menu of its card or of its row in the Hub.
-- But a spot you make with New spot, or install from the Store, goes to the top of the panel at its own size.
+- A spot you make with New spot, or install from the Store, goes to the top of the panel at its own size.
 - The card of a spot you add shows New in its top-right corner until you use it, or until you close the panel with its
   card in view.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the panel.
 
 ## Move the panel
 
-When the panel covers what you're looking at, move it. To move the panel, drag it by the empty space between the cards,
+To move the panel, drag it by the empty space between the cards,
 by the search field while it's empty, or by the dots above the field. The dots show while the pointer is over a part of
 the field that moves the panel.
 
@@ -64,9 +63,13 @@ The panel then opens at its new place. To center it again, search for Reset Pane
 
 ## Choose where a spot shows
 
-Some spots are more useful outside the panel, such as a timer you want in sight while you work. A spot can also show in
-the menu bar or in a float, if it offers that place. To choose, open the spot's page in Settings and turn on the place
-under Open It.
+A spot can also show in the menu bar or in a float, if it offers that place, such as a timer you want in sight while you
+work. To choose, open the spot's page in Settings and turn on the place under Open It. Each place there, the Panel too,
+holds its switch and its shortcut on one row.
+
+To see a place before you turn it on, point at its row. Menu Bar shows the spot's icon in the menu bar, and Float
+outlines where the float opens; click Try to open it. Search, Items in Search, Search Field and Context Menu show that
+moment on the panel beside the page. Pointing changes nothing.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
   in other apps.
@@ -98,9 +101,8 @@ The spot's Settings list each hidden item under Hidden from Search, where Show i
 
 ## Rename a slash command
 
-A slash command you type often can be shorter. To rename or remove a slash command, edit
-`~/.config/openspot/config.toml`. The same file can keep a spot out of search, or put its items in. Here `/note` becomes
-`/n`, Notes leaves the search, and the emoji show in it:
+To rename or remove a slash command, edit `~/.config/openspot/config.toml`. The same file can keep a spot out of search,
+or put its items in. Here `/note` becomes `/n`, Notes leaves the search, and the emoji show in it:
 
 ```toml
 [[spots]]

@@ -36,8 +36,8 @@ Each block but the head starts with its kind and its id, such as `item=4120`.
 | [`option`](#options)  | One choice of a field.                      |
 | [A view](#views)      | A block your SwiftUI file draws.            |
 
-The first block of the frame is [the head](#the-head). [Selected blocks](#selected-blocks) says what people can select
-and what a press sends.
+The first block is [the head](#the-head). [Selected blocks](#selected-blocks) says what people can select and what a
+press sends.
 
 Every kind takes these keys:
 
@@ -45,6 +45,8 @@ Every kind takes these keys:
 | -------- | ------- | --------- | -------------------------------------------------- |
 | `parent` | an id   | the frame | The block it sits in.                              |
 | `class`  | classes | none      | How it looks and where it shows; see [Classes](classes.md). |
+
+#### Rules of every key
 
 - `class=grow` takes the free height of its box.
 - Every other key belongs to the kinds whose table lists it, and means one thing.
@@ -66,6 +68,8 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `active`   | bool             | `false`          | `true` while your spot's thing is on, such as a timer. With no value, it is `true` while a program that your spot left running in the background runs. |
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | none             | What Save says while a form is sent.            |
+
+#### When the head's keys show
 
 - `title` names the sheet only while the sheet shows this answer.
 - `icon` shows in the sheet's header while the sheet shows this answer. It shows on the card while the action that
@@ -91,6 +95,14 @@ People select a block with the arrow keys or the pointer.
 ## Boxes
 
 A `box` lays out its children in the order you print them.
+
+| Key          | Value            | Default | Is                                                |
+| ------------ | ---------------- | ------- | ------------------------------------------------- |
+| `role`       | `list` or `peek` | none    | Makes it the list of the frame, or a peek.        |
+| `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
+| `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
+| `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
+| `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 
 ```ini
 frame=
@@ -124,13 +136,7 @@ title=:5432
 detail=postgres
 ```
 
-| Key          | Value            | Default | Is                                                |
-| ------------ | ---------------- | ------- | ------------------------------------------------- |
-| `role`       | `list` or `peek` | none    | Makes it the list of the frame, or a peek.        |
-| `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
-| `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
-| `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
-| `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
+#### Rules of a list and a peek
 
 - `role=peek` makes the box the [peek](../show/peek.md) of its `parent`. A `parent` that names no selectable block is a
   fault of the frame.
@@ -148,6 +154,28 @@ detail=postgres
 ## Items
 
 An `item` is one entry of a list. A press runs `press`, or its `action`.
+
+| Key           | Value                                                | Default | Is                                    |
+| ------------- | ---------------------------------------------------- | ------- | ------------------------------------- |
+| `title`       | text                                                 | the id  | The first line.                       |
+| `detail`      | text                                                 | none    | The line under the title.             |
+| `icon`        | an SF Symbol, an emoji, an image file or a web image | none    | The icon before the title.            |
+| `color`       | a colour                                             | none    | A dot on its icon.                    |
+| `badge`       | an SF Symbol                                         | none    | A mark in the corner of the icon.     |
+| `checked`     | bool                                                 | `false` | `true` shows a checkmark.             |
+| `keywords`    | text, once for each word                             | none    | A word that finds it but doesn't show. |
+| `pin`         | `top` or `bottom`                                    | none    | The edge it stays at while the rest scroll. |
+| `hides`       | a button id, once for each                           | none    | A button of the `⌘K` menu it doesn't offer. |
+| `file`        | a path                                               | none    | The file it stands for.               |
+| `url`, `text` | a URL, or text                                       | none    | The value it stands for.              |
+| `text.file`   | a path                                               | none    | A file of the whole `text`.           |
+| `app`         | a bundle ID                                          | none    | The app the value came from.          |
+| `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
+| `wait`        | text                                                 | none    | What it says while its press waits.   |
+| `close`       | bool                                                 | `true`  | `false` keeps the panel open after a press. |
+| `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). |
+| `selected`    | bool                                                 | `false` | `true` selects it first.              |
+| `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
 
 ```ini
 frame=
@@ -174,27 +202,7 @@ parent=preview
 value=Milk, bread, eggs and tea
 ```
 
-| Key           | Value                                                | Default | Is                                    |
-| ------------- | ---------------------------------------------------- | ------- | ------------------------------------- |
-| `title`       | text                                                 | the id  | The first line.                       |
-| `detail`      | text                                                 | none    | The line under the title.             |
-| `icon`        | an SF Symbol, an emoji, an image file or a web image | none    | The icon before the title.            |
-| `color`       | a colour                                             | none    | A dot on its icon.                    |
-| `badge`       | an SF Symbol                                         | none    | A mark in the corner of the icon.     |
-| `checked`     | bool                                                 | `false` | `true` shows a checkmark.             |
-| `keywords`    | text, once for each word                             | none    | A word that finds it but doesn't show. |
-| `pin`         | `top` or `bottom`                                    | none    | The edge it stays at while the rest scroll. |
-| `hides`       | a button id, once for each                           | none    | A button of the `⌘K` menu it doesn't offer. |
-| `file`        | a path                                               | none    | The file it stands for.               |
-| `url`, `text` | a URL, or text                                       | none    | The value it stands for.              |
-| `text.file`   | a path                                               | none    | A file of the whole `text`.           |
-| `app`         | a bundle ID                                          | none    | The app the value came from.          |
-| `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
-| `wait`        | text                                                 | none    | What it says while its press waits.   |
-| `close`       | bool                                                 | `true`  | `false` keeps the panel open after a press. |
-| `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). |
-| `selected`    | bool                                                 | `false` | `true` selects it first.              |
-| `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
+#### How an item hands on, waits and peeks
 
 - A drag of an item with `file` runs `drag`, and Tab hands the file on.
 - Tab hands on `url` or `text` with the item's title. Openspot works out its kind, such as a colour.
@@ -206,7 +214,6 @@ value=Milk, bread, eggs and tea
   of `file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted
   on a loop once the peek is open, and `⌘K` pauses it.
 - `selected=true` selects the item when the list opens with no words typed, in place of the first item.
-- A press sends `data.path=` back as `input.openspot.item.data.path=`.
 
 ### What a press runs
 
@@ -226,6 +233,12 @@ On an item, a button or a field, `action=` says what a press runs:
 
 A `text` is words. A class sets its font, such as `font-title` or `font-detail`.
 
+| Key          | Value    | Default     | Is                                                |
+| ------------ | -------- | ----------- | ------------------------------------------------- |
+| `value`      | text     | none        | The words.                                        |
+| `color`      | a colour | the theme's | Their colour.                                     |
+| `selectable` | bool     | `false`     | `true` lets people [select](#selected-blocks) it. |
+
 ```ini
 frame=
 class=gap-inner
@@ -240,15 +253,23 @@ class=font-detail
 value=2:14 / 3:40
 ```
 
-| Key          | Value    | Default     | Is                                                |
-| ------------ | -------- | ----------- | ------------------------------------------------- |
-| `value`      | text     | none        | The words.                                        |
-| `color`      | a colour | the theme's | Their colour.                                     |
-| `selectable` | bool     | `false`     | `true` lets people [select](#selected-blocks) it. |
-
 ## Numbers
 
 A `number` is one value, or the sum of its children.
+
+| Key          | Value                             | Default                 | Is                                     |
+| ------------ | --------------------------------- | ----------------------- | -------------------------------------- |
+| `title`      | text                              | none                    | What the number counts.                |
+| `detail`     | text                              | none                    | A line under a bar or a big ring's value. |
+| `value`      | a number                          | the sum of its children | The value.                             |
+| `max`        | a number                          | none                    | The value of a full ring or bar.       |
+| `unit`       | text                              | none                    | The unit, as in `84%`.                 |
+| `display`    | text                              | none                    | Words in place of the value.           |
+| `variant`    | `ring`, `bar`, `list` or `series` | words                   | Its look.                              |
+| `add`        | a number, once for each point     | none                    | Points that a series adds after its last. |
+| `keep`       | a number up to 600                | `60`                    | The most points a series holds.        |
+| `color`      | a colour                          | none                    | The colour a part draws its share in.  |
+| `selectable` | bool                              | `false`                 | `true` lets people [select](#selected-blocks) it. |
 
 ```ini
 frame=
@@ -279,19 +300,7 @@ value=60
 color=good
 ```
 
-| Key          | Value                             | Default                 | Is                                     |
-| ------------ | --------------------------------- | ----------------------- | -------------------------------------- |
-| `title`      | text                              | none                    | What the number counts.                |
-| `detail`     | text                              | none                    | A line under a bar or a big ring's value. |
-| `value`      | a number                          | the sum of its children | The value.                             |
-| `max`        | a number                          | none                    | The value of a full ring or bar.       |
-| `unit`       | text                              | none                    | The unit, as in `84%`.                 |
-| `display`    | text                              | none                    | Words in place of the value.           |
-| `variant`    | `ring`, `bar`, `list` or `series` | words                   | Its look.                              |
-| `add`        | a number, once for each point     | none                    | Points that a series adds after its last. |
-| `keep`       | a number up to 600                | `60`                    | The most points a series holds.        |
-| `color`      | a colour                          | none                    | The colour a part draws its share in.  |
-| `selectable` | bool                              | `false`                 | `true` lets people [select](#selected-blocks) it. |
+#### How a number draws
 
 - `detail` suits a line such as `2:10 left`.
 - A series takes one `value=` for each point, and `-` for a gap.
@@ -302,6 +311,11 @@ color=good
 ## Pictures
 
 A `picture` is an image that fills its space.
+
+| Key          | Value                                                           | Default | Is                                                |
+| ------------ | --------------------------------------------------------------- | ------- | ------------------------------------------------- |
+| `value`      | an SF Symbol, an emoji, an image file, a web image or `#rrggbb` | none    | The image.                                        |
+| `selectable` | bool                                                            | `false` | `true` lets people [select](#selected-blocks) it. |
 
 ```ini
 frame=
@@ -316,19 +330,25 @@ class=h-56
 value=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
 ```
 
-| Key          | Value                                                           | Default | Is                                                |
-| ------------ | --------------------------------------------------------------- | ------- | ------------------------------------------------- |
-| `value`      | an SF Symbol, an emoji, an image file, a web image or `#rrggbb` | none    | The image.                                        |
-| `selectable` | bool                                                            | `false` | `true` lets people [select](#selected-blocks) it. |
-
 - With a colour class, such as `text-accent`, the picture fits at the left.
 - With a colour class, an SVG paints each `currentColor` in that colour and keeps its other colours. Any other image
   shows its shape in that colour.
 
 ## Buttons
 
-A `button` is a verb people press. With no `action=`, it runs the action of its id, which
-[`[actions]`](spot-toml.md#actionsid) declares.
+A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declares the action of its id.
+
+| Key           | Value                                   | Default              | Is                                  |
+| ------------- | --------------------------------------- | -------------------- | ----------------------------------- |
+| `title`       | text                                    | none                 | Its words.                          |
+| `icon`        | an SF Symbol, an emoji or an image file | none                 | Its icon.                           |
+| `action`      | a word or a command                     | the action of its id | [What a press runs](#what-a-press-runs). |
+| `wait`        | text                                    | none                 | What it says while its press waits. |
+| `close`       | bool                                    | `true`               | `false` keeps the panel open after a press. |
+| `shortcut`    | a key, such as `cmd+r`                  | none                 | Its key.                            |
+| `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins.             |
+| `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
+| `placeholder` | text                                    | none                 | The words it shows while people type its text. |
 
 ```ini
 frame=
@@ -346,17 +366,7 @@ title=Clear
 confirm=Clearing all.
 ```
 
-| Key           | Value                                   | Default              | Is                                  |
-| ------------- | --------------------------------------- | -------------------- | ----------------------------------- |
-| `title`       | text                                    | none                 | Its words.                          |
-| `icon`        | an SF Symbol, an emoji or an image file | none                 | Its icon.                           |
-| `action`      | a word or a command                     | the action of its id | [What a press runs](#what-a-press-runs). |
-| `wait`        | text                                    | none                 | What it says while its press waits. |
-| `close`       | bool                                    | `true`               | `false` keeps the panel open after a press. |
-| `shortcut`    | a key, such as `cmd+r`                  | none                 | Its key.                            |
-| `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins.             |
-| `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
-| `placeholder` | text                                    | none                 | The words it shows while people type its text. |
+#### Where a button shows, and its keys
 
 - A button that acts on no item shows its `wait` in the sheet's foot.
 - `shortcut` takes `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`.
@@ -373,6 +383,20 @@ confirm=Clearing all.
 ## Fields
 
 A `field` draws a parameter that people change live.
+
+| Key           | Value                        | Default              | Is                                                  |
+| ------------- | ---------------------------- | -------------------- | --------------------------------------------------- |
+| `title`       | text                         | none                 | Its name.                                           |
+| `value`       | a value of its type          | none                 | Its value.                                          |
+| `type`        | a [type](spot-toml.md#types) | `text`               | What it holds.                                      |
+| `variant`     | a look                       | none                 | Its look; see below.                                |
+| `min`, `max`  | a number                     | `0` and `100`        | The range of a slider.                              |
+| `placeholder` | text                         | none                 | The words it shows while it's empty.                |
+| `required`    | bool                         | `false`              | `true` keeps a form from sending while it's empty.  |
+| `readonly`    | bool                         | `false`              | `true` shows the value and takes no change.         |
+| `shake`       | bool                         | `false`              | `true` lets a `shortcut` field record a shake of the mouse. |
+| `action`      | a word or a command          | the action of its id | What a change runs, as [a press](#what-a-press-runs). |
+| `selectable`  | bool                         | `false`              | `true` lets people [select](#selected-blocks) it.   |
 
 ```ini
 frame=
@@ -402,22 +426,9 @@ parent=quality
 title=Low quality
 ```
 
-| Key           | Value                        | Default              | Is                                                  |
-| ------------- | ---------------------------- | -------------------- | --------------------------------------------------- |
-| `title`       | text                         | none                 | Its name.                                           |
-| `value`       | a value of its type          | none                 | Its value.                                          |
-| `type`        | a [type](spot-toml.md#types) | `text`               | What it holds.                                      |
-| `variant`     | a look                       | none                 | Its look; see below.                                |
-| `min`, `max`  | a number                     | `0` and `100`        | The range of a slider.                              |
-| `placeholder` | text                         | none                 | The words it shows while it's empty.                |
-| `required`    | bool                         | `false`              | `true` keeps a form from sending while it's empty.  |
-| `readonly`    | bool                         | `false`              | `true` shows the value and takes no change.         |
-| `shake`       | bool                         | `false`              | `true` lets a `shortcut` field record a shake of the mouse. |
-| `action`      | a word or a command          | the action of its id | What a change runs, as [a press](#what-a-press-runs). |
-| `selectable`  | bool                         | `false`              | `true` lets people [select](#selected-blocks) it.   |
+#### How a change runs, and Return in a form
 
-- With no `action=`, each change runs the action of the field's id, with the new value as `input.openspot.value`, as
-  people type or drag.
+- Each change runs `action` as people type or drag, with the new value as `input.openspot.value`.
 - A `[choice]` takes one `value=` for each choice.
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.
@@ -455,6 +466,13 @@ A `choice` spins while it has no options.
 
 An `option` is one choice of its `parent` field.
 
+| Key     | Value                    | Default | Is                                     |
+| ------- | ------------------------ | ------- | -------------------------------------- |
+| `title` | text                     | none    | Its words.                             |
+| `value` | text                     | the id  | What the field takes when it's chosen. |
+| `icon`  | an SF Symbol or an emoji | none    | Its icon.                              |
+| `color` | a colour                 | none    | Its colour, which `swatches` draws.    |
+
 ```ini
 frame=
 class=gap-inner
@@ -475,13 +493,6 @@ parent=folder
 title=Downloads
 icon=arrow.down.circle
 ```
-
-| Key     | Value                    | Default | Is                                     |
-| ------- | ------------------------ | ------- | -------------------------------------- |
-| `title` | text                     | none    | Its words.                             |
-| `value` | text                     | the id  | What the field takes when it's chosen. |
-| `icon`  | an SF Symbol or an emoji | none    | Its icon.                              |
-| `color` | a colour                 | none    | Its colour, which `swatches` draws.    |
 
 ## Views
 

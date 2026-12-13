@@ -1,6 +1,6 @@
-# openspot screen
+# Screen capture
 
-`draft` · `openspot help screen` prints this guide. It builds on `openspot guide`, whose rules it names by their IDs.
+`draft` · `openspot help screen` prints this page. It names the rules of the command by their IDs.
 
 ```toml
 title = "Shot"

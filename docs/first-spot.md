@@ -87,21 +87,19 @@ guide adds one more word, or one more thing your spot can print.
 
 ## Try it from the terminal
 
-You don't need the panel to try a change. To run your spot the way Openspot does, with no panel, run:
+To try a change without the panel, run your spot the way Openspot does:
 
 ```sh
 openspot spot run ports show
 ```
 
-It prints what your script printed, so you see each line before the panel draws it.
+[Build and check a spot](build-and-check-a-spot.md#run-each-call) shows how to run each word and give it input.
 
 ## See a failure
 
-Sooner or later a script fails. When it does, its card shows a warning sign. To see one, add
-`echo 'no lsof' >&2; exit 1` right after `#!/bin/sh`.
-
-To see the failed run, click the sign, or press `⌘Y` on the card. The Timeline shows the run with its stderr and exit
-code. To have a coding agent fix it, press `⌘K` on the run to copy a prompt for the agent.
+Sooner or later a script fails. To see what that looks like, add `echo 'no lsof' >&2; exit 1` right after
+`#!/bin/sh`, then open the panel. Ports shows a warning sign, and
+[Find why a call fails](build-and-check-a-spot.md#find-why-a-call-fails) says how to read the failed run.
 
 ## Next
 

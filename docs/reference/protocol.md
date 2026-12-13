@@ -56,24 +56,25 @@ The protocol has these parts:
 
 The first block of an answer starts with one of four keys, which says what the answer is.
 
-### frame=
+| Key | What it is |
+| --- | ---------- |
+| <a id="frame"></a>`frame=` | Blocks to draw. Its value is the route of its sheet, empty for the first sheet. |
+| <a id="form"></a>`form=` | A form for the inputs of an action, in place of `frame`, such as `form=rename`. |
+| <a id="out"></a>`out=` | The outputs of an action, as data. It draws nothing. |
+| <a id="error"></a>`error=` | A failure, with the message people see. `link=<url>` names a page that helps fix it. |
 
-Blocks to draw. Its value is the route of its sheet, empty for the first sheet.
+#### `frame=`: its head
 
 The rest of its first block is its [head](blocks.md#the-head). A head alone, with no other block, that an act or a
 job prints changes your card's title and detail at once.
 
-### form=
-
-A form for the inputs of an action, in place of `frame`, such as `form=rename`.
+#### `form=`: its fields and its head
 
 - Its fields are the action's inputs, and Return calls the action.
 - The rest of its first block is its [head](blocks.md#the-head).
 - [Ask for details in a form](../act/forms.md) shows one.
 
-### out=
-
-The outputs of an action, as data. It draws nothing.
+#### `out=`: its keys and who gets it
 
 ```ini
 out=
@@ -88,17 +89,11 @@ tag=work
 - A view that asks people something, such as a picker, ends its call with `spot.send`. The action's next run answers
   `out=`.
 
-### error=
-
-A failure, with the message people see.
-
-`link=<url>` names a page that helps fix it.
-
 ## The words
 
 Openspot runs your program with a word, such as `ports.sh press`. Each word runs in one of two modes:
 
-- A **read** prints a frame and changes nothing. A [command that changes the Mac](../../app/Help/commands.md#the-commands-that-fail-in-a-read)
+- A **read** prints a frame and changes nothing. A [command that changes the Mac](commands.md#the-commands-that-fail-in-a-read)
   fails in it.
 - An **act** may change the Mac, and the Timeline keeps it.
 
@@ -142,6 +137,8 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.calendar.change`  | act  | When a calendar entry from yesterday through your days changes. |
 | `openspot.reminders.change` | act  | When a reminder due through your days, or done since yesterday, changes. |
 | `<binding>.<event>`         | act  | When a spot you bind sends the event. |
+
+#### Repeats, bursts and missed times
 
 - Without `openspot.sheet.open` in `[on]`, an open of your sheet runs `show` again only when the last run was 5 seconds
   ago or more.
@@ -198,6 +195,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `<binding>.<event>`       | The event's values, as the sender declares them in [`[events]`](spot-toml.md#eventsname). |
 | Any other word or event   | None.                                                            |
 
+#### What some inputs hold
+
 - `alt` comes once for each query people may have meant, such as in another keyboard layout.
 - `openspot.sheet.more` prints the next items, or nothing at the end.
 - `item` of `press` is the id of the selected block of any kind. `item.data.<key>` comes for each `data.*` key of an
@@ -229,7 +228,7 @@ An event of the Mac reaches your spot only while it shows. These always come:
 A reaction may call the actions of a spot it binds, run the commands its uses allow, and write its own data.
 
 It opens a sheet or a form only when an act of a person started its chain, such as an install or a press in another
-spot. A reaction to the Mac, a timer or a schedule runs the [`notify` command](commands-show.md#a-notification) instead. See
+spot. In a reaction to the Mac, a timer or a schedule, a command that would open one fails; see
 [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
 
 ### After an install
@@ -248,6 +247,8 @@ in the panel stays, and the panel then doesn't open on your spot. See
 A run answers when your program exits. A program it started in the background, such as `long-job &`, keeps running
 after the answer, holds the link, and ends on its own. When Openspot quits or crashes, it ends each of them.
 
+#### The background job
+
 - Your spot has one such job at a time. A new one ends the one before.
 - Its card shows as `active` while the job runs, unless your spot prints `active=` itself.
 - Stop in the card's ⌘K menu ends it, and so does a change to your spot or its removal.
@@ -256,6 +257,8 @@ after the answer, holds the link, and ends on its own. When Openspot quits or cr
 
 A run fails when it prints `error=`, exits with a code other than 0, or is a `show` that prints nothing but writes to
 stderr.
+
+#### What a failure shows, and where it goes
 
 - People see the `error` message, or else the last line on stderr.
 - A `show` that writes nothing at all shows Nothing here yet.
@@ -279,9 +282,11 @@ These limits are defaults; see [Versions](#versions).
 Openspot starts each run in a process group of its own. Each `openspot` command a process of that group starts is
 your spot, so Openspot knows which spot and which run asks.
 
+#### Which processes are your spot
+
 - Openspot knows the caller by its process group, not by the variables of the process.
-- Each process your program starts joins its group. From Swift, start a process with `posix_spawn`, since Foundation's
-  `Process` starts it in a group of its own.
+- Each process your program starts joins its group, except one that Foundation's `Process` starts, which makes a group
+  of its own; see [Call openspot from a program](../further/swift.md#call-openspot-from-a-program).
 - A process that leaves the group, such as with `setsid`, and an app your spot opens are no longer your spot.
 - The link ends when the last process of the run ends.
 - A call that runs in a process of its own, such as one the running app hands back, has only the rights of your spot's
@@ -297,6 +302,8 @@ Your program gets these variables:
 | `OPENSPOT_STAYS`  | `1` when your program stays, with `stay = true`.                   |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
+
+#### What `PATH` holds
 
 `PATH` holds, in order:
 
@@ -344,6 +351,9 @@ end=7
 - A frame `call=7` starts the answer to that call. Each frame after it belongs to the call until a frame `end=7`.
 - `---` ends a frame. Openspot draws it, and the call goes on.
 - `end=<n>` ends the call. Its last frame is its answer, and the caller stops waiting.
+
+#### A frame outside a call
+
 - A frame outside a call, such as a new list after `end=7`, shows at once while the panel stays open.
 - After a press that closes the panel, a frame outside a call waits until the panel has closed, so the panel closes on
   the list it had. A list printed inside that press's call is its answer, and keeps the panel open on it.
@@ -415,7 +425,7 @@ Protocol 1.0 freezes only what the reference specifies:
 - the [rules of each version](#the-rules-of-each-version);
 - the [stay framing](#stay-framing).
 
-These are not frozen:
+#### What isn't frozen
 
 - The commands and the Swift API of a view only grow, and never change a word, but aren't frozen whole.
 - The commands for tests, such as `panel press`, `panel key` and `panel type`, aren't part of the protocol and may change.

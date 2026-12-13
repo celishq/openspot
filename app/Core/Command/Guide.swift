@@ -3,22 +3,34 @@ import Foundation
 struct Guide: Sendable {
     let text: String
     let topics: [GuideTopic]
-    let commands: Set<String>
 
-    init(text: String, pages: [String: String]) {
-        let text = text.replacingOccurrences(of: #"\[([^\]\n]+)\]\(#([^)\s]+)\)"#, with: "$1 (`openspot guide $2`)", options: .regularExpression)
+    init(text: String) {
+        let text = Self.unfolded(text).replacingOccurrences(of: #"\[([^\]\n]+)\]\(#([^)\s]+)\)"#, with: "$1 (`openspot guide $2`)", options: .regularExpression)
         self.text = text
-        commands = Set(pages.keys)
-        topics = GuideTopic.all(in: text) + pages.sorted { $0.key < $1.key }.map { name, page in
-            let head = page.split(separator: "\n").first.map { String($0.drop { $0 == "#" || $0 == " " }) } ?? name
-            return GuideTopic(slug: name, title: head, text: page)
-        }
+        topics = GuideTopic.all(in: text)
+    }
+
+    private static func unfolded(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { $0 != "<details>" && $0 != "</details>" && !($0.hasPrefix("<summary>") && $0.hasSuffix("</summary>")) }
+            .joined(separator: "\n")
     }
 
     func topic(_ name: String) -> GuideTopic? {
         let name = name.lowercased()
         guard let slash = name.firstIndex(of: "/") else { return topics.first { $0.slug == name || $0.title.lowercased() == name } }
-        return topic(String(name[..<slash]))?.parts.first { $0.slug == name }
+        guard let page = topic(String(name[..<slash])) else { return nil }
+        return page.parts.first { $0.slug == name } ?? row(anchored: String(name[name.index(after: slash)...]), in: page, address: name)
+    }
+
+    private func row(anchored anchor: String, in page: GuideTopic, address: String) -> GuideTopic? {
+        let mark = "<a id=\"\(anchor)\"></a>"
+        for table in Self.tables(in: page.text) where table.count > 2 {
+            guard let row = table.dropFirst(2).first(where: { $0.contains(mark) }) else { continue }
+            let text = (table.prefix(2) + [row.replacingOccurrences(of: mark, with: "")]).joined(separator: "\n") + "\nFrom `openspot guide \(page.slug)`.\n"
+            return GuideTopic(slug: address, title: anchor, text: text)
+        }
+        return nil
     }
 
     var map: String {
@@ -36,7 +48,7 @@ struct Guide: Sendable {
             }
         }
         let rest = topics.filter { !listed.contains($0.slug) }
-        groups += [("More", rest.filter { !commands.contains($0.slug) }), ("Commands", rest.filter { commands.contains($0.slug) })]
+        groups.append(("More", rest))
         let rows = groups.filter { !$0.pages.isEmpty }.map { group in
             (group.name, group.pages.flatMap { page in
                 ["\(page.slug)  \(Self.size(of: page))"] + (page.text.utf8.count > Self.long ? page.sections.map { "  \($0.slug)  \(Self.size(of: $0))" } : [])

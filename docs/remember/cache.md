@@ -10,8 +10,7 @@ day. Each section shows only the lines it adds, and [the whole spot](#the-whole-
 
 ## Read a cache
 
-Use a cache for a value that takes a while to get and that you can fetch again, such as a page from the web. Quote's
-`search` reads its line from its cache:
+Use a cache for a value that you can fetch again. Quote's `search` reads its line from its cache:
 
 ```js part
 search(input, env) {
@@ -27,7 +26,7 @@ arrives.
 
 ## Fill it when it gets old
 
-Quote's `search` only reads the line, so something else has to get it: the filler. In `spot.toml`, `[on]` holds
+A filler gets the value. In `spot.toml`, `[on]` holds
 `"openspot.cache.line" = "1d"`, which names the filler of `line`, and the age after which it's old;
 [`[on]`](../reference/spot-toml.md#on) says how to write an age. When a read finds `line` missing or old, Openspot runs
 `openspot.cache.line`; [cache get](../reference/commands-keep.md#cache-get) says when a filler runs.

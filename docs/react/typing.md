@@ -1,6 +1,6 @@
 # Answer as people type
 
-People type in the panel's search, and your spot can answer in three ways: with an answer it works out from the text,
+Your spot can answer what people type in the panel's search in three ways: with an answer it works out from the text,
 with a slash command, or with the items it already shows.
 
 The examples on this page come from Hex, a spot that turns `0xff` into 255 as you type it, and answers `/hex 255` with a
@@ -17,8 +17,8 @@ of its `spot.toml`:
 search = true
 ```
 
-`search = true` runs `hex.sh search` with the text as `input.openspot.query`. Your spot decides whether the query is for
-it. It prints items, which join the search, or nothing. Hex reads the query with `value`, from the
+`search = true` runs `hex.sh search` with the text as `input.openspot.query`. Your spot prints items, which join the
+search, or nothing when the query isn't for it. Hex reads the query with `value`, from the
 [shell helper](../reference/protocol.md#the-shell-helper), and answers only a hex number:
 
 ```sh part
@@ -34,22 +34,20 @@ search)
 
 When you type `0xff`, an item, 255, shows at the top of the search, with 0xff in decimal under it.
 
-A `search` run is a [read](../reference/protocol.md#the-words). People choose in your spot's Settings whether its
-items show.
-[Run an action by name](../act/actions.md) says when such a spot gets a sheet.
+A `search` run is a [read](../reference/protocol.md#the-words). People can
+[keep its items out of search](../use/the-panel.md#order-the-search), and
+[A spot with no sheet](../reference/spot-toml.md#a-spot-with-no-sheet) says when such a spot gets a sheet.
 
 ## Keep each answer quick
 
-A `search` run comes while people are still typing, so its answer races the next key. A spot that answers at each key
-works best in [JavaScript](../further/javascript.md) or as one that [stays](../further/staying.md), since Openspot asks
+A `search` answer races the next key. A spot that answers at each key works best in [JavaScript](../further/javascript.md) or as one that [stays](../further/staying.md), since Openspot asks
 any other program only once typing pauses; see
 [How often search comes](../reference/protocol.md#how-often-search-comes). When its source is slow, read a small file of
 [its cache](../remember/cache.md) instead.
 
 ## Offer a slash command
 
-A search answer only shows. To act on the line people type, such as to send a notification, offer a command. Hex adds
-its word to `[on]`:
+To act on the line people type, not only show an answer, offer a command. Hex adds its word to `[on]`:
 
 ```toml
 command = ["hex"]
@@ -85,8 +83,7 @@ While people type the command, the items of your spot's `search` show above its 
 
 ## Put your items in the search
 
-Hex has to run to know its answer. A list of bookmarks doesn't: its answers are the items it already shows. For such a
-spot, add `search` to its places:
+When your answers are the items your spot already shows, such as a list of bookmarks, add `search` to its places:
 
 ```toml
 places = ["card", "search"]

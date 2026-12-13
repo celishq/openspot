@@ -33,8 +33,7 @@ printf 'button=forget\nparent=head\ntitle=Forget\nclass=rounded-full\n'
 
 ![The Wi-Fi sheet: one row, the Wi-Fi icon, Home with 82 Mb/s under it, and a Forget chip](../images/lay-out-a-sheet.png)
 
-The sheet shows the Wi-Fi icon in your accent colour, Home with 82 Mb/s under it, and a Forget chip at the end. When
-people press Forget, Openspot runs `wi-fi.sh forget`, the action that `[actions.forget]` declares.
+The sheet shows the Wi-Fi icon in your accent colour, Home with 82 Mb/s under it, and a Forget chip at the end.
 
 The box `head` holds each block whose `parent` is `head`, in the order you print them, and `box=words` stacks its two
 `text` blocks. [Boxes](../reference/blocks.md#boxes) lists every key of a box.
@@ -68,8 +67,8 @@ Openspot's own sheets.
 
 ## Style a block for one place or mode
 
-So far, the chip looks the same everywhere it shows. A prefix limits a class to one place or state. To give the chip the
-accent colour in dark mode and hide it on the card, write:
+A prefix limits a class to one place or state. To give the chip the accent colour in dark mode and hide it on the card,
+write:
 
 ```ini
 class=rounded-full dark:bg-accent card:hidden

@@ -74,15 +74,12 @@ scheduled run, a toast asks you to allow it, and the run waits for your click. O
 
 ## Uses
 
-Each spot names what it uses, such as the clipboard or the network, with a reason for each. Openspot shows you these
-uses when you add the spot, and the spot gets only the uses it names.
-
 When a spot tries a use it didn't name, the call fails. Openspot tells you once a day, and the spot shows Needs
 permission in Settings until you allow it; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
 
 - A secret setting, such as a token, stays in the Keychain. Only its own spot can read it, and only its row in Settings
   can change it. Openspot removes it when it removes the spot.
-- [The commands of each use](docs/reference/spot-toml.md#the-commands-of-each-use) lists exactly what each use allows,
+- [The table of uses](docs/reference/spot-toml.md#uses) lists exactly what each use allows,
   and [Who may call](docs/reference/spot-toml.md#who-may-call) which programs can reach Openspot.
 
 ## What macOS gives Openspot
@@ -90,8 +87,7 @@ permission in Settings until you allow it; see [Let a spot use what it was refus
 macOS grants each permission, such as Screen Recording, to Openspot as a whole. Openspot passes it on only to the spots
 whose calls need it.
 
-[The permissions each call needs](docs/reference/spot-toml.md#the-permissions-each-call-needs) lists the permission of
-each call.
+[The table of uses](docs/reference/spot-toml.md#uses) lists the permissions that the calls of each use need.
 
 When only one action of a spot needs a permission, such as Paste, the spot still opens. The action shows a lock in its
 `⌘K` menu until macOS grants the permission. When you press the action, it asks for the permission and runs nothing.
@@ -156,8 +152,7 @@ that its files are the ones they signed. [The .spot file](docs/reference/spot-fi
 Openspot refuses a `.spot` file whose files don't match its last release. A spot that no one signed installs only
 after you confirm it, since nothing shows who made it. A spot can't read anything from the record. The same rules apply
 to a spot from the Store, and to one you import from a folder or a GitHub repository, and to `openspot spot add` with a
-git URL. A folder you add with `openspot spot add <folder>` installs without that question. An update of a signed spot
-still needs the signature of the account that made the version you have.
+git URL. A folder you add with `openspot spot add <folder>` installs without that question.
 
 - A version counts on across signers, so a fork of Version 3 is Version 4.
 - The review and the Store list every account that signed a release of the spot, the owner first. Each shows its chop,

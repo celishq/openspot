@@ -10,7 +10,7 @@ and the program prints what to show.
 ## Start
 
 - [Your first spot](docs/first-spot.md): Ports, a list of the programs that listen on a port.
-- [Build and check a spot](docs/build-and-check-a-spot.md): run your spot from the terminal, the way Openspot does.
+- [Build and check a spot](docs/build-and-check-a-spot.md): run, look at and check your spot from the terminal.
 
 ## Show
 
@@ -68,6 +68,10 @@ and the program prints what to show.
   - [The Mac](docs/reference/commands-mac.md)
   - [The panel and the app](docs/reference/commands-panel.md)
   - [Build and check](docs/reference/commands-build.md)
+  - [Calendar and Reminders](docs/reference/calendar-and-reminders.md)
+  - [Screen capture](docs/reference/screen-capture.md)
+  - [Timeline and sessions](docs/reference/timeline-and-sessions.md)
+  - [Spot stats](docs/reference/spot-stats.md)
 - [The .spot file](docs/reference/spot-file.md)
 
 ## The model
@@ -98,7 +102,7 @@ this, and tell me the result." An **event** is news that waits for nothing: "Thi
 
 ### A spot
 
-A spot is a folder with `spot.toml` and a program. `spot.toml` says what the program offers and what it may reach.
+A spot's `spot.toml` says what its program offers and what it may reach.
 
 ```text
   spot.toml ──names──▶ program ──prints──▶ frame ──holds──▶ blocks

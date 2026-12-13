@@ -1,7 +1,7 @@
 # Answer when the Mac changes
 
 Some things your spot shows change on their own, such as the power source or your calendar. Your spot can run each time
-one changes, so it's right when people look, without checking again and again.
+one changes, so it's right when people look.
 
 The examples on this page come from Power, a spot that shows whether your Mac runs on power or on battery. Each section
 shows only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
@@ -47,15 +47,15 @@ comes, and [What each word gets](../reference/protocol.md#what-each-word-gets) l
 
 ## Catch up when the panel opens
 
-Power's card is only as fresh as its last run. Use `openspot.panel.open` when your spot may miss a change while it
-doesn't show. Power adds it to `[on]`:
+Use `openspot.panel.open` when your spot may miss a change while it doesn't show, since a card is only as fresh as its
+last run. Power adds it to `[on]`:
 
 ```toml
 "openspot.panel.open" = true
 ```
 
 This runs `show` each time the panel opens, with `input.openspot.event=openspot.panel.open`. Power's `show` asks the Mac
-for the power source itself, so Power is right even after a change it missed:
+itself, so it's right even after a change it missed:
 
 ```sh part
 show) pmset -g batt | grep -q "'AC Power'" && power=ac || power=battery ;;
@@ -71,8 +71,8 @@ A sheet works the same way. To run `show` at each open of your sheet, not only
 
 ## Run only for some values
 
-Power wants every change of the power source. A spot that only warns you on battery needs one value, and can skip the
-rest. To skip the values your spot doesn't need, give a regular expression in place of `true`. Your spot then runs only for the values that match:
+A spot that warns you only on battery needs one value of the power source. To run only for some values, give a regular
+expression in place of `true`. Your spot then runs only for the values that match it:
 
 ```toml
 [on]
@@ -81,17 +81,16 @@ rest. To skip the values your spot doesn't need, give a regular expression in pl
 
 ## Hear Calendar and Reminders
 
-Not every event brings its new value, as the power source does. `openspot.calendar.change` and
-`openspot.reminders.change` say only that something changed. So read what you need with `openspot calendar events` or
-`openspot reminders due`, as [the guide of calendar](../../app/Help/calendar.md) shows.
+`openspot.calendar.change` and `openspot.reminders.change` bring no value. They say only that something changed, so
+read what you need with `openspot calendar events` or `openspot reminders due`, as
+[the guide of calendar](../reference/calendar-and-reminders.md) shows.
 [When each word comes](../reference/protocol.md#when-each-word-comes) says when they come.
 
 ## What a reaction may do
 
-A run for an event is a reaction, and it can come while you're busy with something else, such as when you pull the
-cable. So a reaction may open a view, a form or a sheet only when something people did, such as a press, started its
-chain. In a reaction to the Mac, a timer or a schedule, a command that would open one fails. To reach people there,
-use the
+A run for an event is a reaction, and it can come while you're busy with something else. So a reaction may open a
+view, a form or a sheet only when something people did, such as a press, started its chain. In a reaction to the Mac, a
+timer or a schedule, a command that would open one fails. To reach people there, use the
 [`notify` command](../connect/the-mac.md#tell-people):
 
 ```text
