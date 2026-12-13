@@ -1543,7 +1543,6 @@
 		CF2848F8C198C78C86773276 /* KeyLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FEA4DA2CB2A1ECE8901430A /* KeyLayout.swift */; };
 		CF34A9491E37E07E52D46BF9 /* View+Shown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46AC9C7360029AF16680B5DD /* View+Shown.swift */; };
 		CF4F4A4C61E75D45BD02D4D8 /* FlowEdges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A9036AE1EA9E6E788BF5FD8 /* FlowEdges.swift */; };
-		CF7B0BA92CE11ABE0FB86472 /* CommandMatrixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A85D1EA7142EC4A0E99473B7 /* CommandMatrixTests.swift */; };
 		CF9DA218A10BAF36E03FC6B7 /* SoftPictureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B0795388285A1186FCCDA9 /* SoftPictureTests.swift */; };
 		CFA2014694AD62D996D43784 /* BlobServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDF00BCE7FCA3B2E4F9565EE /* BlobServer.swift */; };
 		CFADAAC389C3754441B64C47 /* AccessAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCB37E8660AD4FFE3526839 /* AccessAlert.swift */; };
@@ -1679,6 +1678,7 @@
 		E1A6D28EB6F8CD55C649792E /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7886D4E3531BBE216D2BA211 /* CalendarStore.swift */; };
 		E1AD900790E02C0C26975A2F /* RepoDoc.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9B24BF9D3E0BCA331F5AFA9 /* RepoDoc.swift */; };
 		E1B008C765A2EE6E7888E3C0 /* SpotOpenRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C32DD5D2251A0C3D107DA8F /* SpotOpenRow.swift */; };
+		E1D02297C303BC2F5B1E3C39 /* CommandFactsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A8710150D9E678233DE4E4 /* CommandFactsTests.swift */; };
 		E1DE5AAA779EC513130D6191 /* FileIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7718E04D2F516B25C5A9B7EE /* FileIcon.swift */; };
 		E1E20E08705BA2C3A23F4AC7 /* PanelRefusalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF4DE0A27D456871791AEA8F /* PanelRefusalTests.swift */; };
 		E1E5DC4C2AC5CFB674331342 /* SpotPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21AC079292275282487DBE55 /* SpotPlace.swift */; };
@@ -3283,7 +3283,6 @@
 		A8439BF784015ABA07BF456B /* SpotDrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotDrop.swift; sourceTree = "<group>"; };
 		A851E86494B4466DB8DD404D /* StoreCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreCard.swift; sourceTree = "<group>"; };
 		A85C20FEBFD28F5E3DF734FC /* SpotsModel+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Search.swift"; sourceTree = "<group>"; };
-		A85D1EA7142EC4A0E99473B7 /* CommandMatrixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandMatrixTests.swift; sourceTree = "<group>"; };
 		A8AA79552F8EF1E73EF00C95 /* MotionTokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionTokensTests.swift; sourceTree = "<group>"; };
 		A8C9D1A3203E2AE0FF6747CE /* TimeChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeChoices.swift; sourceTree = "<group>"; };
 		A8E4E1C1772A88D5998AAD4B /* ViewVariantTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewVariantTests.swift; sourceTree = "<group>"; };
@@ -3553,6 +3552,7 @@
 		D025D75D06188A5F724F43B9 /* StoreScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScene.swift; sourceTree = "<group>"; };
 		D07D8F2E376943A69805DFDE /* ToastNote+Face.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ToastNote+Face.swift"; sourceTree = "<group>"; };
 		D09A7E8561D291655266F924 /* CalculatorPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorPanelTests.swift; sourceTree = "<group>"; };
+		D0A8710150D9E678233DE4E4 /* CommandFactsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandFactsTests.swift; sourceTree = "<group>"; };
 		D0BD9BFF502A178E62B592CF /* CallAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallAnswer.swift; sourceTree = "<group>"; };
 		D0FC2581F07852C29DE66184 /* SearchSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchSource.swift; sourceTree = "<group>"; };
 		D105963DD8FBB6CA84AD55E1 /* AccountCallsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountCallsTests.swift; sourceTree = "<group>"; };
@@ -5181,12 +5181,12 @@
 				7D45CD885CA1908D6A3F3A02 /* ColorPeekTests.swift */,
 				397CEA709720AFBD838D24EA /* CommandAPITests.swift */,
 				7167E24FE15BACE4A458F71D /* CommandClientTests.swift */,
+				D0A8710150D9E678233DE4E4 /* CommandFactsTests.swift */,
 				52DD271085F7DD9A6EAFEE11 /* CommandFormTests.swift */,
 				CECF468B975F5CB95A36410C /* CommandHelpTests.swift */,
 				5ABDF1A6D88542249105D14B /* CommandLineCall+Test.swift */,
 				144AE8063E284949FC39AC18 /* CommandLineCallTests.swift */,
 				E63DBCAD07A724225167B899 /* CommandLinkTests.swift */,
-				A85D1EA7142EC4A0E99473B7 /* CommandMatrixTests.swift */,
 				23ED628D411B58EF77910FB8 /* CommandNounTests.swift */,
 				5F137243F0C532167F81B5DE /* CommandSocketTests.swift */,
 				B8161FD5405425AFC52F1F61 /* CommandWordsTests.swift */,
@@ -8875,12 +8875,12 @@
 				707015B8032F6090E018AC08 /* ColorPeekTests.swift in Sources */,
 				E548ABC46BFF2A55AEC029B6 /* CommandAPITests.swift in Sources */,
 				E8D9384903380E56E7E4994A /* CommandClientTests.swift in Sources */,
+				E1D02297C303BC2F5B1E3C39 /* CommandFactsTests.swift in Sources */,
 				F16627C7DC2C9B8622226878 /* CommandFormTests.swift in Sources */,
 				07F40EE46CDFAB9329EFF7BC /* CommandHelpTests.swift in Sources */,
 				7E4CF4DEF9660D8A731F4A0B /* CommandLineCall+Test.swift in Sources */,
 				B2E3C86E6FCF335C8CFD98EE /* CommandLineCallTests.swift in Sources */,
 				504662835EBAF30F4085099A /* CommandLinkTests.swift in Sources */,
-				CF7B0BA92CE11ABE0FB86472 /* CommandMatrixTests.swift in Sources */,
 				8B18566C8167AD86ED37FF28 /* CommandNounTests.swift in Sources */,
 				1C245C981B1F21101D73A1D3 /* CommandSocketTests.swift in Sources */,
 				412F061D9B3B4916384C0AAD /* CommandWordsTests.swift in Sources */,

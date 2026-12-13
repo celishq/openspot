@@ -11,12 +11,9 @@ struct Guide: Sendable {
     }
 
     private static func unfolded(_ text: String) -> String {
-        text.split(separator: "\n", omittingEmptySubsequences: false).compactMap { line -> String? in
-            if line == "<details>" || line == "</details>" { return nil }
-            guard line.hasPrefix("<summary><code>"), line.hasSuffix("</code></summary>") else { return String(line) }
-            let code = line.dropFirst("<summary><code>".count).dropLast("</code></summary>".count)
-            return "`" + code.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&") + "`"
-        }.joined(separator: "\n")
+        text.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { $0 != "<details>" && $0 != "</details>" && !($0.hasPrefix("<summary>") && $0.hasSuffix("</summary>")) }
+            .joined(separator: "\n")
     }
 
     func topic(_ name: String) -> GuideTopic? {
