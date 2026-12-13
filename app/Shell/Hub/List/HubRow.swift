@@ -9,17 +9,7 @@ struct HubRow: View {
         let isAccount = item.kind == .account
         HStack(spacing: 0) {
             if isAccount {
-                HStack(spacing: SpotTokens.hubRowPadding) {
-                    icon(side: SpotTokens.hubAccountIcon)
-                    VStack(alignment: .leading) {
-                        Text(item.title)
-                            .fontWeight(.semibold)
-                        Text(item.line)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .lineLimit(1)
-                }
+                HubAccountLabel(item: item, icon: icon(side: SpotTokens.hubAccountIcon))
             } else {
                 Label {
                     Text(item.title)
