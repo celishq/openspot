@@ -18,7 +18,7 @@ export default {
     await env.spot.edit(item);
   },
   async arrange(_, env) {
-    await env.panel.edit();
+    await env.panel.edit({ tab: "spots" });
   },
   async stop({ "openspot.item": item }, env) {
     await env.spot.stop(item);

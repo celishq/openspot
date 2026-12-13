@@ -31,10 +31,6 @@ final class HubSearchTests: PanelCase {
             let spots = try XCTUnwrap(hub.groups.first { $0.id == "" })
             XCTAssertEqual(spots.items.count, cap)
             XCTAssertEqual(spots.showAll, "Show All 12")
-            let settings = try XCTUnwrap(hub.groups.first { $0.id == "Settings" })
-            XCTAssertEqual(settings.items.count, cap)
-            XCTAssertNotNil(settings.showAll)
-            XCTAssertEqual(hub.groups.last?.id, "Settings")
             XCTAssertLessThanOrEqual(meter.rowBuilds - built, cap)
             XCTAssertLessThanOrEqual(hub.items.count, hub.groups.count * cap)
             model.showAll(in: "")
@@ -42,6 +38,11 @@ final class HubSearchTests: PanelCase {
             XCTAssertNil(hub.groups.first { $0.id == "" }?.showAll)
             model.searchHub("alpi")
             XCTAssertEqual(hub.groups.first { $0.id == "" }?.items.count, cap)
+            model.show(tab: .settings)
+            let settings = try XCTUnwrap(hub.groups.first { $0.id == "Settings" })
+            XCTAssertEqual(settings.items.count, cap)
+            XCTAssertNotNil(settings.showAll)
+            XCTAssertEqual(hub.groups.last?.id, "Settings")
         }
     }
 

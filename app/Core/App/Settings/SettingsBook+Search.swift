@@ -2,11 +2,9 @@ import Foundation
 
 extension SettingsBook {
     public static let searchSpot = Spot(
-        id: "openspot/settings", name: "Openspot", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "gearshape", icon: .file(Bundle.main.bundlePath),
+        id: "openspot/settings", name: "Settings", url: URL(fileURLWithPath: "/"), kind: .list, symbol: "gearshape", icon: .file(Bundle.main.bundlePath),
         subtitle: "Permissions, spots, keys, look and account", isFound: false, isOnPanel: false
     )
-
-    static let window = SpotItem(title: "Settings", subtitle: "Permissions, spots, keys, look and account", run: "", picture: .file(Bundle.main.bundlePath), keywords: ["preferences", "access", "keys", "look", "account"])
 
     func readRows() {
         guard let api = model?.runs.api else { return }
@@ -18,7 +16,7 @@ extension SettingsBook {
     }
 
     func take(rows: [SettingRow]) {
-        let items = [Self.window] + rows.filter { !isPress($0) }.map { row in
+        let items = rows.filter { !isPress($0) }.map { row in
             SpotItem(title: row.title, subtitle: row.detail, run: row.item, picture: Icon(text: row.icon), place: row.name)
         }
         guard items != searchRows.all else { return }
@@ -31,7 +29,7 @@ extension SettingsBook {
         return row.key == GlobalKey.Act.command(sole).setting
     }
 
-    static func place(of item: SpotItem) -> SettingsPlace? {
-        item.run.isEmpty ? nil : .row(item.run)
+    static func place(of item: SpotItem) -> SettingsPlace {
+        .row(item.run)
     }
 }

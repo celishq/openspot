@@ -16,8 +16,10 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertFalse(CommandLineCall.usage.contains("glyphs"))
     }
 
-    func testPanelEditOpensEditSpots() {
-        XCTAssertEqual(parsed(["panel", "edit"]) as? PanelCall, .edit)
+    func testPanelEditOpensTheHubAtTheTabItNamesOrTheTabYouLeft() {
+        XCTAssertEqual(parsed(["panel", "edit"]) as? PanelCall, .edit(nil))
+        XCTAssertEqual(parsed(["panel", "edit", "--tab", "settings"]) as? PanelCall, .edit(.settings))
+        XCTAssertNil(parsed(["panel", "edit", "--tab", "nowhere"]) as? PanelCall)
     }
 
     func testTimelineAddsListsForgetsAndRestores() {

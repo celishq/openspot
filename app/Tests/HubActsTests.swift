@@ -295,6 +295,7 @@ final class HubActsTests: PanelCase {
         XCTAssertEqual(HubPanelAct.add.title, "Add to Panel")
         model.setOnPanel(true, of: ["beta"])
         XCTAssertEqual(offPanel, [])
+        model.show(tab: .settings)
         model.pick(SpotsModel.item(of: .general))
         XCTAssertNil(hub.pickedItem?.panelAct)
     }

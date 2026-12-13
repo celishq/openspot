@@ -1,7 +1,7 @@
 # Get spots in the Store
 
-The Store shows the spots you can install. It's the second tab at the top of the list of the Hub window, beside
-Spots, which holds your spots. A dot on its icon tells you that updates wait.
+The Store shows the spots you can install. It's the last tab at the top of the list of the Hub window, after Settings
+and Spots, which holds your spots. A dot on its icon tells you that updates wait.
 
 To open the Store, click its tab, press the Store card, choose Look in the Store for … at the end of a search, click See
 All beside From the Store when no spot is chosen, or run `openspot store open`. Each opens the Store tab at its first
@@ -43,8 +43,8 @@ You rarely know the name of a spot you haven't seen. A store shows each spot as 
 icon if it draws no card.
 
 - To search, type a spot's name or what you want to do, such as "keep my Mac awake", in the search at the top of the
-  list. It searches the open tab, and the Spots tab searches each row of Settings too. When the other tab also has
-  matches, the list ends with a row such as "2 Results in the Store", which opens that tab with the same search.
+  list. It searches the open tab. When another tab also has matches, the list ends with a row for the one with the
+  most, such as "2 Results in the Store", which opens that tab with the same search.
 - To show the spots as a list or as a grid, use the View menu at the top of the list. Its Group By sorts your spots into
   sections by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
 - To see a spot at another size, use the size switch under its card. It shows each size the spot draws, from 1×1 to
