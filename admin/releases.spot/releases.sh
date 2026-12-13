@@ -15,7 +15,7 @@ note() {
 }
 
 case "$1" in
-  show | every)
+  show | openspot.store.release)
     case "$(value openspot.event)" in
       openspot.panel.open | openspot.sheet.open) rm -f "$judged" ;;
     esac

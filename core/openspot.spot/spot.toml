@@ -285,6 +285,28 @@ uses = { app = "Updates Openspot." }
 title = "Update"
 confirm = "Updating Openspot."
 
+[scripts.releases]
+main = "releases.sh"
+title = "Your Releases"
+icon = "checkmark.seal"
+uses = { spots = "Reads your releases in the Store and their verdicts." }
+
+[scripts.releases.on]
+"openspot.store.verdict" = true
+
+[scripts.store-updates]
+main = "store-updates.sh"
+title = "Store Updates"
+icon = "arrow.down.circle"
+uses = { spots = "Reads and installs the updates of your spots from the Store." }
+
+[scripts.store-updates.on]
+"openspot.store.update" = true
+
+[scripts.store-updates.actions.update]
+title = "Update All"
+confirm = "Updating your spots."
+
 [scripts.welcome]
 main = "welcome.sh"
 title = "Welcome spot"
