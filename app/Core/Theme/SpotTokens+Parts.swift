@@ -59,6 +59,7 @@ extension SpotTokens {
     public static let hubDot: CGFloat = 7
     public static let hubHeadTop: CGFloat = 14
     public static let hubHeadCountInset: CGFloat = 13
+    public static let hubHeadLead: CGFloat = 4
     public static let hubHeroGap: CGFloat = 20
     public static let hubStageDash: CGFloat = 4
     public static let hubOverviewPicks = 3
