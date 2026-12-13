@@ -32,7 +32,7 @@ public struct AccessGrant: Equatable, Sendable {
         steps.first { !done.contains($0) }
     }
 
-    public var question: String {
+    public var ask: String {
         step.map { reason(of: $0).trimmingCharacters(in: CharacterSet(charactersIn: ".")) } ?? name ?? MacAccess.names(steps)
     }
 
@@ -62,7 +62,7 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     var text: String {
-        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", question), ("message", step == nil ? nil : message), ("step", step?.rawValue), ("allow", step == nil ? nil : allow)]
+        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", ask), ("message", step == nil ? nil : message), ("step", step?.rawValue), ("allow", step == nil ? nil : allow)]
         let blocks = [head] + steps.map { access -> [(String, String?)] in [
             ("item", access.rawValue), ("title", access.title), ("icon", access.symbol), ("color", String(format: "#%06x", access.tint)), ("state", done.contains(access) ? "done" : access == step ? "now" : "next"),
             ("place", access.place), ("how", access.switchLine), ("why", reason(of: access))

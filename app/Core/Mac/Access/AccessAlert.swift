@@ -6,7 +6,7 @@ public struct AccessAlert: Equatable, Sendable {
     public let allow: String
 
     init(_ grant: AccessGrant) {
-        title = grant.question
+        title = grant.ask
         message = grant.message
         allow = grant.allow
     }
