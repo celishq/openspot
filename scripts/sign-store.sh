@@ -14,7 +14,6 @@ if [ -n "$into" ]; then
   mkdir -p "$source"
   cp -R "$root/store" "$root/core" "$source/"
 fi
-sh "$root/scripts/spot-build.sh" "$source"/store/*.spot "$source"/core/*.spot || { echo "FAIL a spot didn't build, so nothing was signed."; exit 1; }
 failed=0
 for spot in "$source"/store/*.spot "$source"/core/*.spot; do
   [ "$spot" = "$source/core/openspot.spot" ] && continue
@@ -24,7 +23,11 @@ for spot in "$source"/store/*.spot "$source"/core/*.spot; do
   [ -z "$into" ] || dest=$into/$group
   mkdir -p "$dest"
   log=$logs/$group-$name.log
-  if "$cli" spot publish "$spot" "$dest" >"$log" 2>&1 && "$cli" spot verify "$dest/$name.spot" >>"$log" 2>&1; then
+  if "$cli" spot verify "$dest/$name.spot" >"$log" 2>&1; then
+    echo "same $group/$name: $(tail -n 1 "$log")"
+    continue
+  fi
+  if sh "$root/scripts/spot-build.sh" "$spot" >"$log" 2>&1 && "$cli" spot publish "$spot" "$dest" >>"$log" 2>&1 && "$cli" spot verify "$dest/$name.spot" >>"$log" 2>&1; then
     echo "ok   $group/$name: $(tail -n 1 "$log")"
   else
     echo "FAIL $group/$name: $(tail -n 1 "$log")"
