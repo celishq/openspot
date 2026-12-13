@@ -46,10 +46,9 @@ final class SpotRevisionTests: XCTestCase {
         let before = try SpotRevision(of: clock).hash
 
         try write("x", to: ".DS_Store")
-        try write("x", to: "tests/run.sh")
 
         XCTAssertEqual(try SpotRevision(of: clock).hash, before)
-        try write("more", to: "readme.md")
+        try write("x", to: "tests/run.sh")
         XCTAssertNotEqual(try SpotRevision(of: clock).hash, before)
     }
 

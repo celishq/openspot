@@ -96,7 +96,7 @@ public struct SpotPackage: Equatable, Sendable {
 
     static func written(at folder: URL) -> SpotDigest? {
         var total = 0
-        guard let files = try? Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: shareLimit, shares: true),
+        guard let files = try? Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: shareLimit),
               let package = try? SpotPackage(files: files) else { return nil }
         return SpotDigest(package.releaseFiles).written
     }
@@ -105,7 +105,7 @@ public struct SpotPackage: Equatable, Sendable {
         guard spot.host == nil, !spot.isBuiltIn else { throw SpotError.fault("\(spot.name) comes with Openspot, so it cannot be shared.") }
         guard let folder = Self.folder(of: spot, in: scan) else { throw SpotError.fault("This file holds no spot.") }
         var total = 0
-        let files = try Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: Self.shareLimit, shares: true)
+        let files = try Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: Self.shareLimit)
         let sources = files.filter { $0.path.hasSuffix(".\(ViewLibrary.sourceExtension)") }
         try self.init(files: files.filter { file in
             !ViewLibrary.isLibrary(file.path) || sources.contains { ViewLibrary.path(beside: $0.path, text: $0.contents) == file.path }
@@ -359,21 +359,15 @@ public struct SpotPackage: Equatable, Sendable {
 
     static let testsFolder = "tests"
 
-    private static func isTests(_ path: String) -> Bool {
-        let parts = path.split(separator: "/")
-        return parts.count == 2 && parts[1] == testsFolder
-    }
-
-    private static func files(at url: URL, path: String, total: inout Int, limit: Int, shares: Bool = false) throws -> [File] {
+    private static func files(at url: URL, path: String, total: inout Int, limit: Int) throws -> [File] {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { return [] }
         if isFolder.boolValue {
-            if shares, isTests(path) { return [] }
             if path.contains("/"), type(of: url) == .typeSymbolicLink { return [] }
             let names = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
                 .map(\.lastPathComponent)
                 .sorted()
-            return try names.flatMap { try files(at: url.appendingPathComponent($0), path: "\(path)/\($0)", total: &total, limit: limit, shares: shares) }
+            return try names.flatMap { try files(at: url.appendingPathComponent($0), path: "\(path)/\($0)", total: &total, limit: limit) }
         }
         total += (try FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path)[.size] as? Int) ?? 0
         guard total <= limit else { throw tooLarge(limit) }
