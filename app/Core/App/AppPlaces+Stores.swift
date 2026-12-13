@@ -29,7 +29,7 @@ extension AppPlaces {
         for store in found.compactMap(\.relay) {
             do {
                 guard let network else { throw StoreFault.noNetwork }
-                try await store.refresh(network: network, now: now, within: limit)
+                try await storeChecks.refresh(store, network: network, now: now, within: limit)
             } catch {
                 failure = StoreFault(error)
             }

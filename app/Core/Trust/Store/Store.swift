@@ -38,6 +38,7 @@ public final class Store {
     @ObservationIgnored private var checking: Task<Void, Never>?
     @ObservationIgnored private var failure: StoreFault?
     @ObservationIgnored private var stamps: [RelayStore: Date] = [:]
+    @ObservationIgnored private var hearing: Task<Void, Never>?
     @ObservationIgnored private var offers: [String: String] = [:]
     @ObservationIgnored private(set) var reads = 0
     @ObservationIgnored let places: AppPlaces
@@ -61,6 +62,16 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
+        hearing = Task { [weak self, ends = places.storeChecks.ends()] in
+            for await _ in ends {
+                guard let self else { return }
+                await self.readIfChanged()
+            }
+        }
+    }
+
+    isolated deinit {
+        hearing?.cancel()
     }
 
     public var isFetchingPage: Bool {
@@ -111,6 +122,11 @@ public final class Store {
         if let id = aboutOpening ?? about?.id { await showAbout(id) }
     }
 
+    private func readIfChanged() async {
+        let stamps = await Self.readStamps(places)
+        if stamps != self.stamps { await read(checking: false) }
+    }
+
     public func showAbout(_ id: String) async {
         aboutOpening = id
         let next = await StorePlace.mine.readPage(id, in: places, opened: nil, tools: tools, now: clock.now())
@@ -127,10 +143,9 @@ public final class Store {
             let refresh = await places.refreshStores(now: now, within: RelayStore.checkOnOpen)
             guard let self else { return }
             self.checking = nil
-            let failed = refresh.failure != self.failure
+            guard refresh.failure != self.failure else { return }
             self.failure = refresh.failure
-            let stamps = await Self.readStamps(places)
-            if failed || stamps != self.stamps { await self.read(checking: false) }
+            await self.read(checking: false)
         }
     }
 

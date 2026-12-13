@@ -77,4 +77,35 @@ final class HubStoreCheckTests: PanelCase {
 
         try await wait("the store shows the spot of the newer copy") { store.stores.first { $0.isRelay }?.spots == ["clock"] }
     }
+
+    func testRefreshesThatOverlapAskTheRelayOnce() async throws {
+        let places = model.files
+        let stores = places.config.keptStores
+        try FileManager.default.createDirectory(at: stores, withIntermediateDirectories: true)
+        let lock = open(stores.appendingPathComponent(".relay.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
+        XCTAssertEqual(flock(lock, LOCK_EX), 0)
+        let now = clock.time
+        let first = Task { await places.refreshStores(now: now, within: 0) }
+        let second = Task { await places.refreshStores(now: now, within: 0) }
+        try await wait("both refreshes are running") { places.storeChecks.isRunning(places.defaultStore(in: Config())) }
+        close(lock)
+        _ = await (first.value, second.value)
+
+        XCTAssertEqual(relay.asks, 1)
+    }
+
+    func testAnOpenStoreShowsTheCopyOfARefreshThatItDidNotStart() async throws {
+        let relayStore = places().defaultStore(in: Config())
+        try relayStore.keepEachSpot(checked: clock.time)
+        model.arrange()
+        try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
+        let store = try XCTUnwrap(model.hubStore)
+        try await wait("the store shows the relay with no spot") { store.stores.first { $0.isRelay }?.spots == [] }
+
+        try "#!/bin/sh\necho one\n".writeScript(to: relayStore.folder.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
+        try relayStore.keepEachSpot(checked: clock.time.addingTimeInterval(1))
+        await model.files.refreshStores(now: clock.time.addingTimeInterval(1))
+
+        try await wait("the store shows the spot of the newer copy") { store.stores.first { $0.isRelay }?.spots == ["clock"] }
+    }
 }
