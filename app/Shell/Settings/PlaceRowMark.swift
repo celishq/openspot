@@ -8,7 +8,7 @@ struct PlaceRowMark: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             SpotTheme.ink.opacity(SpotTheme.hover)
-                .spotShown(place != nil && session.pointedRow == place)
+                .spotShown(place != nil && session.pointedPlace?.place == place)
         }
     }
 }

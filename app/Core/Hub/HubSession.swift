@@ -11,7 +11,7 @@ public final class HubSession {
     public internal(set) var showsHideDrop = false
     public internal(set) var slotOffer: SlotOffer?
     public internal(set) var pointedSlot: PanelCell?
-    public internal(set) var pointedRow: SpotPlace?
+    public internal(set) var pointedPlace: PointedPlace?
     @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored let follow: Delay
     @ObservationIgnored let hover: Delay
@@ -19,7 +19,6 @@ public final class HubSession {
     @ObservationIgnored var drag: HubDrag?
     @ObservationIgnored var menuRow: CGRect?
     @ObservationIgnored var menuPointer: CGPoint?
-    @ObservationIgnored var pointedPlace: (spot: String, place: SpotPlace)?
     @ObservationIgnored var hasListFocus = false
 
     init(clock: RunClock = RunClock()) {

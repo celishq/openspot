@@ -54,11 +54,11 @@ final class PlacePreviewTests: PanelCase {
         model.previewPlace(.panel)
 
         XCTAssertNil(model.placeDemo)
-        XCTAssertEqual(model.hub.session.pointedRow, .panel)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .panel)
         model.previewPlace(.search)
-        XCTAssertEqual(model.hub.session.pointedRow, .search)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .search)
         model.pick("beta")
-        XCTAssertNil(model.hub.session.pointedRow)
+        XCTAssertNil(model.hub.session.pointedPlace?.place)
     }
 
     func testThePanelRowOfASpotOffThePanelShowsThePanelWithItsCardWhereTurningItOnPutsIt() async throws {
@@ -173,45 +173,45 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertNil(model.placeDemo)
         try await wait("the preview after the pause") { self.model.placeDemo != nil }
         model.pointPlace(.menuBar)
-        XCTAssertEqual(model.hub.session.pointedRow, .menuBar)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .menuBar)
         XCTAssertNil(model.placeDemo)
         model.leavePlace(.menuBar)
-        XCTAssertEqual(model.hub.session.pointedRow, .menuBar)
-        try await wait("the preview to end") { self.model.hub.session.pointedRow == nil }
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .menuBar)
+        try await wait("the preview to end") { self.model.hub.session.pointedPlace?.place == nil }
     }
 
     func testAMoveFromOneRowToTheNextPassesThroughNoPreview() async throws {
         try await arrange()
         model.pointPlace(.search)
-        try await wait("the preview after the pause") { self.model.hub.session.pointedRow == .search }
+        try await wait("the preview after the pause") { self.model.hub.session.pointedPlace?.place == .search }
 
         model.leavePlace(.search)
         model.pointPlace(.searchItems)
 
-        XCTAssertEqual(model.hub.session.pointedRow, .searchItems)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .searchItems)
     }
 
     func testRowsWhoseAreasOverlapKeepTheEnteredRowWhenTheOtherReportsItsLeave() async throws {
         try await arrange()
         model.pointPlace(.search)
-        try await wait("the preview after the pause") { self.model.hub.session.pointedRow == .search }
+        try await wait("the preview after the pause") { self.model.hub.session.pointedPlace?.place == .search }
 
         model.pointPlace(.searchItems)
         model.leavePlace(.search)
 
-        XCTAssertEqual(model.hub.session.pointedRow, .searchItems)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .searchItems)
         XCTAssertFalse(model.hub.session.hover.isPending)
     }
 
     func testTheFloatRowShowsNoPreviewAndEndsTheOneShown() async throws {
         try await arrange()
         model.pointPlace(.search)
-        try await wait("the preview after the pause") { self.model.hub.session.pointedRow == .search }
+        try await wait("the preview after the pause") { self.model.hub.session.pointedPlace?.place == .search }
 
         model.pointPlace(.float)
 
-        XCTAssertEqual(model.hub.session.pointedRow, .search)
-        try await wait("the preview to end") { self.model.hub.session.pointedRow == nil }
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .search)
+        try await wait("the preview to end") { self.model.hub.session.pointedPlace?.place == nil }
     }
 
     func testAPreviewEndsWhenThePickChangesOrTheHubCloses() async throws {
