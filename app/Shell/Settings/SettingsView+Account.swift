@@ -41,11 +41,11 @@ extension SettingsView {
             .padding(.horizontal, -SpotTokens.pageTileBleed)
         }
         if editsSign, let key = account.id, let chop = book.author?.chop {
-            group("Sign") {
-                AccountSignRows(book: book, kept: chop, draft: signDraft)
-            }
             group("Layers") {
                 ForEach(ChopLayer.allCases, id: \.self) { AccountSignLayerRow(book: book, key: key, chop: chop, layer: $0) }
+            }
+            group("Sign") {
+                AccountSignRows(book: book, kept: chop, draft: signDraft)
             }
         }
         group("Backup") {
