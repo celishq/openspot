@@ -213,7 +213,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             item?.openMenu(target: self, show: #selector(showWindow))
             return
         }
-        if !model.openAct() { togglePanel() }
+        if !model.openRunning() { togglePanel() }
     }
 
     @objc func togglePanel() {

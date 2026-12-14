@@ -54,7 +54,7 @@ public final class SpotRuns {
     public private(set) var previewedMark: String?
     @ObservationIgnored public private(set) var acts: [(id: String, call: ScriptCall)] = []
     public private(set) var runningSummary: String?
-    public private(set) var actSpot: String?
+    public private(set) var runningSpot: String?
     @ObservationIgnored let clockWatch: DueWatch
     @ObservationIgnored var timers: SpotTimers
     @ObservationIgnored let timeline: Timeline
@@ -332,12 +332,17 @@ public final class SpotRuns {
 
     func showActs() {
         let next = order.flatMap { id in (byID[id]?.acts ?? []).map { (id: id, call: $0) } }.sorted { $0.call.started < $1.call.started }
-        guard !next.elementsEqual(acts, by: { $0.id == $1.id && $0.call === $1.call }) else { return }
-        acts = next
-        let name = next.first.map { byID[$0.id]?.spot.name ?? $0.id }
-        let summary = name.map { next.count > 1 ? "\(next.count) running. \($0) is the oldest" : "\($0) is running" }
+        if !next.elementsEqual(acts, by: { $0.id == $1.id && $0.call === $1.call }) { acts = next }
+        showRunning()
+    }
+
+    func showRunning() {
+        var seen = Set<String>()
+        let running = (acts.map(\.id) + order.filter { byID[$0]?.isOn == true }).filter { seen.insert($0).inserted }
+        let name = running.first.map { byID[$0]?.spot.name ?? $0 }
+        let summary = name.map { running.count > 1 ? "\(running.count) running. \($0) is the oldest" : "\($0) is running" }
         if summary != runningSummary { runningSummary = summary }
-        if next.first?.id != actSpot { actSpot = next.first?.id }
+        if running.first != runningSpot { runningSpot = running.first }
     }
 
     public func takesDrag(_ id: String) -> Bool {

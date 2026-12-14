@@ -219,8 +219,8 @@ extension SpotsModel {
         runs.runningSummary
     }
 
-    public func openAct() -> Bool {
-        guard let id = runs.actSpot else { return false }
+    public func openRunning() -> Bool {
+        guard let id = runs.runningSpot else { return false }
         let spot = { self.visible.firstIndex { $0.id == id } }
         if isShown, openSheetID == nil, spot() == selected {
             host.dismiss()
