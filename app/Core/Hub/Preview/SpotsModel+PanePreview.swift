@@ -31,24 +31,11 @@ extension SpotsModel {
     }
 
     public func pointPlace(_ place: SpotPlace) {
-        hub.session.enteredPlace = place
-        point(at: place.hasPreview ? place : nil)
+        hub.session.pointer.enter(place, shown: hub.session.pointedPlace?.place) { [weak self] in self?.previewPlace($0) }
     }
 
     public func leavePlace(_ place: SpotPlace) {
-        guard hub.session.enteredPlace == place else { return }
-        hub.session.enteredPlace = nil
-        point(at: nil)
-    }
-
-    private func point(at place: SpotPlace?) {
-        let session = hub.session
-        guard place != session.pointedPlace?.place else { return session.hover.cancel() }
-        guard session.pointedPlace?.place == nil || place == nil else {
-            session.hover.cancel()
-            return previewPlace(place)
-        }
-        session.hover.after(.seconds(MotionTokens.hoverIntent)) { [weak self] in self?.previewPlace(place) }
+        hub.session.pointer.leave(place, shown: hub.session.pointedPlace?.place) { [weak self] in self?.previewPlace($0) }
     }
 
     func revealingPane(_ act: () -> Void) {

@@ -200,7 +200,7 @@ final class PlacePreviewTests: PanelCase {
         model.leavePlace(.search)
 
         XCTAssertEqual(model.hub.session.pointedPlace?.place, .searchItems)
-        XCTAssertFalse(model.hub.session.hover.isPending)
+        XCTAssertFalse(model.hub.session.pointer.isPending)
     }
 
     func testTheFloatRowShowsNoPreviewAndEndsTheOneShown() async throws {
