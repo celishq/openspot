@@ -10,7 +10,7 @@ final class SpotSamplesTests: XCTestCase {
         let spots = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
         XCTAssertFalse(spots.isEmpty)
         for spot in spots {
-            let kept = Repo.root.appendingPathComponent("store/\(spot).spot/samples")
+            let kept = try XCTUnwrap(["store", "admin"].map { Repo.root.appendingPathComponent("\($0)/\(spot).spot/samples") }.first { FileManager.default.fileExists(atPath: $0.path) }, spot)
             let names = try FileManager.default.contentsOfDirectory(atPath: kept.path).sorted()
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent(spot).path).sorted(), names, spot)
             for name in names {
