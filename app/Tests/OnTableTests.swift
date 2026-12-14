@@ -83,16 +83,14 @@ final class OnTableTests: XCTestCase {
         XCTAssertTrue(try refusal("[on]\n\"openspot.power.change\" = { days = 3 }").contains("openspot.power.change"))
     }
 
-    func testAnEventTakesHiddenFalseBesideItsOtherKeysAndASleepEventRefusesIt() throws {
-        let on = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.power.change\" = { value = \"^battery$\", hidden = false }\n\"openspot.calendar.change\" = { days = 3, hidden = true }").spot).triggers
+    func testWhileShownNamesEventsOfOnThatReachOnlyAShownSpot() throws {
+        let on = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.power.change\" = \"^battery$\"\n\"openspot.calendar.change\" = { days = 3 }\nwhile-shown = [\"openspot.power.change\"]").spot).triggers
 
         XCTAssertFalse(on.reachesHidden(EventName.powerChange))
         XCTAssertTrue(on.reachesHidden(EventName.calendarChange))
-        XCTAssertTrue(on.admits(EventName.powerChange, value: "battery"))
-        XCTAssertFalse(on.admits(EventName.powerChange, value: "ac"))
         XCTAssertFalse(on.showing.reachesHidden(EventName.powerChange))
-        XCTAssertTrue(try refusal("[on]\n\"openspot.power.change\" = { hidden = \"no\" }").contains("\"openspot.power.change\" = { value = \"<regex>\" }"))
-        XCTAssertTrue(try refusal("[on]\n\"openspot.mac.wake\" = { hidden = false }").contains("openspot.mac.wake takes true."))
+        XCTAssertTrue(try refusal("[on]\nwhile-shown = \"openspot.power.change\"").contains("while-shown takes a list"))
+        XCTAssertTrue(try refusal("[on]\n\"openspot.mac.wake\" = true\nwhile-shown = [\"openspot.mac.wake\"]").contains("names openspot.mac.wake"))
     }
 
     func testTheTriggersOfAPlaceAndOfAShowKeepTheDaysOfAnEvent() throws {
