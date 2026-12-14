@@ -55,6 +55,7 @@
 		0773A99DC7F8477E4A1F4D03 /* InlineCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F3ECB0A531832CF8DB6E8E8 /* InlineCall.swift */; };
 		0777F83967D6FA5A84C0F9C0 /* SpotSheetWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116349E85904FB79216A77A3 /* SpotSheetWindow.swift */; };
 		07A115E2EA629678D618F7E8 /* TimelineEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F28DB43CB1CC89A462E5CD /* TimelineEntry.swift */; };
+		07A87366A37BC75A689EDB8E /* AccountSignLayerTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93652F6E7FEE1E8BB1ED52A1 /* AccountSignLayerTile.swift */; };
 		07CAF6FF171F8ED752389153 /* StoreAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504A019D94F64C3D37AFD291 /* StoreAddress.swift */; };
 		07E92CC784B06FBC1E34557F /* ReviewSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9BDEAA645A7CD91FDAD63B /* ReviewSpotTests.swift */; };
 		07F40EE46CDFAB9329EFF7BC /* CommandHelpTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CECF468B975F5CB95A36410C /* CommandHelpTests.swift */; };
@@ -3214,6 +3215,7 @@
 		92E2361B9B8DC021415EFCE9 /* PlaygroundTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundTile.swift; sourceTree = "<group>"; };
 		9306AD3215B74B231EA481AC /* HubFound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubFound.swift; sourceTree = "<group>"; };
 		9311A2C7805FEB17AE8FCE06 /* PlaygroundHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundHeader.swift; sourceTree = "<group>"; };
+		93652F6E7FEE1E8BB1ED52A1 /* AccountSignLayerTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSignLayerTile.swift; sourceTree = "<group>"; };
 		9438DF686C3F7FFFF94555A4 /* RunCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunCall.swift; sourceTree = "<group>"; };
 		944333FB0E6BD6829084DCF9 /* PanelFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelFrame.swift; sourceTree = "<group>"; };
 		9496C89E94E26080A84E7CEA /* Manifest+Binding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Manifest+Binding.swift"; sourceTree = "<group>"; };
@@ -4371,6 +4373,7 @@
 				859177618AC802E15E89F516 /* AccountReplaceStep.swift */,
 				5E02306460564EA344C8F32A /* AccountSignInStep.swift */,
 				1410B55EB2942C1CEE0D46F9 /* AccountSignLayers.swift */,
+				93652F6E7FEE1E8BB1ED52A1 /* AccountSignLayerTile.swift */,
 				582E59564B6D9D9CE6679978 /* AccountSignRows.swift */,
 				779E1C42B52F823DEB737833 /* AccountStep.swift */,
 				154C4FD77299830B5F77BE92 /* AccountWordsStep.swift */,
@@ -8526,6 +8529,7 @@
 				74E26E045CE0DA7D1BD90098 /* AccountRenameStep.swift in Sources */,
 				C38B3792C6EB9C996735BFB4 /* AccountReplaceStep.swift in Sources */,
 				BCCA45669C078C6E31B1C4CF /* AccountSignInStep.swift in Sources */,
+				07A87366A37BC75A689EDB8E /* AccountSignLayerTile.swift in Sources */,
 				C57B233B5E386A8D85E27A7B /* AccountSignLayers.swift in Sources */,
 				64F4D5947A5F04A9A389DEF4 /* AccountSignRows.swift in Sources */,
 				3AADBA6CCB60FD5B8F965A9E /* AccountStep.swift in Sources */,

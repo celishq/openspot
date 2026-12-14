@@ -40,12 +40,12 @@ extension SettingsView {
             }
             .padding(.horizontal, -SpotTokens.pageTileBleed)
         }
-        if editsSign, let chop = book.author?.chop {
+        if editsSign, let key = account.id, let chop = book.author?.chop {
             group("Sign") {
                 AccountSignRows(book: book, kept: chop, draft: signDraft)
             }
             group("Layers") {
-                AccountSignLayers(book: book, chop: chop)
+                AccountSignLayers(book: book, key: key, chop: chop)
             }
         }
         group("Backup") {
