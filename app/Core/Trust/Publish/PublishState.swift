@@ -15,7 +15,7 @@ public enum PublishState: Equatable, Sendable {
             case .waiting: "Waiting for Review"
             case .approved: "Published"
             case .rejected: "Rejected"
-            case .removed: "Removed from Store"
+            case .removed: "Removed"
             }
         }
     }

@@ -21,16 +21,22 @@ case "$1" in
     esac
     list=$(openspot store proposed --json) || exit 1
     [ -n "$list" ] || list='[]'
+    listed=$(openspot store list --json 2> /dev/null) || listed=
+    [ -n "$listed" ] || listed='[]'
     printf '%s' "$list" > "$proposed"
     count=$(printf '%s' "$list" | jq length)
     if [ "$count" -eq 0 ]; then said="Nothing waiting"; else said="$count waiting"; fi
     printf 'frame=\ndetail=%s\nclass=gap-inner\n\nnumber=count\nvalue=%s\ntitle=Waiting\nclass=menubar:flex\n\nbox=items\nrole=list\n\n' "$said" "$count"
     printf 'button=approve\nparent=items\ntitle=Approve\nshortcut=cmd+return\n\nbutton=reject\nparent=items\ntitle=Reject\nshortcut=cmd+backspace\n\nbutton=reveal\nparent=items\ntitle=Show in Finder\nshortcut=cmd+shift+r\n\n'
+    printf 'button=remove\nparent=items\ntitle=Remove from Store\n\n'
     { printf '%s' "$list" | jq -c '.[]'; [ -f "$judged" ] && cat "$judged"; } | jq -s -r "$defs"'
       unique_by(.event) | sort_by(-.created) | .[]
       | "item=\(.event)\nparent=items\ntitle=\("\(.title) \(.version)" | esc)\ndetail=\("\(.created | ago) · \(.author) · \(if .tests then "Tests" else "No tests" end)" | esc)"
         + "\nicon=\({approved: "checkmark.circle", rejected: "xmark.circle"}[.verdict // ""] // "shippingbox")"
-        + ({approved: "\ncolor=good", rejected: "\ncolor=bad"}[.verdict // ""] // "") + "\n"'
+        + ({approved: "\ncolor=good", rejected: "\ncolor=bad"}[.verdict // ""] // "") + "\nhides=remove\n"'
+    printf '%s' "$listed" | jq -r "$defs"'
+      .[] | select(.store != null)
+      | "item=\(.item)\nparent=items\ntitle=\(.title | esc)\ndetail=In the Store\nicon=bag\nhides=approve\nhides=reject\nhides=reveal\n"'
     ;;
   press)
     openspot store open "$(value openspot.item)" >/dev/null
@@ -44,6 +50,9 @@ case "$1" in
     event=$(value openspot.item)
     openspot store reject "$event" "$(value reason)" >/dev/null || exit 1
     note "$event" rejected
+    ;;
+  remove)
+    openspot store remove "$(value openspot.item)" "$(value reason)" > /dev/null || exit 1
     ;;
   reveal)
     open "$(openspot store open "$(value openspot.item)")"

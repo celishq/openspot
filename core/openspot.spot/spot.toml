@@ -14,7 +14,7 @@ main = "actions.js"
 title = "Card actions"
 icon = "ellipsis.circle"
 detail = "Act on any card"
-uses = { spots = "Changes and removes your spots." }
+uses = { spots = "Changes and removes your spots, and removes yours from the Store." }
 
 [scripts.actions.bindings]
 icon = { spot = "openspot/icon" }
@@ -73,6 +73,13 @@ when = "hasIcon"
 title = "Stop"
 close = false
 offers = ["actions running"]
+
+[scripts.actions.actions.unpublish]
+title = "Remove from Store"
+close = false
+offers = ["actions mine"]
+when = "isInStore"
+confirm = "Removing your spot from the Store."
 
 [scripts.actions.actions.delete]
 title = "Move to Trash"
