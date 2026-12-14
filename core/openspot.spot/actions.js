@@ -2,6 +2,15 @@ export default {
   async hasIcon({ "openspot.item": item }, env) {
     return (await env.setting.get("icon", { spot: item })).trim() !== "";
   },
+  isInStore({ "openspot.item": item }) {
+    const ran = openspot.call(["store", "releases", "--json"]);
+    if (ran.code !== 0) return false;
+    return JSON.parse(ran.stdout || "[]").some((release) => release.spot === item && release.state === "approved");
+  },
+  unpublish({ "openspot.item": item }) {
+    const ran = openspot.call(["store", "remove", item]);
+    if (ran.code !== 0) throw new Error((ran.stderr || ran.stdout || "").trim() || "Openspot can't remove it from the Store.");
+  },
   async add({ "openspot.item": item }, env) {
     await env.panel.top(item, { select: true });
   },

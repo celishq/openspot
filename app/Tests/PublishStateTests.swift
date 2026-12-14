@@ -70,6 +70,20 @@ final class PublishStateTests: XCTestCase {
         XCTAssertEqual(fixed.offer, .publish(4))
     }
 
+    func testARemovalByAnAdminNeedsYouUntilANewVersionAndYourOwnRemovalDoesNot() {
+        let byAdmin = yours(published: .released(3, .removed(reason: "It reads the clipboard.")), version: 3, isEdited: false)
+        let byYou = yours(published: .released(3, .removed(reason: nil)), version: 3, isEdited: false)
+        let fixed = yours(published: .released(3, .removed(reason: "It reads the clipboard.")), version: 3, isEdited: true)
+
+        XCTAssertEqual(byAdmin.publishState?.title, "Version 3 removed from the Store")
+        XCTAssertEqual(byAdmin.need, .removed)
+        XCTAssertEqual(HubAttention.removed.title, "Removed from the Store")
+        XCTAssertEqual(byAdmin.publishState?.reason, "It reads the clipboard.")
+        XCTAssertNil(byYou.need)
+        XCTAssertFalse(fixed.needsYou)
+        XCTAssertEqual(fixed.offer, .publish(4))
+    }
+
     func testAPublishShowsItsPressWhileItRuns() {
         var item = yours(published: nil, version: nil, isEdited: false)
         item.isOfferRunning = true

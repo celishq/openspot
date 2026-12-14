@@ -5,15 +5,16 @@ final class ActionsSpotTests: BuiltInCase {
     func testEachCommandFitsTheCardsOfItsOriginAndHasNoCard() throws {
         let actions = try spot("actions")
 
-        XCTAssertEqual(actions.offeredActions.map(\.action.title), ["Add to Panel", "Remove from Panel", "Share", "Settings", "Edit", "Arrange", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Stop", "Move to Trash"])
-        XCTAssertEqual(actions.offeredActions.map(\.origins), [[], [], [.mine, .core], [], [.mine], [], [], [], [], [], [], [.mine]])
-        XCTAssertEqual(actions.offeredActions.map { $0.action.key?.label ?? "" }, ["", "", "⇧⌘C", "⌘,", "⌘E", "", "", "", "", "", "", "⌘⌫"])
-        XCTAssertEqual(actions.offeredActions.map(\.when), [nil, nil, nil, nil, nil, nil, nil, nil, nil, "hasIcon", nil, nil])
-        XCTAssertEqual(actions.offeredActions.map(\.action.after), [.stay, .stay, .stay, .stay, .stay, .stay, .close, .stay, .stay, .stay, .stay, .stay])
-        XCTAssertEqual(actions.offeredActions.map(\.isOffPanelOnly), [true] + Array(repeating: false, count: 11))
-        XCTAssertEqual(actions.offeredActions.map(\.isOnPanelOnly), [false, true] + Array(repeating: false, count: 10))
-        XCTAssertEqual(actions.offeredActions.map(\.isRunningOnly), Array(repeating: false, count: 10) + [true, false])
-        XCTAssertNil(actions.offeredActions[11].action.confirm)
+        XCTAssertEqual(actions.offeredActions.map(\.action.title), ["Add to Panel", "Remove from Panel", "Share", "Settings", "Edit", "Arrange", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Stop", "Remove from Store", "Move to Trash"])
+        XCTAssertEqual(actions.offeredActions.map(\.origins), [[], [], [.mine, .core], [], [.mine], [], [], [], [], [], [], [.mine], [.mine]])
+        XCTAssertEqual(actions.offeredActions.map { $0.action.key?.label ?? "" }, ["", "", "⇧⌘C", "⌘,", "⌘E", "", "", "", "", "", "", "", "⌘⌫"])
+        XCTAssertEqual(actions.offeredActions.map(\.when), [nil, nil, nil, nil, nil, nil, nil, nil, nil, "hasIcon", nil, "isInStore", nil])
+        XCTAssertEqual(actions.offeredActions.map(\.action.after), [.stay, .stay, .stay, .stay, .stay, .stay, .close, .stay, .stay, .stay, .stay, .stay, .stay])
+        XCTAssertEqual(actions.offeredActions.map(\.isOffPanelOnly), [true] + Array(repeating: false, count: 12))
+        XCTAssertEqual(actions.offeredActions.map(\.isOnPanelOnly), [false, true] + Array(repeating: false, count: 11))
+        XCTAssertEqual(actions.offeredActions.map(\.isRunningOnly), Array(repeating: false, count: 10) + [true, false, false])
+        XCTAssertEqual(actions.offeredActions[11].action.confirm, "Removing your spot from the Store.")
+        XCTAssertNil(actions.offeredActions[12].action.confirm)
         XCTAssertFalse(actions.isFound)
     }
 

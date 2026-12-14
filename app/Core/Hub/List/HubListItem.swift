@@ -63,7 +63,12 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     }
 
     public var need: HubAttention? {
-        attention == .permission || publishState?.reason == nil ? attention : .rejected
+        guard attention != .permission, case .released(_, let status)? = publishState else { return attention }
+        return switch status {
+        case .rejected: .rejected
+        case .removed(reason: .some): .removed
+        default: attention
+        }
     }
 
     public var needsYou: Bool {
