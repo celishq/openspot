@@ -15,6 +15,8 @@ struct SettingsView: PageView {
     @FocusState var field: String?
     @State var step: SettingsAccountSheet.Step?
     @State var isUnsetFolded = true
+    @State var editsSign = false
+    @State var signDraft = ChopDraft()
     @State var wallpaper: CGImage?
     @State private var shakeWatch: SpotShakeWatch?
     @State private var scroll = PageScroll()

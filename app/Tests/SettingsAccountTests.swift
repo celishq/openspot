@@ -95,4 +95,31 @@ final class SettingsAccountTests: PanelCase {
         XCTAssertEqual(AccountStatus(id: nil, npub: "", handle: nil, since: "2026-12-05").sinceLine, "Since December 2026")
         XCTAssertNil(AccountStatus(id: nil, npub: "", handle: nil, since: nil).sinceLine)
     }
+
+    func testAChangeOfTheSignShowsAtOnceAndIsKeptInTheFolderOfTheAccount() async throws {
+        takeCalls()
+        await book.read()
+        await book.makeAccount(handle: "tony")
+        let account = try XCTUnwrap(book.account?.id)
+        let chop = try XCTUnwrap(book.author?.chop).with(relief: .pressed, depth: 2, finish: .sheen, shine: 0.5)
+
+        book.keep(sign: chop)
+
+        XCTAssertEqual(book.author?.chop, chop)
+        await book.signWrite?.value
+        XCTAssertEqual(model.files.chop(of: account).read(), chop)
+        await book.read()
+        XCTAssertEqual(book.author?.chop, chop)
+    }
+
+    func testADraftOfTheSignShowsWhileALevelMovesAndEndsWithIt() {
+        let draft = ChopDraft()
+        XCTAssertNil(draft.chop)
+
+        draft.take(Chop.plain.with(depth: 2))
+        XCTAssertEqual(draft.chop?.depth, 2)
+
+        draft.end()
+        XCTAssertNil(draft.chop)
+    }
 }

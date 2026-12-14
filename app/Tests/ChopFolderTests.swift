@@ -114,4 +114,45 @@ final class ChopFolderTests: XCTestCase {
         XCTAssertEqual(Chop(values: values), chop)
         XCTAssertEqual(Chop(values: [:]), .plain)
     }
+
+    func testKeptLevelsComeBackAndTheOtherLinesStay() throws {
+        try write("chop.toml", "# how\nsymbol = \"seal.fill\"\nrelief = \"raised\"\ndepth = \"1\"\n")
+        let chop = ChopFolder(url: folder).read().with(relief: .pressed, depth: 2.5, finish: .sheen, shine: 0.25)
+
+        try ChopFolder(url: folder).keep(chop)
+
+        XCTAssertEqual(ChopFolder(url: folder).read(), chop)
+        let text = try String(contentsOf: folder.appendingPathComponent("chop.toml"), encoding: .utf8)
+        XCTAssertEqual(text, "# how\nsymbol = \"seal.fill\"\nrelief = \"pressed\"\ndepth = \"2.50\"\nfinish = \"sheen\"\nshine = \"0.25\"\n")
+    }
+
+    func testALevelStaysInItsRangeAndAWholeOneIsKeptWithNoFraction() throws {
+        let chop = Chop.plain.with(depth: 40, shine: -1)
+
+        try ChopFolder(url: folder).keep(chop)
+
+        XCTAssertEqual(chop.depth, 3)
+        XCTAssertEqual(chop.shine, 0)
+        let text = try String(contentsOf: folder.appendingPathComponent("chop.toml"), encoding: .utf8)
+        XCTAssertEqual(text, "relief = \"raised\"\ndepth = \"3\"\nfinish = \"foil\"\nshine = \"0\"\n")
+    }
+
+    func testKeepingMakesTheFolderAndAChopThatCameWithASpotBecomesYourOwn() throws {
+        let fresh = ChopFolder(url: folder.appendingPathComponent("accounts/a/chop"))
+        try fresh.keep(Chop.plain.with(finish: Chop.Finish.none))
+        XCTAssertEqual(fresh.read().finish, Chop.Finish.none)
+
+        try write(ChopFiles.fileName, "{}")
+        try ChopFolder(url: folder).keep(.plain)
+        XCTAssertFalse(ChopFiles.isTravelled(folder))
+    }
+
+    func testSettingsThatDoNotReadStayAsTheyAre() throws {
+        try write("chop.toml", "relief = = \"raised\"\n")
+
+        XCTAssertThrowsError(try ChopFolder(url: folder).keep(.plain)) { error in
+            XCTAssertEqual((error as? SpotError)?.reason, "Openspot cannot read `chop.toml`. Fix it, or remove it for a new one.")
+        }
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("chop.toml"), encoding: .utf8), "relief = = \"raised\"\n")
+    }
 }

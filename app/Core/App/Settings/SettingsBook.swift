@@ -10,7 +10,7 @@ public final class SettingsBook {
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     private(set) var listDefaults: [String: [String]] = [:]
-    public private(set) var author: Author?
+    public internal(set) var author: Author?
     private var settledAuthor: String?
 
     public var isAuthorSettled: Bool {
@@ -36,6 +36,7 @@ public final class SettingsBook {
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
     @ObservationIgnored var copiedSecret: ClipboardLoan?
+    @ObservationIgnored var signWrite: Task<Void, Never>?
 
     public init() {}
 

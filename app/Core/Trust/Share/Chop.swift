@@ -1,11 +1,11 @@
 import Foundation
 
 public struct Chop: Equatable, Sendable {
-    public enum Relief: String, Sendable {
+    public enum Relief: String, CaseIterable, Sendable {
         case flat, raised, pressed
     }
 
-    public enum Finish: String, Sendable {
+    public enum Finish: String, CaseIterable, Sendable {
         case foil, sheen, none
     }
 

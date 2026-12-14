@@ -23,18 +23,27 @@ extension SettingsView {
     @ViewBuilder
     private func signedIn(_ account: AccountStatus) -> some View {
         bare {
-            AccountCard(key: account.id, chop: book.author?.chop ?? .plain) {
+            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, draft: signDraft) {
                 Text("@\(account.handle.flatMap { AccountHandle($0)?.name } ?? "yourname")")
                     .foregroundStyle(account.handle == nil ? .secondary : .primary)
                     .lineLimit(1)
                     .minimumScaleFactor(SpotType.leastValueScale)
             } lines: {
                 mark(account)
+                if let key = account.shortNpub { Text(key).monospaced() }
                 if let since = account.sinceLine { Text(since) }
+                Button(editsSign ? "Done" : "Edit Your Sign") { editsSign.toggle() }
+                    .foregroundStyle(.primary)
+                    .padding(.top, SpotTokens.accountSignGap)
             } actions: {
                 menu(account)
             }
             .padding(.horizontal, -SpotTokens.pageTileBleed)
+        }
+        if editsSign, let chop = book.author?.chop {
+            group("Sign") {
+                AccountSignRows(book: book, kept: chop, draft: signDraft)
+            }
         }
         group("Backup") {
             if let sync = account.sync {
