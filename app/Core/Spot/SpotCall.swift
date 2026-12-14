@@ -89,7 +89,7 @@ public enum SpotCall: NounCall {
         CommandVerb("verify", "<file.spot | folder>", "Checks the proof of a spot: that each file is the one its last release signed, and that each release and account event is signed and follows the one before. Prints who signed it, its version and what it was forked from, or the first fault.") { $0.one.map(Self.verify) },
         CommandVerb(
             "publish", "<id | folder> [<folder>] [--store]",
-            "Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a folder, such as one that your friends import, in place of an older copy. With --store, it uploads each file and proof.jsonl that the Store's Blossom server lacks, then posts its release to the Store's relay, and prints the event id, which an admin approves. Its own folder keeps only the id that Share writes.",
+            "Signs a spot, by its id or its folder, as Share does, with the account of the app, and writes its signed folder into a folder, such as one that your friends import, in place of an older copy. With --store, when the Store already holds that release, it prints its event id and posts nothing. Otherwise it uploads each file and proof.jsonl that the Store's Blossom server lacks, then posts its release to the Store's relay, and prints the event id, which an admin approves. Its own folder keeps only the id that Share writes.",
             rule: CallRule(use: .spots, used: "published a spot", inShow: .changes("signs a spot"), flags: .needsApp, onlyPerson: "cannot publish a spot. Only you can, with `openspot spot publish` in Terminal.")
         ) { words in
             guard let fit = words.fit, (1...2).contains(fit.rest.count) else { return nil }
