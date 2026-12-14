@@ -21,7 +21,7 @@ struct SignInPolicy: Sendable {
             self.init(reach: .hosts(Set(caller.signInHosts.keys), spot: caller.name)) { _ in try account?.signInKey() }
         } else {
             self.init(reach: .anyHost) { host in
-                installed.contains(host) ? try account?.signInKey() : try await account?.signing(to: "sign in to \(host.text) as you")
+                installed.contains(host) ? try account?.signInKey() : try await account?.signing(to: "authorize as you to \(host.text)")
             }
         }
     }
@@ -29,7 +29,7 @@ struct SignInPolicy: Sendable {
     func header(to url: URL, method: String, body: Data?) async throws -> String {
         guard let host = SignInHost(url: url) else { throw SignInRefusal.notHttps(url.absoluteString) }
         if case .hosts(let hosts, let spot) = reach, !hosts.contains(host) { throw SignInRefusal.undeclared(host, spot: spot) }
-        guard let key = try await key(host) else { throw SignInRefusal.signedOut(host) }
+        guard let key = try await key(host) else { throw SignInRefusal.noAccount(host) }
         return try RequestSignIn(key: key).header(of: url, method: method, body: body)
     }
 }

@@ -15,11 +15,11 @@ public struct SignInHost: Hashable, Comparable, Sendable {
     }
 
     public var deed: String {
-        "Signs in to \(text) as you"
+        "Authorizes as you to \(text)"
     }
 
     var addition: String {
-        "sign-in to \(text)"
+        "authorize to \(text)"
     }
 
     public static func < (one: SignInHost, other: SignInHost) -> Bool {

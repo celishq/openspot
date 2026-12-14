@@ -5,10 +5,10 @@ public struct Manifest: Equatable, Sendable {
     public static let keys: Set<String> = [
         "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "state", "id", "files"
     ]
-    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, signInKey]
+    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey]
     static let usesKey = "uses"
-    static let signInKey = "sign-in"
-    private static let typedTables: Set<String> = [Setting.table, Triggers.table, Binding.table, usesKey, signInKey]
+    static let authorizeKey = "authorize"
+    private static let typedTables: Set<String> = [Setting.table, Triggers.table, Binding.table, usesKey, authorizeKey]
     private static let namedTables: Set<String> = [Action.table, Event.table]
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
@@ -63,7 +63,7 @@ public struct Manifest: Equatable, Sendable {
         }
     }
 
-    static let signInFault = "\(fileName): [sign-in] is a table of the hosts your spot signs in to, each with why, such as \"openspot.sh\" = \"Reads your team's usage.\""
+    static let authorizeFault = "\(fileName): [authorize] is a table of the hosts your spot authorizes to as the person, each with why, such as \"openspot.sh\" = \"Reads your team's usage.\""
 
     static let usesFault = "\(fileName): uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""
 
@@ -233,10 +233,10 @@ public struct Manifest: Equatable, Sendable {
             } else if path == [usesKey] {
                 script.written.append(usesKey)
                 try script.takeUses(section.keys.map { ($0, section[$0]) })
-            } else if path == [signInKey] {
+            } else if path == [authorizeKey] {
                 for key in section.keys {
                     guard case .string(let reason)? = section[key], let host = SignInHost(text: Manifest.path(key).joined(separator: ".")) else {
-                        throw SpotError.fault(signInFault)
+                        throw SpotError.fault(authorizeFault)
                     }
                     script.signInHosts[host] = reason
                 }

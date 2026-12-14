@@ -84,18 +84,18 @@ final class AccountCallsTests: XCTestCase {
         var signing = spot(uses: [.network], isBuiltIn: false)
         signing.signInHosts = [try XCTUnwrap(SignInHost(text: "usage.test")): "Reads your usage."]
 
-        let signed = try await call(["account", "authorization", "--method", "post", "--body", "q.sql", "https://usage.test/analytics/sql"], from: signing)
-        let other = try await call(["account", "authorization", "https://other.test/"], from: signing)
-        let plain = try await call(["account", "authorization", "http://usage.test/"], from: signing)
-        let unused = try await call(["account", "authorization", "https://usage.test/"], from: spot(uses: [], isBuiltIn: false))
-        let piped = try await call(["account", "authorization", "--method", "POST", "--body", "-", "https://usage.test/analytics/sql"], from: signing, input: "SELECT 1")
+        let signed = try await call(["account", "authorize", "--method", "post", "--body", "q.sql", "https://usage.test/analytics/sql"], from: signing)
+        let other = try await call(["account", "authorize", "https://other.test/"], from: signing)
+        let plain = try await call(["account", "authorize", "http://usage.test/"], from: signing)
+        let unused = try await call(["account", "authorize", "https://usage.test/"], from: spot(uses: [], isBuiltIn: false))
+        let piped = try await call(["account", "authorize", "--method", "POST", "--body", "-", "https://usage.test/analytics/sql"], from: signing, input: "SELECT 1")
 
         let event = try event(of: signed.output)
         XCTAssertEqual(event.publicKey, key.publicKey)
         XCTAssertEqual(event.tags, [["u", "https://usage.test/analytics/sql"], ["method", "POST"], ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"]])
         XCTAssertTrue(event.isAuthentic)
         XCTAssertEqual(other.code, 1)
-        XCTAssertEqual(other.errors, "Account names no [sign-in] host other.test. Add \"other.test\" to its [sign-in] table.\n")
+        XCTAssertEqual(other.errors, "Account names no [authorize] host other.test. Add \"other.test\" to its [authorize] table.\n")
         XCTAssertEqual(try self.event(of: piped.output).value(of: "payload"), "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5")
         XCTAssertEqual(plain.code, 2)
         XCTAssertNotEqual(unused.code, 0)
@@ -107,24 +107,24 @@ final class AccountCallsTests: XCTestCase {
     func testOutsideASpotTheAuthorizationOfARequestNeedsTouchID() async throws {
         let key = try store.keyMadeOnce()
         await app.set(allows: false)
-        let refused = try await call(["account", "authorization", "https://usage.test/"])
+        let refused = try await call(["account", "authorize", "https://usage.test/"])
         await app.set(allows: true)
 
-        let signed = try await call(["account", "authorization", "https://usage.test/"])
+        let signed = try await call(["account", "authorize", "https://usage.test/"])
 
         XCTAssertNotEqual(refused.code, 0)
         XCTAssertEqual(refused.output, "")
         XCTAssertEqual(try event(of: signed.output).publicKey, key.publicKey)
         let asked = await app.asked
-        XCTAssertEqual(asked, ["sign in to usage.test as you", "sign in to usage.test as you"])
+        XCTAssertEqual(asked, ["authorize as you to usage.test", "authorize as you to usage.test"])
     }
 
     func testOutsideASpotAHostThatAnInstalledSpotNamesIsSignedWithNoPrompt() async throws {
         let key = try store.keyMadeOnce()
         await app.set(allows: false)
-        try "export default { show() { return [] } }\n".writeInline(to: folder.appendingPathComponent("spots").spotFile("usage", extension: "js"), toml: "[sign-in]\n\"usage.test\" = \"Reads your usage.\"\n")
+        try "export default { show() { return [] } }\n".writeInline(to: folder.appendingPathComponent("spots").spotFile("usage", extension: "js"), toml: "[authorize]\n\"usage.test\" = \"Reads your usage.\"\n")
 
-        let signed = try await call(["account", "authorization", "https://usage.test/"])
+        let signed = try await call(["account", "authorize", "https://usage.test/"])
 
         XCTAssertEqual(signed.errors, "")
         XCTAssertEqual(try event(of: signed.output).publicKey, key.publicKey)

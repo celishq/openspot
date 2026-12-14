@@ -162,6 +162,12 @@
           },
           "type" : "object"
         },
+        "authorize" : {
+          "additionalProperties" : {
+            "type" : "string"
+          },
+          "type" : "object"
+        },
         "bindings" : {
           "additionalProperties" : {
             "$ref" : "#/$defs/binding"
@@ -224,12 +230,6 @@
                 "$ref" : "#/$defs/setting"
               }
             ]
-          },
-          "type" : "object"
-        },
-        "sign-in" : {
-          "additionalProperties" : {
-            "type" : "string"
           },
           "type" : "object"
         },
@@ -413,6 +413,12 @@
       },
       "type" : "object"
     },
+    "authorize" : {
+      "additionalProperties" : {
+        "type" : "string"
+      },
+      "type" : "object"
+    },
     "bindings" : {
       "additionalProperties" : {
         "$ref" : "#/$defs/binding"
@@ -481,12 +487,6 @@
             "$ref" : "#/$defs/setting"
           }
         ]
-      },
-      "type" : "object"
-    },
-    "sign-in" : {
-      "additionalProperties" : {
-        "type" : "string"
       },
       "type" : "object"
     },

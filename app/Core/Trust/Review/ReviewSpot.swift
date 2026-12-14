@@ -67,7 +67,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: ReviewLine.asksTitle, words: asks),
-            ReviewLine(title: Self.signsInTitle, words: hosts.map(\.text)),
+            ReviewLine(title: Self.authorizesTitle, words: hosts.map(\.text)),
             ReviewLine(title: Self.runsTitle, words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
@@ -91,7 +91,7 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Needs", needs),
             uses.isEmpty ? "Uses nothing\n\n" : Self.section("Uses", [uses.map(\.rawValue).joined(separator: ", ")]),
             Self.section(ReviewLine.asksTitle, asks),
-            Self.section(Self.signsInTitle, hosts.map(\.text)),
+            Self.section(Self.authorizesTitle, hosts.map(\.text)),
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
             runs.isEmpty ? "\(quiet)\n\n" : Self.section("Runs by itself", runs),
@@ -142,7 +142,7 @@ public struct ReviewSpot: Equatable, Sendable {
         return try SpotsFolder(url: place).scan()
     }
 
-    static let signsInTitle = "Signs in as you to"
+    static let authorizesTitle = "Authorizes as you to"
 
     static let otherKeySubtitle = "Signed by another account"
 

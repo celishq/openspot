@@ -17,8 +17,8 @@ review warns you, but it never blocks the add.
 - **Uses** lists what the spot says it uses, such as the clipboard or the network. A spot that names no use and does
   none of the things below shows No Mac features. A spot that names no use but does some of them shows None declared.
 - **Permissions** lists the macOS permissions that those uses need.
-- **Signs in as you to** lists each server the spot signs in to with your account. That server then knows the request
-  comes from you. See [[sign-in]](docs/reference/spot-toml.md#sign-in).
+- **Authorizes as you to** lists each server the spot authorizes to with your account. That server then knows the request
+  comes from you. See [[authorize]](docs/reference/spot-toml.md#authorize).
 - **Binds** lists each other spot it can call. A bound spot that isn't installed and doesn't come with Openspot shows
   as not installed.
 - **Can also** lists what the code seems to do but doesn't name: the network, `rm`, `screencapture`, `pbcopy` or
@@ -63,7 +63,7 @@ again. To take a newer version, import it again.
 
 - The review of an update names only what the update adds.
 - An update that asks for nothing new applies quietly.
-- An update with a new use, sign-in, binding, Can also or Runs by itself waits for `--yes`. So does an update that removes an
+- An update with a new use, authorize host, binding, Can also or Runs by itself waits for `--yes`. So does an update that removes an
   action another installed spot binds, or that makes one of its inputs required with no default. The review names each
   such spot.
 - A spot you edited takes no update. `store list` marks it `edited`, and `openspot store revert` moves your copy to the

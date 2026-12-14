@@ -6,7 +6,7 @@ detail = "Openspot usage of the last 30 days"
 [uses]
 network = "Reads the usage of Openspot."
 
-[sign-in]
+[authorize]
 "openspot.sh" = "Reads the usage of Openspot as an admin."
 
 [on]

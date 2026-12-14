@@ -337,10 +337,10 @@ final class InlineScript: @unchecked Sendable {
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
             return self?.asked(arguments, input: Self.stdin(of: input), token: Int(token.toInt32()), output: Self.output(of: options))
         }
-        let fetch: @convention(block) (JSValue, JSValue, JSValue, JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, url, method, headers, body, signIn in
+        let fetch: @convention(block) (JSValue, JSValue, JSValue, JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, url, method, headers, body, authorize in
             let fields = (headers.toDictionary() ?? [:]).reduce(into: [String: String]()) { kept, field in kept["\(field.key)"] = "\(field.value)" }
             let sent = body.isNull || body.isUndefined ? nil : body.toString()
-            return self?.fetch(token: Int(token.toInt32()), url: url.toString() ?? "", method: method.toString() ?? "GET", headers: fields, body: sent, signIn: signIn.isBoolean && signIn.toBool())
+            return self?.fetch(token: Int(token.toInt32()), url: url.toString() ?? "", method: method.toString() ?? "GET", headers: fields, body: sent, authorize: authorize.isBoolean && authorize.toBool())
         }
         let read: @convention(block) (JSValue) -> Any? = { [weak self] name in
             guard let kept = self?.env.read(name.toString() ?? "") else { return NSNull() }
@@ -405,7 +405,7 @@ final class InlineScript: @unchecked Sendable {
         return answer(work(arguments, input: input, of: slicing.flatMap { waiting[$0] }, output: output))
     }
 
-    private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?, signIn: Bool) -> JSValue? {
+    private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?, authorize: Bool) -> JSValue? {
         guard let context = JSContext.current() else { return nil }
         guard waiting[token] != nil else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
         var resolve: JSValue?
@@ -413,7 +413,7 @@ final class InlineScript: @unchecked Sendable {
         let settled = Held(resolve)
         waiting[token]?.asks += 1
         Task.detached(priority: .userInitiated) { [weak self, env] in
-            let answer = await env.fetch(url, method: method, headers: headers, body: body, signIn: signIn)
+            let answer = await env.fetch(url, method: method, headers: headers, body: body, authorize: authorize)
             self?.settle(token) { [weak self] in
                 self?.waiting[token]?.asks -= 1
                 settled.value?.call(withArguments: [answer.script])

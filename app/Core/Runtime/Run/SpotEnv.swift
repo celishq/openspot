@@ -53,7 +53,7 @@ final class SpotEnv: Sendable {
         tell { [id = spot.id] in $0.cacheChanged(id) }
     }
 
-    func fetch(_ url: String, method: String, headers: [String: String], body: String?, signIn isSigned: Bool = false) async -> FetchAnswer {
+    func fetch(_ url: String, method: String, headers: [String: String], body: String?, authorize: Bool = false) async -> FetchAnswer {
         if let use = Fetch.use, !spot.uses.contains(.network) {
             let refusal = UseRefusal(spot: spot, call: use)
             tell { $0.refused(refusal) }
@@ -66,7 +66,7 @@ final class SpotEnv: Sendable {
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, signIn: isSigned ? signIn : nil)
+        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? signIn : nil)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

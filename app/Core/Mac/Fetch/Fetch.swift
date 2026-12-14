@@ -18,15 +18,15 @@ public struct Fetch: Sendable {
         URLSession(configuration: configuration)
     }
 
-    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, signIn: SignInPolicy? = nil) async -> FetchAnswer {
+    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: SignInPolicy? = nil) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
         }
         let bytes = body.map { Data($0.utf8) }
         var headers = headers
         do {
-            if let signIn {
-                headers = Self.headers(headers, signedWith: try await signIn.header(to: address, method: method, body: bytes))
+            if let authorize {
+                headers = Self.headers(headers, signedWith: try await authorize.header(to: address, method: method, body: bytes))
             }
         } catch let refusal as SignInRefusal {
             return .failed(Self.cause(of: refusal), refusal.reason)
@@ -90,7 +90,7 @@ public struct Fetch: Sendable {
     private static func cause(of refusal: SignInRefusal) -> FetchAnswer.Cause {
         switch refusal {
         case .notHttps, .undeclared: .refused
-        case .signedOut: .signedOut
+        case .noAccount: .noAccount
         }
     }
 

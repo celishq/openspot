@@ -78,7 +78,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. |
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
-| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, signIn })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `signIn: true` signs the request as the person, to a host of [`[sign-in]`](spot-toml.md#sign-in). |
+| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[authorize]`](spot-toml.md#authorize). |
 | <a id="envcache"></a>`env.cache` | `env.cache.get(name)` and `env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), at once and with no `await`. `get` returns `{ value, age }`, with the age in seconds, or `null`. |
 | <a id="envopen"></a>`env.open()` | `openspot spot open`: opens the panel on a spot, by its id. |
 | <a id="envwords-envgroup-envitem"></a>`env.words()`, `env.group()`, `env.item()` | The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer. |
@@ -108,10 +108,10 @@ await env.clipboard.copy(undefined, { stdin: picture })
 - It takes `http` and `https` addresses.
 - Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
 - An answer holds 32 MB at most and arrives within 30 seconds.
-- `signIn: true` adds an `Authorization` header in place of one the spot set:
+- `authorize: true` adds an `Authorization` header in place of one the spot set:
 
 ```js norun
-const answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: sql, signIn: true })
+const answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: sql, authorize: true })
 ```
 
 Otherwise the promise rejects with an error whose `cause` says why:
@@ -121,8 +121,8 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `offline`     | The Mac has no network.                                    |
 | `timeout`     | No answer came in time.                                    |
 | `limit`       | The answer was too large.                                  |
-| `refused`     | The spot has no `network` in `[uses]`, or `signIn: true` names an `http` link or a host outside its `[sign-in]`. |
-| `signed-out`  | `signIn: true`, and the Mac has no account.                |
+| `refused`     | The spot has no `network` in `[uses]`, or `authorize: true` names an `http` link or a host outside its `[authorize]`. |
+| `no-account`  | `authorize: true`, and the Mac has no account.             |
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 
 #### `env.words()`, `env.group()` and `env.item()`: their arguments

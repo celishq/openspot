@@ -117,20 +117,20 @@ final class SpotFetchTests: SpotRunsCase {
 
     func testSignInTrueReachesTheAppAndASpotWithNoAccountFailsAsSignedOut() async throws {
         answer("https://fetch.test/signed", body: "ok")
-        let sheet = try fetching(uses: "uses = { network = '' }\n[sign-in]\n\"fetch.test\" = \"\"\n", """
-        await env.fetch("https://fetch.test/signed", { method: "POST", body: "q", signIn: true })
+        let sheet = try fetching(uses: "uses = { network = '' }\n[authorize]\n\"fetch.test\" = \"\"\n", """
+        await env.fetch("https://fetch.test/signed", { method: "POST", body: "q", authorize: true })
         return `item=${text}\\ntitle=read\\n`
         """)
 
         let title = try await titled(sheet, "signed")
 
-        XCTAssertEqual(title, "signed-out")
+        XCTAssertEqual(title, "no-account")
     }
 
     func testASignInThatIsNotABooleanIsATypeError() async throws {
         let sheet = try fetching("""
         try {
-          await env.fetch("https://fetch.test/typed", { signIn: "yes" })
+          await env.fetch("https://fetch.test/typed", { authorize: "yes" })
         } catch (error) {
           return `item=${text}\\ntitle=${error.name}\\n`
         }
