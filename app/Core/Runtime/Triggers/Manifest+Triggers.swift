@@ -27,6 +27,7 @@ extension Manifest {
         public let bindings: [BoundEvent]
         public let fills: [String: TimeInterval]
         public let days: [String: Int]
+        public let onlyWhileShown: Set<String>
         var skipped: [String] = []
 
         public static let panel = Triggers(events: [EventName.panelOpen])
@@ -35,7 +36,7 @@ extension Manifest {
         public init(
             events: [String] = [], every: Int? = nil, search: Bool = false, lists: Bool = false, pick: AttachmentPick? = nil, commands: [String] = [],
             schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:],
-            aloneEvents: [String] = []
+            aloneEvents: [String] = [], onlyWhileShown: Set<String> = []
         ) {
             self.commands = commands
             self.search = search
@@ -49,6 +50,7 @@ extension Manifest {
             self.bindings = bindings
             self.fills = fills
             self.days = days
+            self.onlyWhileShown = onlyWhileShown
         }
 
         init(section: String, table: ConfigDocument.Table) throws {
@@ -64,6 +66,7 @@ extension Manifest {
             var bindings: [BoundEvent] = []
             var fills: [String: TimeInterval] = [:]
             var days: [String: Int] = [:]
+            var onlyWhileShown: Set<String> = []
             var skipped: [String] = []
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
@@ -93,31 +96,30 @@ extension Manifest {
                     guard case .string(let text)? = value else { throw fault(name, "takes \"browsers\", or a regular expression of the bundle ID of the front app, such as \"openspot.attachment.pick\" = \"^com\\\\.apple\\\\.Safari$\".") }
                     guard let found = AttachmentPick(text) else { throw fault(name, "is not a regular expression: \(text).") }
                     pick = found
-                case let event where Self.events.contains(event) && SpotEvent.named(event)?.days != nil:
-                    let wrong = fault(name, "takes true, or the days ahead it reaches, where day 1 is today, such as \"\(event)\" = { days = 30 }.")
+                case let event where Self.events.contains(event):
+                    guard let known = SpotEvent.named(event) else { continue }
+                    let wrong = fault(name, Self.forms(of: known))
                     switch value {
                     case .boolean(let isOn)?:
-                        if isOn { events.append(event) }
-                    case .table(let pairs)? where pairs.count == 1:
-                        guard case .integer(let count)? = pairs["days"], count > 0 else { throw wrong }
-                        events.append(event)
-                        days[event] = count
+                        guard isOn else { continue }
+                    case .string(let text)? where known.takesValue:
+                        guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
+                        filters[event] = pattern
+                    case .table(let pairs)? where !known.runsAlone:
+                        for (key, entry) in pairs {
+                            switch (key, entry) {
+                            case ("days", .integer(let count)) where known.days != nil && count > 0: days[event] = count
+                            case ("value", .string(let text)) where known.takesValue:
+                                guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
+                                filters[event] = pattern
+                            case ("hidden", .boolean(let reaches)): if !reaches { onlyWhileShown.insert(event) }
+                            default: throw wrong
+                            }
+                        }
                     default:
                         throw wrong
                     }
-                case let event where Self.events.contains(event):
-                    let runsAlone = SpotEvent.named(event)?.runsAlone == true
-                    switch value {
-                    case .boolean(let isOn)?:
-                        if isOn, runsAlone { aloneEvents.append(event) } else if isOn { events.append(event) }
-                    case .string(let text)?:
-                        guard SpotEvent.named(event)?.takesValue == true else { throw fault(name, "has no value to match, so it takes only true.") }
-                        guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
-                        if runsAlone { aloneEvents.append(event) } else { events.append(event) }
-                        filters[event] = pattern
-                    default:
-                        throw fault(name, "takes true, or a regular expression of its value.")
-                    }
+                    if known.runsAlone { aloneEvents.append(event) } else { events.append(event) }
                 case let fill where fill.hasPrefix(Self.cache + "."):
                     let cache = String(fill.dropFirst(Self.cache.count + 1))
                     guard SpotCache.isName(cache), case .string(let text)? = value, let age = Self.age(text) else {
@@ -131,12 +133,21 @@ extension Manifest {
                     skipped.append("\(section) \(name)")
                 }
             }
-            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days, aloneEvents: aloneEvents)
+            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days, aloneEvents: aloneEvents, onlyWhileShown: onlyWhileShown)
             self.skipped = skipped
         }
 
         static func age(orSeconds text: String) -> TimeInterval? {
             Int(text).map(TimeInterval.init) ?? age(text)
+        }
+
+        private static func forms(of event: SpotEvent) -> String {
+            if event.runsAlone { return event.takesValue ? "takes true, or a regular expression of its value." : "takes true." }
+            var keys = ["hidden = false"]
+            if event.takesValue { keys.insert("value = \"<regex>\"", at: 0) }
+            if event.days != nil { keys.insert("days = 30", at: 0) }
+            let value = event.takesValue ? ", a regular expression of its value" : ""
+            return "takes true\(value), or a table of \(keys.joined(separator: ", ")), such as \"\(event.name)\" = { \(keys[0]) }."
         }
 
         static func age(_ text: String) -> TimeInterval? {
@@ -196,6 +207,10 @@ extension Manifest {
             events.contains(name) && !Self.opens.contains(name) && matches(name, value)
         }
 
+        public func reachesHidden(_ name: String) -> Bool {
+            !onlyWhileShown.contains(name)
+        }
+
         public func runs(_ name: String, value: String?) -> Bool {
             aloneEvents.contains(name) && matches(name, value)
         }
@@ -223,7 +238,7 @@ extension Manifest {
         }
 
         var showing: Triggers {
-            Triggers(events: events, every: every, filters: filters, days: days)
+            Triggers(events: events, every: every, filters: filters, days: days, onlyWhileShown: onlyWhileShown)
         }
 
         func check(_ manifest: Manifest, name: String) throws {
