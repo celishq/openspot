@@ -8,6 +8,7 @@ struct ChopFace: View {
     var showsSeal = true
     var tilts = true
     var light = CGPoint.zero
+    var layer: ChopLayer?
     @Environment(\.spotMoves) private var moves
     @Environment(\.spotIsShown) private var isShown
     @State private var pointer: CGPoint?
@@ -19,7 +20,7 @@ struct ChopFace: View {
         let seal = side * SpotTokens.chopSealShare
         TimelineView(.animation(paused: !moves || !isShown || !tilts)) { context in
             let lean = moves && tilts ? tilt.next(toward: pointer, at: context.date.timeIntervalSinceReferenceDate) : .zero
-            cut(lit(surface(look, tilt: lean).frame(width: side, height: side), tilt: tilts ? lean : light))
+            drawn(look, lean: lean)
             .rotation3DEffect(.degrees(lean.x * MotionTokens.cardTurn), axis: (x: 0, y: 1, z: 0), perspective: MotionTokens.cardPerspective)
             .rotation3DEffect(.degrees(-lean.y * MotionTokens.cardLean), axis: (x: 1, y: 0, z: 0), perspective: MotionTokens.cardPerspective)
             .shadow(color: tilts ? SpotTheme.chopShadow : .clear, radius: SpotTokens.chopShadow, y: SpotTokens.chopShadowDrop)
@@ -41,6 +42,28 @@ struct ChopFace: View {
     }
 
     @ViewBuilder
+    private func drawn(_ look: KeyLook, lean: CGPoint) -> some View {
+        let glow = tilts ? lean : light
+        switch layer {
+        case nil: cut(lit(surface(look, tilt: lean).frame(width: side, height: side), tilt: glow))
+        case .shape: cut(Rectangle().fill(.secondary).frame(width: side, height: side))
+        case .body: cut(surface(look, tilt: glow, isBodyAlone: true).frame(width: side, height: side))
+        case .relief: cut(lit(Rectangle().fill(.secondary).frame(width: side, height: side), tilt: glow))
+        case .finish:
+            cut(ZStack {
+                Rectangle().fill(.quaternary)
+                if chop.hasFoil { foil(look, tilt: glow).opacity(chop.shine) }
+            }
+            .frame(width: side, height: side))
+        }
+    }
+
+    private func foil(_ look: KeyLook, tilt: CGPoint) -> some View {
+        masked(Rectangle().fill(SpotTheme.foilBase).colorEffect(look.shader(size: CGSize(width: side, height: side), tilt: tilt))
+            .saturation(chop.hasFoilColor ? SpotTheme.chopFoilColor : SpotTheme.chopSheenColor))
+    }
+
+    @ViewBuilder
     private func cut(_ content: some View) -> some View {
         if let shape = pictures?.shape {
             content.mask(Image(nsImage: shape).resizable().frame(width: side, height: side))
@@ -50,14 +73,15 @@ struct ChopFace: View {
     }
 
     @ViewBuilder
-    private func surface(_ look: KeyLook, tilt: CGPoint) -> some View {
-        let foil = masked(Rectangle().fill(SpotTheme.foilBase).colorEffect(look.shader(size: CGSize(width: side, height: side), tilt: tilt))
-            .saturation(chop.hasFoilColor ? SpotTheme.chopFoilColor : SpotTheme.chopSheenColor))
+    private func surface(_ look: KeyLook, tilt: CGPoint, isBodyAlone: Bool = false) -> some View {
+        let foil = foil(look, tilt: tilt)
         if let body = pictures?.body {
             ZStack {
                 Image(nsImage: body).resizable().scaledToFill().frame(width: side, height: side).clipped()
-                if chop.hasFoil { foil.blendMode(.overlay).opacity(SpotTheme.chopFoilOverBody * chop.shine) }
+                if chop.hasFoil, !isBodyAlone { foil.blendMode(.overlay).opacity(SpotTheme.chopFoilOverBody * chop.shine) }
             }
+        } else if isBodyAlone {
+            Rectangle().fill(SpotTheme.foilBase).colorEffect(look.shader(size: CGSize(width: side, height: side), tilt: tilt)).saturation(SpotTheme.chopFoilColor)
         } else if chop.hasFoil {
             ZStack {
                 SpotTheme.foilBase

@@ -45,7 +45,7 @@ extension SettingsView {
                 AccountSignRows(book: book, kept: chop, draft: signDraft)
             }
             group("Layers") {
-                AccountSignLayers(book: book, key: key, chop: chop)
+                ForEach(ChopLayer.allCases, id: \.self) { AccountSignLayerRow(book: book, key: key, chop: chop, layer: $0) }
             }
         }
         group("Backup") {
