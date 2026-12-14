@@ -50,6 +50,17 @@ final class HandleRegistryTests: XCTestCase {
         XCTAssertEqual(AccountHandle("tony")?.text, "tony")
         XCTAssertNil(AccountHandle("tony@nodot"))
         XCTAssertNil(AccountHandle("T@openspot.sh"))
+        XCTAssertEqual(AccountHandle("tony", domain: "localhost:8789")?.text, "tony@localhost:8789")
+        XCTAssertNil(AccountHandle("tony@example.com:8789"))
+    }
+
+    func testALocalRegistryIsAskedOverHTTP() async {
+        let local = HandleRegistry(domain: "localhost:8789", fetch: Fetch(configuration: FakeWeb.configuration))
+        FakeWeb.answers.withLock { $0["http://localhost:8789/.well-known/nostr.json?name=tony"] = .init(status: 404, body: Data("{}".utf8), headers: [:]) }
+
+        let answer = await local.entry(named: "tony")
+
+        XCTAssertEqual(answer, .none)
     }
 
     func testAnEntryNamesTheHandleWithItsDomainAndTheAccountThatHoldsItsKey() async throws {
@@ -236,7 +247,7 @@ final class HandleRegistryTests: XCTestCase {
 
         let refused = await reason { try await self.account.claim() }
 
-        XCTAssertEqual(refused, "example.com is not in your registries. Add it in Settings › General › Developer.")
+        XCTAssertEqual(refused, "example.com is not in your registries. Add it in Settings › Developer.")
         XCTAssertTrue(asked.isEmpty)
     }
 

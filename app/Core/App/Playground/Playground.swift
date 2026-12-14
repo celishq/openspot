@@ -32,7 +32,7 @@ public final class Playground {
 
     public func read() {
         let text = guide.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        blocks = PlaygroundPage.blocks(in: Guide(text: text, pages: [:]))
+        blocks = PlaygroundPage.blocks(in: Guide(text: text))
         examples = shipped?.read(as: .example) ?? []
         mine = frames.read()
         index()

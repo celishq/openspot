@@ -9,23 +9,23 @@ public struct ChopFiles: Equatable, Sendable {
 
     init?(json: Data) {
         guard let hashes = (try? JSONSerialization.jsonObject(with: json)) as? [String: String], !hashes.isEmpty,
-              hashes.allSatisfy({ Self.names.contains($0.key) && $0.value.hasPrefix(BLAKE3.prefix) }) else { return nil }
+              hashes.allSatisfy({ Self.names.contains($0.key) && FileHash.isName($0.value) }) else { return nil }
         self.hashes = hashes
     }
 
     public static func read(_ folder: ChopFolder) -> (files: ChopFiles, hash: String, blobs: [Data])? {
         var found = names.compactMap { name in (try? Data(contentsOf: folder.url.appendingPathComponent(name))).map { (name, $0) } }
         if found.reduce(0, { $0 + $1.1.count }) > limit { found = found.filter { $0.0 == ChopFolder.settingsName } }
-        let hashes = Dictionary(found.map { ($0.0, BLAKE3.name(of: $0.1)) }, uniquingKeysWith: { first, _ in first })
+        let hashes = Dictionary(found.map { ($0.0, FileHash.name(of: $0.1)) }, uniquingKeysWith: { first, _ in first })
         guard let json = try? JSONSerialization.data(withJSONObject: hashes, options: [.sortedKeys]), let files = ChopFiles(json: json) else { return nil }
-        return (files, BLAKE3.name(of: json), [json] + found.map(\.1))
+        return (files, FileHash.name(of: json), [json] + found.map(\.1))
     }
 
     public static func write(_ hash: String, blob: (String) -> Data?, to folder: URL) -> Bool {
-        guard let json = blob(hash), BLAKE3.name(of: json) == hash, let files = ChopFiles(json: json) else { return false }
+        guard let json = blob(hash), FileHash.name(of: json) == hash, let files = ChopFiles(json: json) else { return false }
         var contents: [(String, Data)] = []
         for (name, fileHash) in files.hashes {
-            guard let data = blob(fileHash), BLAKE3.name(of: data) == fileHash else { return false }
+            guard let data = blob(fileHash), FileHash.name(of: data) == fileHash else { return false }
             contents.append((name, data))
         }
         let draft = folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent)-\(UUID().uuidString)", isDirectory: true)

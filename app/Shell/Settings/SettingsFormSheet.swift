@@ -16,8 +16,8 @@ struct SettingsFormSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .frame(height: SpotTokens.settingsFormHeight)
-            HStack(spacing: SpotTokens.settingsRowGap) {
+            .frame(height: SpotTokens.pageFormHeight)
+            HStack(spacing: SpotTokens.pageRowGap) {
                 Spacer()
                 if draft.isWhole {
                     Button("Done") { model.cancelSettingsForm() }
@@ -32,16 +32,16 @@ struct SettingsFormSheet: View {
                 }
             }
             .controlSize(.large)
-            .padding(SpotTokens.settingsSheetPadding)
+            .padding(SpotTokens.pageSheetPadding)
         }
-        .frame(width: SpotTokens.settingsSheetWidth)
+        .frame(width: SpotTokens.pageSheetWidth)
     }
 
     private func header(_ draft: FormDraft) -> some View {
-        HStack(spacing: SpotTokens.settingsCompactGap) {
-            SettingsSpotIcon(spot: session.entry.spot, side: SpotTokens.settingsRowTile)
+        HStack(spacing: SpotTokens.pageCompactGap) {
+            SettingsSpotIcon(spot: session.entry.spot, side: SpotTokens.pageRowTile)
             Text(draft.form.title)
-                .font(SpotType.settingsGroup)
+                .font(SpotType.pageGroup)
                 .foregroundStyle(.primary)
         }
         .textCase(nil)
@@ -52,9 +52,9 @@ struct SettingsFormSheet: View {
         let color = SpotTheme.settingsSpot(session.entry.id, symbol: session.entry.spot.symbol)
         return ForEach(field.options, id: \.id) { option in
             Toggle(isOn: Binding(get: { picks.contains(option.id) }, set: { _ in model.tapSettingsForm(option.id) })) {
-                HStack(spacing: SpotTokens.settingsCompactGap) {
+                HStack(spacing: SpotTokens.pageCompactGap) {
                     if case .symbol(let name) = option.icon {
-                        SettingsTile(symbol: name, color: color, side: SpotTokens.settingsRowTile)
+                        SettingsTile(symbol: name, color: color, side: SpotTokens.pageRowTile)
                     }
                     Text(option.title)
                         .lineLimit(1)
@@ -71,7 +71,7 @@ struct SettingsFormSheet: View {
         switch field.type {
         case .choice where field.picks != nil:
             let picks = draft.picks(of: field)
-            VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+            VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                 ForEach(field.options, id: \.id) { option in
                     Toggle(option.title, isOn: Binding(get: { picks.contains(option.id) }, set: { set(draft.picking(option.id, $0, in: field)) }))
                         .toggleStyle(.checkbox)

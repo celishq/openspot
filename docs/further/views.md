@@ -8,7 +8,7 @@ colour, with a cup that pulses.
 
 ## Draw a block in SwiftUI
 
-Cups this week is a script, like any spot, plus one file that draws. Name the SwiftUI file in `views` of `spot.toml`:
+Cups this week is a script plus one file that draws. Name the SwiftUI file in `views` of `spot.toml`:
 
 ```toml
 main = "cups.sh"
@@ -69,8 +69,7 @@ give it. A view's name follows the rules of [Names](../reference/spot-toml.md#na
 
 ## Read the block and the theme
 
-The bars read only their values and the accent. A view can read much more. `spot` holds the view's block, the theme and
-the state of its card:
+`spot` holds the view's block, the theme and the state of its card:
 
 | Member                                                 | Is                                                                     |
 | ------------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -127,7 +126,8 @@ reading, so the program that pipes the video waits.
 
 ## Take a click in a sheet
 
-Cups this week could add a cup when you click a day. On a card, a view only draws. In a sheet, it takes clicks and keys.
+On a card, a view only draws. In a sheet, it takes clicks and keys, so Cups this week could add a cup when you click a
+day.
 To run an action from a click, call `spot.send` with a value, and declare the action of the block's id in `[actions]`.
 
 A view that asks people for an action's outputs, such as a picker, ends that call with `spot.send`; see
@@ -135,7 +135,7 @@ A view that asks people for an action's outputs, such as a picker, ends that cal
 
 ## Fix a view that fails to build
 
-A view is Swift, so one typo can stop it from building. To read why a view fails to build, run `openspot check`, or look
+To read why a view fails to build, run `openspot check`, or look
 in your spot's log. [`views`](../reference/spot-toml.md#views) says when Openspot builds a view, and what shows while it
 fails.
 

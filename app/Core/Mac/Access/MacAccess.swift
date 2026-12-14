@@ -1,7 +1,7 @@
 import Foundation
 
 public enum MacAccess: String, CaseIterable, Sendable {
-    case accessibility, automation, screen, calendars, reminders, camera, microphone, input, helper
+    case accessibility, automation, screen, calendars, reminders, camera, microphone, input, bluetooth, helper
 
     public init?(pane: URL) {
         guard let found = Self.allCases.first(where: { $0.pane == pane }) else { return nil }
@@ -18,6 +18,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: "Camera"
         case .microphone: "Microphone"
         case .input: "Input Monitoring"
+        case .bluetooth: "Bluetooth"
         case .helper: "Keep-awake helper"
         }
     }
@@ -55,6 +56,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: "camera.fill"
         case .microphone: "mic.fill"
         case .input: "keyboard.fill"
+        case .bluetooth: "dot.radiowaves.left.and.right"
         case .helper: "cup.and.saucer.fill"
         }
     }
@@ -69,42 +71,9 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: 0x30A36B
         case .microphone: 0xFF2E54
         case .input: 0x636366
+        case .bluetooth: 0x007AFF
         case .helper: 0xF5B500
         }
-    }
-
-    var switchLine: String? {
-        opensSettings ? "Turn on Openspot in System Settings › \(place)." : nil
-    }
-
-    private var wish: (verb: String, object: String) {
-        switch self {
-        case .accessibility: ("control", "Mac")
-        case .automation: ("control", "browser and Finder")
-        case .screen: ("record", "screen")
-        case .calendars: ("access", "calendars")
-        case .reminders: ("access", "reminders")
-        case .camera: ("use", "camera")
-        case .microphone: ("use", "microphone")
-        case .input: ("monitor", "keyboard and mouse")
-        case .helper: ("keep", "Mac awake")
-        }
-    }
-
-    public static func wish(_ accesses: [MacAccess]) -> String {
-        var groups: [(verb: String, objects: [String])] = []
-        for access in accesses {
-            let (verb, object) = access.wish
-            if let index = groups.firstIndex(where: { $0.verb == verb }) { groups[index].objects.append(object) } else { groups.append((verb, [object])) }
-        }
-        let phrases = groups.map { "\($0.verb) your \(joined($0.objects))" }
-        guard phrases.count > 1, groups.count > 2 || groups.contains(where: { $0.objects.count > 1 }) else { return joined(phrases) }
-        return phrases.dropLast().joined(separator: ", ") + ", and " + phrases[phrases.count - 1]
-    }
-
-    private static func joined(_ words: [String]) -> String {
-        guard words.count > 1 else { return words.first ?? "" }
-        return words.dropLast().joined(separator: ", ") + " and " + words[words.count - 1]
     }
 
     private var anchor: String {
@@ -132,6 +101,7 @@ public enum MacAccess: String, CaseIterable, Sendable {
         case .camera: "Adds your camera to a screen recording."
         case .microphone: "Adds your voice to a screen recording."
         case .input: "Shows your keystrokes and clicks in a screen recording."
+        case .bluetooth: "Reads and changes the Bluetooth devices a spot names."
         case .helper: "Keeps your Mac awake with the lid closed."
         }
     }

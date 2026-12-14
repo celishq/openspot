@@ -12,6 +12,8 @@ public struct SharedSpot: Equatable, Sendable {
     var fileCount: Int?
     var author: Author
     var isReady = false
+    var package: SpotPackage?
+    var publication: Publication?
 
     init(file: URL, symbol: String, author: Author) {
         self.file = file
@@ -26,9 +28,15 @@ public struct SharedSpot: Equatable, Sendable {
         ).builtIn()
     }
 
-    func answer(_ arguments: [String]) throws -> HostAnswer {
-        guard let first = arguments.first, ["show", "done", "file", "stamp"].contains(first) else { throw SpotError.failed(1, "This sheet cannot do that.") }
-        return HostAnswer(frame: frame)
+    func answer(_ arguments: [String]) async throws -> HostAnswer {
+        guard let first = arguments.first, ["show", "done", "file", "stamp", "publish"].contains(first) else { throw SpotError.failed(1, "This sheet cannot do that.") }
+        guard first == "publish", let package, let publication else { return HostAnswer(frame: frame) }
+        do {
+            let said = try await publication.publish(package, to: publication.places.defaultStore(in: publication.places.config.read()))
+            return HostAnswer(frame: frame, effects: [.toast(ToastNote(words: said.trimmingCharacters(in: .newlines)))])
+        } catch {
+            return HostAnswer(frame: frame, effects: [.toast(.failure("Openspot didn't publish it. \(SpotsModel.reason(error))"))])
+        }
     }
 
     private var frame: String {
@@ -51,8 +59,14 @@ public struct SharedSpot: Equatable, Sendable {
                 ("parent", "pack"), ("class", "h-28"), ("label", "signed by")
             ] + author.stamp)
         ]
-        blocks.append(TextBlock("box", "end", [("class", "pt-6")]))
-        blocks.append(TextBlock("button", "done", [("parent", "end"), ("title", "Done"), ("class", "bg-accent")]))
+        blocks.append(TextBlock("box", "end", [("class", "flex-col gap-2 pt-6")]))
+        let canPublish = isReady && package != nil && publication != nil
+        if canPublish {
+            blocks.append(TextBlock("button", "publish", [
+                ("parent", "end"), ("title", "Publish to Store"), ("class", "bg-accent"), ("shortcut", "cmd+return"), ("close", "false"), ("wait", "Publishing…")
+            ]))
+        }
+        blocks.append(TextBlock("button", "done", [("parent", "end"), ("title", "Done")] + (canPublish ? [("shortcut", "escape")] : [("class", "bg-accent"), ("shortcut", "cmd+return")])))
         return blocks.map(\.text).joined(separator: "\n")
     }
 }

@@ -86,13 +86,13 @@ extension SpotsPanel {
             return true
         }
         if let key, textKeeps(key) { return false }
-        if let key, model.handleKey(key) { return true }
+        if let key, model.handlePanelKey(key, isPlain: event.modifierFlags.isDisjoint(with: [.option, .control])) { return true }
         return model.takesEveryKey
     }
 
     func takeRightClick(_ event: NSEvent) -> Bool {
         guard let model, model.isShown else { return false }
-        if model.isLibraryOpen {
+        if model.isHubOpen {
             model.openRowMenu(at: windowPoint(of: event))
             return model.menu != nil
         }

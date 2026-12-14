@@ -18,20 +18,20 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
             } else {
                 SettingsAvatar(side: SpotTokens.accountChopSide)
             }
-            VStack(spacing: SpotTokens.settingsTitleGap) {
+            VStack(spacing: SpotTokens.pageTitleGap) {
                 name()
-                    .font(SpotType.settingsHero)
+                    .font(SpotType.pageHero)
                 lines()
-                    .font(SpotType.settingsLine)
+                    .font(SpotType.pageLine)
                     .foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(SpotTokens.settingsSheetPadding)
+        .padding(SpotTokens.pageSheetPadding)
         .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: shape)
         .overlay { shape.strokeBorder(isFocused ? Color.accentColor : .clear, lineWidth: SpotTokens.accountCardRing) }
         .overlay(alignment: .topTrailing) {
-            actions().padding(SpotTokens.settingsValueGap)
+            actions().padding(SpotTokens.pageValueGap)
         }
     }
 }

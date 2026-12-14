@@ -46,6 +46,14 @@ final class SpotBuildTests: XCTestCase {
         XCTAssertEqual(builds, 2)
     }
 
+    func testSpotBuildOfAFolderRunsItsBuild() async throws {
+        let answer = try await call(["spot", "build", "spots/cups.spot"])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(answer.output, "Built Cups.\n")
+        XCTAssertEqual(builds, 1)
+    }
+
     func testALoadNeverRunsTheBuild() throws {
         let scan = try SpotsFolder(url: spots).scan()
 

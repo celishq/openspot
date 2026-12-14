@@ -10,7 +10,7 @@ public final class IncomingDrop {
     @ObservationIgnored var watch: Task<Void, Never>?
     var spot: SpotDrop?
     var isPointerOver = false
-    var isOverLibrary = false
+    var isOverHub = false
     public internal(set) var field: SpotDrop?
     public internal(set) var showsField = false
     @ObservationIgnored public internal(set) var openedPanel = false

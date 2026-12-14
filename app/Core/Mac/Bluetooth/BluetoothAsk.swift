@@ -1,0 +1,46 @@
+import Foundation
+
+public enum BluetoothAsk: Equatable, Codable, Sendable {
+    case devices(services: [String] = [], seconds: TimeInterval = BluetoothAsk.scanSeconds)
+    case read(devices: [String], characteristics: [String])
+    case write(devices: [String], writes: [Write])
+
+    public struct Write: Equatable, Codable, Sendable {
+        public let characteristic: String
+        public let value: String
+
+        public init(characteristic: String, value: String) {
+            self.characteristic = characteristic
+            self.value = value
+        }
+
+        init?(_ word: String) {
+            let parts = word.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard parts.count == 2, let characteristic = BluetoothAsk.characteristic(String(parts[0])), let value = BluetoothAsk.hex(String(parts[1])) else { return nil }
+            self.init(characteristic: characteristic, value: value)
+        }
+
+        public var bytes: Data {
+            Data(hex: value) ?? Data()
+        }
+    }
+
+    public static let scanSeconds: TimeInterval = 3
+    public static let scanLimit: TimeInterval = 30
+
+    static func devices(_ word: String) -> [String]? {
+        let ids = word.split(separator: ",", omittingEmptySubsequences: false).map { UUID(uuidString: String($0))?.uuidString }
+        guard !ids.isEmpty, !ids.contains(nil) else { return nil }
+        return ids.compactMap { $0 }
+    }
+
+    static func characteristic(_ word: String) -> String? {
+        if [4, 8].contains(word.count), word.allSatisfy(\.isHexDigit) { return word.uppercased() }
+        return UUID(uuidString: word)?.uuidString
+    }
+
+    static func hex(_ word: String) -> String? {
+        guard !word.isEmpty, word.count.isMultiple(of: 2), word.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
+        return word.lowercased()
+    }
+}

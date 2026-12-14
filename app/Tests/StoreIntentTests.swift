@@ -33,10 +33,11 @@ final class StoreIntentTests: XCTestCase {
 
     func testEachAskFindsItsSpotInTheFirstThree() async throws {
         let root = try temporaryFolder()
-        let builtIn = Repo.root.appendingPathComponent("store")
-        let store = Store(places: .test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": root.appendingPathComponent("core").path, "OPENSPOT_STORE": builtIn.path]))
-        await store.read()
-        store.choose(.source(.builtIn(builtIn)))
+        let repo = StoreSource(url: Repo.root.appendingPathComponent("store"))
+        let places = AppPlaces.test(["OPENSPOT_SPOTS": root.appendingPathComponent("spots").path, "OPENSPOT_CORE": root.appendingPathComponent("core").path])
+        let store = Store(places: places)
+        _ = await store.show(source: repo.url.path)
+        store.choose(.source(repo))
 
         let missed = asks.filter { ask, id in
             store.search(ask)

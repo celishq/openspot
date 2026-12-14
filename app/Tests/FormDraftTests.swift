@@ -52,7 +52,7 @@ final class FormDraftTests: XCTestCase {
         parent=editor
         title=Zed
 
-        option=/System/Library/CoreServices/Finder.app
+        option=/System/Hub/CoreServices/Finder.app
         parent=editor
         title=Finder
 

@@ -18,14 +18,25 @@ public struct Fetch: Sendable {
         URLSession(configuration: configuration)
     }
 
-    public func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit) async -> FetchAnswer {
+    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: SignInPolicy? = nil) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
+        }
+        let bytes = body.map { Data($0.utf8) }
+        var headers = headers
+        do {
+            if let authorize {
+                headers = Self.headers(headers, signedWith: try await authorize.header(to: address, method: method, body: bytes))
+            }
+        } catch let refusal as SignInRefusal {
+            return .failed(Self.cause(of: refusal), refusal.reason)
+        } catch {
+            return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
         }
         var request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: wait)
         request.httpMethod = method.uppercased()
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
-        request.httpBody = body.map { Data($0.utf8) }
+        request.httpBody = bytes
         let sent = request
         return await withTaskGroup(of: FetchAnswer.self) { group in
             group.addTask { await read(sent, in: session, limit: limit) }
@@ -67,6 +78,19 @@ public struct Fetch: Sendable {
             return .failed(.timeout, "\(host) did not answer in \(Int(wait)) seconds.")
         } catch {
             return .failed(.unavailable, "\(host) cannot be reached: \(error.localizedDescription)")
+        }
+    }
+
+    static func headers(_ headers: [String: String], signedWith header: String) -> [String: String] {
+        var signed = headers.filter { $0.key.caseInsensitiveCompare(SignInPolicy.header) != .orderedSame }
+        signed[SignInPolicy.header] = header
+        return signed
+    }
+
+    private static func cause(of refusal: SignInRefusal) -> FetchAnswer.Cause {
+        switch refusal {
+        case .notHttps, .undeclared: .refused
+        case .noAccount: .noAccount
         }
     }
 

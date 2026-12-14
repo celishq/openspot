@@ -150,7 +150,7 @@ final class SpotTablesTests: XCTestCase {
 
     func testFilesAndAgentAreNoUse() {
         for use in ["files", "agent"] {
-            XCTAssertEqual(fault(of: "title = 'T'\nuses = { \(use) = '' }"), "T has an unknown use in its uses: \(use). Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access", use)
+            XCTAssertEqual(fault(of: "title = 'T'\nuses = { \(use) = '' }"), "T has an unknown use in its uses: \(use). Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display or full-access", use)
         }
     }
 
@@ -225,7 +225,7 @@ final class SpotTablesTests: XCTestCase {
         for example in PlaygroundFrames(folder: Repo.root.appendingPathComponent("app/Frames")).read(as: .example) {
             XCTAssertEqual(FrameCheck(text: example.text).partFaults, [], example.title)
         }
-        for doc in try [RepoDoc("SPOTS.md")] + RepoDoc.all().filter({ $0.path.hasPrefix("app/Help/") || $0.path.hasPrefix("docs/") }) {
+        for doc in try [RepoDoc("SPOTS.md")] + RepoDoc.all().filter({ $0.path.hasPrefix("docs/") }) {
             for fence in doc.fences where fence.language == "ini" {
                 for frame in fence.text.components(separatedBy: "\n\(SheetFrames.mark)") {
                     XCTAssertEqual(unknownKeys(in: frame), [], "\(doc.path): \(frame.prefix(60))")

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the tests of Calculator, which load calculator.js into JavaScriptCore, with the app's own reader of dates, and
-# runs them. `make verify` runs each `tests/run.sh` of a spot.
+# runs them. `make verify` runs the `test` of each spot.
 set -e
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 spot=$(cd "$(dirname "$0")/.." && pwd)

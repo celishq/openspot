@@ -37,14 +37,14 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertNil(sheet.cardAct)
         XCTAssertNil(runs.runningSummary)
-        XCTAssertNil(runs.actSpot)
+        XCTAssertNil(runs.runningSpot)
         XCTAssertEqual(sheet.shownState, sheet.state)
 
         time += 0.1
         try await wait("the shown work") { !sheet.acts.isEmpty }
         XCTAssertEqual(sheet.acts.map(\.id), sheet.calls.map(\.id))
         XCTAssertNotNil(runs.runningSummary)
-        XCTAssertEqual(runs.actSpot, "script")
+        XCTAssertEqual(runs.runningSpot, "script")
     }
 
     func testTheIconOfShownWorkIsTheGlyphOfItsSpot() async throws {
@@ -98,7 +98,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(sheet.calls.count, 1)
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
-        XCTAssertNil(runs.actSpot)
+        XCTAssertNil(runs.runningSpot)
     }
 
     func testACallToAStayingScriptShowsAsWorkAfterItsSecondAndLeavesItAtItsEnd() async throws {
@@ -126,13 +126,13 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 5
         try await wait("the shown work") { sheet.acts.count == 1 }
         XCTAssertEqual(sheet.calls.count, 1)
-        XCTAssertEqual(runs.actSpot, "script")
+        XCTAssertEqual(runs.runningSpot, "script")
 
         openGate()
         try await wait("the end of the call") { sheet.calls.isEmpty }
         XCTAssertTrue(sheet.acts.isEmpty)
         XCTAssertNil(runs.runningSummary)
-        XCTAssertNil(runs.actSpot)
+        XCTAssertNil(runs.runningSpot)
         XCTAssertEqual(sheet.shownState, before)
     }
 
@@ -222,7 +222,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         XCTAssertEqual(sheet.shownState.title, "Encode")
         XCTAssertNil(sheet.shownState.subtitle)
         XCTAssertNil(runs.runningSummary)
-        XCTAssertNil(runs.actSpot)
+        XCTAssertNil(runs.runningSpot)
         try await wait("the end of the press") { ended == 1 }
         XCTAssertTrue(sheet.calls.isEmpty)
         XCTAssertEqual(log(), ["press"])
@@ -240,15 +240,15 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 1
         a.pressCard()
         try await wait("the summary") { self.runs.runningSummary == "\(z.spot.name) is running" }
-        XCTAssertEqual(runs.actSpot, "z")
+        XCTAssertEqual(runs.runningSpot, "z")
 
         time += 1
         try await wait("the summary of both") { self.runs.runningSummary == "2 running. \(z.spot.name) is the oldest" }
-        XCTAssertEqual(runs.actSpot, "z")
+        XCTAssertEqual(runs.runningSpot, "z")
 
         z.stop(try XCTUnwrap(z.calls.first))
         XCTAssertEqual(runs.runningSummary, "\(a.spot.name) is running")
-        XCTAssertEqual(runs.actSpot, "a")
+        XCTAssertEqual(runs.runningSpot, "a")
     }
 
     func testTheSpotShowsItsOldestCall() async throws {

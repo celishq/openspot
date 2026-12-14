@@ -17,21 +17,21 @@ awk -v out="$work/examples" '
     for (i = 1; i <= extras; i++) { printf "%s", more[i] > (out "/" name ".more." i); close(out "/" name ".more." i) }
     last = ""; lasttoml = ""; extras = 0
   }
-  FNR == 1 { last = ""; lasttoml = ""; toml = ""; draw = ""; card = ""; extras = 0; pending = "" }
+  FNR == 1 { last = ""; lasttoml = ""; toml = ""; draw = ""; card = ""; extras = 0; first = 1; next_ = 1 }
   /^```(toml|sh|js|swift)$/ { inside = 1; text = ""; kind = substr($0, 4); next }
   inside && /^```$/ {
     inside = 0
     if (kind == "toml") { toml = text; next }
     if (kind != "js" && text !~ /^#!/) { more[++extras] = text; toml = ""; next }
     last = text; lastkind = kind; lasttoml = toml; toml = ""; draw = ""; card = ""; extras = 0
-    if (pending != "") { emit(pending, pendingdraw, pendingcard); pending = "" }
+    if (first < next_) { emit(pending[first], pendingdraw[first], pendingcard[first]); first++ }
     next
   }
   inside { text = text $0 "\n"; next }
   /^<!-- card: [a-z]+ -->$/ { card = $3; next }
   /^!\[[^]]*\]\([.\/]*images\/[^)]*\.png\)$/ {
     name = $0; sub(/.*images\//, "", name); sub(/\.png\)$/, "", name)
-    if (last == "") { pending = name; pendingdraw = draw; pendingcard = card }
+    if (last == "") { pending[next_] = name; pendingdraw[next_] = draw; pendingcard[next_] = card; next_++ }
     else emit(name, draw, card)
     draw = ""; card = ""
   }
@@ -74,7 +74,7 @@ for example in "$work"/examples/*.example; do
   done
   size=""
   [ -n "$card" ] && size="--card $card"
-  "$app" --picture-on-screen --spots "$work/spots" --config "$work/config" --core "$work/core" \
+  "$app" --picture-on-screen --wallpapers "$PWD/docs/images/wallpapers" --spots "$work/spots" --config "$work/config" --core "$work/core" \
     render spot "$name" --sample "$name" $size "docs/images/$name.png"
   printf '%s %s\n' "$name" "$(cat "$manifest" "$frame" | shasum -a 256 | cut -d' ' -f1)" >> "$work/drawn.txt"
   rm -f "docs/images/$name.example" "docs/images/$name.toml"
@@ -87,6 +87,6 @@ rm "$work/spots/config.toml"
 cp -R store/system.spot "$work/spots/"
 cp docs/sample/config.toml "$work/config/config.toml"
 "$app" --spots "$work/spots" --config "$work/config" --core "$work/core" check spots >/dev/null
-"$app" --picture-on-screen --spots "$work/spots" --config "$work/config" --core "$work/core" \
+"$app" --picture-on-screen --wallpapers "$PWD/docs/images/wallpapers" --spots "$work/spots" --config "$work/config" --core "$work/core" \
   render panel docs/images/panel.png
 echo docs/images/panel.png

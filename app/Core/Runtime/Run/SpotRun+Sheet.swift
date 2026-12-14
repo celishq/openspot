@@ -152,12 +152,13 @@ extension SpotRun {
         isInView || runs.wants(spot) || (!calls.isEmpty && scriptMode.keepsState)
     }
 
-    var hearsEvents: Bool {
-        isWanted || spot.hearsEventsHidden
+    func hears(_ event: String) -> Bool {
+        isWanted || spot.triggers.reachesHidden(event)
     }
 
     private var keepsEventRun: Bool {
-        spot.hearsEventsHidden && shownEvent?.isEvent == true
+        guard let shownEvent, shownEvent.isEvent else { return false }
+        return spot.triggers.reachesHidden(shownEvent.name)
     }
 
     func settleScript() {

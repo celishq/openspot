@@ -12,7 +12,7 @@ struct StorePreview: View {
         let sizes = shown.map { samples.sizes(of: $0.sample).filter { $0 != .sheet } } ?? []
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             if let shown, sizes.count > 1 || samples.all.count > 1 {
-                HStack(spacing: SpotTokens.settingsValueGap) {
+                HStack(spacing: SpotTokens.pageValueGap) {
                     if sizes.count > 1 {
                         SpotSegments("Size", selection: Binding(get: { shown.size }, set: { store.show(size: $0) }), options: sizes.map { (title($0), $0) })
                     }
@@ -42,9 +42,9 @@ struct StorePreview: View {
             let size = if case .card(let size)? = shown?.size { size } else { samples.size }
             let card = shown.map { samples.card(of: $0.sample, for: page.spot) }
             StoreCardPreview(spot: page.spot, face: card?.face ?? samples.face, size: size, scale: 1, state: card)
-                .modifier(LibraryCardLift(model: model, id: page.id, size: size))
+                .modifier(HubCardLift(model: model, id: page.id, size: size))
         }
-        .modifier(LibraryStageWell())
+        .modifier(HubStageWell())
     }
 
     private func title(_ size: SampleSize) -> String {

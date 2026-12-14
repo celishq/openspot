@@ -168,6 +168,18 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the card of the lid") { sheet.shownState.subtitle == "Until off · lid closed" }
     }
 
+    func testAHoldShowsAsRunningUntilItIsTurnedOff() async throws {
+        runs.take(ScanResult(files: [SpotFile(id: "caffeinate", spots: [try spot()])], refused: []))
+        let sheet = try sheet()
+
+        try await pick("0", in: sheet)
+        try await wait("caffeinate") { self.running().count == 1 }
+
+        try await wait("the hold running") { self.runs.runningSummary == "Caffeinate is running" && self.runs.runningSpot == "caffeinate" }
+        try await pick("off", in: sheet)
+        try await wait("the hold off") { self.runs.runningSummary == nil && self.runs.runningSpot == nil }
+    }
+
     func testTheRunningDurationShowsTheTimeItHasLeft() async throws {
         let sheet = try sheet()
 

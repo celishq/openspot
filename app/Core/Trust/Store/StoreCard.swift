@@ -6,11 +6,12 @@ public struct StoreCard: Identifiable, Equatable, Sendable {
     public let mark: StoreMark?
     public let samples: SpotSamples
     public let author: String?
-    public let version: String?
+    public let version: Int?
     public let updated: String?
     public let published: Date?
+    public internal(set) var ownership = SpotOwnership.others
 
-    init(id: String, spot: Spot, mark: StoreMark?, author: String? = nil, version: String? = nil, updated: String? = nil, published: Date? = nil) {
+    init(id: String, spot: Spot, mark: StoreMark?, author: String? = nil, version: Int? = nil, updated: String? = nil, published: Date? = nil) {
         self.id = id
         self.spot = spot
         self.mark = mark

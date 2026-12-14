@@ -5,12 +5,14 @@ public struct SpotEvent: Equatable, Sendable {
     public let takesValue: Bool
     public let words: String?
     public let days: Int?
+    public let runsAlone: Bool
 
-    init(name: String, takesValue: Bool, words: String?, days: Int? = nil) {
+    init(name: String, takesValue: Bool, words: String?, days: Int? = nil, runsAlone: Bool = false) {
         self.name = name
         self.takesValue = takesValue
         self.words = words
         self.days = days
+        self.runsAlone = runsAlone
     }
 
     public static let all = [
@@ -25,13 +27,20 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.accessChange, takesValue: true, words: "when you give a permission of macOS"),
         SpotEvent(name: EventName.appLaunch, takesValue: false, words: "when Openspot starts"),
         SpotEvent(name: EventName.spotInstall, takesValue: false, words: "when you install it"),
+        SpotEvent(name: EventName.storeVerdict, takesValue: true, words: "when an admin approves or rejects your release"),
+        SpotEvent(name: EventName.storeUpdate, takesValue: true, words: "when the Store has an update of your spots"),
+        SpotEvent(name: EventName.storeProposal, takesValue: false, words: "when someone proposes a release to the Store"),
         SpotEvent(name: EventName.screenWake, takesValue: false, words: "when the screen wakes"),
-        SpotEvent(name: EventName.systemLoad, takesValue: false, words: "every 5 seconds while it shows"),
+        SpotEvent(name: EventName.systemLoad, takesValue: false, words: "every 5 seconds"),
         SpotEvent(name: EventName.powerChange, takesValue: true, words: "when the power changes"),
         SpotEvent(name: EventName.diskMount, takesValue: true, words: "when a disk mounts"),
         SpotEvent(name: EventName.deviceConnect, takesValue: true, words: "when a USB device connects"),
         SpotEvent(name: EventName.calendarChange, takesValue: false, words: "when an event of your calendars changes", days: 14),
-        SpotEvent(name: EventName.remindersChange, takesValue: false, words: "when a reminder changes", days: 14)
+        SpotEvent(name: EventName.remindersChange, takesValue: false, words: "when a reminder changes", days: 14),
+        SpotEvent(name: EventName.macSleep, takesValue: false, words: "before the Mac sleeps", runsAlone: true),
+        SpotEvent(name: EventName.macWake, takesValue: false, words: "when the Mac wakes", runsAlone: true),
+        SpotEvent(name: EventName.displaySleep, takesValue: true, words: "when a display goes dark", runsAlone: true),
+        SpotEvent(name: EventName.displayWake, takesValue: true, words: "when a display lights", runsAlone: true)
     ]
 
     public static func named(_ name: String) -> SpotEvent? {

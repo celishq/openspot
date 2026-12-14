@@ -1,3 +1,4 @@
+id = "active-app"
 main = "active-app.sh"
 title = "Active App"
 icon = "macwindow"

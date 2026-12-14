@@ -20,6 +20,24 @@ final class CatalogSpotTests: BuiltInCase {
         _ = try await catalog.perform("edit", timeout: 60)
 
         let opened = await app.opened
+        XCTAssertEqual(opened, ["grid at spots"])
+    }
+
+    func testTheSettingsSpotOpensSettings() async throws {
+        let settings = try spot("settings")
+        XCTAssertEqual(settings.mainAct, .command("settings"))
+        _ = try await settings.perform("settings", timeout: 60)
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["settings"])
+    }
+
+    func testTheHubSpotOpensTheHubAtTheTabYouLeft() async throws {
+        let hub = try spot("hub")
+        XCTAssertEqual(hub.mainAct, .command("hub"))
+        _ = try await hub.perform("hub", timeout: 60)
+
+        let opened = await app.opened
         XCTAssertEqual(opened, ["grid"])
     }
 

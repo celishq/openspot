@@ -22,6 +22,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let options: String?
     public let `default`: String?
 
+    public var isSpotKey: Bool {
+        kind == .key && spot != ReservedSetting.appSpot
+    }
+
     init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil) {
         item = "\(spot)/\(key)"
         self.spot = spot

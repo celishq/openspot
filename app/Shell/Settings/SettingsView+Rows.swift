@@ -11,9 +11,9 @@ extension SettingsView {
                 group(waiting.count == 1 ? "1 spot needs you" : "\(waiting.count) spots need you") {
                     lines(waiting) { standing in
                         row(open: .spotOf(standing.id)) {
-                            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.settingsRowTile)
+                            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
                             titled(standing.title, standing.lack)
-                            Spacer(minLength: SpotTokens.settingsTrailingGap)
+                            Spacer(minLength: SpotTokens.pageTrailingGap)
                             fix(standing)
                         }
                     }
@@ -43,14 +43,7 @@ extension SettingsView {
     func sectionPage(_ section: SettingsPage.Section) -> some View {
         Group {
             title(of: section)
-            ForEach(book.rows.groups(in: section)) { rows in
-                if rows.id == SettingRows.developerGroup {
-                    let isOpen = Binding(get: { isDeveloperOpen || rows.rows.contains { $0.item == book.target } }, set: { isDeveloperOpen = $0 })
-                    disclosed(rows.id, isOpen: isOpen) { lines(rows.rows) { settingLine($0) } }
-                } else {
-                    group(rows.id.isEmpty ? nil : rows.id) { lines(rows.rows) { settingLine($0) } }
-                }
-            }
+            group(nil) { lines(book.rows.rows(in: section)) { settingLine($0) } }
         }
     }
 }

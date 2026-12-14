@@ -53,8 +53,7 @@ edit uptime.swift  ─▶  openspot spot build uptime  ─▶  openspot spot run
 
 ## Build a Rust program
 
-Uptime could just as well be written in Rust. Only `spot.toml` and the source change. Cargo builds for each CPU, and
-`lipo` joins them:
+In Rust, only `spot.toml` and the source change. Cargo builds for each CPU, and `lipo` joins them:
 
 ```toml
 build = "cargo build --release --target aarch64-apple-darwin && cargo build --release --target x86_64-apple-darwin && lipo -create target/aarch64-apple-darwin/release/uptime target/x86_64-apple-darwin/release/uptime -output uptime"
@@ -62,7 +61,7 @@ build = "cargo build --release --target aarch64-apple-darwin && cargo build --re
 
 ## Call openspot from a program
 
-Uptime only prints its answer. To do more, your program runs `openspot` commands as a script does. Start each one with
+To do more than print its answer, your program runs `openspot` commands as a script does. Start each one with
 `posix_spawn`, not `Process`: Openspot knows your run by its process group, and `Process` starts a group of its own
 ([The link](../reference/protocol.md#the-link)). Each Swift spot of Openspot runs `openspot` with this function:
 

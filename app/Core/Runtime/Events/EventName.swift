@@ -16,6 +16,13 @@ public enum EventName {
     public static let spotWant = "openspot.spot.want"
     public static let spotChange = "openspot.spot.change"
     public static let spotInstall = "openspot.spot.install"
+    public static let storeVerdict = "openspot.store.verdict"
+    public static let storeUpdate = "openspot.store.update"
+    public static let storeProposal = "openspot.store.proposal"
+    public static let macSleep = "openspot.mac.sleep"
+    public static let macWake = "openspot.mac.wake"
+    public static let displaySleep = "openspot.display.sleep"
+    public static let displayWake = "openspot.display.wake"
 
     public static let sheetOpen = "openspot.sheet.open"
     public static let panelOpen = "openspot.panel.open"

@@ -16,7 +16,7 @@ enum TimelineCall: NounCall {
     private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n] [--fold age] [--parts hours]"
     private static let each = 8
 
-    static let noun = CommandNoun("timeline", group: .build, verbs: [
+    static let noun = CommandNoun("timeline", group: .build, guide: "timeline-and-sessions", verbs: [
         CommandVerb(
             "add", "[input...]",
             "Adds an entry to the calling spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, the line under it in `detail=`, the app in `app=`, `icon=` as `icon` in spot.toml takes it, `key=`, which moves an entry of the same key to the top, `at=`, an ISO 8601 time, and `tag=` once for each tag. A file up to 25 MB on the same disk is kept as a copy. With no input it takes the same lines on stdin, and adds nothing when they hold no value; a `box=` block with `role=peek` after them and the blocks under it are kept as the peek of the entry, up to 8 KB, which `list` prints after it, with no button that lacks an `action=` and a copy of each picture. It works in a show.",

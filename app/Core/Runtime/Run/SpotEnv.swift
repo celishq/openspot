@@ -12,11 +12,13 @@ final class SpotEnv: Sendable {
     private let fetching: Fetch
     private let locale: Locale
     private let clock: RunClock
+    private let signIn: SignInPolicy
     nonisolated(unsafe) private weak var runs: SpotRuns?
     private let session = Mutex<URLSession?>(nil)
 
-    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock()) {
+    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), signIn: SignInPolicy? = nil) {
         self.clock = clock
+        self.signIn = signIn ?? SignInPolicy(caller: spot, account: nil)
         self.spot = spot
         self.cache = cache
         fetching = fetch
@@ -51,7 +53,7 @@ final class SpotEnv: Sendable {
         tell { [id = spot.id] in $0.cacheChanged(id) }
     }
 
-    func fetch(_ url: String, method: String, headers: [String: String], body: String?) async -> FetchAnswer {
+    func fetch(_ url: String, method: String, headers: [String: String], body: String?, authorize: Bool = false) async -> FetchAnswer {
         if let use = Fetch.use, !spot.uses.contains(.network) {
             let refusal = UseRefusal(spot: spot, call: use)
             tell { $0.refused(refusal) }
@@ -64,7 +66,7 @@ final class SpotEnv: Sendable {
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit)
+        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? signIn : nil)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

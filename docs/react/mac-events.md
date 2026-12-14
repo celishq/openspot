@@ -1,7 +1,7 @@
 # Answer when the Mac changes
 
 Some things your spot shows change on their own, such as the power source or your calendar. Your spot can run each time
-one changes, so it's right when people look, without checking again and again.
+one changes, so it's right when people look.
 
 The examples on this page come from Power, a spot that shows whether your Mac runs on power or on battery. Each section
 shows only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
@@ -47,15 +47,15 @@ comes, and [What each word gets](../reference/protocol.md#what-each-word-gets) l
 
 ## Catch up when the panel opens
 
-Power's card is only as fresh as its last run. Use `openspot.panel.open` when your spot may miss a change while it
-doesn't show. Power adds it to `[on]`:
+Use `openspot.panel.open` when your spot may miss a change while it doesn't show, since a card is only as fresh as its
+last run. Power adds it to `[on]`:
 
 ```toml
 "openspot.panel.open" = true
 ```
 
 This runs `show` each time the panel opens, with `input.openspot.event=openspot.panel.open`. Power's `show` asks the Mac
-for the power source itself, so Power is right even after a change it missed:
+itself, so it's right even after a change it missed:
 
 ```sh part
 show) pmset -g batt | grep -q "'AC Power'" && power=ac || power=battery ;;
@@ -71,27 +71,79 @@ A sheet works the same way. To run `show` at each open of your sheet, not only
 
 ## Run only for some values
 
-Power wants every change of the power source. A spot that only warns you on battery needs one value, and can skip the
-rest. To skip the values your spot doesn't need, give a regular expression in place of `true`. Your spot then runs only for the values that match:
+A spot that warns you only on battery needs one value of the power source. To run only for some values, give a regular
+expression in place of `true`. Your spot then runs only for the values that match it:
 
 ```toml
 [on]
 "openspot.power.change" = "^battery$"
 ```
 
+## Skip an event while your spot is hidden
+
+An event runs your spot even while the panel is closed, so a spot can act on it, such as log it or quit an app. Power
+only draws the power source, so a run while nobody looks is wasted. To skip an event while your spot is hidden,
+name it in `skip-while-hidden`:
+
+```toml
+[on]
+"openspot.power.change" = true
+skip-while-hidden = ["openspot.power.change"]
+```
+
+Power still [catches up when the panel opens](#catch-up-when-the-panel-opens).
+
 ## Hear Calendar and Reminders
 
-Not every event brings its new value, as the power source does. `openspot.calendar.change` and
-`openspot.reminders.change` say only that something changed. So read what you need with `openspot calendar events` or
-`openspot reminders due`, as [the guide of calendar](../../app/Help/calendar.md) shows.
+`openspot.calendar.change` and `openspot.reminders.change` bring no value. They say only that something changed, so
+read what you need with `openspot calendar events` or `openspot reminders due`, as
+[the guide of calendar](../reference/calendar-and-reminders.md) shows.
 [When each word comes](../reference/protocol.md#when-each-word-comes) says when they come.
+
+## Act when the Mac sleeps or a display changes
+
+Four events always run your spot, and `skip-while-hidden` can't skip them: `openspot.mac.sleep`, `openspot.mac.wake`,
+`openspot.display.sleep` and `openspot.display.wake`. Lamp turns a Bluetooth lamp off before the Mac sleeps, and with its display:
+
+```toml
+[uses]
+bluetooth = "Turns the lamp off and on."
+power = "Turns the lamp off before the Mac sleeps."
+
+[on]
+"openspot.mac.sleep" = true
+"openspot.display.sleep" = "^Studio Display$"
+"openspot.display.wake" = "^Studio Display$"
+```
+
+```text
+#!/bin/sh
+lamp=867F4A51-4291-28FF-1E13-7417F6DBC2E8
+power=932C32BD-0002-47A2-835A-A8D455B859DD
+case "$1" in
+  openspot.mac.sleep | openspot.display.sleep) openspot bluetooth write "$lamp" "$power=00" ;;
+  openspot.display.wake) openspot bluetooth write "$lamp" "$power=01" ;;
+esac
+```
+
+The Mac waits for the run of `openspot.mac.sleep`, 6 seconds at most for all spots together, so it needs `power` in
+`uses`. A display event brings the display's name as its value, so a regular expression picks the displays.
+
+- `openspot.mac.sleep` and `openspot.mac.wake` come only with a full wake, not when the Mac wakes by itself, such as
+  for Power Nap.
+- `openspot.display.wake` comes only when a person is there, not when a notification lights the display.
+- After `openspot.mac.sleep`, each display counts as dark, so a wake brings `openspot.display.wake` alone.
+- When you wake the Mac while it falls asleep and then touch nothing, macOS finishes the sleep with no word to any app.
+  Openspot then runs `openspot.mac.sleep` once more, 3 seconds before, and that sleep doesn't wait.
+
+Openspot holds the first run of these events, as it holds a [schedule](on-a-schedule.md), until you allow it from its
+notification.
 
 ## What a reaction may do
 
-A run for an event is a reaction, and it can come while you're busy with something else, such as when you pull the
-cable. So a reaction may open a view, a form or a sheet only when something people did, such as a press, started its
-chain. In a reaction to the Mac, a timer or a schedule, a command that would open one fails. To reach people there,
-use the
+A run for an event is a reaction, and it can come while you're busy with something else. So a reaction may open a
+view, a form or a sheet only when something people did, such as a press, started its chain. In a reaction to the Mac, a
+timer or a schedule, a command that would open one fails. To reach people there, use the
 [`notify` command](../connect/the-mac.md#tell-people):
 
 ```text

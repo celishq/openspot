@@ -39,10 +39,6 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         "\(Self.formatter().string(from: date))-\(hash)"
     }
 
-    public func isNewer(than other: SpotRevision) -> Bool {
-        hash != other.hash && date >= other.date
-    }
-
     public func day(now: Date) -> String {
         let calendar = Calendar.current
         let style = Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone).day().month(.abbreviated)
@@ -63,9 +59,13 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
         return inner.filter { path in
             let parts = path.split(separator: "/")
             var isFolder: ObjCBool = false
-            return parts.first.map(String.init) != SpotPackage.testsFolder && !parts.contains { $0.hasPrefix(".") } && !SpotDigest.isBuilt(path)
+            return !parts.contains { $0.hasPrefix(".") } && !SpotDigest.isBuilt(path)
                 && FileManager.default.fileExists(atPath: spot.appendingPathComponent(path).path, isDirectory: &isFolder) && !isFolder.boolValue
         }.map { "\(root)/\($0)" }
+    }
+
+    init(of release: Release) {
+        self.init(date: Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)), hash: String(SpotDigest(Array(release.files)).written.hash.prefix(Self.hashLength)))
     }
 
     private static func hash(of digest: SpotDigest) -> String {

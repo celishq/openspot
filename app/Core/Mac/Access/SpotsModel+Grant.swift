@@ -67,13 +67,13 @@ extension SpotsModel {
         let ask = runs.accessSheet
         var next = next
         next.inWindow = next.inWindow || grant?.inWindow == true
-            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || isLibraryOpen)
+            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || isHubOpen)
         grant = next.step == nil ? nil : next
         keepGrant()
         guard grant != nil else { return true }
         if let ask {
             switch grantPlace {
-            case .alert: host.alert(AccessAlert(next))
+            case .alert: host.alert(next)
             case .floating: runsByID[ask]?.showOnce()
             case .panel where openSheetID == ask: runsByID[ask]?.showOnce()
             case .panel:
@@ -111,7 +111,7 @@ extension SpotsModel {
     }
 
     private func showStep(_ next: AccessGrant) {
-        if grantPlace == .alert { return host.alert(AccessAlert(next)) }
+        if grantPlace == .alert { return host.alert(next) }
         if let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
         if isPanelHidden, frontApp != Self.settingsApp { showWindow() }
     }
@@ -128,7 +128,7 @@ extension SpotsModel {
         frontApp = id
         guard grant != nil else { return }
         if id == Self.settingsApp {
-            if !isPanelHidden, !isLibraryOpen { host.dismiss() }
+            if !isPanelHidden, !isHubOpen { host.dismiss() }
             if grantWatch == nil { watchGrant() }
         } else if let watch = grantWatch {
             watch.cancel()
@@ -184,7 +184,7 @@ extension SpotsModel {
         take(statuses)
         guard asked, grant?.step == step else { return }
         switch grantPlace {
-        case .alert: if let grant { host.alert(AccessAlert(grant)) }
+        case .alert: if let grant { host.alert(grant) }
         case .panel: showWindow()
         case .floating: break
         }

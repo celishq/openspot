@@ -42,20 +42,26 @@ enum SpotCommandLine {
             SpotSheetPicture.run(text: standardInput, path: path, view: view)
         case RenderCall.card(let size, let path) as RenderCall:
             SpotCardPicture.run(text: standardInput, size: size, path: path)
-        case RenderCall.panel(let path, let scene) as RenderCall where scene.arranging == .library:
-            LibraryPicture.run(path: path, scene: scene)
+        case RenderCall.panel(let path, let scene) as RenderCall where scene.arranging == .hub:
+            HubPicture.run(path: path, scene: scene)
         case RenderCall.panel(let path, let scene) as RenderCall:
             SpotPanelPicture.run(path: path, scene: scene)
         case RenderCall.store(let path, let scene) as RenderCall:
-            LibraryPicture.run(path: path, scene: PanelScene(arranging: .library, isLight: scene.isLight), store: scene)
+            HubPicture.run(path: path, scene: PanelScene(arranging: .hub, isLight: scene.isLight), store: scene)
         case RenderCall.settings(let at, let path, let isLight, let isSmallest) as RenderCall:
-            LibraryPicture.run(path: path, scene: PanelScene(arranging: .library, isLight: isLight, hidesPane: isSmallest, hidesList: isSmallest, isSmallest: isSmallest), settings: at.map { SettingsPlace(place: $0) ?? .general } ?? .general)
+            HubPicture.run(path: path, scene: PanelScene(arranging: .hub, isLight: isLight, hidesPane: isSmallest, hidesList: isSmallest, isSmallest: isSmallest), settings: at.map { SettingsPlace(place: $0) ?? .general } ?? .general)
         case RenderCall.playground(let at, let path, let isLight) as RenderCall:
             PlaygroundPicture.run(path: path, at: at, isLight: isLight)
         case HelperCall.capability(SpotTranslation.capability.name) as HelperCall:
             SpotTranslation.serve()
+        case HelperCall.capability(SpotImages.capability.name) as HelperCall:
+            SpotImages.serve()
+        case HelperCall.capability(SpotLinks.capability.name) as HelperCall:
+            SpotLinks.serve()
         case HelperCall.capability(SpotRecording.capability.name) as HelperCall:
             SpotRecording.serve()
+        case HelperCall.capability(SpotBluetooth.capability.name) as HelperCall:
+            SpotBluetooth.serve()
         case HelperCall.glyphs(let side, let fontSize, let path) as HelperCall:
             let glyphs = standardInput.split(separator: "\n").map(String.init)
             exit(SpotGlyphBook.write(GlyphBook(glyphs: glyphs, side: side, fontSize: fontSize), to: path) ? 0 : 1)

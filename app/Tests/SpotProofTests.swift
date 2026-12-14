@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import OpenspotCore
 
@@ -159,7 +160,7 @@ final class SpotProofTests: XCTestCase {
 
     func testAReleaseNamesTheChopOfItsSignerAndTheProofKeepsItsHash() throws {
         let alice = try AccountChain.begin(with: key(aliceWords))
-        let chop = BLAKE3.name(of: Data("{}".utf8))
+        let chop = FileHash.name(of: Data("{}".utf8))
         let signed = try Release.sign(files("1"), spot: "k3j9", version: 1, account: alice.id, handle: "alice", parent: nil, readme: "", chop: chop, by: key(aliceWords))
         let proof = try SpotProof(text: SpotProof(accounts: [alice], releases: [signed]).text)
 
@@ -167,5 +168,22 @@ final class SpotProofTests: XCTestCase {
         XCTAssertEqual(proof.chop(of: alice.id), chop)
         XCTAssertTrue(proof.hashes.contains(chop))
         XCTAssertEqual(signed.event.tags.first { $0.first == "chop" }, ["chop", chop])
+    }
+
+    func testAReleaseNamesEachFileBySHA256() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+        let proof = try SpotProof(text: release(nil, alice, key(aliceWords), "one", handle: "alice").text)
+
+        XCTAssertEqual(proof.last.files.first { $0.path == "cups.sh" }?.hash, "sha256:" + SHA256.hash(data: Data("one".utf8)).map { String(format: "%02x", $0) }.joined())
+    }
+
+    func testAReleaseThatNamesABLAKE3HashIsRefused() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+        let signed = try Release.sign(files("one"), spot: "k3j9", version: 1, account: alice.id, handle: "alice", parent: nil, readme: "", by: key(aliceWords))
+        let tags = signed.event.tags.map { $0.first == "file" ? [$0[0], $0[1], "b3:" + $0[2].dropFirst("sha256:".count), $0[3], $0[4]] : $0 }
+        let b3 = try NostrEvent.sign(kind: Release.kind, tags: tags, content: "", by: key(aliceWords))
+
+        XCTAssertThrowsError(try Release(event: b3))
+        XCTAssertThrowsError(try SpotProof(text: alice.events.map { $0.line + "\n" }.joined() + b3.line + "\n"))
     }
 }

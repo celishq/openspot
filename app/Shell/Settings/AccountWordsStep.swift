@@ -25,14 +25,14 @@ struct AccountWordsStep: AccountStep {
         if let failure {
             RemarkLine(remark: Remark(failure, symbol: "exclamationmark.triangle", tone: .bad))
         }
-        Grid(alignment: .leading, horizontalSpacing: SpotTokens.settingsWordsGapX, verticalSpacing: SpotTokens.settingsWordsGapY) {
+        Grid(alignment: .leading, horizontalSpacing: SpotTokens.pageWordsGapX, verticalSpacing: SpotTokens.pageWordsGapY) {
             ForEach(0..<(words.count + 2) / 3, id: \.self) { line in
                 GridRow {
                     ForEach(0..<3, id: \.self) { column in
                         let index = line * 3 + column
                         if index < words.count {
-                            HStack(spacing: SpotTokens.settingsUseGap) {
-                                Text("\(index + 1)").foregroundStyle(.secondary).monospacedDigit().frame(width: SpotTokens.settingsWordsNumber, alignment: .trailing)
+                            HStack(spacing: SpotTokens.pageUseGap) {
+                                Text("\(index + 1)").foregroundStyle(.secondary).monospacedDigit().frame(width: SpotTokens.pageWordsNumber, alignment: .trailing)
                                 Text(words[index]).font(.body.monospaced())
                             }
                         }
@@ -40,7 +40,7 @@ struct AccountWordsStep: AccountStep {
                 }
             }
         }
-        .padding(.vertical, SpotTokens.settingsTitleGap)
+        .padding(.vertical, SpotTokens.pageTitleGap)
         .task { await reveal() }
         buttons(leading: {
             if !words.isEmpty {
@@ -61,9 +61,9 @@ struct AccountWordsStep: AccountStep {
             RemarkLine(remark: Remark(failure, symbol: "exclamationmark.triangle", tone: .bad))
         }
         ForEach(Array(zip(check, choices)), id: \.0) { place, offered in
-            VStack(alignment: .leading, spacing: SpotTokens.settingsUseGap) {
+            VStack(alignment: .leading, spacing: SpotTokens.pageUseGap) {
                 Text("Word \(place)").fontWeight(.semibold)
-                HStack(spacing: SpotTokens.settingsGroupGap) {
+                HStack(spacing: SpotTokens.pageGroupGap) {
                     ForEach(offered, id: \.self) { word in
                         Button(word) { pick(word, at: place) }
                             .buttonStyle(.bordered)

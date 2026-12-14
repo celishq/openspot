@@ -52,6 +52,8 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>$(PRODUCT_NAME) runs your spots, and a spot can ask another app to act, such as to paste.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>$(PRODUCT_NAME) reads and changes a Bluetooth device, such as a lamp, when a spot that you use asks for it.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>$(PRODUCT_NAME) shows and adds your events when a spot that you use asks for them.</string>
 	<key>NSCameraUsageDescription</key>
@@ -62,12 +64,14 @@
 	<string>$(PRODUCT_NAME) shows, adds and ticks your reminders when a spot that you use asks for them.</string>
 	<key>OpenspotDevState</key>
 	<string>$(OPENSPOT_DEV_STATE)</string>
+	<key>OpenspotServers</key>
+	<string>$(OPENSPOT_SERVERS)</string>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://github.com/celishq/openspot/releases/latest/download/appcast.xml</string>
+	<string>https://openspot.sh/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>$(UPDATE_PUBLIC_KEY)</string>
 	<key>SUVerifyUpdateBeforeExtraction</key>

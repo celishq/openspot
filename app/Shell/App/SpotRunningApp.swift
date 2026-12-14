@@ -109,8 +109,8 @@ struct SpotRunningApp: RunningApp {
         return await openStore(id, search: nil)
     }
 
-    func arrange() async {
-        await model.arrange()
+    func arrange(at tab: HubTab?) async {
+        await model.reopenHub(at: tab)
     }
 
     func panelSpots() async -> [ArrangedSpot] {
@@ -140,6 +140,10 @@ struct SpotRunningApp: RunningApp {
 
     func openStore(source text: String) async -> Bool {
         await model.showStore(source: text)
+    }
+
+    func openStore(proposal: StoreProposal) async -> Bool {
+        await model.showStore(proposal: proposal)
     }
 
     func reveal(_ id: String) async -> Bool {

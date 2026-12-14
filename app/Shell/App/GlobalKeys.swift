@@ -116,7 +116,7 @@ final class GlobalKeys {
     private func takeShake() {
         if model.recording != nil {
             model.recordShake()
-        } else if let key = wanted.first(where: { $0.trigger == .shake }) {
+        } else if !HotKey.isPaused, let key = wanted.first(where: { $0.trigger == .shake }) {
             model.press(key)
         }
     }

@@ -20,6 +20,22 @@ id = "start"
 size = "strip"
 
 [[spots]]
+id = "openspot/your-releases"
+panel = false
+
+[[spots]]
+id = "openspot/store-updates"
+panel = false
+
+[[spots]]
+id = "openspot/hub"
+panel = false
+
+[[spots]]
+id = "openspot/settings"
+panel = false
+
+[[spots]]
 id = "system"
 panel = false
 

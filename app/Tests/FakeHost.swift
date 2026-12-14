@@ -43,9 +43,9 @@ final class FakeHost: SpotsHost {
     }
 
     var presents = 0
-    var alerts: [AccessAlert] = []
+    var alerts: [AccessGrant] = []
 
-    func alert(_ ask: AccessAlert) {
+    func alert(_ ask: AccessGrant) {
         alerts.append(ask)
     }
     var atPresent: (() -> Void)?
@@ -210,12 +210,12 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
-    var docksAtClose: [LibraryDock] = []
+    var docksAtClose: [HubDock] = []
 
-    func showLibrary(_ isShown: Bool) {
-        if !isShown { docksAtClose.append(model?.libraryDock ?? .away) }
+    func showHub(_ isShown: Bool) {
+        if !isShown { docksAtClose.append(model?.hubDock ?? .away) }
         arranged.append(isShown)
-        rooms.append(isShown ? "open library" : "close library")
+        rooms.append(isShown ? "open hub" : "close hub")
         if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
     }
 
@@ -229,10 +229,10 @@ final class FakeHost: SpotsHost {
         rooms.append("dock")
     }
 
-    var docksAtStow: [LibraryDock] = []
+    var docksAtStow: [HubDock] = []
     func stow(_ isStowed: Bool) {
         stows.append(isStowed)
-        docksAtStow.append(model?.libraryDock ?? .away)
+        docksAtStow.append(model?.hubDock ?? .away)
         rooms.append(isStowed ? "stow" : "show")
     }
 
@@ -258,10 +258,10 @@ final class FakeHost: SpotsHost {
         if heldEnds != nil { heldEnds?.append(landed) } else { landed() }
     }
 
-    var libraryFocuses = 0
+    var hubFocuses = 0
 
-    func focusLibrary() {
-        libraryFocuses += 1
+    func focusHub() {
+        hubFocuses += 1
     }
 
     func resetPlace() {

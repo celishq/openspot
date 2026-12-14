@@ -8,9 +8,9 @@ extension SettingsView {
         if !rows.isEmpty {
             group("Hidden from Search") {
                 ForEach(rows) { row in
-                    HStack(spacing: SpotTokens.settingsRowGap) {
+                    HStack(spacing: SpotTokens.pageRowGap) {
                         titled(row.title, "")
-                        Spacer(minLength: SpotTokens.settingsTrailingGap)
+                        Spacer(minLength: SpotTokens.pageTrailingGap)
                         Button("Show in Search") { model.changeSearch(.unhide(spot: row.spot, run: row.run)) }
                     }
                 }

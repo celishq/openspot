@@ -17,7 +17,7 @@ enum HotKey {
     nonisolated(unsafe) private static var nextID: UInt32 = 1
     nonisolated(unsafe) private static var isInstalled = false
     nonisolated(unsafe) private static var pausedMode: UnsafeMutableRawPointer?
-    nonisolated(unsafe) private static var isPaused = false
+    nonisolated(unsafe) private(set) static var isPaused = false
 
     static func register(_ shortcut: Shortcut, action: @escaping () -> Void) -> Registration? {
         installHandler()

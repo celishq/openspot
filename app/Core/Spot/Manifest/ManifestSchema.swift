@@ -27,6 +27,7 @@ public enum ManifestSchema {
         properties["stay"] = ["type": "boolean"]
         properties[Manifest.mainKey] = ["type": "string"]
         properties["build"] = ["type": "string"]
+        properties["test"] = ["type": "string"]
         properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
         properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
         properties["state"] = ["enum": [SpotFile.draft]]
@@ -37,6 +38,7 @@ public enum ManifestSchema {
         properties[Manifest.Binding.table] = table(reference("binding"))
         properties[Manifest.Event.table] = table(table(reference("parameter")))
         properties[Manifest.usesKey] = reference("uses")
+        properties[Manifest.authorizeKey] = table(["type": "string"])
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
     }

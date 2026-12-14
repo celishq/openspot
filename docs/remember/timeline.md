@@ -33,7 +33,7 @@ An entry can hold more than its text. A [peek](../show/peek.md) on stdin after t
 
 ## List your entries
 
-Moods reads its entries back to show your last moods. `openspot timeline list` prints your spot's entries, newest first,
+`openspot timeline list` prints your spot's entries, newest first,
 as items, and Moods prints them under its own:
 
 ```sh part
@@ -42,19 +42,19 @@ openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
 
 `sed` starts each id with `past-`, so a press on a past mood adds nothing.
 [timeline list](../reference/commands-keep.md#timeline-list) says what each item holds, and
-[the guide of timeline](../../app/Help/timeline.md) has every flag and search word.
+[the guide of timeline](../reference/timeline-and-sessions.md) has every flag and search word.
 
 ## Know what lasts
 
-[Keep and pause](../../app/Help/timeline.md#keep-and-pause) says how long an entry lasts and which files it keeps a
+[Keep and pause](../reference/timeline-and-sessions.md#keep-and-pause) says how long an entry lasts and which files it keeps a
 copy of. To take an entry out, run `openspot timeline forget <id>`, and to bring it back, run
 [`openspot timeline restore <id>`](../reference/commands-keep.md#timeline-restore).
 
 ## Keep each event
 
 Moods adds an entry only when people press. Some spots keep what happens while nobody looks, such as each copy you
-make. A spot with the use `timeline` [gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its
-`[on]`, even while the panel is closed, so it can add an entry for each one. The Clipboard spot keeps each copy this way:
+make. A spot [gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its `[on]`, even while the
+panel is closed, so it can add an entry for each one. The Clipboard spot keeps each copy this way:
 
 ```sh norun
 openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
@@ -63,7 +63,7 @@ openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline 
 ## Read another spot's timeline
 
 A spot reads only its own timeline by default. `openspot timeline list --spot <id>` reads another spot's; see
-[List](../../app/Help/timeline.md#list). [timeline list](../reference/commands-keep.md#timeline-list) says when your sheet
+[List](../reference/timeline-and-sessions.md#list). [timeline list](../reference/commands-keep.md#timeline-list) says when your sheet
 shows it again.
 
 ## The whole spot
@@ -115,4 +115,4 @@ esac
 
 - [Keep your own data](data.md) keeps a value that has no time.
 - [Answer when the Mac changes](../react/mac-events.md) runs your spot on an event.
-- [The guide of timeline](../../app/Help/timeline.md) has every command of the timeline.
+- [The guide of timeline](../reference/timeline-and-sessions.md) has every command of the timeline.

@@ -51,9 +51,8 @@ item. [Inputs](../reference/javascript-api.md#inputs) says how each type arrives
 
 ## Run an openspot command
 
-A return value only answers the word. To act on the Mac as well, a function calls Openspot. Use this to copy, notify,
-fetch or reach anything else that a script reaches with an `openspot` command. A function gets `env` as its second
-argument, and each command is a method of it:
+To act on the Mac, such as to copy, notify or fetch, a function calls Openspot. A function gets `env` as its second
+argument, and each `openspot` command is a method of it:
 
 ```js norun
 async press(input, env) {
@@ -67,8 +66,7 @@ member, such as `env.fetch` and `env.settings`.
 
 ## Check it in your editor
 
-Your editor can catch a mistake before Openspot ever runs the file. To have your editor check each function, write the
-types beside `tip.js`:
+To have your editor check each function before Openspot runs the file, write the types beside `tip.js`:
 
 ```sh
 openspot types tip
@@ -78,8 +76,8 @@ This writes `openspot.d.ts`. Then put `/** @satisfies {import("./openspot").Hand
 
 ## Know what it can't do
 
-Running inside Openspot is what lets Tip answer in the same keystroke. It's also why its reach is narrow.
-A spot in JavaScript reaches files, programs and the web only through `env` and `openspot.call`.
+Since it runs inside Openspot, a spot in JavaScript reaches files, programs and the web only through `env` and
+`openspot.call`.
 [Limits](../reference/javascript-api.md#limits) lists what it can't do, and how long a call may run.
 
 ## See also

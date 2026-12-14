@@ -1,3 +1,4 @@
+id = "links"
 main = "links.sh"
 icon = "link"
 detail = "Open your saved links"

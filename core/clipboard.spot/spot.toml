@@ -1,3 +1,4 @@
+id = "clipboard"
 main = "clipboard.sh"
 title = "Clipboard"
 icon = "doc.on.clipboard"

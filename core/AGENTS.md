@@ -1,6 +1,6 @@
 # spots, store and examples — conventions
 
-These rules hold for the core spots in `core/`, the spots of the built-in store in `store/` and the spots in `examples/`. A spot follows the contract in
+These rules hold for the core spots in `core/`, the spots the project publishes to the relay store, in `store/` and the spots in `examples/`. A spot follows the contract in
 [SPOTS.md](../SPOTS.md), not the rules of the app's code in [AGENTS.md](../AGENTS.md).
 
 ## Rules
@@ -48,7 +48,7 @@ edits = "spots"
 | `offers`                | an action   | `offers = ["attachments"]` is open to every spot; [spot.toml](../docs/reference/spot-toml.md) says what it does. `offers = ["actions"]`: the action shows in the ⌘K menu of every card, under the spot's name, and a press calls its handler with the card's id as `item`. Origins after a space, such as `["actions mine, core"]`, fit only the cards of the person's spots (`mine`), of the spots that come with Openspot (`core`), or of the app (`builtin`), `off-panel` fits only a spot that is off the panel, such as one that search finds, and `on-panel` only a card on the panel, and `running` only a card whose spot left a program running in the background. An action `<offered id>.<name>`, such as `[actions."icon.draw"]`, shows in its submenu. |
 | `when`                  | an action   | In a JavaScript spot, the name of a function that gets the card's spot id and its origin, and returns whether the offered action shows. The ⌘K menu waits 2 ms for it. |
 | `shortcut`              | an action   | The standard key of an offered action, as a button's `shortcut`.                               |
-| `account`               | `uses`      | It may reach the account key; [The commands of each use](../docs/reference/spot-toml.md#the-commands-of-each-use) says how.          |
+| `account`               | `uses`      | It may reach the account key; [account](../docs/reference/spot-toml.md#account) says how.                    |
 | `shown`                 | the root    | `shown=true` puts the spot's card on the panel, and `shown=false` takes it off.                 |
 | `OPENSPOT_CONFIG`       | a variable  | The folder of the config.                                                                      |
 | `OPENSPOT_SPOTS`        | a variable  | The spots folder, when it isn't `spots` in the config folder.                                  |
@@ -65,6 +65,6 @@ file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top 
 `TMPDIR` or `/tmp` outside `mktemp`. `scripts/breaks/spot-clocks.txt` and `scripts/breaks/spot-state.txt` list
 today's breaks. The comment and motion checks scan only `app/` and `scripts/`.
 
-A spot's tests of its own code live in its `tests` folder, with a `run.sh` that builds and runs them. `make verify` runs
-each one through `scripts/spot-tests.sh`. A test that drives a spot through Openspot stays in `app/Tests`. The `tests`
-folder is not part of the spot: the app's copy of the spots and a share leave it out.
+A spot's tests of its own code live in its `tests` folder, and its `test` names the command that runs them, such as
+`sh tests/run.sh`. `make verify` runs each one through `scripts/spot-tests.sh`. A test that drives a spot through Openspot
+stays in `app/Tests`. A share signs the `tests` folder with the rest, and Openspot never runs it on its own.

@@ -3,10 +3,13 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "build", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "state", "id", "files"
+        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "state", "id", "files"
     ]
-    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey]
+    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey]
     static let usesKey = "uses"
+    static let authorizeKey = "authorize"
+    private static let typedTables: Set<String> = [Setting.table, Triggers.table, Binding.table, usesKey, authorizeKey]
+    private static let namedTables: Set<String> = [Action.table, Event.table]
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
     static let scriptsTable = "scripts"
@@ -25,6 +28,7 @@ public struct Manifest: Equatable, Sendable {
         var events: [Event] = []
         var triggers = Triggers()
         var reasons: [String: String] = [:]
+        var signInHosts: [SignInHost: String] = [:]
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -59,6 +63,8 @@ public struct Manifest: Equatable, Sendable {
         }
     }
 
+    static let authorizeFault = "\(fileName): [authorize] is a table of the hosts your spot authorizes to as the person, each with why, such as \"openspot.sh\" = \"Reads your team's usage.\""
+
     static let usesFault = "\(fileName): uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""
 
     public let isWritten: Bool
@@ -75,6 +81,7 @@ public struct Manifest: Equatable, Sendable {
     public let state: String?
     public let id: String?
     public let build: String?
+    public let test: String?
     public let settings: [Setting]
     public let actions: [Action]
     public let bindings: [Binding]
@@ -82,6 +89,7 @@ public struct Manifest: Equatable, Sendable {
     public let stay: Bool?
     public let triggers: Triggers
     public let reasons: [String: String]
+    public let signInHosts: [SignInHost: String]
     public let main: String?
     public let protocolVersion: String?
     private let written: [String]
@@ -134,6 +142,7 @@ public struct Manifest: Equatable, Sendable {
         state = text("state")
         id = text("id")
         build = text("build")
+        test = text("test")
         settings = script.settings + (script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
         actions = script.actions
         bindings = script.bindings
@@ -141,6 +150,7 @@ public struct Manifest: Equatable, Sendable {
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
         reasons = script.reasons
+        signInHosts = script.signInHosts
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
         written = script.written
@@ -213,7 +223,7 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path == [Setting.table] || path == [Triggers.table] || path == [Binding.table] || path == [usesKey] || path.count == 2 && (path[0] == Action.table || path[0] == Event.table)
+            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0])
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
                 script.settings += try section.keys.map { key in
@@ -223,6 +233,13 @@ public struct Manifest: Equatable, Sendable {
             } else if path == [usesKey] {
                 script.written.append(usesKey)
                 try script.takeUses(section.keys.map { ($0, section[$0]) })
+            } else if path == [authorizeKey] {
+                for key in section.keys {
+                    guard case .string(let reason)? = section[key], let host = SignInHost(text: Manifest.path(key).joined(separator: ".")) else {
+                        throw SpotError.fault(authorizeFault)
+                    }
+                    script.signInHosts[host] = reason
+                }
             } else if path == [Binding.table] {
                 script.bindings += try section.keys.map { try Binding(name: $0, value: section[$0], section: heading) }
             } else if path.count == 2, path[0] == Event.table {

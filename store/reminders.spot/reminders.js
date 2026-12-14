@@ -129,11 +129,13 @@ function tileBlocks(now, moments, text, list, hasSomeday = true) {
   return blocks
 }
 
-/** The icon of a link or a text: the favicon of a page, a link, or a quote. */
-function iconOf(url) {
-  const site = url ? /^(https:\/\/[^/]+)/.exec(url) : null
-  if (site) return `${site[1]}/favicon.ico`
-  return url ? "link" : "text.quote"
+/** The icon of a link or a text: the icon of a page's site, a link, or a quote; when cached, only an icon Openspot
+ * kept. */
+function iconOf(url, cached) {
+  if (!url) return "text.quote"
+  const read = openspot.call(["link", "read", ...(cached ? ["--cached"] : []), url])
+  const link = read.code === 0 ? openspot.blocks(read.stdout || "")[0] : null
+  return link?.icon || "link"
 }
 
 /** What the sheet keeps: a link, a text, or the link of a reminder, with its title and the app it came from, or nil. */
@@ -183,7 +185,7 @@ function waitingIn(settings) {
 
 /** The row of a waiting reminder, which holds only its link. */
 function waitingRow(reminder) {
-  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page), url: reminder.url, "data.title": reminder.title }
+  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: iconOf(reminder.page, true), url: reminder.url, "data.title": reminder.title }
 }
 
 /** The page of an empty list, as the basics page of Openspot shows its facts: a heading and its line, a fact with a

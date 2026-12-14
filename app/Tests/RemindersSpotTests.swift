@@ -19,6 +19,7 @@ final class RemindersSpotTests: XCTestCase {
         var openspot = {
           call: (words, stdin) => {
             asked.push(words.join(" "))
+            if (words[0] === "link") return { stdout: "url=" + words[words.length - 1] + (words.includes("--cached") ? "" : "\\nicon=/cache/youtube.png") + "\\n", stderr: "", code: 0 }
             if (words[0] !== "date") return { stdout: "", stderr: "", code: 0 }
             const blocks = String(stdin || "").split("\\n").filter(Boolean).map((line) => `words=${line}\\n` + (reads[line] ? `item=x\\ntime=true\\nat=${reads[line]}\\n` : ""))
             return { stdout: blocks.join("\\n"), stderr: "", code: 0 }
@@ -38,6 +39,18 @@ final class RemindersSpotTests: XCTestCase {
     }
 
     private let now = "new Date(2026, 10, 18, 14, 20)"
+
+    func testTheSheetOfALinkShowsTheIconOfItsSiteAndAWaitingRowShowsOnlyAKeptIcon() throws {
+        let context = try context()
+        let sheet = try XCTUnwrap(context.evaluateScript("written([header(subjectOf({ url: 'https://www.youtube.com/watch?v=1', 'openspot.title': 'A video' }))])")?.toString())
+        let row = try XCTUnwrap(context.evaluateScript("written([waitingRow({ url: 'x-apple-reminder://1', title: 'A video', page: 'https://www.youtube.com/watch?v=1' })])")?.toString())
+        let asked = context.evaluateScript("asked.filter((words) => words.startsWith('link')).join(' | ')")?.toString()
+
+        XCTAssertNil(context.exception)
+        XCTAssertEqual(TextBlock.blocks(in: sheet).first?.value("icon"), "/cache/youtube.png")
+        XCTAssertEqual(TextBlock.blocks(in: row).first?.value("icon"), "link")
+        XCTAssertEqual(asked, "link read https://www.youtube.com/watch?v=1 | link read --cached https://www.youtube.com/watch?v=1")
+    }
 
     func testEachTileIsTheMomentOfItsWordsAsDateReadReadsThemWithTheChoices() throws {
         let context = try context()

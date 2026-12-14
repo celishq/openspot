@@ -9,7 +9,7 @@ final class Host: @unchecked Sendable {
 
     /// The host that reads what Draw prints from `output`, and that hands the words of each call of `openspot` to
     /// `command`.
-    init(output: FileHandle = .standardOutput, command: @escaping @Sendable ([String]) -> Void = Host.openspot) {
+    init(output: FileHandle = .standardOutput, command: @escaping @Sendable ([String]) -> Void = { Host.openspot($0) }) {
         self.output = output
         self.command = command
     }

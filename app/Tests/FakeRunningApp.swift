@@ -134,8 +134,8 @@ actor FakeRunningApp: RunningApp {
         return id != "gone"
     }
 
-    func arrange() {
-        opened.append("grid")
+    func arrange(at tab: HubTab?) {
+        opened.append(tab.map { "grid at \($0.rawValue)" } ?? "grid")
     }
 
     func take(_ act: PanelAct) -> Bool {
@@ -151,6 +151,11 @@ actor FakeRunningApp: RunningApp {
 
     func openStore(source text: String) -> Bool {
         opened.append("store source \(text)")
+        return true
+    }
+
+    func openStore(proposal: StoreProposal) -> Bool {
+        opened.append("store proposal \(proposal.event) \(proposal.file.path)")
         return true
     }
 

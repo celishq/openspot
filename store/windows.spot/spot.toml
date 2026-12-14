@@ -1,3 +1,4 @@
+id = "windows"
 main = "windows.sh"
 title = "Windows"
 icon = "macwindow"

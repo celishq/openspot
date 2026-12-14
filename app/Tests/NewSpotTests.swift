@@ -440,7 +440,7 @@ final class NewSpotTests: BuiltInCase {
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: inner)
         try fake("openspot", "[ \"$1 $2\" = 'spot open' ] && { echo \"$*\" > '\(root.path)/opened'; exit 0; }\nexec '\(inner.path)' \"$@\"")
 
-        await runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
+        runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
         try await self.spot("make").perform("press", input: "input.openspot.item=time in kyiv\n", timeout: 60)
 
         try await wait("the sheet opens") { (try? self.saved("opened")) == "spot open \(spot.id)\n" }

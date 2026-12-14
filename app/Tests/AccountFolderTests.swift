@@ -26,7 +26,7 @@ final class AccountFolderTests: XCTestCase {
         XCTAssertEqual(places.chop(of: account).url.path, folder.appendingPathComponent("chop").path)
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("spots/c1.jsonl").path))
         XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("handle"), encoding: .utf8), "tester@handles.test")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: config.appendingPathComponent("blobs/\(BLAKE3.name(of: Data("#!/bin/sh\n".utf8)))").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: config.appendingPathComponent("blobs/\(FileHash.hex(of: Data("#!/bin/sh\n".utf8)))").path))
         XCTAssertEqual(places.proofs.read(spot: "c1"), [proof])
         XCTAssertEqual(places.proofs.read(of: account), [proof])
         XCTAssertEqual(places.knownHandles.read(account), "tester@handles.test")

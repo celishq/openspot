@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
-    case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline
+    case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display
     case fullAccess = "full-access"
     case account
 
@@ -44,6 +44,8 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .context: "What You’re Working On"
         case .browser: "Browser"
         case .timeline: "Timeline"
+        case .bluetooth: "Bluetooth"
+        case .display: "Displays"
         case .network: "Network"
         case .fullAccess: "Full Access"
         case .account: "Account Key"
@@ -66,7 +68,9 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .attachment: "Put a value in the panel’s field when the panel opens or Tab picks its attachment."
         case .context: "Read what people work on: the front tab, the files selected in Finder and the selected text."
         case .browser: "Open a page in a browser, and close the front tab of a browser."
-        case .timeline: "Add to its own timeline and read it back, and run on its events also while the panel is closed. Only you can pause the timeline or change how long it keeps."
+        case .timeline: "Add to its own timeline and read it back. Only you can pause the timeline or change how long it keeps."
+        case .bluetooth: "Read and change the Bluetooth devices near your Mac, such as a lamp."
+        case .display: "Turn a display off and on."
         case .network: "Reach the network, such as with env.fetch."
         case .fullAccess: "Run outside the sandbox: read and change your files, reach the network and control your other apps, with each permission you gave Openspot."
         case .account: "Sign what you publish with the account key."

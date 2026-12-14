@@ -5,8 +5,8 @@ extension SettingsView {
     func settingLine(_ row: SettingRow) -> some View {
         Group {
             if row.kind == .files || row.kind == .list {
-                VStack(alignment: .leading, spacing: SpotTokens.settingsTrailingGap) {
-                    HStack(spacing: SpotTokens.settingsValueGap) {
+                VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
+                    HStack(spacing: SpotTokens.pageValueGap) {
                         rowTile(row)
                         titled(row.title, row.detail ?? "")
                     }
@@ -26,23 +26,25 @@ extension SettingsView {
     @ViewBuilder
     func rowTile(_ row: SettingRow) -> some View {
         if row.isOfApp, row.kind == .key {
-            AppIconTile(side: SpotTokens.settingsRowTile)
+            AppIconTile(side: SpotTokens.pageRowTile)
         } else if let spot = book.spots.standing(row.spot)?.spot, row.icon == spot.picture {
-            SettingsSpotIcon(spot: spot, side: SpotTokens.settingsRowTile)
+            SettingsSpotIcon(spot: spot, side: SpotTokens.pageRowTile)
         } else {
-            SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: book.spots.standing(row.spot)?.spot.symbol), side: SpotTokens.settingsRowTile)
+            SettingsTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: book.spots.standing(row.spot)?.spot.symbol), side: SpotTokens.pageRowTile)
         }
     }
 
     private func valueLine(_ row: SettingRow) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
+        HStack(spacing: SpotTokens.pageValueGap) {
             rowTile(row)
             titled(row.title, row.detail ?? "")
-            Spacer(minLength: SpotTokens.settingsValueGap)
+                .frame(minWidth: row.isSegmented ? SpotTokens.pageTitleMinWidth : nil, alignment: .leading)
+            Spacer(minLength: SpotTokens.pageValueGap)
             if book.value(of: row) == .unread {
                 SettingsWaitMark()
             } else {
                 value(of: row)
+                    .layoutPriority(1)
             }
         }
     }
@@ -58,41 +60,45 @@ extension SettingsView {
             TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
-                .frame(width: SpotTokens.settingsFieldWidth)
-                .onSubmit { submit(row, drafts[row.item] ?? row.value ?? "") }
+                .frame(width: SpotTokens.pageFieldWidth)
+                .focused($field, equals: row.item)
+                .onSubmit {
+                    submit(row, drafts[row.item] ?? row.value ?? "")
+                    field = nil
+                }
+                .onKeyPress(.escape) { leave(row) }
         case .choice where row.isSegmented:
-            SpotSegments(row.title, selection: choice(row), choices: row.choices)
-        case .choice where !row.choices.isEmpty:
-            Picker("", selection: choice(row)) {
-                if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
-                ForEach(row.choices, id: \.self) { Text($0).tag($0) }
+            ViewThatFits(in: .horizontal) {
+                SpotSegments(row.title, selection: choice(row), choices: row.choices)
+                menu(row)
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
+        case .choice where !row.choices.isEmpty:
+            menu(row)
         case .form:
             Button("Choose…") { model.chooseSetting(row.key, of: row.spot) }
         case .secret:
-            SecureField(book.value(of: row).word, text: draft(row, blank: true))
-                .textFieldStyle(.roundedBorder)
-                .frame(width: SpotTokens.settingsFieldWidth)
-                .onSubmit { keep(row) }
-                .onKeyPress(.delete) {
-                    guard (drafts[row.item] ?? "").isEmpty, book.value(of: row) != .unset else { return .ignored }
-                    act { await $0.remove(row) }
-                    return .handled
-                }
+            SettingsSecretField(row: row, book: book)
         default:
             Text(book.value(of: row).word).foregroundStyle(.secondary)
         }
+    }
+
+    private func menu(_ row: SettingRow) -> some View {
+        Picker("", selection: choice(row)) {
+            if book.value(of: row) == .unset { Text(SettingValue.unset.word).tag("") }
+            ForEach(row.choices, id: \.self) { Text($0).tag($0) }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .fixedSize()
     }
 
     private func choice(_ row: SettingRow) -> Binding<String> {
         Binding(get: { book.value(of: row).text }, set: { submit(row, $0) })
     }
 
-    private func draft(_ row: SettingRow, blank: Bool = false) -> Binding<String> {
-        Binding(get: { drafts[row.item] ?? (blank ? "" : row.value ?? "") }, set: { drafts[row.item] = $0 })
+    private func draft(_ row: SettingRow) -> Binding<String> {
+        Binding(get: { drafts[row.item] ?? row.value ?? "" }, set: { drafts[row.item] = $0 })
     }
 
     private func submit(_ row: SettingRow, _ value: String) {
@@ -100,10 +106,10 @@ extension SettingsView {
         act { await $0.set(row, to: value) }
     }
 
-    private func keep(_ row: SettingRow) {
-        guard let value = drafts[row.item], !value.isEmpty else { return }
-        drafts[row.item] = nil
-        act { await $0.keep(secret: value, of: row) }
+    private func leave(_ row: SettingRow) -> KeyPress.Result {
+        if drafts[row.item] != nil { drafts[row.item] = nil }
+        field = nil
+        return .handled
     }
 
     func title(of section: SettingsPage.Section) -> some View {

@@ -47,8 +47,7 @@ When an input is `required` and has no `default`, Openspot asks people for it in
 
 ## Run it from your sheet
 
-Typing `drink` works from anywhere. On Water's own sheet, a button is quicker. A button runs the action of its id, so
-this one runs Drink a glass:
+A button runs the action of its id, so this one, on Water's own sheet, runs Drink a glass:
 
 ```ini
 button=drink

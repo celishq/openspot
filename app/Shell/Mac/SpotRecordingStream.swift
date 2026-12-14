@@ -46,6 +46,7 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
     }
 
     func append(_ sample: CMSampleBuffer, to track: Track) {
+        nonisolated(unsafe) let sample = sample
         queue.async { [self] in take(sample, track) }
     }
 
@@ -75,7 +76,7 @@ final class SpotRecordingStream: NSObject, SCStreamOutput, AVAssetWriterDelegate
                 writer.finishWriting { [self] in
                     queue.async {
                         try? self.output.close()
-                        done.resume(returning: writer.status == .failed ? writer.error ?? self.fault : self.fault)
+                        done.resume(returning: self.writer?.status == .failed ? self.writer?.error ?? self.fault : self.fault)
                     }
                 }
             }

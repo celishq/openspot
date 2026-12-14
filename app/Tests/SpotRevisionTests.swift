@@ -40,19 +40,15 @@ final class SpotRevisionTests: XCTestCase {
         let late = try XCTUnwrap(SpotRevision(text: "2026-11-25T10:31Z-0000000"))
 
         XCTAssertLessThan(early, late)
-        XCTAssertTrue(late.isNewer(than: early))
-        XCTAssertFalse(early.isNewer(than: late))
-        XCTAssertFalse(late.isNewer(than: late))
     }
 
     func testTheHashLeavesOutWhatAShareLeavesOut() throws {
         let before = try SpotRevision(of: clock).hash
 
         try write("x", to: ".DS_Store")
-        try write("x", to: "tests/run.sh")
 
         XCTAssertEqual(try SpotRevision(of: clock).hash, before)
-        try write("more", to: "readme.md")
+        try write("x", to: "tests/run.sh")
         XCTAssertNotEqual(try SpotRevision(of: clock).hash, before)
     }
 

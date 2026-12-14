@@ -15,10 +15,10 @@ struct SettingsInfo: View {
         .accessibilityLabel(text)
         .popover(isPresented: $isShown, arrowEdge: .bottom) {
             Text(text)
-                .font(SpotType.settingsLine)
+                .font(SpotType.pageLine)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: SpotTokens.settingsInfoWidth, alignment: .leading)
-                .padding(SpotTokens.settingsInfoPadding)
+                .frame(width: SpotTokens.pageInfoWidth, alignment: .leading)
+                .padding(SpotTokens.pageInfoPadding)
         }
     }
 }

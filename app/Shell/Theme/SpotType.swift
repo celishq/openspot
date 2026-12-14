@@ -56,6 +56,8 @@ enum SpotType {
     @MainActor static var bodyMeasure: NSFont { faces.bodyMeasure }
     @MainActor static var detailMeasure: NSFont { faces.detailMeasure }
     static var input: Font { faces.input }
+    static let pageSecret = Font.body.monospaced()
+    @MainActor static var pageSecretMeasure: NSFont { .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular) }
     static let keycapSymbol = Font.system(size: 22, weight: .medium)
     static let keycapKey = Font.system(size: 17, weight: .medium)
     static let keycapName = Font.system(size: 9, weight: .medium)

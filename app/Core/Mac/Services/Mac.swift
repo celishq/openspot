@@ -7,8 +7,12 @@ public struct Mac: Sendable {
     public var windows: (any MacWindows)?
     public var screen: (any MacScreen)?
     public var translation: (any MacTranslation)?
+    public var images: (any MacImages)?
+    public var links: (any MacLinks)?
     public var events: (any MacEvents)?
     public var power: (any MacPower)?
+    public var bluetooth: (any MacBluetooth)?
+    public var displays: (any MacDisplays)?
     public var reads: (any MacReads)?
     public var accesses: (any MacAccesses)?
     public var login: @Sendable () -> LoginItem?
@@ -16,7 +20,6 @@ public struct Mac: Sendable {
     public var pickColor: (@MainActor @Sendable () async -> HexColor?)?
     public var pickFolder: (@MainActor @Sendable () async -> URL?)?
     public var guide: URL?
-    public var pages: URL?
     public var frames: URL?
     public var theme: URL?
     public var openText: (@MainActor @Sendable (URL) async -> Void)?
@@ -31,8 +34,12 @@ public struct Mac: Sendable {
         windows: (any MacWindows)? = nil,
         screen: (any MacScreen)? = nil,
         translation: (any MacTranslation)? = nil,
+        images: (any MacImages)? = nil,
+        links: (any MacLinks)? = nil,
         events: (any MacEvents)? = nil,
         power: (any MacPower)? = nil,
+        bluetooth: (any MacBluetooth)? = nil,
+        displays: (any MacDisplays)? = nil,
         reads: (any MacReads)? = nil,
         accesses: (any MacAccesses)? = nil,
         login: @escaping @Sendable () -> LoginItem? = { nil },
@@ -40,7 +47,6 @@ public struct Mac: Sendable {
         pickColor: (@MainActor @Sendable () async -> HexColor?)? = nil,
         pickFolder: (@MainActor @Sendable () async -> URL?)? = nil,
         guide: URL? = Bundle.main.url(forResource: "DOCS", withExtension: "md"),
-        pages: URL? = Bundle.main.url(forResource: "Help", withExtension: nil),
         frames: URL? = Bundle.main.url(forResource: "Frames", withExtension: nil),
         theme: URL? = ThemeFolder.builtInURL,
         openText: (@MainActor @Sendable (URL) async -> Void)? = nil,
@@ -55,8 +61,12 @@ public struct Mac: Sendable {
         self.windows = windows
         self.screen = screen
         self.translation = translation
+        self.images = images
+        self.links = links
         self.events = events
         self.power = power
+        self.bluetooth = bluetooth
+        self.displays = displays
         self.reads = reads
         self.accesses = accesses
         self.login = login
@@ -64,7 +74,6 @@ public struct Mac: Sendable {
         self.pickColor = pickColor
         self.pickFolder = pickFolder
         self.guide = guide
-        self.pages = pages
         self.frames = frames
         self.theme = theme
         self.openText = openText

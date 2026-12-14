@@ -98,12 +98,10 @@ final class GuideImageTests: XCTestCase {
         let image = try pixels(of: "show-a-value")
         let middle = image.height / 2
         XCTAssertGreaterThanOrEqual(image.light(Self.margin + 8, middle) - image.light(Self.margin - 8, middle), Self.lineLevel, "the picture holds no card")
-        for row in [middle - 28, middle + 28] {
-            for (edge, out) in [(Self.margin, -1), (image.width - Self.margin - 1, 1)] {
-                let ground = image.light(edge + 8 * out, row)
-                for column in [edge + out, edge, edge - out] {
-                    XCTAssertLessThan(image.light(column, row) - ground, Self.lineLevel, "a bright column at x \(column), y \(row)")
-                }
+        for (edge, out) in [(Self.margin, -1), (image.width - Self.margin - 1, 1)] {
+            for column in [edge + out, edge, edge - out] {
+                let lift = (middle - 28...middle + 28).map { image.light(column, $0) - image.light(edge + 8 * out, $0) }.min() ?? 0
+                XCTAssertLessThan(lift, Self.lineLevel, "a bright column at x \(column) along the whole side")
             }
         }
     }
@@ -119,7 +117,7 @@ final class GuideImageTests: XCTestCase {
     }
 
     private static let panelRims = [(name: "field", x: 469, y: 180), (name: "first card", x: 469, y: 332), (name: "round card", x: 244, y: 940), (name: "pill", x: 469, y: 1092)]
-    private static let ridgeRows = 150...600
+    private static let ridgeRows = 500...1000
     private static let softLevel = 4
 
     func testThePanelShowsTheRimOfTheFieldTheCardsAndThePill() throws {

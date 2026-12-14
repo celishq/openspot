@@ -17,6 +17,8 @@ review warns you, but it never blocks the add.
 - **Uses** lists what the spot says it uses, such as the clipboard or the network. A spot that names no use and does
   none of the things below shows No Mac features. A spot that names no use but does some of them shows None declared.
 - **Permissions** lists the macOS permissions that those uses need.
+- **Authorizes as you to** lists each server the spot authorizes to with your account. That server then knows the request
+  comes from you. See [[authorize]](docs/reference/spot-toml.md#authorize).
 - **Binds** lists each other spot it can call. A bound spot that isn't installed and doesn't come with Openspot shows
   as not installed.
 - **Can also** lists what the code seems to do but doesn't name: the network, `rm`, `screencapture`, `pbcopy` or
@@ -24,7 +26,7 @@ review warns you, but it never blocks the add.
   your home folder.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
 
-A spot's page in the Library says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
+A spot's page in the Hub says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
 your clipboard or Deletes only its own files, with the reason the spot gives for each use under it, and the mark of the macOS permission that a use needs. A spot with Full
 access can do everything you can, so its page doesn't list what its code does one by one.
 
@@ -53,12 +55,15 @@ spot's page and `openspot store get`.
 
 ### Updates
 
-A spot that `store get` installed updates from its own store. While its files are as they came, a newer version applies
-when the Store or `openspot store list` reads the stores, or when you run `openspot store update`.
+A spot that `store get` installed updates from the relay store. While its files are as they came, a newer version
+applies when the Store or `openspot store list` reads the store, or when you run `openspot store update`.
+
+A spot you imported from a folder or GitHub takes no update, since Openspot never reads the folder or checks GitHub
+again. To take a newer version, import it again.
 
 - The review of an update names only what the update adds.
 - An update that asks for nothing new applies quietly.
-- An update with a new use, binding, Can also or Runs by itself waits for `--yes`. So does an update that removes an
+- An update with a new use, authorize host, binding, Can also or Runs by itself waits for `--yes`. So does an update that removes an
   action another installed spot binds, or that makes one of its inputs required with no default. The review names each
   such spot.
 - A spot you edited takes no update. `store list` marks it `edited`, and `openspot store revert` moves your copy to the
@@ -71,15 +76,13 @@ scheduled run, a toast asks you to allow it, and the run waits for your click. O
 
 ## Uses
 
-Each spot names what it uses, such as the clipboard or the network, with a reason for each. Openspot shows you these
-uses when you add the spot, and the spot gets only the uses it names.
-
 When a spot tries a use it didn't name, the call fails. Openspot tells you once a day, and the spot shows Needs
 permission in Settings until you allow it; see [Let a spot use what it was refused](#let-a-spot-use-what-it-was-refused).
 
 - A secret setting, such as a token, stays in the Keychain. Only its own spot can read it, and only its row in Settings
-  can change it. Openspot removes it when it removes the spot.
-- [The commands of each use](docs/reference/spot-toml.md#the-commands-of-each-use) lists exactly what each use allows,
+  can change it. The row shows it to you after Touch ID or your password, which holds for 5 minutes, and a copy of it
+  leaves the clipboard after 1 minute. Openspot removes it when it removes the spot.
+- [The table of uses](docs/reference/spot-toml.md#uses) lists exactly what each use allows,
   and [Who may call](docs/reference/spot-toml.md#who-may-call) which programs can reach Openspot.
 
 ## What macOS gives Openspot
@@ -87,8 +90,7 @@ permission in Settings until you allow it; see [Let a spot use what it was refus
 macOS grants each permission, such as Screen Recording, to Openspot as a whole. Openspot passes it on only to the spots
 whose calls need it.
 
-[The permissions each call needs](docs/reference/spot-toml.md#the-permissions-each-call-needs) lists the permission of
-each call.
+[The table of uses](docs/reference/spot-toml.md#uses) lists the permissions that the calls of each use need.
 
 When only one action of a spot needs a permission, such as Paste, the spot still opens. The action shows a lock in its
 `⌘K` menu until macOS grants the permission. When you press the action, it asks for the permission and runs nothing.
@@ -98,7 +100,7 @@ When only one action of a spot needs a permission, such as Paste, the spot still
 Two pages of Settings show which spots can't run yet, and what macOS grants Openspot. You grant a permission when you
 press a spot, so these pages serve as a record.
 
-- **Needs You** sits at the top of the Library tab of the Library window, and shows only when something waits. It lists
+- **Needs You** sits at the top of the Spots tab of the Hub window, and shows only when something waits. It lists
   each spot that can't run, with Allow… and one grey line that says what the spot lacks.
 - **Privacy** lists each permission that a spot needs, the spots that need it, and whether macOS allows it. The
   permissions that no spot needs fold into one row.
@@ -138,6 +140,7 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whe
 - A spot writes only to its data folder, the temporary folders, and the folders that its Settings list. While that list
   holds a folder, the spot can also write to the Trash. A spot that lists your home folder can write anywhere. A spot
   that uses the screen can also write to the Desktop, Movies and the screenshots folder.
+- A spot reaches no Bluetooth device unless it names Bluetooth as a use.
 - macOS refuses each Apple event that a sandboxed spot sends, so it can't control another app with `osascript`.
 - The sandbox stops nothing else. A spot can still read your files and start programs.
 
@@ -150,10 +153,10 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whe
 Each shared spot carries a signed record of its releases. Openspot checks it, so you know who made each version and
 that its files are the ones they signed. [The .spot file](docs/reference/spot-file.md) explains what the record holds.
 
-Openspot refuses a `.spot` file that no one signed, or whose files don't match its last release. A spot can't read
-anything from the record. The same rules apply to a spot from a store, a folder or a GitHub repository, and to
-`openspot spot add` with a git URL. Only the Openspot store that comes with the app, and a folder you add with
-`openspot spot add <folder>`, need no signature.
+Openspot refuses a `.spot` file whose files don't match its last release. A spot that no one signed installs only
+after you confirm it, since nothing shows who made it. A spot can't read anything from the record. The same rules apply
+to a spot from the Store, and to one you import from a folder or a GitHub repository, and to `openspot spot add` with a
+git URL. A folder you add with `openspot spot add <folder>` installs without that question.
 
 - A version counts on across signers, so a fork of Version 3 is Version 4.
 - The review and the Store list every account that signed a release of the spot, the owner first. Each shows its chop,

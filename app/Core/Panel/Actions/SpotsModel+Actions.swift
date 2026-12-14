@@ -238,7 +238,7 @@ extension SpotsModel {
         case .form(let form):
             closeMenu()
             let opensSheet = openSheetID != id
-            if opensSheet { pushFirst(id, moving: isShown) }
+            if opensSheet { pushFirst(id, moving: isShown, source: selectedEntry.flatMap { $0.spot.id == id ? $0.id : nil }) }
             self.form = FormSession(draft: FormDraft(form: form, prefill: prefill), entry: target.entry, action: action, item: target.item, openedSheet: opensSheet)
         case .shown where target.entry.spot.kind.opensSheet:
             if openSheetID != id { pushFirst(id, moving: isShown) }
@@ -374,6 +374,7 @@ extension SpotsModel {
                 switch try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: draft) {
                 case .done? where self.form?.id == form.id:
                     self.form = nil
+                    if form.openedSheet { closeSheet(moving: isShown) }
                     hidePanel(after: form.action.after)
                 case .form(let next)? where self.form?.id == form.id:
                     let kept = FormDraft(form: next, after: self.form?.draft ?? draft)

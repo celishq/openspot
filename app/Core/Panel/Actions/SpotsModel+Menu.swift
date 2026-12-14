@@ -32,7 +32,7 @@ extension SpotsModel {
         }
         guard row != menuSession?.submenuRow else { return }
         menuSession?.submenuRow = row
-        if let row, let menu, let frame = menuFrame {
+        if let row, menu != nil, let frame = menuFrame {
             host.showSubmenu(beside: row, of: frame, in: menuHome)
         } else {
             host.hideSubmenu()
@@ -40,7 +40,7 @@ extension SpotsModel {
     }
 
     public var menuHome: MenuHome {
-        libraryDock == .inLibrary ? .library : .panel
+        hubDock == .inHub ? .hub : .panel
     }
 
     public func pointSubmenu(row: Int) {
@@ -71,13 +71,13 @@ extension SpotsModel {
 
     public var menuCard: CGRect? {
         if isChipMenu { return AttachmentLayout.anchor }
-        if isLibraryOpen, let row = library.session.menuRow { return row }
+        if isHubOpen, let row = hub.session.menuRow { return row }
         guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
         let origin = panelOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
         let height = SpotTokens.height(rows: placement.size.rows) * MotionTokens.focusedScale
-        let scale = menuHome == .library ? library.scale : 1
+        let scale = menuHome == .hub ? hub.scale : 1
         return CGRect(x: (card.midX - width / 2) * scale, y: (card.midY - height / 2) * scale, width: width * scale, height: height * scale)
     }
 
@@ -150,13 +150,13 @@ extension SpotsModel {
             showsOpen: !isOpenList || target.item != nil,
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
-            trailing: libraryActions(on: target),
+            trailing: hubActions(on: target),
             locked: Set(locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
     }
 
-    private func libraryActions(on target: Target) -> [CommandAction] {
-        guard isLibraryOpen, library.session.menuRow != nil, openSheetID == nil, target.item == nil, library.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
+    private func hubActions(on target: Target) -> [CommandAction] {
+        guard isHubOpen, hub.session.menuRow != nil, openSheetID == nil, target.item == nil, hub.installed.contains(where: { $0.id == target.entry.id }) else { return [] }
         return [.showInStore, .reset]
     }
 

@@ -1,15 +1,14 @@
 # Attach what people work on
 
 When people open the panel, what they work on, such as the page they read or the files they selected, shows beside the
-search field as an attachment. Your spot can act on it, so people don't have to copy and paste between apps.
+search field as an attachment. Your spot can act on it, so people don't copy and paste between apps.
 
 The examples on this page come from Page Title, a spot that copies the title of the page you read. Open the panel over
 Safari, press Tab, and pick Copy title.
 
 ## Take a value
 
-Use an action that takes an attachment when your spot works on what people have in front of them. Page Title takes the
-front tab, which Active App attaches. Its `page-title.spot/spot.toml` declares an action with one required `url`
+Page Title takes the front tab, which Active App attaches. Its `page-title.spot/spot.toml` declares an action with one required `url`
 input:
 
 ```toml
@@ -61,15 +60,14 @@ the item's own actions. Tab on a search item hands its value too.
 
 ## Take files
 
-People hand files from more places than the field, such as a drop on your card. Files reach a spot only through an
-action whose input has the type `[file]`. The action gets one `input.<name>=` line for each file. An attachment, Tab and
+Files reach a spot only through an action whose input has the type `[file]`. The action gets one `input.<name>=` line for each file. An attachment, Tab and
 a drop on your card all run it. When several actions take a drop, the `⌘K` menu opens with only those and the files as
 an attachment, and Return runs the first.
 
 ## Take the bytes
 
 Give an action a `pipe` input when your program works on bytes, such as a picture, and not on a path. Optimize, from
-[Pipe through another spot](other-spots.md#pipe-through-another-spot), takes pictures:
+[Pipe through another spot](other-spots.md#pipe-through-another-spot), takes pictures this way:
 
 ```toml
 [actions.optimize]
@@ -80,7 +78,8 @@ inputs.picture = { type = "pipe", required = true }
 outputs.picture = { type = "pipe" }
 ```
 
-Copy a picture, open the panel, press Tab, and pick Optimize. Your program reads the bytes with `openspot pipe in`:
+To try it, copy a picture, open the panel, press Tab, and pick Optimize. Your program reads the bytes with
+`openspot pipe in`:
 
 - A copied picture comes as its bytes, and Openspot writes no file for it.
 - A file, from an attachment or a drop on your card, comes as the bytes of the file. It takes one file, not a folder.
@@ -91,8 +90,8 @@ picture, other bytes as text.
 
 ## Offer an action
 
-Copy title means nothing without a page, so Page Title offers it only on an attachment, with
-`offers = ["attachments"]`. Such an action doesn't show in the search, the `⌘K` menu or the keys. To show it only for some values, give its input a
+Page Title offers Copy title only on an attachment, with `offers = ["attachments"]`, so it doesn't show in the search,
+the `⌘K` menu or the keys. To show it only for some values, give its input a
 [`pattern`](../reference/spot-toml.md#an-input). [`offers`](../reference/spot-toml.md#offers) gives the order of the
 actions.
 
@@ -102,8 +101,7 @@ People can take your spot's actions out of these menus with its
 
 ## Take any kind
 
-Copy title needs a link. An action that keeps whatever people hand it, such as a note to self, works on a link, words
-or files alike. Give it an input of type `attachment`. An input named `page` comes as `input.page.url=`,
+For an action that keeps whatever people hand it, such as a note to self, give it an input of type `attachment`. An input named `page` comes as `input.page.url=`,
 `input.page.text=`, or `input.page.file=` once for each file. A timer of the action takes the same:
 
 ```sh
@@ -112,8 +110,7 @@ openspot timer add <time> keep page.url=https://example.com
 
 ## Open your sheet on the value
 
-Copy title runs at once, since it has nothing to ask. Use `close = false` on the action when people should choose before
-it runs. Return then opens your sheet on the value instead of running the action.
+Use `close = false` on the action when people should choose before it runs. Return then opens your sheet on the value instead of running the action.
 
 - Until the sheet closes, each of its calls gets the value as the action would, and the attachment's app as
   `input.openspot.app=`.

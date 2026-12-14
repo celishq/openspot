@@ -104,6 +104,11 @@ extension SettingCall {
             await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
             return ""
         }
+        case .stores(let stores): CommandAnswer.work {
+            let config = try places.config.change { $0.set(stores: stores) }
+            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            return ""
+        }
         case .restore(let name): CommandAnswer.work {
             let config = try places.config.change { $0.set(restoreWithin: name) }
             await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)

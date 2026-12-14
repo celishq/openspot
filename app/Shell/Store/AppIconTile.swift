@@ -10,7 +10,7 @@ struct AppIconTile: View {
             .resizable()
             .frame(width: side / (1 - 2 * SpotTokens.appIconMargin), height: side / (1 - 2 * SpotTokens.appIconMargin))
             .frame(width: side, height: side)
-            .clipShape(SpotRoundShape(radius: side * SpotTokens.settingsTileCorner))
+            .clipShape(SpotRoundShape(radius: side * SpotTokens.pageTileCorner))
             .modifier(SettingsTileLight(side: side, isLit: false))
     }
 }

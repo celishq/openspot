@@ -2,46 +2,27 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
-    static let placesSpace = "places"
-
     @ViewBuilder
-    func openItGroup(_ rows: [SpotOpenRow], _ item: LibraryListItem) -> some View {
+    func openItGroup(_ rows: [SpotOpenRow], _ item: HubListItem) -> some View {
         if !rows.isEmpty {
             group("Open It") {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        if index > 0 {
-                            Divider()
-                        }
-                        openLine(row, item)
-                            .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
-                            .padding(.vertical, SpotTokens.settingsPlaceLineInset)
-                            .onGeometryChange(for: ClosedRange<CGFloat>.self, of: { $0.frame(in: .named(Self.placesSpace)).minY...$0.frame(in: .named(Self.placesSpace)).maxY }) { range in
-                                if let place = row.place, place != .panel { placeRows.keep(place, at: range) }
-                            }
-                    }
+                ForEach(rows) { row in
+                    openLine(row, item)
+                        .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
+                        .modifier(OpenItRow(model: model, place: row.place))
                 }
-                .coordinateSpace(.named(Self.placesSpace))
-                .contentShape(Rectangle())
-                .onContinuousHover(coordinateSpace: .named(Self.placesSpace)) { phase in
-                    switch phase {
-                    case .active(let point): model.previewPlace(placeRows.place(at: point.y))
-                    case .ended: model.previewPlace(nil)
-                    }
-                }
-                .padding(.vertical, -SpotTokens.settingsPlaceLineInset)
             }
         }
     }
 
-    private func openLine(_ row: SpotOpenRow, _ item: LibraryListItem) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
+    private func openLine(_ row: SpotOpenRow, _ item: HubListItem) -> some View {
+        HStack(spacing: SpotTokens.pageValueGap) {
             Text(row.title)
                 .lineLimit(1)
             if let info = row.place?.info {
                 SettingsInfo(text: info)
             }
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             if row.place == .float, let key = row.key {
                 Button("Try") { model.float(key.spot) }
             }

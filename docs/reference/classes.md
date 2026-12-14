@@ -35,6 +35,8 @@ The classes come in five families:
 | [Fills, edges and corners](#fills-edges-and-corners) | Fills, lines, blur and corners.          |
 | [Prefixes](#prefixes)                                | A class for one place or state.          |
 
+#### Names, theme and unlisted classes
+
 - The names are those of Tailwind CSS.
 - Each size and colour comes from the theme people choose.
 - The Tailwind column says yes for a class Tailwind has, none for one of Openspot's own, such as `text-primary`, or
@@ -72,6 +74,8 @@ The classes come in five families:
 | `min-w-<z>`, `max-w-<z>`                                  | yes          | The least and the most width.                          |
 | `min-h-<z>`                                               | yes          | The least height.                                      |
 
+#### The steps of `<s>` and `<z>`
+
 - `<s>` is a step of Tailwind's scale, each 4 points: `0`, `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `3.5`, `4` to `12`,
   then `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`.
 - `<z>` is a step, `full`, `px` for one line, or a share: `1/2`, `1/3`, `2/3`, `1/4` or `3/4`.
@@ -93,14 +97,11 @@ The classes come in five families:
 | `uppercase`                                               | yes          | Words in capitals.                                     |
 | `line-clamp-<n>`                                          | yes          | Words cut at `<n>` lines.                              |
 | `tabular-nums`                                            | yes          | Digits of one width.                                   |
-| `animate-pulse`                                           | none         | An icon breathes while the spot shows.                 |
-| `animate-layout`                                          | none         | On the frame: blocks fade in and out, and the rest slide. |
+| `animate-pulse`                                           | none         | An icon breathes, layer by layer, while the spot shows. |
+| `animate-layout`                                          | none         | On the frame, the blocks that a new frame adds or drops fade, and the rest slide. |
 | `sr-only`                                                 | yes          | Words that don't show, but VoiceOver reads.            |
 | `text-primary`, `text-secondary`                          | none         | The colour of words, and of a second line.             |
 | `text-accent`, `text-good`, `text-warn`, `text-bad`       | none         | Words in that colour.                                  |
-
-- `animate-pulse` breathes the icon layer by layer.
-- With `animate-layout`, the blocks that a new frame adds or drops fade.
 
 ## Fills, edges and corners
 
@@ -123,6 +124,8 @@ The classes come in five families:
 | `rounded-tile`                                            | none         | An icon tile's corner, as in Settings, at any size.    |
 | `rounded-full`, `rounded-none`                            | yes          | A round end, and a square corner.                      |
 
+#### Colours, steps and edges
+
 - Words on `bg-accent`, `bg-good`, `bg-warn` or `bg-bad` are white unless a `text-` class says.
 - `bg-current` takes the colour of the words when the block has no `color`.
 - `<p>` goes in steps of 5.
@@ -144,7 +147,10 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | `focus:`                                         | yes                 | While it has the keys.                           |
 | `dark:`, `light:`                                | `dark:`, none       | In the Mac's dark or light look.                 |
 
+#### How prefixes combine, and the menu bar
+
 - Prefixes combine, as in `card:hover:bg-tile`.
 - With no block of `menubar:flex`, the menu bar shows the spot's icon. There, a ring shows as a small ring, a
   `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
 - A class with more prefixes wins over one with fewer.
+

@@ -11,7 +11,7 @@ Cups.spot
   cups.sh
   .openspot/
     proof.jsonl          account records and releases, oldest first
-    blobs/<b3 hash>      each older version of a file and each chop file, once; it can be left out
+    blobs/<sha256 hex>   each older version of a file and each chop file, once; it can be left out
 ```
 
 To check one, run `openspot spot verify`:
@@ -50,7 +50,7 @@ calls an event.
 
 - Its `id` is the sha256 of `[0, pubkey, created_at, kind, tags, content]`.
 - Its `sig` is a Schnorr signature of the `id` over secp256k1.
-- A file hash is BLAKE3, written `b3:<64 hex>`.
+- A file hash is sha256, written `sha256:<64 lowercase hex>`. A blob in `.openspot/blobs/` is named by its hex alone.
 
 ### Account record, kind 3060
 
@@ -64,6 +64,9 @@ calls an event.
 - The account id is the `id` of the first account record, and it never changes.
 - Each later record is signed by the key that the one before named in `next`, so only the holder of the next key can
   replace a key.
+
+#### Keys and their replacement
+
 - Key n is account n of [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), from the account's 12 words.
 - Replace Key adds a record with a `vouch` for the last release of each of the account's spots that the Mac knows.
 - After a replacement, Openspot refuses a release that the old key signs, even in a file whose record stops before
@@ -72,23 +75,23 @@ calls an event.
 
 ### Release, kind 30063
 
-| Tag                                            | Is                                                     |
-| ---------------------------------------------- | ------------------------------------------------------ |
-| `["d", "<spot id>@<version>"]`                 | Required.                                              |
-| `["i", <spot id>]`                             | The `id` of `spot.toml`. Required.                     |
-| `["version", <n>]`                             | Its place in the chain: the first release is 1.        |
-| `["o", <account id>]`                          | The account that signed it. Required.                  |
-| `["handle", <handle>]`                         | The handle of the account when it signed, such as `tony@openspot.sh`. |
-| `["e", <id>, "", "parent"]`                    | The release before it. Every release but the first.    |
-| `["chop", "b3:<hex>"]`                         | The hash of the signer's `chop.json`.                  |
-| `["file", <path>, "b3:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.       |
+| Tag                                                | Is                                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------- |
+| `["d", "<spot id>@<version>"]`                     | Required.                                                             |
+| `["i", <spot id>]`                                 | The `id` of `spot.toml`. Required.                                    |
+| `["version", <n>]`                                 | Its place in the chain: the first release is 1.                       |
+| `["o", <account id>]`                              | The account that signed it. Required.                                 |
+| `["handle", <handle>]`                             | The handle of the account when it signed, such as `tony@openspot.sh`. |
+| `["e", <id>, "", "parent"]`                        | The release before it. Every release but the first.                   |
+| `["chop", "sha256:<hex>"]`                         | The hash of the signer's `chop.json`.                                 |
+| `["file", <path>, "sha256:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.                      |
 
 The content is the spot's `readme.md`.
 
 ## Handles and registries
 
 A handle names its registry, such as `alice@openspot.sh`. A handle typed without one takes the first registry in
-Settings › General › Handle registries, `openspot.sh` by default.
+Settings › Developer › Handle registries, `openspot.sh` by default.
 
 - Create Account claims the handle before it keeps the account. It sends the handle, the account's public record and a
   profile that its key signs.
@@ -96,21 +99,24 @@ Settings › General › Handle registries, `openspot.sh` by default.
   another account holds.
 - If the registry doesn't answer, Openspot keeps the account with its handle marked not claimed yet, and tries to claim
   it at each launch until the registry answers.
+- The 12 words follow [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), so the account's first key
+  also opens in another Nostr client.
+
+#### How Openspot asks a registry
+
 - Openspot asks a registry about a handle only when the registry is in that list, with a NIP-05 request such as
   `https://openspot.sh/.well-known/nostr.json?name=alice`. It confirms the handle when the answer names the current key
   of the signer's account and carries that account's public record.
 - Openspot keeps the last answer, so a handle reads the same when a registry is out of reach.
 - Signing in and changing a handle send nothing, but signing in asks each registry in the list for the account's handle
   and newest key, by its id.
-- The 12 words follow [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md), so the account's first key
-  also opens in another Nostr client.
 
 ## The chop
 
 `chop.json` maps each file of the signer's chop to its hash. It and each file it names are in `.openspot/blobs/`:
 
 ```json
-{"chop.toml":"b3:…","shape.svg":"b3:…"}
+{"chop.toml":"sha256:…","shape.svg":"sha256:…"}
 ```
 
 - It names any of `chop.toml`, `shape.svg`, `body.png`, `normal.png`, `relief.png`, `relief.svg` and `finish.png`.
@@ -126,6 +132,8 @@ Settings › General › Handle registries, `openspot.sh` by default.
    of its account.
 4. Each account is checked against the newest chain of its records that this Mac knows.
 5. The files are the ones that the last release names, with none missing or added.
+
+#### Forks, replaced keys and the chains this Mac knows
 
 - A fork goes on counting: a fork of Version 3 is Version 4.
 - A release by a replaced key counts only when a later release of its account is signed by a newer key, or a later
@@ -149,4 +157,4 @@ Settings › General › Handle registries, `openspot.sh` by default.
 - A share of changed files adds the next version.
 - A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID.
 - The file holds every earlier version, so it proves who made each one.
-- An install from a store needs the proof. A spot copied into the store by hand doesn't install.
+- An install from the Store or an import needs the proof. A spot copied into a folder by hand doesn't install from it.

@@ -1,11 +1,11 @@
 import Foundation
 
 extension Data {
-    var hex: String {
+    public var hex: String {
         map { String(format: "%02x", $0) }.joined()
     }
 
-    init?(hex text: String) {
+    public init?(hex text: String) {
         guard text.count % 2 == 0 else { return nil }
         var data = Data()
         var index = text.startIndex

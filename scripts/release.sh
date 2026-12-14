@@ -70,7 +70,7 @@ if [ "$stage" = publish ]; then
   echo "If you stop it, run this to start again: make release V=$version"
   xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait
   xcrun stapler staple "$dmg"
-  url=https://github.com/celishq/openspot/releases/download/v$version/$(basename "$dmg")
+  url=https://openspot.sh/download/v$version/$(basename "$dmg")
   sh scripts/appcast.sh "$version" "$build" "$url" "$("$tools/sign_update" --account "$account" "$dmg")" >"$out/appcast.xml"
   gh release create "v$version" "$dmg" "$out/appcast.xml" --draft --target "$(git rev-parse HEAD)" --title "$version" --generate-notes
   gh release edit "v$version" --draft=false --latest

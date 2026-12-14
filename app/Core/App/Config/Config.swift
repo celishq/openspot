@@ -16,12 +16,13 @@ public struct Config: Equatable, Sendable {
     public var arrangement = SpotChoices()
     public var keys: [GlobalKey] = []
     public private(set) var settings: [KeptSetting] = []
-    public private(set) var stores: [StoreSource] = []
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
+    public private(set) var defaultStore: StoreAddress?
+    public private(set) var stores: [StoreAddress] = []
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -30,9 +31,9 @@ public struct Config: Equatable, Sendable {
 
     public init() {}
 
-    public init(text: String, keptStores: URL? = nil) {
+    public init(text: String) {
         do {
-            self.init(document: try ConfigDocument(text: text), keptStores: keptStores)
+            self.init(document: try ConfigDocument(text: text))
         } catch {
             self.init(unreadable: (error as? SpotError)?.reason ?? String(describing: error))
         }
@@ -46,7 +47,7 @@ public struct Config: Equatable, Sendable {
 
     private static let gone = ["left_panel", "right_panel"]
 
-    public init(document: ConfigDocument, keptStores: URL? = nil) {
+    public init(document: ConfigDocument) {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
@@ -59,7 +60,10 @@ public struct Config: Equatable, Sendable {
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
-        stores = document.tables(named: "stores").compactMap { store(of: $0, keptIn: keptStores) }
+        for table in document.tables(named: "stores") {
+            guard let store = store(of: table) else { continue }
+            if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
+        }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -109,7 +113,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + stores.map(\.table) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
         return document.text
     }
 
@@ -182,6 +186,10 @@ public struct Config: Equatable, Sendable {
         kept.set(AppSetting.registries.rawValue, to: .strings(domains))
     }
 
+    public mutating func set(stores: [StoreAddress]) {
+        self.stores = stores
+    }
+
     public mutating func set(restoreWithin name: String) {
         restoreWithin = name
         kept.set(AppSetting.restore.rawValue, to: .string(name))
@@ -205,14 +213,6 @@ public struct Config: Equatable, Sendable {
         } else if let new {
             settings.append(new)
         }
-    }
-
-    public mutating func add(store: StoreSource) {
-        if !stores.contains(store) { stores.append(store) }
-    }
-
-    public mutating func remove(store: StoreSource) {
-        stores.removeAll { $0 == store }
     }
 
     public mutating func assign(_ trigger: Trigger?, to spot: String, act: GlobalKey.Act) {
@@ -244,23 +244,13 @@ public struct Config: Equatable, Sendable {
         return KeptSetting(spot: spot, key: key, value: value)
     }
 
-    private mutating func store(of table: ConfigDocument.Table, keptIn keptStores: URL?) -> StoreSource? {
-        if case .string(let name)? = table["github"] {
-            let parts = name.split(separator: "/").map(String.init)
-            let ref: String? = if case .string(let ref)? = table["ref"] { ref } else { nil }
-            let path: String = if case .string(let path)? = table["path"] { path } else { "" }
-            guard parts.count == 2 else { return unread(table, "config.toml: a GitHub store names its repository as owner/repo.") }
-            guard let keptStores else {
-                kept.tables.append(table)
-                return nil
-            }
-            let link = GitHubLink(owner: parts[0], repo: parts[1], ref: ref, path: path)
-            return .github(GitHubStore(link: link, folder: keptStores.appendingPathComponent(link.folderName, isDirectory: true)))
+    private mutating func store(of table: ConfigDocument.Table) -> StoreAddress? {
+        if case .string(let relay)? = table["relay"], case .string(let blossom)? = table["blossom"], let store = StoreAddress(text: "\(relay) \(blossom)") {
+            return store
+        } else {
+            faults.append("config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\".")
         }
-        guard case .string(let path)? = table["path"], path.hasPrefix("/") else {
-            return unread(table, "config.toml: a store needs the full path of its folder.")
-        }
-        return StoreSource(url: URL(fileURLWithPath: path))
+        return nil
     }
 
     private mutating func fault(_ setting: AppSetting, _ rule: String) {

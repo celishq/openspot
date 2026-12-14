@@ -86,7 +86,6 @@ title = "Import"
 icon = "square.and.arrow.down.on.square"
 detail = "Add a folder or repo of spots"
 keywords = ["import", "folder", "github", "add spots"]
-uses = { spots = "Adds the spots you pick." }
 
 [scripts.import.on]
 "openspot.sheet.open" = true
@@ -94,8 +93,6 @@ uses = { spots = "Adds the spots you pick." }
 [scripts.import.actions.look]
 
 [scripts.import.actions.from]
-
-[scripts.import.actions.all]
 
 [scripts.forget]
 main = "forget.sh"
@@ -131,6 +128,17 @@ keep = { type = "choice", title = "Backups to keep", icon = "square.stack.3d.up"
 
 [scripts.backup.actions.restore]
 confirm = "Restoring this backup."
+
+[scripts.hub]
+main = "hub.sh"
+title = "Hub"
+icon = "macwindow"
+detail = "Settings, your spots and the Store"
+keywords = ["hub", "manage", "library"]
+
+[scripts.hub.actions.hub]
+title = "Open Hub"
+close = false
 
 [scripts.icon]
 main = "icon.sh"
@@ -228,6 +236,17 @@ uses = { app = "Puts the panel back in its place." }
 title = "Reset"
 close = false
 
+[scripts.settings]
+main = "settings.sh"
+title = "Settings"
+icon = "gearshape"
+detail = "Openspot"
+keywords = ["preferences", "access", "keys", "look", "account"]
+
+[scripts.settings.actions.settings]
+title = "Open Settings"
+close = false
+
 [scripts.spots]
 main = "spots.sh"
 title = "Spots"
@@ -287,6 +306,28 @@ uses = { app = "Updates Openspot." }
 [scripts.updates.actions.update]
 title = "Update"
 confirm = "Updating Openspot."
+
+[scripts.your-releases]
+main = "your-releases.sh"
+title = "Your Releases"
+icon = "checkmark.seal"
+uses = { spots = "Reads your releases in the Store and their verdicts." }
+
+[scripts.your-releases.on]
+"openspot.store.verdict" = true
+
+[scripts.store-updates]
+main = "store-updates.sh"
+title = "Store Updates"
+icon = "arrow.down.circle"
+uses = { spots = "Reads and installs the updates of your spots from the Store." }
+
+[scripts.store-updates.on]
+"openspot.store.update" = true
+
+[scripts.store-updates.actions.update]
+title = "Update All"
+confirm = "Updating your spots."
 
 [scripts.welcome]
 main = "welcome.sh"

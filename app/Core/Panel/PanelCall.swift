@@ -6,7 +6,7 @@ enum PanelCall: NounCall {
     case keys([String])
     case state(json: Bool)
     case wait([(key: String, value: String)], within: TimeInterval)
-    case edit
+    case edit(HubTab?)
     case list(PrintForm)
     case top(String, selects: Bool)
     case off(String)
@@ -39,7 +39,11 @@ enum PanelCall: NounCall {
         CommandVerb("wait", "<key>=<value>... [--within <age>]", "Waits until panel state shows each fact, for 10 s or the age of --within, and fails with the first fact it missed.", rule: read) { words in
             Self.wait(words.rest)
         },
-        CommandVerb("edit", "", "Opens the Library, where you pin your spots to the panel and take them off.", rule: CallRule(inShow: .changes("opens the panel"))) { $0.none ? Self.edit : nil },
+        CommandVerb("edit", "[--tab <tab>]", "Opens the Hub, where you pin your spots to the panel and take them off, at the tab you left it on, or at the tab that --tab names: settings, spots or store.", rule: CallRule(inShow: .changes("opens the panel"))) { words in
+            guard let fit = words.fit, fit.rest.isEmpty else { return nil }
+            guard let tab = fit.value("--tab").map(HubTab.init(rawValue:)) else { return Self.edit(nil) }
+            return tab.map { Self.edit($0) }
+        },
         CommandVerb("list", "[--json]", "Prints an item, an item=<id> block, for each of your spots, the ones off the panel first, each with panel=true or panel=false.") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list($0.form) : nil }
         },
@@ -47,7 +51,7 @@ enum PanelCall: NounCall {
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.top(fit.rest[0], selects: fit.has("--select"))
         },
-        CommandVerb("off", "<id>", "Takes a spot of yours off the panel. It stays in the Library and in search.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+        CommandVerb("off", "<id>", "Takes a spot of yours off the panel. It stays in the Hub and in search.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.off(fit.rest[0])
         },
@@ -71,7 +75,7 @@ enum PanelCall: NounCall {
         case (.keys(let a), .keys(let b)): a == b
         case (.state(let a), .state(let b)): a == b
         case (.wait(let a, let x), .wait(let b, let y)): a.map { "\($0.key)=\($0.value)" } == b.map { "\($0.key)=\($0.value)" } && x == y
-        case (.edit, .edit): true
+        case (.edit(let a), .edit(let b)): a == b
         case (.list(let a), .list(let b)): a == b
         case (.top(let a, let x), .top(let b, let y)): a == b && x == y
         default: false
@@ -104,10 +108,10 @@ enum PanelCall: NounCall {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
-        case .edit:
+        case .edit(let tab):
             guard let app = context.app else { return CommandAnswer.notRunning("panel edit") }
             return CommandAnswer.work {
-                await app.arrange()
+                await app.arrange(at: tab)
                 return ""
             }
         case .list(let form): return Self.listed(form, in: context)

@@ -1,3 +1,4 @@
+id = "repos"
 main = "repos.sh"
 icon = "arrow.triangle.branch"
 detail = "Open your git repos"

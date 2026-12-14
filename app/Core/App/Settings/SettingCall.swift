@@ -16,6 +16,7 @@ public enum SettingCall: NounCall {
     case restore(String)
     case undo(String)
     case registries([String])
+    case stores([StoreAddress])
 
     static let noun = CommandNoun("setting", group: .app, verbs: [
         CommandVerb("get", "[--spot id] <key>", "Prints the value the person chose for the spot, or nothing. A secret prints as •••, except to a run of its own spot.") { words in
@@ -23,7 +24,7 @@ public enum SettingCall: NounCall {
         },
         CommandVerb(
             "set", "[--spot id] <key> [value]",
-            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar (true or false), attachment (true or false, which hides the attachment of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) and registries (domains, such as openspot.sh, split by commas)."
+            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar (true or false), attachment (true or false, which hides the attachment of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) registries (domains, such as openspot.sh, split by commas) and stores (each a relay and a Blossom server split by a space, such as wss://relay.example.com https://blossom.example.com, split by commas)."
         ) { words in
             pair(words, sets: true) { spot, key, value in reserved(spot, key, value, isInShow: words.isInShow) ?? Self.set(spot: spot, key: key, value: value) }
         },
@@ -106,11 +107,18 @@ public enum SettingCall: NounCall {
             }
             return changing(.undo(value), "changes how long an action waits for Undo")
         case .registries:
-            let domains = (value ?? "").split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
+            let domains = (value ?? "").split(whereSeparator: { $0 == "," || $0.isWhitespace }).map(String.init)
             guard domains.allSatisfy(AccountHandle.isDomain) else {
                 return CallFault.refused("`registries` takes domains split by commas, such as `openspot setting set --spot openspot registries \"openspot.sh, example.com\"`.")
             }
             return changing(.registries(domains), "changes where handles are checked")
+        case .stores:
+            let texts = (value ?? "").split(whereSeparator: { $0 == "," || $0.isNewline }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            let stores = texts.compactMap(StoreAddress.init(text:))
+            guard stores.count == texts.count else {
+                return CallFault.refused("`stores` takes stores split by commas, each a relay and a Blossom server, such as `openspot setting set --spot openspot stores \"wss://relay.example.com https://blossom.example.com\"`.")
+            }
+            return changing(.stores(stores), "changes where the Store finds spots")
         case .login: return on("changes your Mac", Self.login)
         case .link: return on("changes your Mac", Self.link)
         case .slow: return on("changes how fast the panel moves", Self.slow)
@@ -144,6 +152,7 @@ public enum SettingCall: NounCall {
         case .slow: CallRule(use: .app, used: "changed slow motion")
         case .theme: CallRule(use: .app, used: "switched the theme")
         case .registries: CallRule(use: .app, used: "changed the handle registries")
+        case .stores: CallRule(use: .app, used: "changed the stores")
         default: rule
         }
     }

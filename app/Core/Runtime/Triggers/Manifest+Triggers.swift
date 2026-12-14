@@ -8,7 +8,8 @@ extension Manifest {
         static let schedule = ScriptEntry.schedule.name
         static let every = ScriptEntry.every.name
         static let pick = EventName.attachmentPick
-        static let keys = [command, search, schedule, every, pick]
+        static let skipWhileHidden = "skip-while-hidden"
+        static let keys = [command, search, schedule, every, pick, skipWhileHidden]
         static let events = SpotEvent.all.map(\.name)
         private static let named = [ScriptEntry.show, .press, .drag]
         static let cache = ReservedWord.prefix + ".cache"
@@ -22,10 +23,12 @@ extension Manifest {
         public let every: Int?
         public let pick: AttachmentPick?
         public let events: [String]
+        public let aloneEvents: [String]
         public let filters: [String: AnswerPattern]
         public let bindings: [BoundEvent]
         public let fills: [String: TimeInterval]
         public let days: [String: Int]
+        public let skipWhileHidden: Set<String>
         var skipped: [String] = []
 
         public static let panel = Triggers(events: [EventName.panelOpen])
@@ -33,7 +36,8 @@ extension Manifest {
 
         public init(
             events: [String] = [], every: Int? = nil, search: Bool = false, lists: Bool = false, pick: AttachmentPick? = nil, commands: [String] = [],
-            schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:]
+            schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:],
+            aloneEvents: [String] = [], skipWhileHidden: Set<String> = []
         ) {
             self.commands = commands
             self.search = search
@@ -42,10 +46,12 @@ extension Manifest {
             self.every = every
             self.pick = pick
             self.events = events
+            self.aloneEvents = aloneEvents
             self.filters = filters
             self.bindings = bindings
             self.fills = fills
             self.days = days
+            self.skipWhileHidden = skipWhileHidden
         }
 
         init(section: String, table: ConfigDocument.Table) throws {
@@ -56,10 +62,12 @@ extension Manifest {
             var every: Int?
             var pick: AttachmentPick?
             var events: [String] = []
+            var aloneEvents: [String] = []
             var filters: [String: AnswerPattern] = [:]
             var bindings: [BoundEvent] = []
             var fills: [String: TimeInterval] = [:]
             var days: [String: Int] = [:]
+            var skipWhileHidden: Set<String> = []
             var skipped: [String] = []
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
@@ -82,6 +90,9 @@ extension Manifest {
                         }
                         schedule.append(cron)
                     }
+                case Self.skipWhileHidden:
+                    guard case .strings(let names)? = value else { throw fault(name, "takes a list of the events of [on] that skip your spot while it is hidden, such as skip-while-hidden = [\"openspot.system.load\"].") }
+                    skipWhileHidden = Set(names)
                 case Self.every:
                     guard case .integer(let seconds)? = value, seconds > 0 else { throw fault(name, "takes a whole number of seconds, such as every = 60.") }
                     every = seconds
@@ -102,13 +113,14 @@ extension Manifest {
                         throw wrong
                     }
                 case let event where Self.events.contains(event):
+                    let runsAlone = SpotEvent.named(event)?.runsAlone == true
                     switch value {
                     case .boolean(let isOn)?:
-                        if isOn { events.append(event) }
+                        if isOn, runsAlone { aloneEvents.append(event) } else if isOn { events.append(event) }
                     case .string(let text)?:
                         guard SpotEvent.named(event)?.takesValue == true else { throw fault(name, "has no value to match, so it takes only true.") }
                         guard let pattern = AnswerPattern(text) else { throw fault(name, "is not a regular expression: \(text).") }
-                        events.append(event)
+                        if runsAlone { aloneEvents.append(event) } else { events.append(event) }
                         filters[event] = pattern
                     default:
                         throw fault(name, "takes true, or a regular expression of its value.")
@@ -126,7 +138,10 @@ extension Manifest {
                     skipped.append("\(section) \(name)")
                 }
             }
-            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days)
+            if let stray = skipWhileHidden.sorted().first(where: { !events.contains($0) }) {
+                throw fault(Self.skipWhileHidden, "names \(stray), which [on] doesn't list as an event that can skip your spot while it is hidden.")
+            }
+            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days, aloneEvents: aloneEvents, skipWhileHidden: skipWhileHidden)
             self.skipped = skipped
         }
 
@@ -146,6 +161,7 @@ extension Manifest {
             if !schedule.isEmpty { handlers.append(.schedule) }
             if every != nil { handlers.append(.every) }
             if pick != nil { handlers.append(.event(Self.pick)) }
+            handlers += aloneEvents.map(ScriptEntry.event)
             handlers += fills.keys.sorted().map { ScriptEntry.event(Self.cache + "." + $0) }
             return handlers
         }
@@ -187,9 +203,23 @@ extension Manifest {
         }
 
         public func admits(_ name: String, value: String?) -> Bool {
-            guard events.contains(name), !Self.opens.contains(name) else { return false }
-            guard let filter = filters[name] else { return true }
-            return filter.matches(value ?? "")
+            events.contains(name) && !Self.opens.contains(name) && matches(name, value)
+        }
+
+        public func reachesHidden(_ name: String) -> Bool {
+            !skipWhileHidden.contains(name)
+        }
+
+        public func runs(_ name: String, value: String?) -> Bool {
+            aloneEvents.contains(name) && matches(name, value)
+        }
+
+        private func matches(_ name: String, _ value: String?) -> Bool {
+            filters[name]?.matches(value ?? "") ?? true
+        }
+
+        public var runsAlone: Bool {
+            !schedule.isEmpty || !aloneEvents.isEmpty
         }
 
         var answersOnly: Bool {
@@ -207,12 +237,15 @@ extension Manifest {
         }
 
         var showing: Triggers {
-            Triggers(events: events, every: every, filters: filters, days: days)
+            Triggers(events: events, every: every, filters: filters, days: days, skipWhileHidden: skipWhileHidden)
         }
 
         func check(_ manifest: Manifest, name: String) throws {
             if let bound = bindings.first(where: { bound in !manifest.bindings.contains { $0.name == bound.binding } }) {
                 throw SpotError.fault("\(name) has [on] \(bound.key), which names no binding \(bound.binding). Add it to [bindings], such as \(bound.binding) = { spot = \"<id>\" }")
+            }
+            if aloneEvents.contains(EventName.macSleep), !manifest.uses.contains(SpotUse.power.rawValue) {
+                throw SpotError.fault("\(name) has [on] \(EventName.macSleep), which holds the sleep of the Mac, so it needs power in uses. Add \"power\" to uses")
             }
             let names = Set(handlers.map(\.name) + events)
             if let action = manifest.actions.first(where: { names.contains($0.id) }) {

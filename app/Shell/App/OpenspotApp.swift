@@ -45,7 +45,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private(set) lazy var windows = DetachedWindows(model: model)
     private(set) lazy var unlock = AccountUnlock(fault: { [weak self] in self?.model.toast(.failure($0)) })
     private(set) var menuBar: SpotMenuBar?
-    var library: SpotSheetWindow?
+    var hub: SpotSheetWindow?
     private var fileChooser: SpotFileChooser?
     private var submenu: SpotSubmenuWindow?
     #if OPENSPOT_TOOLS
@@ -137,6 +137,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()
+        model.watchStore()
         Task { await model.claimHandle() }
         let settle = { [weak self] in
             self?.update?.start()
@@ -189,6 +190,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         spotsWatch?.stop()
         commandSocket?.close()
         model.quit()
+        Displays(mac: SpotDisplays(), file: model.files.displays).restore()
         if startsAgain { Self.startAgain() }
     }
 
@@ -211,7 +213,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             item?.openMenu(target: self, show: #selector(showWindow))
             return
         }
-        if !model.openAct() { togglePanel() }
+        if !model.openRunning() { togglePanel() }
     }
 
     @objc func togglePanel() {
@@ -219,7 +221,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             showsAtLaunch.toggle()
             return
         }
-        if model.focusLibrary() { return }
+        if model.focusHub() { return }
         if model.isShown, !model.isWarming {
             panel?.hide()
         } else {
@@ -279,10 +281,10 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         guard let rows = model.menu?.submenu?.rows.count else { return }
         let window = submenu ?? SpotSubmenuWindow.make(model: model)
         submenu = window
-        if home == .library, let library, let bounds = model.library.bounds {
-            let content = library.contentRect(forFrameRect: library.frame)
-            let origin = model.library.panelOrigin
-            window.show(menu.submenuRect(beside: row, rows: rows, in: bounds), from: NSPoint(x: content.minX + origin.x, y: content.maxY - origin.y), over: library)
+        if home == .hub, let hub, let bounds = model.hub.bounds {
+            let content = hub.contentRect(forFrameRect: hub.frame)
+            let origin = model.hub.panelOrigin
+            window.show(menu.submenuRect(beside: row, rows: rows, in: bounds), from: NSPoint(x: content.minX + origin.x, y: content.maxY - origin.y), over: hub)
         } else if home == .panel, let panel {
             let content = panel.contentFrame
             let area = panel.screen?.visibleFrame

@@ -21,14 +21,8 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testEachPlaceGivesOnePreviewOnTheMacOrInThePane() {
-        XCTAssertEqual(PlacePreview(.menuBar), .menuBarIcon)
-        XCTAssertEqual(PlacePreview(.float), .floatOutline)
-        XCTAssertEqual(PlacePreview(.search), .search)
-        XCTAssertEqual(PlacePreview(.searchItems), .searchItems)
-        XCTAssertEqual(PlacePreview(.attachment), .field)
-        XCTAssertEqual(PlacePreview(.menu), .contextMenu)
-        XCTAssertNil(PlacePreview(.panel))
-        XCTAssertEqual(SpotPlace.allCases.compactMap(PlacePreview.init).filter(\.isInPane), [.search, .searchItems, .field, .contextMenu])
+        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.float])
+        XCTAssertEqual(Set(SpotPlace.allCases.filter(\.isPreviewInPane)), [.panel, .search, .searchItems, .attachment, .menu])
     }
 
     func testSearchShowsTheFieldWithTheSpotsNameTypedAndItsRowOverAHiddenPanelUntilThePointerLeaves() async throws {
@@ -49,6 +43,41 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertFalse(model.panelShade.hides(0))
         XCTAssertEqual(model.placements, placements)
         XCTAssertEqual(configText, config)
+    }
+
+    func testThePanelRowOfASpotOnThePanelShowsThePlainPanelAndMarksItself() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['card', 'search']", "")
+        try await arrange()
+        model.pick("sum")
+        model.setOnPanel(true, of: ["sum"])
+
+        model.previewPlace(.panel)
+
+        XCTAssertNil(model.placeDemo)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .panel)
+        model.previewPlace(.search)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .search)
+        model.pick("beta")
+        XCTAssertNil(model.hub.session.pointedPlace?.place)
+    }
+
+    func testThePanelRowOfASpotOffThePanelShowsThePanelWithItsCardWhereTurningItOnPutsIt() async throws {
+        try await arrange()
+        model.setOnPanel(false, of: ["fruit"])
+        try await wait("fruit to leave the panel") { !self.model.visible.contains { $0.id == "fruit" } }
+        let config = configText
+
+        model.previewPlace(.panel)
+
+        let demo = try XCTUnwrap(model.placeDemo)
+        XCTAssertEqual(demo.query, "")
+        let shown = Dictionary(uniqueKeysWithValues: zip(demo.rows.map(\.id), demo.placements.map(\.rect)))
+        XCTAssertEqual(configText, config)
+        model.previewPlace(nil)
+        model.setOnPanel(true, of: ["fruit"])
+        try await wait("fruit on the panel") { self.model.visible.contains { $0.id == "fruit" } }
+        let laid = Dictionary(uniqueKeysWithValues: model.placements.map { (self.model.visible[$0.index].id, $0.rect) })
+        XCTAssertEqual(shown, laid)
     }
 
     func testSearchRowsTypeTheStartOfAnItemAndShowTheSpotsItemsThatHoldIt() async throws {
@@ -94,15 +123,15 @@ final class PlacePreviewTests: PanelCase {
         model.togglePane()
 
         model.previewPlace(.menuBar)
-        XCTAssertFalse(model.library.isPaneShown)
+        XCTAssertFalse(model.hub.isPaneShown)
         model.previewPlace(.search)
-        XCTAssertTrue(model.library.isPaneShown)
+        XCTAssertTrue(model.hub.isPaneShown)
         model.togglePane()
         model.previewPlace(nil)
         model.pick("beta")
-        XCTAssertFalse(model.library.isPaneShown)
+        XCTAssertFalse(model.hub.isPaneShown)
         model.pick("sum")
-        XCTAssertTrue(model.library.isPaneShown)
+        XCTAssertTrue(model.hub.isPaneShown)
     }
 
     func testTheContextMenuGrowsTheMenuOfAThingTheSpotTakesWithItsAction() async throws {
@@ -137,38 +166,21 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertTrue(marks.contains("fruit"))
     }
 
-    func testAMoveFromOneRowOfTheGroupToTheNextNeverPassesThroughNoPreview() async throws {
-        try await arrange()
-        var rows = PlaceRows()
-        rows.keep(.menuBar, at: 0...40)
-        rows.keep(.search, at: 50...90)
-        rows.keep(.float, at: 100...140)
-
-        for y in stride(from: 20.0, through: 120, by: 1) {
-            model.previewPlace(rows.place(at: y))
-            XCTAssertNotNil(model.panePreview, "at \(y)")
-        }
-
-        XCTAssertEqual(rows.place(at: 44), .menuBar)
-        XCTAssertEqual(rows.place(at: 46), .search)
-        XCTAssertEqual(rows.place(at: -10), .menuBar)
-        XCTAssertEqual(rows.place(at: 200), .float)
-        XCTAssertEqual(model.floatOutline, "fruit")
-        XCTAssertNil(PlaceRows().place(at: 10))
-    }
-
-    func testFloatOutlinesWhereTheFloatWouldOpenUntilThePointerLeaves() async throws {
+    func testAPointedRowShowsItsPreviewAfterAPauseAndThePointerLeavingEndsItAfterThePause() async throws {
         try await arrange()
 
-        model.previewPlace(.float)
-
-        XCTAssertEqual(model.floatOutline, "fruit")
-        XCTAssertFalse(model.runs.floating.contains("fruit"))
-        model.previewPlace(nil)
-        XCTAssertNil(model.floatOutline)
+        model.pointPlace(.search)
+        XCTAssertNil(model.placeDemo)
+        try await wait("the preview after the pause") { self.model.placeDemo != nil }
+        model.pointPlace(.menuBar)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .menuBar)
+        XCTAssertNil(model.placeDemo)
+        model.leavePlace(.menuBar)
+        XCTAssertEqual(model.hub.session.pointedPlace?.place, .menuBar)
+        try await wait("the preview to end") { self.model.hub.session.pointedPlace?.place == nil }
     }
 
-    func testAPreviewEndsWhenThePickChangesOrTheLibraryCloses() async throws {
+    func testAPreviewEndsWhenThePickChangesOrTheHubCloses() async throws {
         try await arrange()
         model.previewPlace(.search)
 
@@ -177,11 +189,9 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertNil(model.placeDemo)
         model.pick("fruit")
         model.previewPlace(.menuBar)
-        model.previewPlace(.float)
-        XCTAssertFalse(marks.contains("fruit"))
-        XCTAssertEqual(model.floatOutline, "fruit")
+        XCTAssertTrue(marks.contains("fruit"))
         model.endArranging(moving: false)
-        XCTAssertNil(model.floatOutline)
+        XCTAssertFalse(marks.contains("fruit"))
         XCTAssertNil(model.placeDemo)
     }
 }

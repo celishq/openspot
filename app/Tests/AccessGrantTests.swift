@@ -73,7 +73,7 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(model.grant?.steps, [.calendars, .screen])
         XCTAssertEqual(model.grant?.step, .calendars)
         try await wait("the ask") { self.model.openSheetID == self.ask }
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
         XCTAssertEqual(accesses.asks, [])
     }
 
@@ -91,7 +91,7 @@ final class AccessGrantTests: PanelCase {
 
         XCTAssertEqual(answer.output, "Plain has each macOS permission it needs.\n")
         XCTAssertNil(model.grant)
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
     }
 
     func testAStepMovesOnWhenItsAccessTurnsOnAndWaitsForThePressToTakeTheNext() async throws {
@@ -115,7 +115,7 @@ final class AccessGrantTests: PanelCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Standup would like to access your calendars and record your screen\nstep=screen\nallow=Quit & Reopen\n\nitem=calendars\ntitle=Calendars\nicon=calendar\ncolor=#ff3b30\nstate=done\nplace=\(MacAccess.calendars.place)\nwhy=Reads the meeting you are in.\n\nitem=screen\ntitle=Screen Recording\nicon=record.circle\ncolor=#a64ff0\nstate=now\nplace=Privacy & Security › Screen & System Audio Recording\nhow=Turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nwhy=\(MacAccess.screen.purpose)\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Takes screenshots and screen recordings\nmessage=To do this, turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nstep=screen\nallow=Quit & Reopen\n")
     }
 
     func testAChangeOfAnAccessReachesAHiddenSpotOnlyWhenItKeepsTheTimeline() async throws {
@@ -229,7 +229,7 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(model.grant?.spot, "standup")
         XCTAssertEqual(accesses.reads.count, reads)
         try await wait("the ask") { self.model.openSheetID == self.ask && self.model.grant?.spot == "standup" }
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
         XCTAssertFalse(ran)
     }
 
@@ -241,7 +241,7 @@ final class AccessGrantTests: PanelCase {
         XCTAssertTrue(model.openSettings(at: .spotOf("standup")))
 
         XCTAssertTrue(isAtStandup)
-        XCTAssertEqual(model.arranging, .library)
+        XCTAssertEqual(model.arranging, .hub)
     }
 
     func testWhenTheLastAccessOfAPressedCardWithNoViewTurnsOnOnlyAToastSaysSo() async throws {
@@ -268,7 +268,7 @@ final class AccessGrantTests: PanelCase {
         try await turn(.calendars)
 
         try await wait("the end of the grant") { self.model.grant == nil }
-        try await wait("Settings over Arrange") { self.model.isLibraryOpen }
+        try await wait("Settings over Arrange") { self.model.isHubOpen }
         try await wait("the access sheet closed") { self.model.openSheetID == nil }
     }
 
@@ -279,8 +279,8 @@ final class AccessGrantTests: PanelCase {
 
         model.press("shift")
 
-        XCTAssertEqual(model.arranging, .library)
-        XCTAssertEqual(model.arranging, .library)
+        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertEqual(model.arranging, .hub)
         XCTAssertNil(model.openSheetID)
     }
 
@@ -336,20 +336,13 @@ final class AccessGrantTests: PanelCase {
         model.closeSheet(moving: false)
     }
 
-    func testTheGrantAsksInTheWordsOfMacOSsOwnQuestion() {
-        XCTAssertEqual(MacAccess.wish([.calendars, .reminders]), "access your calendars and reminders")
-        XCTAssertEqual(MacAccess.wish([.calendars, .screen]), "access your calendars and record your screen")
-        XCTAssertEqual(MacAccess.wish([.accessibility]), "control your Mac")
-        XCTAssertEqual(MacAccess.wish([.camera, .microphone, .screen]), "use your camera and microphone, and record your screen")
-    }
-
     func testAllowInSettingsAsksInAnAlertOverSettingsNotThePanel() async throws {
         model.openSettings()
 
         await model.settingsBook.allow("standup")
 
         XCTAssertEqual(model.grant?.spot, "standup")
-        XCTAssertEqual(host.alerts.map(\.title), ["Standup would like to access your calendars and record your screen"])
+        XCTAssertEqual(host.alerts.map(\.ask), ["Reads the meeting you are in"])
         XCTAssertNotEqual(model.openSheetID, ask)
     }
 
@@ -360,7 +353,14 @@ final class AccessGrantTests: PanelCase {
 
         let alert = try XCTUnwrap(host.alerts.last)
         XCTAssertEqual(alert.allow, "Allow")
-        XCTAssertEqual(alert.message, "Reads the meeting you are in.\n\nYou’ll be asked for Calendars, then Screen Recording.")
+        XCTAssertEqual(alert.message, "To do this, allow Calendars, then Screen Recording.")
+    }
+
+    func testTheAlertOfAStepInSettingsNamesItsSwitch() {
+        let alert = AccessGrant(spot: "improve", steps: [.accessibility])
+
+        XCTAssertEqual(alert.ask, "Reads selected text, types for you and moves windows")
+        XCTAssertEqual(alert.message, "To do this, turn on Openspot in System Settings › \(MacAccess.accessibility.place).")
     }
 
     func testAllowOfTheAlertAsksMacOSForItsStep() async throws {
@@ -508,7 +508,7 @@ final class AccessGrantTests: PanelCase {
         model.showInstalled("standup")
         try await wait("the ask of the second") { self.model.grant?.spot == "standup" }
 
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
     }
 
     func testAWalkSurvivesThePanelStartingCleanAndTheAskShowsAgain() async throws {
@@ -567,7 +567,7 @@ final class AccessGrantTests: PanelCase {
         model.press("standup")
 
         try await wait("the run") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("runs").path) }
-        XCTAssertNotEqual(model.arranging, .library)
+        XCTAssertNotEqual(model.arranging, .hub)
     }
 
     func testTheMarksOfThePanelAreTheSpotsThatSettingsSaysNeedYou() async throws {
@@ -583,6 +583,6 @@ final class AccessGrantTests: PanelCase {
 
         await model.settingsBook.read()
 
-        try await wait("the fix") { self.model.library.installed.first { $0.id == "standup" }?.fix == "Allow…" }
+        try await wait("the fix") { self.model.hub.installed.first { $0.id == "standup" }?.fix == "Allow…" }
     }
 }

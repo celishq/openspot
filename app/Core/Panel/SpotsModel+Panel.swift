@@ -87,7 +87,7 @@ extension SpotsModel {
         asOnePress {
             guard !menuOwnsPointer, let position = visible.firstIndex(where: { $0.id == id }) else { return }
             selected = position
-            if isLibraryOpen, visible[position].item == nil { return openPage(ofSpot: id) }
+            if isHubOpen, visible[position].item == nil { return openPage(ofSpot: id) }
             guard !isArranging else { return }
             guard openSheetID == nil else { return runSelectedItem() }
             runShown(visible[position])
@@ -219,8 +219,8 @@ extension SpotsModel {
         runs.runningSummary
     }
 
-    public func openAct() -> Bool {
-        guard let id = runs.actSpot else { return false }
+    public func openRunning() -> Bool {
+        guard let id = runs.runningSpot else { return false }
         let spot = { self.visible.firstIndex { $0.id == id } }
         if isShown, openSheetID == nil, spot() == selected {
             host.dismiss()

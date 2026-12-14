@@ -224,7 +224,7 @@ extension SpotRun {
                 showsAgain = false
                 sheetAgain = false
                 eventAgain = nil
-                if let event, spot.hearsEventsHidden { show(need: .clock, event: event) }
+                if let event, spot.triggers.reachesHidden(event.name) { show(need: .clock, event: event) }
             }
         case (.ask(let ask), .failed(let error)):
             take(error, of: ask)

@@ -101,7 +101,7 @@ extension SpotsModel {
         }
         return asOnePress {
             let wasOpen = settingsBook.isOpen
-            arrange()
+            arrange(at: hubTab(of: place ?? .general))
             settingsBook.open(at: place ?? .general, reads: wasOpen)
             showSettings(at: place ?? .general)
             return true
@@ -129,7 +129,7 @@ extension SpotsModel {
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
         runsByID[id]?.open(waits: moving) { [weak self] in
-            guard let self, !isLibraryOpen || id != runs.accessSheet else { return landed(false) }
+            guard let self, !isHubOpen || id != runs.accessSheet else { return landed(false) }
             showSheet(id, moving: moving, landed: landed)
         }
     }

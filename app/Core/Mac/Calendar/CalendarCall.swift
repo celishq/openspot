@@ -8,7 +8,7 @@ enum CalendarCall: NounCall {
 
     private static let read = "read your calendar"
 
-    static let noun = CommandNoun("calendar", group: .mac, guide: "calendar", verbs: [
+    static let noun = CommandNoun("calendar", group: .mac, guide: "calendar-and-reminders", verbs: [
         CommandVerb("events", "[--days n] [--all] [--hide id]...", "Prints each event that has not ended through the end of day n as a row. Day 1, the default, is today. It leaves out each calendar that calendars marks hidden, and --all keeps them. --hide leaves out a calendar.", rule: CallRule(use: .calendar, used: read, needs: [.calendars])) { words in
             words.fit.flatMap { fit in fit.rest.isEmpty ? fit.days.map { Self.events(days: $0, hidden: fit.values("--hide"), isAll: fit.has("--all")) } : nil }
         },

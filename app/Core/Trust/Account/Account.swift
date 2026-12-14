@@ -51,7 +51,7 @@ struct Account: Sendable {
         }
         guard let registry = registry(of: handle) else {
             if quietly { return }
-            throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › General › Developer.")
+            throw SpotError.failed(1, "\(handle.domain ?? handle.name) is not in your registries. Add it in Settings › Developer.")
         }
         record.isClaimed = try await reserved(record)
         guard record.isClaimed else {
@@ -105,10 +105,14 @@ struct Account: Sendable {
         return words
     }
 
-    func signing() async throws -> AccountKey? {
+    func signing(to act: String = "sign your spot") async throws -> AccountKey? {
         guard let key = try store.key() else { return nil }
-        try await unlock(to: "sign your spot", or: "Openspot signed nothing")
+        try await unlock(to: act, or: "Openspot signed nothing")
         return key
+    }
+
+    func signInKey() throws -> AccountKey? {
+        try store.key()
     }
 
     func choices(at places: [Int]) throws -> [[String]] {

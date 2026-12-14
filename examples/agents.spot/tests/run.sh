@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the tests of Agents with its sources, and runs them. `make verify` runs each `tests/run.sh` of a spot.
+# Builds the tests of Agents with its sources, and runs them. `make verify` runs the `test` of each spot.
 # Each test writes only under the folder in AGENTS_TESTS, which goes when the run ends.
 set -e
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer

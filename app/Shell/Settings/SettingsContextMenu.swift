@@ -23,7 +23,7 @@ struct SettingsContextMenu: View {
     @ViewBuilder
     private func picker(shown: Thing.ContentType) -> some View {
         let choice = Binding(get: { shown }, set: { model.showDemo(of: $0) })
-        if orders.count <= SpotTokens.settingsTypeSegments {
+        if orders.count <= SpotTokens.pageTypeSegments {
             SpotSegments("Kind", selection: choice, options: orders.map { ($0.type.title, $0.type) })
                 .fixedSize()
         } else {
@@ -63,7 +63,7 @@ struct SettingsContextMenu: View {
     }
 
     private func line(_ action: OrderedAction, at index: Int) -> some View {
-        HStack(spacing: SpotTokens.settingsValueGap) {
+        HStack(spacing: SpotTokens.pageValueGap) {
             Text("\(index + 1)")
                 .monospacedDigit()
                 .foregroundStyle(.tertiary)
@@ -72,11 +72,11 @@ struct SettingsContextMenu: View {
             Text(action.spot)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            Spacer(minLength: SpotTokens.settingsValueGap)
+            Spacer(minLength: SpotTokens.pageValueGap)
             Image(systemName: "line.3.horizontal")
                 .foregroundStyle(.tertiary)
         }
-        .font(SpotType.settingsLine)
+        .font(SpotType.pageLine)
         .padding(.horizontal, SpotTokens.menuTextInset)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -90,12 +90,12 @@ struct SettingsContextMenu: View {
 
     private func footer(of order: ContextMenuOrder) -> some View {
         let line = order.sharedWith.map { "Same order as \($0.title) until you change it. " } ?? ""
-        return HStack(alignment: .firstTextBaseline, spacing: SpotTokens.settingsValueGap) {
+        return HStack(alignment: .firstTextBaseline, spacing: SpotTokens.pageValueGap) {
             Text("\(line)Drag an action to move it.")
-                .font(SpotType.settingsLine)
+                .font(SpotType.pageLine)
                 .foregroundStyle(.secondary)
-                .lineLimit(SpotTokens.settingsMenuFooterLines, reservesSpace: true)
-            Spacer(minLength: SpotTokens.settingsTrailingGap)
+                .lineLimit(SpotTokens.pageMenuFooterLines, reservesSpace: true)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
             Button("Reset Order") { model.resetActionOrder(of: order.type) }
                 .controlSize(.small)
                 .disabled(!order.isOwn)

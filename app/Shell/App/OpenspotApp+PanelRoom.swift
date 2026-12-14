@@ -12,10 +12,10 @@ extension OpenspotApp: PanelRoom {
         panel?.layOut()
     }
 
-    func showLibrary(_ isShown: Bool) {
+    func showHub(_ isShown: Bool) {
         guard isShown else {
-            guard let window = library else { return }
-            library = nil
+            guard let window = hub else { return }
+            hub = nil
             window.closed = {}
             window.orderOut(nil)
             DispatchQueue.main.async { [weak self] in
@@ -24,21 +24,21 @@ extension OpenspotApp: PanelRoom {
             }
             return
         }
-        let window = library ?? SpotSheetWindow.make(library: model, content: LibraryView(model: model))
+        let window = hub ?? SpotSheetWindow.make(hub: model, content: HubView(model: model))
         window.shouldClose = { [weak self] in
-            guard let self, model.isLibraryOpen else { return true }
+            guard let self, model.isHubOpen else { return true }
             model.endArranging()
             return false
         }
         window.closed = { [weak self] in
             guard let self else { return }
             model.endArranging()
-            library = nil
+            hub = nil
         }
-        library = window
+        hub = window
         window.show()
         window.moved()
-        panel?.orderFrontRegardless()
+        if panel?.isVisible == true { panel?.orderFrontRegardless() }
     }
 
     func dock(at pane: DockFrame) {
@@ -46,10 +46,10 @@ extension OpenspotApp: PanelRoom {
     }
 
     func stow(_ isStowed: Bool) {
-        if isStowed, let library {
+        if isStowed, let hub {
             panel?.contentView?.alphaValue = 0
-            library.contentView?.layoutSubtreeIfNeeded()
-            library.displayIfNeeded()
+            hub.contentView?.layoutSubtreeIfNeeded()
+            hub.displayIfNeeded()
             CATransaction.flush()
         }
         panel?.stow(isStowed)
@@ -71,8 +71,8 @@ extension OpenspotApp: PanelRoom {
         panel.makeKey()
     }
 
-    func focusLibrary() {
-        library?.focus()
+    func focusHub() {
+        hub?.focus()
     }
 
     func resetPlace() {

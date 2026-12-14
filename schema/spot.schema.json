@@ -162,6 +162,12 @@
           },
           "type" : "object"
         },
+        "authorize" : {
+          "additionalProperties" : {
+            "type" : "string"
+          },
+          "type" : "object"
+        },
         "bindings" : {
           "additionalProperties" : {
             "$ref" : "#/$defs/binding"
@@ -246,6 +252,9 @@
         },
         "stay" : {
           "type" : "boolean"
+        },
+        "test" : {
+          "type" : "string"
         },
         "title" : {
           "$ref" : "#/$defs/texts"
@@ -340,6 +349,9 @@
         "attachment" : {
           "type" : "string"
         },
+        "bluetooth" : {
+          "type" : "string"
+        },
         "browser" : {
           "type" : "string"
         },
@@ -353,6 +365,9 @@
           "type" : "string"
         },
         "context" : {
+          "type" : "string"
+        },
+        "display" : {
           "type" : "string"
         },
         "full-access" : {
@@ -395,6 +410,12 @@
     "actions" : {
       "additionalProperties" : {
         "$ref" : "#/$defs/action"
+      },
+      "type" : "object"
+    },
+    "authorize" : {
+      "additionalProperties" : {
+        "type" : "string"
       },
       "type" : "object"
     },
@@ -488,6 +509,9 @@
     },
     "stay" : {
       "type" : "boolean"
+    },
+    "test" : {
+      "type" : "string"
     },
     "title" : {
       "$ref" : "#/$defs/texts"

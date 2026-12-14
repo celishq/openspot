@@ -16,8 +16,10 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertFalse(CommandLineCall.usage.contains("glyphs"))
     }
 
-    func testPanelEditOpensEditSpots() {
-        XCTAssertEqual(parsed(["panel", "edit"]) as? PanelCall, .edit)
+    func testPanelEditOpensTheHubAtTheTabItNamesOrTheTabYouLeft() {
+        XCTAssertEqual(parsed(["panel", "edit"]) as? PanelCall, .edit(nil))
+        XCTAssertEqual(parsed(["panel", "edit", "--tab", "settings"]) as? PanelCall, .edit(.settings))
+        XCTAssertNil(parsed(["panel", "edit", "--tab", "nowhere"]) as? PanelCall)
     }
 
     func testTimelineAddsListsForgetsAndRestores() {
@@ -45,8 +47,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(parsed(["store", "update", "clock", "--yes"]) as? StoreCall, .update("clock", isConfirmed: true))
         XCTAssertEqual(parsed(["store", "revert", "clock"]) as? StoreCall, .revert("clock", isConfirmed: false))
         XCTAssertEqual(parsed(["store", "add", "/a"]) as? StoreCall, .add("/a"))
-        XCTAssertEqual(parsed(["store", "remove", "/a"]) as? StoreCall, .remove("/a"))
-        XCTAssertEqual(parsed(["store", "folders", "--json"]) as? StoreCall, .folders(.json))
     }
 
     func testAccountPrintsItsFactsAndReachesTheKey() {
@@ -78,22 +78,22 @@ final class CommandLineCallTests: XCTestCase {
             (["render", "sheet", "--view", "cups.swift", "a.png"], .sheet("a.png", view: "cups.swift")),
             (["render", "card", "wide", "a.png"], .card(.wide, "a.png")),
             (["render", "panel", "a.png"], .panel("a.png")),
-            (["render", "panel", "--arrange", "--search", "sn", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, search: "sn"))),
+            (["render", "panel", "--arrange", "--search", "sn", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, search: "sn"))),
             (["render", "panel", "--search", "home city", "--light", "a.png"], .panel("a.png", scene: PanelScene(search: "home city", isLight: true))),
             (["render", "panel", "--hold", "a.png"], .panel("a.png", scene: PanelScene(arranging: .quick))),
-            (["render", "panel", "--arrange", "--hide-pane", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, hidesPane: true))),
-            (["render", "panel", "--arrange", "--hide-list", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, hidesList: true))),
-            (["render", "panel", "--arrange", "--at", "clock", "--signers", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, at: "clock", showsSigners: true))),
-            (["render", "panel", "--arrange", "--menu-at", "120,300", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, menuAt: CGPoint(x: 120, y: 300)))),
+            (["render", "panel", "--arrange", "--hide-pane", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, hidesPane: true))),
+            (["render", "panel", "--arrange", "--hide-list", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, hidesList: true))),
+            (["render", "panel", "--arrange", "--at", "clock", "--signers", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, at: "clock", showsSigners: true))),
+            (["render", "panel", "--arrange", "--menu-at", "120,300", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, menuAt: CGPoint(x: 120, y: 300)))),
             (["render", "panel", "--arrange", "--menu-at", "120", "a.png"], nil),
-            (["render", "panel", "--arrange", "--actions-at", "900,20", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, actionsAt: CGPoint(x: 900, y: 20)))),
-            (["render", "panel", "--arrange", "--drag", "clock,200,300", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, dragged: "clock", dragAt: CGPoint(x: 200, y: 300)))),
-            (["render", "panel", "--arrange", "--fold", "Featured,New", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, folded: ["Featured", "New"]))),
-            (["render", "panel", "--arrange", "--drag", "clock,200,300", "--from", "180,290", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, dragged: "clock", dragAt: CGPoint(x: 200, y: 300), dragFrom: CGPoint(x: 180, y: 290)))),
+            (["render", "panel", "--arrange", "--actions-at", "900,20", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, actionsAt: CGPoint(x: 900, y: 20)))),
+            (["render", "panel", "--arrange", "--drag", "clock,200,300", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, dragged: "clock", dragAt: CGPoint(x: 200, y: 300)))),
+            (["render", "panel", "--arrange", "--fold", "Featured,New", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, folded: ["Featured", "New"]))),
+            (["render", "panel", "--arrange", "--drag", "clock,200,300", "--from", "180,290", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, dragged: "clock", dragAt: CGPoint(x: 200, y: 300), dragFrom: CGPoint(x: 180, y: 290)))),
             (["render", "panel", "--arrange", "--drag", "clock", "a.png"], nil),
-            (["render", "panel", "--arrange", "--point", "3,1", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, point: PanelCell(row: 3, column: 1)))),
+            (["render", "panel", "--arrange", "--point", "3,1", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, point: PanelCell(row: 3, column: 1)))),
             (["render", "panel", "--arrange", "--point", "3", "a.png"], nil),
-            (["render", "panel", "--arrange", "--smallest", "a.png"], .panel("a.png", scene: PanelScene(arranging: .library, isSmallest: true))),
+            (["render", "panel", "--arrange", "--smallest", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, isSmallest: true))),
             (["render", "panel", "--arrange", "--hold", "a.png"], nil),
             (["render", "store", "a.png"], nil),
             (["render", "store", "--sample", "2-late", "clock", "a.png"], .store("a.png", scene: StoreScene(spot: "clock", sample: "2-late"))),
@@ -167,6 +167,17 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(parsed(["translate", "text"]) as? TranslateCall, .text(from: nil, to: nil))
         XCTAssertEqual(parsed(["translate", "text", "--from", "ru", "--to", "en"]) as? TranslateCall, .text(from: "ru", to: "en"))
         XCTAssertEqual(parsed(["translate", "text", "--from", "auto", "--to", "en"]) as? TranslateCall, .text(from: nil, to: "en"))
+        XCTAssertEqual(parsed(["link", "read", "https://a.com/b"]) as? LinkCall, .read(urls: ["https://a.com/b"], wait: 10, cached: false))
+        XCTAssertEqual(parsed(["link", "read", "--cached", "https://a.com/b", "https://c.com"]) as? LinkCall, .read(urls: ["https://a.com/b", "https://c.com"], wait: 10, cached: true))
+        XCTAssertEqual(parsed(["link", "read", "--wait", "3", "https://a.com/b"]) as? LinkCall, .read(urls: ["https://a.com/b"], wait: 3, cached: false))
+        XCTAssertNil(parsed(["link", "read"]) as? LinkCall)
+        XCTAssertNil(parsed(["link", "read", "--wait", "0", "https://a.com/b"]) as? LinkCall)
+        XCTAssertNil(parsed(["link", "read", "--wait", "soon", "https://a.com/b"]) as? LinkCall)
+        XCTAssertEqual(parsed(["image", "text"]) as? ImageCall, .text(file: nil))
+        XCTAssertEqual(parsed(["image", "text", "-"]) as? ImageCall, .text(file: nil))
+        XCTAssertEqual(parsed(["image", "text", "a.png"]) as? ImageCall, .text(file: "a.png"))
+        XCTAssertEqual(parsed(["image", "codes", "a.png"]) as? ImageCall, .codes(file: "a.png"))
+        XCTAssertNil(parsed(["image", "codes", "a.png", "b.png"]) as? ImageCall)
         XCTAssertEqual(parsed(["--help"]) as? HelpCall, .list)
     }
 

@@ -9,7 +9,7 @@ public struct SpotCatalog: Sendable {
         public let hasSample: Bool
         public let store: StoreSource?
         public let revision: SpotRevision?
-        public let copy: SpotUpdate.State?
+        public let copy: InstalledSpots.State?
         let isCore: Bool
 
         public var origin: SpotOrigin {
@@ -52,7 +52,7 @@ public struct SpotCatalog: Sendable {
         }
         let mine = own.files.filter { wanted($0.id) }.compactMap { file in
             file.spots.first.flatMap { $0.isDraft ? nil : $0 }.map { spot in
-                let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { SpotUpdate.state(of: $0, in: folder.url, lock: lock) } }
+                let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { InstalledSpots.state(of: $0, in: folder.url, lock: lock) } }
                 return item(spot, id: file.id, isAdded: true, revision: copy?.revision, copy: copy?.state)
             }
         }
@@ -73,7 +73,7 @@ public struct SpotCatalog: Sendable {
 
     private func item(
         _ spot: Spot, id: String, isAdded: Bool, isCore: Bool = false, store: StoreSource? = nil, revision: SpotRevision? = nil,
-        copy: SpotUpdate.State? = nil
+        copy: InstalledSpots.State? = nil
     ) -> Item {
         Item(
             id: id, spot: spot, isAdded: isAdded, size: arrangement.size(of: id) ?? spot.size,
@@ -84,7 +84,7 @@ public struct SpotCatalog: Sendable {
     public func install(_ id: String, in places: AppPlaces, from source: StoreSource? = nil, command: String? = nil) throws -> SpotInstall? {
         if readItem(id)?.isCore == true { return nil }
         let found = (source.map { [$0] } ?? stores).lazy.compactMap { source in
-            source.spots().first { $0.id == id }?.spots.first.flatMap { spot in source.fetch(id).map { (name: spot.name, folder: $0, source: source) } }
+            source.spots().first { $0.id == id }?.spots.first.flatMap { spot in source.find(id).map { (name: spot.name, folder: $0, source: source) } }
         }.first
         guard let found else {
             guard readItem(id) != nil else {
@@ -94,7 +94,7 @@ public struct SpotCatalog: Sendable {
         }
         let expecting = try found.source.readPackage()
         return SpotInstall(
-            id: id, name: found.name, source: found.folder, origin: found.source.origin(of: found.folder), expecting: expecting,
+            id: id, name: found.name, source: found.folder, origin: try found.source.origin(of: found.folder, named: found.name), expecting: expecting,
             reviewed: expecting == nil ? try SpotRevision.hash(of: found.folder) : nil, spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
             command: command ?? "openspot store get \(id)", trash: places.trash
         )

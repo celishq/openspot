@@ -6,9 +6,9 @@ struct SettingsSheetTitle: View {
     let line: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
             Text(title)
-                .font(SpotType.settingsTitle)
+                .font(SpotType.pageTitle)
             Text(line)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -18,7 +18,7 @@ struct SettingsSheetTitle: View {
 
 extension View {
     func settingsSheet() -> some View {
-        padding(SpotTokens.settingsSheetPadding)
-            .frame(width: SpotTokens.settingsSheetWidth, alignment: .leading)
+        padding(SpotTokens.pageSheetPadding)
+            .frame(width: SpotTokens.pageSheetWidth, alignment: .leading)
     }
 }

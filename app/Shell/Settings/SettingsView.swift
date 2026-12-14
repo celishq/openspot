@@ -4,7 +4,7 @@ import SwiftUI
 
 struct SettingsView: PageView {
     let model: SpotsModel
-    let inspected: LibraryListItem
+    let inspected: HubListItem
     @Environment(\.colorScheme) var colorScheme
     @State var isFolded = true
     @State var isAboutShown = false
@@ -12,11 +12,11 @@ struct SettingsView: PageView {
     @State var themeWish = ""
     @State var isThemeCopied = false
     @State var drafts: [String: String] = [:]
+    @FocusState var field: String?
     @State var step: SettingsAccountSheet.Step?
-    @State var isDeveloperOpen = false
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?
-    @State var placeRows = PlaceRows()
+    @State private var shakeWatch: SpotShakeWatch?
     @State private var scroll = PageScroll()
 
     var book: SettingsBook {
@@ -31,8 +31,16 @@ struct SettingsView: PageView {
             guard let screen = NSScreen.main else { return }
             wallpaper = await DesktopPicture.small(for: screen)
         }
-        .onChange(of: book.recording == nil) { _, isIdle in HotKey.pause(!isIdle) }
-        .onDisappear { HotKey.pause(false) }
+        .onChange(of: book.recording == nil) { _, isIdle in
+            HotKey.pause(!isIdle)
+            shakeWatch?.stop()
+            shakeWatch = isIdle ? nil : SpotShakeWatch { [book] in book.recordShake() }
+        }
+        .onDisappear {
+            HotKey.pause(false)
+            shakeWatch?.stop()
+            shakeWatch = nil
+        }
         .pageSheet(isPresented: $isAboutShown) { about }
         .pageSheet(isPresented: $isThemeAsked) { themeForm }
         .pageSheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
@@ -55,7 +63,8 @@ struct SettingsView: PageView {
         case .top(.keyboard): keyboardPage
         case .top(.look): lookPage
         case .top(.contextMenu): contextMenuPage
-        case .account: accountPage
+        case .top(.developer): developerPage
+        case .top(.account): accountPage
         case .top(let section): sectionPage(section)
         case .accessOf(let id): book.access.access(id).map { accessPage(of: $0) }
         case .spotOf(let id): book.spots.standing(id).map { spotPage(of: $0) }

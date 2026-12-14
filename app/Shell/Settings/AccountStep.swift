@@ -11,7 +11,7 @@ extension AccountStep {
     }
 
     func buttons<Leading: View, Main: View>(@ViewBuilder leading: () -> Leading = { EmptyView() }, cancel: String = "Cancel", @ViewBuilder _ main: () -> Main) -> some View {
-        HStack(spacing: SpotTokens.settingsRowGap) {
+        HStack(spacing: SpotTokens.pageRowGap) {
             leading()
             Spacer()
             Button(cancel) { step = nil }
@@ -21,6 +21,6 @@ extension AccountStep {
                 .keyboardShortcut(.defaultAction)
         }
         .controlSize(.large)
-        .padding(.top, SpotTokens.settingsSheetTop)
+        .padding(.top, SpotTokens.pageSheetTop)
     }
 }

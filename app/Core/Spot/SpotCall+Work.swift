@@ -17,14 +17,22 @@ extension SpotCall {
                 let text = places.log.text(of: id)
                 return text.isEmpty ? "Openspot has made no call to \(id) yet. Use it in the panel, then run this again.\n" : text
             }
-        case .build(let id):
+        case .build(let name):
             return CommandAnswer.work {
-                guard let build = places.spots.readBuilds().first(where: { $0.id == id }) else {
-                    throw SpotError.failed(1, "Openspot has no spot \(id) with a build. Name the command that makes its program in build of its spot.toml.")
+                let spot = name.contains("/") ? URL(typed: name, in: folder) : places.spots.readFolder(of: name)
+                guard let build = spot.flatMap(SpotBuild.init(folder:)) else {
+                    throw SpotError.failed(1, "Openspot has no spot \(name) with a build. Name the command that makes its program in build of its spot.toml.")
                 }
                 guard build.isDue() else { return "\(build.name) is built already.\n" }
                 try await build.run()
                 return "Built \(build.name).\n"
+            }
+        case .test(let name):
+            return CommandAnswer.work {
+                guard let spot = name.contains("/") ? URL(typed: name, in: folder) : places.spots.readFolder(of: name) else {
+                    throw SpotError.failed(1, "Openspot has no spot \(name). Run `openspot spot list` to see each one.")
+                }
+                return try await SpotTest(folder: spot).run()
             }
         case .actions(let id):
             return CommandAnswer.work {
@@ -59,7 +67,7 @@ extension SpotCall {
                     await app?.spotsChanged()
                     return answer
                 }
-                let store = try await StoreSource.read(oneSpot: source, keptIn: places.config.keptStores, fetch: places.fetch)
+                let store = try await StoreSource.read(import: source, keptIn: places.config.keptStores, fetch: places.fetch)
                 guard let id = store.spots().first?.id else { throw SpotError.failed(1, "\(source) holds no spot.") }
                 let config = places.config.read()
                 let catalog = SpotCatalog(places: places, config: config, stores: places.foundStores(in: config))
@@ -92,7 +100,7 @@ extension SpotCall {
         case .allow(let id, let use):
             return CommandAnswer.work {
                 guard let use = try SpotUse.set([use], of: id).first else { return "" }
-                guard !places.spots.isCore(id: id) else { throw SpotError.failed(1, SpotsFolder.unallowable(id)) }
+                guard !places.spots.runsFromCore(id: id) else { throw SpotError.failed(1, SpotsFolder.unallowable(id)) }
                 let answer = try await places.lock.allow(use, for: id)
                 await app?.spotsChanged()
                 return answer
@@ -146,8 +154,7 @@ extension SpotCall {
             }
         case .verify(let path):
             return CommandAnswer.work {
-                let expanded = (path as NSString).expandingTildeInPath
-                let url = expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded) : folder.appendingPathComponent(expanded)
+                let url = URL(typed: path, in: folder)
                 do {
                     return try SpotPackage(contentsOf: url).checkedProof(by: places.knownChains).lines.map { $0 + "\n" }.joined()
                 } catch {
@@ -157,12 +164,10 @@ extension SpotCall {
         case .publish(let id, let store):
             guard let account = context.account else { return CommandAnswer.notRunning("spot publish") }
             return CommandAnswer.work {
-                let place = { (path: String) -> URL in
-                    let expanded = (path as NSString).expandingTildeInPath
-                    return expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded, isDirectory: true) : folder.appendingPathComponent(expanded, isDirectory: true)
-                }
-                let spot = id.contains("/") ? place(id) : nil
-                return try await Publication(places: places, account: account).publish(id, at: spot, to: place(store))
+                let spot = id.contains("/") ? URL(typed: id, in: folder) : nil
+                let publication = Publication(places: places, account: account)
+                guard let store else { return try await publication.publish(id, at: spot, to: places.defaultStore(in: places.config.read())) }
+                return try await publication.sign(id, at: spot, into: URL(typed: store, in: folder))
             }
         }
     }
@@ -172,7 +177,7 @@ extension SpotCall {
     }
 
     private static func refuseCore(_ id: String, _ act: CardAct, in places: AppPlaces) throws {
-        guard [.edit, .prompt, .delete].contains(act), places.spots.isCore(id: id) else { return }
+        guard [.edit, .prompt, .delete].contains(act), places.spots.runsFromCore(id: id) else { return }
         throw SpotError.failed(1, act == .delete ? SpotsFolder.unremovable(id) : SpotsFolder.uneditable(id))
     }
 

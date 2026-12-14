@@ -1,0 +1,57 @@
+import OpenspotCore
+import SwiftUI
+
+struct HubOverviewPage: PageView {
+    let model: SpotsModel
+    @State private var scroll = PageScroll()
+
+    var body: some View {
+        let overview = model.hub.overview
+        PageForm(scroll: scroll, page: "overview", visit: 0, target: nil) {
+            if overview.isEmpty {
+                bare {
+                    Text("Nothing waits for you")
+                        .font(SpotType.pageLine)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if !overview.needsYou.isEmpty {
+                group("Needs You") {
+                    lines(overview.needsYou) { item in
+                        line(item) {
+                            Button(item.fix ?? "Allow…") { model.fix(item.id) }
+                        }
+                    }
+                }
+            }
+            if !overview.updates.isEmpty {
+                group("Updates") {
+                    lines(overview.updates) { item in
+                        line(item) { EmptyView() }
+                    }
+                }
+            }
+            if !overview.picks.isEmpty {
+                group("From the Store") {
+                    lines(overview.picks) { item in
+                        line(item) {
+                            Button("Get") { model.openStorePage(item.id) }
+                                .buttonBorderShape(.capsule)
+                        }
+                    }
+                } link: {
+                    GroupLink("See All") { model.show(tab: .store) }
+                }
+            }
+        }
+    }
+
+    private func line(_ item: HubListItem, @ViewBuilder _ action: () -> some View) -> some View {
+        HStack(spacing: SpotTokens.pageRowGap) {
+            HubItemIcon(model: model, item: item, side: SpotTokens.pageRowTile)
+            titled(item.title, item.line)
+            Spacer(minLength: SpotTokens.pageTrailingGap)
+            action()
+        }
+    }
+}

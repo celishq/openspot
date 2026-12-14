@@ -91,16 +91,26 @@ public struct SpotLock: Equatable, Sendable {
     private static let changed = SpotError.fault("The file changed after you looked at it, so Openspot added nothing. Open it again to see it.")
     private static let lockPause: Duration = .milliseconds(20)
 
+    static let formerStore = "openspot:"
+
     public let url: URL
     public let environment: [String: String]
+    let network: StoreNetwork?
+    let config: ConfigFile?
 
-    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment) {
+    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, config: ConfigFile? = nil) {
         self.url = url
         self.environment = environment
+        self.network = network
+        self.config = config
     }
 
-    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser) -> SpotLock {
-        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment)
+    public static func == (one: SpotLock, other: SpotLock) -> Bool {
+        one.url == other.url && one.environment == other.environment && one.config == other.config
+    }
+
+    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, config: ConfigFile? = nil) -> SpotLock {
+        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, config: config)
     }
 
     public func entries() throws -> [Entry] {
@@ -121,14 +131,15 @@ public struct SpotLock: Equatable, Sendable {
         naming: String? = nil,
         asking: String? = nil,
         updating: String? = nil,
-        needsProof: Bool = false,
+        succeeding: String? = nil,
+        asksUnsigned: Bool = false,
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) async throws -> String {
         try await locked {
-            let old = try entries().first { $0.source == source.text && (naming == nil || $0.folders == [naming]) }
+            let old = try entries().first { $0.source == (succeeding ?? source.text) && (naming == nil || $0.folders == [naming]) }
             var facts: Facts?
             let command = updating ?? "openspot spot add \(source.text) --yes"
-            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
+            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
                 if let expecting, try SpotPackage(paths: paths, in: work) != expecting { throw Self.changed }
                 if let reviewed, try paths.first.map({ try SpotRevision.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
@@ -141,12 +152,7 @@ public struct SpotLock: Equatable, Sendable {
                         throw SpotError.fault("Openspot cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)\n\(confirm)")
                     }
                     if !review.trust.isEmpty { throw SpotError.fault("\(review.summary)\(confirm)") }
-                }
-                if case .file(let url) = source, !url.hasDirectoryPath, (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true, new.proof == nil {
-                    throw SpotError.fault("No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
-                }
-                if needsProof || source.isPublished, new.proof == nil {
-                    throw SpotError.fault("No one signed this spot, so Openspot added nothing. Ask its author to publish it with `openspot spot publish`.")
+                    if new.proof == nil, asksUnsigned || source.isPublished || source.isFile { throw SpotError.fault("No one signed it, so add it only if you trust where it came from.\n\(confirm)") }
                 }
                 if let old, !isConfirmed, let account = old.account, let release = old.release {
                     let kept = "Openspot kept the one you have. Run `\(command)` to update it."
@@ -169,7 +175,7 @@ public struct SpotLock: Equatable, Sendable {
             }
             let entry = Entry(
                 source: source.text, commit: commit, paths: paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [], spot: facts?.proof?.last.spot,
-                account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: try source.revision()?.text
+                account: facts?.proof?.owner.id, release: facts?.proof?.last.id, revision: try source.revision(in: relayStore(for: source))?.text
             )
             try write(try entries().filter { Set($0.paths).isDisjoint(with: paths) && (naming != nil || $0.source != source.text) } + [entry])
             keepChops(of: facts)
@@ -205,7 +211,7 @@ public struct SpotLock: Equatable, Sendable {
             do {
                 let origin = origin(of: entry)
                 var facts: Facts?
-                _ = try await origin.add(to: folder, at: entry.commit, base: environment, naming: entry.paths.first, check: { work, paths in
+                _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, naming: entry.paths.first, check: { work, paths in
                     let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                     if !isConfirmed, new.hash != entry.hash {
                         try Self.refuseGrowth(from: entry.uses, entry.canDo, to: new, confirm: "openspot spot add --yes")
@@ -215,7 +221,7 @@ public struct SpotLock: Equatable, Sendable {
                 entries[index] = Entry(
                     source: entry.source, commit: entry.commit, paths: entry.paths, hash: facts?.hash, uses: facts?.uses ?? [], canDo: facts?.canDo ?? [],
                     spot: facts?.proof?.last.spot, account: facts?.proof?.owner.id, release: facts?.proof?.last.id,
-                    revision: entry.revision == nil ? nil : try origin.revision()?.text
+                    revision: entry.revision == nil ? nil : try origin.revision(in: relayStore(for: origin))?.text
                 )
                 changed[entry.paths.first ?? entry.source] = entries[index]
                 keepChops(of: facts)
@@ -289,8 +295,37 @@ public struct SpotLock: Equatable, Sendable {
         return entry
     }
 
+    func relayStore(for source: SpotSource) -> RelayStore? {
+        guard case .relay(_, let named) = source, let config else { return nil }
+        return RelayStore.all(environment: environment, config: config.read(), keptIn: config.keptStores).first { $0.relay.absoluteString == named }
+    }
+
+    func update(of entry: Entry) -> RelaySpot? {
+        relayStore(for: origin(of: entry)).flatMap { update(of: entry, in: $0) }
+    }
+
+    func relaySpot(of entry: Entry) -> RelaySpot? {
+        let origin = origin(of: entry)
+        if case .relay(let event, _) = origin, let store = relayStore(for: origin) {
+            return update(of: entry, in: store) ?? store.copy.listing(event: event).map { RelaySpot(store: store, listing: $0) }
+        }
+        guard entry.source.hasPrefix(Self.formerStore), let path = entry.paths.first, let config else { return nil }
+        let store = RelayStore.defaultStore(environment: environment, config: config.read(), keptIn: config.keptStores)
+        return store.copy.listing(named: path).map { RelaySpot(store: store, listing: $0) }
+    }
+
+    func revision(of entry: Entry) -> SpotRevision? {
+        guard entry.source.hasPrefix(Self.formerStore) else { return entry.revision.flatMap(SpotRevision.init(text:)) }
+        return relaySpot(of: entry)?.readRevision()
+    }
+
+    private func update(of entry: Entry, in store: RelayStore) -> RelaySpot? {
+        guard let release = entry.release, let account = entry.account, let listing = store.copy.update(of: release, by: account) else { return nil }
+        return RelaySpot(store: store, listing: listing)
+    }
+
     func origin(of entry: Entry) -> SpotSource {
-        SpotSource(recorded: entry.source, builtIn: StoreSource.builtIn(environment: environment), keptStores: url.deletingLastPathComponent().appendingPathComponent("stores", isDirectory: true))
+        SpotSource(recorded: entry.source, fetched: url.deletingLastPathComponent().appendingPathComponent(StoreSource.fetchedName, isDirectory: true))
     }
 
     public func meant(_ id: String, by caller: String) -> String {

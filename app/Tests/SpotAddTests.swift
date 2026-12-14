@@ -85,7 +85,7 @@ final class SpotAddTests: XCTestCase {
         let none = try await answer(["access", "grant", "tea"])
 
         XCTAssertEqual(unknown.code, 1)
-        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline or full-access\n")
+        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display or full-access\n")
         XCTAssertEqual(none.code, 3)
         XCTAssertTrue(none.errors.hasPrefix("`openspot access grant tea` needs the Openspot app"), none.errors)
     }
@@ -425,7 +425,7 @@ final class SpotAddTests: XCTestCase {
         let package = try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))])
         let account = try AccountChain.derive(from: words, through: 0)
         let proof = try package.signed(spot: "k3j9", over: nil, by: account, key: AccountKey(words: words), handle: "cups", chop: travel.hash)
-        let named = Dictionary(travel.blobs.map { (BLAKE3.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
+        let named = Dictionary(travel.blobs.map { (FileHash.name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
         let file = root.appendingPathComponent("Cups.spot")
         try package.proving(proof, blob: { hash in hash != travel.hash && isSwapped ? Data("symbol = \"bolt\"\n".utf8) : named[hash] }).zip(to: file)
         return (file, account.id)
@@ -470,16 +470,13 @@ final class SpotAddTests: XCTestCase {
         }
     }
 
-    func testAFileThatNoOneSignedIsNotAdded() async throws {
+    func testAFileThatNoOneSignedIsAddedOnceConfirmed() async throws {
         let file = root.appendingPathComponent("Cups.spot")
         try SpotPackage(naming: [.init(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8))]).zip(to: file)
 
-        do {
-            _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
-            XCTFail("An unsigned file is refused.")
-        } catch {
-            XCTAssertEqual((error as? SpotError)?.reason, "No one signed this file, so Openspot added nothing. Ask the person who sent it to share it again.")
-        }
+        _ = try await SpotLock(url: root.appendingPathComponent("spots.lock")).add(.file(file), to: spots, isConfirmed: true)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: spots.appendingPathComponent("cups.spot/cups.sh").path))
     }
 
     func testAFolderThatCannotTravelIsStillAddedWithItsHash() async throws {

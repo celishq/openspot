@@ -32,13 +32,13 @@ public struct Proofs: Sendable {
     public func keepBlobs(_ contents: [Data]) throws {
         try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
         for data in contents {
-            let place = blobs.appendingPathComponent(BLAKE3.name(of: data))
+            let place = blobs.appendingPathComponent(FileHash.hex(of: data))
             if !FileManager.default.fileExists(atPath: place.path) { try data.write(to: place, options: .atomic) }
         }
     }
 
     public func readBlob(_ hash: String) -> Data? {
-        (try? Data(contentsOf: blobs.appendingPathComponent(hash))).flatMap { BLAKE3.name(of: $0) == hash ? $0 : nil }
+        FileHash.readBlob(hash, in: blobs)
     }
 
     public func keepChops(of proof: SpotProof, blob: (String) -> Data?) {

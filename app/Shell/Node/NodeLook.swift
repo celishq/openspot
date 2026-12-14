@@ -47,7 +47,7 @@ struct NodeLook: ViewModifier {
         switch style.corner {
         case .card: SpotRoundShape(radius: SpotTokens.cardRadius)
         case .inner: SpotRoundShape(surface.inner())
-        case .tile: SpotRoundShape(radius: (style.width?.points(of: 0) ?? SpotTokens.settingsFoundTile) * SpotTokens.settingsTileCorner)
+        case .tile: SpotRoundShape(radius: (style.width?.points(of: 0) ?? SpotTokens.pageFoundTile) * SpotTokens.pageTileCorner)
         case .full: SpotRoundShape(radius: .infinity)
         case .some(.none), nil: SpotRoundShape(radius: 0)
         }

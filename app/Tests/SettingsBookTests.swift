@@ -249,21 +249,60 @@ final class SettingsBookTests: PanelCase {
         try land("keys")
         XCTAssertEqual(book.page, .top(.keyboard))
         try land("developer")
-        XCTAssertEqual(book.page, .general)
+        XCTAssertEqual(book.page, .top(.developer))
         try land("spot")
         XCTAssertEqual(book.page, .general)
         try land("account")
         XCTAssertEqual(book.page, .account)
         try land("search/screen")
-        XCTAssertEqual(model.library.query, "screen")
+        XCTAssertEqual(model.hub.query, "screen")
     }
 
-    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnGeneral() async throws {
+    func testTheKeysOfOpenspotAreOnTheKeyboardPageAndItsDeveloperRowsOnTheirOwnPage() async throws {
         await read()
 
         XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
-        XCTAssertEqual(book.rows.groups(in: .general).last?.id, "Developer")
-        XCTAssertEqual(book.rows.groups(in: .general).last?.rows.map(\.key), ["slow", "registries"])
+        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow", "registries", "stores"])
+        XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores"].contains($0.key) })
+    }
+
+    func testAStoreAddedInSettingsIsKeptInTheConfigAndRemovedAgain() async throws {
+        await read()
+        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
+
+        await book.add("wss://relay.test https://blobs.test", to: row)
+        let added = model.files.config.read().stores
+        await book.remove("wss://relay.test https://blobs.test", from: row)
+
+        XCTAssertEqual(added, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
+        XCTAssertEqual(model.files.config.read().stores, [])
+    }
+
+    func testTheStoresListTheDefaultFirstWithItsRelayOverItsBlossomAndThenTheAddedOnes() async throws {
+        await read()
+        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
+
+        await book.add("wss://relay.test https://blobs.test", to: row)
+        await read()
+        let entries = book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores")))
+
+        XCTAssertEqual(entries.map(\.isDefault), [true, false])
+        XCTAssertEqual(entries.last.map { [$0.title, $0.line] }, ["wss://relay.test", "https://blobs.test"])
+        XCTAssertEqual(entries.first?.title, model.files.defaultStore(in: model.files.config.read()).relay.absoluteString)
+    }
+
+    func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
+        await model.reload()
+        model.arrange()
+        await model.storeOpening?.value
+        await read()
+        let store = try XCTUnwrap(model.hubStore)
+        try await wait("the store's first read") { store.reads > 0 }
+        let before = store.reads
+
+        await book.add("wss://relay.test https://blobs.test", to: try XCTUnwrap(book.rows.row("openspot/stores")))
+
+        try await wait("the store reads again") { store.reads > before }
     }
 
     func testTheSpotsListEachSpotOnceByName() async throws {
@@ -446,6 +485,22 @@ final class SettingsBookTests: PanelCase {
 
         book.startRecording(try row("openspot/fix-key"))
         XCTAssertFalse(book.recordTap(.option))
+        XCTAssertNotNil(book.recording)
+    }
+
+    func testAShakeBecomesTheKeyOfASpotButNotOfTheApp() async throws {
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+
+        XCTAssertTrue(try row("cups/open").isSpotKey)
+        XCTAssertFalse(try row("openspot/panel-key").isSpotKey)
+        book.startRecording(try row("cups/open"))
+        XCTAssertTrue(book.recordShake())
+        try await wait("the shake") { (try? self.row("cups/open").value) == "shake" }
+        XCTAssertNil(book.recording)
+
+        book.startRecording(try row("openspot/panel-key"))
+        XCTAssertFalse(book.recordShake())
         XCTAssertNotNil(book.recording)
     }
 
@@ -687,7 +742,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
         XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
-        XCTAssertEqual(cups.banner?.line, "It would like to record your screen.")
+        XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")
         XCTAssertEqual(book.access.needed.map(\.id), [.screen])
         XCTAssertFalse(book.access.unneeded.contains { $0.id == .screen })

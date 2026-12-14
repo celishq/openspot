@@ -4,42 +4,52 @@ import Observation
 @MainActor
 @Observable
 public final class Store {
-    public private(set) var sources: [StoreSource] = []
-    private(set) var states: [StoreSource: StoreState] = [:]
-    public private(set) var place = StorePlace.mine
+    public internal(set) var sources: [StoreSource] = []
+    var states: [StoreSource: StoreState] = [:]
+    public private(set) var stores: [StoreShelf] = []
+    public internal(set) var isRead = false
+    public internal(set) var place = StorePlace.mine
     public private(set) var query = ""
     public private(set) var cards: [StoreCard] = []
     public private(set) var offered: [StoreCard] = []
     public private(set) var updates: [StoreCard] = []
     public private(set) var mine: [String: StoreCard] = [:]
     public private(set) var samples: [String: SpotSamples] = [:]
-    public private(set) var page: StorePage? {
+    public internal(set) var page: StorePage? {
         didSet {
             guard page == nil else { return }
             if shown != nil { shown = nil }
         }
     }
     public private(set) var ask: StoreAsk?
-    public private(set) var about: StorePage?
-    @ObservationIgnored private var aboutOpening: String?
+    public internal(set) var about: StorePage?
+    @ObservationIgnored var aboutOpening: String?
     public private(set) var shown: SampleChoice?
-    @ObservationIgnored private var shelves: [StorePlace: SearchList<StoreCard>] = [:]
-    @ObservationIgnored private var orders: [StorePlace: [String]] = [:]
-    @ObservationIgnored private var opening: String?
+    public private(set) var fetching: Set<String> = []
+    public private(set) var proposal: StoreProposalPage?
+    public internal(set) var running: Set<String> = []
+    @ObservationIgnored var shelves: [StorePlace: SearchList<StoreCard>] = [:]
+    @ObservationIgnored var orders: [StorePlace: [String]] = [:]
+    @ObservationIgnored var opening: String?
     @ObservationIgnored private var wanted: String?
-    @ObservationIgnored private var pages: [String: (card: StoreCard, page: StorePage)] = [:]
+    @ObservationIgnored var pages: [String: (card: StoreCard, page: StorePage)] = [:]
     @ObservationIgnored private var readingAhead: Task<Void, Never>?
-    @ObservationIgnored private var opened: StoreSource?
-    @ObservationIgnored private var checking: Task<Void, Never>?
-    @ObservationIgnored private(set) var reads = 0
-    @ObservationIgnored private let places: AppPlaces
-    @ObservationIgnored private let clock: RunClock
+    @ObservationIgnored var opened: StoreSource?
+    @ObservationIgnored var checking: Task<Void, Never>?
+    @ObservationIgnored var copies: [RelayStore: RelayCopyState] = [:]
+    @ObservationIgnored var readsStarted = 0
+    @ObservationIgnored var newestRead = 0
+    @ObservationIgnored private var hearing: Task<Void, Never>?
+    @ObservationIgnored var offers: [String: String] = [:]
+    @ObservationIgnored var reads = 0
+    @ObservationIgnored let places: AppPlaces
+    @ObservationIgnored let clock: RunClock
     @ObservationIgnored private let tools: SwiftBuild
-    @ObservationIgnored private let changed: @MainActor () async -> Void
+    @ObservationIgnored let changed: @MainActor () async -> Void
     @ObservationIgnored private let installed: @MainActor (String, PanelCell?) async -> [String]
     @ObservationIgnored private var clashCell: PanelCell?
-    @ObservationIgnored private let toast: @MainActor (ToastNote) -> Void
-    @ObservationIgnored private let listed: @MainActor () -> Void
+    @ObservationIgnored let toast: @MainActor (ToastNote) -> Void
+    @ObservationIgnored let listed: @MainActor () -> Void
 
     public init(
         places: AppPlaces, clock: RunClock = RunClock(), tools: URL = URL(fileURLWithPath: "/usr/bin", isDirectory: true), changed: @escaping @MainActor () async -> Void = {},
@@ -53,6 +63,24 @@ public final class Store {
         self.installed = installed
         self.toast = toast
         self.listed = listed
+        hearing = Task { [weak self, ends = places.relayCopies.ends()] in
+            for await _ in ends {
+                guard let self else { return }
+                await self.readIfChanged()
+            }
+        }
+    }
+
+    isolated deinit {
+        hearing?.cancel()
+    }
+
+    public var isFetchingPage: Bool {
+        page.map { $0.isCard && fetching.contains($0.id) } ?? false
+    }
+
+    public var isSettled: Bool {
+        isRead && (page != nil || offered.isEmpty)
     }
 
     public func state(of source: StoreSource) -> StoreState {
@@ -63,44 +91,12 @@ public final class Store {
         [.mine] + sources.map { .source($0) }
     }
 
-    public func read() async {
-        let shelf = await Self.read(places, opened: opened, orders: orders, now: clock.now())
-        reads += 1
-        if shelf.tookUpdates { await changed() }
-        if sources != shelf.sources { sources = shelf.sources }
-        if states != shelf.states { states = shelf.states }
-        shelves = shelf.shelves
-        orders = shelves.filter { $0.key != .mine }.mapValues { $0.all.map(\.id) }
-        if shelves[place] == nil {
-            place = .mine
-            page = nil
-        }
-        match()
-        list()
-        check()
-        pages = pages.filter { id, kept in home(of: id)?.card == kept.card }
-        readAhead()
-        if let id = page?.id { await load(id) }
-        if let id = aboutOpening ?? about?.id { await showAbout(id) }
-    }
-
     public func showAbout(_ id: String) async {
         aboutOpening = id
         let next = await StorePlace.mine.readPage(id, in: places, opened: nil, tools: tools, now: clock.now())
         guard aboutOpening == id else { return }
         aboutOpening = nil
         if next != about { about = next }
-    }
-
-    private func check() {
-        guard checking == nil, sources.contains(where: { $0.link != nil }) else { return }
-        let places = places
-        let now = clock.now()
-        checking = Task { [weak self] in
-            let changed = await places.refreshStores(now: now)
-            self?.checking = nil
-            if changed { await self?.read() }
-        }
     }
 
     public func show(_ id: String?, search text: String?) async -> Bool {
@@ -124,15 +120,15 @@ public final class Store {
     }
 
     func openHome() {
-        guard wanted == nil, place == .mine, page == nil, let home = sources.first(where: \.isBuiltIn) else { return }
+        guard wanted == nil, place == .mine, page == nil, let home = sources.first(where: { $0.relay != nil }) else { return }
         move(to: .source(home))
     }
 
     public func show(source text: String) async -> Bool {
         let stores = places.config.keptStores
         let fetch = places.fetch
-        let isLink = StoreSource.namesOneSpot(text)
-        switch await Self.run({ isLink ? try await StoreSource.read(oneSpot: text, keptIn: stores, fetch: fetch) : try StoreSource(file: URL(fileURLWithPath: text)) }) {
+        let isLink = StoreSource.namesImport(text)
+        switch await Self.run({ isLink ? try await StoreSource.read(import: text, keptIn: stores, fetch: fetch) : try StoreSource(opening: URL(fileURLWithPath: text)) }) {
         case .failure(let error):
             toast(.failure("Openspot cannot open \(isLink ? text : URL(fileURLWithPath: text).lastPathComponent). \(SpotsModel.reason(error))"))
             return false
@@ -141,10 +137,46 @@ public final class Store {
         }
     }
 
+    public func show(proposal next: StoreProposal) async -> Bool {
+        switch await Self.run({ try StoreSource(file: next.file) }) {
+        case .failure(let error):
+            toast(.failure("Openspot cannot open the release. \(SpotsModel.reason(error))"))
+            return false
+        case .success(let source):
+            guard await show(opened: source), let id = page?.id else { return false }
+            proposal = StoreProposalPage(event: next.event, item: id, source: source)
+            listed()
+            return true
+        }
+    }
+
+    func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
+        guard let shown = proposal, !running.contains(shown.item), let network = places.network else { return nil }
+        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
+        running.insert(shown.item)
+        listed()
+        let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }
+        running.remove(shown.item)
+        switch result {
+        case .success(let said):
+            if proposal == shown { proposal = nil }
+            listed()
+            let line = said.trimmingCharacters(in: .newlines)
+            toast("\(line)")
+            return line
+        case .failure(let error):
+            listed()
+            toast(.failure(SpotsModel.reason(error)))
+            return nil
+        }
+    }
+
     private func show(opened source: StoreSource) async -> Bool {
+        if proposal?.source != source { proposal = nil }
         opened = source
         await read()
         guard let id = shelves[.source(source)]?.all.first?.id else { return false }
+        wanted = id
         query = ""
         move(to: .source(source))
         match()
@@ -179,7 +211,7 @@ public final class Store {
     @discardableResult
     public func showKept(_ id: String) -> Bool {
         wanted = id
-        guard let kept = pages[id], let home = home(of: id), home.card == kept.card else { return false }
+        guard let kept = pages[id], !kept.page.isCard, let home = home(of: id), home.card == kept.card else { return false }
         move(to: home.place)
         page = kept.page
         show(kept.page.samples.first)
@@ -190,14 +222,14 @@ public final class Store {
         pages[id]?.page
     }
 
-    private func home(of id: String) -> (place: StorePlace, card: StoreCard)? {
+    func home(of id: String) -> (place: StorePlace, card: StoreCard)? {
         for place in placesInOrder {
             if let card = shelves[place]?.all.first(where: { $0.id == id }) { return (place, card) }
         }
         return nil
     }
 
-    private func readAhead() {
+    func readAhead() {
         guard readingAhead == nil else { return }
         let due = offered.map(\.id).filter { pages[$0] == nil }
         guard !due.isEmpty else { return }
@@ -219,9 +251,23 @@ public final class Store {
         if let next, let home = home(of: id), home.place == place { pages[id] = (home.card, next) }
         guard wanted == nil || wanted == id else { return }
         let choice = page?.id == next?.id ? next?.samples.kept(shown) : next?.samples.first
+        if next?.isCard == true { fetch(id) }
         if next != page { page = next }
         show(choice)
         for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
+    }
+
+    public func fetch(_ id: String) {
+        guard !fetching.contains(id), let relay = home(of: id)?.place.source?.relay else { return }
+        fetching.insert(id)
+        let places = places
+        Task { [weak self] in
+            _ = await Self.run({ try await places.getStoreSpot(id, in: relay) })
+            guard let self else { return }
+            self.pages[id] = nil
+            if self.page?.id == id { await self.load(id) }
+            self.fetching.remove(id)
+        }
     }
 
     public func show(size: SampleSize) {
@@ -239,8 +285,19 @@ public final class Store {
     }
 
     public func installPage(at cell: PanelCell? = nil) async {
-        guard let page else { return }
+        guard let page, !fetching.contains(page.id) else { return }
         let id = page.id
+        if page.isCard {
+            let places = places
+            let store = place.source?.relay
+            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: store) }) {
+                toast(.failure("Openspot did not get \(page.spot.name). \(SpotsModel.reason(error))"))
+                return
+            }
+            await load(id)
+            toast("Openspot fetched \(page.spot.name) and checked each file. Read its review, then choose Get again.")
+            return
+        }
         switch await Self.review(id, at: place, places, opened: opened, tools: tools, now: clock.now()) {
         case .success(let review?) where review.lines != page.trust:
             await load(id)
@@ -256,30 +313,42 @@ public final class Store {
     }
 
     public func update(_ id: String) async {
+        guard await fetch(id, "update") else { return }
         await ask(id, as: StoreAsk.update)
     }
 
     public func update(_ ids: [String]) async {
-        let update = SpotUpdate(places: places, clock: clock)
+        let yours = InstalledSpots(places: places, clock: clock)
+        let seen = offers
         _ = await act {
             var said = ""
-            for id in ids { said += try await update.run(id, isConfirmed: false) }
+            for id in ids { said += try await yours.update(id, isConfirmed: false, seen: seen) }
             return said
         }
     }
 
     public func updateAll() async {
-        let update = SpotUpdate(places: places, clock: clock)
-        _ = await act { try await update.run(nil, isConfirmed: false) }
+        let yours = InstalledSpots(places: places, clock: clock)
+        let seen = offers
+        _ = await act { try await yours.update(nil, isConfirmed: false, seen: seen) }
     }
 
     public func revert(_ id: String) async {
+        guard await fetch(id, "revert") else { return }
         await ask(id, as: StoreAsk.revert)
     }
 
+    private func fetch(_ id: String, _ verb: String) async -> Bool {
+        let yours = InstalledSpots(places: places, clock: clock)
+        guard case .failure(let error) = await Self.run({ try await yours.fetch(id) }) else { return true }
+        toast(.failure("Openspot did not \(verb) \((try? yours.name(of: id)) ?? id). \(SpotsModel.reason(error))"))
+        await read()
+        return false
+    }
+
     private func ask(_ id: String, as make: (StoreChange) -> StoreAsk) async {
-        let update = SpotUpdate(places: places, clock: clock)
-        switch await Self.run({ try StoreChange(id: id, name: update.name(of: id), powers: update.powers(id), reviewed: update.readSourceHash(id)) }) {
+        let yours = InstalledSpots(places: places, clock: clock)
+        switch await Self.run({ try StoreChange(id: id, name: yours.name(of: id), powers: yours.powers(id), reviewed: yours.readSourceHash(id)) }) {
         case .success(let change): ask = make(change)
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
@@ -287,7 +356,7 @@ public final class Store {
 
     public func confirm(_ clash: SpotClash? = nil) async {
         guard let ask else { return }
-        let update = SpotUpdate(places: places, clock: clock)
+        let yours = InstalledSpots(places: places, clock: clock)
         switch ask {
         case .clash(let review):
             guard let clash else { return }
@@ -295,53 +364,15 @@ public final class Store {
             await act(landing: review.install.landing(clash), at: clashCell) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
-            await act { try await update.run(change.id, isConfirmed: true, reviewed: change.reviewed) }
+            if !(await act { try await yours.update(change.id, isConfirmed: true, reviewed: change.reviewed) }) { await read() }
         case .revert(let change):
             self.ask = nil
-            await act { try await update.revert(change.id, isConfirmed: true, reviewed: change.reviewed) }
+            await act { try await yours.revert(change.id, isConfirmed: true, reviewed: change.reviewed) }
         }
     }
 
     public func dismissAsk() {
         if ask != nil { ask = nil }
-    }
-
-    @discardableResult
-    public func addSource(_ text: String) async -> String? {
-        let config = places.config
-        let fetch = places.fetch
-        let now = clock.now()
-        let added = await Self.run {
-            let source = try await StoreSource.read(text, keptIn: config.keptStores, fetch: fetch)
-            return (source: source, said: try await source.add(to: config, fetch: fetch, now: now))
-        }
-        switch added {
-        case .failure(let error):
-            return SpotsModel.reason(error)
-        case .success(let added):
-            await changed()
-            await read()
-            if let source = sources.first(where: { $0 == added.source }) { choose(.source(source)) }
-            toast(ToastNote(words: added.said.trimmingCharacters(in: .newlines)))
-            return nil
-        }
-    }
-
-    public func removeSource(_ source: StoreSource) async {
-        let config = places.config
-        let address = source.address
-        await act { try StoreSource.remove(address, from: config) }
-    }
-
-    public func retry(_ source: StoreSource) async {
-        guard let github = source.github else { return }
-        let fetch = places.fetch
-        let now = clock.now()
-        let name = source.name
-        await act {
-            try await github.refresh(fetch: fetch, now: now, force: true)
-            return "Fetched \(name) from GitHub."
-        }
     }
 
     @discardableResult
@@ -360,7 +391,7 @@ public final class Store {
         }
     }
 
-    private func list() {
+    func list() {
         var seen = Set<String>()
         let nextOffered = placesInOrder.dropFirst().flatMap { shelves[$0]?.all ?? [] }.filter { seen.insert($0.id).inserted }
         let nextUpdates = shelves[.mine]?.all.filter { $0.mark == .update } ?? []
@@ -370,10 +401,18 @@ public final class Store {
         if nextMine != mine { mine = nextMine }
         let nextSamples = Dictionary(nextOffered.map { ($0.id, $0.samples) }) { first, _ in first }
         if nextSamples != samples { samples = nextSamples }
+        var taken = Set<String>()
+        let nextStores = sources.map { source in
+            StoreShelf(
+                id: source.address, name: source.name, isRelay: source.relay != nil, state: state(of: source),
+                spots: (shelves[.source(source)]?.all ?? []).map(\.id).filter { taken.insert($0).inserted }
+            )
+        }
+        if nextStores != stores { stores = nextStores }
         listed()
     }
 
-    private func match() {
+    func match() {
         let search = SearchQuery(text: query)
         let next = shelves[place]?.matching(search) ?? []
         if next != cards { cards = next }
@@ -384,7 +423,7 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func run<T: Sendable>(_ work: @Sendable () async throws -> T) async -> Result<T, Error> {
+    nonisolated static func run<T: Sendable>(_ work: @Sendable () async throws -> T) async -> Result<T, Error> {
         do { return .success(try await work()) } catch { return .failure(error) }
     }
 
@@ -393,47 +432,14 @@ public final class Store {
     }
 
     @concurrent
-    private nonisolated static func read(_ places: AppPlaces, opened: StoreSource?, orders: [StorePlace: [String]], now: Date) async -> StoreRead {
-        let tookUpdates = await SpotUpdate(places: places).takeEachWithNoNewPower()
-        let config = places.config.read()
-        let sources = sources(in: places, config: config, opened: opened)
-        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map {
-            card(id: $0.id, spot: $0.spot, mark: StoreMark(of: $0), proof: places.readProof(of: $0.spot), updated: $0.revision?.day(now: now), in: places)
-        }
-        let had = Set(mine.map(\.id))
-        var cards: [StorePlace: [StoreCard]] = [.mine: mine]
-        for source in sources {
-            cards[.source(source)] = ordered(source.spots().compactMap { file in
-                file.spots.first.map { spot in
-                    let proof = places.readProof(of: spot)
-                    let published = proof.map { Date(timeIntervalSince1970: TimeInterval($0.last.event.createdAt)) }
-                    return card(id: file.id, spot: spot, mark: had.contains(file.id) ? .installed : nil, proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, in: places)
-                }
-            }, kept: orders[.source(source)])
-        }
-        return StoreRead(sources: sources, states: Dictionary(uniqueKeysWithValues: sources.map { ($0, $0.readState()) }.filter { $0.1 != .ready }), shelves: cards.mapValues { SearchList($0) { $0.readSearchText() } }, tookUpdates: tookUpdates)
-    }
-
-    private nonisolated static func card(id: String, spot: Spot, mark: StoreMark?, proof: SpotProof?, updated: String?, published: Date? = nil, in places: AppPlaces) -> StoreCard {
-        StoreCard(id: id, spot: spot, mark: mark, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof.map { String($0.version) }, updated: updated, published: published)
-    }
-
-    private nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {
-        let sorted = cards.sorted { $0.spot.comesBefore($1.spot) }
-        guard let kept else { return sorted.filter { $0.mark == nil } + sorted.filter { $0.mark != nil } }
-        let rank = Dictionary(kept.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        return sorted.filter { rank[$0.id] != nil }.sorted { rank[$0.id, default: 0] < rank[$1.id, default: 0] } + sorted.filter { rank[$0.id] == nil }
-    }
-
-    @concurrent
     private nonisolated static func review(_ id: String, at place: StorePlace, _ places: AppPlaces, opened: StoreSource?, tools: SwiftBuild, now: Date) async -> Result<StoreReview?, Error> {
-        let lacksTools = place.source?.isBuiltIn == true ? false : !(await tools.hasTools())
+        let lacksTools = !(await tools.hasTools())
         return Result {
             let config = places.config.read()
             let sources = sources(in: places, config: config, opened: opened)
             let chosen = place.source.flatMap { place in sources.first { $0 == place } }
             guard let install = try SpotCatalog(places: places, config: config, stores: sources).install(id, in: places, from: chosen) else { return nil }
-            let source = chosen ?? sources.first { $0.fetch(id) != nil }
+            let source = chosen ?? sources.first { $0.find(id) != nil }
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
                 updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, install: install,

@@ -79,8 +79,12 @@ public struct SpotsFolder: Sendable {
         core == nil ? [] : KeptScan.shared.load(self).coreChoices
     }
 
-    public func isCore(id: String) -> Bool {
+    public func runsFromCore(id: String) -> Bool {
         core != nil && KeptScan.shared.load(self).coreIDs.contains(id)
+    }
+
+    func ships(id: String) -> Bool {
+        core != nil && KeptScan.shared.load(self).shippedIDs.contains(id)
     }
 
     static func unremovable(_ id: String) -> String {

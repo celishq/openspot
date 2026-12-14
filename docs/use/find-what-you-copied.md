@@ -7,8 +7,7 @@ spots kept.
 
 ## Get back a copy
 
-You copied a link an hour ago, and three other things since. To get it back, search for Clipboard History and press
-Return. To open it from any app, set its shortcut in
+To get back a recent copy, search for Clipboard History and press Return. To open it from any app, set its shortcut in
 Settings › Clipboard History; it has none at first.
 
 Your copies show newest first, under a heading for each day, with your pinned copies on top. The copy before your last
@@ -23,8 +22,8 @@ one is selected, so Return puts it back on the clipboard.
 
 ## Find anything in the Timeline
 
-When what you want isn't a recent copy, such as something a spot kept, look in the Timeline. To open the Timeline, press
-`⇧⌘Y` in the panel, type `/timeline`, or search for Timeline and press Return.
+To find something older, or something a spot kept, look in the Timeline. To open it, press `⇧⌘Y` in the panel, type
+`/timeline`, or search for Timeline and press Return.
 
 Entries from the last six hours show as one item each. Older entries are grouped into an item for each part of today
 (Night, Morning, Afternoon and Evening), each day of this week, Last week, and each week before. Each group shows how
@@ -46,7 +45,7 @@ after Copy, Paste and Forget.
 
 ## Narrow the list
 
-A month of copies makes a long list. To keep only some entries, type a filter:
+To keep only some entries, type a filter:
 
 | Filter                       | Keeps                                                          |
 | ---------------------------- | -------------------------------------------------------------- |
@@ -65,9 +64,8 @@ A month of copies makes a long list. To keep only some entries, type a filter:
 
 ## Go back to a session
 
-Sometimes you want back more than a copy: the sheet you were on, and the text you typed in it. A session is one stretch
-of what you did in the panel, which Openspot keeps with its sheets and text. To list your sessions, type `is:session`,
-or choose Recent Sessions, which opens the Timeline with it typed.
+A session is one stretch of what you did in the panel, which Openspot keeps with its sheets and the text you typed. To
+list your sessions, type `is:session`, or choose Recent Sessions, which opens the Timeline with it typed.
 
 To open a session again as it was, press Return on it. To go back from there, press `⇧⌘[`. A session of the same sheet
 moves up instead of showing twice.

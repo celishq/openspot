@@ -46,6 +46,6 @@ public struct SpotDigest: Hashable, Sendable {
 
     public var hash: String {
         let lines = sorted.map { "\($0.path)\n\($0.hash)\n\($0.size)\n\($0.isExecutable)\n" }.joined()
-        return BLAKE3.hash(Data(lines.utf8)).hex
+        return FileHash.hex(of: Data(lines.utf8))
     }
 }

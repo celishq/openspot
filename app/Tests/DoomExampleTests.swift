@@ -52,7 +52,7 @@ final class DoomExampleTests: RepoSpotsCase {
         #!/bin/sh
         echo "$*" >> '\(folder.path)/compiled'
         if [ -f '\(folder.path)/clang-fails' ]; then
-          echo 'xcrun: error: invalid active developer path (/Library/Developer/CommandLineTools), missing xcrun' >&2
+          echo 'xcrun: error: invalid active developer path (/Hub/Developer/CommandLineTools), missing xcrun' >&2
           exit 1
         fi
         out=""

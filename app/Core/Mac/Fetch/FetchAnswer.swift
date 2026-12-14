@@ -3,6 +3,7 @@ import Foundation
 public enum FetchAnswer: Equatable, Sendable {
     public enum Cause: String, Sendable {
         case offline, timeout, limit, refused, unavailable
+        case noAccount = "no-account"
     }
 
     case answered(status: Int, url: String, headers: [String: String], body: String)

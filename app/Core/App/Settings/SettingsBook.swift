@@ -9,6 +9,7 @@ public final class SettingsBook {
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
+    private(set) var listDefaults: [String: [String]] = [:]
     public private(set) var author: Author?
     private var settledAuthor: String?
 
@@ -20,6 +21,7 @@ public final class SettingsBook {
     public private(set) var target: String?
     public private(set) var recording: String?
     public internal(set) var note: SettingsNote?
+    public internal(set) var shown: [String: String] = [:]
     private var clashCounts: [String: Int] = [:]
     var pending: [String: String] = [:]
     public private(set) var isOpen = false
@@ -33,7 +35,7 @@ public final class SettingsBook {
     @ObservationIgnored private var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
-    @ObservationIgnored var copiedWords: ClipboardLoan?
+    @ObservationIgnored var copiedSecret: ClipboardLoan?
 
     public init() {}
 
@@ -59,6 +61,7 @@ public final class SettingsBook {
 
     public func closed() {
         isOpen = false
+        if !shown.isEmpty { shown = [:] }
         recording = nil
         landing = nil
         if reading != nil || building != nil { isAhead = false }
@@ -166,11 +169,16 @@ public final class SettingsBook {
         if next.access != access { access = next.access }
         if next.spots != spots {
             spots = next.spots
-            model?.takeLibraryItems()
+            model?.takeHubItems()
         }
         if next.rows != rows { rows = next.rows }
+        hideChangedSecrets()
         if next.looks != looks { looks = next.looks }
-        if next.account != account { account = next.account }
+        if next.account != account {
+            account = next.account
+            model?.storeWatch?.wake()
+        }
+        if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
         if !isIndexed { index = nextIndex }
         take(rows: rows.all)
     }
@@ -223,9 +231,19 @@ public final class SettingsBook {
 
     @discardableResult
     public func recordTap(_ modifier: Shortcut.Modifiers) -> Bool {
-        guard let id = recording, let row = rows.row(id), row.spot != ReservedSetting.appSpot, let word = modifier.word else { return false }
+        guard let word = modifier.word else { return false }
+        return recordSpotKey(word)
+    }
+
+    @discardableResult
+    public func recordShake() -> Bool {
+        recordSpotKey(Trigger.shake.text)
+    }
+
+    private func recordSpotKey(_ value: String) -> Bool {
+        guard let id = recording, let row = rows.row(id), row.isSpotKey else { return false }
         recording = nil
-        Task { await set(row, to: word) }
+        Task { await set(row, to: value) }
         return true
     }
 
@@ -250,6 +268,11 @@ public final class SettingsBook {
 
     public func items(of row: SettingRow) -> [String] {
         value(of: row).items
+    }
+
+    public func entries(of row: SettingRow) -> [SettingsListEntry] {
+        let defaults = row.isOfApp ? listDefaults[row.key] ?? [] : []
+        return defaults.map { SettingsListEntry(text: $0, isDefault: true) } + items(of: row).map { SettingsListEntry(text: $0, isDefault: false) }
     }
 
     public func add(_ item: String, to row: SettingRow) async {

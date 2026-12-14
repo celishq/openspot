@@ -6,45 +6,7 @@ field() {
   printf '%s\n' "$grant" | awk -v key="$1=" 'NF == 0 { exit } index($0, key) == 1 { print substr($0, length(key) + 1); exit }'
 }
 
-# Prints a line `access|title|state|icon|color|how|why` for each step of the grant.
-steps() {
-  printf '%s\n' "$grant" | awk '
-    function out() { if (item != "" && item != "grant") print item "|" f["title"] "|" f["state"] "|" f["icon"] "|" f["color"] "|" f["how"] "|" f["why"] }
-    NF == 0 { out(); item = ""; split("", f); next }
-    { i = index($0, "="); k = substr($0, 1, i - 1); v = substr($0, i + 1) }
-    k == "item" { item = v; next } { f[k] = v }
-    END { out() }'
-}
-
-# Prints the tile of a permission, its Settings icon on its Settings colour. Takes the step, its box, its icon and colour.
-tile() {
-  printf '\nbox=%s-tile\nparent=%s\nclass=size-7 shrink-0 rounded-tile overflow-hidden items-center justify-center\n' "$1" "$2"
-  printf '\ntext=%s-fill\nparent=%s-tile\nclass=absolute inset-0 bg-current\ncolor=%s\n' "$1" "$1" "$4"
-  printf '\npicture=%s-icon\nparent=%s-tile\nclass=size-4\nvalue=%s\n' "$1" "$1" "$3"
-}
-
-# Prints one step. A step done or still to come is one quiet line; the step the walk waits on is a tile with why it is
-# needed and, for a switch in System Settings, where it is. Takes the permission, its title, its state, its icon, its colour,
-# the line of its switch and why.
-step() {
-  if [ "$3" != now ]; then
-    printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3 px-3.5\n' "$1"
-    tile "$1" "$1" "$4" "$5"
-    printf '\ntext=%s-words\nparent=%s\nclass=grow text-secondary\nvalue=%s\n' "$1" "$1" "$2"
-    [ "$3" = done ] && printf '\ntext=%s-state\nparent=%s\nclass=font-detail text-good\nvalue=Allowed\n' "$1" "$1"
-    return 0
-  fi
-  printf '\nbox=%s\nparent=steps\nclass=flex-row items-start gap-3 bg-tile rounded-inner p-3.5\n' "$1"
-  tile "$1" "$1" "$4" "$5"
-  printf '\nbox=%s-text\nparent=%s\nclass=grow gap-2\n' "$1" "$1"
-  printf '\nbox=%s-about\nparent=%s-text\nclass=gap-0.5\n' "$1" "$1"
-  openspot_words "$1-words" "$2" "$7" "$1-about"
-  [ -n "$6" ] && printf '\ntext=%s-switch\nparent=%s-text\nclass=font-detail text-secondary\nvalue=%s\n' "$1" "$1" "$6"
-  return 0
-}
-
-# Prints the ask in the words of macOS's own question: what the spot would like to do, its steps, then the button the
-# grant names, and Not Now.
+# Prints the ask as the alert shows it: the grant's title and line, then the button the grant names, and Not Now.
 page() {
   grant=$(openspot access grant) || exit 1
   printf 'frame=\nclass=gap-4\n'
@@ -54,10 +16,7 @@ page() {
     return
   fi
   printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=%s\n' "$(field ask)"
-  printf '\nbox=steps\nclass=gap-3\n'
-  steps | while IFS='|' read -r id title state icon color how why; do
-    step "$id" "$title" "$state" "$icon" "$color" "$how" "$why"
-  done
+  printf '\ntext=message\nparent=head\nclass=text-secondary\nvalue=%s\n' "$(field message)"
   printf '\nbox=end\nclass=gap-inner pt-1\n'
   printf '\nbutton=open\nparent=end\ntitle=%s\nclass=bg-accent\nclose=false\n' "$(field allow)"
   printf '\nbutton=later\nparent=end\ntitle=Not Now\nshortcut=escape\nclose=false\n'

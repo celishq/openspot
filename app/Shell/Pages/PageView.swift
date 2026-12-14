@@ -8,47 +8,42 @@ extension PageView {
     func title<Icon: View, Actions: View>(_ style: PageTitle, _ icon: Icon, _ title: String, _ line: String, link: PageLink? = nil, @ViewBuilder actions: () -> Actions) -> some View {
         switch style {
         case .heading:
-            Section {} header: {
-                VStack(alignment: .leading, spacing: SpotTokens.settingsTitleGap) {
+            bare {
+                VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                     Text(title)
-                        .font(SpotType.settingsTitle)
-                        .foregroundStyle(.primary)
+                        .font(SpotType.pageTitle)
                     if !line.isEmpty {
                         Text(line)
-                            .font(SpotType.settingsPageLine)
+                            .font(SpotType.pageLead)
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.bottom, SpotTokens.settingsHeadingGap)
-                .textCase(nil)
             }
         case .lead:
             if !line.isEmpty || link != nil {
-                Section {} header: {
+                bare {
                     lineText(line, link)
-                        .font(SpotType.settingsPageLine)
-                        .textCase(nil)
-                        .padding(.bottom, SpotTokens.settingsHeadingGap)
+                        .font(SpotType.pageLead)
                 }
             }
         case .card:
             Section {
-                HStack(alignment: .center, spacing: SpotTokens.settingsCompactGap) {
+                HStack(alignment: .center, spacing: SpotTokens.pageCompactGap) {
                     icon
-                    VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+                    VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                         Text(title)
-                            .font(SpotType.settingsGroup)
+                            .font(SpotType.pageGroup)
                             .lineLimit(1)
                         if !line.isEmpty || link != nil {
                             lineText(line, link)
-                                .font(SpotType.settingsLine)
+                                .font(SpotType.pageLine)
                         }
                     }
-                    Spacer(minLength: SpotTokens.settingsTrailingGap)
-                    HStack(spacing: SpotTokens.settingsValueGap) { actions() }
+                    Spacer(minLength: SpotTokens.pageTrailingGap)
+                    HStack(spacing: SpotTokens.pageValueGap) { actions() }
                         .fixedSize()
                 }
-                .padding(.vertical, SpotTokens.settingsCompactPadding)
+                .padding(.vertical, SpotTokens.pageCompactPadding)
             }
         }
     }
@@ -77,76 +72,42 @@ extension PageView {
             content()
                 .textCase(nil)
                 .foregroundStyle(.primary)
+                .padding(.bottom, SpotTokens.pageHeadingGap)
         }
     }
 
     func setting<Control: View>(_ title: String, _ line: String, @ViewBuilder _ control: () -> Control) -> some View {
         HStack {
             titled(title, line)
-            Spacer(minLength: SpotTokens.settingsValueGap)
+            Spacer(minLength: SpotTokens.pageValueGap)
             control()
         }
     }
 
-    func group<Rows: View>(_ title: String?, @ViewBuilder _ rows: () -> Rows) -> some View {
+    func group<Rows: View, Link: View>(_ title: String?, @ViewBuilder _ rows: () -> Rows, @ViewBuilder link: () -> Link = { EmptyView() }) -> some View {
         Section {
             rows()
         } header: {
             if let title {
-                Text(title)
-                    .font(SpotType.settingsGroup)
-                    .foregroundStyle(.primary)
+                GroupHead(title, link: link)
             }
-        }
-    }
-
-    func disclosed<Rows: View>(_ title: String, isOpen: Binding<Bool>, @ViewBuilder _ rows: () -> Rows) -> some View {
-        Section {
-            if isOpen.wrappedValue {
-                rows()
-            }
-        } header: {
-            Button {
-                isOpen.wrappedValue.toggle()
-            } label: {
-                HStack(spacing: SpotTokens.settingsValueGap) {
-                    Image(systemName: isOpen.wrappedValue ? "chevron.down" : "chevron.right")
-                        .font(SpotType.settingsLine)
-                        .foregroundStyle(.secondary)
-                        .frame(width: SpotTokens.settingsDisclosure)
-                    Text(title)
-                        .font(SpotType.settingsGroup)
-                        .foregroundStyle(.primary)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .textCase(nil)
         }
     }
 
     func folding<Item: Identifiable, Line: View>(_ title: String, _ items: [Item], isFolded: Binding<Bool>, @ViewBuilder _ line: @escaping (Item) -> Line) -> some View {
-        Section {
+        group(title) {
             ForEach(isFolded.wrappedValue ? Array(items.prefix(SpotTokens.foldedRows)) : items) { line($0) }
-        } header: {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .font(SpotType.settingsGroup)
-                    .foregroundStyle(.primary)
-                Spacer(minLength: SpotTokens.settingsValueGap)
-                if items.count > SpotTokens.foldedRows {
-                    Button {
-                        withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
-                    } label: {
-                        ZStack(alignment: .trailing) {
-                            Text("Show All").spotShown(isFolded.wrappedValue)
-                            Text("Show Less").spotShown(!isFolded.wrappedValue)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(isFolded.wrappedValue ? "Show All" : "Show Less")
+        } link: {
+            if items.count > SpotTokens.foldedRows {
+                GroupLink {
+                    withAnimation(SpotMotion.fade(isShown: isFolded.wrappedValue)) { isFolded.wrappedValue.toggle() }
+                } label: {
+                    ZStack(alignment: .trailing) {
+                        Text("Show All").spotShown(isFolded.wrappedValue)
+                        Text("Show Less").spotShown(!isFolded.wrappedValue)
                     }
-                    .buttonStyle(.link)
-                    .foregroundStyle(Color.accentColor)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(isFolded.wrappedValue ? "Show All" : "Show Less")
                 }
             }
         }
@@ -170,7 +131,7 @@ extension PageView {
     }
 
     func row<Content: View>(action: @escaping () -> Void, @ViewBuilder _ content: () -> Content) -> some View {
-        HStack(spacing: SpotTokens.settingsRowGap) {
+        HStack(spacing: SpotTokens.pageRowGap) {
             content()
         }
         .contentShape(Rectangle())
@@ -180,32 +141,32 @@ extension PageView {
 
     func empty<Actions: View>(_ symbol: String, _ title: String, _ line: String, @ViewBuilder actions: () -> Actions = { EmptyView() }) -> some View {
         Section {
-            VStack(spacing: SpotTokens.settingsHeroGap) {
+            VStack(spacing: SpotTokens.pageHeroGap) {
                 Image(systemName: symbol)
-                    .font(SpotType.settingsEmptySymbol)
+                    .font(SpotType.pageEmptySymbol)
                     .foregroundStyle(.secondary)
-                    .padding(.bottom, SpotTokens.settingsHeroGap)
+                    .padding(.bottom, SpotTokens.pageHeroGap)
                 Text(title)
-                    .font(SpotType.settingsGroup)
+                    .font(SpotType.pageGroup)
                 Text(line)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: SpotTokens.settingsValueGap) { actions() }
-                    .padding(.top, SpotTokens.settingsHeroGap)
+                HStack(spacing: SpotTokens.pageValueGap) { actions() }
+                    .padding(.top, SpotTokens.pageHeroGap)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, SpotTokens.settingsEmptyPadding)
+            .padding(.vertical, SpotTokens.pageEmptyPadding)
         }
     }
 
     func titled(_ title: String, _ line: String) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.settingsLineGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
             Text(title)
                 .lineLimit(1)
             if !line.isEmpty {
                 Text(line)
-                    .font(SpotType.settingsLine)
+                    .font(SpotType.pageLine)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -214,7 +175,7 @@ extension PageView {
 
     var chevron: some View {
         Image(systemName: "chevron.right")
-            .font(SpotType.settingsChevron)
+            .font(SpotType.pageChevron)
             .foregroundStyle(.tertiary)
     }
 

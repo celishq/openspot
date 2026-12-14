@@ -35,15 +35,13 @@ doesn't know needs one new share.
 Your handle names you on the stamp of each spot you share. A confirmed handle reads `@alice` with `✓ openspot.sh` under
 it. Any other reads `@alice·k3j9ab`, with the first six characters of the account's id.
 
-To use another registry than `openspot.sh`, add it in Settings › General › Handle registries.
+To use another registry than `openspot.sh`, add it in Settings › Developer › Handle registries.
 
 ## What spots can see
 
-`openspot account show` tells any spot the public facts: whether an account is signed in, its `id`, its `npub`, the
-`handle` it was made with, the day it was made (`since`), whether its words are backed up, and whether it syncs.
-
-No spot but Openspot's own can see your 12 words or change your account; see
-[`account`](../reference/spot-toml.md#account).
+Any spot can read the public facts of your account, such as its id and handle, with
+[`openspot account show`](../reference/commands-panel.md#account-show). No spot but Openspot's own can see your 12 words
+or change your account; see [`account`](../reference/spot-toml.md#account).
 
 [Handles and registries](../reference/spot-file.md#handles-and-registries) and [Proof records](../reference/spot-file.md#proof-records)
 show how the account's keys, records and handles work.
