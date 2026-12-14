@@ -15,6 +15,7 @@ clipboard = "Copies the link of a call."
 "openspot.sheet.text" = true
 "openspot.calendar.change" = { days = 3 }
 "openspot.reminders.change" = { days = 3 }
+while-shown = ["openspot.calendar.change", "openspot.reminders.change"]
 
 [settings]
 calendars = { type = "text", icon = "calendar" }

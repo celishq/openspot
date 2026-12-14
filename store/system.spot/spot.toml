@@ -13,3 +13,4 @@ keywords = ["cpu", "battery", "memory", "ram", "disk", "storage", "space", "airp
 "openspot.power.change" = true
 "openspot.device.connect" = true
 "openspot.disk.mount" = true
+while-shown = ["openspot.system.load", "openspot.power.change", "openspot.device.connect", "openspot.disk.mount"]

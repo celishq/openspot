@@ -68,7 +68,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .attachment: "Put a value in the panel’s field when the panel opens or Tab picks its attachment."
         case .context: "Read what people work on: the front tab, the files selected in Finder and the selected text."
         case .browser: "Open a page in a browser, and close the front tab of a browser."
-        case .timeline: "Add to its own timeline and read it back, and run on its events also while the panel is closed. Only you can pause the timeline or change how long it keeps."
+        case .timeline: "Add to its own timeline and read it back. Only you can pause the timeline or change how long it keeps."
         case .bluetooth: "Read and change the Bluetooth devices near your Mac, such as a lamp."
         case .display: "Turn a display off and on."
         case .network: "Reach the network, such as with env.fetch."

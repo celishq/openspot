@@ -79,6 +79,20 @@ expression in place of `true`. Your spot then runs only for the values that matc
 "openspot.power.change" = "^battery$"
 ```
 
+## Wait until your spot shows
+
+An event runs your spot even while the panel is closed, so a spot can act on it, such as log it or quit an app. Power
+only draws the power source, so a run while nobody looks is wasted. To run on an event only while your spot shows,
+name it in `while-shown`:
+
+```toml
+[on]
+"openspot.power.change" = true
+while-shown = ["openspot.power.change"]
+```
+
+Power still [catches up when the panel opens](#catch-up-when-the-panel-opens).
+
 ## Hear Calendar and Reminders
 
 `openspot.calendar.change` and `openspot.reminders.change` bring no value. They say only that something changed, so
@@ -88,8 +102,8 @@ read what you need with `openspot calendar events` or `openspot reminders due`, 
 
 ## Act when the Mac sleeps or a display changes
 
-Four events run your spot whether it shows or not: `openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep`
-and `openspot.display.wake`. Lamp turns a Bluetooth lamp off before the Mac sleeps, and with its display:
+Four events always run your spot, and `while-shown` can't hold them: `openspot.mac.sleep`, `openspot.mac.wake`,
+`openspot.display.sleep` and `openspot.display.wake`. Lamp turns a Bluetooth lamp off before the Mac sleeps, and with its display:
 
 ```toml
 [uses]
@@ -155,6 +169,7 @@ icon = "bolt"
 [on]
 "openspot.panel.open" = true
 "openspot.power.change" = true
+while-shown = ["openspot.power.change"]
 ```
 
 `power.spot/power.sh`:
