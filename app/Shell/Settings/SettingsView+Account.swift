@@ -32,9 +32,16 @@ extension SettingsView {
                 mark(account)
                 if let key = account.shortNpub { Text(key).monospaced() }
                 if let since = account.sinceLine { Text(since) }
-                Button(editsSign ? "Done" : "Edit Your Sign") { editsSign.toggle() }
-                    .foregroundStyle(.primary)
-                    .padding(.top, SpotTokens.accountSignGap)
+                Group {
+                    if editsSign {
+                        Button("Save") { editsSign = false }
+                            .buttonStyle(.borderedProminent)
+                    } else {
+                        Button("Edit Your Sign") { editsSign = true }
+                    }
+                }
+                .foregroundStyle(.primary)
+                .padding(.top, SpotTokens.accountSignGap)
             } actions: {
                 menu(account)
             }
