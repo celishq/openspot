@@ -149,14 +149,14 @@ final class SpotFetchTests: SpotRunsCase {
         try FileManager.default.copyItem(at: spot, to: folder.appendingPathComponent("analytics.spot"))
         let analytics = try sheet("analytics").spot
         let day = Date().formatted(.iso8601.year().month().day())
-        answer("https://openspot.sh/analytics/sql", body: #"{"meta":[],"data":[{"event":"site.download","day":"\#(day) 00:00:00","count":"40","recent":"2"}],"rows":1}"#)
+        answer("https://openspot.sh/analytics/sql", body: #"{"meta":[],"data":[{"event":"site.download","source":"website","day":"\#(day) 00:00:00","count":"40","recent":"2"}],"rows":1}"#)
         let rows = try await runs.answer(of: analytics, ScriptEntry.show.name, limit: 10)
         answer("https://openspot.sh/analytics/sql", status: 403, body: #"{"error":"The key ab is not an admin."}"#)
         let refused = try await runs.answer(of: analytics, ScriptEntry.show.name, limit: 10)
 
         let blocks = TextBlock.blocks(in: rows)
         XCTAssertEqual(blocks.first?.value("detail"), "2 downloads in 24 h")
-        XCTAssertEqual(blocks.first { $0.firstLine == "item=site.download" }?.value("detail"), "2 in 24 h · 40 in 30 days")
+        XCTAssertEqual(blocks.first { $0.firstLine == "text=event-site.download-counts" }?.value("value"), "1 a day → 2 today")
         XCTAssertEqual(TextBlock.blocks(in: refused).map { $0.value("detail") }, ["The key ab is not an admin."])
         XCTAssertTrue(FakeWeb.asked.withLock { $0.last }?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
     }

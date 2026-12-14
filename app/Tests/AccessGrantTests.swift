@@ -158,10 +158,10 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Takes screenshots and screen recordings\nmessage=To do this, turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nstep=screen\nallow=Allow\n")
     }
 
-    func testAChangeOfAnAccessReachesAHiddenSpotOnlyWhenItKeepsTheTimeline() async throws {
+    func testAChangeOfAnAccessReachesAHiddenSpotUnlessItSkipsItWhileHidden() async throws {
         let heard = folder.appendingPathComponent("heard")
-        try "#!/bin/sh\n\(TestSpot.event)\necho \"ear $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true")
-        try "#!/bin/sh\n\(TestSpot.event)\necho \"keeper $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("keeper"), toml: "title = 'Keeper'\nuses = { timeline = '' }\n\n[on]\n\"openspot.access.change\" = true")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"ear $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("ear"), toml: "title = 'Ear'\n\n[on]\n\"openspot.access.change\" = true\nskip-while-hidden = [\"openspot.access.change\"]")
+        try "#!/bin/sh\n\(TestSpot.event)\necho \"keeper $ev $val\" >> '\(heard.path)'\n".writeScript(to: spots.spotFile("keeper"), toml: "title = 'Keeper'\n\n[on]\n\"openspot.access.change\" = true")
         await model.reload()
         _ = try await call(["access", "grant", "standup"])
 
