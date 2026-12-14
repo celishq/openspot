@@ -255,7 +255,6 @@ public final class SpotsModel {
     public internal(set) var placeDemo: PlaceDemo? {
         didSet { takeShade() }
     }
-    public internal(set) var floatOutline: String?
     @ObservationIgnored var panePreview: PanePreview?
     public private(set) var panelShade = PanelShade()
     public internal(set) var hubDrop: SpotDrop?

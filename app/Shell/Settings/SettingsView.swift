@@ -16,7 +16,6 @@ struct SettingsView: PageView {
     @State var step: SettingsAccountSheet.Step?
     @State var isUnsetFolded = true
     @State var wallpaper: CGImage?
-    @State var placeRows = PlaceRows()
     @State private var shakeWatch: SpotShakeWatch?
     @State private var scroll = PageScroll()
 

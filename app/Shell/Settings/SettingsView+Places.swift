@@ -2,34 +2,15 @@ import OpenspotCore
 import SwiftUI
 
 extension SettingsView {
-    nonisolated static let placesSpace = "places"
-
     @ViewBuilder
     func openItGroup(_ rows: [SpotOpenRow], _ item: HubListItem) -> some View {
         if !rows.isEmpty {
             group("Open It") {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        if index > 0 {
-                            Divider()
-                        }
-                        openLine(row, item)
-                            .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
-                            .padding(.vertical, SpotTokens.pagePlaceLineInset)
-                            .onGeometryChange(for: ClosedRange<CGFloat>.self, of: { $0.frame(in: .named(Self.placesSpace)).minY...$0.frame(in: .named(Self.placesSpace)).maxY }) { range in
-                                if let place = row.place, place != .panel { placeRows.keep(place, at: range) }
-                            }
-                    }
+                ForEach(rows) { row in
+                    openLine(row, item)
+                        .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
+                        .modifier(OpenItRow(model: model, place: row.place))
                 }
-                .coordinateSpace(.named(Self.placesSpace))
-                .contentShape(Rectangle())
-                .onContinuousHover(coordinateSpace: .named(Self.placesSpace)) { phase in
-                    switch phase {
-                    case .active(let point): model.previewPlace(placeRows.place(at: point.y))
-                    case .ended: model.previewPlace(nil)
-                    }
-                }
-                .padding(.vertical, -SpotTokens.pagePlaceLineInset)
             }
         }
     }

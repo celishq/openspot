@@ -20,15 +20,6 @@ extension SpotsModel {
         }
     }
 
-    public func previewPlace(_ place: SpotPlace?) {
-        asOnePress {
-            revealingPane {
-                hub.session.pointedPlace = place.flatMap { place in hub.picked.map { ($0, place) } }
-                takePanePreview()
-            }
-        }
-    }
-
     func revealingPane(_ act: () -> Void) {
         let before = panePreview
         act()
@@ -43,7 +34,7 @@ extension SpotsModel {
     }
 
     func takePanePreview() {
-        if hub.session.pointedPlace?.spot != hub.picked { hub.session.pointedPlace = nil }
+        if let pointed = hub.session.pointedPlace, pointed.spot != hub.picked { hub.session.pointedPlace = nil }
         if shownPage != .look { hub.session.pointedLook = nil }
         let next = isHubOpen ? PanePreview(of: hub.pickedItem, pointed: hub.session.pointedPlace?.place, demo: demoType, look: hub.session.pointedLook) : nil
         let last = panePreview
@@ -55,77 +46,9 @@ extension SpotsModel {
         takeMenuDemo()
     }
 
-    private func showPlacePreview(_ preview: PlacePreview, of id: String) {
-        switch preview {
-        case .menuBarIcon: runs.preview(mark: id)
-        case .floatOutline: floatOutline = id
-        case .search, .searchItems, .field: placeDemo = placeDemo(of: preview, for: id)
-        case .contextMenu: break
-        }
-    }
-
-    private func endPlacePreview(_ preview: PlacePreview) {
-        switch preview {
-        case .menuBarIcon: runs.preview(mark: nil)
-        case .floatOutline: if floatOutline != nil { floatOutline = nil }
-        case .search, .searchItems, .field: if placeDemo != nil { placeDemo = nil }
-        case .contextMenu: break
-        }
-    }
-
     private func paint(_ look: ListedTheme?) {
         let corners = look?.layout.radius ?? (laidOut ?? Theme.Layout()).radius
         SpotTokens.take(SpotTokens.layout.with(radius: corners))
         host.paint(look?.colours ?? takenTheme.colours, corners: corners)
-    }
-
-    private var demoOrder: ContextMenuOrder? {
-        switch panePreview {
-        case .menu(let type)?:
-            return contextMenuOrders.first { $0.type == type } ?? contextMenuOrders.first
-        case .place(let id, .contextMenu)?:
-            return contextMenuOrders.first { $0.actions.contains { action in
-                if case .take(let spot, _) = action.action.kind { spot == id } else { false }
-            } }
-        default:
-            return nil
-        }
-    }
-
-    private func takeMenuDemo() {
-        guard let order = demoOrder else {
-            if menuDemo != nil { menuDemo = nil }
-            return
-        }
-        guard menuDemo == nil else { return takeDemoMenu() }
-        menuDemo = MenuDemo(type: order.type, menu: ActionMenu.preview(of: order))
-        host.nextFrame { [weak self] in self?.growDemo() }
-    }
-
-    private func growDemo() {
-        guard menuDemo?.isGrown == false else { return }
-        change(.grow(isOpen: true)) { menuDemo?.isGrown = true }
-    }
-
-    func takeDemoMenu() {
-        guard let demo = menuDemo, let order = demoOrder else { return }
-        let menu = ActionMenu.preview(of: order)
-        if demo.type != order.type || demo.menu != menu { menuDemo = MenuDemo(type: order.type, menu: menu, isGrown: demo.isGrown) }
-    }
-
-    private func placeDemo(of preview: PlacePreview, for id: String) -> PlaceDemo? {
-        guard let entry = card(id: id) else { return nil }
-        let typed = { (text: String) in String(text.prefix(SpotTokens.pagePlaceTyped)) }
-        guard preview == .searchItems, let first = runsByID[id]?.list.shown.first else {
-            if preview == .field { return PlaceDemo(query: "", rows: [], placements: [], chip: entry.spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)) }
-            return laidDemo(query: typed(entry.spot.name), rows: [entry])
-        }
-        let query = typed(first.title)
-        let items = (runsByID[id]?.list.shown ?? []).filter { $0.title.localizedCaseInsensitiveContains(query) }.prefix(SpotTokens.pagePlaceItems)
-        return laidDemo(query: query, rows: items.map { Entry(spot: entry.spot, item: $0) })
-    }
-
-    private func laidDemo(query: String, rows: [Entry]) -> PlaceDemo {
-        PlaceDemo(query: query, rows: rows, placements: panel.list(rows.map(searchSize)), chip: nil)
     }
 }

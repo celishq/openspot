@@ -26,16 +26,16 @@ extension SpotsModel {
 
     @discardableResult
     public func addToPanel(_ id: String) -> PanelPlace {
-        asOnePress { place(id, at: freeCells.first ?? PanelCell(row: 0, column: 0), selects: false) }
+        asOnePress { place(id, at: firstFreeCell, selects: false) }
+    }
+
+    var firstFreeCell: PanelCell {
+        freeCells.first ?? PanelCell(row: 0, column: 0)
     }
 
     func place(_ id: String, at first: PanelCell, selects: Bool = false, ending: () -> Void = {}, landed: @escaping @MainActor () -> Void = {}) -> PanelPlace {
         guard let entry = card(id: id), arranges(entry) else { return .unknown }
-        let others = laidPanel().spots.filter { $0.id != id }
-        let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
-        let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
-        let laid = panel.place(spots, first: others.count)
-        guard laid.contains(where: { $0.index == others.count }) else { return .tooLarge }
+        guard let (others, laid) = addition(of: entry, at: first) else { return .tooLarge }
         let placed = Set(laid.map(\.index))
         let off = others.indices.filter { !placed.contains($0) }.map { others[$0] }
         saveLayout(laid, as: .add, of: others + [entry], selecting: id, ending: ending, landed: landed, also: { choices in
@@ -44,6 +44,14 @@ extension SpotsModel {
         })
         if selects { _ = showCard(id) }
         return .placed(off: off.map(\.spot.name))
+    }
+
+    func addition(of entry: Entry, at first: PanelCell) -> (others: [Entry], laid: [SpotPlacement])? {
+        let others = laidPanel().spots.filter { $0.id != entry.id }
+        let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
+        let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
+        let laid = panel.place(spots, first: others.count)
+        return laid.contains(where: { $0.index == others.count }) ? (others, laid) : nil
     }
 
     @discardableResult
