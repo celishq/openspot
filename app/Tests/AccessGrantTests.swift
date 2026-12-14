@@ -112,6 +112,44 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(clock.tolerances.first ?? nil, .milliseconds(250))
     }
 
+    func testTheScreenStepAsksMacOSAndOpensItsSwitchBeforeItOffersARestart() async throws {
+        _ = try await call(["access", "grant", "standup"])
+        try await turn(.calendars)
+        try await wait("the screen step") { self.model.grant?.step == .screen }
+        ModelApp.restarts = 0
+        XCTAssertEqual(model.grant?.allow, "Open System Settings")
+
+        _ = try await call(["access", "grant", "--next"])
+
+        try await wait("the ask for the screen") { self.accesses.asks == [.screen] }
+        try await wait("the restart offered") { self.model.grant?.allow == "Quit & Reopen" }
+        XCTAssertEqual(ModelApp.restarts, 0)
+        model.endGrant()
+        _ = try await call(["access", "grant", "screen"])
+        XCTAssertEqual(model.grant?.allow, "Quit & Reopen")
+    }
+
+    func testTheScreenStepStillOffAfterItsRestartSaysToAddOpenspotAgain() async throws {
+        _ = try await call(["access", "grant", "standup"])
+        try await turn(.calendars)
+        try await wait("the screen step") { self.model.grant?.step == .screen }
+        ModelApp.restarts = 0
+        _ = try await call(["access", "grant", "--next"])
+        try await wait("the restart offered") { self.model.grant?.allow == "Quit & Reopen" }
+        _ = try await call(["access", "grant", "--next"])
+        try await wait("the restart for the screen") { ModelApp.restarts == 1 }
+
+        clock = FakeClock()
+        host = FakeHost()
+        relaunch()
+        try await start()
+        await model.resumeGrant()
+
+        XCTAssertEqual(model.grant?.step, .screen)
+        XCTAssertEqual(model.grant?.allow, "Open System Settings")
+        XCTAssertEqual(model.grant?.message, "If Openspot is already on in System Settings › Privacy & Security › Screen & System Audio Recording, remove it with −, then turn it on again.")
+    }
+
     func testAccessGrantPrintsTheStepItWaitsOnAndWhereItsSwitchIs() async throws {
         _ = try await call(["access", "grant", "standup"])
         try await turn(.calendars)
@@ -134,7 +172,7 @@ final class AccessGrantTests: PanelCase {
         try await wait("System Settings at the screen's switch") { self.accesses.asks == [.screen] }
     }
 
-    func testTheAppToDragLeavesWhenItsAccessTurnsOnAndWhenTheGrantEnds() async throws {
+    func testTheAppToDragLeavesWhenItsAccessTurnsOn() async throws {
         XCTAssertTrue(model.grant(nil, needs: [.screen]))
         model.nextGrantStep()
         XCTAssertEqual(host.appTile, .screen)
@@ -142,12 +180,15 @@ final class AccessGrantTests: PanelCase {
         try await turn(.screen)
         try await wait("the end of the grant") { self.model.grant == nil }
         XCTAssertNil(host.appTile)
+    }
 
-        accesses.set(.screen, to: .denied)
+    func testTheAppToDragLeavesWhenTheGrantEnds() async throws {
         XCTAssertTrue(model.grant(nil, needs: [.screen]))
         model.nextGrantStep()
         XCTAssertEqual(host.appTile, .screen)
+
         model.endGrant()
+
         XCTAssertNil(host.appTile)
     }
 

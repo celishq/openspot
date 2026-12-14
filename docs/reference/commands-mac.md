@@ -56,7 +56,7 @@ Opens the ask in the panel, which walks people through each macOS permission tha
 
 - With a permission, such as `screen`, it walks them through that one.
 - `--next` takes the step the ask waits on: it asks macOS, which shows its own question or its switch in System
-  Settings, or restarts Openspot for a step that needs it.
+  Settings. A step that needs a restart, such as `screen`, restarts Openspot on the next `--next`.
 - With no id, it prints the guided grant that runs, or nothing when none runs. `--end` ends it.
 - That print is an `item=grant` block with `spot=`, `title=`, the `ask=` title that says what the step it waits on does for
   people, the `message=` line under it that says what to allow or turn on, the `step=` it waits on and the `allow=` words of its main button.
