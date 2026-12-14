@@ -1,29 +1,52 @@
 const SQL = `SELECT blob1 AS event,
+  blob4 AS source,
   toStartOfDay(timestamp) AS day,
   SUM(_sample_interval) AS count,
   sumIf(_sample_interval, timestamp > NOW() - INTERVAL '1' DAY) AS recent
 FROM openspot_usage
 WHERE timestamp > NOW() - INTERVAL '30' DAY
-GROUP BY event, day
+GROUP BY event, source, day
 ORDER BY event, day
+FORMAT JSON`
+
+const USERS_SQL = `SELECT toStartOfDay(timestamp) AS day,
+  count(DISTINCT blob5) AS count
+FROM openspot_usage
+WHERE blob1 = 'site.update.check' AND blob5 != '' AND timestamp > NOW() - INTERVAL '30' DAY
+GROUP BY day
+ORDER BY day
 FORMAT JSON`
 
 const DAYS = 30
 const TREND = 16
 const LEAD = "site.download"
-const KEY = ["site.download", "site.update.check", "relay.message"]
+const USERS = "site.update.user"
+const KEY = ["site.download", USERS, "site.download.update"]
 const NAMES = {
   "site.download": "Downloads",
+  "site.download.update": "Updates",
+  [USERS]: "Daily users",
   "site.update.check": "Update checks",
   "relay.message": "Relay messages",
   "relay.connection.opened": "Relay connections",
   "relay.connection.closed": "Closed connections",
 }
-const SHORT = { "relay.message": "Messages" }
+const SHORT = { [USERS]: "Users" }
 
 /** The UTC days of the last 30, oldest first, as `YYYY-MM-DD`. */
 function days(now) {
   return Array.from({ length: DAYS }, (_, index) => new Date(now.getTime() - (DAYS - 1 - index) * 86400000).toISOString().slice(0, 10))
+}
+
+/** The event of a row: a download from the website keeps `site.download`, and one by an update is `site.download.update`. */
+function eventName(row) {
+  return row.event === "site.download" && row.source !== "website" ? "site.download.update" : row.event
+}
+
+/** The rows of daily users, one for each UTC day, whose count of the last day is that of yesterday, the last whole day. */
+function users(rows, now) {
+  const yesterday = new Date(now.getTime() - 86400000).toISOString().slice(0, 10)
+  return rows.map((row) => ({ event: USERS, day: row.day, count: row.count, recent: String(row.day).startsWith(yesterday) ? row.count : 0 }))
 }
 
 /** Each event's daily counts, its count of the last 24 hours, its 30-day total and its change on the daily average. */
@@ -31,11 +54,12 @@ function events(rows, now) {
   const span = days(now)
   const found = new Map()
   for (const row of rows) {
-    const event = found.get(row.event) ?? { name: row.event, title: NAMES[row.event] ?? row.event, series: span.map(() => 0), recent: 0 }
+    const name = eventName(row)
+    const event = found.get(name) ?? { name, title: NAMES[name] ?? name, series: span.map(() => 0), recent: 0 }
     const index = span.indexOf(String(row.day).slice(0, 10))
     if (index >= 0) event.series[index] += Number(row.count)
     event.recent += Number(row.recent)
-    found.set(row.event, event)
+    found.set(name, event)
   }
   return [...found.values()].map((event) => {
     const month = event.series.reduce((sum, count) => sum + count, 0)
@@ -68,6 +92,12 @@ function figure(event, parent) {
   ]
 }
 
+/** The line under an event: its last day and its 30 days, which for daily users is their average a day. */
+function eventDetail(event) {
+  if (event.name === USERS) return `${count(event.recent)} yesterday · ${count(Math.round(event.month / DAYS))} a day`
+  return `${count(event.recent)} in 24 h · ${count(event.month)} in 30 days`
+}
+
 /** The frame of the dashboard for these rows at this time: the card, the key figures, the lead's chart and every event. */
 function dashboard(rows, now) {
   const all = events(rows, now)
@@ -98,27 +128,35 @@ function dashboard(rows, now) {
 
     { box: "events", role: "list", recents: false, class: "card:hidden" },
     { text: "events-head", parent: "events", class: "font-section", value: "Events" },
-    ...all.sort((a, b) => b.month - a.month).map((event) => ({ item: event.name, parent: "events", title: event.title, detail: `${count(event.recent)} in 24 h · ${count(event.month)} in 30 days` })),
+    ...all.sort((a, b) => b.month - a.month).map((event) => ({ item: event.name, parent: "events", title: event.title, detail: eventDetail(event) })),
   ]
+}
+
+/** The rows that openspot.sh answers for `sql`, or the fault item that says why it gave none. */
+async function query(sql, env) {
+  let answer
+  try {
+    answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: sql, authorize: true })
+  } catch (error) {
+    return { fault: { item: "fault", title: "Can't read the usage", detail: error.message } }
+  }
+  if (!answer.ok) {
+    const text = await answer.text()
+    let reason = text.split("\n")[0]
+    try {
+      reason = JSON.parse(text).error ?? reason
+    } catch {}
+    return { fault: { item: "fault", title: `openspot.sh answered ${answer.status}`, detail: reason } }
+  }
+  return { rows: (await answer.json()).data }
 }
 
 export default {
   async show(_, env) {
-    let answer
-    try {
-      answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: SQL, authorize: true })
-    } catch (error) {
-      return [{ item: "fault", title: "Can't read the usage", detail: error.message }]
-    }
-    if (!answer.ok) {
-      const text = await answer.text()
-      let reason = text.split("\n")[0]
-      try {
-        reason = JSON.parse(text).error ?? reason
-      } catch {}
-      return [{ item: "fault", title: `openspot.sh answered ${answer.status}`, detail: reason }]
-    }
-    const { data } = await answer.json()
-    return dashboard(data, new Date())
+    const [usage, daily] = await Promise.all([query(SQL, env), query(USERS_SQL, env)])
+    const fault = usage.fault ?? daily.fault
+    if (fault) return [fault]
+    const now = new Date()
+    return dashboard([...usage.rows, ...users(daily.rows, now)], now)
   },
 }
