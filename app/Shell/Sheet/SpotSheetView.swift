@@ -119,17 +119,21 @@ private struct SheetContentView: View {
     }
 
     private var header: some View {
-            HStack(spacing: SpotTokens.wordsGap) {
+            HStack(alignment: .top, spacing: SpotTokens.wordsGap) {
                 glyph
-                ZStack(alignment: .leading) {
+                    .frame(height: SpotType.headerRow)
+                ZStack(alignment: .topLeading) {
                     if showsCardWords {
-                        words(title: cardState?.title, subtitle: cardState.map(\.subtitle) ?? state.subtitle)
+                        let subtitle = cardState.map(\.subtitle) ?? state.subtitle
+                        words(title: cardState?.title, subtitle: subtitle)
                             .environment(\.spotIsOnSolid, showsFill)
                             .frame(width: max(cardWordsWidth, 0), alignment: .leading)
+                            .padding(.top, SpotType.headerInset(hasDetail: form == nil && subtitle != nil))
                             .morph(progress, opacity: { [morph] in morph.sourceOpacity(at: $0) })
                     }
                     words(subtitle: state.subtitle)
                         .frame(width: max(sheetWordsWidth, 0), alignment: .leading)
+                        .padding(.top, SpotType.headerInset(hasDetail: form == nil && state.subtitle != nil))
                         .morph(progress, opacity: sheetWordsOpacity)
                 }
                 .frame(width: max(sheetWordsWidth, 0), alignment: .leading)
@@ -256,8 +260,7 @@ private struct SheetContentView: View {
         guard !hasCardLook, cardSize.rows > 1 else { return .zero }
         let hasSubtitle = form == nil && state.subtitle != nil
         let wordsHeight = SpotType.titleLine + (hasSubtitle ? SpotType.lineGap + SpotType.detailLine : 0)
-        let row = max(SpotTokens.glyph, wordsHeight)
-        let top = SpotTokens.padding + (row - wordsHeight) / 2
+        let top = SpotTokens.padding + SpotType.headerInset(hasDetail: hasSubtitle)
         return CGSize(
             width: -(SpotTokens.glyph + SpotTokens.wordsGap),
             height: SpotTokens.height(rows: cardSize.rows) - SpotTokens.padding - wordsHeight - top
