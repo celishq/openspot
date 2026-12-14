@@ -41,6 +41,7 @@ struct OwnRelease: PrintedRecord, Codable, Hashable, Sendable {
         status = switch try box.decode(String.self, forKey: .state) {
         case "approved": .approved
         case "rejected": .rejected(reason: reason ?? "")
+        case "removed": .removed(reason: reason ?? "")
         default: .waiting
         }
     }

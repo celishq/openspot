@@ -6,7 +6,7 @@ public enum PublishState: Equatable, Sendable {
     case released(Int, ReleaseStatus)
 
     enum Group: CaseIterable {
-        case changed, notPublished, waiting, approved, rejected
+        case changed, notPublished, waiting, approved, rejected, removed
 
         var title: String {
             switch self {
@@ -15,6 +15,7 @@ public enum PublishState: Equatable, Sendable {
             case .waiting: "Waiting for Review"
             case .approved: "Published"
             case .rejected: "Rejected"
+            case .removed: "Removed from Store"
             }
         }
     }
@@ -33,6 +34,7 @@ public enum PublishState: Equatable, Sendable {
         case .released(let version, .waiting): "Version \(version) waiting for review"
         case .released(let version, .approved): "Version \(version) approved"
         case .released(let version, .rejected): "Version \(version) rejected"
+        case .released(let version, .removed): "Version \(version) removed from the Store"
         }
     }
 
@@ -47,6 +49,7 @@ public enum PublishState: Equatable, Sendable {
         case .released(_, .waiting): .waiting
         case .released(_, .approved): .approved
         case .released(_, .rejected): .rejected
+        case .released(_, .removed): .removed
         }
     }
 

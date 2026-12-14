@@ -457,7 +457,8 @@ Needs `spots`. Works in a read. Any spot can run it.
 Prints the newest release of each of your spots: its `spot`, `title`, `version`, `state` and `event`. `--json` prints
 JSON.
 
-- `state` is `waiting`, `approved` or `rejected`. A rejection adds `reason`, the admin's words.
+- `state` is `waiting`, `approved`, `rejected` or `removed`. A rejection adds `reason`, the admin's words, and so does
+  a removal by an admin.
 - It needs no Touch ID.
 
 </details>
@@ -493,6 +494,24 @@ reads the reason.
 
 - Only an admin of the Store can. For any other key, it prints the relay's refusal.
 - A rejection after an approval takes the release off the Store.
+
+</details>
+
+<details>
+<summary><code>store remove</code> — Removes a spot from the Store.</summary>
+
+### store remove
+
+`openspot store remove <spot> [<reason>] [--account <id>]`
+
+Needs `spots`. Fails in a read. Any spot can run it.
+
+Removes a spot from the Store by its id, each of its releases up to the newest, signed by your account after Touch ID.
+
+- Its owner can, and an admin can with a reason its owner reads. For any other key, it prints the relay's refusal.
+- Copies already installed stay on each Mac.
+- A new version is listed again once an admin approves it.
+- When more than one account publishes the id, `--account` names the one to remove.
 
 </details>
 

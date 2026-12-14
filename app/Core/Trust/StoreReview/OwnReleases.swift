@@ -21,7 +21,8 @@ struct OwnReleases: Sendable {
         }
         return newest.values.sorted { $0.last.spot < $1.last.spot }.map { release in
             let label = StoreVerdict.newest(of: release.id, in: labels)
-            let status: ReleaseStatus = label.map { StoreVerdict(label: $0) == .approved ? .approved : .rejected(reason: $0.content) } ?? .waiting
+            let verdict: ReleaseStatus = label.map { StoreVerdict(label: $0) == .approved ? .approved : .rejected(reason: $0.content) } ?? .waiting
+            let status = StoreRemoval.taking(release, in: labels).map { .removed(reason: $0.reason) } ?? verdict
             return OwnRelease(spot: release.last.spot, title: release.title, event: release.id, version: release.last.version, status: status)
         }
     }

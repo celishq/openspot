@@ -74,6 +74,31 @@ struct StoreModeration: Sendable {
         return "\(verdict == .approved ? "Approved" : "Rejected") \(release.title) Version \(release.last.version) in \(store.name).\n"
     }
 
+    func remove(_ spot: String, account owner: String?, reason: String) async throws -> String {
+        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
+        let relay = network.relay(store.relay)
+        let found = try await relay.events(RelayFilter(kinds: [StoreRelease.kind], tags: ["i": [spot]]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
+        var newest: [String: StoreRelease] = [:]
+        for release in found where release.last.spot == spot && (owner == nil || release.proof.owner.id == owner) {
+            if newest[release.proof.owner.id].map({ $0.last.version < release.last.version }) ?? true { newest[release.proof.owner.id] = release }
+        }
+        let isOwn = { (release: StoreRelease) in release.proof.owner.current == signIn.key.publicKey }
+        guard let release = newest.values.first(where: isOwn) ?? (newest.count == 1 ? newest.values.first : nil) else {
+            if newest.isEmpty { throw SpotError.failed(1, "\(store.name) shows you no spot `\(spot)`. Run `openspot store releases` to see yours.") }
+            throw SpotError.failed(1, "\(newest.count) accounts publish `\(spot)`. Name one with `--account <id>`.")
+        }
+        guard isOwn(release) || !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw SpotError.failed(1, "\(release.title) isn't your spot, so give the reason its author reads: `openspot store remove \(spot) <reason>`.")
+        }
+        guard let key = try await account.signing(to: "remove a spot from the Store") else { throw Self.noAccount }
+        do {
+            try await relay.publish(StoreRemoval.sign(release, reason: reason, by: key, at: Date()))
+        } catch let fault as StoreFault {
+            throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
+        }
+        return "Removed \(release.title) from \(store.name).\n"
+    }
+
     private func notShown(_ event: String) -> SpotError {
         SpotError.failed(1, "`\(event)` is not a release that \(store.name) shows you. Run `openspot store proposed` to see each one.")
     }
