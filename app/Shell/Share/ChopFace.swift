@@ -38,7 +38,7 @@ struct ChopFace: View {
             case .ended: pointer = nil
             }
         }
-        .task(id: chop) { pictures = await chop.readPictures() }
+        .task(id: chop) { pictures = await chop.readPictures(withNormal: layer == .relief) }
     }
 
     @ViewBuilder
@@ -48,7 +48,12 @@ struct ChopFace: View {
         case nil: cut(lit(surface(look, tilt: lean).frame(width: side, height: side), tilt: glow))
         case .shape: cut(Rectangle().fill(.secondary).frame(width: side, height: side))
         case .body: cut(surface(look, tilt: glow, isBodyAlone: true).frame(width: side, height: side))
-        case .relief: cut(lit(Rectangle().fill(.secondary).frame(width: side, height: side), tilt: glow))
+        case .relief:
+            cut(ZStack {
+                SpotTheme.chopNormalLevel
+                if chop.relief != .flat, let normal = pictures?.normal { Image(nsImage: normal).resizable() }
+            }
+            .frame(width: side, height: side))
         case .finish:
             cut(ZStack {
                 Rectangle().fill(.quaternary)

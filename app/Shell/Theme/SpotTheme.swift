@@ -109,6 +109,7 @@ enum SpotTheme {
     static let chopSealRing = Color.black.opacity(0.35)
     static let chopSealDot = Color.white
     static let chopFlat = 0.9
+    static let chopNormalLevel = Color(red: 0.5, green: 0.5, blue: 1)
     static let chopKeyPrefix = 0.3
     static let chopTileRim = Color.white.opacity(0.14)
     static let sharedGlyph = Color(red: 0.54, green: 0.31, blue: 0.69)

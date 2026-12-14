@@ -3,9 +3,16 @@ import OpenspotCore
 
 extension Chop {
     @concurrent
-    func readPictures() async -> ChopPictures {
+    func readPictures(withNormal: Bool = false) async -> ChopPictures {
         let picture = { (path: String?) in path.flatMap { NSImage(contentsOfFile: $0) } }
-        return ChopPictures(shape: picture(shape), body: picture(body), art: picture(art) ?? symbolPicture(), mask: picture(mask))
+        let art = picture(art) ?? symbolPicture()
+        return ChopPictures(shape: picture(shape), body: picture(body), art: art, mask: picture(mask), normal: withNormal ? art.flatMap(normalPicture) : nil)
+    }
+
+    private func normalPicture(of art: NSImage) -> NSImage? {
+        if artIsNormal { return art }
+        guard let map = art.cgImage(forProposedRect: nil, context: nil, hints: nil).flatMap(normalMap) else { return nil }
+        return NSImage(cgImage: map, size: NSSize(width: map.width, height: map.height))
     }
 
     private func symbolPicture() -> NSImage? {

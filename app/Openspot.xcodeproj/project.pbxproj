@@ -1094,6 +1094,7 @@
 		9259CD61E77802CBC8D926A2 /* SpotTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C85822DB2F15AF350E11EE94 /* SpotTranslation.swift */; };
 		929D16FCB3EEC348AB606F8C /* StoreFault.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A63CA98074E279BAE046C4 /* StoreFault.swift */; };
 		92AEDCF40A36D276325E3E8A /* EventName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CEE91BA0D865407483E01CA /* EventName.swift */; };
+		92CD9748ED9227ECCCADC810 /* Chop+NormalMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43BC4283B672C105D8B13618 /* Chop+NormalMap.swift */; };
 		930FD8FE36AA03C7B7578F7A /* ScriptCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014F8899FBD66F53C601B25D /* ScriptCall.swift */; };
 		932AC883417DB972A1B8EF03 /* SpotVerbTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 273FB2EF365B1DEA1351117D /* SpotVerbTests.swift */; };
 		9352E0CD5FCB821F50E17039 /* InputLogSpan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075F8DFECEBDCE8CF8FC8407 /* InputLogSpan.swift */; };
@@ -2579,6 +2580,7 @@
 		43A6F7420B66E45DD5A02DCF /* CommandConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandConnection.swift; sourceTree = "<group>"; };
 		43A9C6ABCD819B8C3674797B /* FieldRoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldRoomTests.swift; sourceTree = "<group>"; };
 		43ADD1CD71913A2178B09A6B /* Bech32.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bech32.swift; sourceTree = "<group>"; };
+		43BC4283B672C105D8B13618 /* Chop+NormalMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Chop+NormalMap.swift"; sourceTree = "<group>"; };
 		43E5FADE0631F15E3EDD3022 /* MetricValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricValue.swift; sourceTree = "<group>"; };
 		43F6BD51219295ABF325193A /* ItemSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemSearch.swift; sourceTree = "<group>"; };
 		441D2ECAD4578CBED6E09F0B /* SpotsModel+Menu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Menu.swift"; sourceTree = "<group>"; };
@@ -6525,6 +6527,7 @@
 				95885091E50F19B9C9FC262D /* Chop.swift */,
 				4DDD32FA5155EAD488F3C1C8 /* Chop+Layers.swift */,
 				3484874DBEBF792F7AB18B9C /* Chop+Levels.swift */,
+				43BC4283B672C105D8B13618 /* Chop+NormalMap.swift */,
 				D7DFDE9662A926068704E581 /* Chop+Outline.swift */,
 				91E5E7E54F5F107EE14B5D71 /* ChopDraft.swift */,
 				E88423BFFC4DE2E447B755DC /* ChopFiles.swift */,
@@ -7703,6 +7706,7 @@
 				6C2399F958853F661B5D51E4 /* CheckCall.swift in Sources */,
 				503EED0E87653054B3487323 /* Chop+Layers.swift in Sources */,
 				4EB4E6C6F95D73A0069759F4 /* Chop+Levels.swift in Sources */,
+				92CD9748ED9227ECCCADC810 /* Chop+NormalMap.swift in Sources */,
 				1EBECD2542D023C6061710A8 /* Chop+Outline.swift in Sources */,
 				DEBC87D44B4A819716064DD9 /* Chop.swift in Sources */,
 				907F134A51B9FB334079817B /* ChopBarrel.swift in Sources */,
