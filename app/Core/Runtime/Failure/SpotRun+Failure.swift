@@ -16,7 +16,7 @@ extension SpotRun {
         failure = text
         if failedItem != item { failedItem = item }
         runs.usage.failed(spot, fault: text, at: runs.clock.now())
-        guard tells else { return Self.appLog.info("\(text, privacy: .public)") }
+        guard tells, !(runs.isPanelOpen && error as? SpotError == .timedOut) else { return Self.appLog.info("\(text, privacy: .public)") }
         onReport(.toast(.failure(text, fix: Failure(text, error: error).fix ?? (isLogged ? .failures(spot.id) : nil))))
     }
 }
