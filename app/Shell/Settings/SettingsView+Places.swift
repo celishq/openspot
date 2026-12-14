@@ -9,7 +9,6 @@ extension SettingsView {
                 ForEach(rows) { row in
                     openLine(row, item)
                         .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
-                        .modifier(PlaceRowMark(session: model.hub.session, place: row.place))
                         .modifier(PlaceHover(model: model, place: row.place == .float ? nil : row.place))
                 }
             }
