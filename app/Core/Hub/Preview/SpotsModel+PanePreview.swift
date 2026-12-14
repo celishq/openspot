@@ -147,7 +147,7 @@ extension SpotsModel {
     }
 
     private func panelDemo(adding entry: Entry) -> PlaceDemo? {
-        guard !visible.contains(where: { $0.id == entry.id }), let added = addition(of: entry, at: freeCells.first ?? PanelCell(row: 0, column: 0)) else { return nil }
+        guard !visible.contains(where: { $0.id == entry.id }), let added = addition(of: entry, at: firstFreeCell) else { return nil }
         let spots = added.others + [entry]
         return PlaceDemo(query: "", rows: added.laid.map { spots[$0.index] }, placements: added.laid, chip: nil)
     }
