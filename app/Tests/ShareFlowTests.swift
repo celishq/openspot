@@ -81,7 +81,8 @@ final class ShareFlowTests: PanelCase {
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertEqual(words("heading"), "Ready to share")
         XCTAssertEqual(part("file")?.title, "Hello.spot")
-        XCTAssertNil(part("done")?.key)
+        XCTAssertEqual(part("publish")?.key, ActionKey(name: "return", isCommand: true))
+        XCTAssertEqual(part("done")?.key, ActionKey(name: "escape"))
         XCTAssertEqual(part("stamp")?.title, "@kolom")
         XCTAssertEqual(part("stamp")?.detail, shown)
         XCTAssertNil(part("backup"))
@@ -99,6 +100,8 @@ final class ShareFlowTests: PanelCase {
         try await wait("the preparing page") { self.words("heading") == "Preparing to share" }
         XCTAssertEqual(part("file")?.title, "Hello.spot")
         XCTAssertEqual(part("stamp")?.title, "@kolom")
+        XCTAssertNil(part("publish"))
+        XCTAssertEqual(part("done")?.key, ActionKey(name: "return", isCommand: true))
         XCTAssertEqual(model.openSheetID, SharedSpot.id)
 
         shared.isReady = true

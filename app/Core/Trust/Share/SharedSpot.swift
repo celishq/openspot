@@ -59,11 +59,14 @@ public struct SharedSpot: Equatable, Sendable {
                 ("parent", "pack"), ("class", "h-28"), ("label", "signed by")
             ] + author.stamp)
         ]
-        blocks.append(TextBlock("box", "end", [("class", "flex-row gap-inner pt-6")]))
-        if isReady, package != nil, publication != nil {
-            blocks.append(TextBlock("button", "publish", [("parent", "end"), ("title", "Publish to Store"), ("close", "false"), ("wait", "Publishing…")]))
+        blocks.append(TextBlock("box", "end", [("class", "flex-col gap-2 pt-6")]))
+        let canPublish = isReady && package != nil && publication != nil
+        if canPublish {
+            blocks.append(TextBlock("button", "publish", [
+                ("parent", "end"), ("title", "Publish to Store"), ("class", "bg-accent"), ("shortcut", "cmd+return"), ("close", "false"), ("wait", "Publishing…")
+            ]))
         }
-        blocks.append(TextBlock("button", "done", [("parent", "end"), ("title", "Done"), ("class", "bg-accent")]))
+        blocks.append(TextBlock("button", "done", [("parent", "end"), ("title", "Done")] + (canPublish ? [("shortcut", "escape")] : [("class", "bg-accent"), ("shortcut", "cmd+return")])))
         return blocks.map(\.text).joined(separator: "\n")
     }
 }
