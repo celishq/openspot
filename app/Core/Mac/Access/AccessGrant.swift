@@ -6,6 +6,8 @@ public struct AccessGrant: Equatable, Sendable {
     public private(set) var done: Set<MacAccess> = []
     public private(set) var reasons: [MacAccess: String] = [:]
     public private(set) var name: String?
+    public private(set) var asked: Set<MacAccess> = []
+    public private(set) var restarted: Set<MacAccess> = []
     let opens: String?
     var inWindow = false
 
@@ -26,7 +28,10 @@ public struct AccessGrant: Equatable, Sendable {
         let steps = kept.dropFirst().compactMap(MacAccess.init(rawValue:))
         guard !steps.isEmpty else { return nil }
         if let spot = found(id) { self.init(spot, id: id, steps: steps, opens: nil) } else { self.init(spot: id.isEmpty ? nil : id, steps: steps) }
+        restarted = Set(kept.compactMap { $0.hasPrefix(Self.restartMark) ? MacAccess(rawValue: String($0.dropFirst(Self.restartMark.count))) : nil })
     }
+
+    private static let restartMark = "restarted="
 
     public var step: MacAccess? {
         steps.first { !done.contains($0) }
@@ -39,6 +44,7 @@ public struct AccessGrant: Equatable, Sendable {
     public var message: String {
         let left = steps.filter { !done.contains($0) }
         guard let step = left.first else { return "" }
+        if restarted.contains(step) { return "If Openspot is already on in System Settings › \(step.place), remove it with −, then turn it on again." }
         let how = left.count == 1 && step.opensSettings
             ? "turn on Openspot in System Settings › \(step.place)"
             : "allow \(left.map(\.title).joined(separator: ", then "))"
@@ -46,7 +52,7 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     public var allow: String {
-        step?.needsRestart == true ? "Quit & Reopen" : "Allow"
+        step.map { $0.needsRestart && asked.contains($0) } == true ? "Quit & Reopen" : "Allow"
     }
 
     public func reason(of access: MacAccess) -> String {
@@ -54,7 +60,12 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     var kept: [String] {
-        [spot ?? ""] + steps.map(\.rawValue)
+        [spot ?? ""] + steps.map(\.rawValue) + restarted.map { Self.restartMark + $0.rawValue }.sorted()
+    }
+
+    mutating func remember(asked: Set<MacAccess>, restarted: Set<MacAccess>) {
+        self.asked = asked
+        self.restarted = restarted
     }
 
     public mutating func take(_ statuses: [MacAccess: AccessStatus]) {

@@ -55,7 +55,8 @@ about what it lacks.
 
 When the last permission is on, a spot with a view opens.
 
-- Screen Recording needs Openspot to restart, so its step offers Quit & Reopen. Openspot asks again at the same step.
+- Screen Recording needs Openspot to restart. Its first Allow opens its switch, then the step offers Quit & Reopen, and Openspot asks again at the same step.
+- If Screen Recording is still off after the restart, remove Openspot from the list with −, then turn it on again. A switch that an older copy of Openspot turned on doesn't count.
 - To stop asking, click Not Now or press Esc.
 - In Terminal, `openspot access grant <id>` starts the same steps.
 

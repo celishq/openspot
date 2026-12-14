@@ -125,6 +125,8 @@ public final class SpotsModel {
     public internal(set) var locks: [String: AccessLock] = [:]
     @ObservationIgnored public internal(set) var grant: AccessGrant?
     @ObservationIgnored var grantWatch: Task<Void, Never>?
+    @ObservationIgnored var grantAsked: Set<MacAccess> = []
+    @ObservationIgnored var grantRestarted: Set<MacAccess> = []
     @ObservationIgnored var frontApp: String?
     @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
