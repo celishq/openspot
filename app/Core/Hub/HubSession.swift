@@ -14,6 +14,7 @@ public final class HubSession {
     public internal(set) var pointedRow: SpotPlace?
     @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored let follow: Delay
+    @ObservationIgnored let hover: Delay
     @ObservationIgnored var drag: HubDrag?
     @ObservationIgnored var menuRow: CGRect?
     @ObservationIgnored var menuPointer: CGPoint?
@@ -22,6 +23,7 @@ public final class HubSession {
 
     init(clock: RunClock = RunClock()) {
         follow = Delay(clock: clock)
+        hover = Delay(clock: clock)
     }
 
     func lift(_ id: String?) {
@@ -34,5 +36,6 @@ public final class HubSession {
 
     func end() {
         follow.cancel()
+        hover.cancel()
     }
 }

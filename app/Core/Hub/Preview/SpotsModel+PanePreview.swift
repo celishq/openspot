@@ -23,12 +23,20 @@ extension SpotsModel {
     public func previewPlace(_ place: SpotPlace?) {
         asOnePress {
             revealingPane {
-                change(.fade) {
-                    hub.session.pointedPlace = place.flatMap { place in hub.picked.map { ($0, place) } }
-                    takePanePreview()
-                }
+                hub.session.pointedPlace = place.flatMap { place in hub.picked.map { ($0, place) } }
+                takePanePreview()
             }
         }
+    }
+
+    public func pointPlace(_ place: SpotPlace?) {
+        let session = hub.session
+        guard place != session.pointedRow else { return session.hover.cancel() }
+        guard session.pointedRow == nil || place == nil else {
+            session.hover.cancel()
+            return previewPlace(place)
+        }
+        session.hover.after(.seconds(MotionTokens.hoverIntent)) { [weak self] in self?.previewPlace(place) }
     }
 
     func revealingPane(_ act: () -> Void) {

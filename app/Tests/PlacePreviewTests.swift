@@ -152,24 +152,29 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertTrue(marks.contains("fruit"))
     }
 
-    func testAMoveFromOneRowOfTheGroupToTheNextNeverPassesThroughNoPreview() async throws {
+    func testAPointedRowShowsItsPreviewAfterAPauseAndThePointerLeavingEndsItAfterThePause() async throws {
         try await arrange()
-        var rows = PlaceRows()
-        rows.keep(.menuBar, at: 0...40)
-        rows.keep(.search, at: 50...90)
-        rows.keep(.float, at: 100...140)
 
-        for y in stride(from: 20.0, through: 120, by: 1) {
-            model.previewPlace(rows.place(at: y))
-            XCTAssertNotNil(model.panePreview, "at \(y)")
-        }
+        model.pointPlace(.search)
+        XCTAssertNil(model.placeDemo)
+        try await wait("the preview after the pause") { self.model.placeDemo != nil }
+        model.pointPlace(.menuBar)
+        XCTAssertEqual(model.hub.session.pointedRow, .menuBar)
+        XCTAssertNil(model.placeDemo)
+        model.pointPlace(nil)
+        XCTAssertEqual(model.hub.session.pointedRow, .menuBar)
+        try await wait("the preview to end") { self.model.hub.session.pointedRow == nil }
+    }
 
-        XCTAssertEqual(rows.place(at: 44), .menuBar)
-        XCTAssertEqual(rows.place(at: 46), .search)
-        XCTAssertEqual(rows.place(at: -10), .menuBar)
-        XCTAssertEqual(rows.place(at: 200), .float)
-        XCTAssertEqual(model.floatOutline, "fruit")
-        XCTAssertNil(PlaceRows().place(at: 10))
+    func testAMoveFromOneRowToTheNextPassesThroughNoPreview() async throws {
+        try await arrange()
+        model.pointPlace(.search)
+        try await wait("the preview after the pause") { self.model.hub.session.pointedRow == .search }
+
+        model.pointPlace(nil)
+        model.pointPlace(.searchItems)
+
+        XCTAssertEqual(model.hub.session.pointedRow, .searchItems)
     }
 
     func testFloatOutlinesWhereTheFloatWouldOpenUntilThePointerLeaves() async throws {

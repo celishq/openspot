@@ -7,9 +7,9 @@ struct PlaceRowMark: ViewModifier {
 
     func body(content: Content) -> some View {
         content.background {
-            SpotRoundShape(radius: SpotTokens.pagePlaceMarkRadius)
-                .fill(SpotTheme.ink.opacity(SpotTheme.selectedFill))
-                .padding(.horizontal, -SpotTokens.pagePlaceMarkBleed)
+            Color.accentColor.opacity(SpotTheme.settingsTarget)
+                .padding(.vertical, -SpotTokens.pageRowInset)
+                .padding(.horizontal, -SpotTokens.pageFormInset)
                 .spotShown(place != nil && session.pointedRow == place)
         }
     }
