@@ -223,13 +223,18 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 
 ### When an event reaches your spot
 
-An event of the Mac reaches your spot only while it shows. These always come:
+Each event of your `[on]` reaches your spot, whether it shows or not. A spot that only draws what an event changes
+can skip them while it is hidden. Name such events in `skip-while-hidden`:
 
-- `openspot.app.launch`, `openspot.app.update`, `openspot.spot.install` and the three `openspot.store` events;
-- `openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep` and `openspot.display.wake`, whose first run
-  waits until you allow it, as a `schedule` does;
-- an event of a spot you bind;
-- every event, for a spot with the use `timeline`.
+```toml
+[on]
+"openspot.system.load" = true
+"openspot.power.change" = true
+skip-while-hidden = ["openspot.system.load", "openspot.power.change"]
+```
+
+`openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep` and `openspot.display.wake` always come, and
+`skip-while-hidden` can't skip them. Their first run waits until you allow it, as a `schedule` does.
 
 ### What a reaction may do
 

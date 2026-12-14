@@ -31,7 +31,7 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.storeUpdate, takesValue: true, words: "when the Store has an update of your spots"),
         SpotEvent(name: EventName.storeProposal, takesValue: false, words: "when someone proposes a release to the Store"),
         SpotEvent(name: EventName.screenWake, takesValue: false, words: "when the screen wakes"),
-        SpotEvent(name: EventName.systemLoad, takesValue: false, words: "every 5 seconds while it shows"),
+        SpotEvent(name: EventName.systemLoad, takesValue: false, words: "every 5 seconds"),
         SpotEvent(name: EventName.powerChange, takesValue: true, words: "when the power changes"),
         SpotEvent(name: EventName.diskMount, takesValue: true, words: "when a disk mounts"),
         SpotEvent(name: EventName.deviceConnect, takesValue: true, words: "when a USB device connects"),

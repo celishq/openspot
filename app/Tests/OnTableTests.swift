@@ -83,6 +83,16 @@ final class OnTableTests: XCTestCase {
         XCTAssertTrue(try refusal("[on]\n\"openspot.power.change\" = { days = 3 }").contains("openspot.power.change"))
     }
 
+    func testSkipWhileHiddenNamesEventsOfOnThatReachOnlyAShownSpot() throws {
+        let on = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.power.change\" = \"^battery$\"\n\"openspot.calendar.change\" = { days = 3 }\nskip-while-hidden = [\"openspot.power.change\"]").spot).triggers
+
+        XCTAssertFalse(on.reachesHidden(EventName.powerChange))
+        XCTAssertTrue(on.reachesHidden(EventName.calendarChange))
+        XCTAssertFalse(on.showing.reachesHidden(EventName.powerChange))
+        XCTAssertTrue(try refusal("[on]\nskip-while-hidden = \"openspot.power.change\"").contains("skip-while-hidden takes a list"))
+        XCTAssertTrue(try refusal("[on]\n\"openspot.mac.wake\" = true\nskip-while-hidden = [\"openspot.mac.wake\"]").contains("names openspot.mac.wake"))
+    }
+
     func testTheTriggersOfAPlaceAndOfAShowKeepTheDaysOfAnEvent() throws {
         let on = try XCTUnwrap(try loaded(toml: "[on]\n\"openspot.calendar.change\" = { days = 30 }\nsearch = true").spot).triggers
 

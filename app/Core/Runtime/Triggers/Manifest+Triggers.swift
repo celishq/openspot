@@ -8,7 +8,8 @@ extension Manifest {
         static let schedule = ScriptEntry.schedule.name
         static let every = ScriptEntry.every.name
         static let pick = EventName.attachmentPick
-        static let keys = [command, search, schedule, every, pick]
+        static let skipWhileHidden = "skip-while-hidden"
+        static let keys = [command, search, schedule, every, pick, skipWhileHidden]
         static let events = SpotEvent.all.map(\.name)
         private static let named = [ScriptEntry.show, .press, .drag]
         static let cache = ReservedWord.prefix + ".cache"
@@ -27,6 +28,7 @@ extension Manifest {
         public let bindings: [BoundEvent]
         public let fills: [String: TimeInterval]
         public let days: [String: Int]
+        public let skipWhileHidden: Set<String>
         var skipped: [String] = []
 
         public static let panel = Triggers(events: [EventName.panelOpen])
@@ -35,7 +37,7 @@ extension Manifest {
         public init(
             events: [String] = [], every: Int? = nil, search: Bool = false, lists: Bool = false, pick: AttachmentPick? = nil, commands: [String] = [],
             schedule: [CronLine] = [], filters: [String: AnswerPattern] = [:], bindings: [BoundEvent] = [], fills: [String: TimeInterval] = [:], days: [String: Int] = [:],
-            aloneEvents: [String] = []
+            aloneEvents: [String] = [], skipWhileHidden: Set<String> = []
         ) {
             self.commands = commands
             self.search = search
@@ -49,6 +51,7 @@ extension Manifest {
             self.bindings = bindings
             self.fills = fills
             self.days = days
+            self.skipWhileHidden = skipWhileHidden
         }
 
         init(section: String, table: ConfigDocument.Table) throws {
@@ -64,6 +67,7 @@ extension Manifest {
             var bindings: [BoundEvent] = []
             var fills: [String: TimeInterval] = [:]
             var days: [String: Int] = [:]
+            var skipWhileHidden: Set<String> = []
             var skipped: [String] = []
             for key in table.keys {
                 let name = Manifest.path(key).joined(separator: ".")
@@ -86,6 +90,9 @@ extension Manifest {
                         }
                         schedule.append(cron)
                     }
+                case Self.skipWhileHidden:
+                    guard case .strings(let names)? = value else { throw fault(name, "takes a list of the events of [on] that skip your spot while it is hidden, such as skip-while-hidden = [\"openspot.system.load\"].") }
+                    skipWhileHidden = Set(names)
                 case Self.every:
                     guard case .integer(let seconds)? = value, seconds > 0 else { throw fault(name, "takes a whole number of seconds, such as every = 60.") }
                     every = seconds
@@ -131,7 +138,10 @@ extension Manifest {
                     skipped.append("\(section) \(name)")
                 }
             }
-            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days, aloneEvents: aloneEvents)
+            if let stray = skipWhileHidden.sorted().first(where: { !events.contains($0) }) {
+                throw fault(Self.skipWhileHidden, "names \(stray), which [on] doesn't list as an event that can skip your spot while it is hidden.")
+            }
+            self.init(events: events, every: every, search: search, pick: pick, commands: commands, schedule: schedule, filters: filters, bindings: bindings, fills: fills, days: days, aloneEvents: aloneEvents, skipWhileHidden: skipWhileHidden)
             self.skipped = skipped
         }
 
@@ -196,6 +206,10 @@ extension Manifest {
             events.contains(name) && !Self.opens.contains(name) && matches(name, value)
         }
 
+        public func reachesHidden(_ name: String) -> Bool {
+            !skipWhileHidden.contains(name)
+        }
+
         public func runs(_ name: String, value: String?) -> Bool {
             aloneEvents.contains(name) && matches(name, value)
         }
@@ -223,7 +237,7 @@ extension Manifest {
         }
 
         var showing: Triggers {
-            Triggers(events: events, every: every, filters: filters, days: days)
+            Triggers(events: events, every: every, filters: filters, days: days, skipWhileHidden: skipWhileHidden)
         }
 
         func check(_ manifest: Manifest, name: String) throws {

@@ -217,7 +217,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `bluetooth`   | Find Bluetooth LE devices, and read and write their values, such as a lamp's. | `bluetooth devices`, `bluetooth read`, `bluetooth write` | Bluetooth | Only a spot with it reaches Bluetooth from its own process. |
 | `display`     | List the displays, and turn one off and on. | `display list`, `display off`, `display on` | Nothing | |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
-| `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, and `timeline keep`, `timeline pause` and `timeline resume`, which only people make | Nothing | Your spot hears the events of its `[on]` also while the panel is closed. |
+| `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, and `timeline keep`, `timeline pause` and `timeline resume`, which only people make | Nothing | |
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
@@ -467,6 +467,7 @@ so.
 | `search = true`                | As people type in the panel's search; see [Answer as people type](../react/typing.md). |
 | `"openspot.<event>" = true`    | When Openspot sends the event.                             |
 | `"<binding>.<event>" = true`   | When a spot you bind sends the event.                      |
+| `skip-while-hidden = ["openspot.power.change"]` | Each event it names, only while the spot shows; see [When an event reaches your spot](protocol.md#when-an-event-reaches-your-spot). |
 
 Each word of `command` starts with a letter, and holds only letters, digits, `-` and `_`. The run gets it as
 `input.openspot.name`, as written here, also after people rename the command. A run that prints nothing closes the

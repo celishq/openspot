@@ -300,10 +300,6 @@ public struct Spot: Equatable, Sendable {
         self.triggers.events.contains(EventName.appLaunch)
     }
 
-    var hearsEventsHidden: Bool {
-        self.uses.contains(.timeline)
-    }
-
     public var showsOfferedItems: Bool {
         self.showsRowsInSearch && !self.triggers.showsOnPanel && self.triggers.every == nil
     }

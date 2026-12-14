@@ -53,8 +53,8 @@ copy of. To take an entry out, run `openspot timeline forget <id>`, and to bring
 ## Keep each event
 
 Moods adds an entry only when people press. Some spots keep what happens while nobody looks, such as each copy you
-make. A spot with the use `timeline` [gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its
-`[on]`, even while the panel is closed, so it can add an entry for each one. The Clipboard spot keeps each copy this way:
+make. A spot [gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its `[on]`, even while the
+panel is closed, so it can add an entry for each one. The Clipboard spot keeps each copy this way:
 
 ```sh norun
 openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
