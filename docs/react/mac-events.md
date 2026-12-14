@@ -169,7 +169,6 @@ icon = "bolt"
 [on]
 "openspot.panel.open" = true
 "openspot.power.change" = true
-while-shown = ["openspot.power.change"]
 ```
 
 `power.spot/power.sh`:
