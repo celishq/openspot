@@ -10,8 +10,13 @@ struct PlaceHover: ViewModifier {
             .padding(.vertical, SpotTokens.pageRowInset)
             .padding(.horizontal, SpotTokens.pageRowInset)
             .modifier(PlaceRowMark(session: model.hub.session, place: place))
+            .padding(.vertical, SpotTokens.pageRowDivider)
             .contentShape(Rectangle())
-            .onHover { [model, place] in model.pointPlace($0 ? place : nil) }
+            .onHover { [model, place] isOver in
+                guard let place else { return }
+                if isOver { model.pointPlace(place) } else { model.leavePlace(place) }
+            }
+            .padding(.vertical, -SpotTokens.pageRowDivider)
             .padding(.vertical, -SpotTokens.pageRowInset)
             .padding(.horizontal, -SpotTokens.pageRowInset)
     }

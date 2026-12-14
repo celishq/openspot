@@ -307,6 +307,7 @@ extension SpotTokens {
     public static let pageSearch: CGFloat = 28
     public static let pageFormInset: CGFloat = 20
     public static let pageRowInset: CGFloat = 10
+    public static let pageRowDivider: CGFloat = 1
     public static let pageToolbarTitleGap: CGFloat = 12
     public static let pageBarFade: CGFloat = 14
     public static let pageSectionTile: CGFloat = 20

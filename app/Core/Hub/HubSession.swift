@@ -15,6 +15,7 @@ public final class HubSession {
     @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored let follow: Delay
     @ObservationIgnored let hover: Delay
+    @ObservationIgnored var enteredPlace: SpotPlace?
     @ObservationIgnored var drag: HubDrag?
     @ObservationIgnored var menuRow: CGRect?
     @ObservationIgnored var menuPointer: CGPoint?

@@ -29,7 +29,18 @@ extension SpotsModel {
         }
     }
 
-    public func pointPlace(_ place: SpotPlace?) {
+    public func pointPlace(_ place: SpotPlace) {
+        hub.session.enteredPlace = place
+        point(at: place == .float ? nil : place)
+    }
+
+    public func leavePlace(_ place: SpotPlace) {
+        guard hub.session.enteredPlace == place else { return }
+        hub.session.enteredPlace = nil
+        point(at: nil)
+    }
+
+    private func point(at place: SpotPlace?) {
         let session = hub.session
         guard place != session.pointedRow else { return session.hover.cancel() }
         guard session.pointedRow == nil || place == nil else {
