@@ -173,6 +173,18 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(server.uploaded.count, wanted.count - 1)
     }
 
+    func testPublishOfAReleaseTheStoreHoldsPostsNothingAndUploadsNothing() async throws {
+        let release = try await published()
+        let uploads = server.uploaded.count
+
+        let again = try await call(["spot", "publish", "cups", "--store"], on: "author")
+
+        XCTAssertEqual(again.code, 0, again.errors)
+        XCTAssertEqual(again.output, "Cups Version 1 is already in relay.openspot.sh. Its event is \(release.id).\n")
+        XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).map(\.id), [release.id])
+        XCTAssertEqual(server.uploaded.count, uploads)
+    }
+
     func testAStrangersListHidesAProposedReleaseItsAuthorSeesItAndAnApprovalListsIt() async throws {
         let release = try await published()
 

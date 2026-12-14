@@ -41,6 +41,12 @@ final class Publication: Equatable, Sendable {
             throw SpotError.failed(1, "This Mac's account key didn't sign \(name) Version \(proof.version), so it can't publish it. Change the spot, then publish again.")
         }
         guard let network = places.network else { throw StoreFault.noNetwork }
+        let relay = network.relay(store.relay)
+        let proofHash = FileHash.hex(of: Data(proof.text.utf8))
+        let held = try await relay.events(RelayFilter(kinds: [StoreRelease.kind], tags: ["x": [proofHash]]), signedIn: RelaySignIn(key: key))
+        if let release = held.first(where: { $0.publicKey == key.publicKey }) {
+            return "\(name) Version \(proof.version) is already in \(store.name). Its event is \(release.id).\n"
+        }
         let blobs = package.files.map(\.contents) + package.blobs.values + [Data(proof.text.utf8)]
         let server = network.blobs(store.blossom)
         var seen = Set<String>()
@@ -50,7 +56,7 @@ final class Publication: Equatable, Sendable {
         }
         try await server.upload(missing, by: key)
         let release = try StoreRelease.sign(proof: proof, manifest: manifest, blossom: store.blossom, by: key)
-        try await network.relay(store.relay).publish(release.event)
+        try await relay.publish(release.event)
         return "Published \(name) Version \(proof.version) to \(store.name). Its event is \(release.id).\n"
     }
 

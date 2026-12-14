@@ -293,7 +293,7 @@ folder, such as one that your friends import, in place of an older copy.
 
 | Flag      | Does                                                                                          |
 | --------- | --------------------------------------------------------------------------------------------- |
-| `--store` | In place of a folder, uploads each file and `proof.jsonl` that the Store's Blossom server lacks, posts the release to the Store's relay, and prints its event id. |
+| `--store` | In place of a folder, uploads each file and `proof.jsonl` that the Store's Blossom server lacks, posts the release to the Store's relay, and prints its event id. When the Store already holds that release, it only prints its event id. |
 
 - A release to the Store is proposed until an admin approves it; see
   [Publish to the Store](../further/share.md#publish-to-the-store).
