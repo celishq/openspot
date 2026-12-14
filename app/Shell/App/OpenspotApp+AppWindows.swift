@@ -18,7 +18,7 @@ extension OpenspotApp: AppWindows {
         Task { _ = await model.showStore(source: file.path) }
     }
 
-    func alert(_ ask: AccessAlert) {
+    func alert(_ ask: AccessGrant) {
         windows.alert(ask)
     }
 }

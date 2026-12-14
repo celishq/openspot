@@ -742,7 +742,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
         XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
-        XCTAssertEqual(cups.banner?.line, "It would like to record your screen.")
+        XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")
         XCTAssertEqual(book.access.needed.map(\.id), [.screen])
         XCTAssertFalse(book.access.unneeded.contains { $0.id == .screen })

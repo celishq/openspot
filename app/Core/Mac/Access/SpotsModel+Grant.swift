@@ -73,7 +73,7 @@ extension SpotsModel {
         guard grant != nil else { return true }
         if let ask {
             switch grantPlace {
-            case .alert: host.alert(AccessAlert(next))
+            case .alert: host.alert(next)
             case .floating: runsByID[ask]?.showOnce()
             case .panel where openSheetID == ask: runsByID[ask]?.showOnce()
             case .panel:
@@ -111,7 +111,7 @@ extension SpotsModel {
     }
 
     private func showStep(_ next: AccessGrant) {
-        if grantPlace == .alert { return host.alert(AccessAlert(next)) }
+        if grantPlace == .alert { return host.alert(next) }
         if let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
         if isPanelHidden, frontApp != Self.settingsApp { showWindow() }
     }
@@ -184,7 +184,7 @@ extension SpotsModel {
         take(statuses)
         guard asked, grant?.step == step else { return }
         switch grantPlace {
-        case .alert: if let grant { host.alert(AccessAlert(grant)) }
+        case .alert: if let grant { host.alert(grant) }
         case .panel: showWindow()
         case .floating: break
         }

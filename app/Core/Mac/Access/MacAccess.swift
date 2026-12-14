@@ -76,41 +76,6 @@ public enum MacAccess: String, CaseIterable, Sendable {
         }
     }
 
-    var switchLine: String? {
-        opensSettings ? "Turn on Openspot in System Settings › \(place)." : nil
-    }
-
-    private var wish: (verb: String, object: String) {
-        switch self {
-        case .accessibility: ("control", "Mac")
-        case .automation: ("control", "browser and Finder")
-        case .screen: ("record", "screen")
-        case .calendars: ("access", "calendars")
-        case .reminders: ("access", "reminders")
-        case .camera: ("use", "camera")
-        case .microphone: ("use", "microphone")
-        case .input: ("monitor", "keyboard and mouse")
-        case .bluetooth: ("use", "Bluetooth devices")
-        case .helper: ("keep", "Mac awake")
-        }
-    }
-
-    public static func wish(_ accesses: [MacAccess]) -> String {
-        var groups: [(verb: String, objects: [String])] = []
-        for access in accesses {
-            let (verb, object) = access.wish
-            if let index = groups.firstIndex(where: { $0.verb == verb }) { groups[index].objects.append(object) } else { groups.append((verb, [object])) }
-        }
-        let phrases = groups.map { "\($0.verb) your \(joined($0.objects))" }
-        guard phrases.count > 1, groups.count > 2 || groups.contains(where: { $0.objects.count > 1 }) else { return joined(phrases) }
-        return phrases.dropLast().joined(separator: ", ") + ", and " + phrases[phrases.count - 1]
-    }
-
-    private static func joined(_ words: [String]) -> String {
-        guard words.count > 1 else { return words.first ?? "" }
-        return words.dropLast().joined(separator: ", ") + " and " + words[words.count - 1]
-    }
-
     private var anchor: String {
         switch self {
         case .screen: "ScreenCapture"

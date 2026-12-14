@@ -32,8 +32,17 @@ public struct AccessGrant: Equatable, Sendable {
         steps.first { !done.contains($0) }
     }
 
-    public var question: String {
-        "\(name ?? "Openspot") would like to \(MacAccess.wish(steps))"
+    public var ask: String {
+        step.map { reason(of: $0).trimmingCharacters(in: CharacterSet(charactersIn: ".")) } ?? name ?? MacAccess.names(steps)
+    }
+
+    public var message: String {
+        let left = steps.filter { !done.contains($0) }
+        guard let step = left.first else { return "" }
+        let how = left.count == 1 && step.opensSettings
+            ? "turn on Openspot in System Settings › \(step.place)"
+            : "allow \(left.map(\.title).joined(separator: ", then "))"
+        return "To do this, \(how)."
     }
 
     public var allow: String {
@@ -53,13 +62,7 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     var text: String {
-        let head: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", question), ("step", step?.rawValue), ("allow", step == nil ? nil : allow)]
-        let blocks = [head] + steps.map { access -> [(String, String?)] in [
-            ("item", access.rawValue), ("title", access.title), ("icon", access.symbol), ("color", String(format: "#%06x", access.tint)), ("state", done.contains(access) ? "done" : access == step ? "now" : "next"),
-            ("place", access.place), ("how", access.switchLine), ("why", reason(of: access))
-        ] }
-        return blocks.map { fields in
-            TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } }).text
-        }.joined(separator: "\n")
+        let fields: [(String, String?)] = [("item", "grant"), ("spot", spot), ("title", name ?? MacAccess.names(steps)), ("ask", ask), ("message", step == nil ? nil : message), ("step", step?.rawValue), ("allow", step == nil ? nil : allow)]
+        return TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } }).text
     }
 }
