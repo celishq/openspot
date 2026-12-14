@@ -6,6 +6,7 @@ public struct AccessGrant: Equatable, Sendable {
     public private(set) var done: Set<MacAccess> = []
     public private(set) var reasons: [MacAccess: String] = [:]
     public private(set) var name: String?
+    public private(set) var opened: Set<MacAccess> = []
     let opens: String?
     var inWindow = false
 
@@ -46,7 +47,16 @@ public struct AccessGrant: Equatable, Sendable {
     }
 
     public var allow: String {
-        step?.needsRestart == true ? "Quit & Reopen" : "Allow"
+        guard let step, step.opensSettings else { return "Allow" }
+        return restarts ? "Quit & Reopen" : "Open System Settings"
+    }
+
+    var restarts: Bool {
+        step.map { $0.needsRestart && opened.contains($0) } ?? false
+    }
+
+    mutating func open(_ access: MacAccess) {
+        opened.insert(access)
     }
 
     public func reason(of access: MacAccess) -> String {

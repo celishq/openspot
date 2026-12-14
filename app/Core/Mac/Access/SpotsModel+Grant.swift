@@ -15,6 +15,7 @@ extension SpotsModel {
         grant = nil
         grantWatch?.cancel()
         grantWatch = nil
+        host.hideAppTile()
         keepGrant()
         if let ask = runs.accessSheet, runs.floating.contains(ask) { land(ask) }
         readLocks()
@@ -31,9 +32,17 @@ extension SpotsModel {
 
     public func nextGrantStep() {
         guard let step = grant?.step else { return }
-        guard step.needsRestart else { return askStep() }
-        let app = runs.api?.app
-        Task { _ = await app?.restart() }
+        if grant?.restarts == true {
+            let app = runs.api?.app
+            Task { _ = await app?.restart() }
+            return
+        }
+        if step.opensSettings {
+            grant?.open(step)
+            if step.takesDrop { host.showAppTile(for: step) }
+            if grantPlace != .alert, let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
+        }
+        askStep()
     }
 
     func grant(_ entry: Entry, for action: String? = nil, inWindow: Bool = false) {
@@ -103,6 +112,7 @@ extension SpotsModel {
         guard var next = grant else { return }
         next.take(statuses)
         guard next != grant else { return }
+        if next.step != grant?.step { host.hideAppTile() }
         grant = next
         guard next.step != nil else { return finish(next) }
         keepGrant()

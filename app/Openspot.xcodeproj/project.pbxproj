@@ -399,6 +399,7 @@
 		341529C5ACF566958176C5AF /* FlowKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5053E627353FD0DA40A441AE /* FlowKey.swift */; };
 		3465FDF2C7E469059084C119 /* SpotStart.swift in Sources */ = {isa = PBXBuildFile; fileRef = A943B9C9741BBC35C8FBEDFA /* SpotStart.swift */; };
 		3489B5C52A6CA4EA6D5518B1 /* PlaygroundCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69F1759B33645DF40BF040B6 /* PlaygroundCall.swift */; };
+		349ECD9EBE91F588335E4D9A /* AppTilePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2475C1B454F590BFC624F0A /* AppTilePanel.swift */; };
 		34A1CC000C46C98C7C636F5F /* ThemeKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20517BC29A5FDFB06E415497 /* ThemeKey.swift */; };
 		34AB0B46772853481F586099 /* SearchSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0FC2581F07852C29DE66184 /* SearchSource.swift */; };
 		34E7E6F8F0C4E12F5D459468 /* UpdateSpotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B25CD98CC5588AFF0409B9BF /* UpdateSpotTests.swift */; };
@@ -783,6 +784,7 @@
 		695D609B0B33DA2D7EF26B84 /* CalendarCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A265CC6A73B7025F142405F2 /* CalendarCall.swift */; };
 		6970F64DD13EC10A7658BB44 /* ReminderFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F2A3FE1F586DFBC61B8FA5 /* ReminderFields.swift */; };
 		697FBC3DA15DC62678B1C2B9 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A0A15EBAB051FD142EEE31 /* Reminders.swift */; };
+		699C379DF08D60508E232F22 /* AppTileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9926166A119F2A520ABED616 /* AppTileView.swift */; };
 		69B301D04D8DB9EE906CC23F /* SpotSteadyField.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1F77B97060A35519386698 /* SpotSteadyField.swift */; };
 		69C6BA04D9E2DC4163965643 /* ChopFlip.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC4C9F213652C5D27E36B16B /* ChopFlip.swift */; };
 		69EB0896F599CBA457185231 /* KeyLook+Foil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06561B44F73CD38592734DAD /* KeyLook+Foil.swift */; };
@@ -3231,6 +3233,7 @@
 		98DF19CC5B909FFF6AFC9A88 /* TranslationTargetsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationTargetsTests.swift; sourceTree = "<group>"; };
 		98DF7C209485B16FC66919FB /* MacScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacScreen.swift; sourceTree = "<group>"; };
 		98E5DC3CDB2A3A89B7C402B0 /* SettingsNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsNote.swift; sourceTree = "<group>"; };
+		9926166A119F2A520ABED616 /* AppTileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTileView.swift; sourceTree = "<group>"; };
 		993ACD223429E2D7E989A884 /* SearchQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchQueryTests.swift; sourceTree = "<group>"; };
 		9941B37470A6A9A7FF6C0E3C /* ThemeFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeFolderTests.swift; sourceTree = "<group>"; };
 		99469E923A58805FFD1AB478 /* RelayStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayStore.swift; sourceTree = "<group>"; };
@@ -3536,6 +3539,7 @@
 		C21025448E1B63B49CCAEE8D /* SpotShake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotShake.swift; sourceTree = "<group>"; };
 		C2400372CB3D99B1F20CE9B6 /* AttachmentPick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentPick.swift; sourceTree = "<group>"; };
 		C2435E5F3D9E935745C20E18 /* TakenKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakenKey.swift; sourceTree = "<group>"; };
+		C2475C1B454F590BFC624F0A /* AppTilePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTilePanel.swift; sourceTree = "<group>"; };
 		C27CB59D77E16D4423137FF7 /* FakeMac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeMac.swift; sourceTree = "<group>"; };
 		C286D6F2F9DAA29874C2D35A /* SizeChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizeChoice.swift; sourceTree = "<group>"; };
 		C2DDF74653D6D1A3EC3433C3 /* ClipboardGiven.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardGiven.swift; sourceTree = "<group>"; };
@@ -4626,6 +4630,8 @@
 		358FDD743ADA1AEB098307C5 /* Detached */ = {
 			isa = PBXGroup;
 			children = (
+				C2475C1B454F590BFC624F0A /* AppTilePanel.swift */,
+				9926166A119F2A520ABED616 /* AppTileView.swift */,
 				1342655153D87E75A4225C5F /* DetachedWindows.swift */,
 				88FD28974A85220A792B49FA /* FloatHost.swift */,
 				AF0D5460B879ED61F5834E34 /* SpotFloatDrop.swift */,
@@ -8490,6 +8496,8 @@
 				EFD39EC7B8893C69EDA9ECBE /* AppIconTile.swift in Sources */,
 				DE120A47634E46AA826F29FF /* AppLogin.swift in Sources */,
 				F8AA74D967663BD2D8598070 /* AppPresence.swift in Sources */,
+				349ECD9EBE91F588335E4D9A /* AppTilePanel.swift in Sources */,
+				699C379DF08D60508E232F22 /* AppTileView.swift in Sources */,
 				C77C92F46C4B3EA723DB2E9B /* AppUpdate.swift in Sources */,
 				D79561938A9C92B06BF2BFD4 /* CGImage+Soft.swift in Sources */,
 				9D68C0F452642D78BDA20946 /* CalendarAccess+EventKit.swift in Sources */,

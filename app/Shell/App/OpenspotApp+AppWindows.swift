@@ -21,4 +21,12 @@ extension OpenspotApp: AppWindows {
     func alert(_ ask: AccessGrant) {
         windows.alert(ask)
     }
+
+    func showAppTile(for access: MacAccess) {
+        windows.showAppTile(for: access)
+    }
+
+    func hideAppTile() {
+        windows.hideAppTile()
+    }
 }

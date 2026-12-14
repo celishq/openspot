@@ -75,6 +75,10 @@ extension SpotTokens {
 
     public static let toastMargin: CGFloat = 16
     public static let toastMaxWidth: CGFloat = 560
+    public static let appTileSize = CGSize(width: 340, height: 76)
+    public static let appTileIcon: CGFloat = 48
+    public static let appTileGap: CGFloat = 12
+    public static let appTilePadding: CGFloat = 14
     public static let toastGlyphGap: CGFloat = 8
     public static let toastIconInset: CGFloat = 9
     public static let toastSymbolScale: CGFloat = 0.6

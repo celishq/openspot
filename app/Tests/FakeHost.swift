@@ -48,6 +48,16 @@ final class FakeHost: SpotsHost {
     func alert(_ ask: AccessGrant) {
         alerts.append(ask)
     }
+
+    var appTile: MacAccess?
+
+    func showAppTile(for access: MacAccess) {
+        appTile = access
+    }
+
+    func hideAppTile() {
+        appTile = nil
+    }
     var atPresent: (() -> Void)?
     var focusTakes = 0
 

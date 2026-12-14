@@ -46,6 +46,10 @@ public enum MacAccess: String, CaseIterable, Sendable {
         self == .accessibility || self == .screen || self == .helper
     }
 
+    public var takesDrop: Bool {
+        self == .accessibility || self == .screen || self == .input
+    }
+
     public var symbol: String {
         switch self {
         case .accessibility: "accessibility"

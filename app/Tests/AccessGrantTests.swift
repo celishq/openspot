@@ -103,8 +103,12 @@ final class AccessGrantTests: PanelCase {
         try await wait("the next step") { self.model.grant?.step == .screen }
         XCTAssertEqual(ModelApp.restarts, 0)
         _ = try await call(["access", "grant", "--next"])
+        try await wait("System Settings at the screen's switch") { self.accesses.asks == [.screen] }
+        XCTAssertEqual(ModelApp.restarts, 0)
+        XCTAssertEqual(model.grant?.allow, "Quit & Reopen")
+        _ = try await call(["access", "grant", "--next"])
         try await wait("the restart for the screen") { ModelApp.restarts == 1 }
-        XCTAssertEqual(accesses.asks, [])
+        XCTAssertEqual(accesses.asks, [.screen])
         XCTAssertEqual(clock.tolerances.first ?? nil, .milliseconds(250))
     }
 
@@ -115,7 +119,46 @@ final class AccessGrantTests: PanelCase {
 
         let answer = try await call(["access", "grant"])
 
-        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Takes screenshots and screen recordings\nmessage=To do this, turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nstep=screen\nallow=Quit & Reopen\n")
+        XCTAssertEqual(answer.output, "item=grant\nspot=standup\ntitle=Standup\nask=Takes screenshots and screen recordings\nmessage=To do this, turn on Openspot in System Settings › Privacy & Security › Screen & System Audio Recording.\nstep=screen\nallow=Open System Settings\n")
+    }
+
+    func testTheButtonOfAStepWhoseSwitchIsInSystemSettingsOffersTheAppToDragIntoItsList() async throws {
+        _ = try await call(["access", "grant", "standup"])
+        try await turn(.calendars)
+        try await wait("the screen step") { self.model.grant?.step == .screen }
+        XCTAssertNil(host.appTile)
+
+        model.nextGrantStep()
+
+        XCTAssertEqual(host.appTile, .screen)
+        try await wait("System Settings at the screen's switch") { self.accesses.asks == [.screen] }
+    }
+
+    func testTheAppToDragLeavesWhenItsAccessTurnsOnAndWhenTheGrantEnds() async throws {
+        XCTAssertTrue(model.grant(nil, needs: [.screen]))
+        model.nextGrantStep()
+        XCTAssertEqual(host.appTile, .screen)
+
+        try await turn(.screen)
+        try await wait("the end of the grant") { self.model.grant == nil }
+        XCTAssertNil(host.appTile)
+
+        accesses.set(.screen, to: .denied)
+        XCTAssertTrue(model.grant(nil, needs: [.screen]))
+        model.nextGrantStep()
+        XCTAssertEqual(host.appTile, .screen)
+        model.endGrant()
+        XCTAssertNil(host.appTile)
+    }
+
+    func testAStepThatMacOSAsksInPlaceKeepsAllowAndOffersNoAppToDrag() async throws {
+        _ = try await call(["access", "grant", "agenda"])
+        XCTAssertEqual(model.grant?.allow, "Allow")
+
+        model.nextGrantStep()
+
+        try await wait("the ask for calendars") { self.accesses.asks == [.calendars] }
+        XCTAssertNil(host.appTile)
     }
 
     func testAChangeOfAnAccessReachesAHiddenSpotOnlyWhenItKeepsTheTimeline() async throws {

@@ -7,6 +7,8 @@ public protocol AppWindows: AnyObject {
     func land(_ id: String)
     func openStore(file: URL)
     func alert(_ ask: AccessGrant)
+    func showAppTile(for access: MacAccess)
+    func hideAppTile()
     func toast(_ note: ToastNote, of spot: String)
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void)
     func showSubmenu(beside row: CGRect, of menu: ActionMenuFrame, in home: MenuHome)
@@ -21,6 +23,10 @@ extension AppWindows {
     public func openStore(file: URL) {}
 
     public func alert(_ ask: AccessGrant) {}
+
+    public func showAppTile(for access: MacAccess) {}
+
+    public func hideAppTile() {}
 
     public func toast(_ note: ToastNote, of spot: String) {}
 }
