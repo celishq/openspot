@@ -116,47 +116,47 @@ value=71
 value=65
 value=386
 
-box=figure-site.update.user
+box=figure-site.update.check
 parent=figures
 class=gap-1 min-w-0
 
-text=figure-site.update.user-name
-parent=figure-site.update.user
+text=figure-site.update.check-name
+parent=figure-site.update.check
 class=font-detail text-secondary truncate
 value=Users
 
-text=figure-site.update.user-count
-parent=figure-site.update.user
+text=figure-site.update.check-count
+parent=figure-site.update.check
 class=font-number tabular-nums truncate
-value=1.5k
+value=5.0k
 
-text=figure-site.update.user-change
-parent=figure-site.update.user
+text=figure-site.update.check-change
+parent=figure-site.update.check
 class=font-detail truncate
-value=↓10%
-color=bad
+value=↑184%
+color=good
 
-number=figure-site.update.user-trend
-parent=figure-site.update.user
+number=figure-site.update.check-trend
+parent=figure-site.update.check
 variant=series
 class=h-8 bg-transparent large:grow
 display=
-value=1218
-value=1851
-value=1950
-value=2012
-value=1944
-value=1838
-value=1355
-value=1246
-value=1894
-value=1995
-value=2058
-value=1988
-value=1879
-value=1385
-value=1529
-value=1162
+value=1315
+value=1998
+value=2105
+value=2172
+value=2099
+value=1984
+value=1462
+value=1345
+value=2044
+value=2153
+value=2222
+value=2146
+value=2029
+value=1495
+value=1375
+value=3010
 
 box=figure-site.download.update
 parent=figures
@@ -270,13 +270,8 @@ value=Events
 
 item=site.update.check
 parent=events
-title=Update checks
-detail=5.0k in 24 h · 56k in 30 days
-
-item=site.update.user
-parent=events
 title=Daily users
-detail=1.5k yesterday · 1.7k a day
+detail=5.0k in 24 h · 1.9k a day
 
 item=relay.message
 parent=events

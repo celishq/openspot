@@ -9,24 +9,15 @@ GROUP BY event, source, day
 ORDER BY event, day
 FORMAT JSON`
 
-const USERS_SQL = `SELECT toStartOfDay(timestamp) AS day,
-  count(DISTINCT blob5) AS count
-FROM openspot_usage
-WHERE blob1 = 'site.update.check' AND blob5 != '' AND timestamp > NOW() - INTERVAL '30' DAY
-GROUP BY day
-ORDER BY day
-FORMAT JSON`
-
 const DAYS = 30
 const TREND = 16
 const LEAD = "site.download"
-const USERS = "site.update.user"
+const USERS = "site.update.check"
 const KEY = ["site.download", USERS, "site.download.update"]
 const NAMES = {
   "site.download": "Downloads",
   "site.download.update": "Updates",
   [USERS]: "Daily users",
-  "site.update.check": "Update checks",
   "relay.message": "Relay messages",
   "relay.connection.opened": "Relay connections",
   "relay.connection.closed": "Closed connections",
@@ -41,12 +32,6 @@ function days(now) {
 /** The event of a row: a download from the website keeps `site.download`, and one by an update is `site.download.update`. */
 function eventName(row) {
   return row.event === "site.download" && row.source !== "website" ? "site.download.update" : row.event
-}
-
-/** The rows of daily users, one for each UTC day, whose count of the last day is that of yesterday, the last whole day. */
-function users(rows, now) {
-  const yesterday = new Date(now.getTime() - 86400000).toISOString().slice(0, 10)
-  return rows.map((row) => ({ event: USERS, day: row.day, count: row.count, recent: String(row.day).startsWith(yesterday) ? row.count : 0 }))
 }
 
 /** Each event's daily counts, its count of the last 24 hours, its 30-day total and its change on the daily average. */
@@ -94,7 +79,7 @@ function figure(event, parent) {
 
 /** The line under an event: its last day and its 30 days, which for daily users is their average a day. */
 function eventDetail(event) {
-  if (event.name === USERS) return `${count(event.recent)} yesterday · ${count(Math.round(event.month / DAYS))} a day`
+  if (event.name === USERS) return `${count(event.recent)} in 24 h · ${count(Math.round(event.month / DAYS))} a day`
   return `${count(event.recent)} in 24 h · ${count(event.month)} in 30 days`
 }
 
@@ -132,31 +117,23 @@ function dashboard(rows, now) {
   ]
 }
 
-/** The rows that openspot.sh answers for `sql`, or the fault item that says why it gave none. */
-async function query(sql, env) {
-  let answer
-  try {
-    answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: sql, authorize: true })
-  } catch (error) {
-    return { fault: { item: "fault", title: "Can't read the usage", detail: error.message } }
-  }
-  if (!answer.ok) {
-    const text = await answer.text()
-    let reason = text.split("\n")[0]
-    try {
-      reason = JSON.parse(text).error ?? reason
-    } catch {}
-    return { fault: { item: "fault", title: `openspot.sh answered ${answer.status}`, detail: reason } }
-  }
-  return { rows: (await answer.json()).data }
-}
-
 export default {
   async show(_, env) {
-    const [usage, daily] = await Promise.all([query(SQL, env), query(USERS_SQL, env)])
-    const fault = usage.fault ?? daily.fault
-    if (fault) return [fault]
-    const now = new Date()
-    return dashboard([...usage.rows, ...users(daily.rows, now)], now)
+    let answer
+    try {
+      answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: SQL, authorize: true })
+    } catch (error) {
+      return [{ item: "fault", title: "Can't read the usage", detail: error.message }]
+    }
+    if (!answer.ok) {
+      const text = await answer.text()
+      let reason = text.split("\n")[0]
+      try {
+        reason = JSON.parse(text).error ?? reason
+      } catch {}
+      return [{ item: "fault", title: `openspot.sh answered ${answer.status}`, detail: reason }]
+    }
+    const { data } = await answer.json()
+    return dashboard(data, new Date())
   },
 }
