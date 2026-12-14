@@ -123,7 +123,7 @@ class=gap-1 min-w-0
 text=figure-site.update.check-name
 parent=figure-site.update.check
 class=font-detail text-secondary truncate
-value=Update checks
+value=Users
 
 text=figure-site.update.check-count
 parent=figure-site.update.check
@@ -158,47 +158,47 @@ value=1495
 value=1375
 value=3010
 
-box=figure-relay.message
+box=figure-site.download.update
 parent=figures
 class=gap-1 min-w-0
 
-text=figure-relay.message-name
-parent=figure-relay.message
+text=figure-site.download.update-name
+parent=figure-site.download.update
 class=font-detail text-secondary truncate
-value=Messages
+value=Updates
 
-text=figure-relay.message-count
-parent=figure-relay.message
+text=figure-site.download.update-count
+parent=figure-site.download.update
 class=font-number tabular-nums truncate
-value=616
+value=1.8k
 
-text=figure-relay.message-change
-parent=figure-relay.message
+text=figure-site.download.update-change
+parent=figure-site.download.update
 class=font-detail truncate
-value=↓8%
-color=bad
+value=↑283%
+color=good
 
-number=figure-relay.message-trend
-parent=figure-relay.message
+number=figure-site.download.update-trend
+parent=figure-site.download.update
 variant=series
 class=h-8 bg-transparent large:grow
 display=
-value=484
-value=736
-value=776
-value=800
-value=773
-value=731
-value=539
-value=495
-value=753
-value=793
-value=819
-value=791
-value=748
-value=551
-value=507
-value=370
+value=360
+value=547
+value=576
+value=595
+value=574
+value=543
+value=400
+value=368
+value=559
+value=589
+value=608
+value=587
+value=555
+value=409
+value=376
+value=1098
 
 box=chart
 class=card:hidden flex-row items-end gap-inner
@@ -270,13 +270,18 @@ value=Events
 
 item=site.update.check
 parent=events
-title=Update checks
-detail=5.0k in 24 h · 56k in 30 days
+title=Daily users
+detail=5.0k in 24 h · 1.9k a day
 
 item=relay.message
 parent=events
 title=Relay messages
 detail=616 in 24 h · 20k in 30 days
+
+item=site.download.update
+parent=events
+title=Updates
+detail=1.8k in 24 h · 16k in 30 days
 
 item=relay.connection.opened
 parent=events
