@@ -228,6 +228,18 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertFalse(model.hasSpot("tide"))
     }
 
+    func testImportAfterViewingAStoreRowOpensThePageOfItsSpot() async throws {
+        try await arrange()
+        try await wait("the store lists its spots", until: { listed.count == 2 })
+        _ = await model.hubStore?.show("clock", search: nil)
+        let given = folder.appendingPathComponent("given", isDirectory: true)
+        try "#!/bin/sh\necho one\n".writeScript(to: given.appendingPathComponent("tide.spot/tide.sh"), toml: "title = 'Tide'")
+
+        model.importSpots(from: given)
+
+        try await wait("the page of tide", until: { model.hubStore?.page?.id == "tide" && !model.isStoreHeld })
+    }
+
     func testImportOfAFolderOpensThePageOfItsSpotAndInstallsNothing() async throws {
         try await arrange()
         try await wait("the store lists its spots", until: { listed.count == 2 })
