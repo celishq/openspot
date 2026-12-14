@@ -1,6 +1,7 @@
 import Foundation
 
-public enum PlacePreview: Equatable, Sendable {
+public enum PlacePreview: Hashable, Sendable {
+    case panel
     case menuBarIcon
     case floatOutline
     case search
@@ -16,14 +17,14 @@ public enum PlacePreview: Equatable, Sendable {
         case .searchItems: self = .searchItems
         case .attachment: self = .field
         case .menu: self = .contextMenu
-        case .panel: return nil
+        case .panel: self = .panel
         }
     }
 
     public var isInPane: Bool {
         switch self {
         case .menuBarIcon, .floatOutline: false
-        case .search, .searchItems, .field, .contextMenu: true
+        case .panel, .search, .searchItems, .field, .contextMenu: true
         }
     }
 }

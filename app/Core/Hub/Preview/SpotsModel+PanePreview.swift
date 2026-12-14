@@ -81,7 +81,7 @@ extension SpotsModel {
         switch preview {
         case .menuBarIcon: runs.preview(mark: id)
         case .floatOutline: floatOutline = id
-        case .search, .searchItems, .field: placeDemo = placeDemo(of: preview, for: id)
+        case .panel, .search, .searchItems, .field: placeDemo = placeDemo(of: preview, for: id)
         case .contextMenu: break
         }
     }
@@ -90,7 +90,7 @@ extension SpotsModel {
         switch preview {
         case .menuBarIcon: runs.preview(mark: nil)
         case .floatOutline: if floatOutline != nil { floatOutline = nil }
-        case .search, .searchItems, .field: if placeDemo != nil { placeDemo = nil }
+        case .panel, .search, .searchItems, .field: if placeDemo != nil { placeDemo = nil }
         case .contextMenu: break
         }
     }
@@ -137,6 +137,7 @@ extension SpotsModel {
 
     private func placeDemo(of preview: PlacePreview, for id: String) -> PlaceDemo? {
         guard let entry = card(id: id) else { return nil }
+        if preview == .panel { return panelDemo(adding: entry) }
         let typed = { (text: String) in String(text.prefix(SpotTokens.pagePlaceTyped)) }
         guard preview == .searchItems, let first = runsByID[id]?.list.shown.first else {
             if preview == .field { return PlaceDemo(query: "", rows: [], placements: [], chip: entry.spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)) }
@@ -145,6 +146,12 @@ extension SpotsModel {
         let query = typed(first.title)
         let items = (runsByID[id]?.list.shown ?? []).filter { $0.title.localizedCaseInsensitiveContains(query) }.prefix(SpotTokens.pagePlaceItems)
         return laidDemo(query: query, rows: items.map { Entry(spot: entry.spot, item: $0) })
+    }
+
+    private func panelDemo(adding entry: Entry) -> PlaceDemo? {
+        guard !visible.contains(where: { $0.id == entry.id }), let added = addition(of: entry, at: freeCells.first ?? PanelCell(row: 0, column: 0)) else { return nil }
+        let spots = added.others + [entry]
+        return PlaceDemo(query: "", rows: added.laid.map { spots[$0.index] }, placements: added.laid, chip: nil)
     }
 
     private func laidDemo(query: String, rows: [Entry]) -> PlaceDemo {

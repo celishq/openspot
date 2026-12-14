@@ -27,8 +27,8 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertEqual(PlacePreview(.searchItems), .searchItems)
         XCTAssertEqual(PlacePreview(.attachment), .field)
         XCTAssertEqual(PlacePreview(.menu), .contextMenu)
-        XCTAssertNil(PlacePreview(.panel))
-        XCTAssertEqual(SpotPlace.allCases.compactMap(PlacePreview.init).filter(\.isInPane), [.search, .searchItems, .field, .contextMenu])
+        XCTAssertEqual(PlacePreview(.panel), .panel)
+        XCTAssertEqual(Set(SpotPlace.allCases.compactMap(PlacePreview.init).filter(\.isInPane)), [.panel, .search, .searchItems, .field, .contextMenu])
     }
 
     func testSearchShowsTheFieldWithTheSpotsNameTypedAndItsRowOverAHiddenPanelUntilThePointerLeaves() async throws {
@@ -51,10 +51,11 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertEqual(configText, config)
     }
 
-    func testThePanelRowOfASpotInTheSearchShowsThePlainPanelAndMarksItself() async throws {
+    func testThePanelRowOfASpotOnThePanelShowsThePlainPanelAndMarksItself() async throws {
         try script("sum", toml: "title = 'Sum'\nplaces = ['card', 'search']", "")
         try await arrange()
         model.pick("sum")
+        model.setOnPanel(true, of: ["sum"])
 
         model.previewPlace(.panel)
 
@@ -64,6 +65,25 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertEqual(model.hub.session.pointedRow, .search)
         model.pick("beta")
         XCTAssertNil(model.hub.session.pointedRow)
+    }
+
+    func testThePanelRowOfASpotOffThePanelShowsThePanelWithItsCardWhereTurningItOnPutsIt() async throws {
+        try await arrange()
+        model.setOnPanel(false, of: ["fruit"])
+        try await wait("fruit to leave the panel") { !self.model.visible.contains { $0.id == "fruit" } }
+        let config = configText
+
+        model.previewPlace(.panel)
+
+        let demo = try XCTUnwrap(model.placeDemo)
+        XCTAssertEqual(demo.query, "")
+        let shown = Dictionary(uniqueKeysWithValues: zip(demo.rows.map(\.id), demo.placements.map(\.rect)))
+        XCTAssertEqual(configText, config)
+        model.previewPlace(nil)
+        model.setOnPanel(true, of: ["fruit"])
+        try await wait("fruit on the panel") { self.model.visible.contains { $0.id == "fruit" } }
+        let laid = Dictionary(uniqueKeysWithValues: model.placements.map { (self.model.visible[$0.index].id, $0.rect) })
+        XCTAssertEqual(shown, laid)
     }
 
     func testSearchRowsTypeTheStartOfAnItemAndShowTheSpotsItemsThatHoldIt() async throws {
