@@ -8,5 +8,6 @@ struct HubAccountIcon: View {
     var body: some View {
         let book = model.settingsBook
         SettingsAvatar(side: side, key: book.account?.signedIn == true ? book.account?.id : nil, chop: book.author?.chop ?? .plain)
+            .id(book.signEdition)
     }
 }

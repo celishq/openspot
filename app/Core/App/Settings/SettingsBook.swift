@@ -12,6 +12,7 @@ public final class SettingsBook {
     private(set) var listDefaults: [String: [String]] = [:]
     public internal(set) var author: Author?
     private var settledAuthor: String?
+    public internal(set) var signEdition = 0
 
     public var isAuthorSettled: Bool {
         author.map { $0.account == settledAuthor } ?? false

@@ -122,4 +122,25 @@ final class SettingsAccountTests: PanelCase {
         draft.end()
         XCTAssertNil(draft.chop)
     }
+
+    func testAFilePlacedAsALayerOfTheSignShowsInTheChopAndAWrongOneSaysWhy() async throws {
+        takeCalls()
+        await book.read()
+        await book.makeAccount(handle: "tony")
+        let account = try XCTUnwrap(book.account?.id)
+        let files = try temporaryFolder()
+        let shape = files.appendingPathComponent("star.svg")
+        try "<svg/>".write(to: shape, atomically: true, encoding: .utf8)
+        let edition = book.signEdition
+
+        await book.place(shape, asSign: .shape)
+
+        XCTAssertEqual(book.author?.chop.shape, model.files.chop(of: account).url.appendingPathComponent("shape.svg").path)
+        XCTAssertEqual(book.signEdition, edition + 1)
+
+        await book.place(shape, asSign: .body)
+
+        XCTAssertNil(book.author?.chop.body)
+        XCTAssertEqual(model.toasts.queue.last?.note.words, "The body takes a picture.")
+    }
 }

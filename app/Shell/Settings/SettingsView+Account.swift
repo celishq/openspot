@@ -23,7 +23,7 @@ extension SettingsView {
     @ViewBuilder
     private func signedIn(_ account: AccountStatus) -> some View {
         bare {
-            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, draft: signDraft) {
+            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, draft: signDraft, edition: book.signEdition) {
                 Text("@\(account.handle.flatMap { AccountHandle($0)?.name } ?? "yourname")")
                     .foregroundStyle(account.handle == nil ? .secondary : .primary)
                     .lineLimit(1)
@@ -43,6 +43,9 @@ extension SettingsView {
         if editsSign, let chop = book.author?.chop {
             group("Sign") {
                 AccountSignRows(book: book, kept: chop, draft: signDraft)
+            }
+            group("Layers") {
+                AccountSignLayers(book: book, chop: chop)
             }
         }
         group("Backup") {

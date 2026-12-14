@@ -5,11 +5,12 @@ public struct ChopFolder: Sendable {
     static let shapeName = "shape.svg"
     static let bodyName = "body.png"
     static let normalName = "normal.png"
-    static let artNames = [normalName, "relief.png", "relief.svg"]
+    static let artNames = [normalName, heightName, reliefShapeName]
     static let maskName = "finish.png"
     static let settingsName = "chop.toml"
 
     public let url: URL
+    var retire: @Sendable (URL) throws -> Void = ChopFolder.trash
 
     public func read() -> Chop {
         let path = { (name: String) -> String? in
