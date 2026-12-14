@@ -121,7 +121,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `offline`     | The Mac has no network.                                    |
 | `timeout`     | No answer came in time.                                    |
 | `limit`       | The answer was too large.                                  |
-| `refused`     | The spot has no `network` in `[uses]`, or `signIn: true` names a host outside its `[sign-in]`. |
+| `refused`     | The spot has no `network` in `[uses]`, or `signIn: true` names an `http` link or a host outside its `[sign-in]`. |
 | `signed-out`  | `signIn: true`, and the Mac has no account.                |
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 

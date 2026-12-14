@@ -80,17 +80,21 @@ final class SpotSignInTests: XCTestCase {
         let hosts = Set(spot.signInHosts.keys)
         let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name)) { _ in key })
         let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name)) { _ in nil })
-        for url in ["https://usage.test/signed", "https://usage.test/plain"] {
+        for url in ["https://usage.test/signed", "https://usage.test/plain", "https://usage.test/cased"] {
             FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
         }
 
         _ = await env.fetch("https://usage.test/signed", method: "POST", headers: [:], body: "SELECT 1", signIn: true)
         _ = await env.fetch("https://usage.test/plain", method: "POST", headers: [:], body: "SELECT 1")
+        _ = await env.fetch("https://usage.test/cased", method: "POST", headers: ["authorization": "Bearer spot"], body: "SELECT 1", signIn: true)
+        let plainHttp = await env.fetch("http://usage.test/", method: "GET", headers: [:], body: nil, signIn: true)
         let undeclared = await env.fetch("https://other.test/", method: "GET", headers: [:], body: nil, signIn: true)
         let refused = await signedOut.fetch("https://usage.test/signed", method: "POST", headers: [:], body: "SELECT 2", signIn: true)
 
         XCTAssertTrue(asked("https://usage.test/signed")?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
         XCTAssertNil(asked("https://usage.test/plain")?.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertTrue(asked("https://usage.test/cased")?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
+        XCTAssertEqual(plainHttp, .failed(.refused, "Openspot signs in only to an https link: http://usage.test/."))
         XCTAssertEqual(undeclared, .failed(.refused, "Usage names no [sign-in] host other.test. Add \"other.test\" to its [sign-in] table."))
         XCTAssertEqual(refused, .failed(.signedOut, "Openspot has no account to sign in to usage.test with. Make one in Settings."))
     }

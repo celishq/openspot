@@ -25,7 +25,11 @@ public struct Fetch: Sendable {
         let bytes = body.map { Data($0.utf8) }
         var headers = headers
         do {
-            if let signIn { headers[SignInPolicy.header] = try await signIn.header(to: address, method: method, body: bytes) }
+            if let signIn {
+                let header = try await signIn.header(to: address, method: method, body: bytes)
+                headers = headers.filter { $0.key.caseInsensitiveCompare(SignInPolicy.header) != .orderedSame }
+                headers[SignInPolicy.header] = header
+            }
         } catch let refusal as SignInRefusal {
             return .failed(Self.cause(of: refusal), refusal.reason)
         } catch {
@@ -81,8 +85,7 @@ public struct Fetch: Sendable {
 
     private static func cause(of refusal: SignInRefusal) -> FetchAnswer.Cause {
         switch refusal {
-        case .notHttps: .unavailable
-        case .undeclared: .refused
+        case .notHttps, .undeclared: .refused
         case .signedOut: .signedOut
         }
     }

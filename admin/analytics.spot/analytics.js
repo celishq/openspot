@@ -15,7 +15,14 @@ export default {
     } catch (error) {
       return [{ item: "fault", title: "Can't read the usage", detail: error.message }]
     }
-    if (!answer.ok) return [{ item: "fault", title: `openspot.sh answered ${answer.status}`, detail: (await answer.text()).split("\n")[0] }]
+    if (!answer.ok) {
+      const text = await answer.text()
+      let reason = text.split("\n")[0]
+      try {
+        reason = JSON.parse(text).error ?? reason
+      } catch {}
+      return [{ item: "fault", title: `openspot.sh answered ${answer.status}`, detail: reason }]
+    }
     const { data } = await answer.json()
     if (!data.length) return [{ item: "none", title: "No usage yet" }]
     return data.map((row) => ({ item: row.event, title: row.event, detail: `${row.today} today, ${row.month} in 30 days` }))
