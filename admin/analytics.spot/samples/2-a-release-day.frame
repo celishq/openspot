@@ -1,0 +1,294 @@
+frame=
+class=gap-section
+detail=644 downloads in 24 h
+
+box=lead
+class=hidden small:flex wide:flex square:flex strip:flex card:grow gap-1 small:items-center small:justify-center wide:justify-center strip:flex-row strip:items-center strip:gap-inner
+
+box=lead-words
+parent=lead
+class=gap-1 min-w-0 strip:shrink-0
+
+text=lead-name
+parent=lead-words
+class=hidden square:flex font-title font-semibold truncate
+value=Downloads
+
+text=lead-count
+parent=lead-words
+class=hidden small:flex square:flex font-number small:font-title tabular-nums truncate small:text-center
+value=644
+
+text=lead-unit
+parent=lead-words
+class=hidden small:flex square:flex font-detail text-secondary truncate small:text-center
+value=in 24 h
+
+text=lead-line
+parent=lead-words
+class=hidden wide:flex strip:flex font-title font-semibold truncate
+value=644 downloads
+
+text=lead-change
+parent=lead-words
+class=hidden wide:flex square:flex strip:flex font-detail truncate
+value=↑724% on average
+color=good
+
+number=lead-trend
+parent=lead
+variant=series
+class=hidden square:flex strip:flex grow
+display=
+value=59
+value=90
+value=95
+value=98
+value=95
+value=90
+value=66
+value=61
+value=92
+value=97
+value=101
+value=97
+value=92
+value=68
+value=62
+value=95
+value=100
+value=103
+value=99
+value=94
+value=69
+value=64
+value=97
+value=102
+value=105
+value=102
+value=96
+value=71
+value=65
+value=386
+
+box=figures
+class=grid grid-cols-3 gap-inner small:hidden wide:hidden square:hidden strip:hidden large:grow
+
+box=figure-site.download
+parent=figures
+class=gap-1 min-w-0
+
+text=figure-site.download-name
+parent=figure-site.download
+class=font-detail text-secondary truncate
+value=Downloads
+
+text=figure-site.download-count
+parent=figure-site.download
+class=font-number tabular-nums truncate
+value=644
+
+text=figure-site.download-change
+parent=figure-site.download
+class=font-detail truncate
+value=↑724%
+color=good
+
+number=figure-site.download-trend
+parent=figure-site.download
+variant=series
+class=h-8 bg-transparent large:grow
+display=
+value=62
+value=95
+value=100
+value=103
+value=99
+value=94
+value=69
+value=64
+value=97
+value=102
+value=105
+value=102
+value=96
+value=71
+value=65
+value=386
+
+box=figure-site.update.check
+parent=figures
+class=gap-1 min-w-0
+
+text=figure-site.update.check-name
+parent=figure-site.update.check
+class=font-detail text-secondary truncate
+value=Update checks
+
+text=figure-site.update.check-count
+parent=figure-site.update.check
+class=font-number tabular-nums truncate
+value=5.0k
+
+text=figure-site.update.check-change
+parent=figure-site.update.check
+class=font-detail truncate
+value=↑184%
+color=good
+
+number=figure-site.update.check-trend
+parent=figure-site.update.check
+variant=series
+class=h-8 bg-transparent large:grow
+display=
+value=1315
+value=1998
+value=2105
+value=2172
+value=2099
+value=1984
+value=1462
+value=1345
+value=2044
+value=2153
+value=2222
+value=2146
+value=2029
+value=1495
+value=1375
+value=3010
+
+box=figure-relay.message
+parent=figures
+class=gap-1 min-w-0
+
+text=figure-relay.message-name
+parent=figure-relay.message
+class=font-detail text-secondary truncate
+value=Messages
+
+text=figure-relay.message-count
+parent=figure-relay.message
+class=font-number tabular-nums truncate
+value=616
+
+text=figure-relay.message-change
+parent=figure-relay.message
+class=font-detail truncate
+value=↓8%
+color=bad
+
+number=figure-relay.message-trend
+parent=figure-relay.message
+variant=series
+class=h-8 bg-transparent large:grow
+display=
+value=484
+value=736
+value=776
+value=800
+value=773
+value=731
+value=539
+value=495
+value=753
+value=793
+value=819
+value=791
+value=748
+value=551
+value=507
+value=370
+
+box=chart
+class=card:hidden flex-row items-end gap-inner
+
+box=chart-words
+parent=chart
+class=gap-1 min-w-0 shrink-0
+
+text=chart-total
+parent=chart-words
+class=font-number tabular-nums truncate
+value=2.9k
+
+text=chart-name
+parent=chart-words
+class=font-detail text-secondary truncate
+value=Downloads
+
+text=chart-span
+parent=chart-words
+class=font-detail text-secondary truncate
+value=in 30 days
+
+number=chart-trend
+parent=chart
+variant=series
+class=grow h-16 bg-transparent
+display=
+value=59
+value=90
+value=95
+value=98
+value=95
+value=90
+value=66
+value=61
+value=92
+value=97
+value=101
+value=97
+value=92
+value=68
+value=62
+value=95
+value=100
+value=103
+value=99
+value=94
+value=69
+value=64
+value=97
+value=102
+value=105
+value=102
+value=96
+value=71
+value=65
+value=386
+
+box=events
+role=list
+recents=false
+class=card:hidden
+
+text=events-head
+parent=events
+class=font-section
+value=Events
+
+item=site.update.check
+parent=events
+title=Update checks
+detail=5.0k in 24 h · 56k in 30 days
+
+item=relay.message
+parent=events
+title=Relay messages
+detail=616 in 24 h · 20k in 30 days
+
+item=relay.connection.opened
+parent=events
+title=Relay connections
+detail=372 in 24 h · 7.5k in 30 days
+
+item=relay.connection.closed
+parent=events
+title=Closed connections
+detail=365 in 24 h · 7.4k in 30 days
+
+item=site.download
+parent=events
+title=Downloads
+detail=644 in 24 h · 2.9k in 30 days
