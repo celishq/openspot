@@ -23,7 +23,7 @@ extension SettingsView {
     @ViewBuilder
     private func signedIn(_ account: AccountStatus) -> some View {
         bare {
-            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, draft: signDraft, edition: book.signEdition) {
+            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, draft: signDraft, edition: book.signEdition, moves: true) {
                 Text("@\(account.handle.flatMap { AccountHandle($0)?.name } ?? "yourname")")
                     .foregroundStyle(account.handle == nil ? .secondary : .primary)
                     .lineLimit(1)

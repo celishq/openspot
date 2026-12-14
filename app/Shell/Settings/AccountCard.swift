@@ -6,6 +6,7 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
     var chop = Chop.plain
     var draft: ChopDraft?
     var edition = 0
+    var moves = false
     var isFocused = false
     @ViewBuilder let name: () -> Name
     @ViewBuilder let lines: () -> Lines
@@ -16,7 +17,7 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
         VStack(spacing: SpotTokens.accountChopGap) {
             if let key {
                 ChopTile(key: key, chop: draft?.chop ?? chop, side: SpotTokens.accountChopSide, isOwn: true)
-                    .environment(\.spotMoves, false)
+                    .environment(\.spotMoves, moves)
                     .id(edition)
             } else {
                 SettingsAvatar(side: SpotTokens.accountChopSide)
