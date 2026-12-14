@@ -31,7 +31,7 @@ extension SpotsModel {
 
     public func pointPlace(_ place: SpotPlace) {
         hub.session.enteredPlace = place
-        point(at: PlacePreview(place) == nil ? nil : place)
+        point(at: place.hasPreview ? place : nil)
     }
 
     public func leavePlace(_ place: SpotPlace) {
@@ -77,19 +77,19 @@ extension SpotsModel {
         takeMenuDemo()
     }
 
-    private func showPlacePreview(_ preview: PlacePreview, of id: String) {
+    private func showPlacePreview(_ preview: SpotPlace, of id: String) {
         switch preview {
-        case .menuBarIcon: runs.preview(mark: id)
-        case .panel, .search, .searchItems, .field: placeDemo = placeDemo(of: preview, for: id)
-        case .contextMenu: break
+        case .menuBar: runs.preview(mark: id)
+        case .panel, .search, .searchItems, .attachment: placeDemo = placeDemo(of: preview, for: id)
+        case .menu, .float: break
         }
     }
 
-    private func endPlacePreview(_ preview: PlacePreview) {
+    private func endPlacePreview(_ preview: SpotPlace) {
         switch preview {
-        case .menuBarIcon: runs.preview(mark: nil)
-        case .panel, .search, .searchItems, .field: if placeDemo != nil { placeDemo = nil }
-        case .contextMenu: break
+        case .menuBar: runs.preview(mark: nil)
+        case .panel, .search, .searchItems, .attachment: if placeDemo != nil { placeDemo = nil }
+        case .menu, .float: break
         }
     }
 
@@ -103,7 +103,7 @@ extension SpotsModel {
         switch panePreview {
         case .menu(let type)?:
             return contextMenuOrders.first { $0.type == type } ?? contextMenuOrders.first
-        case .place(let id, .contextMenu)?:
+        case .place(let id, .menu)?:
             return contextMenuOrders.first { $0.actions.contains { action in
                 if case .take(let spot, _) = action.action.kind { spot == id } else { false }
             } }
@@ -133,12 +133,12 @@ extension SpotsModel {
         if demo.type != order.type || demo.menu != menu { menuDemo = MenuDemo(type: order.type, menu: menu, isGrown: demo.isGrown) }
     }
 
-    private func placeDemo(of preview: PlacePreview, for id: String) -> PlaceDemo? {
+    private func placeDemo(of preview: SpotPlace, for id: String) -> PlaceDemo? {
         guard let entry = card(id: id) else { return nil }
         if preview == .panel { return panelDemo(adding: entry) }
         let typed = { (text: String) in String(text.prefix(SpotTokens.pagePlaceTyped)) }
         guard preview == .searchItems, let first = runsByID[id]?.list.shown.first else {
-            if preview == .field { return PlaceDemo(query: "", rows: [], placements: [], chip: entry.spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)) }
+            if preview == .attachment { return PlaceDemo(query: "", rows: [], placements: [], chip: entry.spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)) }
             return laidDemo(query: typed(entry.spot.name), rows: [entry])
         }
         let query = typed(first.title)

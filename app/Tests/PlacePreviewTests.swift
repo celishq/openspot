@@ -21,14 +21,8 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testEachPlaceGivesOnePreviewOnTheMacOrInThePane() {
-        XCTAssertEqual(PlacePreview(.menuBar), .menuBarIcon)
-        XCTAssertNil(PlacePreview(.float))
-        XCTAssertEqual(PlacePreview(.search), .search)
-        XCTAssertEqual(PlacePreview(.searchItems), .searchItems)
-        XCTAssertEqual(PlacePreview(.attachment), .field)
-        XCTAssertEqual(PlacePreview(.menu), .contextMenu)
-        XCTAssertEqual(PlacePreview(.panel), .panel)
-        XCTAssertEqual(Set(SpotPlace.allCases.compactMap(PlacePreview.init).filter(\.isInPane)), [.panel, .search, .searchItems, .field, .contextMenu])
+        XCTAssertEqual(SpotPlace.allCases.filter { !$0.hasPreview }, [.float])
+        XCTAssertEqual(Set(SpotPlace.allCases.filter(\.isPreviewInPane)), [.panel, .search, .searchItems, .attachment, .menu])
     }
 
     func testSearchShowsTheFieldWithTheSpotsNameTypedAndItsRowOverAHiddenPanelUntilThePointerLeaves() async throws {
