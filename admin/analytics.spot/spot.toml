@@ -1,0 +1,13 @@
+main = "analytics.js"
+title = "Analytics"
+icon = "chart.bar"
+detail = "Openspot usage of the last 30 days"
+
+[uses]
+network = "Reads the usage of Openspot."
+
+[authorize]
+"openspot.sh" = "Reads the usage of Openspot as an admin."
+
+[on]
+"openspot.panel.open" = true

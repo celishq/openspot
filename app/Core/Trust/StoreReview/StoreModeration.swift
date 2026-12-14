@@ -26,14 +26,14 @@ struct StoreModeration: Sendable {
     let account: Account
 
     func proposed(_ form: PrintForm) async throws -> String {
-        guard let signIn = try account.relaySignIn() else { throw Self.noAccount }
+        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
         let proposed = try await proposed(signedIn: signIn)
         guard form == .json || !proposed.isEmpty else { return "\(store.name) shows no proposed release to your key \(signIn.key.publicKey). Only an admin of the Store sees them.\n" }
         return try form.text(of: proposed.map(Proposal.init))
     }
 
     func proposed() async throws -> Set<String> {
-        guard let signIn = try account.relaySignIn() else { return [] }
+        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { return [] }
         return Set(try await proposed(signedIn: signIn).map(\.id))
     }
 
@@ -46,7 +46,7 @@ struct StoreModeration: Sendable {
     }
 
     func fetch(_ event: String, into folder: URL) async throws -> URL {
-        guard let signIn = try account.relaySignIn() else { throw Self.noAccount }
+        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
         let found = try await network.relay(store.relay).events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
         guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else { throw notShown(event) }
         let package = try await RelayCopy.package(of: release.proof, named: SpotID(release.last.spot).folderName, title: release.title, from: network.blobs(store.blossom))

@@ -111,8 +111,8 @@ struct Account: Sendable {
         return key
     }
 
-    func relaySignIn() throws -> RelaySignIn? {
-        try store.key().map(RelaySignIn.init)
+    func signInKey() throws -> AccountKey? {
+        try store.key()
     }
 
     func choices(at places: [Int]) throws -> [[String]] {
