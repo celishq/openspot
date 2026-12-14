@@ -1823,7 +1823,6 @@
 		EFBA67FF90E4F395F41BB99C /* Theme+Colours.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3952D147A3F724DAC0B98EF4 /* Theme+Colours.swift */; };
 		EFC23C2161C06288B21F1359 /* Seen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D72FA19AAE378D9B451ABC3F /* Seen.swift */; };
 		EFC63FAE7F10BD6DBD4C74EE /* ReadRefusal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A89C40C40280FF93BC85DD /* ReadRefusal.swift */; };
-		EFCF46CEB6D5F6B901A40FAF /* SpotFloatOutline.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4053AFB7583B59A10B70AB7 /* SpotFloatOutline.swift */; };
 		EFD39EC7B8893C69EDA9ECBE /* AppIconTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB582D6157E4599A6A611887 /* AppIconTile.swift */; };
 		EFEA087E6C12FE1D30D7C39C /* SpotToneDot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D3DA6124B6A4FDD0A11C20 /* SpotToneDot.swift */; };
 		F02D6EB96BBD891A2D95F1B5 /* EmojiCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E0B4618833F8A70A7002E5 /* EmojiCall.swift */; };
@@ -3884,7 +3883,6 @@
 		F38FC10DEA3E6AB81271C40E /* PeekBlocksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeekBlocksTests.swift; sourceTree = "<group>"; };
 		F3DF10616F316CB4327C5A67 /* HexColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HexColor.swift; sourceTree = "<group>"; };
 		F3FD7A2B72F7B538917567A0 /* SettingsView+Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+Account.swift"; sourceTree = "<group>"; };
-		F4053AFB7583B59A10B70AB7 /* SpotFloatOutline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFloatOutline.swift; sourceTree = "<group>"; };
 		F415970FCB7035CA0290DE4C /* SpotSubmenuWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotSubmenuWindow.swift; sourceTree = "<group>"; };
 		F421A653FF9609DEF13D0BA9 /* HandedStreams.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandedStreams.swift; sourceTree = "<group>"; };
 		F4288EC277C5BD1F7C4DEF1B /* ReadSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadSources.swift; sourceTree = "<group>"; };
@@ -4612,7 +4610,6 @@
 				1342655153D87E75A4225C5F /* DetachedWindows.swift */,
 				88FD28974A85220A792B49FA /* FloatHost.swift */,
 				AF0D5460B879ED61F5834E34 /* SpotFloatDrop.swift */,
-				F4053AFB7583B59A10B70AB7 /* SpotFloatOutline.swift */,
 				51DBC9B32C783376E0F2C10A /* SpotFloatPanel.swift */,
 				5AAE56D03360985503845210 /* SpotFloatView.swift */,
 				3202F54E6C15F0563F44D7D4 /* SpotWindowFooter.swift */,
@@ -8736,7 +8733,6 @@
 				2E523DFF243F8D0597A0F032 /* SpotFilePicture.swift in Sources */,
 				AEE92CE5DA405A257DABB919 /* SpotFill.swift in Sources */,
 				75D7A6C6724CD0F558A7CB9F /* SpotFloatDrop.swift in Sources */,
-				EFCF46CEB6D5F6B901A40FAF /* SpotFloatOutline.swift in Sources */,
 				0D68FC44C56D659FC867727C /* SpotFloatPanel.swift in Sources */,
 				D02EAAD566E2E3B7AE0E1FC5 /* SpotFloatView.swift in Sources */,
 				1CAE9C70D9EA24CC72F33DD6 /* SpotFlowEdges.swift in Sources */,

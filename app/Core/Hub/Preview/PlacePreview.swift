@@ -3,7 +3,6 @@ import Foundation
 public enum PlacePreview: Hashable, Sendable {
     case panel
     case menuBarIcon
-    case floatOutline
     case search
     case searchItems
     case field
@@ -12,7 +11,7 @@ public enum PlacePreview: Hashable, Sendable {
     public init?(_ place: SpotPlace) {
         switch place {
         case .menuBar: self = .menuBarIcon
-        case .float: self = .floatOutline
+        case .float: return nil
         case .search: self = .search
         case .searchItems: self = .searchItems
         case .attachment: self = .field
@@ -23,7 +22,7 @@ public enum PlacePreview: Hashable, Sendable {
 
     public var isInPane: Bool {
         switch self {
-        case .menuBarIcon, .floatOutline: false
+        case .menuBarIcon: false
         case .panel, .search, .searchItems, .field, .contextMenu: true
         }
     }

@@ -31,7 +31,7 @@ extension SpotsModel {
 
     public func pointPlace(_ place: SpotPlace) {
         hub.session.enteredPlace = place
-        point(at: place == .float ? nil : place)
+        point(at: PlacePreview(place) == nil ? nil : place)
     }
 
     public func leavePlace(_ place: SpotPlace) {
@@ -80,7 +80,6 @@ extension SpotsModel {
     private func showPlacePreview(_ preview: PlacePreview, of id: String) {
         switch preview {
         case .menuBarIcon: runs.preview(mark: id)
-        case .floatOutline: floatOutline = id
         case .panel, .search, .searchItems, .field: placeDemo = placeDemo(of: preview, for: id)
         case .contextMenu: break
         }
@@ -89,7 +88,6 @@ extension SpotsModel {
     private func endPlacePreview(_ preview: PlacePreview) {
         switch preview {
         case .menuBarIcon: runs.preview(mark: nil)
-        case .floatOutline: if floatOutline != nil { floatOutline = nil }
         case .panel, .search, .searchItems, .field: if placeDemo != nil { placeDemo = nil }
         case .contextMenu: break
         }
