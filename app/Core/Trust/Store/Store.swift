@@ -176,6 +176,7 @@ public final class Store {
         opened = source
         await read()
         guard let id = shelves[.source(source)]?.all.first?.id else { return false }
+        wanted = id
         query = ""
         move(to: .source(source))
         match()
