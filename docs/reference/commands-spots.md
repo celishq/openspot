@@ -502,7 +502,7 @@ reads the reason.
 
 ### store remove
 
-`openspot store remove <spot> [<reason>] [--account <id>]`
+`openspot store remove <spot> [<reason>]`
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
@@ -511,7 +511,6 @@ Removes a spot from the Store by its id, each of its releases up to the newest, 
 - Its owner can, and an admin can with a reason its owner reads. For any other key, it prints the relay's refusal.
 - Copies already installed stay on each Mac.
 - A new version is listed again once an admin approves it.
-- When more than one account publishes the id, `--account` names the one to remove.
 
 </details>
 

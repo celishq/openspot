@@ -72,7 +72,7 @@ final class PublishStateTests: XCTestCase {
 
     func testARemovalByAnAdminNeedsYouUntilANewVersionAndYourOwnRemovalDoesNot() {
         let byAdmin = yours(published: .released(3, .removed(reason: "It reads the clipboard.")), version: 3, isEdited: false)
-        let byYou = yours(published: .released(3, .removed(reason: "")), version: 3, isEdited: false)
+        let byYou = yours(published: .released(3, .removed(reason: nil)), version: 3, isEdited: false)
         let fixed = yours(published: .released(3, .removed(reason: "It reads the clipboard.")), version: 3, isEdited: true)
 
         XCTAssertEqual(byAdmin.publishState?.title, "Version 3 removed from the Store")

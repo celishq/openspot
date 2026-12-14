@@ -55,8 +55,8 @@ extension StoreCall {
             moderate(in: context, as: "store approve \(event)") { try await $0.judge(event, .approved) }
         case .reject(let event, let reason):
             moderate(in: context, as: "store reject \(event)") { try await $0.judge(event, .rejected, reason: reason) }
-        case .remove(let spot, let account, let reason):
-            moderate(in: context, as: "store remove \(spot)") { try await $0.remove(spot, account: account, reason: reason) }
+        case .remove(let spot, let reason):
+            moderate(in: context, as: "store remove \(spot)") { try await $0.remove(spot, reason: reason) }
         }
     }
 

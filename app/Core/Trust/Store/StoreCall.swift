@@ -11,7 +11,7 @@ enum StoreCall: NounCall {
     case releases(PrintForm)
     case approve(String)
     case reject(String, reason: String)
-    case remove(String, account: String?, reason: String)
+    case remove(String, reason: String)
 
     static let noun = CommandNoun("store", group: .build, verbs: [
         CommandVerb("list", "[--json]", "Prints each spot of the store, and whether you have it. --json prints them as JSON.", rule: CallRule(use: .spots, used: "read the store")) { words in
@@ -46,9 +46,9 @@ enum StoreCall: NounCall {
             guard words.rest.count == 2, !words.rest[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
             return Self.reject(words.rest[0], reason: words.rest[1])
         },
-        CommandVerb("remove", "<spot> [<reason>] [--account <id>]", "Removes a spot from the Store, each of its releases up to the newest, signed by your account after Touch ID. Its owner can, and an admin can with a reason its owner reads. Copies already installed stay. A new version is listed again once an admin approves it.", rule: CallRule(use: .spots, used: "removed a spot from the Store", inShow: .changes("signs a removal"), flags: .needsApp)) { words in
-            guard let fit = words.fit, (1...2).contains(fit.rest.count) else { return nil }
-            return Self.remove(fit.rest[0], account: fit.value("--account"), reason: fit.rest.count == 2 ? fit.rest[1] : "")
+        CommandVerb("remove", "<spot> [<reason>]", "Removes a spot from the Store, each of its releases up to the newest, signed by your account after Touch ID. Its owner can, and an admin can with a reason its owner reads. Copies already installed stay. A new version is listed again once an admin approves it.", rule: CallRule(use: .spots, used: "removed a spot from the Store", inShow: .changes("signs a removal"), flags: .needsApp)) { words in
+            guard (1...2).contains(words.rest.count) else { return nil }
+            return Self.remove(words.rest[0], reason: words.rest.count == 2 ? words.rest[1] : "")
         },
     ])
 }

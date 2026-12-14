@@ -40,8 +40,7 @@ struct StoreModeration: Sendable {
     private func proposed(signedIn signIn: RelaySignIn) async throws -> [StoreRelease] {
         let relay = network.relay(store.relay)
         let releases = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
-        let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
-        let judged = Set(labels.filter { StoreVerdict(label: $0) != nil }.compactMap { $0.value(of: "e") })
+        let judged = StoreLabels(try await relay.events(RelayFilter(kinds: [StoreLabel.kind]), signedIn: signIn)).judged
         return releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
     }
 
@@ -64,35 +63,32 @@ struct StoreModeration: Sendable {
         let signIn = RelaySignIn(key: key)
         let found = try await relay.events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
         guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else { throw notShown(event) }
-        let labels = try await relay.events(RelayFilter(kinds: [StoreVerdict.kind]), signedIn: signIn)
-        let after = StoreVerdict.newest(of: release.id, in: labels).map { Date(timeIntervalSince1970: TimeInterval($0.createdAt + 1)) } ?? .distantPast
+        let labels = StoreLabels(try await relay.events(RelayFilter(kinds: [StoreLabel.kind]), signedIn: signIn))
+        let after = labels.newestVerdict(of: release.id).map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt + 1)) } ?? .distantPast
         do {
-            try await relay.publish(verdict.sign(release, reason: reason, by: key, at: max(Date(), after)))
+            try await relay.publish(StoreLabel.sign(verdict, on: release, reason: reason, by: key, at: max(Date(), after)))
         } catch let fault as StoreFault {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }
         return "\(verdict == .approved ? "Approved" : "Rejected") \(release.title) Version \(release.last.version) in \(store.name).\n"
     }
 
-    func remove(_ spot: String, account owner: String?, reason: String) async throws -> String {
+    func remove(_ spot: String, reason: String) async throws -> String {
         guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
         let relay = network.relay(store.relay)
         let found = try await relay.events(RelayFilter(kinds: [StoreRelease.kind], tags: ["i": [spot]]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
-        var newest: [String: StoreRelease] = [:]
-        for release in found where release.last.spot == spot && (owner == nil || release.proof.owner.id == owner) {
-            if newest[release.proof.owner.id].map({ $0.last.version < release.last.version }) ?? true { newest[release.proof.owner.id] = release }
-        }
+        let listings = SpotListing.newest(found.filter { $0.last.spot == spot })
         let isOwn = { (release: StoreRelease) in release.proof.owner.current == signIn.key.publicKey }
-        guard let release = newest.values.first(where: isOwn) ?? (newest.count == 1 ? newest.values.first : nil) else {
-            if newest.isEmpty { throw SpotError.failed(1, "\(store.name) shows you no spot `\(spot)`. Run `openspot store releases` to see yours.") }
-            throw SpotError.failed(1, "\(newest.count) accounts publish `\(spot)`. Name one with `--account <id>`.")
+        guard let release = listings.values.first(where: isOwn) ?? (listings.count == 1 ? listings.values.first : nil) else {
+            if listings.isEmpty { throw SpotError.failed(1, "\(store.name) shows you no spot `\(spot)`. Run `openspot store releases` to see yours.") }
+            throw SpotError.failed(1, "\(listings.count) accounts publish `\(spot)`, so Openspot can't tell which one to remove.")
         }
         guard isOwn(release) || !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw SpotError.failed(1, "\(release.title) isn't your spot, so give the reason its author reads: `openspot store remove \(spot) <reason>`.")
         }
         guard let key = try await account.signing(to: "remove a spot from the Store") else { throw Self.noAccount }
         do {
-            try await relay.publish(StoreRemoval.sign(release, reason: reason, by: key, at: Date()))
+            try await relay.publish(StoreLabel.removal(of: release, reason: reason, by: key, at: Date()))
         } catch let fault as StoreFault {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }

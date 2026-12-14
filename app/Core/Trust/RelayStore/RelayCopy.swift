@@ -61,20 +61,12 @@ public struct RelayCopy: Sendable {
         let record = readRecord()
         if let record, holdsFolder(), abs(now.timeIntervalSince(record.checked)) < limit { return }
         let events = try await network.relay(relay).events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: nil)
-        let releases = Self.newest(events.compactMap { try? StoreRelease(event: $0) })
+        let releases = SpotListing.newest(events.compactMap { try? StoreRelease(event: $0) }).values.sorted {
+            ($0.last.spot, $0.proof.owner.id) < ($1.last.spot, $1.proof.owner.id)
+        }
         let listings = try await keep(releases, from: network.blobs(blossom), over: record)
         let next = Record(blossom: blossom.absoluteString, listings: listings, checked: now)
         try JSONEncoder().encode(next).write(to: recordURL, options: .atomic)
-    }
-
-    private static func newest(_ releases: [StoreRelease]) -> [StoreRelease] {
-        var newest: [String: StoreRelease] = [:]
-        for release in releases {
-            let key = release.last.spot + "@" + release.proof.owner.id
-            let isNewer = newest[key].map { ($0.last.version, $0.event.createdAt) < (release.last.version, release.event.createdAt) } ?? true
-            if isNewer { newest[key] = release }
-        }
-        return newest.values.sorted { ($0.last.spot, $0.proof.owner.id) < ($1.last.spot, $1.proof.owner.id) }
     }
 
     private func keep(_ releases: [StoreRelease], from server: BlobServer, over record: Record?) async throws -> [StoreListing] {

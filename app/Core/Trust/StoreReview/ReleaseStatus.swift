@@ -4,7 +4,7 @@ public enum ReleaseStatus: Codable, Hashable, Sendable {
     case waiting
     case approved
     case rejected(reason: String)
-    case removed(reason: String)
+    case removed(reason: String?)
 
     var word: String {
         switch self {
@@ -18,7 +18,7 @@ public enum ReleaseStatus: Codable, Hashable, Sendable {
     var reason: String? {
         switch self {
         case .rejected(let reason): reason
-        case .removed(let reason): reason.isEmpty ? nil : reason
+        case .removed(let reason): reason
         default: nil
         }
     }
