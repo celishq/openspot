@@ -1,15 +1,17 @@
 import OpenspotCore
 import SwiftUI
 
-struct PlaceHover: ViewModifier {
+struct OpenItRow: ViewModifier {
     let model: SpotsModel
     let place: SpotPlace?
 
     func body(content: Content) -> some View {
         content
-            .padding(.vertical, SpotTokens.pageRowInset)
-            .padding(.horizontal, SpotTokens.pageRowInset)
-            .modifier(PlaceRowMark(session: model.hub.session, place: place))
+            .padding(SpotTokens.pageRowInset)
+            .background {
+                SpotTheme.ink.opacity(SpotTheme.hover)
+                    .spotShown(place != nil && model.hub.session.pointedPlace?.place == place)
+            }
             .padding(.vertical, SpotTokens.pageRowDivider)
             .contentShape(Rectangle())
             .onHover { [model, place] isOver in
@@ -17,7 +19,6 @@ struct PlaceHover: ViewModifier {
                 if isOver { model.pointPlace(place) } else { model.leavePlace(place) }
             }
             .padding(.vertical, -SpotTokens.pageRowDivider)
-            .padding(.vertical, -SpotTokens.pageRowInset)
-            .padding(.horizontal, -SpotTokens.pageRowInset)
+            .padding(-SpotTokens.pageRowInset)
     }
 }

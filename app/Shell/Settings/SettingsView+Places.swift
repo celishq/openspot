@@ -9,7 +9,7 @@ extension SettingsView {
                 ForEach(rows) { row in
                     openLine(row, item)
                         .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
-                        .modifier(PlaceHover(model: model, place: row.place))
+                        .modifier(OpenItRow(model: model, place: row.place))
                 }
             }
         }
