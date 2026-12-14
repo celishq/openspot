@@ -49,7 +49,7 @@ function events(rows, now) {
   return [...found.values()].map((event) => {
     const month = event.series.reduce((sum, count) => sum + count, 0)
     const average = (month - event.recent) / (DAYS - 1)
-    return { ...event, month, change: average > 0 ? Math.round((event.recent / average - 1) * 100) : null }
+    return { ...event, month, average, change: average > 0 ? Math.round((event.recent / average - 1) * 100) : null }
   })
 }
 
@@ -77,13 +77,21 @@ function figure(event, parent) {
   ]
 }
 
-/** The line under an event: its last day and its 30 days, which for daily users is their average a day. */
-function eventDetail(event) {
-  if (event.name === USERS) return `${count(event.recent)} in 24 h · ${count(Math.round(event.month / DAYS))} a day`
-  return `${count(event.recent)} in 24 h · ${count(event.month)} in 30 days`
+/** The blocks of one event's row: its name over its average a day, its last 24 hours, its change, and its trend. */
+function eventRow(event, parent) {
+  const id = `event-${event.name}`
+  return [
+    { box: id, parent, class: "flex-row items-center gap-inner bg-tile rounded-inner px-3 py-2" },
+    { box: `${id}-words`, parent: id, class: "grow gap-1 min-w-0" },
+    { text: `${id}-name`, parent: `${id}-words`, class: "truncate", value: event.title },
+    { box: `${id}-line`, parent: `${id}-words`, class: "flex-row gap-1 min-w-0" },
+    { text: `${id}-counts`, parent: `${id}-line`, class: "font-detail text-secondary tabular-nums truncate", value: `${count(Math.round(event.average))} a day → ${count(event.recent)} today` },
+    { text: `${id}-change`, parent: `${id}-line`, class: "font-detail tabular-nums shrink-0", value: change(event.change), color: event.change !== null && event.change < 0 ? "bad" : "good" },
+    { number: `${id}-trend`, parent: id, variant: "series", class: "w-14 self-stretch shrink-0 bg-transparent", display: "", value: event.series.slice(-TREND) },
+  ]
 }
 
-/** The frame of the dashboard for these rows at this time: the card, the key figures, the lead's chart and every event. */
+/** The frame of the dashboard for these rows at this time: the card, the key figures, the lead's chart and every event's row. */
 function dashboard(rows, now) {
   const all = events(rows, now)
   if (!all.length) return [{ item: "none", title: "No usage yet" }]
@@ -101,19 +109,19 @@ function dashboard(rows, now) {
     { text: "lead-change", parent: "lead-words", class: "hidden wide:flex square:flex strip:flex font-detail truncate", value: lead.change === null ? "New" : `${change(lead.change)} on average`, color: lead.change !== null && lead.change < 0 ? "bad" : "good" },
     { number: "lead-trend", parent: "lead", variant: "series", class: "hidden square:flex strip:flex grow", display: "", value: lead.series },
 
-    { box: "figures", class: "grid grid-cols-3 gap-inner small:hidden wide:hidden square:hidden strip:hidden large:grow" },
+    { box: "figures", class: "grid grid-cols-3 gap-inner small:hidden wide:hidden square:hidden strip:hidden sheet:hidden large:grow" },
     ...key.flatMap((event) => figure(event, "figures")),
 
     { box: "chart", class: "card:hidden flex-row items-end gap-inner" },
     { box: "chart-words", parent: "chart", class: "gap-1 min-w-0 shrink-0" },
     { text: "chart-total", parent: "chart-words", class: "font-number tabular-nums truncate", value: count(lead.month) },
-    { text: "chart-name", parent: "chart-words", class: "font-detail text-secondary truncate", value: lead.title },
-    { text: "chart-span", parent: "chart-words", class: "font-detail text-secondary truncate", value: "in 30 days" },
+    { text: "chart-name", parent: "chart-words", class: "font-detail text-secondary truncate", value: `${lead.title} in 30 days` },
+    { text: "chart-change", parent: "chart-words", class: "font-detail truncate", value: lead.change === null ? "New today" : `${change(lead.change)} today`, color: lead.change !== null && lead.change < 0 ? "bad" : "good" },
     { number: "chart-trend", parent: "chart", variant: "series", class: "grow h-16 bg-transparent", display: "", value: lead.series },
 
-    { box: "events", role: "list", recents: false, class: "card:hidden" },
+    { box: "events", class: "card:hidden gap-2" },
     { text: "events-head", parent: "events", class: "font-section", value: "Events" },
-    ...all.sort((a, b) => b.month - a.month).map((event) => ({ item: event.name, parent: "events", title: event.title, detail: eventDetail(event) })),
+    ...all.sort((a, b) => b.month - a.month).flatMap((event) => eventRow(event, "events")),
   ]
 }
 
