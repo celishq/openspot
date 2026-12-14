@@ -25,13 +25,17 @@ extension SpotsModel {
         guard let kept = files.defaults.stringArray(forKey: Self.grantKey), let api = runs.api else { return }
         files.defaults.removeObject(forKey: Self.grantKey)
         guard var next = AccessGrant(kept: kept, spot: found) else { return }
+        grantRestarted = next.restarted
         next.take(await api.system.read(next.steps, from: api.mac, browsers: config.browsers))
         _ = start(next)
     }
 
     public func nextGrantStep() {
         guard let step = grant?.step else { return }
-        guard step.needsRestart else { return askStep() }
+        guard step.needsRestart, grantAsked.contains(step) else { return askStep() }
+        grantRestarted.insert(step)
+        rememberTries()
+        keepGrant()
         let app = runs.api?.app
         Task { _ = await app?.restart() }
     }
@@ -66,6 +70,7 @@ extension SpotsModel {
         grantWatch?.cancel()
         let ask = runs.accessSheet
         var next = next
+        next.remember(asked: grantAsked, restarted: grantRestarted)
         next.inWindow = next.inWindow || grant?.inWindow == true
             || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || isHubOpen)
         grant = next.step == nil ? nil : next
@@ -102,6 +107,7 @@ extension SpotsModel {
     func take(_ statuses: [MacAccess: AccessStatus]) {
         guard var next = grant else { return }
         next.take(statuses)
+        grantRestarted.subtract(next.done)
         guard next != grant else { return }
         grant = next
         guard next.step != nil else { return finish(next) }
@@ -155,8 +161,17 @@ extension SpotsModel {
         grant?.inWindow == true ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
     }
 
+    private func rememberTries() {
+        grant?.remember(asked: grantAsked, restarted: grantRestarted)
+        if let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
+    }
+
     private func askStep() {
         guard let step = grant?.step, let api = runs.api, let read = grantRead else { return }
+        if step.needsRestart {
+            grantAsked.insert(step)
+            rememberTries()
+        }
         let (mac, browsers) = (api.mac, config.browsers)
         if grantPlace == .panel, !isPanelHidden { host.dismiss() }
         Task.detached { [weak self] in
