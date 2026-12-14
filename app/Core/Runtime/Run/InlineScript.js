@@ -68,6 +68,7 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     },
   }
   env.fetch = async (url, init = {}) => {
+    if (init.signIn !== undefined && typeof init.signIn !== "boolean") throw new TypeError("env.fetch takes signIn: true or false.")
     const answer = await openspot.fetch(call, String(url), String(init.method || "GET"), init.headers || {}, init.body === undefined || init.body === null ? null : String(init.body), init.signIn === true)
     if (answer.error) throw Object.assign(new Error(answer.message), { cause: answer.error })
     return {

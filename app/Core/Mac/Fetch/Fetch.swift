@@ -26,9 +26,7 @@ public struct Fetch: Sendable {
         var headers = headers
         do {
             if let signIn {
-                let header = try await signIn.header(to: address, method: method, body: bytes)
-                headers = headers.filter { $0.key.caseInsensitiveCompare(SignInPolicy.header) != .orderedSame }
-                headers[SignInPolicy.header] = header
+                headers = Self.headers(headers, signedWith: try await signIn.header(to: address, method: method, body: bytes))
             }
         } catch let refusal as SignInRefusal {
             return .failed(Self.cause(of: refusal), refusal.reason)
@@ -81,6 +79,12 @@ public struct Fetch: Sendable {
         } catch {
             return .failed(.unavailable, "\(host) cannot be reached: \(error.localizedDescription)")
         }
+    }
+
+    static func headers(_ headers: [String: String], signedWith header: String) -> [String: String] {
+        var signed = headers.filter { $0.key.caseInsensitiveCompare(SignInPolicy.header) != .orderedSame }
+        signed[SignInPolicy.header] = header
+        return signed
     }
 
     private static func cause(of refusal: SignInRefusal) -> FetchAnswer.Cause {

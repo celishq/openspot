@@ -24,7 +24,7 @@ public enum AccountCall: NounCall {
         },
         CommandVerb(
             "authorization", "[--method method] [--body file] <url>",
-            "Prints the Authorization header that signs one request to an https link as your account, a NIP-98 event, such as for curl. --body - reads the body from stdin. A spot signs only to a host of its [sign-in] table, with no prompt. Outside a spot it signs after Touch ID or your password.",
+            "Prints the Authorization header that signs one request to an https link as your account, a NIP-98 event, such as for curl. --body - reads the body from stdin. A spot signs only to a host of its [sign-in] table, with no prompt. Outside a spot it signs with no prompt to a host that an installed spot names in [sign-in], and after Touch ID or your password to any other.",
             rule: CallRule(use: .network, used: "signed in as you")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1, let url = URL(string: fit.rest[0]) else { return nil }
@@ -74,7 +74,8 @@ public enum AccountCall: NounCall {
                 case let file?: try Data(contentsOf: URL(fileURLWithPath: file, relativeTo: context.folder))
                 }
                 do {
-                    return try await SignInPolicy(caller: caller, account: account).header(to: url, method: method, body: bytes) + "\n"
+                    let installed = Set(((try? context.places.spots.scan())?.spots ?? []).flatMap(\.signInHosts.keys))
+                    return try await SignInPolicy(caller: caller, account: account, installed: installed).header(to: url, method: method, body: bytes) + "\n"
                 } catch let refusal as SignInRefusal {
                     throw SpotError.failed(1, refusal.reason)
                 }

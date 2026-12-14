@@ -16,11 +16,13 @@ struct SignInPolicy: Sendable {
         self.key = key
     }
 
-    init(caller: Spot?, account: Account?) {
+    init(caller: Spot?, account: Account?, installed: Set<SignInHost> = []) {
         if let caller {
             self.init(reach: .hosts(Set(caller.signInHosts.keys), spot: caller.name)) { _ in try account?.signInKey() }
         } else {
-            self.init(reach: .anyHost) { host in try await account?.signing(to: "sign in to \(host.text) as you") }
+            self.init(reach: .anyHost) { host in
+                installed.contains(host) ? try account?.signInKey() : try await account?.signing(to: "sign in to \(host.text) as you")
+            }
         }
     }
 

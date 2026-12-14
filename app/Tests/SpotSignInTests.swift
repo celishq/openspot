@@ -98,4 +98,10 @@ final class SpotSignInTests: XCTestCase {
         XCTAssertEqual(undeclared, .failed(.refused, "Usage names no [sign-in] host other.test. Add \"other.test\" to its [sign-in] table."))
         XCTAssertEqual(refused, .failed(.signedOut, "Openspot has no account to sign in to usage.test with. Make one in Settings."))
     }
+
+    func testASignatureReplacesTheSpotsAuthorizationInAnyCase() {
+        let signed = Fetch.headers(["authorization": "Bearer spot", "AUTHORIZATION": "Bearer two", "Accept": "text/plain"], signedWith: "Nostr e30=")
+
+        XCTAssertEqual(signed, ["Authorization": "Nostr e30=", "Accept": "text/plain"])
+    }
 }

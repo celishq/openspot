@@ -119,6 +119,19 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(asked, ["sign in to usage.test as you", "sign in to usage.test as you"])
     }
 
+    func testOutsideASpotAHostThatAnInstalledSpotNamesIsSignedWithNoPrompt() async throws {
+        let key = try store.keyMadeOnce()
+        await app.set(allows: false)
+        try "export default { show() { return [] } }\n".writeInline(to: folder.appendingPathComponent("spots").spotFile("usage", extension: "js"), toml: "[sign-in]\n\"usage.test\" = \"Reads your usage.\"\n")
+
+        let signed = try await call(["account", "authorization", "https://usage.test/"])
+
+        XCTAssertEqual(signed.errors, "")
+        XCTAssertEqual(try event(of: signed.output).publicKey, key.publicKey)
+        let asked = await app.asked
+        XCTAssertEqual(asked, [])
+    }
+
     func testOnlyOpenspotsOwnSpotsChangeTheAccount() async throws {
         for caller in [nil, spot(uses: [.account], isBuiltIn: false), spot(uses: [.app], isBuiltIn: true)] {
             for arguments in [["account", "new", "tony"], ["account", "sign-out"], ["account", "sync", "off"]] {
