@@ -23,8 +23,10 @@ extension SpotsModel {
     public func previewPlace(_ place: SpotPlace?) {
         asOnePress {
             revealingPane {
-                hub.session.pointedPlace = place.flatMap { place in hub.picked.map { ($0, place) } }
-                takePanePreview()
+                change(.fade) {
+                    hub.session.pointedPlace = place.flatMap { place in hub.picked.map { ($0, place) } }
+                    takePanePreview()
+                }
             }
         }
     }
@@ -44,6 +46,7 @@ extension SpotsModel {
 
     func takePanePreview() {
         if hub.session.pointedPlace?.spot != hub.picked { hub.session.pointedPlace = nil }
+        if hub.session.pointedRow != hub.session.pointedPlace?.place { hub.session.pointedRow = hub.session.pointedPlace?.place }
         if shownPage != .look { hub.session.pointedLook = nil }
         let next = isHubOpen ? PanePreview(of: hub.pickedItem, pointed: hub.session.pointedPlace?.place, demo: demoType, look: hub.session.pointedLook) : nil
         let last = panePreview

@@ -16,19 +16,15 @@ extension SettingsView {
                         openLine(row, item)
                             .disabled(row.place == .searchItems && rows.contains { $0.place == .search && $0.toggle.map { !book.value(of: $0).isOn } == true })
                             .padding(.vertical, SpotTokens.pagePlaceLineInset)
+                            .modifier(PlaceRowMark(session: model.hub.session, place: row.place))
                             .onGeometryChange(for: ClosedRange<CGFloat>.self, of: { $0.frame(in: .named(Self.placesSpace)).minY...$0.frame(in: .named(Self.placesSpace)).maxY }) { range in
-                                if let place = row.place, place != .panel { placeRows.keep(place, at: range) }
+                                if let place = row.place { placeRows.keep(place, at: range) }
                             }
                     }
                 }
                 .coordinateSpace(.named(Self.placesSpace))
                 .contentShape(Rectangle())
-                .onContinuousHover(coordinateSpace: .named(Self.placesSpace)) { phase in
-                    switch phase {
-                    case .active(let point): model.previewPlace(placeRows.place(at: point.y))
-                    case .ended: model.previewPlace(nil)
-                    }
-                }
+                .modifier(PlaceHover(model: model, rows: placeRows))
                 .padding(.vertical, -SpotTokens.pagePlaceLineInset)
             }
         }

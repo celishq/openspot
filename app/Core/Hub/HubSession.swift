@@ -11,6 +11,7 @@ public final class HubSession {
     public internal(set) var showsHideDrop = false
     public internal(set) var slotOffer: SlotOffer?
     public internal(set) var pointedSlot: PanelCell?
+    public internal(set) var pointedRow: SpotPlace?
     @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored let follow: Delay
     @ObservationIgnored var drag: HubDrag?

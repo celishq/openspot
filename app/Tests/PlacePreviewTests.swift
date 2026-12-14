@@ -51,6 +51,21 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertEqual(configText, config)
     }
 
+    func testThePanelRowOfASpotInTheSearchShowsThePlainPanelAndMarksItself() async throws {
+        try script("sum", toml: "title = 'Sum'\nplaces = ['card', 'search']", "")
+        try await arrange()
+        model.pick("sum")
+
+        model.previewPlace(.panel)
+
+        XCTAssertNil(model.placeDemo)
+        XCTAssertEqual(model.hub.session.pointedRow, .panel)
+        model.previewPlace(.search)
+        XCTAssertEqual(model.hub.session.pointedRow, .search)
+        model.pick("beta")
+        XCTAssertNil(model.hub.session.pointedRow)
+    }
+
     func testSearchRowsTypeTheStartOfAnItemAndShowTheSpotsItemsThatHoldIt() async throws {
         try await arrange()
         try await wait("the items to load") { self.model.runsByID["fruit"]?.list.shown.count == 3 }
