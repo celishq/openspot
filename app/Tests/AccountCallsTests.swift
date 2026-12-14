@@ -88,6 +88,7 @@ final class AccountCallsTests: XCTestCase {
         let other = try await call(["account", "authorization", "https://other.test/"], from: signing)
         let plain = try await call(["account", "authorization", "http://usage.test/"], from: signing)
         let unused = try await call(["account", "authorization", "https://usage.test/"], from: spot(uses: [], isBuiltIn: false))
+        let piped = try await call(["account", "authorization", "--method", "POST", "--body", "-", "https://usage.test/analytics/sql"], from: signing, input: "SELECT 1")
 
         let event = try event(of: signed.output)
         XCTAssertEqual(event.publicKey, key.publicKey)
@@ -95,6 +96,7 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertTrue(event.isAuthentic)
         XCTAssertEqual(other.code, 1)
         XCTAssertEqual(other.errors, "Account names no [sign-in] host other.test. Add \"other.test\" to its [sign-in] table.\n")
+        XCTAssertEqual(try self.event(of: piped.output).value(of: "payload"), "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5")
         XCTAssertEqual(plain.code, 2)
         XCTAssertNotEqual(unused.code, 0)
         XCTAssertEqual(unused.output, "")

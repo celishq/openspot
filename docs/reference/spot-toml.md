@@ -272,8 +272,8 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 ```
 
 - Each key is a host, with its port when it has one, such as `"localhost:8790"`.
-- `env.fetch` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
-- A fetch that sets its own `Authorization` header keeps it.
+- `env.fetch(url, { signIn: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
+- A fetch without `signIn: true` is never signed.
 - A shell spot gets the same header from [`openspot account authorization`](commands-panel.md#account-authorization), such as for `curl`.
 - People see "Signs in to openspot.sh as you" and your words when they add your spot. An update that adds a host asks again.
 

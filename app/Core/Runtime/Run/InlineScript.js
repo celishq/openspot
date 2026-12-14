@@ -68,7 +68,7 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     },
   }
   env.fetch = async (url, init = {}) => {
-    const answer = await openspot.fetch(call, String(url), String(init.method || "GET"), init.headers || {}, init.body === undefined || init.body === null ? null : String(init.body))
+    const answer = await openspot.fetch(call, String(url), String(init.method || "GET"), init.headers || {}, init.body === undefined || init.body === null ? null : String(init.body), init.signIn === true)
     if (answer.error) throw Object.assign(new Error(answer.message), { cause: answer.error })
     return {
       ok: answer.status >= 200 && answer.status < 300,

@@ -25,7 +25,9 @@ public struct Fetch: Sendable {
         let bytes = body.map { Data($0.utf8) }
         var headers = headers
         do {
-            if let signIn { headers = try await signIn.signed(headers, to: address, method: method, body: bytes) }
+            if let signIn { headers[SignInPolicy.header] = try await signIn.header(to: address, method: method, body: bytes) }
+        } catch let refusal as SignInRefusal {
+            return .failed(Self.cause(of: refusal), refusal.reason)
         } catch {
             return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
         }
@@ -74,6 +76,14 @@ public struct Fetch: Sendable {
             return .failed(.timeout, "\(host) did not answer in \(Int(wait)) seconds.")
         } catch {
             return .failed(.unavailable, "\(host) cannot be reached: \(error.localizedDescription)")
+        }
+    }
+
+    private static func cause(of refusal: SignInRefusal) -> FetchAnswer.Cause {
+        switch refusal {
+        case .notHttps: .unavailable
+        case .undeclared: .refused
+        case .signedOut: .signedOut
         }
     }
 

@@ -24,7 +24,7 @@ public enum AccountCall: NounCall {
         },
         CommandVerb(
             "authorization", "[--method method] [--body file] <url>",
-            "Prints the Authorization header that signs one request to an https link as your account, a NIP-98 event, such as for curl. A spot signs only to a host of its [sign-in] table, with no prompt. Outside a spot it signs after Touch ID or your password.",
+            "Prints the Authorization header that signs one request to an https link as your account, a NIP-98 event, such as for curl. --body - reads the body from stdin. A spot signs only to a host of its [sign-in] table, with no prompt. Outside a spot it signs after Touch ID or your password.",
             rule: CallRule(use: .network, used: "signed in as you")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1, let url = URL(string: fit.rest[0]) else { return nil }
@@ -42,11 +42,17 @@ public enum AccountCall: NounCall {
         }
     }
 
+    func rule(_ rule: CallRule, spot: String?) -> CallRule {
+        var rule = rule
+        if case .authorization(_, _, "-") = self { rule.flags.insert(.readsInput) }
+        return rule
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let account = context.account else { return CommandAnswer.notRunning("account \(verb)") }
         let caller = context.caller
         if case .authorization(let url, _, _) = self, SignInHost(url: url) == nil {
-            return { CommandAnswer(errors: "Openspot signs in only to an https link: \(url.absoluteString).\n", code: 2) }
+            return { CommandAnswer(errors: SignInRefusal.notHttps(url.absoluteString).reason + "\n", code: 2) }
         }
         return CommandAnswer.work {
             switch self {
@@ -62,12 +68,16 @@ public enum AccountCall: NounCall {
                 try account.admit(caller)
                 try await account.sync(isOn)
             case .authorization(let url, let method, let body):
-                let bytes = try body.map { try Data(contentsOf: URL(fileURLWithPath: $0, relativeTo: context.folder)) }
-                guard let header = try await SignInPolicy(caller: caller, account: account).header(to: url, method: method, body: bytes) else {
-                    let host = SignInHost(url: url)?.text ?? url.absoluteString
-                    throw SpotError.failed(1, "\(caller?.name ?? "This spot") names no [sign-in] host \(host). Add \"\(host)\" to its [sign-in] table.")
+                let bytes: Data? = switch body {
+                case nil: nil
+                case "-": await context.stdin.bytes()
+                case let file?: try Data(contentsOf: URL(fileURLWithPath: file, relativeTo: context.folder))
                 }
-                return header + "\n"
+                do {
+                    return try await SignInPolicy(caller: caller, account: account).header(to: url, method: method, body: bytes) + "\n"
+                } catch let refusal as SignInRefusal {
+                    throw SpotError.failed(1, refusal.reason)
+                }
             }
             return try PrintForm.frame.text(of: account.status())
         }

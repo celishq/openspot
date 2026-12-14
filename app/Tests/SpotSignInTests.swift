@@ -47,41 +47,51 @@ final class SpotSignInTests: XCTestCase {
         }
     }
 
-    func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesThatCarriesNoAuthorization() async throws {
+    func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesAndSaysWhyItRefuses() async throws {
         let key = try DemoAccount.alice.key()
-        let policy = SignInPolicy(reach: .hosts([try host("usage.test")])) { _ in key }
+        let policy = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage")) { _ in key }
+        let signedOut = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage")) { _ in nil }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
-        let signed = try await policy.signed(["Accept": "json"], to: url, method: "post", body: Data("SELECT 1".utf8))
+        let header = try await policy.header(to: url, method: "post", body: Data("SELECT 1".utf8))
 
-        XCTAssertEqual(signed["Accept"], "json")
-        let header = try XCTUnwrap(signed["Authorization"])
         let event = try NostrEvent(line: String(decoding: try XCTUnwrap(Data(base64Encoded: String(header.dropFirst("Nostr ".count)))), as: UTF8.self))
         XCTAssertEqual(event.publicKey, key.publicKey)
         XCTAssertEqual(event.value(of: "u"), "https://usage.test/analytics/sql")
         XCTAssertEqual(event.value(of: "method"), "POST")
         XCTAssertTrue(event.isAuthentic)
-        let other = try await policy.signed([:], to: try XCTUnwrap(URL(string: "https://other.test/")), method: "GET", body: nil)
-        let plain = try await policy.signed([:], to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil)
-        let own = try await policy.signed(["authorization": "Bearer own"], to: url, method: "GET", body: nil)
-        XCTAssertEqual(other, [:])
-        XCTAssertEqual(plain, [:])
-        XCTAssertEqual(own, ["authorization": "Bearer own"])
+        await assertRefusal(.undeclared(try host("other.test"), spot: "Usage")) { _ = try await policy.header(to: try XCTUnwrap(URL(string: "https://other.test/")), method: "GET", body: nil) }
+        await assertRefusal(.notHttps("http://usage.test/")) { _ = try await policy.header(to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil) }
+        await assertRefusal(.signedOut(try host("usage.test"))) { _ = try await signedOut.header(to: url, method: "GET", body: nil) }
     }
 
-    func testAFetchToAHostItNamesCarriesTheSignatureAndFailsWithNoAccountInPlaceOfGoingUnsigned() async throws {
+    private func assertRefusal(_ expected: SignInRefusal, _ work: () async throws -> Void) async {
+        do {
+            try await work()
+            XCTFail("no refusal, expected \(expected)")
+        } catch {
+            XCTAssertEqual(error as? SignInRefusal, expected)
+        }
+    }
+
+    func testAFetchIsSignedOnlyWhenTheSpotAsksAndARefusalHasItsOwnCause() async throws {
         let key = try DemoAccount.alice.key()
         let spot = try spot("[sign-in]\n\"usage.test\" = \"Reads your usage.\"\n")
         let hosts = Set(spot.signInHosts.keys)
-        let signed = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts)) { _ in key })
-        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts)) { _ in nil })
-        FakeWeb.answers.withLock { $0["https://usage.test/analytics/sql"] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
+        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name)) { _ in key })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name)) { _ in nil })
+        for url in ["https://usage.test/signed", "https://usage.test/plain"] {
+            FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
+        }
 
-        _ = await signed.fetch("https://usage.test/analytics/sql", method: "POST", headers: [:], body: "SELECT 1")
-        let refused = await signedOut.fetch("https://usage.test/analytics/sql", method: "POST", headers: [:], body: "SELECT 2")
+        _ = await env.fetch("https://usage.test/signed", method: "POST", headers: [:], body: "SELECT 1", signIn: true)
+        _ = await env.fetch("https://usage.test/plain", method: "POST", headers: [:], body: "SELECT 1")
+        let undeclared = await env.fetch("https://other.test/", method: "GET", headers: [:], body: nil, signIn: true)
+        let refused = await signedOut.fetch("https://usage.test/signed", method: "POST", headers: [:], body: "SELECT 2", signIn: true)
 
-        XCTAssertTrue(asked("https://usage.test/analytics/sql")?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
-        guard case .failed(.unavailable, let reason) = refused else { return XCTFail("\(refused)") }
-        XCTAssertTrue(reason.contains("no account to sign in to usage.test"), reason)
+        XCTAssertTrue(asked("https://usage.test/signed")?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
+        XCTAssertNil(asked("https://usage.test/plain")?.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(undeclared, .failed(.refused, "Usage names no [sign-in] host other.test. Add \"other.test\" to its [sign-in] table."))
+        XCTAssertEqual(refused, .failed(.signedOut, "Openspot has no account to sign in to usage.test with. Make one in Settings."))
     }
 }

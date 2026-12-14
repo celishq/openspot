@@ -636,7 +636,7 @@ Keeps the account key in iCloud Keychain; `off` keeps it only on this Mac. Only 
 Needs `network`. Works in a read. Any spot can run it.
 
 Prints the `Authorization` header that signs one request to an `https` link as your account, a
-[NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event. Give it the method and the body that you send.
+[NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event. Give it the method and the body that you send. `--body -` reads the body from stdin.
 
 - A spot gets it only for a host of its [`[sign-in]`](spot-toml.md#sign-in), with no prompt.
 - Outside a spot, such as in Terminal, it asks for Touch ID or your password first.

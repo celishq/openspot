@@ -11,7 +11,7 @@ export default {
   async show(_, env) {
     let answer
     try {
-      answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: SQL })
+      answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: SQL, signIn: true })
     } catch (error) {
       return [{ item: "fault", title: "Can't read the usage", detail: error.message }]
     }
