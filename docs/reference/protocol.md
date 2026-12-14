@@ -224,17 +224,17 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 ### When an event reaches your spot
 
 Each event of your `[on]` reaches your spot, whether it shows or not. A spot that only draws what an event changes
-can wait until it shows. Name such events in `while-shown`:
+can skip them while it is hidden. Name such events in `skip-while-hidden`:
 
 ```toml
 [on]
 "openspot.system.load" = true
 "openspot.power.change" = true
-while-shown = ["openspot.system.load", "openspot.power.change"]
+skip-while-hidden = ["openspot.system.load", "openspot.power.change"]
 ```
 
 `openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep` and `openspot.display.wake` always come, and
-`while-shown` can't hold them. Their first run waits until you allow it, as a `schedule` does.
+`skip-while-hidden` can't skip them. Their first run waits until you allow it, as a `schedule` does.
 
 ### What a reaction may do
 

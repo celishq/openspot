@@ -43,7 +43,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testAnEventReadsAHiddenSpotThatListsItUnlessItAsksForItOnlyWhileShown() async throws {
         try script("hidden", toml: "[on]\n\"openspot.power.change\" = true", log: "hidden", "printf 'text=h\\nvalue=H\\n'")
-        try script("shown", toml: "[on]\n\"openspot.power.change\" = true\nwhile-shown = [\"openspot.power.change\"]", log: "shown", "printf 'text=s\\nvalue=S\\n'")
+        try script("shown", toml: "[on]\n\"openspot.power.change\" = true\nskip-while-hidden = [\"openspot.power.change\"]", log: "shown", "printf 'text=s\\nvalue=S\\n'")
         _ = try scanned()
 
         runs.raise(.named(EventName.powerChange, value: "battery"))
@@ -55,7 +55,7 @@ final class SpotEventsTests: SpotRunsCase {
 
     func testAnEventThatASpotAsksForOnlyWhileShownReadsItWhileSomethingWantsIt() async throws {
         menuBar.insert("shown")
-        try script("shown", toml: "[on]\n\"openspot.power.change\" = \"^battery$\"\nwhile-shown = [\"openspot.power.change\"]", log: "shown", "\(TestSpot.frame)")
+        try script("shown", toml: "[on]\n\"openspot.power.change\" = \"^battery$\"\nskip-while-hidden = [\"openspot.power.change\"]", log: "shown", "\(TestSpot.frame)")
         _ = try scanned()
         try await wait("the first read") { self.log("shown") == ["show"] && !self.runs.isShowing }
 
@@ -68,7 +68,7 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testAnEventForEachSpotSkipsASpotThatAsksForItOnlyWhileShown() async throws {
-        try script("shown", toml: "[on]\n\"openspot.app.update\" = true\nwhile-shown = [\"openspot.app.update\"]", log: "shown", "printf 'text=u\\nvalue=U\\n'")
+        try script("shown", toml: "[on]\n\"openspot.app.update\" = true\nskip-while-hidden = [\"openspot.app.update\"]", log: "shown", "printf 'text=u\\nvalue=U\\n'")
         _ = try scanned()
 
         runs.raise(.named("openspot.app.update", value: "2.0", showsEachSpot: true))
@@ -235,7 +235,7 @@ final class SpotEventsTests: SpotRunsCase {
         XCTAssertFalse(runs.watchesClipboard)
         XCTAssertEqual(mac.looks, 0)
 
-        try script(toml: "[on]\n\"openspot.clipboard.change\" = true\nwhile-shown = [\"openspot.clipboard.change\"]", "\(TestSpot.frame)")
+        try script(toml: "[on]\n\"openspot.clipboard.change\" = true\nskip-while-hidden = [\"openspot.clipboard.change\"]", "\(TestSpot.frame)")
         _ = try scanned()
         XCTAssertFalse(runs.watchesClipboard)
 
@@ -249,7 +249,7 @@ final class SpotEventsTests: SpotRunsCase {
     }
 
     func testTheOpenPanelWantsASpotThatListsThePanelAndTheClipboard() async throws {
-        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.clipboard.change\" = true\nwhile-shown = [\"openspot.clipboard.change\"]", "\(TestSpot.frame)")
+        try script(toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.clipboard.change\" = true\nskip-while-hidden = [\"openspot.clipboard.change\"]", "\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         XCTAssertFalse(runs.watchesClipboard)
@@ -360,8 +360,8 @@ final class SpotEventsTests: SpotRunsCase {
     func testOneSampleOfTheLoadServesEachWantedReaderAndNoneIsTakenWithNoReader() async throws {
         let fake = FakeClock()
         runs = SpotRuns(clock: fake.value, stopPause: 0.2)
-        try script("one", toml: "[on]\n\"openspot.system.load\" = true\nwhile-shown = [\"openspot.system.load\"]", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("one-reasons"))'\n\(TestSpot.frame)")
-        try script("two", toml: "[on]\n\"openspot.system.load\" = true\nwhile-shown = [\"openspot.system.load\"]", log: "two", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("two-reasons"))'\n\(TestSpot.frame)")
+        try script("one", toml: "[on]\n\"openspot.system.load\" = true\nskip-while-hidden = [\"openspot.system.load\"]", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("one-reasons"))'\n\(TestSpot.frame)")
+        try script("two", toml: "[on]\n\"openspot.system.load\" = true\nskip-while-hidden = [\"openspot.system.load\"]", log: "two", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("two-reasons"))'\n\(TestSpot.frame)")
         _ = try scanned()
         runs.listen(to: mac)
         fake.advance(by: 60)
@@ -392,7 +392,7 @@ final class SpotEventsTests: SpotRunsCase {
     func testAReaderThatComesBackWithin10SecondsGetsTheLoadAtOnceAndOneLaterWaitsForTwoSamples() async throws {
         let fake = FakeClock()
         runs = SpotRuns(clock: fake.value, stopPause: 0.2)
-        try script("one", toml: "[on]\n\"openspot.system.load\" = true\nwhile-shown = [\"openspot.system.load\"]", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("reasons"))'\n\(TestSpot.frame)")
+        try script("one", toml: "[on]\n\"openspot.system.load\" = true\nskip-while-hidden = [\"openspot.system.load\"]", log: "one", "\(Self.load)\necho \"$ev ${val:-none}\" >> '\(path("reasons"))'\n\(TestSpot.frame)")
         runs.listen(to: mac)
         menuBar = ["one"]
         _ = try scanned()

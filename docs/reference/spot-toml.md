@@ -467,7 +467,7 @@ so.
 | `search = true`                | As people type in the panel's search; see [Answer as people type](../react/typing.md). |
 | `"openspot.<event>" = true`    | When Openspot sends the event.                             |
 | `"<binding>.<event>" = true`   | When a spot you bind sends the event.                      |
-| `while-shown = ["openspot.power.change"]` | Each event it names only while the spot shows; see [When an event reaches your spot](protocol.md#when-an-event-reaches-your-spot). |
+| `skip-while-hidden = ["openspot.power.change"]` | Each event it names, only while the spot shows; see [When an event reaches your spot](protocol.md#when-an-event-reaches-your-spot). |
 
 Each word of `command` starts with a letter, and holds only letters, digits, `-` and `_`. The run gets it as
 `input.openspot.name`, as written here, also after people rename the command. A run that prints nothing closes the

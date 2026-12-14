@@ -79,16 +79,16 @@ expression in place of `true`. Your spot then runs only for the values that matc
 "openspot.power.change" = "^battery$"
 ```
 
-## Wait until your spot shows
+## Skip an event while your spot is hidden
 
 An event runs your spot even while the panel is closed, so a spot can act on it, such as log it or quit an app. Power
-only draws the power source, so a run while nobody looks is wasted. To run on an event only while your spot shows,
-name it in `while-shown`:
+only draws the power source, so a run while nobody looks is wasted. To skip an event while your spot is hidden,
+name it in `skip-while-hidden`:
 
 ```toml
 [on]
 "openspot.power.change" = true
-while-shown = ["openspot.power.change"]
+skip-while-hidden = ["openspot.power.change"]
 ```
 
 Power still [catches up when the panel opens](#catch-up-when-the-panel-opens).
@@ -102,7 +102,7 @@ read what you need with `openspot calendar events` or `openspot reminders due`, 
 
 ## Act when the Mac sleeps or a display changes
 
-Four events always run your spot, and `while-shown` can't hold them: `openspot.mac.sleep`, `openspot.mac.wake`,
+Four events always run your spot, and `skip-while-hidden` can't skip them: `openspot.mac.sleep`, `openspot.mac.wake`,
 `openspot.display.sleep` and `openspot.display.wake`. Lamp turns a Bluetooth lamp off before the Mac sleeps, and with its display:
 
 ```toml

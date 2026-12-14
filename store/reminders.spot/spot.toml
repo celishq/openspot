@@ -15,7 +15,7 @@ browser = "Opens a link again and closes its tab."
 "openspot.sheet.open" = true
 "openspot.sheet.text" = true
 "openspot.reminders.change" = { days = 30 }
-while-shown = ["openspot.reminders.change"]
+skip-while-hidden = ["openspot.reminders.change"]
 command = ["remind"]
 search = true
 
