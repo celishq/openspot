@@ -7,20 +7,17 @@ enum BrowserCall: NounCall {
     case close(String, url: String?)
     case open(String, app: String?)
 
-    static let noun = CommandNoun("browser", group: .mac, verbs: [
+    static let noun = CommandNoun("browser", verbs: [
         CommandVerb(
             "tab", "<app>",
-            "Prints the url=, title= and app= of the front tab of the front window of the browser <app>. It prints nothing when that browser is not running.",
             rule: ReadSources.browserRule
         ) { $0.one.map(Self.tab) },
         CommandVerb(
             "tabs", "<app>",
-            "Prints a record for each tab of each window of the browser <app>: url=, title=, window= (1 is the front window), index= (its place in the window), active=true or false, and app=.",
             rule: ReadSources.browserRule
         ) { $0.one.map(Self.tabs) },
         CommandVerb(
             "page", "<url> [--html]",
-            "Prints the url=, title= and app= of the open tab that shows the page, in any browser, or with --html the HTML of its page. It prints nothing when no tab shows it.",
             rule: ReadSources.browserRule
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
@@ -28,7 +25,6 @@ enum BrowserCall: NounCall {
         },
         CommandVerb(
             "close", "<app> [--url url]",
-            "Closes the front tab of the front window of the browser <app>, with --url only while it shows that page, and prints closed=true or false.",
             rule: ReadSources.browserAct("closed a tab")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
@@ -36,7 +32,6 @@ enum BrowserCall: NounCall {
         },
         CommandVerb(
             "open", "<url> [--app app]",
-            "Opens the page in the browser <app>, or in the default browser.",
             rule: ReadSources.browserAct("opened a page")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }

@@ -16,15 +16,13 @@ enum TimelineCall: NounCall {
     private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n] [--fold age] [--parts hours]"
     private static let each = 8
 
-    static let noun = CommandNoun("timeline", group: .build, guide: "timeline-and-sessions", verbs: [
+    static let noun = CommandNoun("timeline", guide: "timeline-and-sessions", verbs: [
         CommandVerb(
             "add", "[input...]",
-            "Adds an entry to the calling spot's timeline and prints its id: `text=`, `url=` or `file=` once for each file, with `title=`, the line under it in `detail=`, the app in `app=`, `icon=` as `icon` in spot.toml takes it, `key=`, which moves an entry of the same key to the top, `at=`, an ISO 8601 time, and `tag=` once for each tag. A file up to 25 MB on the same disk is kept as a copy. With no input it takes the same lines on stdin, and adds nothing when they hold no value; a `box=` block with `role=peek` after them and the blocks under it are kept as the peek of the entry, up to 8 KB, which `list` prints after it, with no button that lacks an `action=` and a copy of each picture. It works in a show.",
             rule: CallRule(use: .timeline, used: "added to its timeline")
         ) { Self.add($0.rest) },
         CommandVerb(
             "list", listForm,
-            "Prints each entry of the calling spot's timeline, newest first, as an item with `spot`, `at`, its `kind`, its value, `what` it holds, such as 3 lines or github.com, and `look`, the icon to show: a colour, a picture, its icon or a symbol. --spot names another spot's timeline and --all prints every timeline, which need `spots`; --about <id> stands for the word spot:<id>. --within keeps the entries of the age, such as 1d; --search the ones that hold each word, the best match first inside each day, where the words spot:<id>, since:<age> or since:today, and sort:newest or sort:oldest stand for --about, --within and --order, is:session keeps the sessions, which carry the tag session and list under no other words, tag:<word> the entries of that tag and -tag:<word> the others, and on:<day>, on:<day>-<part> or on:<year>-W<week> the entries of that span; --order newest or oldest lists them by time, also with --search; --after the ones after the entry of that id, for the next page; --limit the first n. --fold, when the words only pick a spot or a kind, prints the entries of the age, such as 6h, and after its last page the older ones in groups, newest first: a part of the day each for today, night, morning, afternoon or evening, a day each for the days before it this week, and a week each before that. A group is a block `group=` with its span as `on:` takes it, `size` part, day or week, `at` its start, `count`, `sessions`, a `spot=<id>:<count>` line for each spot and an `icon=` line for each of its three most common icons, followed by its newest 8 entries.",
             rule: CallRule(use: .timeline, used: "read its timeline")
         ) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
@@ -38,14 +36,14 @@ enum TimelineCall: NounCall {
             if let parts = parts ?? nil { query.parts = parts }
             return Self.list(spot: fit.value(CallWords.spotWord), all: fit.has("--all"), query: query, fold: fold ?? nil)
         },
-        CommandVerb("get", "<id>", "Prints the whole value of the entry: its text, its link, or the path of each file on a line. Pipe it into `clipboard copy` to copy a text or a link.", rule: CallRule(use: .timeline, used: "read an entry")) { $0.one.map(Self.get) },
-        CommandVerb("forget", "<id>", "Takes the entry out of the timeline. `openspot timeline restore` brings it back for 10 minutes.", rule: CallRule(use: .timeline, used: "forgot an entry")) { $0.one.map(Self.forget) },
-        CommandVerb("restore", "<id>", "Brings back an entry that `openspot timeline forget` took out.", rule: CallRule(use: .timeline, used: "restored an entry")) { $0.one.map(Self.restore) },
-        CommandVerb("tag", "<id> <tag>", "Adds the tag to the entry, such as `pinned`, which Keep for never removes.", rule: CallRule(use: .timeline, used: "tagged an entry")) { Self.tagged($0.rest, isOn: true) },
-        CommandVerb("untag", "<id> <tag>", "Takes the tag away from the entry.", rule: CallRule(use: .timeline, used: "untagged an entry")) { Self.tagged($0.rest, isOn: false) },
-        CommandVerb("keep", "<days>", "Keeps each entry for the days, 30 by default, and drops what is older.", rule: CallRule(use: .timeline, used: "changed how long the timeline keeps", onlyPerson: Self.personOnly)) { $0.one.map(Self.keep) },
-        CommandVerb("pause", "<age>", "Adds nothing to any timeline for the age, such as 1h.", rule: CallRule(use: .timeline, used: "paused the timeline", onlyPerson: Self.personOnly)) { $0.one.map(Self.pause) },
-        CommandVerb("resume", "", "Ends a pause of the timeline.", rule: CallRule(use: .timeline, used: "resumed the timeline", onlyPerson: Self.personOnly)) { $0.none ? Self.resume : nil },
+        CommandVerb("get", "<id>", rule: CallRule(use: .timeline, used: "read an entry")) { $0.one.map(Self.get) },
+        CommandVerb("forget", "<id>", rule: CallRule(use: .timeline, used: "forgot an entry")) { $0.one.map(Self.forget) },
+        CommandVerb("restore", "<id>", rule: CallRule(use: .timeline, used: "restored an entry")) { $0.one.map(Self.restore) },
+        CommandVerb("tag", "<id> <tag>", rule: CallRule(use: .timeline, used: "tagged an entry")) { Self.tagged($0.rest, isOn: true) },
+        CommandVerb("untag", "<id> <tag>", rule: CallRule(use: .timeline, used: "untagged an entry")) { Self.tagged($0.rest, isOn: false) },
+        CommandVerb("keep", "<days>", rule: CallRule(use: .timeline, used: "changed how long the timeline keeps", onlyPerson: Self.personOnly)) { $0.one.map(Self.keep) },
+        CommandVerb("pause", "<age>", rule: CallRule(use: .timeline, used: "paused the timeline", onlyPerson: Self.personOnly)) { $0.one.map(Self.pause) },
+        CommandVerb("resume", "", rule: CallRule(use: .timeline, used: "resumed the timeline", onlyPerson: Self.personOnly)) { $0.none ? Self.resume : nil },
     ])
 
     private static let personOnly = "cannot change the timeline of every spot. Only you can, in the Settings of Timeline or with `openspot timeline` in Terminal."

@@ -4,11 +4,11 @@ enum ImageCall: NounCall {
     case text(file: String?)
     case codes(file: String?)
 
-    static let noun = CommandNoun("image", group: .mac, verbs: [
-        CommandVerb("text", "[file | -]", "Prints the text in the picture, a PNG, JPEG, HEIC or TIFF in the file or on stdin, one line for each line it finds.") { words in
+    static let noun = CommandNoun("image", verbs: [
+        CommandVerb("text", "[file | -]") { words in
             file(in: words.fit).map { Self.text(file: $0) }
         },
-        CommandVerb("codes", "[file | -]", "Prints `code=` and `kind=` of each QR code and barcode in the picture, in the file or on stdin.") { words in
+        CommandVerb("codes", "[file | -]") { words in
             file(in: words.fit).map { Self.codes(file: $0) }
         }
     ])

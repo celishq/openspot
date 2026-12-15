@@ -14,7 +14,7 @@ final class ManifestSchemaTests: XCTestCase {
 
     private func answer(_ arguments: [String]) async throws -> CommandAnswer {
         let call = try XCTUnwrap(CommandLineCall(arguments: arguments, environment: environment))
-        let work = try XCTUnwrap(CommandAPI(mac: Mac(), places: .test(environment), app: FakeRunningApp()).work(for: call, request: .test(arguments, in: environment)))
+        let work = try XCTUnwrap(CommandAPI(mac: Mac(guide: root.appendingPathComponent("DOCS.md")), places: .test(environment), app: FakeRunningApp()).work(for: call, request: .test(arguments, in: environment)))
         return await work()
     }
 
@@ -65,6 +65,9 @@ final class ManifestSchemaTests: XCTestCase {
         """)
         try "#!/bin/sh\n".writeScript(to: root.appendingPathComponent("spots").spotFile("plain"), toml: "[actions.go]\ntitle = 'Go'")
 
+        try "# Keep\n\n<details>\n<summary><code>timer add</code> — Runs an action at a time.</summary>\n\n## timer add\n\n</details>\n"
+            .write(to: root.appendingPathComponent("DOCS.md"), atomically: true, encoding: .utf8)
+
         let listed = try await answer(["spot", "actions", "snooze"])
         let plain = try await answer(["spot", "actions", "plain"])
 
@@ -93,7 +96,7 @@ final class ManifestSchemaTests: XCTestCase {
         XCTAssertEqual(((clear["properties"] as? [String: Any])?["all"] as? [String: Any])?["type"] as? String, "boolean")
         XCTAssertEqual(((actions.last?["outputs"] as? [String: Any])?["properties"] as? [String: Any])?.count, 0)
         let commands = try XCTUnwrap(spot["commands"] as? [[String: Any]])
-        XCTAssertTrue(commands.contains { $0["name"] as? String == "timer add" }, "\(commands.map { $0["name"] ?? "" })")
+        XCTAssertEqual(commands.first { $0["name"] as? String == "timer add" }?["description"] as? String, "Runs an action at a time.", "\(commands.map { $0["name"] ?? "" })")
         XCTAssertFalse(commands.contains { ($0["name"] as? String)?.hasPrefix("clipboard") == true })
         let bare = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(plain.output.utf8)) as? [[String: Any]])
         XCTAssertEqual((bare.first?["commands"] as? [Any])?.count, 0)

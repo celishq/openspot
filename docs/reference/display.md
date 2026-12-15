@@ -1,6 +1,6 @@
 # Displays
 
-`draft` · `openspot help display` prints this page.
+`draft` · `openspot help display` names this page.
 
 ```toml
 title = "Displays"

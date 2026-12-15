@@ -10,6 +10,20 @@ openspot check spots
 
 [Build and check a spot](../build-and-check-a-spot.md) shows how these commands work together.
 
+| Noun         | Does                                         |
+| ------------ | -------------------------------------------- |
+| `guide`      | Prints the guide to building a spot.         |
+| `help`       | Prints the commands.                         |
+| `version`    | Prints the version of Openspot.              |
+| `batch`      | Runs one call for each line of stdin.        |
+| `schema`     | Prints the JSON Schema of `spot.toml`.       |
+| `types`      | Writes the types for a spot.                 |
+| `spot`       | Makes, runs, tests and measures a spot.      |
+| `check`      | Checks spots and sheets.                     |
+| `render`     | Draws sheets, cards and windows to pictures. |
+| `playground` | Opens the Playground.                        |
+| `prompt`     | Prints prompts to build and change spots.    |
+
 <details>
 <summary><code>guide</code> — Prints the docs map, or one part.</summary>
 
@@ -35,7 +49,9 @@ Prints the map of the docs, with the address and the size of each part.
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints every verb, grouped by what it's for, or the verbs of a noun and its guide when it has one.
+Prints each noun under the page that holds its commands. With a noun, it prints a line for each verb, and with a
+verb, that verb's entry of these pages. `--json` prints each verb with its form, its gist, its page, its effect and
+whether it needs the app.
 
 </details>
 

@@ -3,8 +3,8 @@ import Foundation
 enum SelectCall: NounCall {
     case item(String)
 
-    static let noun = CommandNoun("select", group: .build, verbs: [
-        CommandVerb("", "<item>", "Selects an item of the spot's sheet once the spot's next frame shows.", rule: CallRule(flags: .needsApp)) { words in
+    static let noun = CommandNoun("select", verbs: [
+        CommandVerb("", "<item>", rule: CallRule(flags: .needsApp)) { words in
             words.one.map(Self.item)
         }
     ])

@@ -3,10 +3,9 @@ import Foundation
 enum MediaCall: NounCall {
     case play(String)
 
-    static let noun = CommandNoun("media", group: .build, verbs: [
+    static let noun = CommandNoun("media", verbs: [
         CommandVerb(
             "play", "<name>",
-            "Plays the video that stdin holds, fragmented MP4 of H.264 or HEVC, or PNG or JPEG pictures one after another, as the live media <name>, which `spot.media(\"<name>\")` draws in a view of the spot. It reads stdin only while such a view shows, and ends with stdin or with the run.",
             rule: CallRule(flags: .readsInput)
         ) { words in
             words.rest.count == 1 ? Self.play(words.rest[0]) : nil

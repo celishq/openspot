@@ -9,22 +9,21 @@ public enum AccountCall: NounCall {
 
     private static let rule = CallRule(use: .account, used: "changed your account", inShow: .changes("changes your account"), flags: .reachesKey)
 
-    static let noun = CommandNoun("account", group: .app, verbs: [
-        CommandVerb("show", "[--json]", "Prints the account that signs what you share as one block: signedIn, npub, handle, since, claimed, backedUp and sync. --json prints it as JSON.") { words in
+    static let noun = CommandNoun("account", verbs: [
+        CommandVerb("show", "[--json]") { words in
             words.form.map(Self.status)
         },
-        CommandVerb("new", "<handle>", "Makes the account that signs what you publish, claims its handle on the first registry, then prints the account. A handle that the registry can't claim now stays unclaimed, and Openspot claims it at its next launch. Only Openspot's own spots can run it.", rule: rule) { words in
+        CommandVerb("new", "<handle>", rule: rule) { words in
             words.one.map(Self.make)
         },
-        CommandVerb("sign-out", "", "Removes the key from this Mac, and from iCloud Keychain when it is kept there, after Touch ID or your password. Only Openspot's own spots can run it.", rule: rule) { words in
+        CommandVerb("sign-out", "", rule: rule) { words in
             words.none ? Self.signOut : nil
         },
-        CommandVerb("sync", "on|off", "Keeps the key in iCloud Keychain, or only on this Mac, after Touch ID or your password, then prints the account. Only Openspot's own spots can run it.", rule: rule) { words in
+        CommandVerb("sync", "on|off", rule: rule) { words in
             words.one.flatMap { ["on": true, "off": false][$0] }.map(Self.sync)
         },
         CommandVerb(
             "authorize", "[--method method] [--body file] <url>",
-            "Prints the Authorization header that signs one request to an https link as your account, a NIP-98 event, such as for curl. --body - reads the body from stdin. A spot signs only to a host of its [authorize] table, with no prompt. Outside a spot it signs with no prompt to a host that an installed spot names in [authorize], and after Touch ID or your password to any other.",
             rule: CallRule(use: .network, used: "signed in as you")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1, let url = URL(string: fit.rest[0]) else { return nil }
