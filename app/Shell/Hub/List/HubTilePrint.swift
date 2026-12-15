@@ -6,7 +6,7 @@ import SwiftUI
 struct HubTilePrint {
     let face: HubTileFace
     let size: CGSize
-    let isPicked: Bool
+    let look: HubTileLook
 
     static let words = HubGridLayout.Words(title: lineHeight(of: SpotType.tileTitle), line: lineHeight(of: SpotType.tileLine))
 
@@ -32,9 +32,10 @@ struct HubTilePrint {
         NSColor(SpotTheme.hubTileFace.color).setFill()
         bounds.fill()
         drawStage()
+        if look.isLifted { drawSlot() }
         NSGraphicsContext.restoreGraphicsState()
         stroke(shape, width: SpotTokens.pageRim, colour: NSColor(SpotTheme.ink.opacity(SpotTheme.settingsRim).color))
-        if isPicked { stroke(shape, width: SpotTokens.hubTileRing, colour: NSColor(SpotTheme.settingsSelection)) }
+        if look.isPicked { stroke(shape, width: SpotTokens.hubTileRing, colour: NSColor(SpotTheme.settingsSelection)) }
         let marks = drawMark()
         let words = room
         draw(title(face.title), in: CGRect(x: words.minX, y: words.minY, width: max(0, marks - words.minX), height: Self.words.title))
@@ -55,6 +56,12 @@ struct HubTilePrint {
         guard let spot = face.spot else { return }
         let tint = NSColor(spot.fileIcon == nil ? SpotTheme.settingsSpot(spot.id, symbol: spot.symbol) : SpotTheme.ink.color)
         NSGradient(starting: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageTop), ending: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageBottom))?.draw(in: stage, angle: 90)
+    }
+
+    private func drawSlot() {
+        guard let fit = face.size.map({ CardFit(size: $0, onStage: stage.size) }) else { return }
+        NSColor(SpotTheme.ink.opacity(SpotTheme.track).color).setFill()
+        NSBezierPath(cgPath: SpotRoundShape(radius: fit.corner).path(in: fit.rect).cgPath).fill()
     }
 
     private func stroke(_ shape: SpotRoundShape, width: CGFloat, colour: NSColor) {

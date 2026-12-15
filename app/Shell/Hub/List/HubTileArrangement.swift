@@ -27,7 +27,6 @@ struct HubTileArrangement: Layout {
             let frame: CGRect? = switch subview[HubTileSlot.Key.self] {
             case .board: CGRect(origin: .zero, size: bounds.size)
             case .head(let id): grid.head(of: id)
-            case .stage(let id): grid.frame(of: id).map { CGRect(x: $0.minX, y: $0.minY, width: $0.width, height: SpotTokens.hubStage(width: $0.width)) }
             }
             guard let frame else {
                 subview.place(at: SpotTokens.offScreen, proposal: .zero)

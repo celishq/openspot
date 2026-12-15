@@ -3,29 +3,29 @@ import SwiftUI
 
 struct HubTileStage: View {
     let model: SpotsModel
-    let shelf: HubTileShelf
-    let face: HubTileFace
+    let card: HubTileCard
+    let size: CGSize
 
     var body: some View {
-        let size = shelf.stage
-        if let fit = face.size.map({ CardFit(size: $0, onStage: size) }) {
-            card(scale: fit.scale)
+        if let fit = card.size.map({ CardFit(size: $0, onStage: size) }) {
+            face(of: fit)
                 .frame(width: fit.rect.width, height: fit.rect.height)
-                .modifier(HubLiftedSlot(hub: model.hub, id: face.id, shape: SpotRoundShape(radius: fit.corner)))
                 .frame(width: size.width, height: size.height)
         } else {
-            HubItemIcon(model: model, kind: face.kind, side: SpotTokens.hubStageIcon)
+            HubItemIcon(model: model, kind: card.kind, side: SpotTokens.hubStageIcon)
                 .frame(width: size.width, height: size.height)
         }
     }
 
     @ViewBuilder
-    private func card(scale: CGFloat) -> some View {
-        switch face.kind {
-        case .spot(let spot):
-            HubTilePreview(model: model, id: face.id, spot: spot, scale: scale)
-        case .store(let spot):
-            if let card = face.card { StoreCardPreview(spot: spot, card: card, scale: scale) }
+    private func face(of fit: CardFit) -> some View {
+        switch card.kind {
+        case .spot(let spot), .store(let spot):
+            if let state = card.state {
+                StoreCardPreview(spot: spot, face: state.face, size: fit.size, scale: fit.scale, state: state)
+            } else if case .spot = card.kind {
+                HubTileIcon(spot: spot)
+            }
         case .page, .row:
             EmptyView()
         }

@@ -3,8 +3,9 @@ import OpenspotCore
 
 final class HubTileCell: NSView {
     private let print = HubTileLayer()
+    private let card = HubTileLayer()
     private var face: HubTileFace?
-    private var isPicked = false
+    private var look = HubTileLook()
     private var place = CGRect.zero
     var pick: (String) -> Void = { _ in }
     var get: (String) -> Void = { _ in }
@@ -14,6 +15,7 @@ final class HubTileCell: NSView {
         wantsLayer = true
         layerContentsRedrawPolicy = .never
         layer?.addSublayer(print)
+        layer?.addSublayer(card)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
     }
@@ -26,8 +28,8 @@ final class HubTileCell: NSView {
         true
     }
 
-    func show(_ next: HubTileFace, isPicked nextPicked: Bool, at frame: CGRect) {
-        let isStale = next != face || nextPicked != isPicked || frame.size != place.size
+    func show(_ next: HubTileFace, look nextLook: HubTileLook, at frame: CGRect) {
+        let isStale = next != face || nextLook != look || frame.size != place.size
         if next != face {
             face = next
             toolTip = next.hint
@@ -38,7 +40,7 @@ final class HubTileCell: NSView {
                 return true
             }] : [])
         }
-        isPicked = nextPicked
+        take(nextLook)
         if frame != place {
             place = frame
             self.frame = frame
@@ -47,15 +49,27 @@ final class HubTileCell: NSView {
         if isStale { redraw() }
     }
 
-    func mark(isPicked next: Bool) {
-        guard next != isPicked else { return }
-        isPicked = next
+    func show(_ image: HubTileImage?, stage: CGSize) {
+        card.contents = image?.image
+        guard let image else { return }
+        let grown = CGSize(width: image.size.width.rounded(.up), height: image.size.height.rounded(.up))
+        card.frame = CGRect(x: 0, y: 0, width: grown.width * stage.width / image.size.width, height: grown.height * stage.height / image.size.height)
+    }
+
+    func mark(_ next: HubTileLook) {
+        guard next != look else { return }
+        take(next)
         redraw()
+    }
+
+    private func take(_ next: HubTileLook) {
+        look = next
+        card.isHidden = next.isLifted
     }
 
     func redraw() {
         guard let face else { return }
-        print.show(face, size: place.size, isPicked: isPicked, in: effectiveAppearance)
+        print.show(face, size: place.size, look: look, in: effectiveAppearance)
     }
 
     override func viewDidChangeBackingProperties() {

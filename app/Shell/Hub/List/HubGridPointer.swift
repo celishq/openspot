@@ -29,7 +29,7 @@ struct HubGridPointer: ViewModifier {
 
     private func press(_ id: String, at point: CGPoint) {
         if let face = model.hub.tiles.lazy.flatMap(\.tiles).first(where: { $0.id == id }), let frame = model.hub.frame(inWindowOf: id),
-           HubTilePrint(face: face, size: frame.size, isPicked: false).getArea?.offsetBy(dx: frame.minX, dy: frame.minY).contains(point) == true {
+           HubTilePrint(face: face, size: frame.size, look: HubTileLook()).getArea?.offsetBy(dx: frame.minX, dy: frame.minY).contains(point) == true {
             return model.get(id)
         }
         let flags = NSEvent.modifierFlags

@@ -136,8 +136,11 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
 - The Hub's grid builds nothing as it scrolls. Core works out each tile's value (`HubTileFace`) and place (`HubGridLayout`)
   when the list loads, and a click, a drag and a scroll to a row read that place. A cell (`HubTileCell`) is reused and draws
-  its tile once, in a layer of its own, since AppKit draws a view again for each strip a scroll exposes. A card beside the visible rows is
-  built ahead, one per frame, and is still: it has no hover, press or button.
+  its tile once, in a layer of its own, since AppKit draws a view again for each strip a scroll exposes. A scroll step touches only the
+  tiles that enter or leave (`HubTileBand`).
+- A tile's card is a still picture, drawn once by the card's own view off screen (`HubTileStudio`), and again only when what it shows changes
+  (`HubTileCard`), its width changes or the theme does. Pictures near the visible rows are drawn ahead, one per frame. A view that loads
+  what it shows takes `spotLoad` in place of `task`, so the picture waits for it.
 - Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as a Store tile or the stage of
   a spot's page, is flat (`SpotFlat`).
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the

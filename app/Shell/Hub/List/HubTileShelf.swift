@@ -1,21 +1,15 @@
-import Observation
 import OpenspotCore
 import SwiftUI
 
 @MainActor
-@Observable
 final class HubTileShelf {
-    static let aheadPause = Duration.milliseconds(16)
-    private static let stagedLimit = 120
+    private static let byteLimit = 24 << 20
 
-    private(set) var staged: [HubTileFace] = []
-    private(set) var stage = CGSize.zero
-    @ObservationIgnored private(set) var sections: [HubGridLayout.Section] = []
+    private(set) var sections: [HubGridLayout.Section] = []
     let laid = HubLaidGrid(HubGridLayout(sections: [], width: 0, words: HubTilePrint.words))
-    @ObservationIgnored private(set) var faces: [String: HubTileFace] = [:]
-    @ObservationIgnored private var sights: [String: HubTileSight] = [:]
-    @ObservationIgnored private var inSight: Set<String> = []
-    @ObservationIgnored private var groups: [HubTileGroup] = []
+    private(set) var faces: [String: HubTileFace] = [:]
+    private var images = HubTilePrints<HubTileImage>(limit: byteLimit, bytes: \.bytes)
+    private var groups: [HubTileGroup] = []
 
     func take(_ next: [HubTileGroup]) {
         guard next != groups else { return }
@@ -30,43 +24,30 @@ final class HubTileShelf {
         laid.grid
     }
 
-    func settle() {
-        let size = CGSize(width: grid.tileWidth, height: SpotTokens.hubStage(width: grid.tileWidth))
-        if size != stage { stage = size }
-        let next = staged.compactMap { faces[$0.id] }
-        if next != staged { staged = next }
+    var stage: CGSize {
+        CGSize(width: grid.tileWidth, height: SpotTokens.hubStage(width: grid.tileWidth))
     }
 
-    func hasStage(_ id: String) -> Bool {
-        staged.contains { $0.id == id }
+    func image(of id: String) -> HubTileImage? {
+        images[id]
     }
 
-    func stage(_ ids: [String], around middle: CGFloat) {
-        let added = ids.filter { !hasStage($0) }.compactMap { faces[$0] }
-        guard !added.isEmpty else { return }
-        let kept = Set(nearest(staged.map(\.id), to: middle, limit: max(0, Self.stagedLimit - added.count)))
-        staged = staged.filter { kept.contains($0.id) } + added
-        sights = sights.filter { hasStage($0.key) }
+    func keep(_ image: HubTileImage, of id: String, near: [String]) {
+        images.keep(image, of: id, sparing: near)
     }
 
-    func nearest(_ ids: [String], to middle: CGFloat, limit: Int = stagedLimit) -> [String] {
-        ids.count <= limit ? ids : Array(ids.sorted { distance($0, from: middle) < distance($1, from: middle) }.prefix(limit))
+    func empty() {
+        images.empty()
     }
 
-    func sight(of id: String) -> HubTileSight {
-        if let sight = sights[id] { return sight }
-        let sight = HubTileSight(isInSight: inSight.contains(id))
-        sights[id] = sight
-        return sight
+    func nearest(_ ids: [String], to middle: CGFloat, scale: CGFloat) -> [String] {
+        let bytes = Int(stage.width * scale * stage.height * scale) * 4
+        let sorted = ids.sorted { distance($0, from: middle) < distance($1, from: middle) }
+        guard bytes > 0 else { return [] }
+        return Array(sorted.prefix(Self.byteLimit / bytes))
     }
 
-    func see(_ ids: Set<String>) {
-        guard ids != inSight else { return }
-        for id in ids.symmetricDifference(inSight) { sights[id]?.isInSight = ids.contains(id) }
-        inSight = ids
-    }
-
-    func distance(_ id: String, from middle: CGFloat) -> CGFloat {
+    private func distance(_ id: String, from middle: CGFloat) -> CGFloat {
         abs((grid.frame(of: id)?.midY ?? .infinity) - middle)
     }
 }

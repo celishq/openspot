@@ -5,10 +5,10 @@ final class HubTileLayer: CALayer {
     nonisolated(unsafe) private var paint: (@MainActor () -> Void)?
 
     @MainActor
-    func show(_ face: HubTileFace, size: CGSize, isPicked: Bool, in appearance: NSAppearance) {
+    func show(_ face: HubTileFace, size: CGSize, look: HubTileLook, in appearance: NSAppearance) {
         paint = {
             appearance.performAsCurrentDrawingAppearance {
-                HubTilePrint(face: face, size: size, isPicked: isPicked).draw()
+                HubTilePrint(face: face, size: size, look: look).draw()
             }
         }
         setNeedsDisplay()

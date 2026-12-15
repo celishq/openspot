@@ -7,8 +7,8 @@ struct HubTiles: NSViewRepresentable {
     let shelf: HubTileShelf
     let groups: [HubTileGroup]
     let chosen: Set<String>
-    let ink: SpotColor
-    let fill: Double
+    let lifted: String?
+    let palette: SpotPalette
     let goes: Int
 
     func makeNSView(context: Context) -> HubTileBoard {
@@ -16,6 +16,6 @@ struct HubTiles: NSViewRepresentable {
     }
 
     func updateNSView(_ board: HubTileBoard, context: Context) {
-        board.take(chosen: chosen, ink: ink, fill: fill, goes: goes, start: model.hub.listStart)
+        board.take(chosen: chosen, lifted: lifted, palette: palette, goes: goes, start: model.hub.listStart)
     }
 }

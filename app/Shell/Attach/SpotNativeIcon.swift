@@ -18,7 +18,7 @@ struct SpotNativeIcon: View {
             }
         }
         .frame(width: size, height: size)
-        .task(id: path) {
+        .spotLoad(id: path, isDue: SpotIconStore.shared.cachedNative(path, pixels: pixels) == nil) {
             loaded = await SpotIconStore.shared.native(path, pixels: pixels)
         }
     }

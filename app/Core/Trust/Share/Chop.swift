@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Chop: Equatable, Sendable {
+public struct Chop: Hashable, Sendable {
     public enum Relief: String, Sendable {
         case flat, raised, pressed
     }

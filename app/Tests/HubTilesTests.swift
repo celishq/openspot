@@ -115,6 +115,41 @@ final class HubTilesTests: PanelCase {
         XCTAssertEqual(told.count, 0)
     }
 
+    func testAScrollStepInsideTheSameRowsChangesNoTile() {
+        var band = HubTileBand()
+        XCTAssertEqual(band.take(["a", "b"]), .init(entered: ["a", "b"], left: []))
+        XCTAssertNil(band.take(["a", "b"]))
+    }
+
+    func testAScrollStepNamesOnlyTheTilesThatEnterOrLeave() {
+        var band = HubTileBand()
+        _ = band.take(["a", "b", "c", "d"])
+        XCTAssertEqual(band.take(["c", "d", "e", "f"]), .init(entered: ["e", "f"], left: ["a", "b"]))
+        XCTAssertEqual(band.ids, ["c", "d", "e", "f"])
+    }
+
+    func testPrintsOverTheLimitLoseOnlyTheTilesFarFromTheView() {
+        var prints = HubTilePrints<Int>(limit: 30, bytes: { $0 })
+        prints.keep(10, of: "far", sparing: ["far"])
+        prints.keep(10, of: "a", sparing: ["far", "a"])
+        prints.keep(10, of: "b", sparing: ["a", "b"])
+        XCTAssertNotNil(prints["far"])
+
+        prints.keep(10, of: "c", sparing: ["a", "b", "c"])
+
+        XCTAssertNil(prints["far"])
+        XCTAssertNotNil(prints["a"])
+        XCTAssertNotNil(prints["b"])
+        XCTAssertNotNil(prints["c"])
+    }
+
+    func testAPrintDrawnAgainCountsOnce() {
+        var prints = HubTilePrints<Int>(limit: 30, bytes: { $0 })
+        prints.keep(10, of: "b", sparing: [])
+        for _ in 0..<5 { prints.keep(20, of: "a", sparing: ["a"]) }
+        XCTAssertNotNil(prints["b"])
+    }
+
     private final class Told: @unchecked Sendable {
         var count = 0
     }

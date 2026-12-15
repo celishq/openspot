@@ -7,6 +7,6 @@ struct HubTileChoice: View {
     let groups: [HubTileGroup]
 
     var body: some View {
-        HubTiles(model: model, shelf: shelf, groups: groups, chosen: model.hub.chosen, ink: SpotTheme.ink, fill: SpotTheme.fill, goes: model.hub.listGoes)
+        HubTiles(model: model, shelf: shelf, groups: groups, chosen: model.hub.chosen, lifted: model.hub.session.lifted, palette: SpotLoadedTheme.shared.palette, goes: model.hub.listGoes)
     }
 }

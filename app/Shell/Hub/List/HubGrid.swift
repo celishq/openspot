@@ -16,7 +16,6 @@ struct HubGrid: View {
                     HubTileHead(model: model, group: group.head, isFirst: group.id == groups.first?.id)
                         .layoutValue(key: HubTileSlot.Key.self, value: .head(group.id))
                 }
-                HubTileStages(model: model, shelf: shelf)
             }
             .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] in
                 model.hub.keep(gridOrigin: $0)
