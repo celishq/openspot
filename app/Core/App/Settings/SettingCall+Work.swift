@@ -77,36 +77,14 @@ extension SettingCall {
                 await app?.configChanged(.keys, to: config)
                 return ""
             }
-        case .login(let isOn):
-            CommandAnswer.work { [mac = context.mac] in
-                guard let login = mac.login() else { throw SpotError.failed(1, "This copy of Openspot cannot open at login. Move it to Applications, then try again.") }
-                try login.set(isOn)
-                return ""
-            }
-        case .autoUpdate(let isOn):
-            if let app {
-                CommandAnswer.work {
-                    guard let update = await app.update else { throw UpdateCall.unavailable }
-                    await update.setAutomatic(isOn)
+        case .turn(let toggle, let isOn):
+            if toggle.needsApp, app == nil {
+                CommandAnswer.notRunning("setting set --spot openspot \(toggle.rawValue)")
+            } else {
+                CommandAnswer.work { [mac = context.mac] in
+                    try await toggle.turn(isOn, mac: mac, app: app)
                     return ""
                 }
-            } else {
-                CommandAnswer.notRunning("setting set --spot openspot auto-update")
-            }
-        case .link(let isOn):
-            CommandAnswer.work { [mac = context.mac] in
-                guard let link = mac.link() else { throw SpotError.failed(1, "This copy of Openspot cannot put openspot in Terminal.") }
-                try link.set(isOn)
-                return ""
-            }
-        case .slow(let isOn):
-            if let app {
-                CommandAnswer.work {
-                    _ = await app.slowMotion(isOn)
-                    return ""
-                }
-            } else {
-                CommandAnswer.notRunning("setting set --spot openspot slow")
             }
         case .theme(let name): ThemeCall.use(name).work(in: context)
         case .registries(let domains): CommandAnswer.work {

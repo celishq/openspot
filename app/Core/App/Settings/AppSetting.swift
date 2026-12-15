@@ -9,8 +9,12 @@ enum AppSetting: String, CaseIterable {
         self == .panelKey || self == .fixKey
     }
 
+    var toggle: AppSwitch? {
+        AppSwitch(rawValue: rawValue)
+    }
+
     var isInConfig: Bool {
-        ![.slow, .login, .autoUpdate, .link].contains(self)
+        toggle == nil
     }
 
     var isReserved: Bool {

@@ -9,10 +9,7 @@ public enum SettingCall: NounCall {
     case place(spot: String, place: SpotPlace, isOn: Bool)
     case key(spot: String, act: GlobalKey.Act, key: String?)
     case appKey(name: String, key: String?)
-    case login(Bool)
-    case autoUpdate(Bool)
-    case link(Bool)
-    case slow(Bool)
+    case turn(AppSwitch, isOn: Bool)
     case theme(String)
     case restore(String)
     case undo(String)
@@ -116,12 +113,9 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`stores` takes stores split by commas, each a relay and a Blossom server, such as `openspot setting set --spot openspot stores \"wss://relay.example.com https://blossom.example.com\"`.")
             }
             return changing(.stores(stores), "changes where the Store finds spots")
-        case .login: return on("changes your Mac", Self.login)
-        case .autoUpdate: return on("changes how Openspot updates", Self.autoUpdate)
-        case .link: return on("changes your Mac", Self.link)
-        case .slow: return on("changes how fast the panel moves", Self.slow)
-        case nil: break
+        case .login, .autoUpdate, .link, .slow, nil: break
         }
+        if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
         if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .items].contains(place.source) {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
@@ -145,10 +139,7 @@ public enum SettingCall: NounCall {
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
         case .key, .appKey: CallRule(use: .app, used: "changed a key")
-        case .login: CallRule(use: .app, used: "changed whether Openspot opens at login")
-        case .autoUpdate: CallRule(use: .app, used: "changed whether Openspot updates itself")
-        case .link: CallRule(use: .app, used: "changed the openspot command in Terminal")
-        case .slow: CallRule(use: .app, used: "changed slow motion")
+        case .turn(let toggle, _): CallRule(use: .app, used: toggle.used)
         case .theme: CallRule(use: .app, used: "switched the theme")
         case .registries: CallRule(use: .app, used: "changed the handle registries")
         case .stores: CallRule(use: .app, used: "changed the stores")
