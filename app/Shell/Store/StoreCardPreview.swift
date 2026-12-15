@@ -7,13 +7,15 @@ struct StoreCardPreview: View {
     let size: SpotSize
     var scale: CGFloat?
     var state: SpotState?
+    let isOnPanel: Bool
 
-    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil) {
+    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil, isOnPanel: Bool = false) {
         self.spot = spot
         self.face = face
         self.size = size
         self.scale = scale
         self.state = state
+        self.isOnPanel = isOnPanel
     }
 
     init(spot: Spot, card: SampleCard, scale: CGFloat?) {
@@ -29,7 +31,7 @@ struct StoreCardPreview: View {
             .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: frame.width, height: frame.height)
             .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
-            .modifier(SpotGlass(shape: shape, isSolid: isSolid))
+            .modifier(CardSurface(shape: shape, isSolid: isSolid, isOnPanel: isOnPanel))
             .environment(\.spotIsShown, true)
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
@@ -85,6 +87,20 @@ struct StoreCardPreview: View {
                     .modifier(SpotSecondaryText())
                     .lineLimit(1)
             }
+        }
+    }
+}
+
+private struct CardSurface: ViewModifier {
+    let shape: SpotRoundShape
+    let isSolid: Bool
+    let isOnPanel: Bool
+
+    func body(content: Content) -> some View {
+        if isOnPanel {
+            content.modifier(SpotGlass(shape: shape, isSolid: isSolid))
+        } else {
+            content.modifier(SpotFlat(shape: shape, isSolid: isSolid))
         }
     }
 }

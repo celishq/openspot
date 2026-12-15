@@ -47,6 +47,19 @@ final class HubDragTests: PanelCase {
         model.dropItem(at: .zero)
     }
 
+    func testAPointOfATileFindsItsCardOnlyWhereTheCardLies() async throws {
+        try await arrange()
+        model.show(layout: .icon)
+        let tile = CGRect(x: 40, y: 60, width: 180, height: 160)
+        model.hub.keep(row: "wide", at: tile)
+        let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
+        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))))
+
+        XCTAssertEqual(model.hubCard(atWindow: CGPoint(x: tile.minX + fit.rect.midX, y: tile.minY + fit.rect.midY)), "wide")
+        XCTAssertNil(model.hubCard(atWindow: CGPoint(x: tile.midX, y: tile.maxY - 1)))
+        XCTAssertNil(model.hubCard(atWindow: CGPoint(x: tile.maxX + 1, y: tile.midY)))
+    }
+
     func testASpotOffThePanelDroppedOnItLandsOnTheCellUnderThePointerAtItsOwnSize() async throws {
         try await arrange()
         let cell = try freeCell

@@ -5,7 +5,7 @@ struct HubListColumn: View {
     let model: SpotsModel
 
     var body: some View {
-        Group {
+        ZStack {
             switch model.hub.shownLayout {
             case .icon:
                 HubGrid(model: model)

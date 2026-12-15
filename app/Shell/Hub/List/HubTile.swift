@@ -37,14 +37,13 @@ struct HubTile: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(SpotTheme.ink.opacity(SpotTheme.settingsRim), lineWidth: SpotTokens.pageRim))
         .overlay(shape.strokeBorder(isPicked ? SpotTheme.settingsSelection : .clear, lineWidth: SpotTokens.hubTileRing))
-        .contentShape(shape)
-        .onTapGesture { Self.click(item.id, in: model) }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
             model.hub.keep(row: item.id, at: rect)
         }
         .onDisappear { [model, item] in model.hub.keep(row: item.id, at: nil) }
         .help(item.note ?? "")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { Self.click(item.id, in: model) }
         .accessibilityLabel(item.title)
     }
 

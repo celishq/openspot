@@ -27,7 +27,7 @@ struct SpotCarriedCard: View {
     @ViewBuilder
     private func card(of carry: SpotCarry) -> some View {
         if let face = carry.face {
-            StoreCardPreview(spot: carry.entry.spot, face: face, size: carry.size, scale: 1)
+            StoreCardPreview(spot: carry.entry.spot, face: face, size: carry.size, scale: 1, isOnPanel: true)
         } else {
             SpotCardView(
                 entry: carry.entry,

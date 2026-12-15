@@ -30,6 +30,7 @@ struct HubGrid: View {
                 }
             }
             .scrollTargetLayout()
+            .modifier(HubGridPointer(model: model))
         }
         .contentMargins(.vertical, SpotTokens.hubTileGap, for: .scrollContent)
         .contentMargins(.horizontal, SpotTokens.hubMargin, for: .scrollContent)

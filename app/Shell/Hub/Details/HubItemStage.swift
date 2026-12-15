@@ -11,8 +11,6 @@ struct HubItemStage: View {
                 preview(scale: fit.scale)
                     .frame(width: fit.rect.width, height: fit.rect.height)
                     .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: fit.corner)))
-                    .contentShape(Rectangle())
-                    .modifier(HubItemDrag(model: model, id: item.id, holdsWhereGrabbed: true))
                     .offset(x: fit.rect.minX, y: fit.rect.minY)
             } else {
                 HubItemIcon(model: model, item: item, side: SpotTokens.hubStageIcon)

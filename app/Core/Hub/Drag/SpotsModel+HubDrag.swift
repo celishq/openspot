@@ -44,15 +44,19 @@ extension SpotsModel {
     }
 
     public func stageFit(of item: HubListItem, in box: CGSize) -> CardFit? {
-        let room = CGSize(width: box.width - 2 * SpotTokens.storeTilePadding, height: box.height - 2 * SpotTokens.storeTilePadding)
         switch item.kind {
         case .spot:
-            return entry(item.id).map { CardFit(size: $0.size, in: box, room: room) }
+            return entry(item.id).map { CardFit(size: $0.size, onStage: box) }
         case .store(let spot):
-            return CardFit(size: storeCard(of: spot, id: item.id).size, in: box, room: room)
+            return CardFit(size: storeCard(of: spot, id: item.id).size, onStage: box)
         case .page, .row:
             return nil
         }
+    }
+
+    public func hubCard(atWindow point: CGPoint) -> String? {
+        guard let id = hubRow(atWindow: point), let (_, card) = source(of: id), card.contains(hub.panelPoint(of: point)) else { return nil }
+        return id
     }
 
     public func dropItem(at point: CGPoint) {
