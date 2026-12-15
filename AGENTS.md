@@ -145,7 +145,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   are drawn ahead, nearest first, and only while the list is still, so a scroll moves finished pictures and checks none. A view that loads
   what it shows takes `spotLoad` in place of `task`, so the picture waits for it.
 - Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as a Store tile or the stage of
-  a spot's page, is flat (`SpotFlat`).
+  a spot's page, is flat: its stage sets `spotMaterial` to flat.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
   glass check fails on a file of `Shell/Picture` that draws one another way.
 

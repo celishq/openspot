@@ -30,9 +30,7 @@ final class HubTileStudio {
         show(
             view
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .environment(\.spotMoves, false)
-                .environment(\.spotDrawsGlass, false)
-                .environment(\.spotLoads, loads)
+                .spotStill(loads: loads)
                 .id(UUID()),
             in: window
         )

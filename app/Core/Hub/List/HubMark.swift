@@ -18,4 +18,12 @@ public enum HubMark: Equatable, Sendable {
         case .running: "Running"
         }
     }
+
+    public var symbol: String? {
+        switch self {
+        case .update: "arrow.down.circle"
+        case .changed: "arrow.up.circle"
+        case .get, .installed, .needsYou, .running: nil
+        }
+    }
 }

@@ -7,14 +7,13 @@ struct HubRowMark: View {
     var body: some View {
         switch mark {
         case .get:
-            Text("Get")
+            Text(mark.title)
                 .font(SpotType.pageCap)
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .padding(.vertical, SpotTokens.hubRowGap)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
-                .accessibilityLabel(mark.title)
         case .installed:
-            Text("Installed")
+            Text(mark.title)
                 .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
         case .needsYou:
@@ -25,13 +24,8 @@ struct HubRowMark: View {
                 .background(SpotTheme.settingsBadge, in: Circle())
                 .help(mark.title)
                 .accessibilityLabel(mark.title)
-        case .update:
-            Image(systemName: "arrow.down.circle")
-                .foregroundStyle(.secondary)
-                .help(mark.title)
-                .accessibilityLabel(mark.title)
-        case .changed:
-            Image(systemName: "arrow.up.circle")
+        case .update, .changed:
+            Image(systemName: mark.symbol ?? "")
                 .foregroundStyle(.secondary)
                 .help(mark.title)
                 .accessibilityLabel(mark.title)

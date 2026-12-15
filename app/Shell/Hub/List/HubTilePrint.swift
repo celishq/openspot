@@ -48,7 +48,7 @@ struct HubTilePrint {
     }
 
     private var get: NSAttributedString {
-        text("Get", font: SpotType.tileMark, colour: NSColor(SpotTheme.settingsSelection))
+        text(HubMark.get.title, font: SpotType.tileMark, colour: NSColor(SpotTheme.settingsSelection))
     }
 
     private func drawStage() {
@@ -79,10 +79,9 @@ struct HubTilePrint {
         }
         var edge = room.maxX
         switch face.mark {
-        case .installed: edge = draw(note: "Installed", before: edge)
+        case .installed: edge = draw(note: HubMark.installed.title, before: edge)
         case .needsYou: edge = drawBadge()
-        case .update: edge = draw(symbol: "arrow.down.circle")
-        case .changed: edge = draw(symbol: "arrow.up.circle")
+        case .update, .changed: edge = draw(symbol: face.mark?.symbol ?? "")
         case .running:
             let dot = markRect(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
             NSColor(SpotTheme.settingsDone).setFill()

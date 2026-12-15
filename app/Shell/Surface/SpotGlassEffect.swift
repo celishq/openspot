@@ -5,13 +5,14 @@ struct SpotGlassEffect<Edge: Shape>: ViewModifier {
     let isOn: Bool
     let shape: Edge
     var glass: Glass?
-    @Environment(\.spotDrawsGlass) private var drawsGlass
+    @Environment(\.spotMaterial) private var material
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        if drawsGlass {
+        switch material {
+        case .glass:
             content.glassEffect(isOn ? glass ?? SpotTheme.glassVariant.tint(SpotTheme.glassTint.color(in: scheme)) : .identity, in: shape)
-        } else {
+        case .flat:
             content.overlay { shape.stroke(isOn ? SpotTheme.pictureRim : .clear, lineWidth: SpotTokens.pictureRimLine) }
         }
     }

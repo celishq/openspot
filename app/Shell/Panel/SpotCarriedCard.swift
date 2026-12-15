@@ -10,7 +10,7 @@ struct SpotCarriedCard: View {
         ZStack(alignment: .topLeading) {
             if let carry = model.carry {
                 card(of: carry)
-                    .transformEnvironment(\.spotDrawsGlass) { if !carry.isOverPanel { $0 = false } }
+                    .transformEnvironment(\.spotMaterial) { if !carry.isOverPanel { $0 = .flat } }
                     .modifier(SpotLiftedCard(isLifted: model.landing != carry.entry.id, isSolid: true, size: carry.size))
                     .scaleEffect(carry.scale, anchor: UnitPoint(x: carry.grab.x, y: carry.grab.y))
                 .transition(.asymmetric(insertion: .scale(scale: 1 / MotionTokens.liftedScale), removal: .opacity))
@@ -27,7 +27,7 @@ struct SpotCarriedCard: View {
     @ViewBuilder
     private func card(of carry: SpotCarry) -> some View {
         if let face = carry.face {
-            StoreCardPreview(spot: carry.entry.spot, face: face, size: carry.size, scale: 1, isOnPanel: true)
+            CardPreview(spot: carry.entry.spot, face: face, size: carry.size, scale: 1)
         } else {
             SpotCardView(
                 entry: carry.entry,

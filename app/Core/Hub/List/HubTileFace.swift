@@ -35,9 +35,6 @@ public struct HubTileFace: Identifiable, Equatable, Sendable {
     }
 
     public var spot: Spot? {
-        switch kind {
-        case .page, .row: nil
-        case .spot(let spot), .store(let spot): spot
-        }
+        kind.spot
     }
 }
