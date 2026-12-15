@@ -125,7 +125,7 @@ public struct CommandAction: Equatable, Sendable {
         self.wait = wait
     }
 
-    var place: MenuGroup {
+    var section: MenuSection {
         switch kind {
         case .settings: .change
         case .hide: .away

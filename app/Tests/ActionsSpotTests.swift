@@ -17,8 +17,8 @@ final class ActionsSpotTests: BuiltInCase {
         XCTAssertEqual(titles { $0.conditions == [.onPanel] }, ["Remove from Panel"])
         XCTAssertEqual(titles { $0.conditions == [.running] }, ["Stop"])
         XCTAssertEqual(titles { $0.isSearchOnly }, ["Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
-        XCTAssertEqual(titles { $0.place == .use }, ["Stop"])
-        XCTAssertEqual(titles { $0.place == .away }, ["Add to Panel", "Remove from Panel", "Move to Trash"])
+        XCTAssertEqual(titles { $0.section == .use }, ["Stop"])
+        XCTAssertEqual(titles { $0.section == .away }, ["Add to Panel", "Remove from Panel", "Move to Trash"])
         XCTAssertEqual(offers.filter { $0.action.confirm != nil }.map(\.action.confirm), ["Removing your spot from the Store."])
         XCTAssertFalse(actions.isFound)
     }

@@ -38,7 +38,7 @@ final class AppWordsTests: XCTestCase {
         XCTAssertEqual(acts.offeredActions.map(\.origins), [[.mine, .core], [.mine, .core]])
         XCTAssertEqual(acts.commands.map(\.id), ["go"])
         XCTAssertEqual(scan.spots.first?.offeredActions.map(\.action.title), ["Share", "Copy Link"])
-        XCTAssertEqual(scan.spots.first?.offeredActions.map(\.place), [.spots, .spots])
+        XCTAssertEqual(scan.spots.first?.offeredActions.map(\.section), [.spot("Mine"), .spot("Mine")])
         XCTAssertNil(scan.spots.first?.offeredActions.first?.action.key)
         XCTAssertEqual(scan.spots.first?.unknownKeys, ["[actions.share] shortcut"])
     }

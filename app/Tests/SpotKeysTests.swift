@@ -35,7 +35,7 @@ final class SpotKeysTests: XCTestCase {
 
         XCTAssertEqual(spot.offeredActions.map(\.action.id), ["change"])
         XCTAssertEqual(spot.offeredActions.first?.owner, "icon")
-        XCTAssertNil(spot.offeredActions.first?.group)
+        XCTAssertEqual(spot.offeredActions.first?.section, .change)
         XCTAssertEqual(spot.offeredActions.first?.action.title, "Change Icon")
         XCTAssertEqual(spot.offeredActions.first?.origins, [])
         XCTAssertEqual(spot.commands.map(\.id), ["reset"])

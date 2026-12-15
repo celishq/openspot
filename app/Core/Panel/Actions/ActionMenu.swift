@@ -7,8 +7,7 @@ public struct ActionMenu: Equatable, Sendable {
         public let action: CommandAction?
         var isQuiet = false
         public var owner: String?
-        var group: String?
-        var place = MenuGroup.use
+        var section = MenuSection.use
         public var children: [Row] = []
         public var icon: Icon?
 
@@ -19,7 +18,7 @@ public struct ActionMenu: Equatable, Sendable {
         }
 
         public var isDestructive: Bool {
-            place == .away && owner != nil && action?.id == CardAct.delete.rawValue
+            section == .away && owner != nil && action?.id == CardAct.delete.rawValue
         }
     }
 
@@ -69,25 +68,25 @@ public struct ActionMenu: Equatable, Sendable {
         }
         let own = (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : nil) }
         let named = Set((rows + own).map(\.title))
-        let added = Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, place: $0.place, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
+        let added = Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: $0.section, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
         let isCommand = { (row: Row) in if case .command = row.action?.kind { true } else { false } }
         let commands = own + added.filter(isCommand)
         let listed = item == nil ? Self.commandLimit : commands.count
         let sorted = offered.enumerated().sorted {
-            ($0.element.place, $0.element.group ?? "", $0.element.group == nil ? "" : $0.element.owner, $0.offset) < ($1.element.place, $1.element.group ?? "", $1.element.group == nil ? "" : $1.element.owner, $1.offset)
+            ($0.element.section.order, $0.element.section.spot ?? "", $0.element.section.spot == nil ? "" : $0.element.owner, $0.offset) < ($1.element.section.order, $1.element.section.spot ?? "", $1.element.section.spot == nil ? "" : $1.element.owner, $1.offset)
         }.map(\.element)
         let rare = Set(sorted.filter(\.isSearchOnly).map { "\($0.owner) \($0.action.id)" })
         let isRare = { (row: Row) in rare.contains("\(row.owner ?? "") \(row.action?.id ?? "")") }
-        let offers = Self.nested(sorted.map { Row(title: $0.action.title, keyLabel: $0.action.key?.label ?? "", action: $0.action, isQuiet: true, owner: $0.owner, group: $0.group, place: $0.place) })
+        let offers = Self.nested(sorted.map { Row(title: $0.action.title, keyLabel: $0.action.key?.label ?? "", action: $0.action, isQuiet: true, owner: $0.owner, section: $0.section) })
         let others = added.filter { !isCommand($0) }
-        let appOffers = offers.filter { $0.place != .spots && !isRare($0) }
-        rows += commands.prefix(listed) + appOffers.filter { $0.place == .use } + others.filter { $0.place == .use }
-        rows += others.filter { $0.place == .change } + appOffers.filter { $0.place == .change }
-        let last = others.filter { $0.place == .away } + appOffers.filter { $0.place == .away }
+        let appOffers = offers.filter { $0.section.spot == nil && !isRare($0) }
+        rows += commands.prefix(listed) + appOffers.filter { $0.section == .use } + others.filter { $0.section == .use }
+        rows += others.filter { $0.section == .change } + appOffers.filter { $0.section == .change }
+        let last = others.filter { $0.section == .away } + appOffers.filter { $0.section == .away }
         var room = Self.lineLimit - rows.count - last.count - 1
         var counts: [String: Int] = [:]
-        var hiddenOffers = offers.filter { $0.place != .spots && isRare($0) }
-        for row in offers where row.place == .spots {
+        var hiddenOffers = offers.filter { $0.section.spot == nil && isRare($0) }
+        for row in offers where row.section.spot != nil {
             let count = counts[row.owner ?? "", default: 0]
             let lines = count == 0 ? 2 : 1
             guard !isRare(row), count < Self.spotLimit, lines <= room else { hiddenOffers.append(row); continue }
@@ -96,13 +95,13 @@ public struct ActionMenu: Equatable, Sendable {
             room -= lines
         }
         rows += last
-        unlisted = commands.dropFirst(listed) + hiddenOffers + trailing.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, place: .change) }
+        unlisted = commands.dropFirst(listed) + hiddenOffers + trailing.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: .change) }
         guard !rows.isEmpty || !unlisted.isEmpty || head != nil else { return nil }
         self.rows = rows
         shown = rows
         movable = Self.movable(in: rows)
         found = SearchList((rows + unlisted).flatMap { row in
-            let named = row.group.map { row.titled("\($0) › \(row.title)") } ?? row
+            let named = row.section.spot.map { row.titled("\($0) › \(row.title)") } ?? row
             return [named] + row.children.map { $0.titled("\(named.title) › \($0.title)") }
         }) { SearchText(title: $0.title) }
     }
@@ -220,8 +219,8 @@ public struct ActionMenu: Equatable, Sendable {
 
     private static func headers(of rows: [Row]) -> [Header] {
         var headers: [Header] = []
-        for (index, row) in rows.enumerated() where index > 0 && (row.group != rows[index - 1].group || row.group != nil && row.owner != rows[index - 1].owner) {
-            if let title = row.group { headers.append(Header(title: title, line: index + headers.count)) }
+        for (index, row) in rows.enumerated() where index > 0 && (row.section.spot != rows[index - 1].section.spot || row.section.spot != nil && row.owner != rows[index - 1].owner) {
+            if let title = row.section.spot { headers.append(Header(title: title, line: index + headers.count)) }
         }
         return headers
     }
@@ -235,7 +234,7 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     private static func dividers(of rows: [Row]) -> [Int] {
-        rows.indices.dropFirst().filter { rows[$0].place != rows[$0 - 1].place && rows[$0].group == nil }
+        rows.indices.dropFirst().filter { rows[$0].section.order != rows[$0 - 1].section.order && rows[$0].section.spot == nil }
     }
 
     func action(on key: ActionKey) -> CommandAction? {

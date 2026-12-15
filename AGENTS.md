@@ -92,7 +92,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
   own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and
   `⌘⌫` Remove on every key row.
-- A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuGroup`). `core/openspot.spot/spot.toml` gives the standard actions their group, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
+- A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuSection`). `core/openspot.spot/spot.toml` gives the standard actions their section, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
 - Making and changing a spot both go through one form: describe it, then Copy prompt (`⌘⏎`), which flashes `✓ Copied`
   on the same black button. The prompt tells the agent to finish alone, with no question.

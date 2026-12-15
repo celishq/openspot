@@ -3,30 +3,24 @@ import Foundation
 public struct OfferedAction: Equatable, Sendable {
     public let action: CommandAction
     public let owner: String
-    public let group: String?
+    public let section: MenuSection
     public let origins: Set<SpotOrigin>
     public let conditions: Set<CardCondition>
     public let when: String?
     public let isSearchOnly: Bool
-    private let ownPlace: MenuGroup
-
-    var place: MenuGroup {
-        group == nil ? ownPlace : .spots
-    }
 
     static let place = "actions"
 
     static let originWords: [String: SpotOrigin] = ["mine": .mine, "core": .core, "builtin": .builtIn]
     static let searchWord = "search"
 
-    public init(action: CommandAction, owner: String = "", group: String? = nil, origins: Set<SpotOrigin> = [], conditions: Set<CardCondition> = [], isSearchOnly: Bool = false, place: MenuGroup = .change, when: String? = nil) {
+    public init(action: CommandAction, owner: String = "", section: MenuSection = .change, origins: Set<SpotOrigin> = [], conditions: Set<CardCondition> = [], isSearchOnly: Bool = false, when: String? = nil) {
         self.action = action
         self.owner = owner
-        self.group = group
+        self.section = section
         self.origins = origins
         self.conditions = conditions
         self.isSearchOnly = isSearchOnly
-        ownPlace = place
         self.when = when
     }
 
@@ -54,11 +48,11 @@ public struct OfferedAction: Equatable, Sendable {
                 confirm: command.confirm
             )
             let words = Self.words(String((line ?? place).dropFirst(place.count)))
-            let origins = try parent?.origins ?? Self.origins(words.filter { CardCondition(rawValue: $0) == nil && $0 != searchWord && !(isApp && MenuGroup.words[$0] != nil) }, of: name)
+            let origins = try parent?.origins ?? Self.origins(words.filter { CardCondition(rawValue: $0) == nil && $0 != searchWord && !(isApp && MenuSection.words[$0] != nil) }, of: name)
             let conditions = parent?.conditions ?? Set(words.compactMap(CardCondition.init))
             let isSearchOnly = parent?.isSearchOnly ?? words.contains(searchWord)
-            let place = parent?.ownPlace ?? words.lazy.compactMap { MenuGroup.words[$0] }.first ?? .change
-            offered.append(OfferedAction(action: menuAction, owner: owner, group: isApp ? nil : name, origins: origins, conditions: conditions, isSearchOnly: isSearchOnly, place: place, when: when))
+            let section = isApp ? parent?.section ?? words.lazy.compactMap { MenuSection.words[$0] }.first ?? .change : .spot(name)
+            offered.append(OfferedAction(action: menuAction, owner: owner, section: section, origins: origins, conditions: conditions, isSearchOnly: isSearchOnly, when: when))
         }
         return offered
     }
