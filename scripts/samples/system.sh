@@ -22,7 +22,8 @@ tool ps "printf '%s\n' \\
   '31 1 4.1 409600 5:20:00 /System/Applications/Music.app/Contents/MacOS/Music'"
 sample() {
   rm -rf "$work/data" && mkdir -p "$work/data"
-  printf '%s\n' "node@~/Developer/site" /Applications/Xcode.app > "$work/data/ticks"
+  printf 'ticked\t%s\n' "node@~/Developer/site" /Applications/Xcode.app > "$work/data/marks"
+  touch "$work/data/apps"
   printf 'input.openspot.cpu=23\ninput.openspot.memory=61\n' |
     HOME="$work/home" PATH="$work/bin:/usr/bin:/bin" OPENSPOT_SH="$root/app/Shell/openspot.sh" OPENSPOT_DATA="$work/data" \
     sh "$root/store/system.spot/system.sh" openspot.system.load > "$out/$1.frame"

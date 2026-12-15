@@ -135,4 +135,23 @@ final class SystemPanelTests: PanelCase {
         try await wait("the end of both") { !polite.isRunning && !stubborn.isRunning }
         XCTAssertTrue(spared.isRunning)
     }
+
+    func testTheKillOfOneRowSparesTheTickedOnes() async throws {
+        let one = try start("echo; exec sleep 600")
+        let ticked = try start("echo; exec sleep 600")
+        try list([
+            "\(one.processIdentifier) 1 50 1024 01:00 /Applications/One.app/Contents/MacOS/One",
+            "\(ticked.processIdentifier) 1 40 1024 01:00 /Applications/Ticked.app/Contents/MacOS/Ticked"
+        ])
+        try await open()
+        try pick("Ticked")
+        try await wait("the tick") { self.part("kill-ticked") != nil }
+        let entry = try XCTUnwrap(model.openEntry)
+
+        model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "kill" }), on: SpotsModel.Target(entry: entry, item: model.openItems?.shown.first { $0.title == "One" }))
+        model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
+
+        try await wait("its end") { !one.isRunning }
+        XCTAssertTrue(ticked.isRunning)
+    }
 }

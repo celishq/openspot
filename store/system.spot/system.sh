@@ -78,49 +78,32 @@ device_rows() {
     return "headphones"
   }
   NF {
-    printf "device-%d\t%s%s\t\t%s\tparent=list\tpress=Bluetooth Settings\t\001number=device-%d-level\tparent=device-%d\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), NR, NR, $3, ($3 <= 20 ? "color=bad" : "")
+    printf "device-%d\t%s%s\t\t%s\tparent=list\taction=bluetooth\tpress=Bluetooth Settings\t\001number=device-%d-level\tparent=device-%d\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), NR, NR, $3, ($3 <= 20 ? "color=bad" : "")
   }')
   printf '%s\n' "$rows" | openspot_items | /usr/bin/awk '{ gsub(/\001/, "\n"); print }'
 }
 
 # Prints the swap in use.
 swap() {
-  sysctl -n vm.swapusage | awk '{ mb = $6 + 0; print (mb >= 1024 ? sprintf("%.1f GB", mb / 1024) : sprintf("%d MB", mb)) }'
+  openspot_size "$(sysctl -n vm.swapusage | awk '{ print int($6 * 1024) }')"
 }
 
 # Answers each call. The first sheet lists your apps, and a press ticks one. The sheet of the devices opens the Bluetooth
-# settings. Every other read draws the card and the sheet. The read after a press comes as an open of the sheet too, so the
-# first act after the panel opens holds the order until it opens again.
+# settings. Every other read draws the card and the sheet. An open of the panel, or a read after a pause, starts anew: it
+# sorts the apps and takes their marks off.
 main() {
   event=$1
-  case $event in press | kill | untick) : > "$data/acted" ;; esac
   case $event in
     show | openspot.system.load | openspot.power.change | openspot.device.connect | openspot.disk.mount) ;;
-    press)
-      case $(value openspot.item) in
-        device-*) open "x-apple.systempreferences:com.apple.BluetoothSettings" ;;
-        *) openspot_toggle "$data/ticks" "$(value openspot.item.data.app)" ;;
-      esac
-      return 0
-      ;;
-    kill)
-      { value app; value openspot.item.data.app; } | grep . | kill_apps
-      return 0
-      ;;
-    untick)
-      : > "$data/ticks"
-      return 0
-      ;;
-    sort | sort-cpu | sort-memory)
-      case $event in
-        sort-cpu) next=cpu ;;
-        sort-memory) next=memory ;;
-        *) [ "$(sorted_by)" = cpu ] && next=memory || next=cpu ;;
-      esac
-      printf '%s\n' "$next" | openspot_keep "$data/sort"
+    press) tick_app "$(value openspot.item.data.app)"; return 0 ;;
+    untick) rm -f "$data/marks"; return 0 ;;
+    kill) value openspot.item.data.app | kill_apps; return 0 ;;
+    sort)
+      value openspot.item.data.by | openspot_keep "$data/sort"
       rm -f "$data/order"
       return 0
       ;;
+    bluetooth) open "x-apple.systempreferences:com.apple.BluetoothSettings"; return 0 ;;
     *) return 0 ;;
   esac
   if [ "$(value openspot.route)" = devices ]; then
@@ -129,21 +112,19 @@ main() {
     device_rows
     return 0
   fi
-  again=
-  case $(value openspot.event) in
-    openspot.panel.open) again=1; rm -f "$data/ticks" "$data/alive" "$data/acted" ;;
-    openspot.sheet.open) [ -f "$data/acted" ] || again=1 ;;
-  esac
-  read_processes
-  read_order "$again"
+  if paused; then rm -f "$data/history" "$data/order" "$data/marks"
+  elif [ "$(value openspot.event)" = openspot.panel.open ]; then rm -f "$data/order" "$data/marks"
+  fi
+  read_apps
+  read_order
   printf 'frame=\nclass=gap-inner\n\nbox=gauges\nclass=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2\n\n'
   charge=$(battery)
   use=$(cpu)
   held=$(memory)
-  cpu_gauge=$(printf '%s\n' "$use" | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex' "$(printf 'selectable=true\naction=sort-cpu\nclose=false')")
+  cpu_gauge=$(printf '%s\n' "$use" | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex' "$(printf 'selectable=true\naction=sort\ndata.by=cpu\nclose=false')")
   battery_gauge=$(printf '%s\n' "$charge" | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex')
   printf '%s\n\n%s\n' "$cpu_gauge" "$battery_gauge" | /usr/bin/awk -v RS= '{ block[NR] = $0 } END { printf "%s\n\n%s\n\n%s\n\n%s\n\n", block[1], block[3], block[2], block[4] }'
-  printf '%s\n' "$held" | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex' "$(printf 'selectable=true\naction=sort-memory\nclose=false')"
+  printf '%s\n' "$held" | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex' "$(printf 'selectable=true\naction=sort\ndata.by=memory\nclose=false')"
   printf '\n'
   devices | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex' "$(printf 'selectable=true\naction=route push devices --title Devices\nclose=false')"
   printf '\n'
@@ -151,10 +132,10 @@ main() {
   printf '\n'
   printf '%s\n\n%s\n\n%s\n' "$charge" "$use" "$held" | bar
   printf '\nbox=list\nrole=list\nrecents=false\nclass=card:hidden\n'
-  if [ "$(sorted_by)" = cpu ]; then head="Apps by CPU" other="Sort by Memory"; else head="Apps by Memory · Swap $(swap)" other="Sort by CPU"; fi
+  if [ "$(sorted_by)" = cpu ]; then head="Apps by CPU" other=Memory by=memory; else head="Apps by Memory · Swap $(swap)" other=CPU by=cpu; fi
   openspot_group apps "$head" list
   app_rows
-  printf '\nbutton=sort\ntitle=%s\nicon=arrow.up.arrow.down\nscope=spot\nshortcut=cmd+s\nclose=false\n' "$other"
+  printf '\nbutton=sort\ntitle=Sort by %s\ndata.by=%s\nicon=arrow.up.arrow.down\nscope=spot\nshortcut=cmd+s\nclose=false\n' "$other" "$by"
 }
 
 openspot_serve main "$@"

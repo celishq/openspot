@@ -9,7 +9,8 @@ parent=gauges
 variant=ring
 class=sheet:h-20 wide:aspect-square large:hidden strip:hidden menubar:hidden
 selectable=true
-action=sort-cpu
+action=sort
+data.by=cpu
 close=false
 title=CPU
 max=100
@@ -52,7 +53,8 @@ parent=gauges
 variant=ring
 class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
 selectable=true
-action=sort-memory
+action=sort
+data.by=memory
 close=false
 title=Memory
 value=61
@@ -356,10 +358,6 @@ display=400 MB
 class=h-28
 value=409600
 
-button=press
-title=Tick
-scope=item
-
 button=kill
 title=Kill
 icon=xmark.octagon
@@ -377,7 +375,9 @@ class=bg-accent
 title=Kill 2 · about 3.5 GB
 shortcut=cmd+return
 confirm=Killing node and Xcode. Unsaved work is lost.
-action=timer add 2026-01-01T00:00:00Z kill app="node@~/Developer/site" app="/Applications/Xcode.app"
+action=kill
+data.app=node@~/Developer/site
+data.app=/Applications/Xcode.app
 close=false
 
 button=untick
@@ -387,6 +387,7 @@ close=false
 
 button=sort
 title=Sort by Memory
+data.by=memory
 icon=arrow.up.arrow.down
 scope=spot
 shortcut=cmd+s
