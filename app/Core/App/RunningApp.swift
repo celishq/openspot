@@ -3,9 +3,8 @@ import Foundation
 public protocol RunningApp: Sendable {
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async
     func spotsChanged() async
-    func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool)
-    func checkUpdate() async -> Bool
-    func installUpdate() async -> Bool
+    func status() async -> (calls: Int, isFirstLaunch: Bool)
+    var update: AppUpdate? { get async }
     func quit() async
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
@@ -55,6 +54,10 @@ extension RunningApp {
 
     public func slowMotion(_ isOn: Bool?) async -> Bool? {
         nil
+    }
+
+    public var update: AppUpdate? {
+        get async { nil }
     }
 
     public func openStore(_ id: String?, search: String?) async -> Bool {

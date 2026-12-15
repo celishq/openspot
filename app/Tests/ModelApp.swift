@@ -13,10 +13,8 @@ struct ModelApp: RunningApp {
     func act(_ act: CardAct, on id: String) async -> Bool { await model.act(act, on: id) }
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async { await model.configChanged(change, to: config) }
     func spotsChanged() async { await model.spotsChanged() }
-    func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool) { (nil, 0, false) }
-    func checkUpdate() async -> Bool { false }
+    func status() async -> (calls: Int, isFirstLaunch: Bool) { (0, false) }
     func slowMotion(_ isOn: Bool?) async -> Bool? { await model.slowMotion(isOn) }
-    func installUpdate() async -> Bool { false }
     func quit() async {}
     func forget() async {}
     func apply(_ theme: Theme) async {}

@@ -243,6 +243,19 @@ final class SpotAPITests: XCTestCase {
         XCTAssertEqual(none.errors, "This copy of Openspot cannot open at login. Move it to Applications, then try again.\n")
     }
 
+    func testAutoUpdateTurnsOffAndFailsInACopyThatDoesNotUpdate() async throws {
+        _ = try await answer(["setting", "set", "--spot", "openspot", "auto-update", "false"])
+
+        let rows = try await json(["setting", "list", "--spot", "openspot", "--json"])
+        XCTAssertEqual(rows.first { $0["key"] as? String == "auto-update" }?["value"] as? String, "false")
+
+        await app.dropUpdate()
+        for arguments in [["setting", "set", "--spot", "openspot", "auto-update", "false"], ["update", "check"], ["update", "install"]] {
+            let none = try await answer(arguments)
+            XCTAssertEqual(none.errors, "This copy of Openspot does not update itself.\n")
+        }
+    }
+
     func testTheRunningAppChecksInstallsAndQuits() async throws {
         let none = try await answer(["update", "install"])
         XCTAssertEqual(none.errors, "No update is ready. Run `openspot update check` first.\n")
@@ -253,11 +266,11 @@ final class SpotAPITests: XCTestCase {
         _ = try await answer(["app", "quit"])
 
         XCTAssertEqual(install, CommandAnswer())
-        let checks = await app.checks
-        let installs = await app.installs
+        let checks = await app.feed.checks
+        let installs = await app.feed.installs
         let quits = await app.quits
         XCTAssertEqual(checks, 1)
-        XCTAssertEqual(installs, 2)
+        XCTAssertEqual(installs, 1)
         XCTAssertEqual(quits, 1)
     }
 

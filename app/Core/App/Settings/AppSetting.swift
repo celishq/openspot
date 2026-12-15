@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, link, theme, registries, stores
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme, registries, stores
 
     static let name = "Openspot"
 
@@ -9,8 +9,12 @@ enum AppSetting: String, CaseIterable {
         self == .panelKey || self == .fixKey
     }
 
+    var toggle: AppSwitch? {
+        AppSwitch(rawValue: rawValue)
+    }
+
     var isInConfig: Bool {
-        ![.slow, .login, .link].contains(self)
+        toggle == nil
     }
 
     var isReserved: Bool {
@@ -25,6 +29,7 @@ enum AppSetting: String, CaseIterable {
         case .undo: "Time to undo"
         case .slow: "Slow motion"
         case .login: "Open at login"
+        case .autoUpdate: "Update automatically"
         case .link: "Use openspot in Terminal"
         case .theme: "Theme"
         case .registries: "Handle registries"
@@ -37,6 +42,7 @@ enum AppSetting: String, CaseIterable {
         case .slow: "Plays every animation ten times slower"
         case .restore: "How long Openspot remembers where you were after you click away"
         case .undo: "How long you have to undo a deletion"
+        case .autoUpdate: "If this is off, Openspot only tells you about a new version"
         case .link: "The command line tool"
         case .registries: "Domains that confirm a handle, in order, after the default"
         case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
@@ -52,6 +58,7 @@ enum AppSetting: String, CaseIterable {
         case .undo: "timer"
         case .slow: "tortoise"
         case .login: "power"
+        case .autoUpdate: "arrow.triangle.2.circlepath"
         case .link: "terminal"
         case .theme: "paintpalette"
         case .registries: "checkmark.seal"
@@ -62,7 +69,7 @@ enum AppSetting: String, CaseIterable {
     var kind: SettingRow.Kind {
         switch self {
         case .panelKey, .fixKey: .key
-        case .slow, .login, .link: .toggle
+        case .slow, .login, .autoUpdate, .link: .toggle
         case .restore, .undo, .theme: .choice
         case .registries, .stores: .list
         }
@@ -72,7 +79,7 @@ enum AppSetting: String, CaseIterable {
         switch self {
         case .panelKey, .fixKey: .keyboard
         case .theme: .look
-        case .restore, .undo, .login, .link: .general
+        case .restore, .undo, .login, .autoUpdate, .link: .general
         case .slow, .registries, .stores: .developer
         }
     }
