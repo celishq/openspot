@@ -12,7 +12,7 @@ public struct ActionMenuFrame: Equatable, Sendable {
     public let side: Side
 
     public init(item: CGRect, menu: ActionMenu, bounds: CGRect) {
-        self.init(item: item, height: menu.height(lines: menu.fullLines), bounds: bounds)
+        self.init(item: item, height: menu.fullHeight, bounds: bounds)
     }
 
     public init(item: CGRect, height: CGFloat, bounds: CGRect) {
@@ -67,16 +67,27 @@ public struct ActionMenuFrame: Equatable, Sendable {
     }
 
     public func rect(of menu: ActionMenu) -> CGRect {
-        rect(height: menu.height(lines: menu.lines))
+        rect(height: menu.height)
     }
 
     public func fieldRect(of menu: ActionMenu) -> CGRect? {
         guard menu.isSearchable else { return nil }
-        return line(stillEdge == .top ? 0 : menu.lines - 1, of: menu)
+        return line(stillEdge == .top ? 0 : menu.lines - 1, under: stillEdge == .top ? 0 : menu.dividers.count, of: menu)
     }
 
     public func rowRect(_ index: Int, of menu: ActionMenu) -> CGRect {
-        line(menu.line(ofShown: index) + (menu.isSearchable && stillEdge == .top ? 1 : 0), of: menu)
+        line(menu.line(ofShown: index) + (menu.isSearchable && stillEdge == .top ? 1 : 0), under: menu.dividers(upTo: index), of: menu)
+    }
+
+    public func dividerRect(above index: Int, of menu: ActionMenu) -> CGRect {
+        let row = rowRect(index, of: menu)
+        let height = SpotTokens.dividerHeight
+        return CGRect(
+            x: row.minX + SpotTokens.menuTextInset,
+            y: row.minY - (SpotTokens.menuRowGap + SpotTokens.menuDividerRoom + height) / 2,
+            width: row.width - 2 * SpotTokens.menuTextInset,
+            height: height
+        )
     }
 
     public func headRect(of menu: ActionMenu) -> CGRect {
@@ -85,18 +96,18 @@ public struct ActionMenuFrame: Equatable, Sendable {
     }
 
     public func headerRect(_ header: ActionMenu.Header, of menu: ActionMenu) -> CGRect {
-        line(header.line + (menu.isSearchable && stillEdge == .top ? 1 : 0), of: menu)
+        line(header.line + (menu.isSearchable && stillEdge == .top ? 1 : 0), under: menu.dividers(upTo: menu.row(under: header)), of: menu)
     }
 
     public func row(at point: CGPoint, of menu: ActionMenu) -> Int? {
         menu.shown.indices.first { rowRect($0, of: menu).contains(point) }
     }
 
-    private func line(_ index: Int, of menu: ActionMenu) -> CGRect {
+    private func line(_ index: Int, under dividers: Int, of menu: ActionMenu) -> CGRect {
         let menuRect = rect(of: menu)
         return CGRect(
             x: menuRect.minX + SpotTokens.menuPadding,
-            y: menuRect.minY + menu.headRoom + SpotTokens.menuPadding + CGFloat(index) * Self.step,
+            y: menuRect.minY + menu.headRoom + SpotTokens.menuPadding + CGFloat(index) * Self.step + CGFloat(dividers) * SpotTokens.menuDividerRoom,
             width: menuRect.width - 2 * SpotTokens.menuPadding,
             height: SpotTokens.menuRow
         )

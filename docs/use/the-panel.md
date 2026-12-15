@@ -8,7 +8,7 @@ You choose which spots sit on the panel, where the panel opens, and where else a
 
 The Hub window shows every spot you have beside the panel, so you can choose what sits on it.
 
-1. To open it, press `⌘K` on a card and choose Arrange, press the Spots card, or run `openspot panel edit --tab spots`.
+1. To open it, search for Arrange, press the Spots card, or run `openspot panel edit --tab spots`.
    The Hub window opens at the list of your spots, and the panel moves into the pane at its right.
 2. To find a spot, type in the search field at the top of the window.
 3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. You can also drag a row,

@@ -124,8 +124,8 @@ extension SpotTokens {
 
     public static var menuWidth: CGFloat { width(columns: 3) }
 
-    public static func menuHeight(rows: Int) -> CGFloat {
-        CGFloat(rows) * menuRow + CGFloat(max(rows - 1, 0)) * menuRowGap + 2 * menuPadding
+    public static func menuHeight(rows: Int, dividers: Int = 0) -> CGFloat {
+        CGFloat(rows) * menuRow + CGFloat(max(rows - 1, 0)) * menuRowGap + CGFloat(dividers) * menuDividerRoom + 2 * menuPadding
     }
 
     public static func contentHeight(panelHeight: CGFloat, fieldRoom: CGFloat) -> CGFloat {

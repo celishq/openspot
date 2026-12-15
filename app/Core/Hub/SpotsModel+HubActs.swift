@@ -108,7 +108,7 @@ extension SpotsModel {
         guard isHubOpen, hub.session.menuRow != nil else { return ActionMenuFrame(item: item, menu: menu, bounds: bounds) }
         let shown = hub.bounds ?? bounds
         guard let pointer = hub.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
-        return ActionMenuFrame(row: item, pointer: pointer, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: shown)
+        return ActionMenuFrame(row: item, pointer: pointer, height: menu.fullHeight, bounds: shown)
     }
 
     var hubPageRow: KeyRow {

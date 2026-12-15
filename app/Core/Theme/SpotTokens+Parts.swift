@@ -125,6 +125,7 @@ extension SpotTokens {
         width - 2 * menuHeadInset
     }
     public static let menuHeadTitleLines = 2
+    public static let menuDividerRoom: CGFloat = 9
     public static var menuHeadRoom: CGFloat { detailsHeight(lines: menuHeadTitleLines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
     public static var menuHeadPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
     public static let menuHeadBandShare: CGFloat = 0.625

@@ -78,15 +78,12 @@ final class SpotKeysTests: XCTestCase {
         XCTAssertEqual(spot.offeredActions.first?.origins, [.core, .builtIn])
     }
 
-    func testActionsIsAPlaceOfAnActionOfTheAppOnly() throws {
+    func testActionsIsTheOnlyPlaceThatAnOfferNamesWithWordsItKnows() throws {
         let cases = [
             ("[actions.go]\ntitle = 'Go'\noffers = ['card']", "offers = [\"actions\"]"),
-            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin, on-panel, off-panel or running"),
+            ("[actions.go]\ntitle = 'Go'\noffers = ['actions planets']", "mine, core, builtin, on-panel, off-panel, running or search"),
             ("[actions.go]\ntitle = 'Go'\noffers = ['actions']\n[actions.'go.far']\ntitle = 'Far'\noffers = ['actions']", "submenu of go")
         ]
-        XCTAssertThrowsError(try spot("[actions.go]\ntitle = 'Go'\noffers = ['actions']")) { error in
-            XCTAssertEqual((error as? SpotError)?.reason, "Script has offers = [\"actions\"] in [actions.go]. A spot offers only offers = [\"attachments\"]")
-        }
         XCTAssertEqual(try spot("offers = ['actions']", isApp: true).unknownKeys, ["offers"])
         for (toml, hint) in cases {
             XCTAssertThrowsError(try spot(toml, isApp: true), toml) { error in

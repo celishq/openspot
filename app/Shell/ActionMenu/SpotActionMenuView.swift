@@ -46,6 +46,12 @@ struct SpotActionMenuView: View, @MainActor Equatable {
                     .frame(width: line.width, height: line.height, alignment: .bottomLeading)
                     .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
             }
+            ForEach(menu.dividers, id: \.self) { index in
+                let line = frame.dividerRect(above: index, of: menu)
+                SpotTheme.attachmentDivider
+                    .frame(width: line.width, height: line.height)
+                    .offset(x: line.minX - rect.minX, y: line.minY - rect.minY)
+            }
             if let miss = menu.miss {
                 let line = frame.rowRect(0, of: menu)
                 Text(miss)

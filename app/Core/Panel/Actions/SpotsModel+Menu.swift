@@ -205,7 +205,7 @@ extension SpotsModel {
         let word = OfferedAction.originWords.first { $0.value == origin }?.key ?? ""
         var shown: [OfferedAction] = []
         let deadline = DispatchTime.now() + runs.frameWait
-        for spot in runsByID.values.lazy.map(\.spot).filter({ !$0.offeredActions.isEmpty }).sorted(by: { $0.id < $1.id }) {
+        for spot in runsByID.values.lazy.map(\.spot).filter({ !$0.offeredActions.isEmpty && !$0.isMenuHidden }).sorted(by: { $0.id < $1.id }) {
             var hidden: [String] = []
             for offer in spot.offeredActions {
                 let id = offer.action.id

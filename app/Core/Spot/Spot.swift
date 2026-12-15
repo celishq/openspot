@@ -318,7 +318,7 @@ public struct Spot: Equatable, Sendable {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
-        case .offers: return !self.isBuiltIn && !header.thingActions.isEmpty
+        case .offers: return !self.isBuiltIn && !(header.thingActions.isEmpty && self.offeredActions.isEmpty)
         case .sheet: return self.hasSheet
         }
     }
