@@ -16,11 +16,6 @@ struct HubGrid: View {
             )
             .ignoresSafeArea(edges: .bottom)
         }
-        .overlay(alignment: .top) {
-            LinearGradient(colors: [Color(nsColor: .windowBackgroundColor), Color(nsColor: .windowBackgroundColor).opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: SpotTokens.hubTileGap)
-                .allowsHitTesting(false)
-        }
         .overlay {
             if hub.isEmpty {
                 Text("No spots here")

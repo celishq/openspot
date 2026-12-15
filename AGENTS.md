@@ -139,8 +139,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   its tile in layers of its own, since AppKit draws a view again for each strip a scroll exposes. A scroll step touches only the
   tiles that enter or leave (`HubTileBand`).
 - The grid scrolls in an AppKit scroll view of its own (`HubTileScroll`), so a scroll step changes no SwiftUI state. The list lies on
-  a plain background (`HubListGround`), which hides the sidebar's glass, and the grid starts under the tabs, so no tile passes under the title
-  bar. Only the bars at its foot float over the tiles, and they share one glass, since they never fade.
+  the system's sidebar glass, with nothing painted over it, and the grid starts under the tabs, so no tile passes under the title bar. Only the bars at its foot float over the tiles, and they share one glass, since they never fade.
 - A tile's card is a still picture, drawn once by the card's own view off screen (`HubTileStudio`), and again only when what it shows changes
   (`HubTileCard`), its width changes or the theme does. The tile's name and back are a second kept picture (`HubFaceImage`). Both
   are drawn ahead, nearest first, and only while the list is still, so a scroll moves finished pictures and checks none. A view that loads

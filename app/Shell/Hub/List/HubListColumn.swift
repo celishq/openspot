@@ -18,6 +18,5 @@ struct HubListColumn: View {
         .safeAreaBar(edge: .top) { HubTabSwitch(model: model) }
         .safeAreaBar(edge: .bottom) { HubListBar(model: model) }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { HubListGround().ignoresSafeArea() }
     }
 }
