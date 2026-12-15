@@ -49,7 +49,9 @@ Prints the map of the docs, with the address and the size of each part.
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints every verb, grouped by what it's for, or the verbs of a noun and its guide when it has one.
+Prints each noun under the page that holds its commands. With a noun, it prints a line for each verb, and with a
+verb, that verb's entry of these pages. `--json` prints each verb with its form, its gist, its page, its effect and
+whether it needs the app.
 
 </details>
 

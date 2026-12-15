@@ -1,6 +1,6 @@
 # Bluetooth
 
-`draft` · `openspot help bluetooth` prints this page.
+`draft` · `openspot help bluetooth` names this page.
 
 ```toml
 title = "Lamp"
