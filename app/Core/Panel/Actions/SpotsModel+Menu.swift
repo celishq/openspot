@@ -281,7 +281,9 @@ extension SpotsModel {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
             }
+            let home = menuHome
             change(.grow(isOpen: false), {
+                menuSession?.closingHome = home
                 menuSession?.phase = .closing
                 if !keepsFoot, menuContentHeight != 0 { menuContentHeight = 0 }
             }, completion: { [weak self] in

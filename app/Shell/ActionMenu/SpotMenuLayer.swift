@@ -5,10 +5,11 @@ struct SpotMenuLayer: View {
     let model: SpotsModel
     let item: SpotMenuAnchor.Item?
     let fieldIsInSheet: Bool
+    var home = MenuHome.panel
 
     var body: some View {
         GeometryReader { proxy in
-            if let session = model.menuSession {
+            if let session = model.menuSession, session.home(whileOpen: model.menuHome) == home {
                 let menu = session.menu
                 let rect = model.menuCard ?? item.map { proxy[$0.bounds] } ?? SpotFieldView.rect
                 let isClosing = session.phase == .closing

@@ -455,6 +455,39 @@ final class SpotVerbTests: PanelCase {
         XCTAssertEqual(host.submenuHomes, [.hub])
     }
 
+    func testThePanelsMenuThatClosesAsArrangeOpensTheHubNeverShowsInTheHub() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        _ = try await select("weather")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        host.heldEnds = []
+
+        model.arrange()
+        model.hubDock = .inHub
+
+        XCTAssertEqual(model.menuSession?.phase, .closing)
+        XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .panel)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.menuSession)
+    }
+
+    func testTheHubsMenuClosesInTheHub() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        _ = try await select("weather")
+        model.arrange()
+        try await wait("the copy shows in the pane", until: { model.hubDock == .inHub })
+        model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        model.pick("weather")
+        model.showPickedMenu(at: CGPoint(x: 40, y: 20))
+        host.heldEnds = []
+
+        model.closeMenu()
+        model.endArranging()
+
+        XCTAssertEqual(model.hubDock, .movingOut)
+        XCTAssertEqual(model.menuSession?.phase, .closing)
+        XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .hub)
+    }
+
     func testTheIconSettingOfASpotWinsOverItsHeaderIconUntilItIsRemoved() async throws {
         try script("weather", toml: "title = 'Weather'\nicon = 'cloud'")
         let drawn = folder.appendingPathComponent("drawn.svg").path

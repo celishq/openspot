@@ -10,6 +10,11 @@ public struct ActionMenuSession {
     public var phase = Phase.opening
     public var answers = HookAnswers()
     public var submenuRow: CGRect?
+    var closingHome: MenuHome?
+
+    public func home(whileOpen home: MenuHome) -> MenuHome {
+        closingHome ?? home
+    }
 
     public var isGrown: Bool {
         phase == .open || phase == .settled
