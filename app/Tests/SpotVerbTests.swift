@@ -146,7 +146,7 @@ final class SpotVerbTests: PanelCase {
         XCTAssertEqual(rows.map(\.keyLabel), ["⇧⌘C", "⌘,", "⌘E", "›", "⌘⌫"])
         XCTAssertEqual(rows.first { $0.title == "Change Icon" }?.children.map(\.title), ["Draw…", "Choose File…"])
         XCTAssertEqual(rows.map(\.isDestructive), [false, false, false, false, true])
-        XCTAssertEqual(menu.headers.map(\.title), [])
+        XCTAssertEqual(menu.titles, [])
         XCTAssertFalse(menu.rows.contains { $0.title == "Copy prompt for AI" })
     }
 
@@ -240,7 +240,7 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let menu = try XCTUnwrap(model.menu)
         XCTAssertEqual(menu.rows.dropFirst().map(\.title), ["Share", "Settings", "Edit", "Change Icon", "Star", "Delete"])
-        XCTAssertEqual(menu.headers.map(\.title), [])
+        XCTAssertEqual(menu.titles, [])
         model.menu?.select(try XCTUnwrap(menu.rows.first { $0.title == "Star" }?.action))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
@@ -256,13 +256,13 @@ final class SpotVerbTests: PanelCase {
         let menu = try XCTUnwrap(model.actionMenu(on: target))
 
         XCTAssertEqual(menu.rows.suffix(2).map(\.title), ["Star", "Delete"])
-        XCTAssertEqual(menu.headers.map(\.title), ["Stars"])
+        XCTAssertEqual(menu.titles, ["Stars"])
         model.run(try XCTUnwrap(menu.rows.first { $0.title == "Star" }?.action), offeredBy: "stars", on: target)
         try await wait("the call of the stars spot") { saved("calls") == "star weather\n" }
 
         _ = try model.files.config.change { $0.set(setting: "menu", of: "stars", to: "false") }
         let next = try await select("weather")
-        XCTAssertEqual(model.actionMenu(on: next)?.headers.map(\.title), [])
+        XCTAssertEqual(model.actionMenu(on: next)?.titles, [])
     }
 
     func testAnActionOfferedOffThePanelShowsOnlyOnASpotThatSearchFindsOffThePanel() async throws {

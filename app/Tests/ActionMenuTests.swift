@@ -46,15 +46,15 @@ final class ActionMenuTests: XCTestCase {
 
         XCTAssertTrue(menu.isSearchable)
         XCTAssertEqual(menu.shown.map(\.title), ["Open in Zed", "Use Zed by default"])
-        XCTAssertEqual(menu.lines, 3)
-        XCTAssertEqual(menu.fullLines, 8)
+        XCTAssertEqual(menu.lines, [.search, .row(0), .row(1)])
+        XCTAssertEqual(menu.fullHeight, SpotTokens.menuHeight(rows: 8))
         XCTAssertEqual(menu.selectedRow?.title, "Open in Zed")
         menu.move(by: 1)
         XCTAssertEqual(menu.press()?.title, "Use Zed by default")
         menu.search("nothing")
         XCTAssertNil(menu.press())
         XCTAssertEqual(menu.miss, "No action matches “nothing”")
-        XCTAssertEqual(menu.lines, 2)
+        XCTAssertEqual(menu.lines, [.search, .miss("No action matches “nothing”")])
     }
 
     func testTheKeyOfAnActionThatTheSearchHidesStillSelectsIt() throws {
@@ -76,10 +76,10 @@ final class ActionMenuTests: XCTestCase {
         ))
 
         XCTAssertTrue(three.isSearchable)
-        XCTAssertEqual(three.lines, three.rows.count + 1)
+        XCTAssertEqual(three.lines.count, three.rows.count + 1)
         XCTAssertEqual(two.rows.count, 2)
         XCTAssertFalse(two.isSearchable)
-        XCTAssertEqual(two.lines, 2)
+        XCTAssertEqual(two.lines, [.row(0), .row(1)])
     }
 
     func testEachRowOfAPanelCardsMenuActsOnThatCard() throws {
@@ -205,9 +205,7 @@ final class ActionMenuTests: XCTestCase {
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Edit", "Change Icon", "Star"])
         XCTAssertEqual(menu.rows.map(\.owner), [nil, nil, "openspot/actions", "i/Icon", "z/Zoo"])
-        XCTAssertEqual(menu.headers, [ActionMenu.Header(title: "Icon", line: 3), ActionMenu.Header(title: "Zoo", line: 5)])
-        XCTAssertEqual(menu.line(ofShown: 3), 4)
-        XCTAssertEqual(menu.fullLines, 8)
+        XCTAssertEqual(menu.lines.filter { $0 != .divider(above: 2) }, [.search, .row(0), .row(1), .row(2), .title("Icon", above: 3), .row(3), .title("Zoo", above: 4), .row(4)])
     }
 
     func testASearchDropsTheHeadersAndAMenuOfOneGroupHasNone() throws {
@@ -219,10 +217,9 @@ final class ActionMenuTests: XCTestCase {
         menu.search("icon")
 
         XCTAssertEqual(menu.shown.map(\.title), ["Icon › Change Icon"])
-        XCTAssertEqual(menu.headers, [])
-        XCTAssertEqual(menu.line(ofShown: 0), 0)
+        XCTAssertEqual(menu.lines, [.search, .row(0)])
         XCTAssertEqual(alone.rows.map(\.title), ["Change Icon"])
-        XCTAssertEqual(alone.headers, [])
+        XCTAssertEqual(alone.titles, [])
     }
 
     private func offer(_ id: String, _ title: String, of spot: String? = nil, section: MenuSection = .change, isSearchOnly: Bool = false) -> OfferedAction {
@@ -235,10 +232,10 @@ final class ActionMenuTests: XCTestCase {
         ]))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Stop", "Timeline", "Edit", "Open Pull Request", "Star", "Hide from Search", "Move to Trash"])
-        XCTAssertEqual(menu.headers.map(\.title), ["GitHub", "Zoo"])
+        XCTAssertEqual(menu.titles, ["GitHub", "Zoo"])
         XCTAssertEqual(menu.dividers, [4, 7])
         XCTAssertEqual(menu.rows.filter(\.isDestructive).map(\.title), ["Move to Trash"])
-        XCTAssertEqual(menu.height, SpotTokens.menuHeight(rows: 12, dividers: 2))
+        XCTAssertEqual(menu.height, SpotTokens.menuHeight(rows: 12) + 2 * SpotTokens.menuDividerRoom)
     }
 
     func testTheWholeMenuOfACardKeepsItsOrderAndSearchFindsEachRowItDoesNotList() throws {
@@ -294,15 +291,14 @@ final class ActionMenuTests: XCTestCase {
         let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: twins))
 
         XCTAssertEqual(menu.rows.suffix(2).map(\.title), ["a/Zoo", "b/Zoo"])
-        XCTAssertEqual(menu.headers.map(\.title), ["Zoo", "Zoo"])
+        XCTAssertEqual(menu.titles, ["Zoo", "Zoo"])
     }
 
     func testEachRowAndLineOfAGroupedMenuHasItsOwnPlace() throws {
         let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, offered: [offer("edit", "Edit"), offer("star", "Star", of: "Zoo"), offer("delete", "Move to Trash", section: .away)]))
         for y in [100, 700] as [CGFloat] {
             let frame = ActionMenuFrame(item: CGRect(x: 20, y: y, width: 60, height: 60), menu: menu, bounds: CGRect(x: 0, y: 80, width: 600, height: 700))
-            let field = try XCTUnwrap(frame.fieldRect(of: menu))
-            let parts = ([field] + menu.shown.indices.map { frame.rowRect($0, of: menu) } + menu.headers.map { frame.headerRect($0, of: menu) } + menu.dividers.map { frame.dividerRect(above: $0, of: menu) }).sorted { $0.minY < $1.minY }
+            let parts = frame.lines(of: menu).map(\.rect)
 
             XCTAssertEqual(menu.dividers.count, 2)
             for (above, below) in zip(parts, parts.dropFirst()) { XCTAssertLessThanOrEqual(above.maxY, below.minY) }

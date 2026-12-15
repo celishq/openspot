@@ -23,11 +23,6 @@ public struct ActionMenu: Equatable, Sendable {
         }
     }
 
-    public struct Header: Equatable, Sendable {
-        public let title: String
-        public let line: Int
-    }
-
     static let lock = Icon.symbol("lock.fill")
     static let changeTitle = "Change"
     static let setTitle = "Set"
@@ -37,7 +32,6 @@ public struct ActionMenu: Equatable, Sendable {
     private static let rowsForSearch = 3
     private static let commandLimit = 4
     private static let spotLimit = 3
-    private static let lineLimit = 14
 
     public let rows: [Row]
     private let unlisted: [Row]
@@ -50,8 +44,13 @@ public struct ActionMenu: Equatable, Sendable {
         public fileprivate(set) var selected = 0
     }
     public private(set) var shown: [Row] {
-        didSet { movable = Self.movable(in: shown) }
+        didSet {
+            movable = Self.movable(in: shown)
+            lines = Self.lines(of: shown, hasSearch: isSearchable, query: query)
+        }
     }
+    public private(set) var lines: [MenuLine]
+    private let fullLines: [MenuLine]
     public private(set) var movable: Range<Int>?
     private let found: SearchList<Row>
     public private(set) var query = ""
@@ -82,6 +81,8 @@ public struct ActionMenu: Equatable, Sendable {
         rows = all.filter { !$0.isSearchOnly }
         unlisted = all.filter(\.isSearchOnly)
         guard !rows.isEmpty || !unlisted.isEmpty || head != nil else { return nil }
+        fullLines = Self.lines(of: rows, hasSearch: rows.count >= Self.rowsForSearch || !unlisted.isEmpty)
+        lines = fullLines
         shown = rows
         movable = Self.movable(in: rows)
         found = SearchList((rows + unlisted).flatMap { row in
@@ -95,6 +96,8 @@ public struct ActionMenu: Equatable, Sendable {
         searches = false
         rows = order.actions.enumerated().map { Row(title: $0.element.title, keyLabel: $0.offset == 0 ? "⏎" : "", action: $0.element.action) }
         unlisted = []
+        fullLines = Self.lines(of: rows, hasSearch: false)
+        lines = fullLines
         shown = rows
         movable = Self.movable(in: rows)
         found = SearchList(rows) { SearchText(title: $0.title) }
@@ -111,15 +114,16 @@ public struct ActionMenu: Equatable, Sendable {
 
     private static func fitted(_ rows: [Row]) -> [Row] {
         var rows = rows
-        var room = lineLimit - 1 - rows.filter { !$0.isSearchOnly && $0.section.spot == nil }.count
+        let own = lines(of: rows.filter { !$0.isSearchOnly && $0.section.spot == nil }, hasSearch: true)
+        var room = Int((ActionMenuFrame.bounds(under: SpotTokens.panelTop).height - height(of: own)) / MenuLine.row(0).advance)
         var counts: [String: Int] = [:]
         for index in rows.indices where rows[index].section.spot != nil && !rows[index].isSearchOnly {
             let owner = rows[index].owner ?? ""
             let count = counts[owner, default: 0]
-            let lines = count == 0 ? 2 : 1
-            guard count < spotLimit, lines <= room else { rows[index].isSearchOnly = true; continue }
+            let taken = count == 0 ? 2 : 1
+            guard count < spotLimit, taken <= room else { rows[index].isSearchOnly = true; continue }
             counts[owner] = count + 1
-            room -= lines
+            room -= taken
         }
         return rows
     }
@@ -177,12 +181,20 @@ public struct ActionMenu: Equatable, Sendable {
         return first..<last + 1
     }
 
-    public var lines: Int {
-        max(shown.count, miss == nil ? 0 : 1) + headers.count + (isSearchable ? 1 : 0)
-    }
-
-    public var miss: String? {
-        query.isEmpty || !shown.isEmpty ? nil : "No action matches “\(query)”"
+    private static func lines(of rows: [Row], hasSearch: Bool, query: String = "") -> [MenuLine] {
+        var lines: [MenuLine] = hasSearch ? [.search] : []
+        for (index, row) in rows.enumerated() {
+            if query.isEmpty, index > 0 {
+                let above = rows[index - 1]
+                if let title = row.section.spot {
+                    if row.section != above.section || row.owner != above.owner { lines.append(.title(title, above: index)) }
+                } else if row.section != above.section {
+                    lines.append(.divider(above: index))
+                }
+            }
+            lines.append(.row(index))
+        }
+        return rows.isEmpty && !query.isEmpty ? lines + [.miss("No action matches “\(query)”")] : lines
     }
 
     public var headRoom: CGFloat {
@@ -190,55 +202,23 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public var isHeadAlone: Bool {
-        head != nil && lines == 0
+        head != nil && lines.isEmpty
     }
 
     var height: CGFloat {
-        height(lines: lines, dividers: dividers.count)
+        height(of: lines)
     }
 
     var fullHeight: CGFloat {
-        height(lines: fullLines, dividers: Self.dividers(of: rows).count)
+        height(of: fullLines)
     }
 
-    private func height(lines: Int, dividers: Int) -> CGFloat {
-        head != nil && lines == 0 ? headRoom - SpotTokens.dividerHeight : SpotTokens.menuHeight(rows: lines, dividers: dividers) + headRoom
+    private func height(of lines: [MenuLine]) -> CGFloat {
+        head != nil && lines.isEmpty ? headRoom - SpotTokens.dividerHeight : Self.height(of: lines) + headRoom
     }
 
-    public var fullLines: Int {
-        rows.count + Self.headers(of: rows).count + (isSearchable ? 1 : 0)
-    }
-
-    public var headers: [Header] {
-        query.isEmpty ? Self.headers(of: shown) : []
-    }
-
-    func row(under header: Header) -> Int {
-        header.line - headers.filter { $0.line < header.line }.count
-    }
-
-    public func line(ofShown index: Int) -> Int {
-        index + headers.enumerated().filter { $0.element.line - $0.offset <= index }.count
-    }
-
-    private static func headers(of rows: [Row]) -> [Header] {
-        var headers: [Header] = []
-        for (index, row) in rows.enumerated() where index > 0 && (row.section.spot != rows[index - 1].section.spot || row.section.spot != nil && row.owner != rows[index - 1].owner) {
-            if let title = row.section.spot { headers.append(Header(title: title, line: index + headers.count)) }
-        }
-        return headers
-    }
-
-    public var dividers: [Int] {
-        query.isEmpty ? Self.dividers(of: shown) : []
-    }
-
-    func dividers(upTo index: Int) -> Int {
-        dividers.filter { $0 <= index }.count
-    }
-
-    private static func dividers(of rows: [Row]) -> [Int] {
-        rows.indices.dropFirst().filter { rows[$0].section.order != rows[$0 - 1].section.order && rows[$0].section.spot == nil }
+    private static func height(of lines: [MenuLine]) -> CGFloat {
+        max(lines.reduce(0) { $0 + $1.advance } - SpotTokens.menuRowGap, 0) + 2 * SpotTokens.menuPadding
     }
 
     func action(on key: ActionKey) -> CommandAction? {
