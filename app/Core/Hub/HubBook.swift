@@ -60,6 +60,7 @@ public final class HubBook {
     public private(set) var installed: [HubListItem] = []
     public private(set) var store: [HubListItem] = []
     @ObservationIgnored private var stores: [StoreShelf] = []
+    @ObservationIgnored private var cards: [String: SampleCard] = [:]
     @ObservationIgnored var back: [HubStop] = []
     @ObservationIgnored var here: HubStop?
     @ObservationIgnored var forward: [HubStop] = []
@@ -110,7 +111,9 @@ public final class HubBook {
     }
 
     @discardableResult
-    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = []) -> Bool {
+    func take(installed nextInstalled: [HubListItem], store nextStore: [HubListItem], pages nextPageGroups: [[HubListItem]] = [], stores nextStores: [StoreShelf] = [], cards nextCards: [String: SampleCard] = [:]) -> Bool {
+        let isNewCards = nextCards != cards
+        cards = nextCards
         if nextInstalled != installed || nextStore != store || nextPageGroups != pageGroups || nextStores != stores {
             stores = nextStores
             if nextInstalled != installed {
@@ -131,6 +134,8 @@ public final class HubBook {
             holdUpdates()
             reshelve()
             regroup()
+        } else if isNewCards {
+            retile()
         }
         let listed = Set((installed + store + pageGroups.flatMap(\.self)).map(\.id))
         rows = rows.filter { listed.contains($0.key) }
@@ -397,12 +402,16 @@ public final class HubBook {
         let nextElsewhere = isSearching ? found.elsewhere(than: tab) : nil
         if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
         if next != groups { groups = next }
-        let nextTiles = next.map(HubTileGroup.init)
-        if nextTiles != tiles { tiles = nextTiles }
+        retile()
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
         let none = next.isEmpty
         if none != isEmpty { isEmpty = none }
+    }
+
+    private func retile() {
+        let next = groups.map { HubTileGroup($0, cards: cards) }
+        if next != tiles { tiles = next }
     }
 
     private func holdUpdates() {

@@ -44,7 +44,7 @@ extension SpotsModel {
     }
 
     public func stageFit(of item: HubListItem, in box: CGSize) -> CardFit? {
-        item.cardSize.map { CardFit(size: $0, onStage: box) }
+        item.cardSize(with: samples(of: item.id)?.card).map { CardFit(size: $0, onStage: box) }
     }
 
     public func hubCard(atWindow point: CGPoint) -> String? {

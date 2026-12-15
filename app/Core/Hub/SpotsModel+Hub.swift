@@ -363,7 +363,6 @@ extension SpotsModel {
             var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
             item.location = .store
             item.size = card.samples.size
-            item.card = card.samples.card
             item.isInstalled = card.mark != nil
             if let mine = had[card.id] { item.standing = mine.standing }
             item.author = card.author
@@ -375,7 +374,7 @@ extension SpotsModel {
             return item
         }
         let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
-        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [])
+        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [], cards: (hubStore?.samples ?? [:]).mapValues(\.card))
         if pressDepth == 0 { takePick() }
     }
 

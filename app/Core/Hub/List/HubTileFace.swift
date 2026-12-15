@@ -11,7 +11,7 @@ public struct HubTileFace: Identifiable, Equatable, Sendable {
     public let size: SpotSize?
     public let card: SampleCard?
 
-    init(_ item: HubListItem) {
+    init(_ item: HubListItem, card: SampleCard?) {
         id = item.id
         kind = item.kind
         title = item.title
@@ -19,8 +19,8 @@ public struct HubTileFace: Identifiable, Equatable, Sendable {
         note = item.note
         mark = item.mark
         isOffPanel = item.isYours && item.panel == .off
-        size = item.cardSize
-        card = item.card
+        size = item.cardSize(with: card)
+        self.card = card
     }
 
     public var spoken: String {

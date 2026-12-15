@@ -28,7 +28,6 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var published: Date?
     public var isEdited = false
     public var search: SearchText?
-    public var card: SampleCard?
 
     public var spot: Spot? {
         switch kind {
@@ -37,7 +36,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         }
     }
 
-    public var cardSize: SpotSize? {
+    func cardSize(with card: SampleCard?) -> SpotSize? {
         switch kind {
         case .spot(let spot): size ?? spot.size
         case .store(let spot): card?.size ?? spot.size
