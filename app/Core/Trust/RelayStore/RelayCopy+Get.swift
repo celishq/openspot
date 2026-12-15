@@ -17,8 +17,7 @@ extension RelayCopy {
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
         try package.write(to: work.appendingPathComponent("spot", isDirectory: true))
-        if FileManager.default.fileExists(atPath: place.path) { try FileManager.default.moveItem(at: place, to: work.appendingPathComponent("card", isDirectory: true)) }
-        try FileManager.default.moveItem(at: work.appendingPathComponent("spot", isDirectory: true).appendingPathComponent(name), to: place)
+        try work.appendingPathComponent("spot", isDirectory: true).appendingPathComponent(name, isDirectory: true).put(inPlaceOf: place)
     }
 
     static func package(of proof: SpotProof, named name: String, title: String, from server: BlobServer, reuse: @escaping (String) -> Data? = { _ in nil }) async throws -> SpotPackage {

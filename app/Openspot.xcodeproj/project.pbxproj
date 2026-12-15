@@ -372,6 +372,7 @@
 		2DE6932E1AA0880E26F8742D /* CommandVerb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 794BB9A99E4CC17FD9DE85B7 /* CommandVerb.swift */; };
 		2E2B76DB3787845F4C6847ED /* CallOutcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF753F14F94EE81C18EC422 /* CallOutcome.swift */; };
 		2E523DFF243F8D0597A0F032 /* SpotFilePicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 306D2F928D9E9E5073622754 /* SpotFilePicture.swift */; };
+		2EC6D145A974990A98BF307F /* PlacedFolderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63595557A401EDECE77F1E46 /* PlacedFolderTests.swift */; };
 		2F06D03355A53E364547DE9E /* SpotPower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44FFAA538D32C0C53E15E0C1 /* SpotPower.swift */; };
 		2FA22DAA88373F5DAFD834FC /* SettingsInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 326DCFD528D2C57677A61B7F /* SettingsInfo.swift */; };
 		2FE6570E1392B8C6C4D9B93A /* StoreScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D025D75D06188A5F724F43B9 /* StoreScene.swift */; };
@@ -1728,6 +1729,7 @@
 		DC0C3EF038CEA7D6F8308C02 /* SpotSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E285B2BAD7FA837B3F572B /* SpotSlider.swift */; };
 		DC384F689E1E629262453573 /* InlineScript.js in Resources */ = {isa = PBXBuildFile; fileRef = 070689AD0CD193B457332070 /* InlineScript.js */; };
 		DC4730277D0D77F31F61C0AF /* Thing+Key.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AD91ECA26C818775352ACA0 /* Thing+Key.swift */; };
+		DC4B6238461341921DBAD877 /* URL+Placed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A51B93D3C7E2F69D837D366 /* URL+Placed.swift */; };
 		DC994DEC12D6ECCE87E3BC40 /* TextBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FE50C8FA9C6BDFDFD4650D5 /* TextBlock.swift */; };
 		DCAE80D4DF1CC05304843CC2 /* SpotPlaceDemoLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9134DDCF8A86658F39CA41C0 /* SpotPlaceDemoLayer.swift */; };
 		DD1481ABAA3046C1BDA50DC4 /* SpotRuns+Schedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88DDE8AD014D2D2CBD4B248D /* SpotRuns+Schedule.swift */; };
@@ -2425,6 +2427,7 @@
 		2A0F0B0584D4239FCC1C5D7D /* SpotHeadingWidth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotHeadingWidth.swift; sourceTree = "<group>"; };
 		2A23D283A0F8DA8A30B62958 /* DateCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateCall.swift; sourceTree = "<group>"; };
 		2A39613CC2792CA98627EB42 /* SpotMenuHead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotMenuHead.swift; sourceTree = "<group>"; };
+		2A51B93D3C7E2F69D837D366 /* URL+Placed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "URL+Placed.swift"; sourceTree = "<group>"; };
 		2A6B73948F8F28558806A34F /* SharedSpot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedSpot.swift; sourceTree = "<group>"; };
 		2A78CD5EDF1BFFA52E0B36DF /* SpotRunsCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRunsCase.swift; sourceTree = "<group>"; };
 		2A9036AE1EA9E6E788BF5FD8 /* FlowEdges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowEdges.swift; sourceTree = "<group>"; };
@@ -2872,6 +2875,7 @@
 		62FF4C844919F6BE5D63EAD0 /* InstallGrant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallGrant.swift; sourceTree = "<group>"; };
 		63239114DEBB2444CB51AC63 /* PlaygroundSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundSheet.swift; sourceTree = "<group>"; };
 		632642921676F725094B4B0C /* ThemeCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeCallTests.swift; sourceTree = "<group>"; };
+		63595557A401EDECE77F1E46 /* PlacedFolderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacedFolderTests.swift; sourceTree = "<group>"; };
 		635C18B276857194DDB8527E /* CommandLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandLink.swift; sourceTree = "<group>"; };
 		636B5850F7BB39B2D655CE2D /* LivePlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePlay.swift; sourceTree = "<group>"; };
 		639DD9405B53C7F65560DD09 /* BoxLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoxLayoutTests.swift; sourceTree = "<group>"; };
@@ -5661,6 +5665,7 @@
 				1E73357F9FC42DEC404467FD /* PictureFormatTests.swift */,
 				E1FA6D606BFD9CE960B3837E /* PictureFramesTests.swift */,
 				2559C2BC5B60E8CC550EAC83 /* PipeTests.swift */,
+				63595557A401EDECE77F1E46 /* PlacedFolderTests.swift */,
 				AA4C28DD984EED70B215DF87 /* PlacePointerTests.swift */,
 				9C8B8043B5860F63520847AC /* PlacePreviewTests.swift */,
 				A31F0BD0DDDE8E8772E5F879 /* PlacesTests.swift */,
@@ -6423,6 +6428,7 @@
 				BF91C1FB8CC5612BFF355FAE /* StoreShelf.swift */,
 				CA5BEFB5A1B97148D70C1571 /* StoreSource.swift */,
 				676C1F1A4340AB383B6BD8FE /* StoreState.swift */,
+				2A51B93D3C7E2F69D837D366 /* URL+Placed.swift */,
 			);
 			path = Store;
 			sourceTree = "<group>";
@@ -8661,6 +8667,7 @@
 				C559FFD07180377AFA41EF78 /* Trigger.swift in Sources */,
 				9FB6DAABF94F6CA69E57A24C /* TypesCall.swift in Sources */,
 				F7B56878827D9E68736FA90C /* URL+Added.swift in Sources */,
+				DC4B6238461341921DBAD877 /* URL+Placed.swift in Sources */,
 				A4BFE4B65EC08E86473417D6 /* URL+Quarantine.swift in Sources */,
 				C68CA07AB2EE164173BA6EB0 /* URL+Typed.swift in Sources */,
 				34F8D75FC333C52CC67472A1 /* UnknownKeyLog.swift in Sources */,
@@ -9531,6 +9538,7 @@
 				3A2778E2B1E13DB24FF47BBD /* PipeTests.swift in Sources */,
 				B219B203B34DB846CC946B1F /* PlacePointerTests.swift in Sources */,
 				B21D03F0C34D844EB9A7955B /* PlacePreviewTests.swift in Sources */,
+				2EC6D145A974990A98BF307F /* PlacedFolderTests.swift in Sources */,
 				27CA07C3C9C7B737B53027CD /* PlacesTests.swift in Sources */,
 				4F1F96FE80F154F464C1D3FD /* PlaygroundSpotTests.swift in Sources */,
 				C46FD320856289D56D8566E8 /* PlaygroundTests.swift in Sources */,
