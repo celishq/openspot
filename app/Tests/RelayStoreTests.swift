@@ -637,6 +637,19 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
     }
 
+    func testADroppedCardFetchesItsFilesThenInstallsWithNoPageOpen() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        store.fetch("cups")
+
+        await store.install("cups", at: PanelCell(row: 0, column: 0))
+
+        XCTAssertEqual(try places("reader").lock.entries().count, 1)
+        XCTAssertNil(store.page)
+    }
+
     func testTheStorePageOfAFetchedSpotShowsNoLoaderWhileAHoverChecksIt() async throws {
         _ = try await approved()
         _ = try await listed(on: "reader")

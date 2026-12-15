@@ -84,6 +84,10 @@ public final class HubBook {
         settle()
     }
 
+    func isInstalling(_ id: String) -> Bool {
+        installing.contains(id)
+    }
+
     public func keep(row id: String, at rect: CGRect?) {
         rows[id] = rect
     }

@@ -166,7 +166,6 @@ final class HubDragTests: PanelCase {
 
         model.dragItem("clock", to: point(at: small))
         model.dropItem(at: point(at: small))
-        try await wait("clock installs", until: { model.hub.pickedItem?.id == "clock" && model.hub.pickedItem?.isOfferRunning == true })
         model.dragItem("ticker", to: point(at: wide))
         model.dropItem(at: point(at: wide))
 
@@ -227,7 +226,7 @@ final class HubDragTests: PanelCase {
         XCTAssertNil(place(of: "wide"))
     }
 
-    func testAClosedAndReopenedHubHasNoLiftedRowNoStaleDropCellAndNoPlacePreview() async throws {
+    func testAClosedAndReopenedHubHasNoLiftedRowAndNoPlacePreviewAndADropStillLandsInItsSlot() async throws {
         try await arrange()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         let cell = try freeCell
@@ -242,17 +241,46 @@ final class HubDragTests: PanelCase {
         XCTAssertNil(model.hub.session.lifted)
         XCTAssertNil(model.placeDemo)
         model.show(tab: .store)
+        try await wait("the store lists clock again", until: { model.hub.items.contains { $0.id == "clock" } })
         model.dragItem("clock", to: point(at: cell))
         model.dropItem(at: point(at: cell))
 
         model.endArranging()
         model.arrange()
-        model.show(tab: .store)
-        try await wait("the store lists clock again", until: { model.hub.items.contains { $0.id == "clock" } })
-        model.get("clock")
 
-        try await wait("clock installs", until: { place(of: "clock") != nil })
-        XCTAssertNotEqual(place(of: "clock")?.cell, cell)
+        try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
+    }
+
+    func testADropFromTheStoreLeavesThePageThatWasOpen() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
+        let cell = try freeCell
+        model.show(tab: .store)
+        model.pick("ticker")
+        try await wait("the page of ticker is open", until: { model.hubStore?.page?.id == "ticker" })
+
+        model.dragItem("clock", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertEqual(model.hub.picked, "ticker")
+        try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
+        XCTAssertEqual(model.hub.picked, "ticker")
+        XCTAssertEqual(model.hubStore?.page?.id, "ticker")
+    }
+
+    func testASpotThatInstallsCannotBeDraggedAgain() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
+        let cell = try freeCell
+        model.show(tab: .store)
+        model.dragItem("clock", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+
+        model.dragItem("clock", to: away)
+
+        XCTAssertNil(model.drag)
+        XCTAssertEqual(model.hub.session.arrivals.map(\.id), ["clock"])
+        try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
     }
 
     private var away: CGPoint {

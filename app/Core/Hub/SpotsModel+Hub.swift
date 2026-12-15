@@ -41,15 +41,25 @@ extension SpotsModel {
         }
     }
 
-    public func get(_ id: String, at cell: PanelCell? = nil) {
+    public func get(_ id: String) {
         asOnePress {
             hub.pick(id)
-            guard hub.picked == id, let store = hubStore else { return endArrival(of: id) }
+            guard hub.picked == id, let store = hubStore else { return }
             let session = hub.session
             Task {
-                guard await store.show(id, search: nil), hub.session === session, hub.picked == id else { return endArrival(of: id) }
-                if !getPicked(at: cell) { endArrival(of: id) }
+                guard await store.show(id, search: nil), hub.session === session, hub.picked == id else { return }
+                getPicked()
             }
+        }
+    }
+
+    func install(_ id: String, at cell: PanelCell) {
+        guard let store = hubStore else { return endArrival(of: id) }
+        hub.install(id, true)
+        Task {
+            await store.install(id, at: cell)
+            hub.install(id, false)
+            endArrival(of: id)
         }
     }
 
@@ -129,14 +139,13 @@ extension SpotsModel {
     }
 
     @discardableResult
-    func getPicked(at cell: PanelCell? = nil) -> Bool {
+    func getPicked() -> Bool {
         asOnePress {
             guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, !item.isOfferRunning, let store = hubStore, store.page?.id == item.id else { return false }
             hub.install(item.id, true)
             Task {
-                await store.installPage(at: cell)
+                await store.installPage()
                 hub.install(item.id, false)
-                endArrival(of: item.id)
             }
             return true
         }

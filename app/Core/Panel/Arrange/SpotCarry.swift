@@ -3,7 +3,7 @@ import Foundation
 public struct SpotCarry: Equatable {
     public let entry: SpotsModel.Entry
     public let size: SpotSize
-    public let face: ViewTree?
+    public let look: SpotState?
     public var isOverPanel: Bool
     var isOverHideDrop = false
     public internal(set) var scale: CGFloat
@@ -16,18 +16,18 @@ public struct SpotCarry: Equatable {
         self.entry = entry
         self.size = size
         self.scale = scale
-        face = nil
+        look = nil
         isOverPanel = true
         grab = scale == 1 ? .zero : CGPoint(x: 0.5, y: 0.5)
         source = nil
         awayScale = 1
     }
 
-    init(entry: SpotsModel.Entry, size: SpotSize, face: ViewTree?, at start: CGPoint, of source: CardSource?) {
+    init(entry: SpotsModel.Entry, size: SpotSize, look: SpotState?, at start: CGPoint, of source: CardSource?) {
         let full = Self.full(size)
         self.entry = entry
         self.size = size
-        self.face = face
+        self.look = look
         isOverPanel = false
         self.source = source
         awayScale = source?.scale ?? 1

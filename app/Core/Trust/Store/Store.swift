@@ -33,6 +33,7 @@ public final class Store {
     @ObservationIgnored var opening: String?
     @ObservationIgnored private var wanted: String?
     @ObservationIgnored var pages: [String: (card: StoreCard, page: StorePage)] = [:]
+    @ObservationIgnored private var fetches: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var readingAhead: Task<Void, Never>?
     @ObservationIgnored var opened: StoreSource?
     @ObservationIgnored var checking: Task<Void, Never>?
@@ -261,9 +262,10 @@ public final class Store {
         guard !fetching.contains(id), let relay = home(of: id)?.place.source?.relay else { return }
         fetching.insert(id)
         let places = places
-        Task { [weak self] in
+        fetches[id] = Task { [weak self] in
             _ = await Self.run({ try await places.getStoreSpot(id, in: relay) })
             guard let self else { return }
+            self.fetches[id] = nil
             self.pages[id] = nil
             if self.page?.id == id { await self.load(id) }
             self.fetching.remove(id)
@@ -284,7 +286,7 @@ public final class Store {
         if choice != shown { shown = choice }
     }
 
-    public func installPage(at cell: PanelCell? = nil) async {
+    public func installPage() async {
         guard let page, !fetching.contains(page.id) else { return }
         let id = page.id
         if page.isCard {
@@ -298,8 +300,27 @@ public final class Store {
             toast("Openspot fetched \(page.spot.name) and checked each file. Read its review, then choose Get again.")
             return
         }
+        await install(id, from: place, read: page.trust)
+    }
+
+    func install(_ id: String, at cell: PanelCell) async {
+        if home(of: id) == nil { await read() }
+        guard let home = home(of: id) else { return }
+        await fetches[id]?.value
+        if let relay = home.place.source?.relay {
+            let places = places
+            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: relay) }) {
+                toast(.failure("Openspot did not get \(home.card.spot.name). \(SpotsModel.reason(error))"))
+                return
+            }
+        }
+        let open = page.flatMap { $0.id == id && !$0.isCard ? $0 : nil }
+        await install(id, from: home.place, read: open?.trust, at: cell)
+    }
+
+    private func install(_ id: String, from place: StorePlace, read: [ReviewLine]?, at cell: PanelCell? = nil) async {
         switch await Self.review(id, at: place, places, opened: opened, tools: tools, now: clock.now()) {
-        case .success(let review?) where review.lines != page.trust:
+        case .success(let review?) where read != nil && review.lines != read:
             await load(id)
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
         case .success(let review?) where review.clashes:

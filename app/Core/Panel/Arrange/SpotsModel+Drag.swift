@@ -107,7 +107,7 @@ extension SpotsModel {
                 settle()
                 updateVisible()
             }, completion: ended)
-            get(drag.id, at: cell)
+            install(drag.id, at: cell)
         case _ where drag.isGuest:
             guard case .placed = place(drag.id, at: cell, ending: settle, landed: ended) else { return putBack(drag) }
         case .panel, .list:
