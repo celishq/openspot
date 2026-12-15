@@ -122,7 +122,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.setting.change`   | act  | At `openspot setting change <name>`, for a setting not `secret` and with no `options`. |
 | `openspot.clipboard.change` | act  | When the clipboard changes. |
 | `openspot.app.front`        | act  | When another app comes to the front. |
-| `openspot.app.update`       | act  | When Openspot has downloaded an update. |
+| `openspot.app.update`       | act  | When Openspot has an update ready, or has found one while Update automatically is off. |
 | `openspot.app.launch`       | act  | Once when Openspot starts. |
 | `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
 | `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |

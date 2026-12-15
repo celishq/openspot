@@ -5,7 +5,8 @@ public protocol RunningApp: Sendable {
     func spotsChanged() async
     func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool)
     func checkUpdate() async -> Bool
-    func installUpdate() async -> Bool
+    func installUpdate() async throws -> Bool
+    func autoUpdate(_ isOn: Bool?) async -> Bool?
     func quit() async
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
@@ -54,6 +55,10 @@ extension RunningApp {
     }
 
     public func slowMotion(_ isOn: Bool?) async -> Bool? {
+        nil
+    }
+
+    public func autoUpdate(_ isOn: Bool?) async -> Bool? {
         nil
     }
 

@@ -11,7 +11,7 @@ extension UpdateCall {
             }
         case .install:
             CommandAnswer.work {
-                guard await app.installUpdate() else { throw SpotError.failed(1, "No update is ready. Run `openspot update check` first.") }
+                guard try await app.installUpdate() else { throw SpotError.failed(1, "No update is ready. Run `openspot update check` first.") }
                 return ""
             }
         }

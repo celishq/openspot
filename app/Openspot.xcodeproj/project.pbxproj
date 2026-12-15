@@ -315,6 +315,7 @@
 		268764295C2D7263D8AC4E14 /* SettingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869061B26089B7D6D1148FC7 /* SettingRow.swift */; };
 		269CC3A9EFB3851CA2BF9475 /* MovieTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3698450D04ADF1221C695C19 /* MovieTrack.swift */; };
 		26A9FF168F76536D01A2D237 /* ViewThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E63AB84E04194EB709AA2C4 /* ViewThemeTests.swift */; };
+		26B594B20C60CB1B975CACEB /* FoundUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA868560FB2720E6B34A0DE /* FoundUpdate.swift */; };
 		26B5E1693BC989DF38BD5411 /* SpotsWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD989E066E4284EF85E9ADB /* SpotsWatch.swift */; };
 		26BC8518E10BAEC83888711F /* SpotUsesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 837FBD3C6970770BB9E1767E /* SpotUsesTests.swift */; };
 		27219EC1C530144C108E9674 /* FlowSwipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DB6300B9A82BFD47A55DB88 /* FlowSwipeTests.swift */; };
@@ -611,6 +612,7 @@
 		51DA66927E4EB3D928A8F7AD /* StoreNetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21C4A1B6E44264B07CFAADF8 /* StoreNetwork.swift */; };
 		5240A80B3F3E77B8FAF81498 /* SettingsSpotMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DDDA1EB8E17009DDB0EBE1 /* SettingsSpotMark.swift */; };
 		5241395EDDC4FC1A8670224B /* OfferedAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ABF1D5F5A7787D148104386 /* OfferedAction.swift */; };
+		527C4266FB943BB6E9F56095 /* FoundUpdateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB089CD2311CD747A45AE05 /* FoundUpdateTests.swift */; };
 		527E928AA596DA51543DE78A /* TestEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E3B3580731E96642B131B68 /* TestEnvironment.swift */; };
 		5288735EF0A519F40A14D5B6 /* PictureFramesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1FA6D606BFD9CE960B3837E /* PictureFramesTests.swift */; };
 		529E1AE0DE8B37C6F03BB48E /* SpringEnd+Path.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60155A05EE83FE583E50677 /* SpringEnd+Path.swift */; };
@@ -3423,6 +3425,7 @@
 		AF254D771EC7ED00E1D037FE /* CatalogSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSpotTests.swift; sourceTree = "<group>"; };
 		AF6C3DDF2E515EA2ACE1F467 /* GuideCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideCallTests.swift; sourceTree = "<group>"; };
 		AF939B0B4568A00F6EF8CF65 /* SpotRunsWantTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRunsWantTests.swift; sourceTree = "<group>"; };
+		AFB089CD2311CD747A45AE05 /* FoundUpdateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundUpdateTests.swift; sourceTree = "<group>"; };
 		AFB0DE317F6F004785794F20 /* SettingsFact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFact.swift; sourceTree = "<group>"; };
 		AFDE11499CFC14C7D4FE8893 /* ArrangeStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangeStoreTests.swift; sourceTree = "<group>"; };
 		B04DC530AE4E5B24FD1FD870 /* SpotButtonKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotButtonKey.swift; sourceTree = "<group>"; };
@@ -4003,6 +4006,7 @@
 		FF5C9EF3F36F99A0A72D3C65 /* AttachmentClipboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentClipboardTests.swift; sourceTree = "<group>"; };
 		FF95CFE98BEB5B81016F22D3 /* SpotMovingPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotMovingPicture.swift; sourceTree = "<group>"; };
 		FFA79A70AAB0FAA5BF6E22F3 /* FilesOutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesOutTests.swift; sourceTree = "<group>"; };
+		FFA868560FB2720E6B34A0DE /* FoundUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundUpdate.swift; sourceTree = "<group>"; };
 		FFCF4B6E6E0458E97FA80DA0 /* PictureFile+Frames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PictureFile+Frames.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -5412,6 +5416,7 @@
 				5250A4E31B0E2761BA25C0B0 /* ForgetSpotTests.swift */,
 				712666C2B0D17F192F776F01 /* FormBackTests.swift */,
 				81708547DDCAC262759EB258 /* FormDraftTests.swift */,
+				AFB089CD2311CD747A45AE05 /* FoundUpdateTests.swift */,
 				A90721D70E6D0535EE11A97E /* Frame+Test.swift */,
 				BDA0177746C3CC86EFE5BEDC /* FrameColumnsTests.swift */,
 				809EC924DA8E18064C682FAF /* FrameFaultTests.swift */,
@@ -6093,6 +6098,7 @@
 				3AFDD9C8D6F15F5C96732D17 /* AppStatus.swift */,
 				903E1B1889B116F3E4F2E048 /* ConfigChange.swift */,
 				A94AFD3B042391B2153BA2B6 /* DeepLink.swift */,
+				FFA868560FB2720E6B34A0DE /* FoundUpdate.swift */,
 				6A3ABBB576F49BD136FB2942 /* LaunchSettings.swift */,
 				D863CE280E5F10F95FB4919C /* Machine.swift */,
 				C1E6B66C6F81640DD1B889D2 /* OpenspotSite.swift */,
@@ -7777,6 +7783,7 @@
 				C074F3A3325B4B40665BE340 /* FormFocus.swift in Sources */,
 				C744C07B8B6D6ADA4714FA15 /* FormStop.swift in Sources */,
 				6FE98253D2F96F4A5BFE6C61 /* FoundDate.swift in Sources */,
+				26B594B20C60CB1B975CACEB /* FoundUpdate.swift in Sources */,
 				45FADBF00D8FBE3CDC6010C8 /* Frame.swift in Sources */,
 				E7735F900BE32BACBB28389D /* FrameCheck.swift in Sources */,
 				BE37DA2FD6515E73835007FD /* FrameFault.swift in Sources */,
@@ -9160,6 +9167,7 @@
 				6064A53C8730DF5CCE27ECA3 /* ForgetSpotTests.swift in Sources */,
 				F656B94A97982AC8BAB3622A /* FormBackTests.swift in Sources */,
 				0D925E836160D970705BB7A4 /* FormDraftTests.swift in Sources */,
+				527C4266FB943BB6E9F56095 /* FoundUpdateTests.swift in Sources */,
 				874904E5E48EF1F823F437E3 /* Frame+Test.swift in Sources */,
 				5856C94C2679D133E1366B0B /* FrameColumnsTests.swift in Sources */,
 				D17CACF8745F04422D59F360 /* FrameFaultTests.swift in Sources */,

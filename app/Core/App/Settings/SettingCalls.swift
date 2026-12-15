@@ -25,7 +25,7 @@ struct SettingCalls {
     }
 
     func readFlags() async -> [AppSetting: String] {
-        let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
+        let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .autoUpdate: await app?.autoUpdate(nil) ?? nil, .link: mac.link()?.isOn]
         let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
         let config = places.config.read()
         let registries = places.registries(in: config).added.joined(separator: "\n")

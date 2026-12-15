@@ -31,8 +31,12 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func installUpdate() async -> Bool {
-        await MainActor.run { update?.restart() ?? false }
+    func installUpdate() async throws -> Bool {
+        try await update?.restart() ?? false
+    }
+
+    func autoUpdate(_ isOn: Bool?) async -> Bool? {
+        await update?.isAutomatic(isOn)
     }
 
     func quit() async {

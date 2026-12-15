@@ -41,16 +41,28 @@ final class UpdateSpotTests: BuiltInCase {
         XCTAssertEqual(installs, 1)
     }
 
-    func testUpdateNamesItsWaitAndRestartsEvenWithRunningWork() async throws {
+    func testUpdateHasNoWaitAndRestartsEvenWithRunningWork() async throws {
         await app.set(update: "0.3.0", calls: 2)
         let spot = try spot("updates")
         let effects = try recordEffects()
 
-        XCTAssertEqual(spot.commands.first { $0.id == "update" }?.confirm, "Updating Openspot.")
+        XCTAssertNil(try XCTUnwrap(spot.commands.first { $0.id == "update" }).confirm)
         _ = try await spot.perform("update", timeout: 60)
 
         XCTAssertEqual(effects(), [])
         let installs = await app.installs
         XCTAssertEqual(installs, 1)
+    }
+
+    func testADownloadThatFailsSaysWhy() async throws {
+        await app.set(update: "0.3.0", calls: 0)
+        await app.failInstalls("No internet.")
+
+        do {
+            _ = try await spot("updates").perform("update", timeout: 60)
+            XCTFail("the failed download ended well")
+        } catch {
+            XCTAssertEqual((error as? SpotError)?.reason, "No internet.")
+        }
     }
 }

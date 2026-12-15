@@ -25,6 +25,7 @@ final class ReservedSettingTests: XCTestCase {
 
     func testASettingOfTheAppRunsTheCallThatDoesTheWork() {
         XCTAssertEqual(call("setting", "set", "--spot", "openspot", "login", "true")?.value as? SettingCall, .login(true))
+        XCTAssertEqual(call("setting", "set", "--spot", "openspot", "auto-update", "false")?.value as? SettingCall, .autoUpdate(false))
         XCTAssertEqual(call("setting", "set", "--spot", "openspot", "link", "false")?.value as? SettingCall, .link(false))
         XCTAssertEqual(call("setting", "set", "--spot", "openspot", "slow", "true")?.value as? SettingCall, .slow(true))
         XCTAssertEqual(call("setting", "set", "--spot", "openspot", "theme", "Night")?.value as? SettingCall, .theme("Night"))

@@ -15,6 +15,8 @@ actor FakeRunningApp: RunningApp {
     private var calls = 0
     private var isFirstLaunch = false
     private var slow: Bool?
+    private var updates: Bool?
+    private var installFault: String?
 
     private(set) var changeList: [ConfigChange] = []
 
@@ -30,6 +32,15 @@ actor FakeRunningApp: RunningApp {
     func slowMotion(_ isOn: Bool?) -> Bool? {
         if let isOn, slow != nil { slow = isOn }
         return slow
+    }
+
+    func offerAutoUpdate() {
+        updates = true
+    }
+
+    func autoUpdate(_ isOn: Bool?) -> Bool? {
+        if let isOn, updates != nil { updates = isOn }
+        return updates
     }
 
     func grant(_ id: String, needs: [MacAccess]) -> Bool {
@@ -59,8 +70,13 @@ actor FakeRunningApp: RunningApp {
         return true
     }
 
-    func installUpdate() -> Bool {
+    func failInstalls(_ reason: String) {
+        installFault = reason
+    }
+
+    func installUpdate() throws -> Bool {
         installs += 1
+        if let installFault { throw SpotError.failed(1, installFault) }
         return update != nil
     }
 

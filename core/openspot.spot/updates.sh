@@ -10,18 +10,30 @@ done <<EOF2
 $status
 EOF2
 
+restart() {
+  printf 'frame=\ntitle=Restart\ndetail=Update %s\nshown=true\n' "$ready"
+}
+
 case "$1" in
   show | openspot.app.launch | openspot.app.update)
     if [ -z "$ready" ]; then
       printf 'frame=\ntitle=Updates\ndetail=%s\nshown=false\n' "$version"
     else
-      printf 'frame=\ntitle=Restart\ndetail=Update %s\nshown=true\n' "$ready"
+      restart
     fi
     ;;
   update)
     if [ -z "$ready" ]; then
       exec openspot update check
     fi
-    exec openspot update install
+    openspot update install &
+    install=$!
+    while kill -0 "$install" 2> /dev/null; do
+      printf 'frame=\ntitle=Updating\ndetail=Openspot %s\nshown=true\n---\n' "$ready"
+      sleep 1
+    done
+    wait "$install" && exit 0
+    restart
+    exit 1
     ;;
 esac

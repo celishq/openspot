@@ -466,7 +466,7 @@ Asks for a new version of the app now.
 
 Needs `app`. Fails in a read. Any spot can run it.
 
-Restarts the app into the update that it downloaded.
+Restarts the app into its update, and downloads the update first when Update automatically is off.
 
 </details>
 

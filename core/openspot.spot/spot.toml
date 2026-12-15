@@ -336,7 +336,6 @@ uses = { app = "Updates Openspot." }
 
 [scripts.updates.actions.update]
 title = "Update"
-confirm = "Updating Openspot."
 
 [scripts.your-releases]
 main = "your-releases.sh"

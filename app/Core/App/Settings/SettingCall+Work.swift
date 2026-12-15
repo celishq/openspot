@@ -83,6 +83,15 @@ extension SettingCall {
                 try login.set(isOn)
                 return ""
             }
+        case .autoUpdate(let isOn):
+            if let app {
+                CommandAnswer.work {
+                    guard await app.autoUpdate(isOn) != nil else { throw SpotError.failed(1, "This copy of Openspot does not update itself.") }
+                    return ""
+                }
+            } else {
+                CommandAnswer.notRunning("setting set --spot openspot auto-update")
+            }
         case .link(let isOn):
             CommandAnswer.work { [mac = context.mac] in
                 guard let link = mac.link() else { throw SpotError.failed(1, "This copy of Openspot cannot put openspot in Terminal.") }
