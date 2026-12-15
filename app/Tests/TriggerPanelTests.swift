@@ -145,7 +145,7 @@ final class TriggerPanelTests: PanelCase {
     func testAButtonHandsItsActionTheValuesItHadAtThePress() async throws {
         let shown = folder.appendingPathComponent("shown")
         let calls = folder.appendingPathComponent("calls")
-        let frame = { (path: String) in "frame=\nclass=gap-inner\n\nbutton=go\ntitle=Go\nconfirm=Going\ndata.path=\(path)\ndata.path=/b\n" }
+        let frame = { (path: String) in "frame=\nclass=gap-inner\n\nbutton=go\ntitle=Go\nconfirm=Going\ndata.path=\(path)\ndata.how=fast\n" }
         try frame("/a").write(to: shown, atomically: true, encoding: .utf8)
         try script("frame", toml: "title = 'Frame'\n[actions.go]", "if [ \"$1\" = go ]; then grep data > '\(calls.path)'; else cat '\(shown.path)'; fi")
         await open()
@@ -155,11 +155,11 @@ final class TriggerPanelTests: PanelCase {
 
         try frame("/late").write(to: shown, atomically: true, encoding: .utf8)
         model.runsByID["frame"]?.show(need: .change)
-        try await wait("the new frame") { self.model.openParts?.tree.node("go")?.block.values("data.path").first == "/late" }
+        try await wait("the new frame") { self.model.openParts?.tree.node("go")?.block.value("data.path") == "/late" }
         model.toasts.dismiss(try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait }).id)
 
         try await wait("the call") { (try? String(contentsOf: calls, encoding: .utf8))?.isEmpty == false }
-        XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "input.openspot.item.data.path=/a\ninput.openspot.item.data.path=/b\n")
+        XCTAssertEqual(try String(contentsOf: calls, encoding: .utf8), "input.openspot.item.data.path=/a\ninput.openspot.item.data.how=fast\n")
     }
 
     func testAButtonOfTheActionsMenuHandsItsValuesAfterThoseOfTheItem() async throws {

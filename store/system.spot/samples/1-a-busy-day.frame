@@ -376,8 +376,7 @@ title=Kill 2 · about 3.5 GB
 shortcut=cmd+return
 confirm=Killing node and Xcode. Unsaved work is lost.
 action=kill
-data.app=node@~/Developer/site
-data.app=/Applications/Xcode.app
+data.app=node@~/Developer/site\n/Applications/Xcode.app
 close=false
 
 button=untick

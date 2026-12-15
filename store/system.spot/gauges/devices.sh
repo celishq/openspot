@@ -34,3 +34,21 @@ devices() {
   fi
   kept devices.number
 }
+
+# Prints a row for each device and each part of it, such as the case of AirPods, with its level as a ring.
+device_rows() {
+  [ -s "$data/devices.levels" ] || return 0
+  rows=$(kept devices.levels | awk -F'\t' '
+  function symbol(name, part) {
+    if (name ~ /AirPods Max/) return "airpodsmax"
+    if (name ~ /AirPods Pro/) return part == "Case" ? "airpodspro.chargingcase.wireless" : part == "" ? "airpodspro" : "airpodpro." tolower(part)
+    if (name ~ /AirPods/) return part == "Case" ? "airpods.chargingcase" : part == "" ? "airpods" : "airpod." tolower(part)
+    if (name ~ /Keyboard/) return "keyboard"
+    if (name ~ /Mouse/) return "magicmouse"
+    return "headphones"
+  }
+  NF {
+    printf "device-%d\t%s%s\t\t%s\tparent=list\taction=bluetooth\tpress=Bluetooth Settings\t\001number=device-%d-level\tparent=device-%d\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), NR, NR, $3, ($3 <= 20 ? "color=bad" : "")
+  }')
+  printf '%s\n' "$rows" | openspot_items | /usr/bin/awk '{ gsub(/\001/, "\n"); print }'
+}

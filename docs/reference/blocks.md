@@ -349,7 +349,7 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins.             |
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | text                                    | none                 | The words it shows while people type its text. |
-| `data.<key>`  | text, once for each value               | none                 | Your own key, which a press sends to its action. |
+| `data.<key>`  | text                                    | none                 | Your own key, which a press sends to its action. |
 
 ```ini
 frame=

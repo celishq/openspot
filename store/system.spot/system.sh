@@ -2,10 +2,7 @@
 . "$OPENSPOT_SH"
 data=$OPENSPOT_DATA
 here=$(dirname "$0")
-. "$here/system/battery.sh"
-. "$here/system/devices.sh"
-. "$here/system/disk.sh"
-. "$here/system/processes.sh"
+for part in "$here"/gauges/*.sh "$here"/apps/*.sh; do . "$part"; done
 
 # Prints the number block on stdin inside the gauges twice: as a ring with the classes $1, and as a bar with the
 # classes $2, named with -bar after it. Each place shows one of them, and the menu bar neither. The lines of $3 go to the
@@ -30,26 +27,6 @@ kept() {
   [ -f "$data/$1" ] && /bin/cat "$data/$1"
 }
 
-# Prints the use of all cores. The load that Openspot measures every 5 seconds gives it, and a read with no load
-# measures it now.
-cpu() {
-  now=$(value openspot.cpu)
-  [ -n "$now" ] || now=$(ps -A -o %cpu= | LC_ALL=C awk -v cores="$(/usr/sbin/sysctl -n hw.ncpu)" '{ sum += $1 } END { print int(sum / cores) }')
-  printf 'number=cpu\ntitle=CPU\nmax=100\nunit=%%\nvalue=%s\n' "$now"
-}
-
-# Prints the memory in use, as a percent, with a tone when little is left. The load gives it, and a read
-# with no load measures it now.
-memory() {
-  used=$(value openspot.memory)
-  [ -n "$used" ] || used=$((100 - $(/usr/sbin/sysctl -n kern.memorystatus_level)))
-  if [ "$used" -ge 95 ]; then detail="Almost full" tone=bad
-  elif [ "$used" -ge 85 ]; then detail="Little left" tone=warn
-  else detail= tone=
-  fi
-  printf 'number=memory\ntitle=Memory\nvalue=%s\nmax=100\nunit=%%\ndetail=%s\ncolor=%s\n' "$used" "$detail" "$tone"
-}
-
 # Prints the text of the menu bar: the CPU, the memory and the battery of the number blocks on stdin, with the worst
 # tone of them, and no battery on a Mac that has none.
 bar() {
@@ -63,29 +40,6 @@ bar() {
       if (shown["battery"] != "–") title = title sprintf("  Bat %d%%", value["battery"])
       printf "text=bar\nclass=hidden menubar:flex\nvalue=%s\ncolor=%s\n", title, tone
     }'
-}
-
-# Prints a row for each device and each part of it, such as the case of AirPods, with its level as a ring.
-device_rows() {
-  [ -s "$data/devices.levels" ] || return 0
-  rows=$(kept devices.levels | awk -F'\t' '
-  function symbol(name, part) {
-    if (name ~ /AirPods Max/) return "airpodsmax"
-    if (name ~ /AirPods Pro/) return part == "Case" ? "airpodspro.chargingcase.wireless" : part == "" ? "airpodspro" : "airpodpro." tolower(part)
-    if (name ~ /AirPods/) return part == "Case" ? "airpods.chargingcase" : part == "" ? "airpods" : "airpod." tolower(part)
-    if (name ~ /Keyboard/) return "keyboard"
-    if (name ~ /Mouse/) return "magicmouse"
-    return "headphones"
-  }
-  NF {
-    printf "device-%d\t%s%s\t\t%s\tparent=list\taction=bluetooth\tpress=Bluetooth Settings\t\001number=device-%d-level\tparent=device-%d\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), NR, NR, $3, ($3 <= 20 ? "color=bad" : "")
-  }')
-  printf '%s\n' "$rows" | openspot_items | /usr/bin/awk '{ gsub(/\001/, "\n"); print }'
-}
-
-# Prints the swap in use.
-swap() {
-  openspot_size "$(sysctl -n vm.swapusage | awk '{ print int($6 * 1024) }')"
 }
 
 # Answers each call. The first sheet lists your apps, and a press ticks one. The sheet of the devices opens the Bluetooth
