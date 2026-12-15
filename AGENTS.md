@@ -138,8 +138,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   when the list loads, and a click, a drag and a scroll to a row read that place. A cell (`HubTileCell`) is reused and draws
   its tile once, in a layer of its own, since AppKit draws a view again for each strip a scroll exposes. A card beside the visible rows is
   built ahead, one per frame, and is still: it has no hover, press or button.
-- Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as a Store tile or the stage of
-  a spot's page, is flat (`SpotFlat`).
+- Every card is glass, also a tile of the Hub's grid and the stage of a spot's page.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
   glass check fails on a file of `Shell/Picture` that draws one another way.
 
