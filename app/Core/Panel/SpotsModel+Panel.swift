@@ -51,6 +51,10 @@ extension SpotsModel {
         flashSymbol ?? toast?.symbol
     }
 
+    public var isMenuBarLit: Bool {
+        runningSummary == nil && (toasts.isShown || flashSymbol != nil)
+    }
+
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
         guard placements.contains(where: { $0.index == selected }) else { return selected = firstCard }
         var target = selected
