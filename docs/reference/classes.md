@@ -80,6 +80,8 @@ The classes come in five families:
   then `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`.
 - `<z>` is a step, `full`, `px` for one line, or a share: `1/2`, `1/3`, `2/3`, `1/4` or `3/4`.
 - A block keeps its `min-h-<z>` when its box lacks room.
+- Use `gap-inner` between the rows of one form. A row with a title and a control, such as a choice or a switch, is
+  taller than its words, so `gap-section` looks twice as wide there. Keep `gap-section` for the space between sections.
 
 ## Words
 
