@@ -21,6 +21,7 @@ struct CardTreeView: View {
 
     private func context(isSelected: Bool) -> NodeContext {
         var context = NodeContext(variants: Style.Variant.card(size).union(isPressed ? [.pressed] : []).union(isSelected ? [.selected, .focus] : []))
+        context.isStill = model == nil
         if let model, let spot { context.host = CardHost(model: model, spot: spot) }
         return context
     }
