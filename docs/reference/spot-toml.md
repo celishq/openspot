@@ -354,7 +354,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="confirm"></a>`confirm`             | Text                        | None            | The words of a toast that waits before the action runs, written as what will happen. |
 | <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` runs the action first as a read and prints what it would do. |
 | `takes`                                   | List of text                | None            | The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
-| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). |
+| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
 | `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
 #### `pipe` inputs and outputs
@@ -530,6 +530,6 @@ Your spot's actions, bindings, events and settings can't take these words, or `o
 
 ## The app's own keys
 
-A few keys work only in Openspot's own spots: `edits`, `starts` and `[scripts.<name>]`, and `offers`, `shortcut` and
-`when` in an action. `offers = ["attachments"]` is the one exception that any spot may use. See
+A few keys work only in Openspot's own spots: `edits`, `starts` and `[scripts.<name>]`, and `shortcut` and
+`when` in an action. See
 [The app's own words](../../core/AGENTS.md#the-apps-own-words).

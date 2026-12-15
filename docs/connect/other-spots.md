@@ -69,6 +69,32 @@ the view ends the call.
 
 In JavaScript, `env.picker.pick()` runs the same action.
 
+## Add an action to every card
+
+To put an action of your spot in the `⌘K` menu of other spots' cards, give it `offers = ["actions"]`:
+
+```toml
+[actions.star]
+title = "Star"
+offers = ["actions"]
+```
+
+It shows under your spot's name, and a press calls `star` with the card's spot id as `input.openspot.item=`. The menu
+lists your first three actions while it has room, and typing finds the rest.
+
+To choose which cards get it, add words after `actions`, with commas between them, such as `["actions mine, on-panel"]`:
+
+| Word                     | The action shows                                            |
+| ------------------------ | ----------------------------------------------------------- |
+| `mine`, `core`, `builtin` | On people's own spots, the ones that come with Openspot, or the app's own. |
+| `on-panel`, `off-panel`  | Only on a spot that is on the panel, or off it.             |
+| `running`                | Only while the spot has a program running in the background. |
+| `search`                 | Only when people type in the menu.                          |
+
+An action named `<id>.<name>`, such as `[actions."star.week"]`, shows in the submenu of `star`.
+
+People can take your spot's actions out of these menus with its [Context Menu switch](../use/the-panel.md#choose-where-a-spot-shows).
+
 ## Pipe through another spot
 
 An action can work on bytes, such as a picture, and pass them on, like a command in a shell pipeline. Optimize, an example

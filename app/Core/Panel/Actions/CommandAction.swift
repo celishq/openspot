@@ -126,6 +126,14 @@ public struct CommandAction: Equatable, Sendable {
         self.wait = wait
     }
 
+    var section: MenuSection {
+        switch kind {
+        case .settings: .change
+        case .hide: .away
+        default: .use
+        }
+    }
+
     public var ownID: String? {
         switch kind {
         case .frame(let id), .command(let id): id

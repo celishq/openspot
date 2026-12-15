@@ -95,7 +95,7 @@ final class SpotVerbTests: PanelCase {
         title = 'Delete'
         shortcut = 'cmd+backspace'
         close = false
-        offers = ['actions mine']
+        offers = ['actions mine, away']
         """
 
     private var icon: String {
@@ -146,7 +146,7 @@ final class SpotVerbTests: PanelCase {
         XCTAssertEqual(rows.map(\.keyLabel), ["⇧⌘C", "⌘,", "⌘E", "›", "⌘⌫"])
         XCTAssertEqual(rows.first { $0.title == "Change Icon" }?.children.map(\.title), ["Draw…", "Choose File…"])
         XCTAssertEqual(rows.map(\.isDestructive), [false, false, false, false, true])
-        XCTAssertEqual(menu.headers.map(\.title), [])
+        XCTAssertEqual(menu.titles, [])
         XCTAssertFalse(menu.rows.contains { $0.title == "Copy prompt for AI" })
     }
 
@@ -239,13 +239,30 @@ final class SpotVerbTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let menu = try XCTUnwrap(model.menu)
-        XCTAssertEqual(menu.rows.dropFirst().map(\.title), ["Share", "Settings", "Edit", "Change Icon", "Delete", "Star"])
-        XCTAssertEqual(menu.headers.map(\.title), [])
-        model.menu?.select(try XCTUnwrap(menu.rows.last?.action))
+        XCTAssertEqual(menu.rows.dropFirst().map(\.title), ["Share", "Settings", "Edit", "Change Icon", "Star", "Delete"])
+        XCTAssertEqual(menu.titles, [])
+        model.menu?.select(try XCTUnwrap(menu.rows.first { $0.title == "Star" }?.action))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
         try await wait("the call of the stars spot") { saved("calls") != nil }
         XCTAssertEqual(saved("calls"), "star weather\n")
+    }
+
+    func testASpotOfThePersonPutsItsActionUnderItsNameInEachCardsMenuUntilItsContextMenuIsOff() async throws {
+        let calls = folder.appendingPathComponent("calls").path
+        try script("weather", toml: "title = 'Weather'")
+        try "#!/bin/sh\necho \"$1 $(\(TestSpot.input("item")))\" >> '\(calls)'\n".writeScript(to: spots.spotFile("stars"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\noffers = ['actions']")
+        let target = try await select("weather")
+        let menu = try XCTUnwrap(model.actionMenu(on: target))
+
+        XCTAssertEqual(menu.rows.suffix(2).map(\.title), ["Star", "Delete"])
+        XCTAssertEqual(menu.titles, ["Stars"])
+        model.run(try XCTUnwrap(menu.rows.first { $0.title == "Star" }?.action), offeredBy: "stars", on: target)
+        try await wait("the call of the stars spot") { saved("calls") == "star weather\n" }
+
+        _ = try model.files.config.change { $0.set(setting: "menu", of: "stars", to: "false") }
+        let next = try await select("weather")
+        XCTAssertEqual(model.actionMenu(on: next)?.titles, [])
     }
 
     func testAnActionOfferedOffThePanelShowsOnlyOnASpotThatSearchFindsOffThePanel() async throws {
@@ -334,7 +351,7 @@ final class SpotVerbTests: PanelCase {
         try "#!/bin/sh\n[ \"$1\" = star ] && touch '\(gate).run' && while [ ! -f '\(gate)' ]; do sleep 0.01; done; true\n".writeScript(to: core.appendingPathComponent("openspot.spot/stars.sh"), toml: "title = 'Stars'\n\n[actions.star]\ntitle = 'Star'\nclose = false\noffers = ['actions']")
         _ = try await select("weather")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        let row = try XCTUnwrap(model.menu?.rows.last)
+        let row = try XCTUnwrap(model.menu?.rows.first { $0.title == "Star" })
         model.menu?.select(try XCTUnwrap(row.action))
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
@@ -395,7 +412,7 @@ final class SpotVerbTests: PanelCase {
         try await wait("the yes of both hooks on weather") { titles().contains("Mark") && titles().contains("Star") }
 
         XCTAssertFalse(notes.contains("Star"))
-        XCTAssertEqual(Array(titles().suffix(2)), ["Star", "Mark"])
+        XCTAssertEqual(Array(titles().suffix(3)), ["Star", "Mark", "Delete"])
     }
 
     func testASlowHookLeavesTheMenuOpenAtOnceAndItsLateYesJoinsIt() async throws {
@@ -453,6 +470,39 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
 
         XCTAssertEqual(host.submenuHomes, [.hub])
+    }
+
+    func testThePanelsMenuThatClosesAsArrangeOpensTheHubNeverShowsInTheHub() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        _ = try await select("weather")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        host.heldEnds = []
+
+        model.arrange()
+        model.hubDock = .inHub
+
+        XCTAssertEqual(model.menuSession?.phase, .closing)
+        XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .panel)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.menuSession)
+    }
+
+    func testTheHubsMenuClosesInTheHub() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        _ = try await select("weather")
+        model.arrange()
+        try await wait("the copy shows in the pane", until: { model.hubDock == .inHub })
+        model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        model.pick("weather")
+        model.showPickedMenu(at: CGPoint(x: 40, y: 20))
+        host.heldEnds = []
+
+        model.closeMenu()
+        model.endArranging()
+
+        XCTAssertEqual(model.hubDock, .movingOut)
+        XCTAssertEqual(model.menuSession?.phase, .closing)
+        XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .hub)
     }
 
     func testTheIconSettingOfASpotWinsOverItsHeaderIconUntilItIsRemoved() async throws {
