@@ -89,7 +89,7 @@ People select a block with the arrow keys or the pointer.
 - `⌘P` shows its [peek](../show/peek.md): a `box` with `role=peek` whose `parent` is the block.
 - Return runs the block's `action`; see [What a press runs](#what-a-press-runs).
 - A press sends back only the block's id, as `input.openspot.item`, and `input.openspot.item.data.<key>` for each
-  `data.*` key of an item.
+  `data.*` key of the block.
 - A press of the card is the same as Return. A press of a `type=bool` field on the card flips it.
 
 ## Boxes
@@ -349,6 +349,7 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins.             |
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
 | `placeholder` | text                                    | none                 | The words it shows while people type its text. |
+| `data.<key>`  | text                                    | none                 | Your own key, which a press sends to its action. |
 
 ```ini
 frame=
@@ -376,6 +377,8 @@ confirm=Clearing all.
 - A button is an action of the `⌘K` menu when it has a `scope`, sits in the list or a peek, or is in a frame with no
   layout. Anywhere else, it draws where the layout puts it.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
+- A press sends each `data.<key>` as `input.openspot.item.data.<key>`, after the data of the selected item. With
+  `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the wait.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
 - A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is
   also the first item of the list, selected, so Return runs it.

@@ -184,7 +184,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `drag`                    | `item`, once for each item.                                      |
 | `command`                 | `name`, the word; `text`, the rest of the line.                  |
 | `schedule`                | `cron`, the line; `late`, the seconds since it was due.          |
-| `<action>`                | Its own inputs; `item`; `value`; `dry-run`.                      |
+| `<action>`                | Its own inputs; `item`; `item.data.<key>`; `value`; `dry-run`.   |
 | `openspot.setting.change` | `name`, the setting.                                             |
 | `openspot.app.front`      | `value`, the app's bundle ID.                                    |
 | `openspot.attachment.pick` | `value`, the front app's bundle ID.                             |
@@ -205,8 +205,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 
 - `alt` comes once for each query people may have meant, such as in another keyboard layout.
 - `openspot.sheet.more` prints the next items, or nothing at the end.
-- `item` of `press` is the id of the selected block of any kind. `item.data.<key>` comes for each `data.*` key of an
-  item.
+- `item` of `press` is the id of the selected block of any kind. `item.data.<key>` comes for each `data.*` key of the
+  block, and for those of a [button](blocks.md#buttons).
 - `item` of an action comes from a selected block, and `value`, the new value, from a field.
 - `dry-run=true` comes only in a [dry-run](spot-toml.md#dry-run).
 - Files that people drop, pick or hand on with Tab come to an action's input of type `[file]`; see

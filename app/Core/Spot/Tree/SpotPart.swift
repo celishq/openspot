@@ -78,6 +78,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
     public let isMultiline: Bool
     public let isSelectable: Bool
     let act: PeekAct?
+    let carried: [TextBlock.Field]
 
     public struct NumberPiece: Equatable, Sendable {
         public let text: String
@@ -102,6 +103,7 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         isTick = kind.takesTick && block.value(BlockKind.variantKey) == "tick"
         isMultiline = kind == .field && block.value(BlockKind.variantKey) == ViewNode.multiline
         act = PeekAct(block: block)
+        carried = kind.presses ? block.carried : []
         let icon = Icon(text: block.value("icon"))
         let color = block.value("color").flatMap(PartColor.init(text:))
         tone = MetricValue.Tone(color: color)

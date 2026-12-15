@@ -1,0 +1,16 @@
+id = "system"
+main = "system.sh"
+title = "System"
+icon = "macbook"
+detail = "Your Mac at a glance"
+size = "large"
+places = ["card", "menubar"]
+keywords = ["cpu", "battery", "memory", "ram", "disk", "storage", "space", "airpods", "bluetooth", "activity monitor"]
+
+[on]
+"openspot.panel.open" = true
+"openspot.system.load" = true
+"openspot.power.change" = true
+"openspot.device.connect" = true
+"openspot.disk.mount" = true
+skip-while-hidden = ["openspot.system.load", "openspot.power.change", "openspot.device.connect", "openspot.disk.mount"]
