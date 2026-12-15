@@ -19,6 +19,16 @@ async function signedIn(env) {
   return /^signedIn=true$/m.test(await env.account.show())
 }
 
+/** Your spots by the time you last used them, newest first, up to `count`, without the app's own. */
+async function recent(env, count) {
+  return (await env.spot.stats({ days: 7 }))
+    .split("\n\n")
+    .map((block) => Object.fromEntries(block.split("\n").map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)])))
+    .filter((spot) => spot.item && spot.last && !spot.item.startsWith("openspot/"))
+    .sort((a, b) => b.last.localeCompare(a.last))
+    .slice(0, count)
+}
+
 /** The app's version, the version of macOS and the model of the Mac, one a line. */
 async function details(env) {
   const status = await env.app.status()
@@ -26,26 +36,26 @@ async function details(env) {
   return [`Openspot ${key("version")}`, `macOS ${key("macos")}`, key("model")]
 }
 
-/** The sheet: the message, the contact while signed out, the switch of details, what a send includes, and the reason of a send that failed. */
+/** The sheet: what it is about, the message, the contact while signed out, the switch of details, and the reason of a send that failed. */
 async function page(env, { message, contact = "", include = true, reason = "" }) {
   const { spot } = draft(env)
-  const includes = [...(include ? await details(env) : []), ...(spot ? [`the spot ${spot}`] : [])]
+  const spots = await recent(env, 5)
   return [
-    { frame: "", class: "gap-section", ...(spot ? { title: `Feedback about ${spot}` } : {}) },
-    { field: "message", class: "grow", variant: "multiline", required: true, placeholder: "What should we fix or add?", value: message },
+    { frame: "", class: "gap-section" },
+    { field: "about", title: "About", type: "choice", value: spot || "openspot" },
+    { option: "about-openspot", parent: "about", title: "Openspot", value: "openspot" },
+    ...spots.map((one) => ({ option: `about-${one.item}`, parent: "about", title: one.title ?? one.item, value: one.item })),
+    { field: "message", class: "h-32", variant: "multiline", required: true, placeholder: "Your bug, idea or question", value: message },
     ...((await signedIn(env)) ? [] : [{ field: "contact", title: "Email or handle", placeholder: "Optional, if you want a reply", value: contact }]),
-    { field: "details", title: "Include details", type: "bool", value: String(include) },
-    { text: "includes", class: "text-secondary", value: includes.length ? `Sends ${includes.join(", ")}` : "Sends only your message" },
+    { field: "details", title: "Include versions and Mac model", type: "bool", value: String(include) },
     ...(reason ? [{ text: "reason", class: "text-warn", value: reason }] : []),
-    { box: "foot", class: "card:hidden gap-inner pt-4" },
-    { button: "send", parent: "foot", class: "bg-accent", title: "Send", shortcut: "cmd+return", wait: "Sending", close: false },
-    { button: "cancel", parent: "foot", title: "Cancel", close: false },
+    { button: "send", class: "card:hidden bg-accent", title: "Send", shortcut: "cmd+return", wait: "Sending", close: false },
   ]
 }
 
 /** The JSON of a send: the message, the details and the spot, and the contact of a send that is not signed. */
 async function body(env, input, signed) {
-  const { spot } = draft(env)
+  const spot = input.about && input.about !== "openspot" ? input.about : ""
   const lines = [...(spot ? [`Spot: ${spot}`] : []), ...(input.details === "false" ? [] : await details(env))]
   return JSON.stringify({
     message: input.message,
@@ -67,7 +77,7 @@ async function post(env, input) {
 
 /** Keeps what the fields hold, and draws the sheet again with it. */
 async function change(input, env) {
-  keep(env, { message: input.message ?? "" })
+  keep(env, { message: input.message ?? "", spot: input.about === "openspot" ? "" : (input.about ?? draft(env).spot) })
   return page(env, { message: input.message ?? "", contact: input.contact, include: input.details !== "false" })
 }
 
@@ -75,16 +85,10 @@ export default {
   show(_, env) {
     return page(env, { message: draft(env).message })
   },
-  async about({ "openspot.item": spot }, env) {
-    keep(env, { spot })
-    await env.open("openspot/feedback")
-  },
+  about: change,
   message: change,
   contact: change,
   details: change,
-  async cancel(_, env) {
-    await env.route.close()
-  },
   async send(input, env) {
     let answer
     try {

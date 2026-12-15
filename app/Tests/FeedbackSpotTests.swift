@@ -12,6 +12,7 @@ final class FeedbackSpotTests: BuiltInCase {
         case "$1 $2" in
           'account show') [ -f '\(root.path)/signed' ] && echo signedIn=true || echo signedIn=false; exit 0 ;;
           'app status') printf 'version=1.4.0\\nmacos=26.2\\nmodel=Mac16,1\\n'; exit 0 ;;
+          'spot stats') printf 'item=caffeinate\\ntitle=Caffeinate\\nlast=2026-12-15T01:33:05Z\\n\\nitem=openspot/feedback\\ntitle=Send Feedback\\nlast=2026-12-15T01:50:00Z\\n\\nitem=links\\ntitle=Links\\nlast=2026-12-15T01:43:52Z\\n\\nitem=clipboard\\ntitle=Clipboard\\n\\nuse=1\\nspot=links\\n'; exit 0 ;;
           'spot open' | 'route close') echo "$*" >> '\(root.path)/effects'; exit 0 ;;
         esac
         case "$1" in notify) echo "$*" >> '\(root.path)/effects'; exit 0 ;; esac
@@ -71,13 +72,32 @@ final class FeedbackSpotTests: BuiltInCase {
         page.fields.first { $0.block.value("field") == field }?.block.value("value")
     }
 
-    func testItsPageAsksForTheMessageAContactWhileSignedOutAndWhetherToIncludeDetails() async throws {
+    func testItIsFoundInSearchAndOffersNoRowToTheMenuOfACard() throws {
+        XCTAssertTrue(try feedback.isFound)
+        XCTAssertEqual(try feedback.offeredActions, [])
+    }
+
+    func testItsPageAsksWhatItIsAboutTheMessageAContactWhileSignedOutAndWhetherToIncludeDetails() async throws {
         let signedOut = try await run("show")
         try signIn()
         let signedIn = try await run("show")
 
-        XCTAssertEqual(signedOut.fields.map { $0.block.value("field") }, ["message", "contact", "details"])
-        XCTAssertEqual(signedIn.fields.map { $0.block.value("field") }, ["message", "details"])
+        XCTAssertEqual(signedOut.fields.map { $0.block.value("field") }, ["about", "message", "contact", "details"])
+        XCTAssertEqual(signedIn.fields.map { $0.block.value("field") }, ["about", "message", "details"])
+    }
+
+    func testItsOnlyButtonIsSend() async throws {
+        let output = try await text("show")
+
+        XCTAssertEqual(output.components(separatedBy: "\n").filter { $0.hasPrefix("button=") }, ["button=send"])
+    }
+
+    func testAboutOffersOpenspotThenYourSpotsUsedLastNewestFirst() async throws {
+        let output = try await text("show")
+        let options = output.components(separatedBy: "\n\n").filter { $0.contains("\nparent=about") }
+        let titles = options.compactMap { $0.components(separatedBy: "\n").first { $0.hasPrefix("title=") }?.dropFirst(6) }
+
+        XCTAssertEqual(titles, ["Openspot", "Links", "Caffeinate"])
     }
 
     func testAnUnsignedSendPostsTheMessageWithItsContactAndDetailsThenClosesWithAToast() async throws {
@@ -110,14 +130,19 @@ final class FeedbackSpotTests: BuiltInCase {
         XCTAssertEqual(effects, [])
     }
 
-    func testSendFeedbackOnACardOpensTheSheetAboutThatSpotAndTheSendNamesIt() async throws {
-        _ = try await text("about", "input.openspot.item=calculator\n")
+    func testTheSpotChosenInAboutStaysChosenAndTheSendNamesIt() async throws {
+        _ = try await text("about", "input.about=links\ninput.message=Wrong link\n")
         let page = try await run("show")
-        _ = try await text("send", "input.message=Wrong sum\ninput.details=false\n")
+        _ = try await text("send", "input.about=links\ninput.message=Wrong link\ninput.details=false\n")
 
-        XCTAssertEqual(effects, ["spot open openspot/feedback", "route close", "notify Sent. Thank you for your feedback."])
-        XCTAssertEqual(page.root?.value(RootKey.title), "Feedback about calculator")
-        XCTAssertEqual(try sent["details"] as? String, "Spot: calculator")
+        XCTAssertEqual(value(of: "about", in: page), "links")
+        XCTAssertEqual(try sent["details"] as? String, "Spot: links")
+    }
+
+    func testASendAboutOpenspotNamesNoSpot() async throws {
+        _ = try await text("send", "input.about=openspot\ninput.message=Hi\ninput.details=false\n")
+
+        XCTAssertNil(try sent["details"])
     }
 
     func testTheTypedMessageWaitsAsADraftUntilItIsSent() async throws {
