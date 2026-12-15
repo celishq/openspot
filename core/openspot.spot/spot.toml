@@ -148,7 +148,7 @@ title = "Open Hub"
 close = false
 
 [scripts.feedback]
-main = "feedback.sh"
+main = "feedback.js"
 title = "Send Feedback"
 icon = "bubble.left.and.exclamationmark.bubble.right"
 detail = "Tell us what to fix or add"
