@@ -100,6 +100,28 @@ final class SystemPanelTests: PanelCase {
         try await wait("the new order") { self.titles == ["B", "A"] }
     }
 
+    func testTheSideArrowsMoveBetweenTheGaugesAndDownGoesToTheApps() async throws {
+        try list(["11 1 50 1024 01:00 /Applications/A.app/Contents/MacOS/A"])
+        try await open()
+        let press = { (key: String) in _ = self.model.handlePanelKey(ActionKey(name: key)) }
+
+        press("up")
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "cpu")
+        press("right")
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "memory")
+        press("right")
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "devices")
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "left", isCommand: true)))
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "cpu")
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "right", isCommand: true)))
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "devices")
+        press("left")
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "memory")
+        press("down")
+        XCTAssertNil(model.openParts?.selectedPart)
+        XCTAssertEqual(model.openItems?.selectedItem?.title, "A")
+    }
+
     func testTheDevicesGaugeOpensAPageOfTheDevices() async throws {
         try list(["11 1 50 1024 01:00 /Applications/A.app/Contents/MacOS/A"])
         try await open()

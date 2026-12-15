@@ -82,6 +82,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 
 People select a block with the arrow keys or the pointer.
 
+- `←` and `→` move along a row or a line of a grid, and `↑` and `↓` move between lines.
 - An `item` is selectable unless it has `selectable=false`.
 - Another kind is selectable with `selectable=true`. It then takes `action`, `wait` and `close`, as an [item](#items)
   does.

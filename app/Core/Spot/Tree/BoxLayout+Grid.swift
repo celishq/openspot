@@ -8,7 +8,7 @@ extension BoxLayout {
         let gapY = style.rowGap?.points(of: 0) ?? 0
         let room = width ?? CGFloat(columns) * (children.map { $0.measure(nil, nil).width }.max() ?? 0) + gapX * CGFloat(columns - 1)
         let cell = (room - gapX * CGFloat(columns - 1)) / CGFloat(columns)
-        let cells = Self.cells(of: children, columns: columns)
+        let cells = Self.cells(of: children.map(\.style), columns: columns)
         let widths = children.indices.map { index in
             let span = CGFloat(cells[index].columns)
             let whole = span * cell + (span - 1) * gapX
@@ -61,6 +61,10 @@ extension BoxLayout {
         return (CGSize(width: room, height: given ?? height), frames)
     }
 
+    static func rows(of children: [Style], in grid: Style) -> [Int] {
+        cells(of: children, columns: grid.columns ?? 1).map(\.row)
+    }
+
     private struct Cell {
         let row: Int
         let column: Int
@@ -68,13 +72,13 @@ extension BoxLayout {
         let columns: Int
     }
 
-    private static func cells(of children: [Child], columns: Int) -> [Cell] {
+    private static func cells(of children: [Style], columns: Int) -> [Cell] {
         var taken: [[Bool]] = []
         var cursor = (row: 0, column: 0)
         var cells: [Cell] = []
         for child in children {
-            let wide = min(child.style.columnSpan ?? 1, columns)
-            let tall = child.style.rowSpan ?? 1
+            let wide = min(child.columnSpan ?? 1, columns)
+            let tall = child.rowSpan ?? 1
             var row = cursor.row
             var column = cursor.column
             while true {

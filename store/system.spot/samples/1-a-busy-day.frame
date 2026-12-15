@@ -17,37 +17,6 @@ max=100
 unit=%
 value=23
 
-number=battery
-parent=gauges
-variant=ring
-class=sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden menubar:hidden
-title=Battery
-value=84
-max=100
-unit=%
-detail=3:12 left
-color=
-
-number=cpu-bar
-parent=gauges
-variant=bar
-class=hidden large:flex strip:flex menubar:hidden
-title=CPU
-max=100
-unit=%
-value=23
-
-number=battery-bar
-parent=gauges
-variant=bar
-class=hidden strip:flex menubar:hidden
-title=Battery
-value=84
-max=100
-unit=%
-detail=3:12 left
-color=
-
 number=memory
 parent=gauges
 variant=ring
@@ -56,17 +25,6 @@ selectable=true
 action=sort
 data.by=memory
 close=false
-title=Memory
-value=61
-max=100
-unit=%
-detail=
-color=
-
-number=memory-bar
-parent=gauges
-variant=bar
-class=hidden large:flex menubar:hidden
 title=Memory
 value=61
 max=100
@@ -88,15 +46,15 @@ max=100
 unit=%
 color=
 
-number=devices-bar
+number=battery
 parent=gauges
-variant=bar
-class=hidden large:flex menubar:hidden
-title=Devices
-detail=AirPods Pro
-value=72
+variant=ring
+class=sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden menubar:hidden
+title=Battery
+value=84
 max=100
 unit=%
+detail=3:12 left
 color=
 
 number=disk
@@ -108,6 +66,48 @@ value=58
 max=100
 unit=%
 detail=412 GB free
+
+number=cpu-bar
+parent=gauges
+variant=bar
+class=hidden large:flex strip:flex menubar:hidden
+title=CPU
+max=100
+unit=%
+value=23
+
+number=memory-bar
+parent=gauges
+variant=bar
+class=hidden large:flex menubar:hidden
+title=Memory
+value=61
+max=100
+unit=%
+detail=
+color=
+
+number=devices-bar
+parent=gauges
+variant=bar
+class=hidden large:flex menubar:hidden
+title=Devices
+detail=AirPods Pro
+value=72
+max=100
+unit=%
+color=
+
+number=battery-bar
+parent=gauges
+variant=bar
+class=hidden strip:flex menubar:hidden
+title=Battery
+value=84
+max=100
+unit=%
+detail=3:12 left
+color=
 
 number=disk-bar
 parent=gauges
@@ -170,22 +170,56 @@ parent=app-1-peek
 class=font-detail text-secondary truncate
 value=Running for 2 h · ~/Developer/site
 
-number=app-1-cpu
+box=app-1-cpu-line
 parent=app-1-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-1-cpu-words
+parent=app-1-cpu-line
+class=flex-col
+
+text=app-1-cpu-title
+parent=app-1-cpu-words
+class=font-detail text-secondary
+value=CPU
+
+text=app-1-cpu-now
+parent=app-1-cpu-words
+class=font-number tabular-nums
+value=98%
+
+number=app-1-cpu
+parent=app-1-cpu-line
 variant=series
-title=CPU
 keep=60
-display=98%
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=98.2
 
-number=app-1-memory
+box=app-1-memory-line
 parent=app-1-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-1-memory-words
+parent=app-1-memory-line
+class=flex-col
+
+text=app-1-memory-title
+parent=app-1-memory-words
+class=font-detail text-secondary
+value=Memory
+
+text=app-1-memory-now
+parent=app-1-memory-words
+class=font-number tabular-nums
+value=1.2 GB
+
+number=app-1-memory
+parent=app-1-memory-line
 variant=series
-title=Memory
 keep=60
-display=1.2 GB
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=1258291
 
 item=app-2
@@ -221,27 +255,62 @@ parent=app-2-peek
 class=font-detail text-secondary truncate
 value=Running for 3 h · 2 processes
 
-number=app-2-cpu
+box=app-2-cpu-line
 parent=app-2-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-2-cpu-words
+parent=app-2-cpu-line
+class=flex-col
+
+text=app-2-cpu-title
+parent=app-2-cpu-words
+class=font-detail text-secondary
+value=CPU
+
+text=app-2-cpu-now
+parent=app-2-cpu-words
+class=font-number tabular-nums
+value=38%
+
+number=app-2-cpu
+parent=app-2-cpu-line
 variant=series
-title=CPU
 keep=60
-display=38%
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=38.2
 
-number=app-2-memory
+box=app-2-memory-line
 parent=app-2-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-2-memory-words
+parent=app-2-memory-line
+class=flex-col
+
+text=app-2-memory-title
+parent=app-2-memory-words
+class=font-detail text-secondary
+value=Memory
+
+text=app-2-memory-now
+parent=app-2-memory-words
+class=font-number tabular-nums
+value=2.3 GB
+
+number=app-2-memory
+parent=app-2-memory-line
 variant=series
-title=Memory
 keep=60
-display=2.3 GB
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=2457600
 
 number=app-2-parts
 parent=app-2-peek
 variant=list
+class=bg-transparent pt-2
 display=
 
 number=app-2-part-1
@@ -289,22 +358,56 @@ parent=app-3-peek
 class=font-detail text-secondary truncate
 value=Running for 1 day
 
-number=app-3-cpu
+box=app-3-cpu-line
 parent=app-3-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-3-cpu-words
+parent=app-3-cpu-line
+class=flex-col
+
+text=app-3-cpu-title
+parent=app-3-cpu-words
+class=font-detail text-secondary
+value=CPU
+
+text=app-3-cpu-now
+parent=app-3-cpu-words
+class=font-number tabular-nums
+value=13%
+
+number=app-3-cpu
+parent=app-3-cpu-line
 variant=series
-title=CPU
 keep=60
-display=13%
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=12.5
 
-number=app-3-memory
+box=app-3-memory-line
 parent=app-3-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-3-memory-words
+parent=app-3-memory-line
+class=flex-col
+
+text=app-3-memory-title
+parent=app-3-memory-words
+class=font-detail text-secondary
+value=Memory
+
+text=app-3-memory-now
+parent=app-3-memory-words
+class=font-number tabular-nums
+value=800 MB
+
+number=app-3-memory
+parent=app-3-memory-line
 variant=series
-title=Memory
 keep=60
-display=800 MB
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=819200
 
 item=app-4
@@ -340,22 +443,56 @@ parent=app-4-peek
 class=font-detail text-secondary truncate
 value=Running for 5 h
 
-number=app-4-cpu
+box=app-4-cpu-line
 parent=app-4-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-4-cpu-words
+parent=app-4-cpu-line
+class=flex-col
+
+text=app-4-cpu-title
+parent=app-4-cpu-words
+class=font-detail text-secondary
+value=CPU
+
+text=app-4-cpu-now
+parent=app-4-cpu-words
+class=font-number tabular-nums
+value=4%
+
+number=app-4-cpu
+parent=app-4-cpu-line
 variant=series
-title=CPU
 keep=60
-display=4%
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=4.1
 
-number=app-4-memory
+box=app-4-memory-line
 parent=app-4-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-4-memory-words
+parent=app-4-memory-line
+class=flex-col
+
+text=app-4-memory-title
+parent=app-4-memory-words
+class=font-detail text-secondary
+value=Memory
+
+text=app-4-memory-now
+parent=app-4-memory-words
+class=font-number tabular-nums
+value=400 MB
+
+number=app-4-memory
+parent=app-4-memory-line
 variant=series
-title=Memory
 keep=60
-display=400 MB
-class=h-28
+display=
+class=grow h-12 bg-transparent
 value=409600
 
 button=kill

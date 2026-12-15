@@ -24,7 +24,7 @@ struct SpotNumberView: View {
 
     var body: some View {
         switch look {
-        case .ring: ring.padding(inset)
+        case .ring: ring
         case .bar: bar.padding(.horizontal, inset)
         case .list: list.padding(.horizontal, inset)
         case .stat where reading?.isSeries == true: trend.padding(inset)
@@ -63,23 +63,29 @@ struct SpotNumberView: View {
 
     private var ring: some View {
         GeometryReader { room in
-            let isBig = min(room.size.width, room.size.height) > SpotTokens.wordsRingSide
-            let column = min(room.size.width, room.size.height - SpotType.smallLine - SpotType.lineGap)
+            let width = room.size.width - 2 * inset
+            let height = room.size.height - 2 * inset
+            let isBig = min(width, height) > SpotTokens.wordsRingSide
+            let column = min(width, height - SpotType.smallLine - SpotType.lineGap)
             Group {
                 if isBig {
                     VStack(alignment: .leading, spacing: SpotType.lineGap) {
                         label
                         ringFace(isBig: true)
                     }
+                    .padding(.horizontal, inset)
                 } else if column >= SpotTokens.lineRingSide {
                     VStack(spacing: SpotType.lineGap) {
-                        ringFace(isBig: false)
-                        label.minimumScaleFactor(SpotType.leastWordsScale)
+                        ringFace(isBig: false).padding(.horizontal, inset)
+                        label
+                            .minimumScaleFactor(SpotType.leastWordsScale)
+                            .frame(height: SpotType.smallLine)
                     }
                 } else {
-                    ringFace(isBig: false)
+                    ringFace(isBig: false).padding(.horizontal, inset)
                 }
             }
+            .padding(.vertical, inset)
             .frame(width: room.size.width, height: room.size.height)
         }
     }

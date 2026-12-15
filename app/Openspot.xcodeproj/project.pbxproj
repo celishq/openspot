@@ -951,6 +951,7 @@
 		804308C500E00F5B768B48E4 /* IconBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9D3DEEE19C219B86370C5E /* IconBody.swift */; };
 		808591FB1802AAE5C01D4DF1 /* NodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A2F7AEF3FCB7F951AE07837 /* NodeView.swift */; };
 		808E8A658AA9FEE9A076AE0C /* Spot+Paths.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF6679C4BC17DDD57C4D18ED /* Spot+Paths.swift */; };
+		809FA18E95CA871EC9957204 /* FocusLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382200CB71347C46AF9A28A2 /* FocusLines.swift */; };
 		80A1C308085476D575F6BE84 /* SpotsModel+Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 862008BAF141CC06386F68C4 /* SpotsModel+Motion.swift */; };
 		80C05979353DA5EBC47D0BDB /* ThemeReloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C873E93C8E507D9E8B38EA9 /* ThemeReloadTests.swift */; };
 		80C11995983F3A9E6F4B0269 /* AttachmentReadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E8E6B66F117FACCE2287166 /* AttachmentReadTests.swift */; };
@@ -2488,6 +2489,7 @@
 		378EC8D2237C89B8E1AC56E3 /* PlaygroundCall+Work.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaygroundCall+Work.swift"; sourceTree = "<group>"; };
 		37A249E3859B055E8ED9C2C6 /* Stats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stats.swift; sourceTree = "<group>"; };
 		37CDE4763C41D4BDCB373DAC /* CommandHelp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandHelp.swift; sourceTree = "<group>"; };
+		382200CB71347C46AF9A28A2 /* FocusLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLines.swift; sourceTree = "<group>"; };
 		3852625AFF279B18215BD8A3 /* SearchQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchQuery.swift; sourceTree = "<group>"; };
 		3853E54034206F56D3F0882F /* HubCardFlash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubCardFlash.swift; sourceTree = "<group>"; };
 		38639D2AA5414897BAD3B65F /* DisplayState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayState.swift; sourceTree = "<group>"; };
@@ -6577,6 +6579,7 @@
 			isa = PBXGroup;
 			children = (
 				8BFD48D396B0F486EAF9FB20 /* ClosingSheet.swift */,
+				382200CB71347C46AF9A28A2 /* FocusLines.swift */,
 				91F4692151331A7CFC37372F /* FormAct.swift */,
 				21CACA9A406CA18D388F7F8D /* FormDraft.swift */,
 				012504E26AF089BB6705FE95 /* FormFocus.swift */,
@@ -7820,6 +7823,7 @@
 				12AC9A9FAC463E279960AC43 /* FlowMove.swift in Sources */,
 				0C13AF74C1C78696FEE37CF7 /* FlowSheet.swift in Sources */,
 				1CAE938B4096685088E53E82 /* FlowSwipe.swift in Sources */,
+				809FA18E95CA871EC9957204 /* FocusLines.swift in Sources */,
 				A89B71D1FB4DC0C2479EA5D5 /* FocusLoss.swift in Sources */,
 				CBBC562925E5B25FD17DD9AB /* FocusRing.swift in Sources */,
 				FB3FAA562397AB0FDB777F10 /* FoldedItem.swift in Sources */,
