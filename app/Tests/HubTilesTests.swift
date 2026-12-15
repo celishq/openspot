@@ -154,4 +154,15 @@ final class HubTilesTests: PanelCase {
     private final class Told: @unchecked Sendable {
         var count = 0
     }
+
+    func testEachTileRestsOnWholePoints() {
+        let tiles = (0..<7).map { HubGridLayout.Tile(id: "\($0)", line: 10) }
+        for width: CGFloat in [412, 500.5, 593, 640] {
+            let grid = HubGridLayout(sections: [.init(id: "a", head: 20.3, tiles: tiles)], width: width, words: .init(title: 16, line: 14))
+            for tile in 0..<7 {
+                let frame = grid.frame(of: "\(tile)") ?? .null
+                XCTAssertEqual(frame, frame.integral, "\(width)")
+            }
+        }
+    }
 }

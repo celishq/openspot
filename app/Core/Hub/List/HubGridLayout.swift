@@ -49,7 +49,7 @@ public struct HubGridLayout: Equatable, Sendable {
     public init(sections: [Section], width: CGFloat, words: Words) {
         let gap = SpotTokens.hubTileGap
         let columns = max(1, Int((width + gap) / (SpotTokens.hubTileLeast + gap)))
-        let tileWidth = max(0, min(SpotTokens.hubTile, (width - gap * CGFloat(columns - 1)) / CGFloat(columns)))
+        let tileWidth = max(0, min(SpotTokens.hubTile, (width - gap * CGFloat(columns - 1)) / CGFloat(columns))).rounded(.down)
         let padding = SpotTokens.storeTilePadding
         let room = tileWidth - 2 * padding
         var frames: [String: CGRect] = [:]
@@ -58,13 +58,14 @@ public struct HubGridLayout: Equatable, Sendable {
         var top: CGFloat = 0
         for section in sections {
             if section.head > 0 {
-                heads[section.id] = CGRect(x: 0, y: top, width: width, height: section.head)
-                top += section.head + gap
+                let head = section.head.rounded(.up)
+                heads[section.id] = CGRect(x: 0, y: top, width: width, height: head)
+                top += head + gap
             }
             for start in stride(from: 0, to: section.tiles.count, by: columns) {
                 let row = section.tiles[start..<min(start + columns, section.tiles.count)]
                 let lines: CGFloat = row.contains { $0.line > room } ? 2 : 1
-                let height = SpotTokens.hubStage(width: tileWidth) + 2 * padding + words.title + SpotTokens.hubRowGap + lines * words.line
+                let height = (SpotTokens.hubStage(width: tileWidth) + 2 * padding + words.title + SpotTokens.hubRowGap + lines * words.line).rounded(.up)
                 for (column, tile) in row.enumerated() {
                     frames[tile.id] = CGRect(x: CGFloat(column) * (tileWidth + gap), y: top, width: tileWidth, height: height)
                 }

@@ -65,6 +65,11 @@ final class HubTileBoard: NSView {
         needsLayout = true
     }
 
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        needsLayout = true
+    }
+
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         redraw()
@@ -79,6 +84,10 @@ final class HubTileBoard: NSView {
         guard let content = window?.contentView else { return .zero }
         let corner = convert(CGPoint.zero, to: content)
         return content.isFlipped ? corner : CGPoint(x: corner.x, y: content.bounds.height - corner.y)
+    }
+
+    private var isSeen: Bool {
+        window != nil && visibleRect.height > 0
     }
 
     private var isStill: Bool {
@@ -206,7 +215,6 @@ final class HubTileBoard: NSView {
             }
         }
         cards = next
-        sources.follow(next.values.reduce(into: []) { $0.formUnion($1.pictures) })
         return next
     }
 
@@ -231,17 +239,19 @@ final class HubTileBoard: NSView {
     }
 
     private func prepare() {
-        guard window != nil, ahead == nil else { return }
+        guard isSeen, ahead == nil else { return }
         ahead = Task { [weak self] in
             var tried: Set<String> = []
             var isDrawn = false
-            while let self {
+            while !Task.isCancelled, let self, isSeen {
                 guard isStill else {
                     try? await Task.sleep(for: Self.rest)
                     guard !Task.isCancelled else { return }
                     continue
                 }
                 let cards = follow()
+                let near = near
+                sources.follow(near.reduce(into: []) { $0.formUnion(cards[$1]?.pictures ?? []) })
                 if let next = near.first(where: { !tried.contains($0) && (isDue($0, cards) || lacksPrint($0)) }) {
                     tried.insert(next)
                     if draw(next, cards) { isDrawn = true }
@@ -254,6 +264,7 @@ final class HubTileBoard: NSView {
                     break
                 }
             }
+            guard !Task.isCancelled else { return }
             self?.ahead = nil
         }
     }
