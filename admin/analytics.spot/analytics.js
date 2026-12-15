@@ -129,7 +129,7 @@ export default {
   async show(_, env) {
     let answer
     try {
-      answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: SQL, authorize: true })
+      answer = await env.fetch("https://api.openspot.sh/analytics/sql", { method: "POST", body: SQL, authorize: true })
     } catch (error) {
       return [{ item: "fault", title: "Can't read the usage", detail: error.message }]
     }
@@ -139,7 +139,7 @@ export default {
       try {
         reason = JSON.parse(text).error ?? reason
       } catch {}
-      return [{ item: "fault", title: `openspot.sh answered ${answer.status}`, detail: reason }]
+      return [{ item: "fault", title: `api.openspot.sh answered ${answer.status}`, detail: reason }]
     }
     const { data } = await answer.json()
     return dashboard(data, new Date())

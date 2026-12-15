@@ -147,6 +147,35 @@ keywords = ["hub", "manage", "library"]
 title = "Open Hub"
 close = false
 
+[scripts.feedback]
+main = "feedback.js"
+title = "Send Feedback"
+icon = "bubble.left.and.exclamationmark.bubble.right"
+detail = "Tell us what to fix or add"
+keywords = ["feedback", "bug", "report", "idea", "contact", "support"]
+uses = { network = "Sends your feedback to Openspot." }
+
+[scripts.feedback.authorize]
+"api.openspot.sh" = "Sends your feedback as your account."
+
+[scripts.feedback.on]
+"openspot.sheet.open" = true
+
+[scripts.feedback.actions.about]
+title = "Send Feedback…"
+close = false
+offers = ["actions"]
+
+[scripts.feedback.actions.message]
+
+[scripts.feedback.actions.contact]
+
+[scripts.feedback.actions.details]
+
+[scripts.feedback.actions.send]
+
+[scripts.feedback.actions.cancel]
+
 [scripts.icon]
 main = "icon.sh"
 title = "Icon"

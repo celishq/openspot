@@ -329,7 +329,7 @@ Goes to the session after, as `⇧⌘]` does, and past the newest one to the pan
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints the state of the app as one block: `version`, `panel-key`, `fix-key`, `slow`, `login`, `link`, `update`,
+Prints the state of the app as one block: `version`, `macos`, the version of macOS, `model`, the model of the Mac, `panel-key`, `fix-key`, `slow`, `login`, `link`, `update`,
 `calls` and `firstLaunch`.
 
 </details>
@@ -653,8 +653,8 @@ Prints the `Authorization` header that signs one request to an `https` link as y
 - Outside a spot, such as in Terminal, it signs with no prompt to a host that an installed spot names in `[authorize]`, since you agreed to it at the install. For any other host it asks for Touch ID or your password first.
 
 ```sh norun
-curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://openspot.sh/analytics/sql)" \
-  --data-binary @q.sql https://openspot.sh/analytics/sql
+curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://api.openspot.sh/analytics/sql)" \
+  --data-binary @q.sql https://api.openspot.sh/analytics/sql
 ```
 
 </details>
