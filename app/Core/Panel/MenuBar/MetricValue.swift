@@ -78,7 +78,7 @@ public struct MetricValue: Equatable, Sendable {
     public var kind: MetricKind {
         if rows != nil { return .rows }
         if number?.look != .stat, number?.fill != nil { return .gauge }
-        if number?.isSeries == true { return .trend }
+        if number?.look == .series { return .trend }
         return tone != nil && symbol == nil ? .status : .value
     }
 }

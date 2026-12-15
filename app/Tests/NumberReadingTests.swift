@@ -48,11 +48,10 @@ final class NumberReadingTests: XCTestCase {
         let cpu = try XCTUnwrap(try part("number=cpu\nvariant=series\nmax=100\nunit=%\nvalue=12\nvalue=18\nvalue=25\n").number)
 
         XCTAssertEqual(cpu.points, [12, 18, 25])
-        XCTAssertTrue(cpu.isSeries)
         XCTAssertEqual(cpu.text, "25%")
         XCTAssertNil(cpu.fill)
         XCTAssertEqual(cpu.scaledPoints, [0.12, 0.18, 0.25])
-        XCTAssertEqual(cpu.look, .stat)
+        XCTAssertEqual(cpu.look, .series)
     }
 
     func testAGraphIsNoKind() {
