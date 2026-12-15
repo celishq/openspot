@@ -7,11 +7,11 @@ public struct NumberReading: Equatable, Sendable {
     public let points: [Double?]
     public let max: Double?
     public let parts: [NumberPart]
-    public let isSeries: Bool
     public let look: NumberLook
 
     init(block: TextBlock) {
-        let isSeries = BlockKind.series.holds(block)
+        let look = NumberLook(block: block)
+        let isSeries = look == .series
         let pieces = block.children.filter { $0.fields.first?.key == BlockKind.number.word }
         let lines = isSeries ? block.seriesPoints : pieces.isEmpty ? block.values("value") : pieces.map { $0.value("value") ?? "" }
         let numbers = lines.map { Double($0).flatMap { $0.isFinite ? $0 : nil } }
@@ -21,11 +21,10 @@ public struct NumberReading: Equatable, Sendable {
         let display = block.fields.last { $0.key == "display" }?.value
         let shown = display ?? (isSplit ? Self.sum(of: lines) : nil) ?? lines.last { Double($0)?.isFinite == true } ?? lines.last ?? ""
         self.unit = unit
-        look = isSeries ? .stat : block.value(BlockKind.variantKey).flatMap(NumberLook.init(variant:)) ?? .stat
+        self.look = look
         self.points = numbers
         self.max = max
         bare = shown
-        self.isSeries = isSeries
         let colors = block.values("color").map(PartColor.init(text:))
         let values = numbers.map { $0 ?? 0 }
         let whole = max ?? (isSplit ? values.reduce(0, +) : 0)
@@ -58,7 +57,7 @@ public struct NumberReading: Equatable, Sendable {
     }
 
     public var fill: Double? {
-        guard !isSeries, max != nil || parts.count > 1, let last = parts.last else { return nil }
+        guard look != .series, max != nil || parts.count > 1, let last = parts.last else { return nil }
         return last.to
     }
 
