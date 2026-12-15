@@ -3,7 +3,7 @@ import OpenspotCore
 
 @MainActor
 @Observable
-final class HubTileSources {
+final class TileSources {
     private static let keptTimes = 256
 
     private(set) var times: [String: Double] = [:]

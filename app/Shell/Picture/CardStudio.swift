@@ -3,7 +3,7 @@ import OpenspotCore
 import SwiftUI
 
 @MainActor
-final class HubTileStudio {
+final class CardStudio {
     private static let pause = Duration.milliseconds(16)
 
     private let rest: ScrollRest

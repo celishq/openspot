@@ -1,6 +1,6 @@
 import QuartzCore
 
-final class HubTileLayer: CALayer {
+final class TileLayer: CALayer {
     override func action(forKey event: String) -> (any CAAction)? {
         nil
     }

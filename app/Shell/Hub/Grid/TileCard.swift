@@ -2,7 +2,7 @@ import Foundation
 import OpenspotCore
 
 @MainActor
-struct HubTileCard: Equatable {
+struct TileCard: Equatable {
     private struct Author: Equatable {
         let account: String?
         let chop: Chop?
@@ -15,27 +15,27 @@ struct HubTileCard: Equatable {
     private let libraries: [String: URL]
     private let author: Author?
 
-    init(_ face: HubTileFace, in model: SpotsModel, sources: HubTileSources) {
-        switch face.kind {
+    init(_ tile: Tile, in model: SpotsModel, sources: TileSources) {
+        switch tile.kind {
         case .spot(let spot):
-            let entry = model.entry(face.id)
+            let entry = model.entry(tile.id)
             kind = .spot(entry?.spot ?? spot)
-            size = entry?.size ?? face.size
+            size = entry?.size ?? tile.size
             state = entry?.state
             author = nil
         case .store:
-            kind = face.kind
-            size = face.card?.size ?? face.size
-            state = face.card?.state
+            kind = tile.kind
+            size = tile.card?.size ?? tile.size
+            state = tile.card?.state
             author = nil
         case .page(.account):
             let book = model.settingsBook
-            kind = face.kind
+            kind = tile.kind
             size = nil
             state = nil
             author = Author(account: book.account?.signedIn == true ? book.account?.id : nil, chop: book.author?.chop)
         case .page, .row:
-            kind = face.kind
+            kind = tile.kind
             size = nil
             state = nil
             author = nil

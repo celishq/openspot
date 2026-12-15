@@ -2,16 +2,16 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-final class HubTilePage: NSView {
+final class TilePage: NSView {
     private let model: SpotsModel
-    private let shelf: HubTileShelf
-    let board: HubTileBoard
-    private var heads: [String: NSHostingController<HubTileHead>] = [:]
+    private let shelf: TileShelf
+    let board: TileBoard
+    private var heads: [String: NSHostingController<TileHead>] = [:]
 
-    init(model: SpotsModel, shelf: HubTileShelf) {
+    init(model: SpotsModel, shelf: TileShelf) {
         self.model = model
         self.shelf = shelf
-        board = HubTileBoard(model: model, shelf: shelf)
+        board = TileBoard(model: model, shelf: shelf)
         super.init(frame: .zero)
         addSubview(board)
     }
@@ -24,14 +24,14 @@ final class HubTilePage: NSView {
         true
     }
 
-    func take(_ groups: [HubTileGroup]) {
+    func take(_ groups: [TileGroup]) {
         let titled = groups.filter { !$0.head.title.isEmpty }
         for (id, head) in heads where !titled.contains(where: { $0.id == id }) {
             head.view.removeFromSuperview()
             heads[id] = nil
         }
         for group in titled {
-            let view = HubTileHead(model: model, group: group.head, isFirst: group.id == groups.first?.id)
+            let view = TileHead(model: model, group: group.head, isFirst: group.id == groups.first?.id)
             if let head = heads[group.id] { head.rootView = view } else { heads[group.id] = makeHead(view) }
         }
         fit(width: frame.width)
@@ -52,7 +52,7 @@ final class HubTilePage: NSView {
         board.needsLayout = true
     }
 
-    private func makeHead(_ view: HubTileHead) -> NSHostingController<HubTileHead> {
+    private func makeHead(_ view: TileHead) -> NSHostingController<TileHead> {
         let head = NSHostingController(rootView: view)
         head.sizingOptions = []
         addSubview(head.view)

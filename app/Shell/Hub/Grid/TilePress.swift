@@ -1,7 +1,7 @@
 import CoreGraphics
 import OpenspotCore
 
-struct HubTilePress {
+struct TilePress {
     let start: CGPoint
     var dragged: String?
     private(set) var hasMoved = false

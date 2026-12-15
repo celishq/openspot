@@ -15,7 +15,7 @@ public final class HubBook {
     public private(set) var session = HubSession()
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored var rows: [String: CGRect] = [:]
-    @ObservationIgnored public private(set) var grid: HubGridLayout?
+    @ObservationIgnored public private(set) var grid: TileLayout?
     @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
@@ -45,7 +45,7 @@ public final class HubBook {
     @ObservationIgnored var settingsIndex = SettingsIndex()
     public private(set) var groups: [HubGroup] = []
     public private(set) var items: [HubListItem] = []
-    public private(set) var tiles: [HubTileGroup] = []
+    public private(set) var tiles: [TileGroup] = []
     public private(set) var isEmpty = true
     public internal(set) var canGoBack = false
     public internal(set) var canGoForward = false
@@ -87,7 +87,7 @@ public final class HubBook {
         rows[id] = rect
     }
 
-    public func keep(grid next: HubGridLayout) {
+    public func keep(grid next: TileLayout) {
         grid = next
     }
 
@@ -412,7 +412,7 @@ public final class HubBook {
     }
 
     private func retile() {
-        let next = groups.map { HubTileGroup($0, cards: cards) }
+        let next = groups.map { TileGroup($0, cards: cards) }
         if next != tiles { tiles = next }
     }
 

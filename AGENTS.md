@@ -134,15 +134,15 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   (`SpotBackdropTint`), both masked by the same small picture of the fade (`SpotBackdropFade`), drawn again only when
   the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. The Hub's pane shows the panel on the system's inspector background, with no backdrop. A blur that covers the screen
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
-- The Hub's grid builds nothing as it scrolls. Core works out each tile's value (`HubTileFace`) and place (`HubGridLayout`)
-  when the list loads, and a click, a drag and a scroll to a row read that place. A cell (`HubTileCell`) is reused and shows
+- The Hub's grid, in `Hub/Grid` of Core and Shell, builds nothing as it scrolls. Core works out each tile's value (`Tile`) and place (`TileLayout`)
+  when the list loads, and a click, a drag and a scroll to a row read that place. A cell (`TileCell`) is reused and shows
   its tile in layers of its own, since AppKit draws a view again for each strip a scroll exposes. A scroll step touches only the
-  tiles that enter or leave (`HubTileBand`).
-- The grid scrolls in an AppKit scroll view of its own (`HubTileScroll`), so a scroll step changes no SwiftUI state. The list lies on
+  tiles that enter or leave (`TileBand`).
+- The grid scrolls in an AppKit scroll view of its own (`TileScroll`), so a scroll step changes no SwiftUI state. The list lies on
   the system's sidebar glass, with nothing painted over it, and the grid starts under the tabs and fades its tiles there, so no tile passes under the title bar. Only the bars at its foot float over the tiles, and they share one glass, since they never fade.
-- A tile's card is a still picture, drawn once by the card's own view off screen (`HubTileStudio`), and again only when what it shows changes
-  (`HubTileCard`), its width changes or the theme does. The tile's name and back are a second kept picture (`HubFaceImage`). Both
-  are drawn ahead, nearest first, and only while the list is still, so a scroll moves finished pictures and checks none. A view that loads
+- A tile's card is a still picture, drawn once by the card's own view off screen (`CardStudio`), and again only when what it shows changes
+  (`TileCard`), its width changes or the theme does. The tile's name and back are a second kept picture (`TileDrawing`). Both
+  are drawn ahead by `TilePictures`, nearest first, and only while the list is still (`ScrollRest`), so a scroll moves finished pictures and checks none. A view that loads
   what it shows takes `spotLoad` in place of `task`, so the picture waits for it.
 - Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as a Store tile or the stage of
   a spot's page, is flat: its stage sets `spotMaterial` to flat.

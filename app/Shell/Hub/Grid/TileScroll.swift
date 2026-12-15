@@ -1,11 +1,11 @@
 import AppKit
 import OpenspotCore
 
-final class HubTileScroll: NSScrollView {
-    let page: HubTilePage
+final class TileScroll: NSScrollView {
+    let page: TilePage
 
-    init(model: SpotsModel, shelf: HubTileShelf) {
-        page = HubTilePage(model: model, shelf: shelf)
+    init(model: SpotsModel, shelf: TileShelf) {
+        page = TilePage(model: model, shelf: shelf)
         super.init(frame: .zero)
         drawsBackground = false
         hasVerticalScroller = true

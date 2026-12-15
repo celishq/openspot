@@ -1,9 +1,9 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubTileStage: View {
+struct TileStage: View {
     let model: SpotsModel
-    let card: HubTileCard
+    let card: TileCard
     let size: CGSize
 
     var body: some View {
@@ -24,7 +24,7 @@ struct HubTileStage: View {
             if let state = card.state {
                 CardPreview(spot: spot, face: state.face, size: fit.size, scale: fit.scale, state: state, pictureTimes: card.times)
             } else if case .spot = card.kind {
-                HubTileIcon(spot: spot)
+                TileIcon(spot: spot)
             }
         case .page, .row:
             EmptyView()

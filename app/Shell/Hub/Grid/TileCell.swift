@@ -1,10 +1,10 @@
 import AppKit
 import OpenspotCore
 
-final class HubTileCell: NSView {
-    private let print = HubTileLayer()
-    private let card = HubTileLayer()
-    private var face: HubTileFace?
+final class TileCell: NSView {
+    private let words = TileLayer()
+    private let card = TileLayer()
+    private var tile: Tile?
     var pick: (String) -> Void = { _ in }
     var get: (String) -> Void = { _ in }
 
@@ -12,7 +12,7 @@ final class HubTileCell: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
-        layer?.addSublayer(print)
+        layer?.addSublayer(words)
         layer?.addSublayer(card)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
@@ -26,14 +26,14 @@ final class HubTileCell: NSView {
         true
     }
 
-    func show(_ next: TilePicture<HubTilePrint>, at frame: CGRect) {
+    func show(_ next: TilePicture<TileDrawing>, at frame: CGRect) {
         let drawn = next.subject
-        if drawn.face != face {
-            face = drawn.face
-            toolTip = drawn.face.hint
-            setAccessibilityLabel(drawn.face.title)
-            setAccessibilityValue(drawn.face.spoken)
-            setAccessibilityCustomActions(drawn.face.mark == .get ? [NSAccessibilityCustomAction(name: HubMark.get.title) { [get, id = drawn.face.id] in
+        if drawn.tile != tile {
+            tile = drawn.tile
+            toolTip = drawn.tile.hint
+            setAccessibilityLabel(drawn.tile.title)
+            setAccessibilityValue(drawn.tile.spoken)
+            setAccessibilityCustomActions(drawn.tile.mark == .get ? [NSAccessibilityCustomAction(name: HubMark.get.title) { [get, id = drawn.tile.id] in
                 get(id)
                 return true
             }] : [])
@@ -42,11 +42,11 @@ final class HubTileCell: NSView {
         if frame != self.frame { self.frame = frame }
         let pixels = CGSize(width: CGFloat(next.image.width), height: CGFloat(next.image.height))
         let scale = window?.backingScaleFactor ?? 1
-        print.frame = CGRect(x: 0, y: 0, width: pixels.width / scale, height: pixels.height / scale)
-        print.contents = next.image
+        words.frame = CGRect(x: 0, y: 0, width: pixels.width / scale, height: pixels.height / scale)
+        words.contents = next.image
     }
 
-    func show(_ image: TilePicture<HubTileCard>?, stage: CGSize) {
+    func show(_ image: TilePicture<TileCard>?, stage: CGSize) {
         card.contents = image?.image
         guard let image else { return }
         let grown = CGSize(width: image.size.width.rounded(.up), height: image.size.height.rounded(.up))
@@ -54,8 +54,8 @@ final class HubTileCell: NSView {
     }
 
     override func accessibilityPerformPress() -> Bool {
-        guard let face else { return false }
-        pick(face.id)
+        guard let tile else { return false }
+        pick(tile.id)
         return true
     }
 }

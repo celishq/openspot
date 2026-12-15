@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-public struct HubGridLayout: Equatable, Sendable {
+public struct TileLayout: Equatable, Sendable {
     public struct Words: Equatable, Sendable {
         public let title: CGFloat
         public let line: CGFloat
@@ -12,7 +12,7 @@ public struct HubGridLayout: Equatable, Sendable {
         }
     }
 
-    public struct Tile: Equatable, Sendable {
+    public struct Entry: Equatable, Sendable {
         let id: String
         let line: CGFloat
 
@@ -25,9 +25,9 @@ public struct HubGridLayout: Equatable, Sendable {
     public struct Section: Equatable, Sendable {
         public let id: String
         public var head: CGFloat
-        let tiles: [Tile]
+        let tiles: [Entry]
 
-        public init(id: String, head: CGFloat = 0, tiles: [Tile]) {
+        public init(id: String, head: CGFloat = 0, tiles: [Entry]) {
             self.id = id
             self.head = head
             self.tiles = tiles

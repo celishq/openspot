@@ -1,6 +1,6 @@
 import Foundation
 
-public struct HubTileFace: Identifiable, Equatable, Sendable {
+public struct Tile: Identifiable, Equatable, Sendable {
     public let id: String
     public let kind: HubListItem.Kind
     public let title: String

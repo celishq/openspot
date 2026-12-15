@@ -1,4 +1,4 @@
-public struct HubTileBand: Equatable, Sendable {
+public struct TileBand: Equatable, Sendable {
     public struct Step: Equatable, Sendable {
         public let entered: [String]
         public let left: [String]

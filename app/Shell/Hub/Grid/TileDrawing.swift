@@ -3,12 +3,12 @@ import OpenspotCore
 import SwiftUI
 
 @MainActor
-struct HubTilePrint: @MainActor Equatable {
-    let face: HubTileFace
+struct TileDrawing: @MainActor Equatable {
+    let tile: Tile
     let size: CGSize
-    let look: HubTileLook
+    let look: TileLook
 
-    static let words = HubGridLayout.Words(title: lineHeight(of: SpotType.tileTitle), line: lineHeight(of: SpotType.tileLine))
+    static let words = TileLayout.Words(title: lineHeight(of: SpotType.tileTitle), line: lineHeight(of: SpotType.tileLine))
 
     static func lineWidth(of text: String) -> CGFloat {
         ceil(NSAttributedString(string: text, attributes: [.font: SpotType.tileLine]).size().width)
@@ -19,7 +19,7 @@ struct HubTilePrint: @MainActor Equatable {
     }
 
     var getArea: CGRect? {
-        guard face.mark == .get else { return nil }
+        guard tile.mark == .get else { return nil }
         return wordRect(width: Self.width(of: get)).insetBy(dx: -SpotTokens.hubRowPadding, dy: -SpotTokens.hubRowGap).offsetBy(dx: -SpotTokens.hubRowPadding, dy: 0)
     }
 
@@ -37,9 +37,9 @@ struct HubTilePrint: @MainActor Equatable {
         if look.isPicked { stroke(shape, width: SpotTokens.hubTileRing, colour: NSColor(SpotTheme.settingsSelection)) }
         let marks = drawMark()
         let words = room
-        draw(title(face.title), in: CGRect(x: words.minX, y: words.minY, width: max(0, marks - words.minX), height: Self.words.title))
+        draw(title(tile.title), in: CGRect(x: words.minX, y: words.minY, width: max(0, marks - words.minX), height: Self.words.title))
         let line = words.minY + Self.words.title + SpotTokens.hubRowGap
-        draw(text(face.line, font: SpotType.tileLine, colour: .secondaryLabelColor, wraps: true), in: CGRect(x: words.minX, y: line, width: words.width, height: max(0, words.maxY - line)))
+        draw(text(tile.line, font: SpotType.tileLine, colour: .secondaryLabelColor, wraps: true), in: CGRect(x: words.minX, y: line, width: words.width, height: max(0, words.maxY - line)))
     }
 
     private var room: CGRect {
@@ -52,13 +52,13 @@ struct HubTilePrint: @MainActor Equatable {
     }
 
     private func drawStage() {
-        guard let spot = face.spot else { return }
+        guard let spot = tile.spot else { return }
         let tint = NSColor(spot.fileIcon == nil ? SpotTheme.settingsSpot(spot.id, symbol: spot.symbol) : SpotTheme.ink.color)
         NSGradient(starting: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageTop), ending: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageBottom))?.draw(in: stage, angle: 90)
     }
 
     private func drawSlot() {
-        guard let fit = face.size.map({ CardFit(size: $0, onStage: stage.size) }) else { return }
+        guard let fit = tile.size.map({ CardFit(size: $0, onStage: stage.size) }) else { return }
         NSColor(SpotTheme.ink.opacity(SpotTheme.track).color).setFill()
         NSBezierPath(cgPath: SpotRoundShape(radius: fit.corner).path(in: fit.rect).cgPath).fill()
     }
@@ -78,10 +78,10 @@ struct HubTilePrint: @MainActor Equatable {
             return area.minX - SpotTokens.pageGroupGap
         }
         var edge = room.maxX
-        switch face.mark {
+        switch tile.mark {
         case .installed: edge = draw(note: HubMark.installed.title, before: edge)
         case .needsYou: edge = drawBadge()
-        case .update, .changed: edge = draw(symbol: face.mark?.symbol ?? "")
+        case .update, .changed: edge = draw(symbol: tile.mark?.symbol ?? "")
         case .running:
             let dot = markRect(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
             NSColor(SpotTheme.settingsDone).setFill()
@@ -89,7 +89,7 @@ struct HubTilePrint: @MainActor Equatable {
             edge = dot.minX
         case .get, nil: break
         }
-        if face.isOffPanel {
+        if tile.isOffPanel {
             if edge < room.maxX { edge -= SpotTokens.hubRowPadding }
             edge = draw(note: "Off panel", before: edge)
         }

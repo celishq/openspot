@@ -2,19 +2,19 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-final class HubTileBoard: NSView {
+final class TileBoard: NSView {
     private let model: SpotsModel
-    private let shelf: HubTileShelf
+    private let shelf: TileShelf
     private lazy var pictures = TilePictures(model: model, shelf: shelf, board: self) { [weak self] in self?.showCard(of: $0) }
     private var palette: SpotPalette?
-    private var band = HubTileBand()
-    private var cells: [String: HubTileCell] = [:]
-    private var spare: [HubTileCell] = []
+    private var band = TileBand()
+    private var cells: [String: TileCell] = [:]
+    private var spare: [TileCell] = []
     private var goes: Int?
     private var goal: HubListStart?
-    private var press: HubTilePress?
+    private var press: TilePress?
 
-    init(model: SpotsModel, shelf: HubTileShelf) {
+    init(model: SpotsModel, shelf: TileShelf) {
         self.model = model
         self.shelf = shelf
         super.init(frame: .zero)
@@ -137,8 +137,8 @@ final class HubTileBoard: NSView {
         pictures.freshen(band.ids)
     }
 
-    private func makeCell() -> HubTileCell {
-        let cell = HubTileCell()
+    private func makeCell() -> TileCell {
+        let cell = TileCell()
         cell.pick = { [model] in model.pick($0) }
         cell.get = { [model] in model.get($0) }
         addSubview(cell)
@@ -154,7 +154,7 @@ final class HubTileBoard: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        press = HubTilePress(start: place(of: event))
+        press = TilePress(start: place(of: event))
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -180,8 +180,8 @@ final class HubTileBoard: NSView {
     }
 
     private func pick(_ id: String, at point: CGPoint, flags: NSEvent.ModifierFlags) {
-        if let face = shelf.faces[id], let frame = model.hub.frame(inWindowOf: id),
-           HubTilePrint(face: face, size: frame.size, look: HubTileLook()).getArea?.offsetBy(dx: frame.minX, dy: frame.minY).contains(point) == true {
+        if let tile = shelf.tiles[id], let frame = model.hub.frame(inWindowOf: id),
+           TileDrawing(tile: tile, size: frame.size, look: TileLook()).getArea?.offsetBy(dx: frame.minX, dy: frame.minY).contains(point) == true {
             return model.get(id)
         }
         if flags.contains(.command) {

@@ -2,16 +2,16 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class HubTilesTests: PanelCase {
-    private let words = HubGridLayout.Words(title: 16, line: 14)
+final class TileTests: PanelCase {
+    private let words = TileLayout.Words(title: 16, line: 14)
 
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
         try keepStore()
     }
 
-    private func layout(_ ids: [String], width: CGFloat, long: Set<String> = [], head: CGFloat = 20) -> HubGridLayout {
-        HubGridLayout(sections: [.init(id: "one", head: head, tiles: ids.map { .init(id: $0, line: long.contains($0) ? 1000 : 10) })], width: width, words: words)
+    private func layout(_ ids: [String], width: CGFloat, long: Set<String> = [], head: CGFloat = 20) -> TileLayout {
+        TileLayout(sections: [.init(id: "one", head: head, tiles: ids.map { .init(id: $0, line: long.contains($0) ? 1000 : 10) })], width: width, words: words)
     }
 
     func testTilesFillTheWidthInAsManyColumnsAsTheLeastWidthAllowsAndNeverGrowPastTheMost() throws {
@@ -117,20 +117,20 @@ final class HubTilesTests: PanelCase {
     }
 
     func testAScrollStepInsideTheSameRowsChangesNoTile() {
-        var band = HubTileBand()
+        var band = TileBand()
         XCTAssertEqual(band.take(["a", "b"]), .init(entered: ["a", "b"], left: []))
         XCTAssertNil(band.take(["a", "b"]))
     }
 
     func testAScrollStepNamesOnlyTheTilesThatEnterOrLeave() {
-        var band = HubTileBand()
+        var band = TileBand()
         _ = band.take(["a", "b", "c", "d"])
         XCTAssertEqual(band.take(["c", "d", "e", "f"]), .init(entered: ["e", "f"], left: ["a", "b"]))
         XCTAssertEqual(band.ids, ["c", "d", "e", "f"])
     }
 
     func testPrintsOverTheLimitLoseOnlyTheTilesFarFromTheView() {
-        var prints = HubTilePrints<Int>(limit: 30, bytes: { $0 })
+        var prints = TileCache<Int>(limit: 30, bytes: { $0 })
         prints.keep(10, of: "far", sparing: ["far"])
         prints.keep(10, of: "a", sparing: ["far", "a"])
         prints.keep(10, of: "b", sparing: ["a", "b"])
@@ -145,7 +145,7 @@ final class HubTilesTests: PanelCase {
     }
 
     func testAPrintDrawnAgainCountsOnce() {
-        var prints = HubTilePrints<Int>(limit: 30, bytes: { $0 })
+        var prints = TileCache<Int>(limit: 30, bytes: { $0 })
         prints.keep(10, of: "b", sparing: [])
         for _ in 0..<5 { prints.keep(20, of: "a", sparing: ["a"]) }
         XCTAssertNotNil(prints["b"])
@@ -156,9 +156,9 @@ final class HubTilesTests: PanelCase {
     }
 
     func testEachTileRestsOnWholePoints() {
-        let tiles = (0..<7).map { HubGridLayout.Tile(id: "\($0)", line: 10) }
+        let tiles = (0..<7).map { TileLayout.Entry(id: "\($0)", line: 10) }
         for width: CGFloat in [412, 500.5, 593, 640] {
-            let grid = HubGridLayout(sections: [.init(id: "a", head: 20.3, tiles: tiles)], width: width, words: .init(title: 16, line: 14))
+            let grid = TileLayout(sections: [.init(id: "a", head: 20.3, tiles: tiles)], width: width, words: .init(title: 16, line: 14))
             for tile in 0..<7 {
                 let frame = grid.frame(of: "\(tile)") ?? .null
                 XCTAssertEqual(frame, frame.integral, "\(width)")

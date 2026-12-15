@@ -10,20 +10,20 @@ final class TilePictures {
 
     let rest = ScrollRest()
     private let model: SpotsModel
-    private let shelf: HubTileShelf
+    private let shelf: TileShelf
     private weak var board: NSView?
     private let changed: (String) -> Void
-    private lazy var studio = HubTileStudio(rest: rest)
-    private let sources = HubTileSources()
-    private var cards = HubTilePrints<TilePicture<HubTileCard>>(limit: cardBytes, bytes: \.bytes)
-    private var drawings = HubTilePrints<TilePicture<HubTilePrint>>(limit: drawingBytes, bytes: \.bytes)
+    private lazy var studio = CardStudio(rest: rest)
+    private let sources = TileSources()
+    private var cards = TileCache<TilePicture<TileCard>>(limit: cardBytes, bytes: \.bytes)
+    private var drawings = TileCache<TilePicture<TileDrawing>>(limit: drawingBytes, bytes: \.bytes)
     private var chosen: Set<String> = []
     private var lifted: String?
-    private var due: [String: HubTileCard]?
+    private var due: [String: TileCard]?
     private var watch = 0
     private var ahead: Task<Void, Never>?
 
-    init(model: SpotsModel, shelf: HubTileShelf, board: NSView, changed: @escaping (String) -> Void) {
+    init(model: SpotsModel, shelf: TileShelf, board: NSView, changed: @escaping (String) -> Void) {
         self.model = model
         self.shelf = shelf
         self.board = board
@@ -36,11 +36,11 @@ final class TilePictures {
         due = nil
     }
 
-    func card(of id: String) -> TilePicture<HubTileCard>? {
+    func card(of id: String) -> TilePicture<TileCard>? {
         cards[id]
     }
 
-    func drawing(of id: String, sparing near: [String]) -> TilePicture<HubTilePrint>? {
+    func drawing(of id: String, sparing near: [String]) -> TilePicture<TileDrawing>? {
         guard let board, let window = board.window, let drawing = drawing(of: id) else { return nil }
         if let kept = drawings[id], kept.shows(drawing, size: drawing.size) { return kept }
         var image: CGImage?
@@ -108,7 +108,7 @@ final class TilePictures {
     }
 
     private var near: [String] {
-        guard let board, let first = shelf.faces.keys.first, let size = shelf.grid.frame(of: first)?.size else { return [] }
+        guard let board, let first = shelf.tiles.keys.first, let size = shelf.grid.frame(of: first)?.size else { return [] }
         let scale = board.window?.backingScaleFactor ?? 1
         let card = Int(size.width * scale * shelf.stage.height * scale) * 4
         guard card > 0 else { return [] }
@@ -116,9 +116,9 @@ final class TilePictures {
         return shelf.nearest(to: board.visibleRect.midY, count: count)
     }
 
-    private func drawing(of id: String) -> HubTilePrint? {
-        guard let face = shelf.faces[id], let size = shelf.grid.frame(of: id)?.size else { return nil }
-        return HubTilePrint(face: face, size: size, look: HubTileLook(isPicked: chosen.contains(id), isLifted: lifted == id))
+    private func drawing(of id: String) -> TileDrawing? {
+        guard let tile = shelf.tiles[id], let size = shelf.grid.frame(of: id)?.size else { return nil }
+        return TileDrawing(tile: tile, size: size, look: TileLook(isPicked: chosen.contains(id), isLifted: lifted == id))
     }
 
     private func lacksDrawing(_ id: String) -> Bool {
@@ -126,16 +126,16 @@ final class TilePictures {
         return drawings[id]?.shows(drawing, size: drawing.size) != true
     }
 
-    private func lacksCard(_ id: String, _ due: [String: HubTileCard]) -> Bool {
+    private func lacksCard(_ id: String, _ due: [String: TileCard]) -> Bool {
         !studio.isShooting(id) && cards[id]?.shows(due[id], size: shelf.stage) != true
     }
 
     @discardableResult
     private func shoot(_ id: String) -> Bool {
         let size = shelf.stage
-        guard let window = board?.window, size.width > 0, let face = shelf.faces[id] else { return false }
-        let card = HubTileCard(face, in: model, sources: sources)
-        return studio.shoot(id, HubTileStage(model: model, card: card, size: size), size: size, beside: window, waits: cards[id] != nil) { [weak self] image, isWhole in
+        guard let window = board?.window, size.width > 0, let tile = shelf.tiles[id] else { return false }
+        let card = TileCard(tile, in: model, sources: sources)
+        return studio.shoot(id, TileStage(model: model, card: card, size: size), size: size, beside: window, waits: cards[id] != nil) { [weak self] image, isWhole in
             guard let self else { return }
             cards.keep(TilePicture(subject: card, size: size, isWhole: isWhole, image: image), of: id, sparing: near)
             changed(id)
@@ -143,12 +143,12 @@ final class TilePictures {
         }
     }
 
-    private func follow() -> [String: HubTileCard] {
+    private func follow() -> [String: TileCard] {
         if let due { return due }
         watch += 1
         let current = watch
         let next = withObservationTracking {
-            shelf.faces.mapValues { HubTileCard($0, in: model, sources: sources) }
+            shelf.tiles.mapValues { TileCard($0, in: model, sources: sources) }
         } onChange: { [weak self] in
             DispatchQueue.main.async {
                 guard let self, self.watch == current else { return }

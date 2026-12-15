@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubTileHead: View {
+struct TileHead: View {
     let model: SpotsModel
     let group: HubGroup
     let isFirst: Bool
