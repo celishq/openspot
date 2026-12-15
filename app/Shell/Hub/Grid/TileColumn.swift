@@ -15,6 +15,7 @@ final class TileColumn: NSSplitViewController {
         let bar = NSSplitViewItemAccessoryViewController()
         bar.view = foot
         bar.automaticallyAppliesContentInsets = false
+        if #available(macOS 26.1, *) { bar.preferredScrollEdgeEffectStyle = .soft }
         let item = NSSplitViewItem(viewController: grid)
         item.addBottomAlignedAccessoryViewController(bar)
         addSplitViewItem(item)
