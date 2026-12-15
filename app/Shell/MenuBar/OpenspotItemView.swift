@@ -12,8 +12,8 @@ struct OpenspotItemView: View {
         ZStack {
             Capsule()
                 .frame(height: SpotTokens.menuBarPill.height)
-                .opacity(isToasting ? SpotTokens.menuBarTint : MotionTokens.hiddenOpacity)
-                .animation(SpotMotion.fade(isShown: isToasting), value: isToasting)
+                .opacity(model.isMenuBarLit ? SpotTokens.menuBarTint : MotionTokens.hiddenOpacity)
+                .animation(SpotMotion.fade(isShown: model.isMenuBarLit), value: model.isMenuBarLit)
             swap.spotShown(!isRunning)
             ZStack {
                 Capsule().frame(height: SpotTokens.menuBarPill.height)
