@@ -17,6 +17,13 @@ final class HubDragTests: PanelCase {
         model.arrange()
     }
 
+    private func keepTile(of id: String, at origin: CGPoint, width: CGFloat) throws -> CGRect {
+        let grid = HubGridLayout(sections: [.init(id: "all", head: 0, tiles: [.init(id: id, line: 0)])], width: width, words: .init(title: 16, line: 14))
+        model.hub.keep(grid: grid)
+        model.hub.keep(gridOrigin: origin)
+        return try XCTUnwrap(grid.frame(of: id)).offsetBy(dx: origin.x, dy: origin.y)
+    }
+
     private func place(of id: String) -> SpotPlacement? {
         model.visible.firstIndex { $0.id == id }.map { model.placements[$0] }
     }
@@ -50,8 +57,7 @@ final class HubDragTests: PanelCase {
     func testAPointOfATileFindsItsCardOnlyWhereTheCardLies() async throws {
         try await arrange()
         model.show(layout: .icon)
-        let tile = CGRect(x: 40, y: 60, width: 180, height: 160)
-        model.hub.keep(row: "wide", at: tile)
+        let tile = try keepTile(of: "wide", at: CGPoint(x: 40, y: 60), width: 180)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))))
 
@@ -80,8 +86,7 @@ final class HubDragTests: PanelCase {
         try await arrange()
         model.show(layout: .icon)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
-        let tile = CGRect(x: 30, y: 200, width: 130, height: 220)
-        model.hub.keep(row: "wide", at: tile)
+        let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
         let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))))
         let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
         let start = CGPoint(x: source.minX + source.width / 4, y: source.midY)

@@ -363,6 +363,7 @@ extension SpotsModel {
             var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
             item.location = .store
             item.size = card.samples.size
+            item.card = card.samples.card
             item.isInstalled = card.mark != nil
             if let mine = had[card.id] { item.standing = mine.standing }
             item.author = card.author
@@ -417,7 +418,7 @@ extension SpotsModel {
     }
 
     public func hubRow(atWindow point: CGPoint) -> String? {
-        hub.items.first { hub.rows[$0.id]?.contains(point) == true }?.id
+        hub.row(atWindow: point)
     }
 
     public func fetchStoreSpot(_ id: String) {

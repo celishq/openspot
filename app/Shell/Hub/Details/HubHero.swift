@@ -79,7 +79,7 @@ struct HubHero: PageView {
 
     private var words: some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            HubItemIcon(model: model, item: item, side: SpotTokens.pageCompactTile)
+            HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageCompactTile)
             VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(item.title)
                     .font(SpotType.pageHero)

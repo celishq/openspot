@@ -1,0 +1,32 @@
+import Foundation
+
+public struct HubTileFace: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let kind: HubListItem.Kind
+    public let title: String
+    public let line: String
+    public let note: String?
+    public let mark: HubMark?
+    public let isOffPanel: Bool
+    public let size: SpotSize?
+    public let card: SampleCard?
+
+    init(_ item: HubListItem) {
+        id = item.id
+        kind = item.kind
+        title = item.title
+        line = item.line
+        note = item.note
+        mark = item.mark
+        isOffPanel = item.isYours && item.panel == .off
+        size = item.cardSize
+        card = item.card
+    }
+
+    public var spot: Spot? {
+        switch kind {
+        case .page, .row: nil
+        case .spot(let spot), .store(let spot): spot
+        }
+    }
+}

@@ -15,6 +15,8 @@ public final class HubBook {
     public private(set) var session = HubSession()
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored var rows: [String: CGRect] = [:]
+    @ObservationIgnored public private(set) var grid: HubGridLayout?
+    @ObservationIgnored private var gridOrigin = CGPoint.zero
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public internal(set) var place = HubPlace()
@@ -43,6 +45,7 @@ public final class HubBook {
     @ObservationIgnored var settingsIndex = SettingsIndex()
     public private(set) var groups: [HubGroup] = []
     public private(set) var items: [HubListItem] = []
+    public private(set) var tiles: [HubTileGroup] = []
     public private(set) var isEmpty = true
     public internal(set) var canGoBack = false
     public internal(set) var canGoForward = false
@@ -81,6 +84,25 @@ public final class HubBook {
 
     public func keep(row id: String, at rect: CGRect?) {
         rows[id] = rect
+    }
+
+    public func keep(grid next: HubGridLayout) {
+        grid = next
+    }
+
+    public func keep(gridOrigin origin: CGPoint) {
+        gridOrigin = origin
+    }
+
+    public func frame(inWindowOf id: String) -> CGRect? {
+        guard shownLayout == .icon else { return rows[id] }
+        guard let frame = grid?.frame(of: id)?.offsetBy(dx: gridOrigin.x, dy: gridOrigin.y), keptBounds.map(frame.intersects) ?? true else { return nil }
+        return frame
+    }
+
+    func row(atWindow point: CGPoint) -> String? {
+        guard shownLayout == .icon else { return items.first { rows[$0.id]?.contains(point) == true }?.id }
+        return grid?.tile(at: CGPoint(x: point.x - gridOrigin.x, y: point.y - gridOrigin.y))
     }
 
     public func keep(bounds rect: CGRect) {
@@ -375,6 +397,8 @@ public final class HubBook {
         let nextElsewhere = isSearching ? found.elsewhere(than: tab) : nil
         if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
         if next != groups { groups = next }
+        let nextTiles = next.map(HubTileGroup.init)
+        if nextTiles != tiles { tiles = nextTiles }
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }
         let none = next.isEmpty

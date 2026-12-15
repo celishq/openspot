@@ -28,11 +28,20 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var published: Date?
     public var isEdited = false
     public var search: SearchText?
+    public var card: SampleCard?
 
     public var spot: Spot? {
         switch kind {
         case .page, .row: nil
         case .spot(let spot), .store(let spot): spot
+        }
+    }
+
+    public var cardSize: SpotSize? {
+        switch kind {
+        case .spot(let spot): size ?? spot.size
+        case .store(let spot): card?.size ?? spot.size
+        case .page, .row: nil
         }
     }
 

@@ -40,18 +40,11 @@ extension SpotsModel {
     }
 
     public func storeCard(of spot: Spot, id: String) -> SampleCard {
-        (samples(of: id) ?? SpotSamples([], spot: spot)).card(for: spot)
+        (samples(of: id) ?? SpotSamples([], spot: spot)).card
     }
 
     public func stageFit(of item: HubListItem, in box: CGSize) -> CardFit? {
-        switch item.kind {
-        case .spot:
-            return entry(item.id).map { CardFit(size: $0.size, onStage: box) }
-        case .store(let spot):
-            return CardFit(size: storeCard(of: spot, id: item.id).size, onStage: box)
-        case .page, .row:
-            return nil
-        }
+        item.cardSize.map { CardFit(size: $0, onStage: box) }
     }
 
     public func hubCard(atWindow point: CGPoint) -> String? {

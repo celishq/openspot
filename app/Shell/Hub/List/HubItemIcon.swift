@@ -3,11 +3,11 @@ import SwiftUI
 
 struct HubItemIcon: View {
     let model: SpotsModel
-    let item: HubListItem
+    let kind: HubListItem.Kind
     let side: CGFloat
 
     var body: some View {
-        switch item.kind {
+        switch kind {
         case .page(.account):
             HubAccountIcon(model: model, side: side)
         case .page(let section):

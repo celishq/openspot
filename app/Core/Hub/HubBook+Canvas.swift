@@ -114,12 +114,11 @@ extension HubBook {
     }
 
     func row(at point: CGPoint) -> String? {
-        let inWindow = CGPoint(x: point.x + panelOrigin.x, y: point.y + panelOrigin.y)
-        return items.first { rows[$0.id]?.contains(inWindow) == true }?.id
+        row(atWindow: CGPoint(x: point.x + panelOrigin.x, y: point.y + panelOrigin.y))
     }
 
     func rect(ofRow id: String) -> CGRect? {
-        rows[id].map(onPanel)
+        frame(inWindowOf: id).map(onPanel)
     }
 
     func toolbarFoot(at click: CGPoint) -> CGRect {
