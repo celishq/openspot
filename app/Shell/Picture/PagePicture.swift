@@ -8,9 +8,7 @@ enum PagePicture {
     private static let far = CGPoint(x: -9000, y: -9000)
 
     static func still(_ view: some View) -> some View {
-        view
-            .environment(\.spotDrawsGlass, false)
-            .environment(\.spotMoves, false)
+        view.spotStill()
     }
 
     static func save(_ window: SpotSheetWindow, to path: String, isLight: Bool, flattensGlass: Bool = false) {

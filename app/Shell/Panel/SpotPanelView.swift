@@ -25,7 +25,7 @@ struct SpotPanelView: View {
         let cards = placements.map { placement in
             let entry = model.visible[placement.index]
             let isLifted = drag?.id == entry.id
-            let shown = isLifted ? drag.map { SpotPlacement(index: placement.index, row: $0.home.row, column: $0.home.column, size: placement.size) } ?? placement : placement
+            let shown = isLifted ? drag.map { SpotPlacement(index: placement.index, row: $0.homeCell.row, column: $0.homeCell.column, size: placement.size) } ?? placement : placement
             return Card(
                 id: entry.id,
                 size: shown.size,
@@ -41,7 +41,6 @@ struct SpotPanelView: View {
                     if model.isHubOpen {
                         HubSlots(model: model)
                     }
-                    HubSlotLight(light: model.hub.session.light)
                     landing(of: drag, in: placements)
                         .frame(width: frame.width, height: height)
                 }
@@ -76,6 +75,9 @@ struct SpotPanelView: View {
                 .allowsHitTesting(entry.id != openID)
                 .transition(.morphSwap)
             }
+            if model.isHubOpen {
+                HubArrivals(model: model)
+            }
             if model.isArranging {
                 HubCardFlash(flash: model.hub.session.flash)
                     .modifier(SpotPlaceDemoHide(model: model))
@@ -107,10 +109,10 @@ struct SpotPanelView: View {
     }
 
     private func landing(of drag: SpotDrag?, in placements: [SpotPlacement]) -> some View {
-        let placement = placements.first { $0.index == (drag?.index ?? model.selected) }
+        let placement = drag?.placement ?? placements.first { $0.index == model.selected }
         return SpotSurfaceShape(rect: placement?.rect ?? .zero, radius: SurfaceEdge(card: placement?.size ?? .small).radius)
             .fill(SpotTheme.ink.opacity(SpotTheme.fill))
-            .spotShown(drag != nil)
+            .spotShown(drag?.placement != nil)
             .allowsHitTesting(false)
     }
 

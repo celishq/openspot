@@ -81,7 +81,7 @@ private struct SpotFileIconView: View {
             }
         }
         .frame(width: size, height: size)
-        .task(id: icon) {
+        .spotLoad(id: icon, isDue: SpotIconStore.shared.cached(icon) == nil) {
             loaded = await SpotIconStore.shared.image(icon)
         }
     }

@@ -21,6 +21,20 @@ final class SpotPagesTests: SpotRunsCase {
         XCTAssertEqual(log("pages"), ["none", "detail"])
     }
 
+    func testAReadThatWaitsForThePageYouLeaveDoesNotReadTheNextPageAgain() async throws {
+        try script(toml: "", "page=$(\(TestSpot.input("route")))\necho \"${page:-none}\" >> '\(path("pages"))'\nprintf 'item=a\\ntitle=Page %s\\n---\\n' \"${page:-first}\"\n[ -n \"$page\" ] || exec /bin/sleep 600")
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open(onReady: {})
+        try await wait("the rows of the first page, whose read goes on") { self.titles(sheet) == ["Page first"] }
+        sheet.show(need: .change)
+
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "detail"))
+
+        try await wait("the page") { self.titles(sheet) == ["Page detail"] && !self.runs.isShowing }
+        XCTAssertEqual(log("pages"), ["none", "detail"])
+    }
+
     func testAPageThatComesBackShowsItsRowsAtOnceAndReadsAgain() async throws {
         try script(toml: "", "page=$(\(TestSpot.input("route")))\nprintf 'item=a\\ntitle=Page %s\\n' \"${page:-first}\"")
         let sheet = try sheet()

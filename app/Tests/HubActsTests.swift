@@ -315,9 +315,24 @@ final class HubActsTests: PanelCase {
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
 
         XCTAssertEqual(model.selected, index)
-        XCTAssertEqual(hub.session.light.cells, [])
+        XCTAssertNil(model.drag)
         XCTAssertEqual(hub.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, page)
+    }
+
+    func testEmptySlotsShowOnlyWhileThePointerIsOnThePanelOrACardIsCarried() async throws {
+        try await arrange()
+        model.dragRest = .zero
+        XCTAssertFalse(model.showsSlots)
+
+        model.point(at: .panel(CGPoint(x: 1, y: 1)))
+        XCTAssertTrue(model.showsSlots)
+        model.point(at: .panel(nil))
+        XCTAssertFalse(model.showsSlots)
+        model.dragSpot("beta", by: CGSize(width: 2, height: 0))
+        XCTAssertTrue(model.showsSlots)
+        model.cancelDrag()
+        XCTAssertFalse(model.showsSlots)
     }
 
     private func typeInSearch(_ key: ActionKey) -> Bool {

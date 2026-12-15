@@ -7,7 +7,7 @@ extension SpotsModel {
             let order = placements.indices.sorted { (placements[$0].row, placements[$0].column) < (placements[$1].row, placements[$1].column) }
             let packed = panel.place(order.map { PanelSpot(size: placements[$0].size, cell: nil) })
             guard packed.count == placements.count else { return }
-            let layout = packed.map { SpotPlacement(index: order[$0.index], row: $0.row, column: $0.column, size: $0.size) }.sorted { $0.index < $1.index }
+            let layout = packed.map { SpotPlacement(index: placements[order[$0.index]].index, row: $0.row, column: $0.column, size: $0.size) }.sorted { $0.index < $1.index }
             guard layout.map(\.cell) != placements.map(\.cell) else { return }
             let id = visible[visible.indices.contains(selected) ? selected : 0].id
             saveLayout(layout, as: .pack, selecting: id)

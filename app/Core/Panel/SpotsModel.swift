@@ -344,6 +344,7 @@ public final class SpotsModel {
     }
     public private(set) var carried: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
+    @ObservationIgnored var letGo: String?
     @ObservationIgnored var dragLanding: (cell: PanelCell, delay: Delay)?
     @ObservationIgnored public internal(set) var panelScroll: CGFloat = 0
     var menuScroll: CGFloat = 0

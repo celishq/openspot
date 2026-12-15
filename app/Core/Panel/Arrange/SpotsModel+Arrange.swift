@@ -50,14 +50,14 @@ extension SpotsModel {
         let others = laidPanel().spots.filter { $0.id != entry.id }
         let size = panel.size(of: entry.size, at: first, among: [], choices: sizes(of: entry))
         let spots = others.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) } + [PanelSpot(size: size, cell: first)]
-        let laid = panel.place(spots, first: others.count)
+        let laid = panel.place(spots, first: [others.count])
         return laid.contains(where: { $0.index == others.count }) ? (others, laid) : nil
     }
 
     @discardableResult
     public func showInstalled(_ id: String, at cell: PanelCell? = nil) -> PanelPlace {
         asOnePress {
-            let placed = cell.map { place(id, at: $0) } ?? top(id)
+            let placed = cell.map { place(id, at: $0, ending: { hub.session.arrivals.removeAll { $0.id == id } }) } ?? top(id)
             runs.installed(id, keepsPanel: form != nil || openSheetID != nil)
             if let entry = entry(id), entry.spot.needs.contains(where: { $0.action == nil }) { grantAfterInstall(entry) }
             return placed

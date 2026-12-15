@@ -1,0 +1,168 @@
+import XCTest
+@testable import OpenspotCore
+
+@MainActor
+final class TileTests: PanelCase {
+    private let words = TileLayout.Words(title: 16, line: 14)
+
+    override func setUpFolder() throws {
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
+        try keepStore()
+    }
+
+    private func layout(_ ids: [String], width: CGFloat, long: Set<String> = [], head: CGFloat = 20) -> TileLayout {
+        TileLayout(sections: [.init(id: "one", head: head, tiles: ids.map { .init(id: $0, line: long.contains($0) ? 1000 : 10) })], width: width, words: words)
+    }
+
+    func testTilesFillTheWidthInAsManyColumnsAsTheLeastWidthAllowsAndNeverGrowPastTheMost() throws {
+        let two = layout(["a", "b", "c"], width: 2 * SpotTokens.hubTileLeast + SpotTokens.hubTileGap)
+        XCTAssertEqual(two.frame(of: "a")?.width, SpotTokens.hubTileLeast)
+        XCTAssertEqual(two.frame(of: "b")?.minX, SpotTokens.hubTileLeast + SpotTokens.hubTileGap)
+        XCTAssertEqual(two.frame(of: "c")?.minX, 0)
+        XCTAssertEqual(try XCTUnwrap(two.frame(of: "c")).minY, try XCTUnwrap(two.frame(of: "a")).maxY + SpotTokens.hubTileGap)
+        XCTAssertEqual(layout(["a"], width: 230).frame(of: "a")?.width, SpotTokens.hubTile)
+    }
+
+    func testARowIsAsHighAsItsTileWithTheMostLines() throws {
+        let grid = layout(["a", "b", "c"], width: 300, long: ["b"])
+        XCTAssertEqual(grid.frame(of: "a")?.height, grid.frame(of: "b")?.height)
+        XCTAssertEqual(try XCTUnwrap(grid.frame(of: "a")).height, try XCTUnwrap(grid.frame(of: "c")).height + words.line)
+    }
+
+    func testAPointAndABandFindTheirTilesAndTheHeightHoldsThemAll() throws {
+        let ids = (0..<40).map { "tile\($0)" }
+        let grid = layout(ids, width: 300)
+        let frame = try XCTUnwrap(grid.frame(of: "tile20"))
+        XCTAssertEqual(grid.tile(at: CGPoint(x: frame.midX, y: frame.midY)), "tile20")
+        XCTAssertNil(grid.tile(at: CGPoint(x: frame.midX, y: frame.maxY + 1)))
+        XCTAssertEqual(grid.tiles(in: frame.minY...frame.maxY), ["tile20", "tile21"])
+        XCTAssertEqual(grid.height, grid.frame(of: "tile39")?.maxY)
+        XCTAssertEqual(grid.head(of: "one"), CGRect(x: 0, y: 0, width: 300, height: 20))
+    }
+
+    func testASectionWithNoHeadStartsWithItsTiles() {
+        XCTAssertEqual(layout(["a"], width: 300, head: 0).frame(of: "a")?.minY, 0)
+    }
+
+    func testTheHubKeepsATileForEachSpotThatHoldsWhatTheTileShows() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        await model.reload()
+        model.arrange()
+        try await wait("the Store lists its spot", until: { self.model.hub.store.count == 1 })
+        model.show(tab: .store)
+
+        let tile = try XCTUnwrap(model.hub.tiles.flatMap(\.tiles).first)
+        XCTAssertEqual(tile.title, "Clock")
+        XCTAssertEqual(tile.line, "Tells the time")
+        XCTAssertEqual(tile.mark, .get)
+        XCTAssertEqual(tile.spoken, "Tells the time, Get")
+        XCTAssertEqual(tile.card?.state.title, "Clock")
+        XCTAssertEqual(tile.size, tile.card?.size)
+    }
+
+    func testAFoldedGroupKeepsItsHeadAndNoTiles() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        await model.reload()
+        model.arrange()
+        let group = try XCTUnwrap(model.hub.groups.first)
+
+        model.fold(group.id)
+
+        XCTAssertEqual(model.hub.tiles.first?.head.title, group.title)
+        XCTAssertEqual(model.hub.tiles.first?.tiles, [])
+    }
+
+    func testATileScrolledOutOfTheWindowHasNoPlaceInIt() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        await model.reload()
+        model.arrange()
+        model.show(layout: .icon)
+        model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 900, height: 600))
+        model.hub.keep(grid: layout(["alpha"], width: 300))
+
+        var origin = CGPoint(x: 10, y: 40)
+        model.hub.keep(gridOrigin: { origin })
+        XCTAssertNotNil(model.hub.rect(ofRow: "alpha"))
+        origin = CGPoint(x: 10, y: -900)
+        XCTAssertNil(model.hub.rect(ofRow: "alpha"))
+    }
+
+    func testAHiddenListHasNoTileAtAPoint() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        await model.reload()
+        model.arrange()
+        model.show(layout: .icon)
+        model.hub.keep(grid: layout(["alpha"], width: 300))
+        XCTAssertNotNil(model.hub.frame(inWindowOf: "alpha"))
+        XCTAssertNotNil(model.hub.row(atWindow: CGPoint(x: 5, y: 60)))
+
+        model.showList(false)
+
+        XCTAssertNil(model.hub.frame(inWindowOf: "alpha"))
+        XCTAssertNil(model.hub.row(atWindow: CGPoint(x: 5, y: 60)))
+    }
+
+    func testAPickTellsNoReaderOfTheTiles() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        try script("beta", toml: "title = 'Beta'", "")
+        await model.reload()
+        model.arrange()
+        let told = Told()
+        withObservationTracking { _ = model.hub.tiles } onChange: { told.count += 1 }
+
+        model.pick("beta")
+        model.pick("alpha")
+
+        XCTAssertEqual(told.count, 0)
+    }
+
+    func testAScrollStepInsideTheSameRowsChangesNoTile() {
+        var band = TileBand()
+        XCTAssertEqual(band.take(["a", "b"]), .init(entered: ["a", "b"], left: []))
+        XCTAssertNil(band.take(["a", "b"]))
+    }
+
+    func testAScrollStepNamesOnlyTheTilesThatEnterOrLeave() {
+        var band = TileBand()
+        _ = band.take(["a", "b", "c", "d"])
+        XCTAssertEqual(band.take(["c", "d", "e", "f"]), .init(entered: ["e", "f"], left: ["a", "b"]))
+        XCTAssertEqual(band.ids, ["c", "d", "e", "f"])
+    }
+
+    func testPrintsOverTheLimitLoseOnlyTheTilesFarFromTheView() {
+        var prints = TileCache<Int>(limit: 30, bytes: { $0 })
+        prints.keep(10, of: "far", sparing: ["far"])
+        prints.keep(10, of: "a", sparing: ["far", "a"])
+        prints.keep(10, of: "b", sparing: ["a", "b"])
+        XCTAssertNotNil(prints["far"])
+
+        prints.keep(10, of: "c", sparing: ["a", "b", "c"])
+
+        XCTAssertNil(prints["far"])
+        XCTAssertNotNil(prints["a"])
+        XCTAssertNotNil(prints["b"])
+        XCTAssertNotNil(prints["c"])
+    }
+
+    func testAPrintDrawnAgainCountsOnce() {
+        var prints = TileCache<Int>(limit: 30, bytes: { $0 })
+        prints.keep(10, of: "b", sparing: [])
+        for _ in 0..<5 { prints.keep(20, of: "a", sparing: ["a"]) }
+        XCTAssertNotNil(prints["b"])
+    }
+
+    private final class Told: @unchecked Sendable {
+        var count = 0
+    }
+
+    func testEachTileRestsOnWholePoints() {
+        let tiles = (0..<7).map { TileLayout.Entry(id: "\($0)", line: 10) }
+        for width: CGFloat in [412, 500.5, 593, 640] {
+            let grid = TileLayout(sections: [.init(id: "a", head: 20.3, tiles: tiles)], width: width, words: .init(title: 16, line: 14))
+            for tile in 0..<7 {
+                let frame = grid.frame(of: "\(tile)") ?? .null
+                XCTAssertEqual(frame, frame.integral, "\(width)")
+            }
+        }
+    }
+}

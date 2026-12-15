@@ -45,6 +45,7 @@ public enum MotionTokens {
     public static var growSettle: Double { SpotTokens.layout.motion.settle * slow }
     public static let answerPause = 0.15
     public static let searchPause: TimeInterval = 0.2
+    public static let scrollRest: TimeInterval = 0.1
     public static var hoverIntent: TimeInterval { 0.12 * slow }
 
     public static let cardShare = 0.5
@@ -62,6 +63,7 @@ public enum MotionTokens {
     public static var pressedScale: Double { SpotTokens.layout.motion.pressedScale }
     public static var liftedScale: Double { SpotTokens.layout.motion.liftedScale }
     public static var focusedScale: Double { SpotTokens.layout.motion.focusedScale }
+    public static let targetScale = 1.15
     public static let pushedScale = 0.4
     public static let stepFadeWidth = 0.3
     public static let menuStartScale = 0.9

@@ -39,9 +39,13 @@ struct SpotCustomView: View, @MainActor Equatable {
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipShape(SpotRoundShape(radius: corner))
             .allowsHitTesting(send != nil)
-            .task(id: isHeld ? nil : loadKey) {
+            .spotLoad(id: isHeld ? nil : loadKey, isDue: isBuilding) {
                 if !isHeld { await views.load(source) }
             }
+    }
+
+    private var isBuilding: Bool {
+        if case .building = views.phase(of: source) { true } else { false }
     }
 
     private var loadKey: String? {

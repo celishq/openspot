@@ -33,6 +33,7 @@ public final class Store {
     @ObservationIgnored var opening: String?
     @ObservationIgnored private var wanted: String?
     @ObservationIgnored var pages: [String: (card: StoreCard, page: StorePage)] = [:]
+    @ObservationIgnored private var fetches: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var readingAhead: Task<Void, Never>?
     @ObservationIgnored var opened: StoreSource?
     @ObservationIgnored var checking: Task<Void, Never>?
@@ -47,7 +48,10 @@ public final class Store {
     @ObservationIgnored private let tools: SwiftBuild
     @ObservationIgnored let changed: @MainActor () async -> Void
     @ObservationIgnored private let installed: @MainActor (String, PanelCell?) async -> [String]
-    @ObservationIgnored private var clashCell: PanelCell?
+    @ObservationIgnored private var askCell: PanelCell?
+    @ObservationIgnored private var isAnswerDue = false
+    @ObservationIgnored private var isDeclined = false
+    @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored let toast: @MainActor (ToastNote) -> Void
     @ObservationIgnored let listed: @MainActor () -> Void
 
@@ -261,9 +265,10 @@ public final class Store {
         guard !fetching.contains(id), let relay = home(of: id)?.place.source?.relay else { return }
         fetching.insert(id)
         let places = places
-        Task { [weak self] in
+        fetches[id] = Task { [weak self] in
             _ = await Self.run({ try await places.getStoreSpot(id, in: relay) })
             guard let self else { return }
+            self.fetches[id] = nil
             self.pages[id] = nil
             if self.page?.id == id { await self.load(id) }
             self.fetching.remove(id)
@@ -284,7 +289,7 @@ public final class Store {
         if choice != shown { shown = choice }
     }
 
-    public func installPage(at cell: PanelCell? = nil) async {
+    public func installPage() async {
         guard let page, !fetching.contains(page.id) else { return }
         let id = page.id
         if page.isCard {
@@ -298,18 +303,64 @@ public final class Store {
             toast("Openspot fetched \(page.spot.name) and checked each file. Read its review, then choose Get again.")
             return
         }
+        await install(id, from: place, read: page.trust)
+    }
+
+    func install(_ id: String, at cell: PanelCell) async -> Bool {
+        if home(of: id) == nil { await read() }
+        guard let home = home(of: id) else { return true }
+        await fetches[id]?.value
+        if let relay = home.place.source?.relay {
+            let places = places
+            if case .failure(let error) = await Self.run({ try await places.getStoreSpot(id, in: relay) }) {
+                toast(.failure("Openspot did not get \(home.card.spot.name). \(SpotsModel.reason(error))"))
+                return true
+            }
+        }
+        let open = page.flatMap { $0.id == id && !$0.isCard ? $0 : nil }
+        return await install(id, from: home.place, read: open?.trust, at: cell)
+    }
+
+    private func put(_ next: StoreAsk, at cell: PanelCell?) async -> Bool {
+        while isAnswerDue { await answer() }
+        isAnswerDue = true
+        isDeclined = false
+        askCell = cell
+        ask = next
+        guard cell != nil else { return true }
+        await answer()
+        return !isDeclined
+    }
+
+    private func answer() async {
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    private func settle(isDeclined declined: Bool = false) {
+        guard isAnswerDue else { return }
+        isAnswerDue = false
+        isDeclined = declined
+        let ended = waiting
+        waiting = []
+        ended.forEach { $0.resume() }
+    }
+
+    @discardableResult
+    private func install(_ id: String, from place: StorePlace, read: [ReviewLine]?, at cell: PanelCell? = nil) async -> Bool {
         switch await Self.review(id, at: place, places, opened: opened, tools: tools, now: clock.now()) {
-        case .success(let review?) where review.lines != page.trust:
+        case .success(let review?) where read != nil && review.lines != read:
             await load(id)
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
+        case .success(let review?) where cell != nil && read == nil && review.isAsked:
+            return await put(.install(review), at: cell)
         case .success(let review?) where review.clashes:
-            clashCell = cell
-            ask = .clash(review)
+            return await put(.clash(review), at: cell)
         case .success(let review?):
             await act(landing: review.install.landing(nil), at: cell) { try await review.install.run(nil, isConfirmed: true) }
         case .success(nil): toast("\(id) is one of your spots already.")
         case .failure(let error): toast(.failure(SpotsModel.reason(error)))
         }
+        return true
     }
 
     public func update(_ id: String) async {
@@ -356,12 +407,15 @@ public final class Store {
 
     public func confirm(_ clash: SpotClash? = nil) async {
         guard let ask else { return }
+        if case .install(let review) = ask { return await agree(to: review) }
+        defer { settle() }
         let yours = InstalledSpots(places: places, clock: clock)
         switch ask {
+        case .install: return
         case .clash(let review):
             guard let clash else { return }
             self.ask = nil
-            await act(landing: review.install.landing(clash), at: clashCell) { try await review.install.run(clash, isConfirmed: true) }
+            await act(landing: review.install.landing(clash), at: askCell) { try await review.install.run(clash, isConfirmed: true) }
         case .update(let change):
             self.ask = nil
             if !(await act { try await yours.update(change.id, isConfirmed: true, reviewed: change.reviewed) }) { await read() }
@@ -371,8 +425,31 @@ public final class Store {
         }
     }
 
+    private func agree(to review: StoreReview) async {
+        ask = nil
+        guard let home = home(of: review.id) else { return settle() }
+        switch await Self.review(review.id, at: home.place, places, opened: opened, tools: tools, now: clock.now()) {
+        case .success(let next?) where !next.isSame(as: review):
+            toast("\(next.name) changed after Openspot asked, so it added nothing. Read it again.")
+            ask = .install(next)
+        case .success(let next?) where next.clashes:
+            ask = .clash(next)
+        case .success(let next?):
+            await act(landing: next.install.landing(nil), at: askCell) { try await next.install.run(nil, isConfirmed: true) }
+            settle()
+        case .success(nil):
+            toast("\(review.name) is one of your spots already.")
+            settle()
+        case .failure(let error):
+            toast(.failure(SpotsModel.reason(error)))
+            settle()
+        }
+    }
+
     public func dismissAsk() {
-        if ask != nil { ask = nil }
+        guard ask != nil else { return }
+        ask = nil
+        settle(isDeclined: true)
     }
 
     @discardableResult
@@ -440,9 +517,12 @@ public final class Store {
             let chosen = place.source.flatMap { place in sources.first { $0 == place } }
             guard let install = try SpotCatalog(places: places, config: config, stores: sources).install(id, in: places, from: chosen) else { return nil }
             let source = chosen ?? sources.first { $0.find(id) != nil }
+            let reviewed = try install.review(lacksTools: lacksTools)
+            let author = reviewed.shared.proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
-                updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: try install.review(lacksTools: lacksTools).lines, install: install,
+                updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: reviewed.lines, author: author,
+                warnings: reviewed.warnings, isRisky: author == nil || reviewed.uses.contains(.fullAccess), install: install,
                 clashes: install.clashes()
             )
         }

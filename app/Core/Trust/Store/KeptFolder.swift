@@ -12,8 +12,7 @@ struct KeptFolder {
         try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
         let value = try await fill(kept, work)
         try Task.checkCancellation()
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.moveItem(at: url, to: work.appendingPathComponent("old", isDirectory: true)) }
-        try FileManager.default.moveItem(at: kept, to: url)
+        try kept.put(inPlaceOf: url)
         return value
     }
 }

@@ -46,7 +46,7 @@ final class PanelLayoutTests: XCTestCase {
             PanelSpot(size: .small, cell: PanelCell(row: 0, column: 1)),
             PanelSpot(size: .square, cell: PanelCell(row: 0, column: 0))
         ]
-        let placements = layout.place(spots, first: 2)
+        let placements = layout.place(spots, first: [2])
         XCTAssertEqual(placements.map { [$0.index, $0.row, $0.column] }, [[0, 0, 2], [1, 0, 3], [2, 0, 0]])
     }
 

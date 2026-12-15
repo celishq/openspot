@@ -1,19 +1,21 @@
 import OpenspotCore
 import SwiftUI
 
-struct StoreCardPreview: View {
+struct CardPreview: View {
     let spot: Spot
     let face: ViewTree
     let size: SpotSize
     var scale: CGFloat?
     var state: SpotState?
+    let pictureTimes: [String: Double]
 
-    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil) {
+    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil, pictureTimes: [String: Double] = [:]) {
         self.spot = spot
         self.face = face
         self.size = size
         self.scale = scale
         self.state = state
+        self.pictureTimes = pictureTimes
     }
 
     init(spot: Spot, card: SampleCard, scale: CGFloat?) {
@@ -29,7 +31,8 @@ struct StoreCardPreview: View {
             .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: frame.width, height: frame.height)
             .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
-            .modifier(SpotGlass(shape: shape, isSolid: isSolid))
+            .background { if isSolid { shape.fill(SpotTheme.solid) } }
+            .spotGlass(!isSolid, in: shape)
             .environment(\.spotIsShown, true)
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
@@ -50,7 +53,7 @@ struct StoreCardPreview: View {
     @ViewBuilder
     private func content(isDrawn: Bool) -> some View {
         if isDrawn {
-            CardTreeView(face: face, size: size, spot: spot.id)
+            CardTreeView(face: face, size: size, spot: spot.id, pictureTimes: pictureTimes)
         } else if size == .small {
             glyph.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if size.rows > 1 {

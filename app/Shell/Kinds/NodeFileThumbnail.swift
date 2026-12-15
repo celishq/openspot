@@ -18,7 +18,7 @@ struct NodeFileThumbnail: View {
                 }
             }
             .frame(width: room.size.width, height: room.size.height)
-            .task(id: path) { image = await Self.image(of: path, side: max(room.size.width, room.size.height), scale: scale) }
+            .spotLoad(id: path) { image = await Self.image(of: path, side: max(room.size.width, room.size.height), scale: scale) }
         }
     }
 

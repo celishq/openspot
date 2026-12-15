@@ -9,14 +9,8 @@ struct HubStoreAsk: View {
         let ask = store?.ask
         Color.clear
             .allowsHitTesting(false)
-            .alert(
-                ask.map(StoreAskView.title) ?? "",
-                isPresented: Binding(get: { ask != nil }, set: { if !$0 { Task { store?.dismissAsk() } } }),
-                presenting: ask
-            ) { ask in
-                if let store { StoreAskView(store: store, ask: ask) }
-            } message: { ask in
-                Text(StoreAskView.message(ask))
+            .sheet(item: Binding(get: { ask }, set: { if $0 == nil { Task { store?.dismissAsk() } } })) { ask in
+                if let store { StoreAskView(model: model, store: store, ask: ask) }
             }
     }
 }

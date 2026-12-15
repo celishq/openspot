@@ -14,13 +14,13 @@ struct SpotPictureStage<Content: View>: View {
         self.content = content()
     }
 
-    @Environment(\.spotDrawsGlass) private var drawsGlass
+    @Environment(\.spotMaterial) private var material
 
     static var margin: CGFloat { 48 }
 
     var body: some View {
         ZStack {
-            if !drawsGlass {
+            if material == .flat {
                 SpotWallpaper(seed: seed)
                 SpotWallpaper.blurred(seed: seed, size: CGSize(width: size.width + 2 * Self.margin, height: size.height + 2 * Self.margin))
                     .overlay(Color.black.opacity(SpotWallpaper.glassShade))

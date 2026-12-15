@@ -6,11 +6,6 @@ extension EnvironmentValues {
     @Entry var spotIsShown = true
     @Entry var spotPanel = OpenspotCore.PanelLayout()
     @Entry var spotFade = 1.0
-    #if OPENSPOT_TOOLS
-    @Entry var spotDrawsGlass = SpotMotionProbe.drawsGlass
-    #else
-    @Entry var spotDrawsGlass = true
-    #endif
     @Entry var spotIsHeld = false
     @Entry var spotMoves = true
 }

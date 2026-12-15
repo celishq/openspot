@@ -7,4 +7,23 @@ public enum HubMark: Equatable, Sendable {
     case update
     case changed
     case running
+
+    public var title: String {
+        switch self {
+        case .get: "Get"
+        case .installed: "Installed"
+        case .needsYou(let need): need.title
+        case .update: "Update"
+        case .changed: "Changed since published"
+        case .running: "Running"
+        }
+    }
+
+    public var symbol: String? {
+        switch self {
+        case .update: "arrow.down.circle"
+        case .changed: "arrow.up.circle"
+        case .get, .installed, .needsYou, .running: nil
+        }
+    }
 }

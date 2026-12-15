@@ -165,6 +165,7 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertNotEqual(store.offered.first { $0.id == "clock" }?.samples, old)
         XCTAssertEqual(tells, 0)
+        try await wait("the tile shows the new sample", until: { model.hub.tiles.flatMap(\.tiles).first { $0.id == "clock" }?.card == store.samples["clock"]?.card })
     }
 
     func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {

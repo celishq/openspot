@@ -11,22 +11,29 @@ public struct PanelLayout: Equatable, Sendable {
         self.rows = rows
     }
 
-    public func place(_ spots: [PanelSpot], first: Int? = nil) -> [SpotPlacement] {
+    public func place(_ spots: [PanelSpot], first: [Int] = []) -> [SpotPlacement] {
         var taken = Array(repeating: false, count: columns * rows)
         var placements: [SpotPlacement] = []
         let reading = { (cell: PanelCell) in cell.row * columns + cell.column }
         let cells = spots.map { $0.cell.flatMap { holds($0) ? $0 : nil } }
-        let held = spots.indices.filter { $0 != first && cells[$0] != nil }
+        let held = spots.indices.filter { !first.contains($0) && cells[$0] != nil }
             .sorted { (reading(cells[$0]!), $0) < (reading(cells[$1]!), $1) }
-        let loose = spots.indices.filter { $0 != first && cells[$0] == nil }
-        for index in (first.map { [$0] } ?? []) + held + loose where spots.indices.contains(index) {
+        let loose = spots.indices.filter { !first.contains($0) && cells[$0] == nil }
+        for index in first + held + loose where spots.indices.contains(index) {
             let spot = spots[index]
-            let start = index == first ? spot.cell.map { clamped($0, for: spot.size) } : cells[index]
+            let start = first.contains(index) ? spot.cell.map { clamped($0, for: spot.size) } : cells[index]
             guard let cell = freeCell(for: spot.size, from: start.map(reading) ?? 0, in: taken) else { continue }
             mark(cell, spot.size, in: &taken)
             placements.append(SpotPlacement(index: index, row: cell.row, column: cell.column, size: spot.size))
         }
         return placements.sorted { $0.index < $1.index }
+    }
+
+    public func room(for guests: [PanelSpot], among placements: [SpotPlacement]) -> (others: [SpotPlacement], guests: [SpotPlacement]) {
+        let count = placements.count
+        let spots = placements.map { PanelSpot(size: $0.size, cell: $0.cell) } + guests
+        let laid = place(spots, first: Array(count..<spots.count))
+        return (laid.filter { $0.index < count }.map { $0.reindexed(placements[$0.index].index) }, laid.filter { $0.index >= count })
     }
 
     public func list(_ sizes: [SpotSize]) -> [SpotPlacement] {
@@ -110,10 +117,10 @@ public struct PanelLayout: Equatable, Sendable {
 
     public func moved(_ index: Int, to cell: PanelCell, size: SpotSize, in placements: [SpotPlacement]) -> [SpotPlacement]? {
         var spots = placements.map { PanelSpot(size: $0.size, cell: $0.cell) }
-        guard spots.indices.contains(index) else { return nil }
-        spots[index] = PanelSpot(size: size, cell: cell)
-        let next = place(spots, first: index)
-        return next.count == spots.count ? next : nil
+        guard let moving = placements.firstIndex(where: { $0.index == index }) else { return nil }
+        spots[moving] = PanelSpot(size: size, cell: cell)
+        let next = place(spots, first: [moving])
+        return next.count == spots.count ? next.map { $0.reindexed(placements[$0.index].index) } : nil
     }
 
     public var row: SpotSize {
