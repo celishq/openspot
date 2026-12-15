@@ -247,7 +247,7 @@ final class ActionMenuTests: XCTestCase {
         var menu = try XCTUnwrap(ActionMenu(spot: spot, item: nil, extras: [.history, .settings, .hide], offered: [
             offer("stop", "Stop", section: .use), offer("edit", "Edit"), offer("delete", "Move to Trash", section: .away),
             offer("icon", "Change Icon", isSearchOnly: true), offer("icon.draw", "Draw…", isSearchOnly: true), offer("star", "Star", of: "Zoo"), offer("pull", "Pull", of: "GitHub"), offer("rare", "Rare", of: "GitHub", isSearchOnly: true),
-        ], trailing: [.showInStore, .reset]))
+        ], searchOnly: [.showInStore, .reset]))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "Own 1", "Own 2", "Own 3", "Own 4", "Stop", "Timeline", "Settings", "Edit", "Pull", "Hide from Search", "Move to Trash"])
         for (text, title) in [("own 5", "Own 5"), ("draw", "Change Icon › Draw…"), ("star", "Zoo › Star"), ("rare", "GitHub › Rare"), ("reset", CommandAction.reset.title), ("show in store", CommandAction.showInStore.title)] {

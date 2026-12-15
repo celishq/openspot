@@ -8,6 +8,7 @@ public struct ActionMenu: Equatable, Sendable {
         var isQuiet = false
         public var owner: String?
         var section = MenuSection.use
+        var isSearchOnly = false
         public var children: [Row] = []
         public var icon: Icon?
 
@@ -59,45 +60,28 @@ public struct ActionMenu: Equatable, Sendable {
     private var searches = true
     static let alwaysFirst = "Always first"
 
-    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], trailing: [CommandAction] = [], head: ThingHead? = nil, locked: Set<String> = []) {
+    public init?(spot: Spot, item: SpotItem?, showsOpen: Bool = true, showsOwn: Bool = true, extras: [CommandAction] = [], offered: [OfferedAction] = [], searchOnly: [CommandAction] = [], head: ThingHead? = nil, locked: Set<String> = []) {
         self.head = head
-        var rows: [Row] = []
+        var open: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
-            rows.append(Row(title: title, keyLabel: "⏎", action: nil, icon: item == nil && spot.soleCommand.map(locked.contains) == true ? Self.lock : nil))
+            open.append(Row(title: title, keyLabel: "⏎", action: nil, icon: item == nil && spot.soleCommand.map(locked.contains) == true ? Self.lock : nil))
         }
         let own = (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : nil) }
-        let named = Set((rows + own).map(\.title))
+        let named = Set((open + own).map(\.title))
         let added = Self.nested(extras.filter { !named.contains($0.title) }.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: $0.section, icon: $0.ownID.flatMap { locked.contains($0) ? Self.lock : nil }) })
         let isCommand = { (row: Row) in if case .command = row.action?.kind { true } else { false } }
-        let commands = own + added.filter(isCommand)
-        let listed = item == nil ? Self.commandLimit : commands.count
-        let sorted = offered.enumerated().sorted {
-            ($0.element.section.order, $0.element.section.spot ?? "", $0.element.section.spot == nil ? "" : $0.element.owner, $0.offset) < ($1.element.section.order, $1.element.section.spot ?? "", $1.element.section.spot == nil ? "" : $1.element.owner, $1.offset)
-        }.map(\.element)
-        let rare = Set(sorted.filter(\.isSearchOnly).map { "\($0.owner) \($0.action.id)" })
-        let isRare = { (row: Row) in rare.contains("\(row.owner ?? "") \(row.action?.id ?? "")") }
-        let offers = Self.nested(sorted.map { Row(title: $0.action.title, keyLabel: $0.action.key?.label ?? "", action: $0.action, isQuiet: true, owner: $0.owner, section: $0.section) })
-        let others = added.filter { !isCommand($0) }
-        let appOffers = offers.filter { $0.section.spot == nil && !isRare($0) }
-        rows += commands.prefix(listed) + appOffers.filter { $0.section == .use } + others.filter { $0.section == .use }
-        rows += others.filter { $0.section == .change } + appOffers.filter { $0.section == .change }
-        let last = others.filter { $0.section == .away } + appOffers.filter { $0.section == .away }
-        var room = Self.lineLimit - rows.count - last.count - 1
-        var counts: [String: Int] = [:]
-        var hiddenOffers = offers.filter { $0.section.spot == nil && isRare($0) }
-        for row in offers where row.section.spot != nil {
-            let count = counts[row.owner ?? "", default: 0]
-            let lines = count == 0 ? 2 : 1
-            guard !isRare(row), count < Self.spotLimit, lines <= room else { hiddenOffers.append(row); continue }
-            rows.append(row)
-            counts[row.owner ?? ""] = count + 1
-            room -= lines
+        var commands = own + added.filter(isCommand)
+        if item == nil {
+            for index in commands.indices.dropFirst(Self.commandLimit) { commands[index].isSearchOnly = true }
         }
-        rows += last
-        unlisted = commands.dropFirst(listed) + hiddenOffers + trailing.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: .change) }
+        let offers = Self.nested(offered.map { Row(title: $0.action.title, keyLabel: $0.action.key?.label ?? "", action: $0.action, isQuiet: true, owner: $0.owner, section: $0.section, isSearchOnly: $0.isSearchOnly) })
+        let rare = searchOnly.map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, isQuiet: true, section: .change, isSearchOnly: true) }
+        let uses = offers.filter { $0.section == .use }
+        let all = Self.fitted(Self.sorted(open + commands + uses + added.filter { !isCommand($0) } + offers.filter { $0.section != .use } + rare))
+        rows = all.filter { !$0.isSearchOnly }
+        unlisted = all.filter(\.isSearchOnly)
         guard !rows.isEmpty || !unlisted.isEmpty || head != nil else { return nil }
-        self.rows = rows
         shown = rows
         movable = Self.movable(in: rows)
         found = SearchList((rows + unlisted).flatMap { row in
@@ -118,6 +102,26 @@ public struct ActionMenu: Equatable, Sendable {
 
     public static func preview(of order: ContextMenuOrder) -> ActionMenu {
         ActionMenu(order: order)
+    }
+
+    private static func sorted(_ rows: [Row]) -> [Row] {
+        let key = { (index: Int) in (rows[index].section.order, rows[index].section.spot ?? "", rows[index].section.spot == nil ? "" : rows[index].owner ?? "", index) }
+        return rows.indices.sorted { key($0) < key($1) }.map { rows[$0] }
+    }
+
+    private static func fitted(_ rows: [Row]) -> [Row] {
+        var rows = rows
+        var room = lineLimit - 1 - rows.filter { !$0.isSearchOnly && $0.section.spot == nil }.count
+        var counts: [String: Int] = [:]
+        for index in rows.indices where rows[index].section.spot != nil && !rows[index].isSearchOnly {
+            let owner = rows[index].owner ?? ""
+            let count = counts[owner, default: 0]
+            let lines = count == 0 ? 2 : 1
+            guard count < spotLimit, lines <= room else { rows[index].isSearchOnly = true; continue }
+            counts[owner] = count + 1
+            room -= lines
+        }
+        return rows
     }
 
     private static func nested(_ rows: [Row]) -> [Row] {

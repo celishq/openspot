@@ -150,7 +150,7 @@ extension SpotsModel {
             showsOpen: !isOpenList || target.item != nil,
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
-            trailing: hubActions(on: target),
+            searchOnly: hubActions(on: target),
             locked: Set(locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
     }
