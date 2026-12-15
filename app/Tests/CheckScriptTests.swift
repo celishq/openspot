@@ -120,7 +120,7 @@ final class CheckScriptTests: XCTestCase {
         let root = try cleanTree()
         let file = root.appendingPathComponent("app/Shell/Picture/PanelPicture.swift")
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try ("content.environment(\\.spotDrawsGlass, false)\nview.cache" + "Display(in: view.bounds, to: bitmap)\n").write(to: file, atomically: true, encoding: .utf8)
+        try ("content.spotStill()\nview.cache" + "Display(in: view.bounds, to: bitmap)\n").write(to: file, atomically: true, encoding: .utf8)
 
         XCTAssertEqual(try status(of: "glass", in: root), 0)
     }
