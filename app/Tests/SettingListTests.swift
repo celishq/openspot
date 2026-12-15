@@ -79,7 +79,6 @@ final class SettingListTests: XCTestCase {
         }
         let app = FakeRunningApp()
         await app.offerSlowMotion()
-        await app.offerAutoUpdate()
         let mac = Mac(login: { LoginItem(isOn: { true }, set: { _ in }) })
 
         let rows = try await rows(["--spot", "openspot"], mac: mac, app: app)

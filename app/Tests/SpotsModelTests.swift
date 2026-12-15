@@ -191,7 +191,7 @@ final class SpotsModelTests: PanelCase {
         try script("other", toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.app.front\" = true", "printf 'frame=\\ntitle=Other\n'")
         try await model.reloadOnPanel()
 
-        model.updateIsReady("0.3.0")
+        model.updateFound("0.3.0")
 
         try await wait("the read of the update") { (try? String(contentsOfFile: seen, encoding: .utf8)) == "0.3.0" }
     }

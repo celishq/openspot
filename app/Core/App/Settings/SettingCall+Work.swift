@@ -86,7 +86,8 @@ extension SettingCall {
         case .autoUpdate(let isOn):
             if let app {
                 CommandAnswer.work {
-                    guard await app.autoUpdate(isOn) != nil else { throw SpotError.failed(1, "This copy of Openspot does not update itself.") }
+                    guard let update = await app.update else { throw UpdateCall.unavailable }
+                    await update.setAutomatic(isOn)
                     return ""
                 }
             } else {

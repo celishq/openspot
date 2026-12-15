@@ -691,7 +691,7 @@ public final class SpotsModel {
         }
     }
 
-    public func updateIsReady(_ version: String) {
+    public func updateFound(_ version: String) {
         runs.raise(.named(EventName.appUpdate, value: version, showsEachSpot: true))
     }
 
