@@ -17,9 +17,6 @@ struct HubGrid: View {
                         .layoutValue(key: HubTileSlot.Key.self, value: .head(group.id))
                 }
             }
-            .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] in
-                model.hub.keep(gridOrigin: $0)
-            }
             .modifier(HubGridPointer(model: model))
         }
         .contentMargins(.vertical, SpotTokens.hubTileGap, for: .scrollContent)

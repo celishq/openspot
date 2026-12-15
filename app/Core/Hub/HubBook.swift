@@ -16,7 +16,7 @@ public final class HubBook {
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored var rows: [String: CGRect] = [:]
     @ObservationIgnored public private(set) var grid: HubGridLayout?
-    @ObservationIgnored private var gridOrigin = CGPoint.zero
+    @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
     @ObservationIgnored public internal(set) var place = HubPlace()
@@ -91,19 +91,21 @@ public final class HubBook {
         grid = next
     }
 
-    public func keep(gridOrigin origin: CGPoint) {
+    public func keep(gridOrigin origin: @escaping () -> CGPoint) {
         gridOrigin = origin
     }
 
     public func frame(inWindowOf id: String) -> CGRect? {
         guard shownLayout == .icon else { return rows[id] }
-        guard isListShown, let frame = grid?.frame(of: id)?.offsetBy(dx: gridOrigin.x, dy: gridOrigin.y), keptBounds.map(frame.intersects) ?? true else { return nil }
+        let origin = gridOrigin()
+        guard isListShown, let frame = grid?.frame(of: id)?.offsetBy(dx: origin.x, dy: origin.y), keptBounds.map(frame.intersects) ?? true else { return nil }
         return frame
     }
 
     func row(atWindow point: CGPoint) -> String? {
         guard shownLayout == .icon else { return items.first { rows[$0.id]?.contains(point) == true }?.id }
-        return !isListShown ? nil : grid?.tile(at: CGPoint(x: point.x - gridOrigin.x, y: point.y - gridOrigin.y))
+        let origin = gridOrigin()
+        return !isListShown ? nil : grid?.tile(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
     }
 
     public func keep(bounds rect: CGRect) {

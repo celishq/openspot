@@ -5,8 +5,6 @@ final class HubTileCell: NSView {
     private let print = HubTileLayer()
     private let card = HubTileLayer()
     private var face: HubTileFace?
-    private var look = HubTileLook()
-    private var place = CGRect.zero
     var pick: (String) -> Void = { _ in }
     var get: (String) -> Void = { _ in }
 
@@ -28,25 +26,23 @@ final class HubTileCell: NSView {
         true
     }
 
-    func show(_ next: HubTileFace, look nextLook: HubTileLook, at frame: CGRect) {
-        let isStale = next != face || nextLook != look || frame.size != place.size
-        if next != face {
-            face = next
-            toolTip = next.hint
-            setAccessibilityLabel(next.title)
-            setAccessibilityValue(next.spoken)
-            setAccessibilityCustomActions(next.mark == .get ? [NSAccessibilityCustomAction(name: HubMark.get.title) { [get] in
-                get(next.id)
+    func show(_ next: HubFaceImage, at frame: CGRect) {
+        if next.face != face {
+            face = next.face
+            toolTip = next.face.hint
+            setAccessibilityLabel(next.face.title)
+            setAccessibilityValue(next.face.spoken)
+            setAccessibilityCustomActions(next.face.mark == .get ? [NSAccessibilityCustomAction(name: HubMark.get.title) { [get, id = next.face.id] in
+                get(id)
                 return true
             }] : [])
         }
-        take(nextLook)
-        if frame != place {
-            place = frame
-            self.frame = frame
-            print.frame = CGRect(origin: .zero, size: frame.size)
-        }
-        if isStale { redraw() }
+        card.isHidden = next.look.isLifted
+        if frame != self.frame { self.frame = frame }
+        let pixels = CGSize(width: CGFloat(next.image.width), height: CGFloat(next.image.height))
+        let scale = window?.backingScaleFactor ?? 1
+        print.frame = CGRect(x: 0, y: 0, width: pixels.width / scale, height: pixels.height / scale)
+        print.contents = next.image
     }
 
     func show(_ image: HubTileImage?, stage: CGSize) {
@@ -54,34 +50,6 @@ final class HubTileCell: NSView {
         guard let image else { return }
         let grown = CGSize(width: image.size.width.rounded(.up), height: image.size.height.rounded(.up))
         card.frame = CGRect(x: 0, y: 0, width: grown.width * stage.width / image.size.width, height: grown.height * stage.height / image.size.height)
-    }
-
-    func mark(_ next: HubTileLook) {
-        guard next != look else { return }
-        take(next)
-        redraw()
-    }
-
-    private func take(_ next: HubTileLook) {
-        look = next
-        card.isHidden = next.isLifted
-    }
-
-    func redraw() {
-        guard let face else { return }
-        print.show(face, size: place.size, look: look, in: effectiveAppearance)
-    }
-
-    override func viewDidChangeBackingProperties() {
-        super.viewDidChangeBackingProperties()
-        guard let scale = window?.backingScaleFactor, scale != print.contentsScale else { return }
-        print.contentsScale = scale
-        redraw()
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        redraw()
     }
 
     override func accessibilityPerformPress() -> Bool {

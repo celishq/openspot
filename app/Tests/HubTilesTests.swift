@@ -80,9 +80,10 @@ final class HubTilesTests: PanelCase {
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 900, height: 600))
         model.hub.keep(grid: layout(["alpha"], width: 300))
 
-        model.hub.keep(gridOrigin: CGPoint(x: 10, y: 40))
+        var origin = CGPoint(x: 10, y: 40)
+        model.hub.keep(gridOrigin: { origin })
         XCTAssertNotNil(model.hub.rect(ofRow: "alpha"))
-        model.hub.keep(gridOrigin: CGPoint(x: 10, y: -900))
+        origin = CGPoint(x: 10, y: -900)
         XCTAssertNil(model.hub.rect(ofRow: "alpha"))
     }
 

@@ -4,10 +4,11 @@ import SwiftUI
 
 final class HubTileBoard: NSView {
     private static let pause = Duration.milliseconds(16)
+    private static let rest = Duration.milliseconds(100)
 
     private let model: SpotsModel
     private let shelf: HubTileShelf
-    private let studio = HubTileStudio()
+    private lazy var studio = HubTileStudio { [weak self] in self?.isStill != false }
     private let sources = HubTileSources()
     private var chosen: Set<String> = []
     private var lifted: String?
@@ -17,6 +18,8 @@ final class HubTileBoard: NSView {
     private var spare: [HubTileCell] = []
     private var ahead: Task<Void, Never>?
     private var watch = 0
+    private var cards: [String: HubTileCard]?
+    private var moved = -CFTimeInterval.infinity
     private var goes: Int?
     private var goal: String?
 
@@ -38,17 +41,17 @@ final class HubTileBoard: NSView {
         if nextGoes != goes {
             goes = nextGoes
             if case .row(let id) = start { goal = id } else { goal = nil }
+            DispatchQueue.main.async { [weak self] in self?.moved = -.infinity }
         }
         if nextPalette !== palette {
             palette = nextPalette
-            for cell in Array(cells.values) + spare { cell.redraw() }
-            redrawCards()
+            redraw()
         }
         if nextChosen != chosen || nextLifted != lifted {
             chosen = nextChosen
             lifted = nextLifted
-            for (id, cell) in cells { cell.mark(look(of: id)) }
         }
+        cards = nil
         needsLayout = true
     }
 
@@ -56,6 +59,7 @@ final class HubTileBoard: NSView {
         super.viewDidMoveToWindow()
         NotificationCenter.default.removeObserver(self)
         guard window != nil, let clip = enclosingScrollView?.contentView else { return rest() }
+        model.hub.keep { [weak self] in self?.origin ?? .zero }
         clip.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: clip)
         needsLayout = true
@@ -63,15 +67,26 @@ final class HubTileBoard: NSView {
 
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        redrawCards()
+        redraw()
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        redrawCards()
+        redraw()
+    }
+
+    private var origin: CGPoint {
+        guard let content = window?.contentView else { return .zero }
+        let corner = convert(CGPoint.zero, to: content)
+        return content.isFlipped ? corner : CGPoint(x: corner.x, y: content.bounds.height - corner.y)
+    }
+
+    private var isStill: Bool {
+        CACurrentMediaTime() - moved > MotionTokens.scrollRest
     }
 
     private func rest() {
+        cards = nil
         ahead?.cancel()
         ahead = nil
         watch += 1
@@ -80,6 +95,7 @@ final class HubTileBoard: NSView {
     }
 
     @objc private func scrolled(_ note: Notification) {
+        moved = CACurrentMediaTime()
         step()
     }
 
@@ -115,16 +131,15 @@ final class HubTileBoard: NSView {
             spare.append(cell)
         }
         for id in step.entered { show(id) }
-        follow()
         prepare()
     }
 
     private func show(_ id: String) {
-        guard let face = shelf.faces[id], let frame = shelf.grid.frame(of: id) else { return }
+        guard let frame = shelf.grid.frame(of: id), let print = print(of: id, size: frame.size, sparing: band.ids) else { return }
         let cell = cells[id] ?? spare.popLast() ?? makeCell()
         cells[id] = cell
         if cell.isHidden { cell.isHidden = false }
-        cell.show(face, look: look(of: id), at: frame)
+        cell.show(print, at: frame)
         cell.show(shelf.image(of: id), stage: shelf.stage)
     }
 
@@ -132,16 +147,30 @@ final class HubTileBoard: NSView {
         HubTileLook(isPicked: chosen.contains(id), isLifted: lifted == id)
     }
 
-    private func redrawCards() {
+    private func print(of id: String, size: CGSize, sparing near: [String]) -> HubFaceImage? {
+        guard let window, let face = shelf.faces[id] else { return nil }
+        let look = look(of: id)
+        if let kept = shelf.print(of: id), kept.shows(face, size: size, look: look) { return kept }
+        var image: CGImage?
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            image = LayerPicture(size: size, in: window).image { HubTilePrint(face: face, size: size, look: look).draw() }
+        }
+        guard let image else { return nil }
+        let print = HubFaceImage(face: face, size: size, look: look, image: image)
+        shelf.keep(print, near: near)
+        return print
+    }
+
+    private func redraw() {
         studio.end()
         shelf.empty()
+        for id in band.ids { show(id) }
         freshen()
     }
 
     private func freshen() {
         guard window != nil else { return }
-        if shelf.isEmpty { for id in band.ids { shoot(id) } }
-        follow()
+        if shelf.hasNoCard { for id in band.ids { shoot(id) } }
         prepare()
     }
 
@@ -163,41 +192,59 @@ final class HubTileBoard: NSView {
         }
     }
 
-    private func follow() {
+    private func follow() -> [String: HubTileCard] {
+        if let cards { return cards }
         watch += 1
         let current = watch
-        let pictures = withObservationTracking {
-            band.ids.compactMap { card(of: $0)?.pictures }
+        let next = withObservationTracking {
+            shelf.faces.mapValues { HubTileCard($0, in: model, sources: sources) }
         } onChange: { [weak self] in
             DispatchQueue.main.async {
                 guard let self, self.watch == current else { return }
-                self.follow()
+                self.cards = nil
                 self.prepare()
             }
         }
-        sources.follow(pictures.reduce(into: []) { $0.formUnion($1) })
+        cards = next
+        sources.follow(next.values.reduce(into: []) { $0.formUnion($1.pictures) })
+        return next
     }
 
     private var near: [String] {
-        let seen = visibleRect
-        return shelf.nearest(shelf.grid.tiles(in: seen.minY - seen.height...seen.maxY + seen.height), to: seen.midY, scale: window?.backingScaleFactor ?? 1)
+        shelf.nearest(to: visibleRect.midY, scale: window?.backingScaleFactor ?? 1)
     }
 
-    private func isDue(_ id: String) -> Bool {
+    private func isDue(_ id: String, _ cards: [String: HubTileCard]) -> Bool {
         guard !studio.isShooting(id) else { return false }
         guard let image = shelf.image(of: id) else { return true }
-        return !image.isWhole || image.size != shelf.stage || image.card != card(of: id)
+        return !image.isWhole || image.size != shelf.stage || image.card != cards[id]
+    }
+
+    private func draw(_ id: String, _ cards: [String: HubTileCard]) -> Bool {
+        if isDue(id, cards) { return shoot(id) }
+        return shelf.grid.frame(of: id).flatMap { print(of: id, size: $0.size, sparing: near) } != nil
+    }
+
+    private func lacksPrint(_ id: String) -> Bool {
+        guard let face = shelf.faces[id], let size = shelf.grid.frame(of: id)?.size else { return false }
+        return shelf.print(of: id)?.shows(face, size: size, look: look(of: id)) != true
     }
 
     private func prepare() {
-        guard window != nil, ahead == nil, near.contains(where: isDue) else { return }
+        guard window != nil, ahead == nil else { return }
         ahead = Task { [weak self] in
             var tried: Set<String> = []
             var isDrawn = false
             while let self {
-                if let next = near.first(where: { !tried.contains($0) && isDue($0) }) {
+                guard isStill else {
+                    try? await Task.sleep(for: Self.rest)
+                    guard !Task.isCancelled else { return }
+                    continue
+                }
+                let cards = follow()
+                if let next = near.first(where: { !tried.contains($0) && (isDue($0, cards) || lacksPrint($0)) }) {
                     tried.insert(next)
-                    if shoot(next) { isDrawn = true }
+                    if draw(next, cards) { isDrawn = true }
                     try? await Task.sleep(for: Self.pause)
                     guard !Task.isCancelled else { return }
                 } else if isDrawn {

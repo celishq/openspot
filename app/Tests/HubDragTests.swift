@@ -20,7 +20,7 @@ final class HubDragTests: PanelCase {
     private func keepTile(of id: String, at origin: CGPoint, width: CGFloat) throws -> CGRect {
         let grid = HubGridLayout(sections: [.init(id: "all", head: 0, tiles: [.init(id: id, line: 0)])], width: width, words: .init(title: 16, line: 14))
         model.hub.keep(grid: grid)
-        model.hub.keep(gridOrigin: origin)
+        model.hub.keep(gridOrigin: { origin })
         return try XCTUnwrap(grid.frame(of: id)).offsetBy(dx: origin.x, dy: origin.y)
     }
 

@@ -3,12 +3,14 @@ import SwiftUI
 
 @MainActor
 final class HubTileShelf {
-    private static let byteLimit = 24 << 20
+    private static let cardBytes = 16 << 20
+    private static let faceBytes = 24 << 20
 
     private(set) var sections: [HubGridLayout.Section] = []
     let laid = HubLaidGrid(HubGridLayout(sections: [], width: 0, words: HubTilePrint.words))
     private(set) var faces: [String: HubTileFace] = [:]
-    private var images = HubTilePrints<HubTileImage>(limit: byteLimit, bytes: \.bytes)
+    private var images = HubTilePrints<HubTileImage>(limit: cardBytes, bytes: \.bytes)
+    private var prints = HubTilePrints<HubFaceImage>(limit: faceBytes, bytes: \.bytes)
     private var groups: [HubTileGroup] = []
 
     func take(_ next: [HubTileGroup]) {
@@ -28,7 +30,7 @@ final class HubTileShelf {
         CGSize(width: grid.tileWidth, height: SpotTokens.hubStage(width: grid.tileWidth))
     }
 
-    var isEmpty: Bool {
+    var hasNoCard: Bool {
         images.isEmpty
     }
 
@@ -42,16 +44,24 @@ final class HubTileShelf {
 
     func empty() {
         images.empty()
+        prints.empty()
     }
 
-    func nearest(_ ids: [String], to middle: CGFloat, scale: CGFloat) -> [String] {
-        let bytes = Int(stage.width * scale * stage.height * scale) * 4
-        let sorted = ids.sorted { distance($0, from: middle) < distance($1, from: middle) }
-        guard bytes > 0 else { return [] }
-        return Array(sorted.prefix(Self.byteLimit / bytes))
+    func print(of id: String) -> HubFaceImage? {
+        prints[id]
     }
 
-    private func distance(_ id: String, from middle: CGFloat) -> CGFloat {
-        abs((grid.frame(of: id)?.midY ?? .infinity) - middle)
+    func keep(_ print: HubFaceImage, near: [String]) {
+        prints.keep(print, of: print.face.id, sparing: near)
+    }
+
+    func nearest(to middle: CGFloat, scale: CGFloat) -> [String] {
+        let width = grid.tileWidth * scale
+        let card = Int(width * stage.height * scale) * 4
+        guard let first = faces.keys.first, let height = grid.frame(of: first)?.height, card > 0 else { return [] }
+        let count = min(Self.cardBytes / card, Self.faceBytes / (Int(width * height * scale) * 4))
+        let grid = grid
+        let near = faces.keys.compactMap { id in grid.frame(of: id).map { (id: id, distance: abs($0.midY - middle)) } }
+        return near.sorted { $0.distance < $1.distance }.prefix(count).map(\.id)
     }
 }

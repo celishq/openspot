@@ -5,9 +5,16 @@ import SwiftUI
 @MainActor
 final class HubTileStudio {
     private static let pause = Duration.milliseconds(16)
+    private static let rest = Duration.milliseconds(100)
+
+    private let isStill: () -> Bool
 
     private var spare: NSWindow?
     private var sittings: [String: (window: NSWindow, loads: StillLoads, wait: Task<Void, Never>)] = [:]
+
+    init(isStill: @escaping () -> Bool) {
+        self.isStill = isStill
+    }
 
     func isShooting(_ id: String) -> Bool {
         sittings[id] != nil
@@ -35,12 +42,12 @@ final class HubTileStudio {
             put(away: window)
             return first != nil
         }
-        let wait = Task { [weak self] in
-            while !loads.isSettled {
+        let wait = Task { [weak self, isStill] in
+            while !loads.isSettled || !isStill() {
                 await loads.settled()
-                try? await Task.sleep(for: Self.pause)
+                try? await Task.sleep(for: isStill() ? Self.pause : Self.rest)
                 guard !Task.isCancelled else { return }
-                window.contentView?.layoutSubtreeIfNeeded()
+                if isStill() { window.contentView?.layoutSubtreeIfNeeded() }
             }
             guard let self, !Task.isCancelled else { return }
             let last = image(of: window)
@@ -88,6 +95,6 @@ final class HubTileStudio {
     private func image(of window: NSWindow) -> CGImage? {
         guard let host = window.contentView, let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
         host.cacheDisplay(in: host.bounds, to: bitmap)
-        return bitmap.cgImage
+        return LayerPicture(size: host.bounds.size, in: window).image { bitmap.draw(in: host.bounds, from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil) }
     }
 }
