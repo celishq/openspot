@@ -2,23 +2,23 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-struct TileGrid: NSViewRepresentable {
+struct TileGrid: NSViewControllerRepresentable {
     let model: SpotsModel
     let shelf: TileShelf
     let groups: [TileGroup]
-    let foot: CGFloat
+    let bars: EdgeInsets
     let chosen: Set<String>
     let lifted: String?
     let palette: SpotPalette
     let goes: Int
 
-    func makeNSView(context: Context) -> TileScroll {
-        TileScroll(model: model, shelf: shelf)
+    func makeNSViewController(context: Context) -> TileColumn {
+        TileColumn(model: model, shelf: shelf)
     }
 
-    func updateNSView(_ scroll: TileScroll, context: Context) {
-        scroll.take(foot: foot)
-        scroll.page.take(groups)
-        scroll.page.board.take(chosen: chosen, lifted: lifted, palette: palette, goes: goes, start: model.hub.listStart)
+    func updateNSViewController(_ column: TileColumn, context: Context) {
+        column.take(head: bars.top, foot: bars.bottom)
+        column.scroll.page.take(groups)
+        column.scroll.page.board.take(chosen: chosen, lifted: lifted, palette: palette, goes: goes, start: model.hub.listStart)
     }
 }

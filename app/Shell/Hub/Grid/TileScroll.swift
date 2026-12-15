@@ -3,6 +3,7 @@ import OpenspotCore
 
 final class TileScroll: NSScrollView {
     let page: TilePage
+    private var head: CGFloat = 0
 
     init(model: SpotsModel, shelf: TileShelf) {
         page = TilePage(model: model, shelf: shelf)
@@ -10,7 +11,6 @@ final class TileScroll: NSScrollView {
         drawsBackground = false
         hasVerticalScroller = true
         autohidesScrollers = true
-        automaticallyAdjustsContentInsets = false
         contentView.postsBoundsChangedNotifications = true
         documentView = page
     }
@@ -19,13 +19,15 @@ final class TileScroll: NSScrollView {
         nil
     }
 
-    func take(foot: CGFloat) {
-        guard foot != contentInsets.bottom else { return }
-        contentInsets = NSEdgeInsets(top: 0, left: 0, bottom: foot, right: 0)
+    func take(head next: CGFloat) {
+        guard next != head else { return }
+        head = next
         needsLayout = true
     }
 
     override func tile() {
+        let more = max(0, head - (safeAreaInsets.top - additionalSafeAreaInsets.top))
+        if more != additionalSafeAreaInsets.top { additionalSafeAreaInsets.top = more }
         super.tile()
         page.fit(width: contentView.bounds.width)
     }

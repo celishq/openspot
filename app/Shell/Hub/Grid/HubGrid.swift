@@ -11,17 +11,10 @@ struct HubGrid: View {
         let _ = shelf.take(groups)
         GeometryReader { room in
             TileGrid(
-                model: model, shelf: shelf, groups: groups, foot: room.safeAreaInsets.bottom, chosen: hub.chosen, lifted: hub.session.lifted,
+                model: model, shelf: shelf, groups: groups, bars: room.safeAreaInsets, chosen: hub.chosen, lifted: hub.session.lifted,
                 palette: SpotLoadedTheme.shared.palette, goes: hub.listGoes
             )
-            .mask {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, SpotTheme.mask], startPoint: .top, endPoint: .bottom)
-                        .frame(height: SpotTokens.hubTileGap)
-                    SpotTheme.mask
-                }
-            }
-            .ignoresSafeArea(edges: .bottom)
+            .ignoresSafeArea(edges: .vertical)
         }
         .overlay {
             if hub.isEmpty {

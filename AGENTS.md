@@ -139,7 +139,8 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   its tile in layers of its own, since AppKit draws a view again for each strip a scroll exposes. A scroll step touches only the
   tiles that enter or leave (`TileBand`).
 - The grid scrolls in an AppKit scroll view of its own (`TileScroll`), so a scroll step changes no SwiftUI state. The list lies on
-  the system's sidebar glass, with nothing painted over it, and the grid starts under the tabs and fades its tiles there, so no tile passes under the title bar. Only the bars at its foot float over the tiles, and they share one glass, since they never fade.
+  the system's sidebar glass, with nothing painted over it, and its tiles pass under the tabs, the title bar and the bars at its foot, where the system blurs them, once at each end
+  (`TileColumn`). The bars at its foot share one glass, since they never fade.
 - A tile's card is a still picture, drawn once by the card's own view off screen (`CardStudio`), and again only when what it shows changes
   (`TileCard`), its width changes or the theme does. The tile's name and back are a second kept picture (`TileDrawing`). Both
   are drawn ahead by `TilePictures`, nearest first, and only while the list is still (`ScrollRest`), so a scroll moves finished pictures and checks none. A view that loads
