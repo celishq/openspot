@@ -7,7 +7,7 @@ detail = "Openspot usage of the last 30 days"
 network = "Reads the usage of Openspot."
 
 [authorize]
-"openspot.sh" = "Reads the usage of Openspot as an admin."
+"api.openspot.sh" = "Reads the usage of Openspot as an admin."
 
 [on]
 "openspot.panel.open" = true

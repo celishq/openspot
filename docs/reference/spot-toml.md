@@ -268,14 +268,14 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 
 ```toml
 [authorize]
-"openspot.sh" = "Reads your team's usage."
+"api.openspot.sh" = "Reads your team's usage."
 ```
 
 - Each key is a host, with its port when it has one, such as `"localhost:8790"`.
 - `env.fetch(url, { authorize: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
 - A fetch without `authorize: true` is never signed.
 - A shell spot gets the same header from [`openspot account authorize`](commands-panel.md#account-authorize), such as for `curl`.
-- People see "Authorizes as you to openspot.sh" and your words when they add your spot. An update that adds a host asks again.
+- People see "Authorizes as you to api.openspot.sh" and your words when they add your spot. An update that adds a host asks again.
 
 The server checks the header and decides what the key may do.
 

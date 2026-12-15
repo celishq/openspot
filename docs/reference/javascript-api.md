@@ -111,7 +111,7 @@ await env.clipboard.copy(undefined, { stdin: picture })
 - `authorize: true` adds an `Authorization` header in place of one the spot set:
 
 ```js norun
-const answer = await env.fetch("https://openspot.sh/analytics/sql", { method: "POST", body: sql, authorize: true })
+const answer = await env.fetch("https://api.openspot.sh/analytics/sql", { method: "POST", body: sql, authorize: true })
 ```
 
 Otherwise the promise rejects with an error whose `cause` says why:

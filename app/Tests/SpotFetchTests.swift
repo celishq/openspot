@@ -149,9 +149,9 @@ final class SpotFetchTests: SpotRunsCase {
         try FileManager.default.copyItem(at: spot, to: folder.appendingPathComponent("analytics.spot"))
         let analytics = try sheet("analytics").spot
         let day = Date().formatted(.iso8601.year().month().day())
-        answer("https://openspot.sh/analytics/sql", body: #"{"meta":[],"data":[{"event":"site.download","source":"website","day":"\#(day) 00:00:00","count":"40","recent":"2"}],"rows":1}"#)
+        answer("https://api.openspot.sh/analytics/sql", body: #"{"meta":[],"data":[{"event":"site.download","source":"website","day":"\#(day) 00:00:00","count":"40","recent":"2"}],"rows":1}"#)
         let rows = try await runs.answer(of: analytics, ScriptEntry.show.name, limit: 10)
-        answer("https://openspot.sh/analytics/sql", status: 403, body: #"{"error":"The key ab is not an admin."}"#)
+        answer("https://api.openspot.sh/analytics/sql", status: 403, body: #"{"error":"The key ab is not an admin."}"#)
         let refused = try await runs.answer(of: analytics, ScriptEntry.show.name, limit: 10)
 
         let blocks = TextBlock.blocks(in: rows)
