@@ -3,7 +3,7 @@ import Foundation
 public struct OfferedAction: Equatable, Sendable {
     public let action: CommandAction
     public let owner: String
-    public private(set) var group: String?
+    public let group: String?
     public let origins: Set<SpotOrigin>
     public let isOffPanelOnly: Bool
     public let isOnPanelOnly: Bool
@@ -38,7 +38,7 @@ public struct OfferedAction: Equatable, Sendable {
         self.when = when
     }
 
-    static func read(_ commands: [Manifest.Action], owner: String, of name: String, isInline: Bool, isApp: Bool = true) throws -> [OfferedAction] {
+    static func read(_ commands: [Manifest.Action], owner: String, of name: String, isInline: Bool, isApp: Bool) throws -> [OfferedAction] {
         let isOther = { (line: String) in line.split(separator: " ").first.map(String.init) != place }
         if let command = commands.first(where: { $0.offers.contains(where: isOther) }) {
             let word = command.offers.first(where: isOther) ?? ""
@@ -68,7 +68,7 @@ public struct OfferedAction: Equatable, Sendable {
             let isRunningOnly = parent?.isRunningOnly ?? words.contains(runningWord)
             let isSearchOnly = parent?.isSearchOnly ?? words.contains(searchWord)
             let place = parent?.ownPlace ?? words.lazy.compactMap { MenuGroup.words[$0] }.first ?? .change
-            offered.append(OfferedAction(action: menuAction, owner: owner, group: name, origins: origins, isOffPanelOnly: isOffPanelOnly, isOnPanelOnly: isOnPanelOnly, isRunningOnly: isRunningOnly, isSearchOnly: isSearchOnly, place: place, when: when))
+            offered.append(OfferedAction(action: menuAction, owner: owner, group: isApp ? nil : name, origins: origins, isOffPanelOnly: isOffPanelOnly, isOnPanelOnly: isOnPanelOnly, isRunningOnly: isRunningOnly, isSearchOnly: isSearchOnly, place: place, when: when))
         }
         return offered
     }
@@ -95,12 +95,6 @@ public struct OfferedAction: Equatable, Sendable {
             }
             return origin
         })
-    }
-
-    func ofTheApp() -> OfferedAction {
-        var offered = self
-        offered.group = nil
-        return offered
     }
 
     public func fits(_ origin: SpotOrigin) -> Bool {

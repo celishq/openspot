@@ -268,7 +268,6 @@ public struct Spot: Equatable, Sendable {
     func builtIn() -> Spot {
         var spot = self
         spot.isBuiltIn = true
-        spot.offeredActions = self.offeredActions.map { $0.ofTheApp() }
         return spot
     }
 
