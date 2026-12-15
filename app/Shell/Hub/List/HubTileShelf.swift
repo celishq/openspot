@@ -6,8 +6,8 @@ final class HubTileShelf {
     private static let cardBytes = 16 << 20
     private static let faceBytes = 24 << 20
 
-    private(set) var sections: [HubGridLayout.Section] = []
-    let laid = HubLaidGrid(HubGridLayout(sections: [], width: 0, words: HubTilePrint.words))
+    private var sections: [HubGridLayout.Section] = []
+    private(set) var grid = HubGridLayout(sections: [], width: 0, words: HubTilePrint.words)
     private(set) var faces: [String: HubTileFace] = [:]
     private var images = HubTilePrints<HubTileImage>(limit: cardBytes, bytes: \.bytes)
     private var prints = HubTilePrints<HubFaceImage>(limit: faceBytes, bytes: \.bytes)
@@ -22,8 +22,13 @@ final class HubTileShelf {
         }
     }
 
-    var grid: HubGridLayout {
-        laid.grid
+    func lay(width: CGFloat, heads: [String: CGFloat]) {
+        let headed = sections.map { section in
+            var section = section
+            section.head = heads[section.id] ?? 0
+            return section
+        }
+        grid = HubGridLayout(sections: headed, width: width, words: HubTilePrint.words)
     }
 
     var stage: CGSize {

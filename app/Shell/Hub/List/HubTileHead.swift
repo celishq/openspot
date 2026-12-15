@@ -15,5 +15,6 @@ struct HubTileHead: View {
                 HubStoreState(state: state)
             }
         }
+        .environment(\.backgroundMaterial, nil)
     }
 }

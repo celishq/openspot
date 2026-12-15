@@ -9,19 +9,18 @@ struct HubGrid: View {
         let hub = model.hub
         let groups = hub.tiles
         let _ = shelf.take(groups)
-        ScrollView {
-            HubTileArrangement(sections: shelf.sections, words: HubTilePrint.words, laid: shelf.laid) {
-                HubTileChoice(model: model, shelf: shelf, groups: groups)
-                ForEach(groups.filter { !$0.head.title.isEmpty }) { group in
-                    HubTileHead(model: model, group: group.head, isFirst: group.id == groups.first?.id)
-                        .layoutValue(key: HubTileSlot.Key.self, value: .head(group.id))
-                }
-            }
-            .modifier(HubGridPointer(model: model))
+        GeometryReader { room in
+            HubTiles(
+                model: model, shelf: shelf, groups: groups, foot: room.safeAreaInsets.bottom, chosen: hub.chosen, lifted: hub.session.lifted,
+                palette: SpotLoadedTheme.shared.palette, goes: hub.listGoes
+            )
+            .ignoresSafeArea(edges: .bottom)
         }
-        .contentMargins(.vertical, SpotTokens.hubTileGap, for: .scrollContent)
-        .contentMargins(.horizontal, SpotTokens.hubMargin, for: .scrollContent)
-        .modifier(HubScroll(hub: hub))
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [Color(nsColor: .windowBackgroundColor), Color(nsColor: .windowBackgroundColor).opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: SpotTokens.hubTileGap)
+                .allowsHitTesting(false)
+        }
         .overlay {
             if hub.isEmpty {
                 Text("No spots here")

@@ -435,6 +435,7 @@ extension SpotTokens {
     public static let hubStageIcon: CGFloat = 64
     public static let hubTile: CGFloat = 190
     public static let hubTileLeast: CGFloat = 124
+    public static let dragStart: CGFloat = 10
     public static let hubTileGap: CGFloat = 12
     public static let hubTileRing: CGFloat = 2
     public static let hubSlotRing: CGFloat = 1

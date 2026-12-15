@@ -21,7 +21,8 @@ final class HubTileBoard: NSView {
     private var cards: [String: HubTileCard]?
     private var moved = -CFTimeInterval.infinity
     private var goes: Int?
-    private var goal: String?
+    private var goal: HubListStart?
+    private var press: HubTilePress?
 
     init(model: SpotsModel, shelf: HubTileShelf) {
         self.model = model
@@ -40,7 +41,7 @@ final class HubTileBoard: NSView {
     func take(chosen nextChosen: Set<String>, lifted nextLifted: String?, palette nextPalette: SpotPalette, goes nextGoes: Int, start: HubListStart) {
         if nextGoes != goes {
             goes = nextGoes
-            if case .row(let id) = start { goal = id } else { goal = nil }
+            goal = start
             DispatchQueue.main.async { [weak self] in self?.moved = -.infinity }
         }
         if nextPalette !== palette {
@@ -60,7 +61,6 @@ final class HubTileBoard: NSView {
         NotificationCenter.default.removeObserver(self)
         guard window != nil, let clip = enclosingScrollView?.contentView else { return rest() }
         model.hub.keep { [weak self] in self?.origin ?? .zero }
-        clip.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: clip)
         needsLayout = true
     }
@@ -105,6 +105,7 @@ final class HubTileBoard: NSView {
 
     @objc private func scrolled(_ note: Notification) {
         moved = CACurrentMediaTime()
+        if goal == nil, window != nil, let scroll = enclosingScrollView { model.hub.keep(listOffset: scroll.contentView.bounds.minY + scroll.contentInsets.top) }
         step()
     }
 
@@ -121,12 +122,17 @@ final class HubTileBoard: NSView {
     }
 
     private func reachGoal() {
-        guard let goal, let frame = shelf.grid.frame(of: goal), let scroll = enclosingScrollView, let document = scroll.documentView else { return }
+        guard let goal, let scroll = enclosingScrollView, let page = scroll.documentView else { return }
         self.goal = nil
         let clip = scroll.contentView
-        let insets = scroll.contentInsets
-        let last = max(-insets.top, document.frame.height + insets.bottom - clip.bounds.height)
-        clip.scroll(to: CGPoint(x: clip.bounds.minX, y: min(max(convert(frame, to: document).midY - clip.bounds.height / 2, -insets.top), last)))
+        let top = -scroll.contentInsets.top
+        let last = max(top, page.frame.height + scroll.contentInsets.bottom - clip.bounds.height)
+        let place = switch goal {
+        case .top: top
+        case .offset(let offset): top + offset
+        case .row(let id): shelf.grid.frame(of: id).map { convert($0, to: page).midY - clip.bounds.height / 2 } ?? clip.bounds.minY
+        }
+        clip.scroll(to: CGPoint(x: clip.bounds.minX, y: min(max(place, top), last)))
         scroll.reflectScrolledClipView(clip)
     }
 
@@ -278,6 +284,50 @@ final class HubTileBoard: NSView {
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
-        nil
+        !isHidden && frame.contains(point) ? self : nil
+    }
+
+    override var mouseDownCanMoveWindow: Bool {
+        false
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        press = HubTilePress(start: place(of: event))
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let point = place(of: event)
+        guard var press, press.moves(to: point) else { return }
+        if press.dragged == nil { press.dragged = model.hubCard(atWindow: press.start) }
+        self.press = press
+        guard let dragged = press.dragged else { return }
+        withTransaction(HubItemDrag.still) { model.dragItem(dragged, to: model.hub.panelPoint(of: point), from: model.hub.panelPoint(of: press.start)) }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let point = place(of: event)
+        guard let press else { return }
+        self.press = nil
+        if press.dragged != nil { return model.dropItem(at: model.hub.panelPoint(of: point)) }
+        if !press.hasMoved, let id = model.hubRow(atWindow: point) { pick(id, at: point, flags: event.modifierFlags) }
+    }
+
+    private func place(of event: NSEvent) -> CGPoint {
+        let point = convert(event.locationInWindow, from: nil)
+        return CGPoint(x: origin.x + point.x, y: origin.y + point.y)
+    }
+
+    private func pick(_ id: String, at point: CGPoint, flags: NSEvent.ModifierFlags) {
+        if let face = shelf.faces[id], let frame = model.hub.frame(inWindowOf: id),
+           HubTilePrint(face: face, size: frame.size, look: HubTileLook()).getArea?.offsetBy(dx: frame.minX, dy: frame.minY).contains(point) == true {
+            return model.get(id)
+        }
+        if flags.contains(.command) {
+            model.togglePick(id)
+        } else if flags.contains(.shift) {
+            model.extendPick(to: id)
+        } else {
+            model.pick(id)
+        }
     }
 }

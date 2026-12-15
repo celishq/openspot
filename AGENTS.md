@@ -114,7 +114,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   on a number or a colour written for the look in `Shell/`, outside the token files, `Shell/Picture`, `Shell/Mac` and
   `Shell/Tools`.
 - Glass is system glass, drawn by `spotGlass`, which wraps `glassEffect`. Each shape draws its own glass, outside a
-  `GlassEffectContainer`, since a container drops each opacity and scale after `glassEffect`, and the panel hides an open card and
+  `GlassEffectContainer` (except the bars of `HubFootBar`), since a container drops each opacity and scale after `glassEffect`, and the panel hides an open card and
   hides itself by opacity. The panel's scroll edge is one gradient mask over the scroll view, so it cuts each card and
   its marks row by row. A fade dims the content before `glassEffect` (`spotFade`) and
   keeps the glass whole until its last third (`SpotTheme.glassStrength`), so faded glass never shows a sharp page.
@@ -138,6 +138,9 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   when the list loads, and a click, a drag and a scroll to a row read that place. A cell (`HubTileCell`) is reused and shows
   its tile in layers of its own, since AppKit draws a view again for each strip a scroll exposes. A scroll step touches only the
   tiles that enter or leave (`HubTileBand`).
+- The grid scrolls in an AppKit scroll view of its own (`HubTileScroll`), so a scroll step changes no SwiftUI state. The list lies on
+  a plain background (`HubListGround`), which hides the sidebar's glass, and the grid starts under the tabs, so no tile passes under the title
+  bar. Only the bars at its foot float over the tiles, and they share one glass, since they never fade.
 - A tile's card is a still picture, drawn once by the card's own view off screen (`HubTileStudio`), and again only when what it shows changes
   (`HubTileCard`), its width changes or the theme does. The tile's name and back are a second kept picture (`HubFaceImage`). Both
   are drawn ahead, nearest first, and only while the list is still, so a scroll moves finished pictures and checks none. A view that loads
