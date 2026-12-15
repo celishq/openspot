@@ -26,7 +26,7 @@ final class HubDragTests: PanelCase {
     }
 
     private func place(of id: String) -> SpotPlacement? {
-        model.visible.firstIndex { $0.id == id }.map { model.placements[$0] }
+        model.visible.firstIndex { $0.id == id }.flatMap { index in model.placements.first { $0.index == index } }
     }
 
     private func point(at cell: PanelCell) -> CGPoint {
@@ -391,5 +391,65 @@ final class HubDragTests: PanelCase {
         model.dropItem(at: point(at: cell))
         XCTAssertEqual(place(of: "alpha")?.cell, cell)
         XCTAssertNil(model.carry)
+    }
+
+    func testACardMovedWhileAStoreCardHoldsAnotherCardsPlaceIsTheOneThatMoves() async throws {
+        try script("beta", toml: "title = 'Beta'", "")
+        try script("gamma", toml: "title = 'Gamma'", "")
+        try await arrange()
+        try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
+        let last = PanelCell(row: model.panel.rows - 1, column: model.panel.columns - 1)
+        model.moveSpot("alpha", to: last)
+        let gamma = try XCTUnwrap(place(of: "gamma"))
+        model.show(tab: .store)
+        model.dragItem("clock", to: point(at: last))
+        model.dropItem(at: point(at: last))
+        XCTAssertNil(place(of: "alpha"))
+        let cell = try XCTUnwrap(model.freeCells.last { $0.row < last.row - 1 && $0.column == 0 })
+
+        model.moveSpot("beta", to: cell)
+
+        XCTAssertEqual(place(of: "beta")?.cell, cell)
+        XCTAssertEqual(place(of: "gamma"), gamma)
+        model.dragItem("gamma", to: away)
+        model.dropItem(at: point(at: gamma.cell))
+        XCTAssertEqual(model.lift.origin.x, SpotTokens.panelOrigin().x + gamma.rect.minX, accuracy: 0.01)
+        let beta = try XCTUnwrap(place(of: "beta")).size
+        model.packPanel()
+        XCTAssertEqual(place(of: "beta")?.size, beta)
+        try await wait("clock is installed", until: { model.hub.session.arrivals.isEmpty })
+    }
+
+    func testAnInstalledCardShowsWhileAnotherCardIsStillCarried() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
+        let wide = try freeCell
+        model.moveSpot("alpha", to: try XCTUnwrap(model.freeCells.first))
+        let small = try XCTUnwrap(model.freeCells.first { $0 != wide && $0 != PanelCell(row: wide.row, column: wide.column + 1) })
+        model.show(tab: .store)
+        model.dragItem("clock", to: point(at: small))
+        model.dropItem(at: point(at: small))
+
+        model.dragItem("ticker", to: point(at: wide))
+
+        try await wait("clock lies in its slot", until: { place(of: "clock")?.cell == small })
+        XCTAssertEqual(model.drag?.id, "ticker")
+        XCTAssertEqual(model.drag?.placement?.cell, wide)
+        model.cancelDrag()
+    }
+
+    func testACardPickedUpWhileAnotherFliesHomeGivesThatOneItsTileBack() async throws {
+        try await arrange()
+        host.heldEnds = []
+        model.dragItem("wide", to: away)
+        model.dropItem(at: away)
+        XCTAssertEqual(model.hub.session.lifted, "wide")
+
+        model.dragSpot("alpha", by: CGSize(width: 1, height: 0))
+
+        XCTAssertNil(model.hub.session.lifted)
+        model.dropSpot(by: .zero)
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.hub.session.lifted)
     }
 }

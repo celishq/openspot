@@ -112,7 +112,8 @@ extension SpotsModel {
         let top: CGFloat = 0
         if isFixed, let placed = gesture?.placed {
             let shown = Set(visible.map(\.id))
-            if placed.panel == panel, next.filter({ shown.contains($0.id) }) == visible {
+            let isWhole = drag?.isGuest != true || next.allSatisfy { shown.contains($0.id) || leftOut.contains($0.id) }
+            if isWhole, placed.panel == panel, next.filter({ shown.contains($0.id) }) == visible {
                 lay(placed.layout, top: top)
                 return
             }

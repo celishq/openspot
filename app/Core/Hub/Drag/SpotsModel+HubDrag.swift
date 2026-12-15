@@ -6,7 +6,7 @@ extension SpotsModel {
         if drag?.id != id {
             guard let (drag, carry) = lifted(id, at: start ?? point, from: start.flatMap { source(of: id, at: $0) }) else { return }
             if !hub.isPaneShown { showPane(true) }
-            pickUp(drag, as: carry, at: carry.corner(at: point)) { hub.session.lift(id) }
+            pickUp(drag, as: carry, at: carry.corner(at: point))
         }
         guard let drag, let carry else { return }
         let cell = cell(at: point, for: drag)
@@ -49,7 +49,7 @@ extension SpotsModel {
             }
             return (SpotDrag(guest: id, origin: .list, size: entry.size, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
         }
-        guard case .store(let spot) = item.kind, !hub.isInstalling(id) else { return nil }
+        guard case .store(let spot) = item.kind, item.proposal == nil, !hub.isInstalling(id) else { return nil }
         let entry = Entry(spot: spot, run: nil)
         let carry = SpotCarry(entry: entry, size: entry.size, look: storeCard(of: spot, id: id).state, at: start, of: source)
         return (SpotDrag(guest: id, origin: .store, size: entry.size, placements: placements, panel: panel, choices: SpotSize.all), carry)

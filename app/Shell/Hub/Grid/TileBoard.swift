@@ -107,7 +107,7 @@ final class TileBoard: NSView {
 
     private func step() {
         let seen = visibleRect
-        guard window != nil, seen.height > 0 else { return }
+        guard window != nil, seen.height > 0 || shelf.tiles.isEmpty else { return }
         guard let step = band.take(shelf.grid.tiles(in: seen.minY - SpotTokens.hubTile...seen.maxY + SpotTokens.hubTile)) else { return }
         for id in step.left {
             guard let cell = cells.removeValue(forKey: id) else { continue }

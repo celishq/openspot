@@ -32,7 +32,7 @@ public struct SpotDrag: Equatable, Sendable {
         self.id = id
         self.origin = origin
         self.placement = placement
-        index = placement?.index ?? placements.count
+        index = placement?.index ?? (placements.map(\.index).max() ?? -1) + 1
         home = placement?.cell
         start = size
         cell = home
@@ -72,7 +72,7 @@ public struct SpotDrag: Equatable, Sendable {
             let room = panel.room(for: [PanelSpot(size: size, cell: cell)], among: homeLayout)
             guard let placement = room.guests.first else { return nil }
             next.layout = room.others
-            next.placement = placement
+            next.placement = placement.reindexed(index)
             return next
         }
         let size = panel.size(of: start, at: cell, among: homeLayout.filter { $0.index != index }, choices: choices)

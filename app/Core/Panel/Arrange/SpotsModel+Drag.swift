@@ -31,6 +31,7 @@ extension SpotsModel {
             gesture = .move(drag)
             if landing == drag.id { landing = nil }
             carry = next
+            hub.session.lift(drag.origin == .panel ? nil : drag.id)
             also()
         }
     }
@@ -142,8 +143,8 @@ extension SpotsModel {
     }
 
     func carryHome() {
-        guard let id = carry?.entry.id, let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index) else { return }
-        rest(overPanelAt: placements[index])
+        guard let id = carry?.entry.id, let home = placement(of: id) else { return }
+        rest(overPanelAt: home)
     }
 
     private func rest(overPanelAt placement: SpotPlacement) {

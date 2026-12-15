@@ -117,10 +117,10 @@ public struct PanelLayout: Equatable, Sendable {
 
     public func moved(_ index: Int, to cell: PanelCell, size: SpotSize, in placements: [SpotPlacement]) -> [SpotPlacement]? {
         var spots = placements.map { PanelSpot(size: $0.size, cell: $0.cell) }
-        guard spots.indices.contains(index) else { return nil }
-        spots[index] = PanelSpot(size: size, cell: cell)
-        let next = place(spots, first: [index])
-        return next.count == spots.count ? next : nil
+        guard let moving = placements.firstIndex(where: { $0.index == index }) else { return nil }
+        spots[moving] = PanelSpot(size: size, cell: cell)
+        let next = place(spots, first: [moving])
+        return next.count == spots.count ? next.map { $0.reindexed(placements[$0.index].index) } : nil
     }
 
     public var row: SpotSize {
