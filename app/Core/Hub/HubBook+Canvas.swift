@@ -64,6 +64,10 @@ extension HubBook {
         place.view.isEmpty || place.view.contains(CGPoint(x: panelOrigin.x + point.x * scale, y: panelOrigin.y + point.y * scale))
     }
 
+    func dropHolds(_ point: CGPoint) -> Bool {
+        panelOrigin.x + point.x * scale < dropArea(in: CGSize(width: place.width, height: place.content.height)).maxX
+    }
+
     public func panelPoint(of point: CGPoint) -> CGPoint {
         CGPoint(x: (point.x - panelOrigin.x) / scale, y: (point.y - panelOrigin.y) / scale)
     }
@@ -105,8 +109,9 @@ extension HubBook {
     }
 
     public func dropArea(in content: CGSize) -> CGRect {
-        let columns = CGRect(x: 0, y: 0, width: max(content.width - shownColumns.shownPane, 0), height: content.height)
-        return columns.insetBy(dx: SpotTokens.hubRowPadding, dy: SpotTokens.hubRowPadding)
+        let inset = SpotTokens.hubSidebarInset
+        let width = isListShown ? shownColumns.split(in: content.width).list : content.width - shownColumns.shownPane
+        return CGRect(x: inset, y: SpotTokens.hubTop, width: max(width - 2 * inset, 0), height: max(content.height - SpotTokens.hubTop - inset, 0))
     }
 
     public var bounds: CGRect? {

@@ -10,6 +10,7 @@ public final class HubSession {
     public internal(set) var showsHideDrop = false
     public internal(set) var arrivals: [SpotArrival] = []
     public internal(set) var slotOffer: SlotOffer?
+    var isPanelPointed = false
     public internal(set) var pointedSlot: PanelCell?
     public internal(set) var pointedPlace: PointedPlace?
     @ObservationIgnored var pointedLook: ListedTheme?

@@ -14,7 +14,10 @@ extension SpotsModel {
         let moved = drag.capped(translation, within: isHubOpen ? .infinite : windowInPanel)
         let card = CGRect(origin: inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin), size: drag.homeRect.size)
         let isOver = drag.holds(movedBy: translation)
-        bring(to: card.origin, isOverPanel: isOver, isScaled: isHubOpen && hub.paneHolds(CGPoint(x: card.midX, y: card.midY)))
+        let centre = CGPoint(x: card.midX, y: card.midY)
+        bring(to: card.origin, isOverPanel: isOver, isScaled: isHubOpen && hub.paneHolds(centre))
+        let isOverHideDrop = isHubOpen && !isOver && hub.dropHolds(centre)
+        if carry?.isOverHideDrop != isOverHideDrop { carry?.isOverHideDrop = isOverHideDrop }
         if isHubOpen, !hub.session.showsHideDrop { change(.fade) { hub.session.showsHideDrop = true } }
         follow(isOver ? drag.cell(movedBy: moved) : drag.home, of: drag)
     }
@@ -66,7 +69,7 @@ extension SpotsModel {
     }
 
     public var isOverHideDrop: Bool {
-        hub.session.showsHideDrop && carry?.isOverPanel == false
+        hub.session.showsHideDrop && carry?.isOverHideDrop == true
     }
 
     public func dropSpot(by translation: CGSize) {
@@ -81,7 +84,7 @@ extension SpotsModel {
         endHideDrop()
         stopDragWait()
         guard let cell else {
-            guard isHubOpen, drag.origin == .panel, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) else { return putBack(drag) }
+            guard drag.origin == .panel, carry?.isOverHideDrop == true, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) else { return putBack(drag) }
             pointerMove = nil
             gesture = nil
             if landing != nil { landing = nil }

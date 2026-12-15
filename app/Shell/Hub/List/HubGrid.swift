@@ -14,6 +14,13 @@ struct HubGrid: View {
                 model: model, shelf: shelf, groups: groups, foot: room.safeAreaInsets.bottom, chosen: hub.chosen, lifted: hub.session.lifted,
                 palette: SpotLoadedTheme.shared.palette, goes: hub.listGoes
             )
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, SpotTheme.mask], startPoint: .top, endPoint: .bottom)
+                        .frame(height: SpotTokens.hubTileGap)
+                    SpotTheme.mask
+                }
+            }
             .ignoresSafeArea(edges: .bottom)
         }
         .overlay {

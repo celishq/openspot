@@ -23,6 +23,7 @@ struct HubSlots: View {
                     .offset(x: rect.minX, y: rect.minY)
             }
         }
+        .animation(SpotMotion.fade(isShown: model.showsSlots)) { $0.spotShown(model.showsSlots) }
     }
 }
 

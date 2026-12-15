@@ -34,7 +34,6 @@ struct HubTilePrint {
         drawStage()
         if look.isLifted { drawSlot() }
         NSGraphicsContext.restoreGraphicsState()
-        stroke(shape, width: SpotTokens.pageRim, colour: NSColor(SpotTheme.ink.opacity(SpotTheme.settingsRim).color))
         if look.isPicked { stroke(shape, width: SpotTokens.hubTileRing, colour: NSColor(SpotTheme.settingsSelection)) }
         let marks = drawMark()
         let words = room
