@@ -72,6 +72,10 @@ extension HubBook {
         CGPoint(x: (point.x - panelOrigin.x) / scale, y: (point.y - panelOrigin.y) / scale)
     }
 
+    func panelRect(of rect: CGRect) -> CGRect {
+        CGRect(origin: panelPoint(of: rect.origin), size: CGSize(width: rect.width / scale, height: rect.height / scale))
+    }
+
     func showPane(_ isShown: Bool) -> Int {
         paneMotions += 1
         paneMotion = paneMotions

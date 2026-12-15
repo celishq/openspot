@@ -131,10 +131,10 @@ extension SpotsModel {
             landing = drag.id
             updateVisible()
             if !drag.isGuest { selected = drag.index }
-            if let carry, drag.origin != .panel, !onPanel {
-                lift.origin = carry.home
-                self.carry?.isOverPanel = false
-                self.carry?.scale = carry.awayScale
+            if var held = carry, drag.origin != .panel, !onPanel {
+                held.goHome(to: held.source.flatMap { place(of: $0, id: drag.id) })
+                lift.origin = held.home
+                carry = held
             } else {
                 carryHome()
             }

@@ -16,6 +16,7 @@ public final class HubBook {
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored var rows: [String: CGRect] = [:]
     @ObservationIgnored public private(set) var grid: TileLayout?
+    @ObservationIgnored private(set) var detailsCard: (id: String, rect: CGRect)?
     @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
@@ -85,6 +86,10 @@ public final class HubBook {
 
     public func keep(row id: String, at rect: CGRect?) {
         rows[id] = rect
+    }
+
+    public func keep(detailsCard id: String, at rect: CGRect) {
+        detailsCard = (id, rect)
     }
 
     public func keep(grid next: TileLayout) {

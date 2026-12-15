@@ -4,7 +4,7 @@ extension SpotsModel {
     public func dragItem(_ id: String, to point: CGPoint, from start: CGPoint? = nil) {
         guard isHubOpen, resize == nil, letGo != id else { return }
         if drag?.id != id {
-            guard let (drag, carry) = lifted(id, at: start ?? point, isHeld: start != nil) else { return }
+            guard let (drag, carry) = lifted(id, at: start ?? point, from: start.flatMap { source(of: id, at: $0) }) else { return }
             if !hub.isPaneShown { showPane(true) }
             pickUp(drag, as: carry, at: carry.corner(at: point)) { hub.session.lift(id) }
         }
@@ -27,7 +27,7 @@ extension SpotsModel {
     }
 
     public func hubCard(atWindow point: CGPoint) -> String? {
-        guard let id = hubRow(atWindow: point), let (_, card) = source(of: id), card.contains(hub.panelPoint(of: point)) else { return nil }
+        guard let id = hubRow(atWindow: point), let card = tile(of: id)?.rect, card.contains(hub.panelPoint(of: point)) else { return nil }
         return id
     }
 
@@ -39,13 +39,11 @@ extension SpotsModel {
         }
     }
 
-    private func lifted(_ id: String, at start: CGPoint, isHeld: Bool) -> (SpotDrag, SpotCarry)? {
+    private func lifted(_ id: String, at start: CGPoint, from source: CardSource?) -> (SpotDrag, SpotCarry)? {
         guard let item = hub.items.first(where: { $0.id == id }) else { return nil }
-        let (fit, card) = isHeld ? source(of: id).map { ($0, $1) } ?? (nil, nil) : (nil, nil)
-        let scale = fit?.scale ?? 1
         if item.isYours || item.isInstalled {
             guard let entry = self.card(id: id), arranges(entry) else { return nil }
-            let carry = SpotCarry(entry: entry, size: entry.size, face: nil, at: start, of: card, scale: scale)
+            let carry = SpotCarry(entry: entry, size: entry.size, face: nil, at: start, of: source)
             if let index = visible.firstIndex(where: { $0.id == id }) {
                 return (SpotDrag(id: id, origin: .list, index: index, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
             }
@@ -53,16 +51,30 @@ extension SpotsModel {
         }
         guard case .store(let spot) = item.kind else { return nil }
         let entry = Entry(spot: spot, run: nil)
-        let carry = SpotCarry(entry: entry, size: entry.size, face: samples(of: id)?.face ?? .empty, at: start, of: card, scale: scale)
+        let carry = SpotCarry(entry: entry, size: entry.size, face: samples(of: id)?.face ?? .empty, at: start, of: source)
         return (SpotDrag(guest: id, origin: .store, size: entry.size, placements: placements, panel: panel, choices: SpotSize.all), carry)
     }
 
-    private func source(of id: String) -> (CardFit, CGRect)? {
-        guard hub.shownLayout == .icon, let item = hub.items.first(where: { $0.id == id }), let tile = hub.rect(ofRow: id) else { return nil }
+    private func source(of id: String, at start: CGPoint) -> CardSource? {
+        let tile = tile(of: id)
+        if tile?.rect.contains(start) == true { return tile }
+        if let card = detailsCard(of: id), card.rect.contains(start) { return card }
+        return tile
+    }
+
+    func place(of source: CardSource, id: String) -> CardSource? {
+        source.isInDetails ? detailsCard(of: id) : tile(of: id)
+    }
+
+    private func tile(of id: String) -> CardSource? {
+        guard hub.shownLayout == .icon, let item = hub.items.first(where: { $0.id == id }), let tile = hub.frame(inWindowOf: id) else { return nil }
         guard let fit = stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))) else { return nil }
-        let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
-        let scale = hub.scale
-        return (fit, CGRect(x: source.minX / scale, y: source.minY / scale, width: source.width / scale, height: source.height / scale))
+        return CardSource(rect: hub.panelRect(of: fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)), scale: fit.scale, isInDetails: false)
+    }
+
+    private func detailsCard(of id: String) -> CardSource? {
+        guard let card = hub.detailsCard, card.id == id else { return nil }
+        return CardSource(rect: hub.panelRect(of: card.rect), scale: 1, isInDetails: true)
     }
 
     private func cell(at point: CGPoint, for drag: SpotDrag) -> PanelCell? {
