@@ -8,6 +8,14 @@ openspot select build-42
 openspot notify Saved.
 ```
 
+| Noun     | Does                                        |
+| -------- | ------------------------------------------- |
+| `route`  | Moves through the sheets of your spot.      |
+| `select` | Selects an item of your sheet.              |
+| `spot`   | Opens, pushes and pops the sheet of a spot. |
+| `notify` | Shows and removes notifications.            |
+| `media`  | Plays live media.                           |
+
 ## The sheet
 
 <details>

@@ -6,8 +6,8 @@ enum GuideCall: NounCall {
     case topic(String)
     case find([String])
 
-    static let noun = CommandNoun("guide", group: .start, verbs: [
-        CommandVerb("", "[address | --all | --find <words>...]", "Prints the map of the guide to building a spot: the address and the size of each part. Read it before you write one. An address prints a page, a page/section one section, and a key, a block, a class or a command its row. --find lists each part that holds every word, and --all prints the whole guide.") { words in
+    static let noun = CommandNoun("guide", verbs: [
+        CommandVerb("", "[address | --all | --find <words>...]") { words in
             if let first = words.fit?.value("--find") { return GuideCall.find([first] + (words.fit?.rest ?? [])) }
             return switch (words.fit?.has("--all"), words.fit?.rest ?? []) {
             case (false?, []): GuideCall.map

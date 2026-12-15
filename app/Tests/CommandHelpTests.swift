@@ -19,17 +19,16 @@ final class CommandHelpTests: XCTestCase {
     func testANounWithNoVerbPrintsOnlyItsOwnVerbsWithCode2() async throws {
         let answer = try await answer(["spot"])
 
-        XCTAssertTrue(answer.errors.hasPrefix("openspot cannot do this: spot\n`openspot spot` needs a verb.\n\nopenspot spot new"), answer.errors)
-        XCTAssertTrue(answer.errors.contains("openspot spot run <id>"))
-        XCTAssertFalse(answer.errors.contains("openspot clipboard"))
+        XCTAssertTrue(answer.errors.hasPrefix("openspot cannot do this: spot\n`openspot spot` needs a verb.\n\nUsage: openspot spot <verb>\n\n  new\n"), answer.errors)
+        XCTAssertTrue(answer.errors.contains("\n  run\n"))
+        XCTAssertFalse(answer.errors.contains("clipboard"))
         XCTAssertEqual(answer.code, 2)
     }
 
     func testAVerbWithWrongWordsPrintsOnlyThatVerb() async throws {
         let answer = try await answer(["spot", "run"])
 
-        XCTAssertTrue(answer.errors.hasPrefix("openspot cannot do this: spot run\n\nopenspot spot run <id>"), answer.errors)
-        XCTAssertFalse(answer.errors.contains("openspot spot new"))
+        XCTAssertEqual(answer.errors, "openspot cannot do this: spot run\n\nUsage: openspot spot run <id> [call] [--dry-run] [value]...\nRun `openspot help spot run` for more.\n")
         XCTAssertEqual(answer.code, 2)
     }
 
@@ -38,7 +37,7 @@ final class CommandHelpTests: XCTestCase {
         let verb = try await answer(["spot", "lst"])
         let far = try await answer(["xyzzy"])
 
-        XCTAssertTrue(noun.errors.hasPrefix("openspot cannot do this: spots list\nDid you mean `openspot spot list`?\n\nopenspot spot new"), noun.errors)
+        XCTAssertTrue(noun.errors.hasPrefix("openspot cannot do this: spots list\nDid you mean `openspot spot list`?\n\nUsage: openspot spot <verb>\n"), noun.errors)
         XCTAssertTrue(verb.errors.hasPrefix("openspot cannot do this: spot lst\nDid you mean `openspot spot list`?\n\n"), verb.errors)
         XCTAssertEqual(far.errors, "openspot cannot do this: xyzzy\nRun `openspot help` to see each command.\n")
         XCTAssertEqual(far.code, 2)
@@ -49,11 +48,10 @@ final class CommandHelpTests: XCTestCase {
         let verb = try await answer(["spot", "run", "--help"])
         let short = try await answer(["clipboard", "copy", "-h"])
 
-        XCTAssertTrue(noun.output.hasPrefix("openspot spot new"), noun.output)
-        XCTAssertTrue(noun.output.contains("openspot spot run"))
-        XCTAssertTrue(verb.output.hasPrefix("openspot spot run <id>"), verb.output)
-        XCTAssertFalse(verb.output.contains("openspot spot new"))
-        XCTAssertTrue(short.output.hasPrefix("openspot clipboard copy"), short.output)
+        XCTAssertTrue(noun.output.hasPrefix("Usage: openspot spot <verb>\n\n  new\n"), noun.output)
+        XCTAssertTrue(noun.output.contains("\n  run\n"))
+        XCTAssertEqual(verb.output, "Usage: openspot spot run <id> [call] [--dry-run] [value]...\n")
+        XCTAssertEqual(short.output, "Usage: openspot clipboard copy [file] [--text text]\n")
         XCTAssertEqual([noun.code, verb.code, short.code], [0, 0, 0])
     }
 
@@ -84,19 +82,6 @@ final class CommandHelpTests: XCTestCase {
         XCTAssertNil(CommandLineCall(arguments: ["-NSDocumentRevisionsDebugMode", "YES"]))
     }
 
-    func testTheListGroupsEachNounUnderTheTaskItServes() {
-        let usage = CommandLineCall.usage
-        let headings = ["Start here", "Build a spot", "Ask the Mac", "Run Openspot"]
-        let places = headings.map { usage.range(of: "\($0)\n\n")?.lowerBound }
-
-        XCTAssertTrue(usage.hasPrefix("Start here\n\nopenspot guide"), String(usage.prefix(80)))
-        XCTAssertEqual(places.compactMap { $0 }.count, 4)
-        XCTAssertEqual(places.compactMap { $0 }, places.compactMap { $0 }.sorted())
-        XCTAssertLessThan(usage.range(of: "Build a spot")!.lowerBound, usage.range(of: "openspot spot new")!.lowerBound)
-        XCTAssertLessThan(usage.range(of: "Ask the Mac")!.lowerBound, usage.range(of: "openspot clipboard copy")!.lowerBound)
-        XCTAssertLessThan(usage.range(of: "Run Openspot")!.lowerBound, usage.range(of: "openspot app status")!.lowerBound)
-    }
-
     func testHelpAsJSONListsEachVerbWithItsEffect() async throws {
         let answer = try await answer(["help", "--json"])
         let entries = try JSONSerialization.jsonObject(with: Data(answer.output.utf8)) as? [[String: Any]] ?? []
@@ -104,7 +89,6 @@ final class CommandHelpTests: XCTestCase {
         let show = entries.first { $0["command"] as? String == "openspot spot open" }
 
         XCTAssertEqual(copy?["form"] as? String, "[file] [--text text]")
-        XCTAssertEqual(copy?["group"] as? String, "Ask the Mac")
         XCTAssertEqual(copy?["effect"] as? String, "changes")
         XCTAssertEqual(show?["needsApp"] as? Bool, true)
         XCTAssertFalse(entries.contains { ($0["command"] as? String)?.hasPrefix("openspot helper") == true })

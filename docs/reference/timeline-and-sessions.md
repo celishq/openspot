@@ -1,6 +1,6 @@
 # Timeline and sessions
 
-`draft` · `openspot help timeline` and `openspot help session` print this page. It holds what `openspot timeline` and
+`draft` · `openspot help timeline` and `openspot help session` name this page. It holds what `openspot timeline` and
 `openspot session` do beyond [Keep a timeline](../remember/timeline.md).
 
 ```sh

@@ -7,10 +7,9 @@ enum BluetoothCall: NounCall {
 
     private static let read = "read a Bluetooth device"
 
-    static let noun = CommandNoun("bluetooth", group: .mac, guide: "bluetooth", verbs: [
+    static let noun = CommandNoun("bluetooth", guide: "bluetooth", verbs: [
         CommandVerb(
             "devices", "[--service uuid]... [--for seconds] [--json]",
-            "Prints each Bluetooth LE device in reach as a row, with its id and its signal. It looks for 3 seconds, or the seconds of --for. --service keeps only the devices that advertise the service.",
             rule: CallRule(use: .bluetooth, used: read, flags: .needsApp, needs: [.bluetooth])
         ) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
@@ -18,7 +17,6 @@ enum BluetoothCall: NounCall {
         },
         CommandVerb(
             "read", "[--json] <devices> <characteristic>...",
-            "Prints the value of each characteristic of each device as hex, one block each. Devices are ids with a comma between them. A device that gives no answer gets a failure line, and the call ends with code 1.",
             rule: CallRule(use: .bluetooth, used: read, flags: .needsApp, needs: [.bluetooth])
         ) { words in
             guard let fit = words.fit, let first = fit.rest.first, fit.rest.count > 1 else { return nil }
@@ -26,7 +24,6 @@ enum BluetoothCall: NounCall {
         },
         CommandVerb(
             "write", "[--json] <devices> <characteristic>=<hex>...",
-            "Writes the bytes to each characteristic of each device, in order, and waits until the device confirms each. It prints one block for each write.",
             rule: CallRule(use: .bluetooth, used: "wrote to a Bluetooth device", inShow: .changes("changes a Bluetooth device"), flags: .needsApp, needs: [.bluetooth])
         ) { words in
             guard let fit = words.fit, let first = fit.rest.first, fit.rest.count > 1 else { return nil }

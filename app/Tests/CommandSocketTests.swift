@@ -151,7 +151,7 @@ final class CommandSocketTests: XCTestCase {
     }
 
     private func askForMuch(_ connection: SocketConnection) throws {
-        try connection.send(request(["batch"]), input: [String(repeating: "help\n", count: 200)])
+        try connection.send(request(["batch"]), input: [String(repeating: "help --json\n", count: 200)])
     }
 
     private func hasAReply(_ connection: SocketConnection) throws -> Bool {
@@ -256,7 +256,7 @@ final class CommandSocketTests: XCTestCase {
 
         XCTAssertGreaterThan(answer.stdout.utf8.count, taken)
         XCTAssertEqual(answer.code, 0)
-        XCTAssertEqual(answer.stdout.components(separatedBy: "openspot guide ").count - 1, 200)
+        XCTAssertEqual(answer.stdout.components(separatedBy: "\"command\":\"openspot guide\"").count - 1, 200)
     }
 
     func testTheCallerOfEachLineIsReadOnceWhileItsConnectionIsOpen() async throws {

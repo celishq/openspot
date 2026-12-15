@@ -8,8 +8,8 @@ enum HelpCall: NounCall {
     static let jsonWord = "--json"
     private static let flags = ["--help", "-h"]
 
-    static let noun = CommandNoun("help", group: .start, flags: flags, verbs: [
-        CommandVerb("", "[noun [verb]] [--json]", "Prints this list, or the verbs of a noun and its page of the guide, when it has one. --help after any noun or verb does the same. --json prints each verb with its form, its effect and whether it needs the app.") { words in
+    static let noun = CommandNoun("help", flags: flags, verbs: [
+        CommandVerb("", "[noun [verb]] [--json]") { words in
             if words.rest.count == 1, Self.flags.contains(words.rest[0]) { return Self.list }
             guard let fit = words.fit else { return nil }
             if fit.has(Self.jsonWord) { return fit.rest.isEmpty ? Self.json : nil }
@@ -19,19 +19,18 @@ enum HelpCall: NounCall {
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        let help = CommandHelp(nouns: context.nouns)
-        switch self {
-        case .list:
-            return { CommandAnswer(output: help.text) }
-        case .json:
-            return CommandAnswer.work { try PrintForm.json(help.entries) }
-        case .verbs(let name, let verb):
-            guard let noun = context.nouns.first(where: { $0.name == name }), case let text = help.verbs(of: noun, verb: verb), !text.isEmpty else {
-                return { CommandAnswer(errors: help.unknown([name] + verb), code: 2) }
-            }
-            guard verb.isEmpty, noun.guide != nil else { return { CommandAnswer(output: text) } }
-            return { [mac = context.mac, page = noun.guide ?? name] in
-                CommandAnswer(output: text + ((try? mac.readGuide())?.topic(page).map { "\n" + $0.text } ?? ""))
+        { [nouns = context.nouns, mac = context.mac] in
+            let help = CommandHelp(nouns: nouns, guide: try? mac.readGuide())
+            switch self {
+            case .list:
+                return CommandAnswer(output: help.text)
+            case .json:
+                return await CommandAnswer.work { try PrintForm.json(help.entries) }()
+            case .verbs(let name, let verb):
+                guard let noun = nouns.first(where: { $0.name == name }), case let text = help.help(of: noun, verb: verb), !text.isEmpty else {
+                    return CommandAnswer(errors: help.unknown([name] + verb), code: 2)
+                }
+                return CommandAnswer(output: text)
             }
         }
     }

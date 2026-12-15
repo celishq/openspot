@@ -11,6 +11,14 @@ openspot store update
 Each command says the [use](spot-toml.md#uses) a spot needs for it, whether it works in a
 [read](commands.md#the-commands-that-fail-in-a-read), and whether a spot can run it or only you, in Terminal.
 
+| Noun    | Does                                              |
+| ------- | ------------------------------------------------- |
+| `run`   | Runs an action of another spot.                   |
+| `pipe`  | Reads and sends the bytes of a pipe.              |
+| `emit`  | Sends an event of your spot.                      |
+| `spot`  | Adds, shares, publishes and removes spots.        |
+| `store` | Installs, updates and reviews spots of the Store. |
+
 ## Talk to another spot
 
 `run` and `emit` need the other spot in your `[bindings]`; see [Talk to other spots](../connect/other-spots.md).
