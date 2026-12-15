@@ -209,12 +209,20 @@ extension SpotsModel {
             var hidden: [String] = []
             for offer in spot.offeredActions {
                 let id = offer.action.id
-                let shows = offer.fits(origin) && (!offer.isOffPanelOnly || isOffPanel(target.entry)) && (!offer.isOnPanelOnly || isOnPanel(target.entry)) && (!offer.isRunningOnly || runs.hasJob(target.entry.id)) && !hidden.contains { id.hasPrefix($0 + ".") }
+                let shows = offer.fits(origin) && offer.conditions.allSatisfy { meets($0, target.entry) } && !hidden.contains { id.hasPrefix($0 + ".") }
                     && (offer.when == nil || answer(of: offer, by: spot, on: target, origin: word, until: deadline, answers: &answers, asks: asks)?.isEmpty == false)
                 if shows { shown.append(offer) } else { hidden.append(id) }
             }
         }
         return shown
+    }
+
+    private func meets(_ condition: CardCondition, _ entry: Entry) -> Bool {
+        switch condition {
+        case .offPanel: isOffPanel(entry)
+        case .onPanel: isOnPanel(entry)
+        case .running: runs.hasJob(entry.id)
+        }
     }
 
     private func answer(
