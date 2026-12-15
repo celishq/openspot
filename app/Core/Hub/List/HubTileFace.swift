@@ -23,6 +23,17 @@ public struct HubTileFace: Identifiable, Equatable, Sendable {
         card = item.card
     }
 
+    public var spoken: String {
+        ([line, mark?.title ?? ""] + (isOffPanel ? ["Off panel"] : [])).filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    public var hint: String? {
+        switch mark {
+        case .needsYou, .update, .changed, .running: mark?.title
+        case .get, .installed, nil: note
+        }
+    }
+
     public var spot: Spot? {
         switch kind {
         case .page, .row: nil

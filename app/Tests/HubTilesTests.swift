@@ -55,6 +55,7 @@ final class HubTilesTests: PanelCase {
         XCTAssertEqual(tile.title, "Clock")
         XCTAssertEqual(tile.line, "Tells the time")
         XCTAssertEqual(tile.mark, .get)
+        XCTAssertEqual(tile.spoken, "Tells the time, Get")
         XCTAssertEqual(tile.card?.state.title, "Clock")
         XCTAssertEqual(tile.size, tile.card?.size)
     }
@@ -83,6 +84,21 @@ final class HubTilesTests: PanelCase {
         XCTAssertNotNil(model.hub.rect(ofRow: "alpha"))
         model.hub.keep(gridOrigin: CGPoint(x: 10, y: -900))
         XCTAssertNil(model.hub.rect(ofRow: "alpha"))
+    }
+
+    func testAHiddenListHasNoTileAtAPoint() async throws {
+        try script("alpha", toml: "title = 'Alpha'", "")
+        await model.reload()
+        model.arrange()
+        model.show(layout: .icon)
+        model.hub.keep(grid: layout(["alpha"], width: 300))
+        XCTAssertNotNil(model.hub.frame(inWindowOf: "alpha"))
+        XCTAssertNotNil(model.hub.row(atWindow: CGPoint(x: 5, y: 60)))
+
+        model.showList(false)
+
+        XCTAssertNil(model.hub.frame(inWindowOf: "alpha"))
+        XCTAssertNil(model.hub.row(atWindow: CGPoint(x: 5, y: 60)))
     }
 
     func testAPickTellsNoReaderOfTheTiles() async throws {

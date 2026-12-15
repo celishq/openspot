@@ -13,6 +13,8 @@ final class HubTileShelf {
     @ObservationIgnored private(set) var sections: [HubGridLayout.Section] = []
     let laid = HubLaidGrid(HubGridLayout(sections: [], width: 0, words: HubTilePrint.words))
     @ObservationIgnored private(set) var faces: [String: HubTileFace] = [:]
+    @ObservationIgnored private var sights: [String: HubTileSight] = [:]
+    @ObservationIgnored private var inSight: Set<String> = []
     @ObservationIgnored private var groups: [HubTileGroup] = []
 
     func take(_ next: [HubTileGroup]) {
@@ -42,8 +44,26 @@ final class HubTileShelf {
     func stage(_ ids: [String], around middle: CGFloat) {
         let added = ids.filter { !hasStage($0) }.compactMap { faces[$0] }
         guard !added.isEmpty else { return }
-        let kept = staged.count + added.count <= Self.stagedLimit ? staged : Array(staged.sorted { distance($0.id, from: middle) < distance($1.id, from: middle) }.prefix(Self.stagedLimit - added.count))
-        staged = kept + added
+        let kept = Set(nearest(staged.map(\.id), to: middle, limit: max(0, Self.stagedLimit - added.count)))
+        staged = staged.filter { kept.contains($0.id) } + added
+        sights = sights.filter { hasStage($0.key) }
+    }
+
+    func nearest(_ ids: [String], to middle: CGFloat, limit: Int = stagedLimit) -> [String] {
+        ids.count <= limit ? ids : Array(ids.sorted { distance($0, from: middle) < distance($1, from: middle) }.prefix(limit))
+    }
+
+    func sight(of id: String) -> HubTileSight {
+        if let sight = sights[id] { return sight }
+        let sight = HubTileSight(isInSight: inSight.contains(id))
+        sights[id] = sight
+        return sight
+    }
+
+    func see(_ ids: Set<String>) {
+        guard ids != inSight else { return }
+        for id in ids.symmetricDifference(inSight) { sights[id]?.isInSight = ids.contains(id) }
+        inSight = ids
     }
 
     func distance(_ id: String, from middle: CGFloat) -> CGFloat {

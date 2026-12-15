@@ -29,7 +29,10 @@ struct HubTileArrangement: Layout {
             case .head(let id): grid.head(of: id)
             case .stage(let id): grid.frame(of: id).map { CGRect(x: $0.minX, y: $0.minY, width: $0.width, height: SpotTokens.hubStage(width: $0.width)) }
             }
-            guard let frame else { continue }
+            guard let frame else {
+                subview.place(at: SpotTokens.offScreen, proposal: .zero)
+                continue
+            }
             subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading, proposal: ProposedViewSize(frame.size))
         }
     }

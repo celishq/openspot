@@ -7,6 +7,7 @@ final class HubTileBoard: NSView {
     private let shelf: HubTileShelf
     private var chosen: Set<String> = []
     private var ink: SpotColor?
+    private var fill: Double?
     private var cells: [String: HubTileCell] = [:]
     private var spare: [HubTileCell] = []
     private var ahead: Task<Void, Never>?
@@ -27,14 +28,15 @@ final class HubTileBoard: NSView {
         true
     }
 
-    func take(chosen nextChosen: Set<String>, ink nextInk: SpotColor, goes nextGoes: Int, start: HubListStart) {
+    func take(chosen nextChosen: Set<String>, ink nextInk: SpotColor, fill nextFill: Double, goes nextGoes: Int, start: HubListStart) {
         if nextGoes != goes {
             goes = nextGoes
             if case .row(let id) = start { goal = id } else { goal = nil }
         }
-        if nextInk != ink {
+        if nextInk != ink || nextFill != fill {
             ink = nextInk
-            for cell in cells.values { cell.redraw() }
+            fill = nextFill
+            for cell in Array(cells.values) + spare { cell.redraw() }
         }
         if nextChosen != chosen {
             let changed = chosen.symmetricDifference(nextChosen)
@@ -85,14 +87,16 @@ final class HubTileBoard: NSView {
 
     private var near: [String] {
         let seen = visibleRect
-        return shelf.grid.tiles(in: seen.minY - seen.height...seen.maxY + seen.height)
+        return shelf.nearest(shelf.grid.tiles(in: seen.minY - seen.height...seen.maxY + seen.height), to: seen.midY)
     }
 
     private func place() {
         showCells()
         let seen = visibleRect
         guard window != nil, seen.height > 0 else { return }
-        shelf.stage(shelf.grid.tiles(in: seen.minY...seen.maxY), around: seen.midY)
+        let inSight = shelf.grid.tiles(in: seen.minY...seen.maxY)
+        shelf.stage(inSight, around: seen.midY)
+        shelf.see(Set(inSight))
         guard ahead == nil, near.contains(where: { !shelf.hasStage($0) }) else { return }
         ahead = Task { [weak self] in await self?.prepare() }
     }
@@ -130,6 +134,7 @@ final class HubTileBoard: NSView {
     private func makeCell() -> HubTileCell {
         let cell = HubTileCell()
         cell.pick = { [model] in model.pick($0) }
+        cell.get = { [model] in model.get($0) }
         addSubview(cell)
         return cell
     }

@@ -7,6 +7,7 @@ final class HubTileCell: NSView {
     private var isPicked = false
     private var place = CGRect.zero
     var pick: (String) -> Void = { _ in }
+    var get: (String) -> Void = { _ in }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -29,8 +30,13 @@ final class HubTileCell: NSView {
         let isStale = next != face || nextPicked != isPicked || frame.size != place.size
         if next != face {
             face = next
-            toolTip = next.note
+            toolTip = next.hint
             setAccessibilityLabel(next.title)
+            setAccessibilityValue(next.spoken)
+            setAccessibilityCustomActions(next.mark == .get ? [NSAccessibilityCustomAction(name: HubMark.get.title) { [get] in
+                get(next.id)
+                return true
+            }] : [])
         }
         isPicked = nextPicked
         if frame != place {

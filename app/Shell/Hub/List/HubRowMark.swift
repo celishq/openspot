@@ -12,35 +12,35 @@ struct HubRowMark: View {
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .padding(.vertical, SpotTokens.hubRowGap)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
-                .accessibilityLabel("Get")
+                .accessibilityLabel(mark.title)
         case .installed:
             Text("Installed")
                 .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
-        case .needsYou(let need):
+        case .needsYou:
             Text("!")
                 .font(SpotType.pageBadge)
                 .foregroundStyle(SpotTheme.settingsBadgeInk)
                 .frame(width: SpotTokens.pageBadge, height: SpotTokens.pageBadge)
                 .background(SpotTheme.settingsBadge, in: Circle())
-                .help(need.title)
-                .accessibilityLabel(need.title)
+                .help(mark.title)
+                .accessibilityLabel(mark.title)
         case .update:
             Image(systemName: "arrow.down.circle")
                 .foregroundStyle(.secondary)
-                .help("Update")
-                .accessibilityLabel("Update")
+                .help(mark.title)
+                .accessibilityLabel(mark.title)
         case .changed:
             Image(systemName: "arrow.up.circle")
                 .foregroundStyle(.secondary)
-                .help("Changed since published")
-                .accessibilityLabel("Changed since published")
+                .help(mark.title)
+                .accessibilityLabel(mark.title)
         case .running:
             Circle()
                 .fill(SpotTheme.settingsDone)
                 .frame(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
-                .help("Running")
-                .accessibilityLabel("Running")
+                .help(mark.title)
+                .accessibilityLabel(mark.title)
         }
     }
 }
