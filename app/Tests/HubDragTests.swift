@@ -471,7 +471,8 @@ final class HubDragTests: PanelCase {
         guard case .install(let review)? = model.hubStore?.ask else { return XCTFail("No question of the install") }
         XCTAssertEqual(review.name, "Watch")
         XCTAssertNotNil(review.author)
-        XCTAssertEqual(review.warnings, ["Has full access to your Mac", "Runs by itself every 60 seconds"])
+        XCTAssertEqual(review.warnings.map(\.words), ["Full access", "Runs by itself"])
+        XCTAssertEqual(review.warnings.map(\.detail), ["Reads your files.", "Every 60 seconds"])
         XCTAssertTrue(review.isRisky)
         XCTAssertEqual(model.hub.session.arrivals.map(\.id), ["watch"])
         XCTAssertNil(place(of: "watch"))
@@ -515,7 +516,7 @@ final class HubDragTests: PanelCase {
         await model.hubStore?.confirm()
 
         guard case .install(let review)? = model.hubStore?.ask else { return XCTFail("No question of the new version") }
-        XCTAssertEqual(review.warnings.last, "Runs by itself every 30 seconds")
+        XCTAssertEqual(review.warnings.last?.detail, "Every 30 seconds")
         XCTAssertEqual(model.hub.session.arrivals.map(\.id), ["watch"])
         XCTAssertNil(place(of: "watch"))
         model.hubStore?.dismissAsk()
@@ -533,12 +534,12 @@ final class HubDragTests: PanelCase {
     }
 
     func testASpotThatRunsOnlyWhileItIsInUseHasNoWarningAndOneThatRunsOnItsOwnHas() throws {
-        func warnings(_ id: String, _ toml: String) throws -> [String] {
+        func warnings(_ id: String, _ toml: String) throws -> [String?] {
             try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("made/\(id).spot/\(id).sh"), toml: toml)
-            return try ReviewSpot(spot: SpotPackage(paths: ["\(id).spot"], in: folder.appendingPathComponent("made")), folder: spots).warnings
+            return try ReviewSpot(spot: SpotPackage(paths: ["\(id).spot"], in: folder.appendingPathComponent("made")), folder: spots).warnings.map(\.detail)
         }
 
         XCTAssertEqual(try warnings("used", "title = 'Used'\nmode = 'stay'"), [])
-        XCTAssertEqual(try warnings("alone", "title = 'Alone'\n[on]\nevery = 60"), ["Runs by itself every 60 seconds"])
+        XCTAssertEqual(try warnings("alone", "title = 'Alone'\n[on]\nevery = 60"), ["Every 60 seconds"])
     }
 }

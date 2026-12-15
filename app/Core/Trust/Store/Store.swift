@@ -351,7 +351,7 @@ public final class Store {
         case .success(let review?) where read != nil && review.lines != read:
             await load(id)
             toast("\(review.name) changed after you opened its page, so Openspot added nothing. Read it again.")
-        case .success(let review?) where cell != nil && read == nil && !review.warnings.isEmpty:
+        case .success(let review?) where cell != nil && read == nil && review.isAsked:
             return await put(.install(review), at: cell)
         case .success(let review?) where review.clashes:
             return await put(.clash(review), at: cell)
@@ -522,7 +522,7 @@ public final class Store {
             return StoreReview(
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
                 updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: reviewed.lines, author: author,
-                warnings: (author == nil ? ["No one signed it"] : []) + reviewed.warnings, isRisky: author == nil || reviewed.uses.contains(.fullAccess), install: install,
+                warnings: reviewed.warnings, isRisky: author == nil || reviewed.uses.contains(.fullAccess), install: install,
                 clashes: install.clashes()
             )
         }

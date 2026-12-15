@@ -15,7 +15,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let uses: [SpotUse]
     public let lines: [ReviewLine]
     public let sentences: [ReviewSentence]
-    public let warnings: [String]
+    public let warnings: [ReviewSentence]
     private let text: String
 
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
@@ -74,8 +74,8 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
-        warnings = (uses.contains(.fullAccess) ? ["Has full access to your Mac"] : []) + ran.filter(\.isAlone).map(\.sentence)
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
+        warnings = uses.filter { $0 == .fullAccess }.map { ReviewSentence(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
         sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map { ReviewSentence(use: $0, reason: reasons[$0]) }
             + hosts.map { ReviewSentence(symbol: "person.badge.key", words: $0.deed, detail: signInHosts[$0].flatMap { $0.isEmpty ? nil : $0 }) }
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
@@ -166,7 +166,7 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, isAlone: Bool)] {
+    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, warning: ReviewSentence?)] {
         let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in
             var moments: [String] = switch script.mode {
             case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : inUse]
@@ -183,10 +183,15 @@ public struct ReviewSpot: Equatable, Sendable {
         return runs.map { run in
             let said = run.moments.joined(separator: ", ")
             let sentence = said.hasPrefix("keeps") ? said : "runs by itself \(said)"
-            let isAlone = run.moments != [inUse]
+            let alone = run.moments.filter { !$0.hasPrefix("keeps") }.joined(separator: ", ")
+            let words = alone.isEmpty ? said : "runs by itself"
+            let warning = run.moments == [inUse] ? nil : ReviewSentence(
+                symbol: "clock.arrow.circlepath", words: runs.count > 1 ? "\(run.name) \(words)" : words.prefix(1).uppercased() + words.dropFirst(),
+                detail: alone.isEmpty ? nil : alone.prefix(1).uppercased() + alone.dropFirst()
+            )
             return runs.count > 1
-                ? ("\(run.name): \(said)", "\(run.name) \(sentence)", isAlone)
-                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst(), isAlone)
+                ? ("\(run.name): \(said)", "\(run.name) \(sentence)", warning)
+                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst(), warning)
         }
     }
 
