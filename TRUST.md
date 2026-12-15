@@ -46,8 +46,9 @@ Get on a spot's page and `openspot store get` show the same review before Opensp
 
 - In the app, a spot's page is the review, so its Get copies at once. If the spot changed since the page showed it,
   the page shows it again and copies nothing.
-- A spot you drag from the Store onto the panel installs at once, and Openspot doesn't open its page. To read its review
-  first, click the spot.
+- A spot you drag from the Store onto the panel installs at once, unless no one signed it, it has Full access or it runs
+  by itself. Then Openspot asks first, with its author and each of these warnings. Review opens its page, and Cancel adds
+  nothing.
 - If the spot's id clashes with one of yours, Openspot asks whether to replace yours or keep both.
 - In Terminal, `openspot store get` prints the same review, and copies a spot it warns of only with `--yes`; see
   [`store get`](docs/reference/commands-spots.md#store-get).

@@ -14,7 +14,7 @@ struct HubStoreAsk: View {
                 isPresented: Binding(get: { ask != nil }, set: { if !$0 { Task { store?.dismissAsk() } } }),
                 presenting: ask
             ) { ask in
-                if let store { StoreAskView(store: store, ask: ask) }
+                if let store { StoreAskView(model: model, store: store, ask: ask) }
             } message: { ask in
                 Text(StoreAskView.message(ask))
             }

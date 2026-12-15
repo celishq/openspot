@@ -6,6 +6,7 @@ final class HubDragTests: PanelCase {
     override func setUpFolder() throws {
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("ticker.spot/ticker.sh"), toml: "title = 'Ticker'\nsize = 'wide'")
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("watch.spot/watch.sh"), toml: "title = 'Watch'\nuses = { full-access = 'Reads your files.' }\n[on]\nevery = 60")
         try keepStore()
     }
 
@@ -451,5 +452,93 @@ final class HubDragTests: PanelCase {
         model.dropSpot(by: .zero)
         host.heldEnds?.forEach { $0() }
         XCTAssertNil(model.hub.session.lifted)
+    }
+
+    private func dropWatch() async throws -> PanelCell {
+        try await arrange()
+        try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "watch" } })
+        let cell = try freeCell
+        model.show(tab: .store)
+        model.dragItem("watch", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+        try await wait("Openspot asks", until: { model.hubStore?.ask != nil })
+        return cell
+    }
+
+    func testADroppedSpotWithAWarningAsksFirstAndWaitsInItsSlot() async throws {
+        let cell = try await dropWatch()
+
+        guard case .install(let review)? = model.hubStore?.ask else { return XCTFail("No question of the install") }
+        XCTAssertEqual(review.name, "Watch")
+        XCTAssertNotNil(review.author)
+        XCTAssertEqual(review.warnings, ["Has full access to your Mac", "Runs by itself every 60 seconds"])
+        XCTAssertTrue(review.isRisky)
+        XCTAssertEqual(model.hub.session.arrivals.map(\.id), ["watch"])
+        XCTAssertNil(place(of: "watch"))
+
+        await model.hubStore?.confirm()
+
+        try await wait("watch lands in its slot", until: { place(of: "watch")?.cell == cell && model.hub.session.arrivals.isEmpty })
+    }
+
+    func testCancelOfTheQuestionInstallsNothingAndSendsTheCardHome() async throws {
+        _ = try await dropWatch()
+        host.heldEnds = []
+
+        model.hubStore?.dismissAsk()
+
+        try await wait("the slot is free", until: { model.hub.session.arrivals.isEmpty })
+        XCTAssertEqual(model.carry?.entry.id, "watch")
+        XCTAssertEqual(model.hub.session.lifted, "watch")
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.carry)
+        XCTAssertNil(model.hub.session.lifted)
+        XCTAssertNil(place(of: "watch"))
+        XCTAssertNil(model.hubStore?.ask)
+    }
+
+    func testReviewOfTheQuestionOpensThePageAndInstallsNothing() async throws {
+        _ = try await dropWatch()
+
+        model.reviewAsked()
+
+        try await wait("its page opens", until: { model.hubStore?.page?.id == "watch" && model.hub.session.arrivals.isEmpty })
+        XCTAssertNil(place(of: "watch"))
+        XCTAssertNil(model.hubStore?.ask)
+    }
+
+    func testASpotThatChangedSinceTheQuestionIsAskedAgainAndNotInstalled() async throws {
+        _ = try await dropWatch()
+        try "#!/bin/sh\necho two\n".writeScript(to: storeCopy.appendingPathComponent("watch.spot/watch.sh"), toml: "title = 'Watch'\nuses = { full-access = 'Reads your files.' }\n[on]\nevery = 30")
+        try storeCopy.appendingPathComponent("watch.spot").signSpot()
+
+        await model.hubStore?.confirm()
+
+        guard case .install(let review)? = model.hubStore?.ask else { return XCTFail("No question of the new version") }
+        XCTAssertEqual(review.warnings.last, "Runs by itself every 30 seconds")
+        XCTAssertEqual(model.hub.session.arrivals.map(\.id), ["watch"])
+        XCTAssertNil(place(of: "watch"))
+        model.hubStore?.dismissAsk()
+        try await wait("no card waits", until: { model.hub.session.arrivals.isEmpty })
+    }
+
+    func testTheHubThatClosesOverTheQuestionInstallsNothing() async throws {
+        _ = try await dropWatch()
+        let store = model.hubStore
+
+        model.endArranging()
+
+        XCTAssertNil(store?.ask)
+        XCTAssertNil(place(of: "watch"))
+    }
+
+    func testASpotThatRunsOnlyWhileItIsInUseHasNoWarningAndOneThatRunsOnItsOwnHas() throws {
+        func warnings(_ id: String, _ toml: String) throws -> [String] {
+            try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("made/\(id).spot/\(id).sh"), toml: toml)
+            return try ReviewSpot(spot: SpotPackage(paths: ["\(id).spot"], in: folder.appendingPathComponent("made")), folder: spots).warnings
+        }
+
+        XCTAssertEqual(try warnings("used", "title = 'Used'\nmode = 'stay'"), [])
+        XCTAssertEqual(try warnings("alone", "title = 'Alone'\n[on]\nevery = 60"), ["Runs by itself every 60 seconds"])
     }
 }

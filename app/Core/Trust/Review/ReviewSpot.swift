@@ -15,6 +15,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let uses: [SpotUse]
     public let lines: [ReviewLine]
     public let sentences: [ReviewSentence]
+    public let warnings: [String]
     private let text: String
 
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
@@ -73,6 +74,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
         ].filter { !$0.words.isEmpty }
+        warnings = (uses.contains(.fullAccess) ? ["Has full access to your Mac"] : []) + ran.filter(\.isAlone).map(\.sentence)
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
         sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map { ReviewSentence(use: $0, reason: reasons[$0]) }
             + hosts.map { ReviewSentence(symbol: "person.badge.key", words: $0.deed, detail: signInHosts[$0].flatMap { $0.isEmpty ? nil : $0 }) }
@@ -147,6 +149,7 @@ public struct ReviewSpot: Equatable, Sendable {
     static let otherKeySubtitle = "Signed by another account"
 
     static let quiet = "Runs only when you use it"
+    private static let inUse = "keeps running while it is in use"
     static let runsTitle = "Runs by itself"
 
     private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
@@ -163,10 +166,10 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String)] {
+    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, isAlone: Bool)] {
         let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in
             var moments: [String] = switch script.mode {
-            case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : "keeps running while it is in use"]
+            case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : inUse]
             case .once, .inline: []
             }
             for event in script.triggers.events where SpotEvent.named(event).map({ $0.words != nil }) ?? true {
@@ -180,9 +183,10 @@ public struct ReviewSpot: Equatable, Sendable {
         return runs.map { run in
             let said = run.moments.joined(separator: ", ")
             let sentence = said.hasPrefix("keeps") ? said : "runs by itself \(said)"
+            let isAlone = run.moments != [inUse]
             return runs.count > 1
-                ? ("\(run.name): \(said)", "\(run.name) \(sentence)")
-                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst())
+                ? ("\(run.name): \(said)", "\(run.name) \(sentence)", isAlone)
+                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst(), isAlone)
         }
     }
 

@@ -138,6 +138,7 @@ extension SpotsModel {
             pointerMove = nil
             selected = 0
             forgetArrangements()
+            hubStore?.dismissAsk()
             hubStore = nil
             if settingsBook.isOpen { settingsBook.closed() }
             updateVisible()

@@ -25,8 +25,11 @@ the Spots tab.
 ### Install by a drag
 
 To install a spot and place it at once, drag the spot, or its card, onto the panel. It lands on the slot under the
-pointer, and the page you were on stays open. The drag doesn't show
-[the review](../../TRUST.md#an-install-from-a-store), so to read it first, click the spot.
+pointer, and the page you were on stays open.
+
+If the spot has a warning, such as that it runs by itself, Openspot
+[asks first](../../TRUST.md#an-install-from-a-store): Add installs it, Review opens its page, and Cancel sends the card
+back.
 
 ### Install a spot whose id you already have
 

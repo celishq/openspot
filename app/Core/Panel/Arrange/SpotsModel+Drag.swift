@@ -162,6 +162,30 @@ extension SpotsModel {
         }
     }
 
+    func sendHome(arrival id: String) {
+        guard isHubOpen, gesture == nil, carry == nil, let arrival = hub.session.arrivals.first(where: { $0.id == id }) else { return endArrival(of: id) }
+        var held = arrival.card
+        held.isOverPanel = true
+        held.scale = hub.scale
+        lift.origin = inWindow(arrival.placement.rect.origin)
+        host.snap {
+            carry = held
+            landing = id
+            hub.session.lift(id)
+        }
+        host.nextFrame { [weak self] in
+            guard let self else { return }
+            guard gesture == nil, carry?.entry.id == id else { return endArrival(of: id) }
+            held.goHome(to: held.source.flatMap { self.place(of: $0, id: id) })
+            change(.move, {
+                hub.session.arrivals.removeAll { $0.id == id }
+                lift.origin = held.home
+                carry = held
+                updateVisible()
+            }, completion: { self.endLanding(of: id) })
+        }
+    }
+
     func endLanding(of id: String) {
         if landing == id { landing = nil }
         if gesture == nil, carry?.entry.id == id { carry = nil }

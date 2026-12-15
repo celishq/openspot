@@ -57,9 +57,17 @@ extension SpotsModel {
         guard let store = hubStore else { return endArrival(of: id) }
         hub.install(id, true)
         Task {
-            await store.install(id, at: cell)
+            let isDone = await store.install(id, at: cell)
             hub.install(id, false)
-            endArrival(of: id)
+            if isDone { endArrival(of: id) } else { sendHome(arrival: id) }
+        }
+    }
+
+    public func reviewAsked() {
+        asOnePress {
+            guard let store = hubStore, case .install(let review)? = store.ask else { return }
+            store.dismissAsk()
+            openStorePage(review.id)
         }
     }
 
