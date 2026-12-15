@@ -8,12 +8,13 @@ struct CardTreeView: View {
     var model: SpotsModel?
     var index = -1
     var spot: String?
+    var pictureTimes: [String: Double] = [:]
 
     var body: some View {
         let follows = !face.places.isDisjoint(with: [.selected, .focus])
         let isSelected = follows && model?.selected == index
         let outset = SpotTokens.cardPadding(for: size, isDrawn: true)
-        NodeTree(tree: face, pictureTimes: [:], outset: outset)
+        NodeTree(tree: face, pictureTimes: pictureTimes, outset: outset)
             .environment(\.spotSurfaceEdge, SurfaceEdge(card: size))
             .clipShape(SpotRoundShape(SurfaceEdge(card: size).outset(by: outset)))
             .environment(\.spotNode, context(isSelected: isSelected))

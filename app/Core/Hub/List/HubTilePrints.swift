@@ -25,8 +25,8 @@ public struct HubTilePrints<Print> {
         }
     }
 
-    public func holds(_ count: Int, of size: Int) -> Bool {
-        count * size <= limit
+    public var isEmpty: Bool {
+        kept.isEmpty
     }
 
     public mutating func empty() {

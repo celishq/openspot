@@ -7,14 +7,16 @@ struct StoreCardPreview: View {
     let size: SpotSize
     var scale: CGFloat?
     var state: SpotState?
+    let pictureTimes: [String: Double]
     let isOnPanel: Bool
 
-    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil, isOnPanel: Bool = false) {
+    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil, pictureTimes: [String: Double] = [:], isOnPanel: Bool = false) {
         self.spot = spot
         self.face = face
         self.size = size
         self.scale = scale
         self.state = state
+        self.pictureTimes = pictureTimes
         self.isOnPanel = isOnPanel
     }
 
@@ -52,7 +54,7 @@ struct StoreCardPreview: View {
     @ViewBuilder
     private func content(isDrawn: Bool) -> some View {
         if isDrawn {
-            CardTreeView(face: face, size: size, spot: spot.id)
+            CardTreeView(face: face, size: size, spot: spot.id, pictureTimes: pictureTimes)
         } else if size == .small {
             glyph.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if size.rows > 1 {

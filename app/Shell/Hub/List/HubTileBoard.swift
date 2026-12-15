@@ -8,6 +8,7 @@ final class HubTileBoard: NSView {
     private let model: SpotsModel
     private let shelf: HubTileShelf
     private let studio = HubTileStudio()
+    private let sources = HubTileSources()
     private var chosen: Set<String> = []
     private var lifted: String?
     private var palette: SpotPalette?
@@ -75,6 +76,7 @@ final class HubTileBoard: NSView {
         ahead = nil
         watch += 1
         studio.end()
+        sources.follow([])
     }
 
     @objc private func scrolled(_ note: Notification) {
@@ -112,10 +114,7 @@ final class HubTileBoard: NSView {
             cell.isHidden = true
             spare.append(cell)
         }
-        for id in step.entered {
-            show(id)
-            freshen(id)
-        }
+        for id in step.entered { show(id) }
         follow()
         prepare()
     }
@@ -136,44 +135,47 @@ final class HubTileBoard: NSView {
     private func redrawCards() {
         studio.end()
         shelf.empty()
-        for id in band.ids { freshen(id) }
-        prepare()
+        freshen()
     }
 
     private func freshen() {
-        for id in band.ids { freshen(id) }
+        guard window != nil else { return }
+        if shelf.isEmpty { for id in band.ids { shoot(id) } }
         follow()
         prepare()
     }
 
-    private func freshen(_ id: String) {
-        guard let face = shelf.faces[id], shelf.image(of: id)?.card != HubTileCard(face, in: model) else { return }
-        shoot(id)
+    private func card(of id: String) -> HubTileCard? {
+        shelf.faces[id].map { HubTileCard($0, in: model, sources: sources) }
     }
 
-    private func shoot(_ id: String) {
-        guard let window, shelf.stage.width > 0, let face = shelf.faces[id] else { return }
-        let card = HubTileCard(face, in: model)
+    @discardableResult
+    private func shoot(_ id: String) -> Bool {
+        guard let window, shelf.stage.width > 0, let card = card(of: id) else { return false }
         let size = shelf.stage
-        studio.shoot(id, HubTileStage(model: model, card: card, size: size), size: size, beside: window) { [weak self] image in
+        let stage = HubTileStage(model: model, card: card, size: size)
+        return studio.shoot(id, stage, size: size, beside: window, waits: shelf.image(of: id) != nil) { [weak self] image, isWhole in
             guard let self else { return }
-            let image = HubTileImage(card: card, size: size, image: image)
+            let image = HubTileImage(card: card, size: size, isWhole: isWhole, image: image)
             shelf.keep(image, of: id, near: near)
             cells[id]?.show(image, stage: shelf.stage)
+            prepare()
         }
     }
 
     private func follow() {
         watch += 1
         let current = watch
-        withObservationTracking {
-            for id in band.ids { if let face = shelf.faces[id] { _ = HubTileCard(face, in: model) } }
+        let pictures = withObservationTracking {
+            band.ids.compactMap { card(of: $0)?.pictures }
         } onChange: { [weak self] in
             DispatchQueue.main.async {
                 guard let self, self.watch == current else { return }
-                self.freshen()
+                self.follow()
+                self.prepare()
             }
         }
+        sources.follow(pictures.reduce(into: []) { $0.formUnion($1) })
     }
 
     private var near: [String] {
@@ -181,17 +183,29 @@ final class HubTileBoard: NSView {
         return shelf.nearest(shelf.grid.tiles(in: seen.minY - seen.height...seen.maxY + seen.height), to: seen.midY, scale: window?.backingScaleFactor ?? 1)
     }
 
-    private var due: String? {
-        near.first { shelf.image(of: $0)?.size != shelf.stage }
+    private func isDue(_ id: String) -> Bool {
+        guard !studio.isShooting(id) else { return false }
+        guard let image = shelf.image(of: id) else { return true }
+        return !image.isWhole || image.size != shelf.stage || image.card != card(of: id)
     }
 
     private func prepare() {
-        guard window != nil, ahead == nil, due != nil else { return }
+        guard window != nil, ahead == nil, near.contains(where: isDue) else { return }
         ahead = Task { [weak self] in
-            while let self, let next = due {
-                shoot(next)
-                try? await Task.sleep(for: Self.pause)
-                guard !Task.isCancelled else { return }
+            var tried: Set<String> = []
+            var isDrawn = false
+            while let self {
+                if let next = near.first(where: { !tried.contains($0) && isDue($0) }) {
+                    tried.insert(next)
+                    if shoot(next) { isDrawn = true }
+                    try? await Task.sleep(for: Self.pause)
+                    guard !Task.isCancelled else { return }
+                } else if isDrawn {
+                    tried = []
+                    isDrawn = false
+                } else {
+                    break
+                }
             }
             self?.ahead = nil
         }

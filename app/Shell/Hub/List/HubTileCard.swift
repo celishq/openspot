@@ -1,3 +1,4 @@
+import Foundation
 import OpenspotCore
 
 @MainActor
@@ -10,9 +11,11 @@ struct HubTileCard: Equatable {
     let kind: HubListItem.Kind
     let size: SpotSize?
     let state: SpotState?
+    let times: [String: Double]
+    private let libraries: [String: URL]
     private let author: Author?
 
-    init(_ face: HubTileFace, in model: SpotsModel) {
+    init(_ face: HubTileFace, in model: SpotsModel, sources: HubTileSources) {
         switch face.kind {
         case .spot(let spot):
             let entry = model.entry(face.id)
@@ -37,5 +40,22 @@ struct HubTileCard: Equatable {
             state = nil
             author = nil
         }
+        times = Self.pictures(of: state).reduce(into: [:]) { $0[$1] = sources.times[$1] }
+        libraries = Self.views(of: state).reduce(into: [:]) { $0[$1] = SpotViews.shared.libraries[$1] }
+    }
+
+    var pictures: Set<String> {
+        Self.pictures(of: state)
+    }
+
+    private static func pictures(of state: SpotState?) -> Set<String> {
+        guard let nodes = state?.face.nodes.values else { return [] }
+        return Set(nodes.flatMap { node in
+            if case .image(let path)? = node.part?.control { [path, node.icon?.image] } else { [node.icon?.image] }
+        }.compactMap(\.self))
+    }
+
+    private static func views(of state: SpotState?) -> [String] {
+        state?.face.nodes.values.compactMap(\.source) ?? []
     }
 }

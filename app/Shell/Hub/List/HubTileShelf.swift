@@ -28,6 +28,10 @@ final class HubTileShelf {
         CGSize(width: grid.tileWidth, height: SpotTokens.hubStage(width: grid.tileWidth))
     }
 
+    var isEmpty: Bool {
+        images.isEmpty
+    }
+
     func image(of id: String) -> HubTileImage? {
         images[id]
     }

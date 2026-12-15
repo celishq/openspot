@@ -9,7 +9,11 @@ final class HubTileStudio {
     private var spare: NSWindow?
     private var sittings: [String: (window: NSWindow, loads: StillLoads, wait: Task<Void, Never>)] = [:]
 
-    func shoot(_ id: String, _ view: some View, size: CGSize, beside shown: NSWindow, take: @escaping (CGImage) -> Void) {
+    func isShooting(_ id: String) -> Bool {
+        sittings[id] != nil
+    }
+
+    func shoot(_ id: String, _ view: some View, size: CGSize, beside shown: NSWindow, waits: Bool, take: @escaping (_ image: CGImage, _ isWhole: Bool) -> Void) -> Bool {
         end(id)
         let loads = StillLoads()
         let window = spare ?? makeWindow()
@@ -25,8 +29,12 @@ final class HubTileStudio {
                 .id(UUID()),
             in: window
         )
-        if let image = image(of: window) { take(image) }
-        guard !loads.isSettled else { return put(away: window) }
+        let first = waits && !loads.isSettled ? nil : image(of: window)
+        if let first { take(first, loads.isSettled) }
+        guard !loads.isSettled else {
+            put(away: window)
+            return first != nil
+        }
         let wait = Task { [weak self] in
             while !loads.isSettled {
                 await loads.settled()
@@ -35,10 +43,12 @@ final class HubTileStudio {
                 window.contentView?.layoutSubtreeIfNeeded()
             }
             guard let self, !Task.isCancelled else { return }
-            if let image = image(of: window) { take(image) }
+            let last = image(of: window)
             end(id)
+            if let last { take(last, true) }
         }
         sittings[id] = (window, loads, wait)
+        return true
     }
 
     func end() {

@@ -15,7 +15,7 @@ final class SpotViews {
 
     private(set) var phases: [String: Phase] = [:]
     @ObservationIgnored private var loaded: [URL: Make] = [:]
-    @ObservationIgnored private var libraries: [String: URL] = [:]
+    private(set) var libraries: [String: URL] = [:]
     @ObservationIgnored private let builds: ViewBuilds
     @ObservationIgnored private var reads: [String: ViewReads] = [:]
 

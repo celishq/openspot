@@ -22,7 +22,7 @@ struct HubTileStage: View {
         switch card.kind {
         case .spot(let spot), .store(let spot):
             if let state = card.state {
-                StoreCardPreview(spot: spot, face: state.face, size: fit.size, scale: fit.scale, state: state)
+                StoreCardPreview(spot: spot, face: state.face, size: fit.size, scale: fit.scale, state: state, pictureTimes: card.times)
             } else if case .spot = card.kind {
                 HubTileIcon(spot: spot)
             }
