@@ -19,21 +19,10 @@ uses = { spots = "Changes and removes your spots, and removes yours from the Sto
 [scripts.actions.bindings]
 icon = { spot = "openspot/icon" }
 
-[scripts.actions.actions.add]
-title = "Add to Panel"
+[scripts.actions.actions.stop]
+title = "Stop"
 close = false
-offers = ["actions off-panel"]
-
-[scripts.actions.actions.remove]
-title = "Remove from Panel"
-close = false
-offers = ["actions on-panel"]
-
-[scripts.actions.actions.share]
-title = "Share"
-shortcut = "cmd+shift+c"
-close = false
-offers = ["actions mine, core"]
+offers = ["actions running, use"]
 
 [scripts.actions.actions.settings]
 title = "Settings"
@@ -47,14 +36,31 @@ shortcut = "cmd+e"
 close = false
 offers = ["actions mine"]
 
-[scripts.actions.actions.arrange]
-title = "Arrange"
+[scripts.actions.actions.share]
+title = "Share"
+shortcut = "cmd+shift+c"
 close = false
-offers = ["actions"]
+offers = ["actions mine, core"]
+
+[scripts.actions.actions.add]
+title = "Add to Panel"
+close = false
+offers = ["actions off-panel, away"]
+
+[scripts.actions.actions.remove]
+title = "Remove from Panel"
+close = false
+offers = ["actions on-panel, away"]
+
+[scripts.actions.actions.delete]
+title = "Move to Trash"
+shortcut = "cmd+backspace"
+close = false
+offers = ["actions mine, away"]
 
 [scripts.actions.actions.icon]
 title = "Change Icon"
-offers = ["actions"]
+offers = ["actions search"]
 
 [scripts.actions.actions."icon.draw"]
 title = "Draw…"
@@ -69,23 +75,12 @@ title = "Reset Icon"
 close = false
 when = "hasIcon"
 
-[scripts.actions.actions.stop]
-title = "Stop"
-close = false
-offers = ["actions running"]
-
 [scripts.actions.actions.unpublish]
 title = "Remove from Store"
 close = false
-offers = ["actions mine"]
+offers = ["actions mine, search"]
 when = "isInStore"
 confirm = "Removing your spot from the Store."
-
-[scripts.actions.actions.delete]
-title = "Move to Trash"
-shortcut = "cmd+backspace"
-close = false
-offers = ["actions mine"]
 
 [scripts.import]
 main = "import.sh"
@@ -336,7 +331,6 @@ uses = { app = "Updates Openspot." }
 
 [scripts.updates.actions.update]
 title = "Update"
-confirm = "Updating Openspot."
 
 [scripts.your-releases]
 main = "your-releases.sh"

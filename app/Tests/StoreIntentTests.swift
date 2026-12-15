@@ -26,6 +26,12 @@ final class StoreIntentTests: XCTestCase {
         ("which spot costs the most", "usage"),
         ("cpu load", "system"),
         ("free memory", "system"),
+        ("kill a process", "system"),
+        ("force quit a frozen app", "system"),
+        ("task manager", "system"),
+        ("my mac is slow", "system"),
+        ("why is my fan so loud", "system"),
+        ("what drains my battery", "system"),
         ("translate text to spanish", "translate"),
         ("snap a window to the left half", "windows"),
         ("things i want to buy", "wishes")

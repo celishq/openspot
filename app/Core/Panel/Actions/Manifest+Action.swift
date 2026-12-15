@@ -20,7 +20,7 @@ extension Manifest {
         public let dryRun: Bool
         public let inputs: [Parameter]
         public let outputs: [Parameter]
-        public private(set) var offers: [String]
+        public let offers: [String]
         public let uses: [String]
         let reasons: [String: String]
         let takes: [Thing.ContentType]?
@@ -114,8 +114,7 @@ extension Manifest {
             shortcut = appValues["shortcut"]?.first
             close = appValues["close"]?.first.flatMap(Bool.init)
             when = appValues["when"]?.first
-            let isChipOnly = appValues["offers"] == [Self.attachments]
-            appKeys = appOrder.filter { key in key != "close" && !(isChipOnly && key == "offers") }
+            appKeys = appOrder.filter { $0 != "close" && $0 != "offers" }
             self.skipped = skipped + (inputs + outputs).flatMap(\.skipped)
         }
 
@@ -123,15 +122,10 @@ extension Manifest {
             guard !appKeys.isEmpty else { return self }
             var action = self
             action.skipped += appKeys.map { "\(section) \($0)" }
-            action.offers = isChipOnly ? offers : []
             action.shortcut = nil
             action.when = nil
             action.appKeys = []
             return action
-        }
-
-        var appKey: String? {
-            appKeys.first
         }
 
         public var isChipOnly: Bool {

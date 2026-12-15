@@ -27,7 +27,16 @@ command do the same.
 
 To see every action of a card or an item, press `⌘K`, right-click it, or force click it.
 
-A card's menu starts with the spot's own actions. Settings, Edit and Change Icon come next, and Move to Trash is last.
+A card's menu has three groups, with a line between them:
+
+1. Use it: Open, the spot's first four actions, Stop while it runs, and Timeline.
+2. Change or share it: Settings, Edit and Share.
+3. Take it away: Add to Panel or Remove from Panel, then Move to Trash.
+
+Other spots can add up to three actions each, under their own names, above the last group, while the menu has room. To take a spot's actions out,
+turn off [Context Menu](the-panel.md#choose-where-a-spot-shows) on its page.
+
+To find the rest, such as Change Icon and Remove from Store, type in the menu.
 
 ## Change or remove a spot
 

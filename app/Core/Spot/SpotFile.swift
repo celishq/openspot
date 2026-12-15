@@ -30,9 +30,6 @@ public struct SpotFile: Equatable, Sendable {
                 throw SpotError.fault("\(name) is written for protocol \(version), and this Openspot runs protocol \(Manifest.protocolMajor). Update Openspot.")
             }
         }
-        if let action = manifest.actions.first(where: { !isApp && $0.appKey == "offers" }) {
-            throw SpotError.fault("\(name) has offers = [\"\(action.offers.first ?? "")\"] in \(action.section). A spot offers only offers = [\"\(Manifest.Action.attachments)\"]")
-        }
         let unknownKeys = manifest.unknownKeys(isApp: isApp)
         UnknownKeyLog.shared.tell(unknownKeys, of: id)
         let actions = isApp ? manifest.actions : manifest.actions.map(\.withoutAppKeys)
@@ -70,7 +67,7 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
         let titled = actions.filter { $0.title != nil && !$0.isChipOnly }
-        let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline)
+        let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline, isApp: isApp)
         let offeredIDs = Set(offeredActions.map(\.action.id))
         let commands = titled.filter { !offeredIDs.contains($0.id) }
         if manifest.views.contains(where: { URL(fileURLWithPath: $0).pathExtension != ViewLibrary.sourceExtension }) {
@@ -91,7 +88,7 @@ public struct SpotFile: Equatable, Sendable {
             return size
         }
         let isDraft = manifest.state == Self.draft
-        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.panel) || !commands.isEmpty)
+        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (!isApp || offeredActions.isEmpty || places.contains(.search)) && (places.contains(.panel) || !commands.isEmpty)
         var command = Spot(
             id: id,
             name: name,

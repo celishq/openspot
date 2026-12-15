@@ -30,9 +30,11 @@ final class MetricSpotsTests: SpotRunsCase {
         let body = lines.prefix(header) + ["echo $$ >> '\(path("pids"))'"] + lines.dropFirst(header)
         let toml = try String(contentsOf: source.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), encoding: .utf8)
         try body.joined(separator: "\n").writeScript(to: folder.appendingPathComponent("\(name).spot/\(name).sh"), toml: toml)
-        let readers = folder.appendingPathComponent("\(name).spot/\(name)")
-        try? FileManager.default.removeItem(at: readers)
-        try FileManager.default.copyItem(at: Repo.spot(name).appendingPathComponent(name), to: readers)
+        for parts in ["gauges", "apps"] {
+            let copy = folder.appendingPathComponent("\(name).spot/\(parts)")
+            try? FileManager.default.removeItem(at: copy)
+            try FileManager.default.copyItem(at: Repo.spot(name).appendingPathComponent(parts), to: copy)
+        }
     }
 
     private func run(_ handler: String, input: String = "") async throws -> String {
@@ -71,7 +73,7 @@ final class MetricSpotsTests: SpotRunsCase {
         try await wait("the read of the mount") { self.log("tools.log").filter { $0 == "df" }.count == 2 && !self.runs.isShowing }
     }
 
-    func testSystemsSheetShowsItsNumbersInOneRowOverTheTopProcessesAndTheSwapAndKeepsTheBluetoothReport() async throws {
+    func testSystemsSheetShowsItsNumbersInOneRowOverTheAppsAndKeepsTheBluetoothReport() async throws {
         var frames: [String] = []
 
         for (handler, input) in [("show", ""), ("openspot.system.load", "input.openspot.cpu=12\ninput.openspot.memory=40\n")] {
@@ -80,25 +82,18 @@ final class MetricSpotsTests: SpotRunsCase {
 
         for frame in frames {
             XCTAssertTrue(frame.contains("box=gauges\nclass=grid grid-cols-5 "), frame)
-            XCTAssertTrue(frame.contains("text=top-cpu-head\nparent=list\nclass=font-section\nvalue=CPU\n\nbox=top-cpu\nparent=list\n\nnumber=cpu-1\n"), frame)
-            XCTAssertTrue(frame.contains("number=swap\nparent=top-memory\ntitle=Swap\n"), frame)
+            XCTAssertTrue(frame.contains("text=apps-head\nparent=list\nclass=font-section\nvalue=Apps by CPU\n\nbox=apps\nparent=list\n\nitem=app-1\n"), frame)
             XCTAssertFalse(frame.contains("text=mac\n"), frame)
         }
         XCTAssertEqual(log("tools.log").filter { $0 == "system_profiler" }, ["system_profiler"])
     }
 
-    func testSystemsRowsShowTheirValueAndOpenActivityMonitorOrBluetoothSettings() async throws {
+    func testADeviceOpensBluetoothSettings() async throws {
         try "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '\(path("open.log"))'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
 
-        let frame = try await run("show")
-        let rows = Frame(text: frame).items
-        let process = try XCTUnwrap(rows.first { $0.run == "cpu-1" })
-        _ = try await run("press", input: "input.openspot.item=\(process.run)\n")
-        _ = try await run("press", input: "input.openspot.item=device-1\n")
+        _ = try await run("bluetooth")
 
-        XCTAssertNotNil(process.number, frame)
-        XCTAssertEqual(process.openTitle, "Activity Monitor")
-        XCTAssertEqual(log("open.log"), ["-a Activity Monitor", "x-apple.systempreferences:com.apple.BluetoothSettings"])
+        XCTAssertEqual(log("open.log"), ["x-apple.systempreferences:com.apple.BluetoothSettings"])
     }
 
     func testSystemShowsTheBatteryAndTheCPUOfNowWhenThePanelOpensAgain() async throws {

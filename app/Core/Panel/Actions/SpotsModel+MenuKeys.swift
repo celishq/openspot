@@ -46,7 +46,7 @@ extension SpotsModel {
             },
             .any { [self] key in
                 let types = menu?.isSearchable == true && !key.isCommand
-                guard !types, let action = menu?.rows.compactMap(\.action).first(where: { $0.key == key }) else { return !types }
+                guard !types, let action = menu?.action(on: key) else { return !types }
                 menu?.select(action)
                 pressMenu()
                 return true

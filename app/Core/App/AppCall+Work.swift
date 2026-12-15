@@ -41,7 +41,7 @@ extension AppCall {
                 slow: slow,
                 login: mac.login()?.isOn(),
                 link: mac.link()?.isOn,
-                update: running?.update,
+                update: await app?.update?.version,
                 calls: running?.calls,
                 firstLaunch: running?.isFirstLaunch
             ))

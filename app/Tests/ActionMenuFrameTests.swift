@@ -152,7 +152,7 @@ final class ActionMenuFrameTests: XCTestCase {
 
         XCTAssertNotNil(menu.miss)
         XCTAssertEqual(bottom.stillEdge, .bottom)
-        XCTAssertEqual(try XCTUnwrap(bottom.fieldRect(of: menu)).minY, bottom.rowRect(0, of: menu).maxY + SpotTokens.menuRowGap)
+        XCTAssertEqual(try XCTUnwrap(bottom.fieldRect(of: menu)).minY, try XCTUnwrap(bottom.lines(of: menu).first).rect.maxY + SpotTokens.menuRowGap)
     }
 
     func testASubmenuOpensRightOfItsRowWithItsFirstItemLevelWithTheRow() {

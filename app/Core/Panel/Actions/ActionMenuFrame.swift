@@ -5,14 +5,13 @@ public struct ActionMenuFrame: Equatable, Sendable {
     public enum Side: Equatable, Sendable { case left, right }
 
     private static let leftTie: CGFloat = 1
-    private static var step: CGFloat { SpotTokens.menuRow + SpotTokens.menuRowGap }
 
     public let rect: CGRect
     public let stillEdge: Edge
     public let side: Side
 
     public init(item: CGRect, menu: ActionMenu, bounds: CGRect) {
-        self.init(item: item, height: menu.height(lines: menu.fullLines), bounds: bounds)
+        self.init(item: item, height: menu.fullHeight, bounds: bounds)
     }
 
     public init(item: CGRect, height: CGFloat, bounds: CGRect) {
@@ -67,16 +66,35 @@ public struct ActionMenuFrame: Equatable, Sendable {
     }
 
     public func rect(of menu: ActionMenu) -> CGRect {
-        rect(height: menu.height(lines: menu.lines))
+        rect(height: menu.height)
+    }
+
+    public func lines(of menu: ActionMenu) -> [PlacedLine] {
+        let menuRect = rect(of: menu)
+        let x = menuRect.minX + SpotTokens.menuPadding
+        let width = menuRect.width - 2 * SpotTokens.menuPadding
+        var lines = menu.lines
+        if stillEdge == .bottom, lines.first == .search { lines.append(lines.removeFirst()) }
+        var y = menuRect.minY + menu.headRoom + SpotTokens.menuPadding
+        return lines.map { line in
+            defer { y += line.advance }
+            guard case .divider = line else { return PlacedLine(line: line, rect: CGRect(x: x, y: y, width: width, height: SpotTokens.menuRow)) }
+            let height = SpotTokens.dividerHeight
+            return PlacedLine(line: line, rect: CGRect(
+                x: x + SpotTokens.menuTextInset,
+                y: y + (line.advance - SpotTokens.menuRowGap - height) / 2,
+                width: width - 2 * SpotTokens.menuTextInset,
+                height: height
+            ))
+        }
     }
 
     public func fieldRect(of menu: ActionMenu) -> CGRect? {
-        guard menu.isSearchable else { return nil }
-        return line(stillEdge == .top ? 0 : menu.lines - 1, of: menu)
+        lines(of: menu).first { $0.line == .search }?.rect
     }
 
     public func rowRect(_ index: Int, of menu: ActionMenu) -> CGRect {
-        line(menu.line(ofShown: index) + (menu.isSearchable && stillEdge == .top ? 1 : 0), of: menu)
+        lines(of: menu).first { $0.line == .row(index) }?.rect ?? .null
     }
 
     public func headRect(of menu: ActionMenu) -> CGRect {
@@ -84,21 +102,8 @@ public struct ActionMenuFrame: Equatable, Sendable {
         return CGRect(x: menuRect.minX, y: menuRect.minY, width: menuRect.width, height: min(menu.headRoom, menuRect.height))
     }
 
-    public func headerRect(_ header: ActionMenu.Header, of menu: ActionMenu) -> CGRect {
-        line(header.line + (menu.isSearchable && stillEdge == .top ? 1 : 0), of: menu)
-    }
-
     public func row(at point: CGPoint, of menu: ActionMenu) -> Int? {
-        menu.shown.indices.first { rowRect($0, of: menu).contains(point) }
-    }
-
-    private func line(_ index: Int, of menu: ActionMenu) -> CGRect {
-        let menuRect = rect(of: menu)
-        return CGRect(
-            x: menuRect.minX + SpotTokens.menuPadding,
-            y: menuRect.minY + menu.headRoom + SpotTokens.menuPadding + CGFloat(index) * Self.step,
-            width: menuRect.width - 2 * SpotTokens.menuPadding,
-            height: SpotTokens.menuRow
-        )
+        guard case .row(let index)? = lines(of: menu).first(where: { $0.rect.contains(point) })?.line else { return nil }
+        return index
     }
 }
