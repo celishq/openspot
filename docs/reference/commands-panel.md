@@ -8,6 +8,17 @@ openspot panel state
 openspot app status
 ```
 
+| Noun      | Does                                     |
+| --------- | ---------------------------------------- |
+| `panel`   | Opens, drives and arranges the panel.    |
+| `search`  | Chooses what joins the search.           |
+| `session` | Moves between sessions.                  |
+| `app`     | Reads, quits and restarts the app.       |
+| `state`   | Backs up, restores and forgets Openspot. |
+| `update`  | Checks for and installs updates.         |
+| `theme`   | Makes, changes and uses themes.          |
+| `account` | Makes and shows your account.            |
+
 ## The panel
 
 <details>

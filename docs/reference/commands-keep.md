@@ -9,6 +9,15 @@ openspot timer add 2026-11-24T09:25:00+01:00 remind
 openspot timeline list
 ```
 
+| Noun       | Does                                      |
+| ---------- | ----------------------------------------- |
+| `setting`  | Reads, keeps and removes settings.        |
+| `file`     | Opens, reads, writes and removes files.   |
+| `folder`   | Asks people for a folder.                 |
+| `cache`    | Keeps values that expire.                 |
+| `timer`    | Runs an action at a time.                 |
+| `timeline` | Adds, finds and forgets timeline entries. |
+
 ## Paths
 
 - A relative path is in the spot's data folder, which `file write` creates.

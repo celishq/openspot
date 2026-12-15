@@ -10,6 +10,20 @@ openspot check spots
 
 [Build and check a spot](../build-and-check-a-spot.md) shows how these commands work together.
 
+| Noun         | Does                                         |
+| ------------ | -------------------------------------------- |
+| `guide`      | Prints the guide to building a spot.         |
+| `help`       | Prints the commands.                         |
+| `version`    | Prints the version of Openspot.              |
+| `batch`      | Runs one call for each line of stdin.        |
+| `schema`     | Prints the JSON Schema of `spot.toml`.       |
+| `types`      | Writes the types for a spot.                 |
+| `spot`       | Makes, runs, tests and measures a spot.      |
+| `check`      | Checks spots and sheets.                     |
+| `render`     | Draws sheets, cards and windows to pictures. |
+| `playground` | Opens the Playground.                        |
+| `prompt`     | Prints prompts to build and change spots.    |
+
 <details>
 <summary><code>guide</code> — Prints the docs map, or one part.</summary>
 

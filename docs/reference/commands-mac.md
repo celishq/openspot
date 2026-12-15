@@ -8,6 +8,23 @@ openspot reminders due
 openspot screen shot
 ```
 
+| Noun        | Does                                          |
+| ----------- | --------------------------------------------- |
+| `access`    | Lists and asks for permissions.               |
+| `calendar`  | Reads and adds events.                        |
+| `reminders` | Reads, adds and ticks reminders.              |
+| `screen`    | Takes pictures and recordings of the screen.  |
+| `window`    | Reads and moves the front window.             |
+| `color`     | Asks people for a colour.                     |
+| `power`     | Keeps the Mac awake and reads its power.      |
+| `bluetooth` | Finds, reads and writes Bluetooth LE devices. |
+| `display`   | Lists displays and turns them off and on.     |
+| `emoji`     | Lists each emoji.                             |
+| `symbols`   | Lists each symbol.                            |
+| `translate` | Translates text.                              |
+| `image`     | Reads text and codes in a picture.            |
+| `link`      | Reads the title and icon of a link.           |
+
 <details>
 <summary><code>access list</code> — Lists each permission and its state.</summary>
 
