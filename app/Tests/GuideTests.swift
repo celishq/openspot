@@ -40,20 +40,73 @@ final class GuideTests: XCTestCase {
 
         let screen = try await XCTUnwrap(bare.work(for: .test(["help", "screen"])))()
 
-        XCTAssertTrue(screen.output.hasPrefix("openspot screen sources"), screen.output)
+        XCTAssertTrue(screen.output.hasPrefix("Usage: openspot screen <verb>\n\n  sources\n"), screen.output)
         XCTAssertFalse(screen.output.contains("\n#"), screen.output)
     }
 
-    func testTheHelpOfANounPrintsItsVerbsThenItsPage() async throws {
-        let reminders = try await answer(["help", "reminders"])
-        let calendar = try await answer(["guide", "calendar-and-reminders"])
-        let clipboard = try await answer(["help", "clipboard"])
+    func testTheHelpListsEachNounUnderItsPageOnOneScreen() async throws {
+        let help = try await answer(["help"])
+        let lines = help.output.split(separator: "\n", omittingEmptySubsequences: false)
 
-        XCTAssertTrue(reminders.output.hasPrefix("openspot reminders due"), reminders.output)
-        XCTAssertTrue(reminders.output.hasSuffix("\n" + calendar.output))
-        XCTAssertTrue(calendar.output.contains("(E9)"))
-        XCTAssertTrue(clipboard.output.hasPrefix("openspot clipboard copy"))
-        XCTAssertFalse(clipboard.output.contains("\n#"))
+        XCTAssertTrue(help.output.hasPrefix("Usage: openspot <noun> <verb> [arguments]\n\nWhat your spot shows\n  route "), help.output)
+        XCTAssertTrue(help.output.contains("\n  notify      Shows and removes notifications.\n"), help.output)
+        XCTAssertTrue(help.output.hasSuffix("\nopenspot help <noun>    Prints the verbs of a noun.\nopenspot guide          Prints the guide to building a spot.\nopenspot help --json    Prints every verb as JSON.\n"), help.output)
+        XCTAssertLessThanOrEqual(lines.count, 75)
+        XCTAssertEqual(lines.filter { $0.count > 80 }, [])
+        XCTAssertEqual(CommandNoun.all.filter { !$0.shown.isEmpty && !help.output.contains("\n  \($0.name) ") }.map(\.name), [])
+    }
+
+    func testTheHelpOfANounPrintsOneLinePerVerb() async throws {
+        let clipboard = try await answer(["help", "clipboard"])
+        let flag = try await answer(["clipboard", "--help"])
+        let spot = try await answer(["help", "spot"])
+
+        XCTAssertEqual(clipboard.output, """
+            Usage: openspot clipboard <verb>
+
+              copy   Copies a file, words or stdin.
+              paste  Pastes into the front app.
+              read   Prints the text on the clipboard.
+
+            Run `openspot help clipboard <verb>` for one verb.
+
+            """)
+        XCTAssertEqual(flag.output, clipboard.output)
+        XCTAssertTrue(spot.output.contains("\nBuild and check\n  new "), spot.output)
+        XCTAssertTrue(spot.output.contains("\nOther spots and the Store\n  list "), spot.output)
+        XCTAssertEqual(spot.output.split(separator: "\n").filter { $0.count > 80 }, [])
+    }
+
+    func testTheHelpOfAVerbPrintsItsEntryOfTheGuide() async throws {
+        let copy = try await answer(["help", "clipboard", "copy"])
+        let flag = try await answer(["clipboard", "copy", "--help"])
+        let notify = try await answer(["help", "notify"])
+        let run = try await answer(["help", "run"])
+
+        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>]`\n"), copy.output)
+        XCTAssertTrue(copy.output.contains("Copies the file as Finder does"), copy.output)
+        XCTAssertFalse(copy.output.contains("clipboard paste"), copy.output)
+        XCTAssertEqual(flag.output, copy.output)
+        XCTAssertTrue(run.output.hasPrefix("### run\n\n`openspot run "), run.output)
+        XCTAssertTrue(notify.output.hasPrefix("Usage: openspot notify [<verb>]\n\n  notify           Shows a notification.\n  notify --remove  Takes a notification away.\n"), notify.output)
+    }
+
+    func testTheHelpOfANounWithAPageNamesThePage() async throws {
+        let reminders = try await answer(["help", "reminders"])
+
+        XCTAssertTrue(reminders.output.hasPrefix("Usage: openspot reminders <verb>\n\n  due "), reminders.output)
+        XCTAssertTrue(reminders.output.hasSuffix("Run `openspot guide calendar-and-reminders` for its page.\n"), reminders.output)
+        XCTAssertFalse(reminders.output.contains("(E9)"))
+    }
+
+    func testHelpAsJSONGivesEachVerbItsGistAndPage() async throws {
+        let answer = try await answer(["help", "--json"])
+        let entries = try JSONSerialization.jsonObject(with: Data(answer.output.utf8)) as? [[String: Any]] ?? []
+        let copy = entries.first { $0["command"] as? String == "openspot clipboard copy" }
+
+        XCTAssertEqual(copy?["about"] as? String, "Copies a file, words or stdin.")
+        XCTAssertEqual(copy?["group"] as? String, "What people work on")
+        XCTAssertEqual(copy?["form"] as? String, "[file] [--text text]")
     }
 
     func testTheGuidePrintsAFoldAsItsTextWithNoTagAndNoSummary() {

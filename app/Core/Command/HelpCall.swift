@@ -19,19 +19,18 @@ enum HelpCall: NounCall {
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        let help = CommandHelp(nouns: context.nouns)
-        switch self {
-        case .list:
-            return { CommandAnswer(output: help.text) }
-        case .json:
-            return CommandAnswer.work { try PrintForm.json(help.entries) }
-        case .verbs(let name, let verb):
-            guard let noun = context.nouns.first(where: { $0.name == name }), case let text = help.verbs(of: noun, verb: verb), !text.isEmpty else {
-                return { CommandAnswer(errors: help.unknown([name] + verb), code: 2) }
-            }
-            guard verb.isEmpty, noun.guide != nil else { return { CommandAnswer(output: text) } }
-            return { [mac = context.mac, page = noun.guide ?? name] in
-                CommandAnswer(output: text + ((try? mac.readGuide())?.topic(page).map { "\n" + $0.text } ?? ""))
+        { [nouns = context.nouns, mac = context.mac] in
+            let help = CommandHelp(nouns: nouns, guide: try? mac.readGuide())
+            switch self {
+            case .list:
+                return CommandAnswer(output: help.text)
+            case .json:
+                return await CommandAnswer.work { try PrintForm.json(help.entries) }()
+            case .verbs(let name, let verb):
+                guard let noun = nouns.first(where: { $0.name == name }), case let text = help.help(of: noun, verb: verb), !text.isEmpty else {
+                    return CommandAnswer(errors: help.unknown([name] + verb), code: 2)
+                }
+                return CommandAnswer(output: text)
             }
         }
     }

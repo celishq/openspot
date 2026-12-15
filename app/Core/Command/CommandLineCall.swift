@@ -16,7 +16,7 @@ public struct CommandLineCall: Equatable, Sendable {
     public static let usage = usage(of: CommandNoun.all)
 
     static func usage(of nouns: [CommandNoun]) -> String {
-        CommandHelp(nouns: nouns).text
+        nouns.flatMap { noun in noun.shown.map { (["openspot", noun.name] + $0.words + ($0.form.isEmpty ? [] : [$0.form])).joined(separator: " ") + "\n" } }.joined()
     }
 
     init(name: String, rule: CallRule = CallRule(), call: any NounCall) {

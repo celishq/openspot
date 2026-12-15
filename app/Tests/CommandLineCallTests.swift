@@ -185,7 +185,6 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(parsed(["help"]) as? HelpCall, .list)
         XCTAssertEqual(parsed(["help", "reminders"]) as? HelpCall, .verbs("reminders", verb: []))
         XCTAssertTrue(CommandLineCall.usage.contains("openspot help [noun [verb]] [--json]"))
-        XCTAssertTrue(CommandHelp(nouns: CommandNoun.all).entries.first { $0.command == "openspot help" }?.about.contains("its page of the guide, when it has one.") == true)
         XCTAssertFalse(CommandLineCall.usage.hasSuffix("\n\n"))
     }
 

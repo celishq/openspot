@@ -31,30 +31,4 @@ public struct CommandNoun: Sendable {
     var shown: [CommandVerb] {
         verbs.filter { !$0.about.isEmpty }
     }
-
-    func lines(verb words: [String] = []) -> [String] {
-        shown.filter { Array($0.words.prefix(words.count)) == words }.map { verb in
-            let form = (["openspot", name] + verb.words + (verb.form.isEmpty ? [] : [verb.form])).joined(separator: " ")
-            let about = Self.wrapped(verb.about)
-            let first = form.count < Self.column ? form.padding(toLength: Self.column, withPad: " ", startingAt: 0) + about[0] : form + "\n" + Self.indent + about[0]
-            return ([first] + about.dropFirst().map { Self.indent + $0 }).joined(separator: "\n")
-        }
-    }
-
-    private static let column = 45
-    private static let width = 75
-    private static let indent = String(repeating: " ", count: column)
-
-    private static func wrapped(_ text: String) -> [String] {
-        var lines: [String] = []
-        var line = ""
-        for word in text.split(separator: " ") {
-            if !line.isEmpty, line.count + 1 + word.count > width {
-                lines.append(line)
-                line = ""
-            }
-            line += (line.isEmpty ? "" : " ") + word
-        }
-        return lines + [line]
-    }
 }
