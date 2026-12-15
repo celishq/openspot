@@ -39,6 +39,9 @@ extension SpotTokens {
     public static var hubListMin: CGFloat { 2 * (hubTileLeast + hubMargin) + hubTileGap }
     public static let hubPaneRoom: CGFloat = 120
     public static let hubSidebarInset: CGFloat = 8
+    public static let hubHidePill: CGFloat = 36
+    public static let hubHidePillInset: CGFloat = 16
+    public static var hubHidePillFoot: CGFloat { glyph + 2 * hubMargin }
     public static let hubPinchStep: CGFloat = 0.1
     public static var hubListMax: CGFloat { 3 * hubTile + 2 * hubTileGap + 2 * hubMargin }
     public static var hubDetailsMax: CGFloat { 2 * hubListMax }

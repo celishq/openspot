@@ -13,6 +13,7 @@ struct HubListColumn: View {
                 HubList(model: model)
             }
         }
+        .modifier(HubListDim(hub: model.hub))
         .modifier(HubStoreHold(model: model))
         .scrollEdgeEffectStyle(.soft, for: .top)
         .safeAreaBar(edge: .top) { HubTabSwitch(model: model) }

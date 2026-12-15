@@ -63,6 +63,7 @@ public enum MotionTokens {
     public static var pressedScale: Double { SpotTokens.layout.motion.pressedScale }
     public static var liftedScale: Double { SpotTokens.layout.motion.liftedScale }
     public static var focusedScale: Double { SpotTokens.layout.motion.focusedScale }
+    public static let targetScale = 1.15
     public static let pushedScale = 0.4
     public static let stepFadeWidth = 0.3
     public static let menuStartScale = 0.9

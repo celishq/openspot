@@ -6,13 +6,16 @@ struct HubHideDrop: View {
     let size: CGSize
 
     var body: some View {
-        let isOver = model.isOverHideDrop
-        HubCover(shown: model.hub.session.showsHideDrop ? true : nil, area: model.hub.dropArea(in: size), isLit: isOver) { _ in
-            Label("Drop to Hide", systemImage: "eye.slash")
-                .font(SpotType.pageToolbarTitle)
-                .foregroundStyle(isOver ? SpotTheme.onAccent.color : .primary)
-                .scaleEffect(isOver ? MotionTokens.focusedScale : 1)
-                .animation(SpotMotion.press, value: isOver)
+        let area = model.hub.dropArea(in: size)
+        ZStack(alignment: .bottom) {
+            if model.hub.session.showsHideDrop {
+                HubHidePill(isOver: model.isOverHideDrop)
+                    .padding(.bottom, SpotTokens.hubHidePillFoot)
+                    .transition(.opacity)
+            }
         }
+        .frame(width: area.width, height: area.height, alignment: .bottom)
+        .offset(x: area.minX, y: area.minY)
+        .allowsHitTesting(false)
     }
 }
