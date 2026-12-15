@@ -3,7 +3,7 @@ import OpenspotCore
 import SwiftUI
 
 @MainActor
-struct HubTilePrint {
+struct HubTilePrint: @MainActor Equatable {
     let face: HubTileFace
     let size: CGSize
     let look: HubTileLook

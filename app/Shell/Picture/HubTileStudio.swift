@@ -5,15 +5,13 @@ import SwiftUI
 @MainActor
 final class HubTileStudio {
     private static let pause = Duration.milliseconds(16)
-    private static let rest = Duration.milliseconds(100)
 
-    private let isStill: () -> Bool
-
+    private let rest: ScrollRest
     private var spare: NSWindow?
     private var sittings: [String: (window: NSWindow, loads: StillLoads, wait: Task<Void, Never>)] = [:]
 
-    init(isStill: @escaping () -> Bool) {
-        self.isStill = isStill
+    init(rest: ScrollRest) {
+        self.rest = rest
     }
 
     func isShooting(_ id: String) -> Bool {
@@ -40,13 +38,14 @@ final class HubTileStudio {
             put(away: window)
             return first != nil
         }
-        let wait = Task { [weak self, isStill] in
-            while !loads.isSettled || !isStill() {
+        let wait = Task { [weak self, rest] in
+            repeat {
                 await loads.settled()
-                try? await Task.sleep(for: isStill() ? Self.pause : Self.rest)
+                try? await Task.sleep(for: Self.pause)
+                await rest.still()
                 guard !Task.isCancelled else { return }
-                if isStill() { window.contentView?.layoutSubtreeIfNeeded() }
-            }
+                window.contentView?.layoutSubtreeIfNeeded()
+            } while !loads.isSettled
             guard let self, !Task.isCancelled else { return }
             let last = image(of: window)
             end(id)

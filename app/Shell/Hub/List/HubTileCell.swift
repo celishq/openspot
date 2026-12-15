@@ -26,18 +26,19 @@ final class HubTileCell: NSView {
         true
     }
 
-    func show(_ next: HubFaceImage, at frame: CGRect) {
-        if next.face != face {
-            face = next.face
-            toolTip = next.face.hint
-            setAccessibilityLabel(next.face.title)
-            setAccessibilityValue(next.face.spoken)
-            setAccessibilityCustomActions(next.face.mark == .get ? [NSAccessibilityCustomAction(name: HubMark.get.title) { [get, id = next.face.id] in
+    func show(_ next: TilePicture<HubTilePrint>, at frame: CGRect) {
+        let drawn = next.subject
+        if drawn.face != face {
+            face = drawn.face
+            toolTip = drawn.face.hint
+            setAccessibilityLabel(drawn.face.title)
+            setAccessibilityValue(drawn.face.spoken)
+            setAccessibilityCustomActions(drawn.face.mark == .get ? [NSAccessibilityCustomAction(name: HubMark.get.title) { [get, id = drawn.face.id] in
                 get(id)
                 return true
             }] : [])
         }
-        card.isHidden = next.look.isLifted
+        card.isHidden = drawn.look.isLifted
         if frame != self.frame { self.frame = frame }
         let pixels = CGSize(width: CGFloat(next.image.width), height: CGFloat(next.image.height))
         let scale = window?.backingScaleFactor ?? 1
@@ -45,7 +46,7 @@ final class HubTileCell: NSView {
         print.contents = next.image
     }
 
-    func show(_ image: HubTileImage?, stage: CGSize) {
+    func show(_ image: TilePicture<HubTileCard>?, stage: CGSize) {
         card.contents = image?.image
         guard let image else { return }
         let grown = CGSize(width: image.size.width.rounded(.up), height: image.size.height.rounded(.up))
