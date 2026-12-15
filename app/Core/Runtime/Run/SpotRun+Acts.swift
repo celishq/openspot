@@ -31,7 +31,7 @@ extension SpotRun {
             perform(act)
             return true
         }
-        change(part.act?.word ?? part.id, to: nil, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
+        change(part.act?.word ?? part.id, to: nil, carrying: part.carried, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
         return true
     }
 
@@ -161,7 +161,7 @@ extension SpotRun {
 
     private func acting(_ action: CommandAction, item: SpotItem?) -> Message {
         let inputs = item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] + $0.carried } ?? []
-        return Message(action.callName, inputs: inputs)
+        return Message(action.callName, inputs: inputs + action.carried)
     }
 
     public func answer(to action: CommandAction, item: SpotItem?, closes: Bool = false) async -> CallAnswer {
@@ -246,9 +246,10 @@ extension SpotRun {
             if lacks { return .form(typed.itemForm(values: values, title: action.title)) }
         }
         let word: String? = if case .word(let name) = action.kind { name } else { nil }
-        let message = word.map { ScriptEntry.command.message([$0], [search.text]) }
+        var message = word.map { ScriptEntry.command.message([$0], [search.text]) }
             ?? typed?.textInput.map { Message(call, inputs: [.init(key: $0.name, value: search.text)]) }
             ?? Message(call)
+        message.inputs += action.carried
         return try await withCheckedThrowingContinuation { waiting in
             let first = FirstFrame { waiting.resume(with: $0) }
             if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
@@ -344,9 +345,9 @@ extension SpotRun {
         }
     }
 
-    private func change(_ id: String, to value: String?, key: String, generation: Int, keeping: String?, closes: Bool, waits: Bool) {
+    private func change(_ id: String, to value: String?, carrying carried: [TextBlock.Field] = [], key: String, generation: Int, keeping: String?, closes: Bool, waits: Bool) {
         guard let inputs = panel?.inputs else { return }
-        let message = Message(id, inputs: inputs + (value.map { [TextBlock.Field(key: Self.valueInput, value: $0)] } ?? []))
+        let message = Message(id, inputs: inputs + (value.map { [TextBlock.Field(key: Self.valueInput, value: $0)] } ?? []) + carried)
         act(message, key: key, as: Act(generation: generation, keeping: keeping, showsAfter: !closes, closes: closes && waits))
     }
 

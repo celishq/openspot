@@ -91,6 +91,7 @@ public struct CommandAction: Equatable, Sendable {
     public let placeholder: String?
     public let wait: String?
     private var call: String?
+    private(set) var carried: [TextBlock.Field] = []
 
     public init(
         id: String,
@@ -175,6 +176,7 @@ public struct CommandAction: Equatable, Sendable {
             placeholder: block.value("placeholder"),
             wait: block.value("wait")
         )
+        carried = block.carried
         switch PeekAct(block: block) {
         case .handler(let word)?: call = word
         case let act?: self = .act(act, name: id, title: title)
