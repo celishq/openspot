@@ -33,6 +33,7 @@ extension SpotsModel {
             leaveMenu()
             missedSearch.drop()
             if mode == .hub { openHubStore() }
+            letGo = nil
             change(mode == .hub ? nil : .move) {
                 arranging = mode
                 query = ""

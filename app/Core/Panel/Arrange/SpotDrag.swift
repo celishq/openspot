@@ -1,37 +1,57 @@
 import Foundation
 
 public struct SpotDrag: Equatable, Sendable {
+    public enum Origin: Equatable, Sendable {
+        case panel
+        case list
+        case store
+    }
+
     public let id: String
+    public let origin: Origin
     public let index: Int
-    public let home: PanelCell
+    public let home: PanelCell?
     public let start: SpotSize
-    public private(set) var cell: PanelCell
+    public private(set) var cell: PanelCell?
     public private(set) var layout: [SpotPlacement]
+    public private(set) var placement: SpotPlacement?
     private let homeLayout: [SpotPlacement]
-    private let others: [SpotPlacement]
     let panel: PanelLayout
     private let choices: [SpotSize]
 
-    public init(id: String, index: Int, placements: [SpotPlacement], panel: PanelLayout, choices: [SpotSize]) {
-        self.id = id
-        self.index = index
+    public init(id: String, origin: Origin = .panel, index: Int, placements: [SpotPlacement], panel: PanelLayout, choices: [SpotSize]) {
         let placement = placements.first { $0.index == index } ?? SpotPlacement(index: index, row: 0, column: 0, size: .small)
-        home = placement.cell
-        start = placement.size
+        self.init(id: id, origin: origin, placement: placement, size: placement.size, placements: placements, panel: panel, choices: choices)
+    }
+
+    public init(guest id: String, origin: Origin, size: SpotSize, placements: [SpotPlacement], panel: PanelLayout, choices: [SpotSize]) {
+        self.init(id: id, origin: origin, placement: nil, size: size, placements: placements, panel: panel, choices: choices)
+    }
+
+    private init(id: String, origin: Origin, placement: SpotPlacement?, size: SpotSize, placements: [SpotPlacement], panel: PanelLayout, choices: [SpotSize]) {
+        self.id = id
+        self.origin = origin
+        self.placement = placement
+        index = placement?.index ?? placements.count
+        home = placement?.cell
+        start = size
         cell = home
         layout = placements
         homeLayout = placements
-        others = placements.filter { $0.index != index }
         self.panel = panel
         self.choices = choices
     }
 
-    public var placement: SpotPlacement? {
-        layout.first { $0.index == index }
+    public var isGuest: Bool {
+        home == nil
     }
 
     public var homeRect: CGRect {
-        SpotPlacement(index: index, row: home.row, column: home.column, size: start).rect
+        SpotPlacement(index: index, row: homeCell.row, column: homeCell.column, size: start).rect
+    }
+
+    public var homeCell: PanelCell {
+        home ?? PanelCell(row: 0, column: 0)
     }
 
     public func cell(movedBy translation: CGSize) -> PanelCell {
@@ -39,19 +59,31 @@ public struct SpotDrag: Equatable, Sendable {
         return panel.cell(near: CGPoint(x: rect.minX + translation.width, y: rect.minY + translation.height), for: .small)
     }
 
-    public func moved(to cell: PanelCell) -> SpotDrag? {
-        guard cell != home else {
-            var next = self
-            next.cell = home
+    public func moved(to cell: PanelCell?) -> SpotDrag? {
+        var next = self
+        next.cell = cell ?? home
+        guard let cell = next.cell, cell != home else {
             next.layout = homeLayout
+            next.placement = homeLayout.first { $0.index == index }
             return next
         }
-        let size = panel.size(of: start, at: cell, among: others, choices: choices)
+        guard !isGuest else {
+            let size = panel.size(of: start, at: cell, among: [], choices: choices)
+            let room = panel.room(for: [PanelSpot(size: size, cell: cell)], among: homeLayout)
+            guard let placement = room.guests.first else { return nil }
+            next.layout = room.others
+            next.placement = placement
+            return next
+        }
+        let size = panel.size(of: start, at: cell, among: homeLayout.filter { $0.index != index }, choices: choices)
         guard let layout = panel.moved(index, to: cell, size: size, in: homeLayout) else { return nil }
-        var next = self
-        next.cell = cell
         next.layout = layout
+        next.placement = layout.first { $0.index == index }
         return next
+    }
+
+    public func among(_ placements: [SpotPlacement]) -> SpotDrag? {
+        SpotDrag(guest: id, origin: origin, size: start, placements: placements, panel: panel, choices: choices).moved(to: cell)
     }
 
     public func capped(_ translation: CGSize, within bounds: CGRect) -> CGSize {

@@ -315,7 +315,7 @@ final class HubActsTests: PanelCase {
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
 
         XCTAssertEqual(model.selected, index)
-        XCTAssertEqual(hub.session.light.cells, [])
+        XCTAssertNil(model.drag)
         XCTAssertEqual(hub.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, page)
     }

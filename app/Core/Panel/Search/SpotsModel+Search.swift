@@ -116,7 +116,7 @@ extension SpotsModel {
                 lay(placed.layout, top: top)
                 return
             }
-            dropGesture()
+            if drag?.isGuest != true { dropGesture() }
         }
         let laid = isFixed
             ? panel.place(next.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
@@ -130,7 +130,16 @@ extension SpotsModel {
             runs.take(panel: placed)
             countOffPanelSpots(placed: placed)
         }
-        lay(laid.enumerated().map { $0.element.reindexed($0.offset) }, top: top)
+        let placed = withArrivals(laid.enumerated().map { $0.element.reindexed($0.offset) })
+        guard isFixed, let moved = drag?.among(placed) else { return lay(placed, top: top) }
+        gesture = .move(moved)
+        lay(moved.layout, top: top)
+    }
+
+    private func withArrivals(_ placements: [SpotPlacement]) -> [SpotPlacement] {
+        let arrivals = isHubOpen ? hub.session.arrivals : []
+        guard !arrivals.isEmpty else { return placements }
+        return panel.room(for: arrivals.map { PanelSpot(size: $0.placement.size, cell: $0.placement.cell) }, among: placements).others
     }
 
     func searchSize(of entry: Entry) -> SpotSize {

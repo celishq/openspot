@@ -10,6 +10,7 @@ final class HubDragTests: PanelCase {
     }
 
     private func arrange() async throws {
+        model.dragRest = .zero
         try TestSpot(toml: "title = 'Wide'\nsize = 'wide'", body: "").write(to: spots.spotFile("wide"))
         try script("alpha", toml: "title = 'Alpha'", "")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "wide") }
@@ -74,12 +75,13 @@ final class HubDragTests: PanelCase {
 
         XCTAssertEqual(model.carry?.entry.id, "wide")
         XCTAssertEqual(model.carry?.isOverPanel, true)
-        XCTAssertEqual(Set(model.hub.session.light.cells), [cell, PanelCell(row: cell.row, column: cell.column + 1)])
+        XCTAssertEqual(model.drag?.placement?.cell, cell)
+        XCTAssertEqual(model.drag?.placement?.size, .wide)
         model.dropItem(at: point(at: cell))
 
         XCTAssertEqual(place(of: "wide")?.cell, cell)
         XCTAssertEqual(place(of: "wide")?.size, .wide)
-        XCTAssertEqual(model.hub.session.light.cells, [])
+        XCTAssertNil(model.drag)
     }
 
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
@@ -127,8 +129,6 @@ final class HubDragTests: PanelCase {
         model.dropItem(at: away)
 
         XCTAssertNil(model.hub.session.lifted)
-        model.dragItem("alpha", to: away)
-        XCTAssertNil(model.hub.session.lifted)
     }
 
     func testADropOffThePanelLeavesTheSpotOffIt() async throws {
@@ -137,7 +137,7 @@ final class HubDragTests: PanelCase {
 
         model.dragItem("wide", to: away)
         XCTAssertEqual(model.carry?.isOverPanel, false)
-        XCTAssertEqual(model.hub.session.light.cells, [])
+        XCTAssertNil(model.drag?.placement)
         model.dropItem(at: away)
 
         XCTAssertNil(place(of: "wide"))
@@ -179,19 +179,19 @@ final class HubDragTests: PanelCase {
         let cell = try freeCell
 
         model.dragItem("wide", to: point(at: cell))
-        let own = (lifted: model.hub.session.lifted, isOver: model.carry?.isOverPanel, light: Set(model.hub.session.light.cells))
+        let own = (lifted: model.hub.session.lifted, isOver: model.carry?.isOverPanel, landing: model.drag?.placement?.rect)
         model.dropItem(at: point(at: cell))
         let landed = try XCTUnwrap(place(of: "wide"))
         XCTAssertTrue(model.takeOff("wide"))
         model.show(tab: .store)
         model.dragItem("ticker", to: point(at: cell))
-        let store = (lifted: model.hub.session.lifted, isOver: model.carry?.isOverPanel, light: Set(model.hub.session.light.cells))
+        let store = (lifted: model.hub.session.lifted, isOver: model.carry?.isOverPanel, landing: model.drag?.placement?.rect)
         model.dropItem(at: point(at: cell))
 
         XCTAssertEqual(own.lifted, "wide")
         XCTAssertEqual(store.lifted, "ticker")
         XCTAssertEqual(store.isOver, own.isOver)
-        XCTAssertEqual(store.light, own.light)
+        XCTAssertEqual(store.landing, own.landing)
         try await wait("ticker lands where wide landed", until: { place(of: "ticker")?.cell == landed.cell && place(of: "ticker")?.size == landed.size })
     }
 
@@ -203,7 +203,7 @@ final class HubDragTests: PanelCase {
         nonisolated(unsafe) var isTold = false
         withObservationTracking {
             _ = model.carry
-            _ = model.hub.session.light.cells
+            _ = model.drag
             _ = model.hub.session.lifted
             _ = model.visible
         } onChange: { isTold = true }
@@ -253,5 +253,81 @@ final class HubDragTests: PanelCase {
 
         try await wait("clock installs", until: { place(of: "clock") != nil })
         XCTAssertNotEqual(place(of: "clock")?.cell, cell)
+    }
+
+    private var away: CGPoint {
+        CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
+    }
+
+    func testAMissedDropFliesBackToWhereTheCardWasPickedUpAndKeepsItsSlotEmptyUntilItLands() async throws {
+        try await arrange()
+        model.show(layout: .icon)
+        let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
+        let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
+        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))))
+        let start = CGPoint(x: tile.minX + fit.rect.midX, y: tile.minY + fit.rect.midY)
+        model.dragItem("wide", to: start, from: start)
+        let home = model.lift.origin
+        model.dragItem("wide", to: away, from: start)
+        XCTAssertNotEqual(model.lift.origin, home)
+        host.heldEnds = []
+
+        model.dropItem(at: away)
+
+        XCTAssertNil(model.drag)
+        XCTAssertEqual(model.lift.origin, home)
+        XCTAssertEqual(model.carry?.scale ?? 0, fit.scale, accuracy: 0.001)
+        XCTAssertEqual(model.landing, "wide")
+        XCTAssertEqual(model.hub.session.lifted, "wide")
+        host.heldEnds?.forEach { $0() }
+        XCTAssertNil(model.carry)
+        XCTAssertNil(model.hub.session.lifted)
+    }
+
+    func testCardsOfThePanelMakeRoomForACardFromTheListAndGoBackWhenItLeaves() async throws {
+        try await arrange()
+        let home = try XCTUnwrap(place(of: "alpha"))
+
+        model.dragItem("wide", to: point(at: home.cell))
+
+        XCTAssertEqual(model.drag?.placement?.cell, home.cell)
+        XCTAssertNotEqual(place(of: "alpha")?.cell, home.cell)
+        model.dragItem("wide", to: away)
+        XCTAssertEqual(place(of: "alpha"), home)
+        model.dropItem(at: away)
+        XCTAssertNil(place(of: "wide"))
+    }
+
+    func testAStoreCardWaitsInItsSlotUntilItsSpotIsInstalled() async throws {
+        try await arrange()
+        try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
+        let cell = try XCTUnwrap(place(of: "alpha")).cell
+        model.show(tab: .store)
+        model.dragItem("clock", to: point(at: cell))
+
+        model.dropItem(at: point(at: cell))
+
+        XCTAssertNil(model.drag)
+        XCTAssertEqual(model.hub.session.arrivals.map(\.id), ["clock"])
+        XCTAssertEqual(model.hub.session.arrivals.first?.placement.cell, cell)
+        XCTAssertNotEqual(place(of: "alpha")?.cell, cell)
+        try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
+        try await wait("no card waits", until: { model.hub.session.arrivals.isEmpty })
+    }
+
+    func testATileOfACardOnThePanelMovesThatCardAndAMissLeavesItWhereItWas() async throws {
+        try await arrange()
+        let home = try XCTUnwrap(place(of: "alpha")).cell
+        let cell = try freeCell
+
+        model.dragItem("alpha", to: away)
+        XCTAssertEqual(model.carry?.entry.id, "alpha")
+        model.dropItem(at: away)
+        XCTAssertEqual(place(of: "alpha")?.cell, home)
+
+        model.dragItem("alpha", to: point(at: cell))
+        model.dropItem(at: point(at: cell))
+        XCTAssertEqual(place(of: "alpha")?.cell, cell)
+        XCTAssertNil(model.carry)
     }
 }
