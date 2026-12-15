@@ -5,9 +5,9 @@ enum EchoCall: NounCall {
     case bytes
     case terminal
 
-    static let noun = CommandNoun("echo", group: .app, verbs: [
-        CommandVerb("bytes", "", "Prints the bytes of stdin.", rule: CallRule(flags: .readsInput)) { $0.none ? Self.bytes : nil },
-        CommandVerb("terminal", "", "Says whether stdout is a terminal.") { $0.none ? Self.terminal : nil }
+    static let noun = CommandNoun("echo", verbs: [
+        CommandVerb("bytes", "", rule: CallRule(flags: .readsInput)) { $0.none ? Self.bytes : nil },
+        CommandVerb("terminal", "") { $0.none ? Self.terminal : nil }
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {

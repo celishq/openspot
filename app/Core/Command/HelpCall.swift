@@ -8,8 +8,8 @@ enum HelpCall: NounCall {
     static let jsonWord = "--json"
     private static let flags = ["--help", "-h"]
 
-    static let noun = CommandNoun("help", group: .start, flags: flags, verbs: [
-        CommandVerb("", "[noun [verb]] [--json]", "Prints this list, or the verbs of a noun and its page of the guide, when it has one. --help after any noun or verb does the same. --json prints each verb with its form, its effect and whether it needs the app.") { words in
+    static let noun = CommandNoun("help", flags: flags, verbs: [
+        CommandVerb("", "[noun [verb]] [--json]") { words in
             if words.rest.count == 1, Self.flags.contains(words.rest[0]) { return Self.list }
             guard let fit = words.fit else { return nil }
             if fit.has(Self.jsonWord) { return fit.rest.isEmpty ? Self.json : nil }

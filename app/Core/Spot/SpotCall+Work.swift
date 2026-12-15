@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
-        let (places, app, folder, runs) = (context.places, context.app, context.folder, context.runs)
+        let (places, app, folder, runs, mac) = (context.places, context.app, context.folder, context.runs, context.mac)
         let spotCaller = context.request.caller
         switch self {
         case .new(let name, let starter):
@@ -40,7 +40,8 @@ extension SpotCall {
                 if let id, spots.isEmpty {
                     throw SpotError.failed(1, "Openspot has no spot \(id). Run `openspot check spots` to see each file that does not load.")
                 }
-                return ManifestSchema.json(spots.map(CallShape.listing(of:)))
+                let gists = (try? mac.readGuide())?.gists ?? .none
+                return ManifestSchema.json(spots.map { CallShape.listing(of: $0, gists: gists) })
             }
         case .stats(let days, let spot, let format, let byVersion):
             return CommandAnswer.work {

@@ -18,31 +18,27 @@ public enum SettingCall: NounCall {
     case registries([String])
     case stores([StoreAddress])
 
-    static let noun = CommandNoun("setting", group: .app, verbs: [
-        CommandVerb("get", "[--spot id] <key>", "Prints the value the person chose for the spot, or nothing. A secret prints as •••, except to a run of its own spot.") { words in
+    static let noun = CommandNoun("setting", verbs: [
+        CommandVerb("get", "[--spot id] <key>") { words in
             pair(words, sets: false) { spot, key, _ in Self.get(spot: spot, key: key) }
         },
         CommandVerb(
-            "set", "[--spot id] <key> [value]",
-            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar (true or false), attachment (true or false, which hides the attachment of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) registries (domains, such as openspot.sh, split by commas) and stores (each a relay and a Blossom server split by a space, such as wss://relay.example.com https://blossom.example.com, split by commas)."
-        ) { words in
+            "set", "[--spot id] <key> [value]") { words in
             pair(words, sets: true) { spot, key, value in reserved(spot, key, value, isInShow: words.isInShow) ?? Self.set(spot: spot, key: key, value: value) }
         },
         CommandVerb(
             "remove", "[--spot id] <key>",
-            "Removes the value the person chose for the spot, a secret too. Only you can, in Settings or in Terminal; a spot cannot.",
             rule: CallRule(use: .spots, used: "removed a setting", inShow: .changes("removes a setting"), onlyPerson: "cannot remove a setting. Only you can, in Settings or with `openspot setting remove` in Terminal.")
         ) { words in
             pair(words, sets: false) { spot, key, _ in removedKey(spot, key) ?? Self.remove(spot: spot, key: key) }
         },
         CommandVerb(
             "list", "[--spot id] [--json]",
-            "Prints each row of Settings, of the app and of each spot, or of one spot (openspot for the app): item, spot, key (what setting set takes), title, value (a secret prints set), kind (key, field, toggle, choice, secret, text, files, list or form), section (general, keyboard, look or spot), icon and detail. --json prints them as JSON.",
             rule: CallRule(use: .spots, used: "read the settings of each spot")
         ) { words in
             words.form.map { Self.list(spot: words.fit?.value(CallWords.spotWord), form: $0) }
         },
-        CommandVerb("change", "[--spot id] <key>", "Runs the action of the setting in the panel, which can ask with a form.", rule: CallRule(inShow: .changes("opens a form"), flags: .needsApp)) { words in
+        CommandVerb("change", "[--spot id] <key>", rule: CallRule(inShow: .changes("opens a form"), flags: .needsApp)) { words in
             pair(words, sets: false) { spot, key, _ in Self.change(spot: spot, key: key) }
         }
     ], loose: { verb, rest, caller in

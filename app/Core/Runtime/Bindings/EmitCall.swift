@@ -3,11 +3,9 @@ import Foundation
 enum EmitCall: NounCall {
     case emit(event: String, values: [TextBlock.Field])
 
-    static let noun = CommandNoun("emit", group: .build, verbs: [
+    static let noun = CommandNoun("emit", verbs: [
         CommandVerb(
-            "", "<event> [<name>=<value>...]",
-            "Sends one of the [events] of the calling spot, with its values checked. Each spot that binds it and lists <binding>.<event> in its [on] gets a call of that handler. It runs only in a run of a spot."
-        ) { words in
+            "", "<event> [<name>=<value>...]") { words in
             guard let event = words.rest.first else { return nil }
             do {
                 return Self.emit(event: event, values: try Manifest.InputCheck.fields(of: Array(words.rest.dropFirst()), as: .value))

@@ -4,17 +4,17 @@ enum DisplayCall: NounCall {
     case list(PrintForm)
     case turn(String, on: Bool)
 
-    static let noun = CommandNoun("display", group: .mac, guide: "display", verbs: [
+    static let noun = CommandNoun("display", guide: "display", verbs: [
         CommandVerb(
-            "list", "[--json]", "Prints each display as a row, with its id, its name and its state, on or off. A display that Openspot turned off stays in the list.",
+            "list", "[--json]",
             rule: CallRule(use: .display, used: "read the displays", flags: .needsApp)
         ) { words in words.form.map(Self.list) },
         CommandVerb(
-            "off", "<id>", "Turns a display off, as if its cable were out, until it is turned on or you log out. The last display that is on stays on.",
+            "off", "<id>",
             rule: CallRule(use: .display, used: "turned a display off", inShow: .changes("turns a display off"), flags: .needsApp)
         ) { words in words.one.map { Self.turn($0, on: false) } },
         CommandVerb(
-            "on", "<id>", "Turns on a display that Openspot turned off.",
+            "on", "<id>",
             rule: CallRule(use: .display, used: "turned a display on", inShow: .changes("turns a display on"), flags: .needsApp)
         ) { words in words.one.map { Self.turn($0, on: true) } }
     ])

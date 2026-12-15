@@ -4,11 +4,10 @@ enum ToastCall: NounCall {
     case show(ToastNote.Source)
     case remove(String)
 
-    static let noun = CommandNoun("notify", group: .build, verbs: [
-        CommandVerb("--remove", "<id>", "Takes the notification of the spot with the id away.", rule: CallRule(flags: .needsApp)) { $0.one.map(Self.remove) },
+    static let noun = CommandNoun("notify", verbs: [
+        CommandVerb("--remove", "<id>", rule: CallRule(flags: .needsApp)) { $0.one.map(Self.remove) },
         CommandVerb(
             "", "[--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...",
-            "Shows a notification, even when the panel is closed. Its words are the title. --detail adds a second line; with no --detail, the first sentence is the title and the rest the detail. --icon shows an SF Symbol, an emoji or a picture of the spot before it, and the spot's own icon shows when it has none. --id names it, so a later notification with the same id changes it in place. It leaves 5 seconds after it shows, or 5 seconds after the pointer leaves it. --work shows a spinner and stays until it is removed or the spot's next notification takes its place. --action names the action of the spot that a click runs. With no words, it draws the frame on stdin, the lines that show prints, with Openspot's blocks and the spot's own views; a flag wins over a key of its head. It works in a show too.",
             rule: CallRule(flags: .needsApp)
         ) { words in
             guard let fit = words.fit else { return nil }
