@@ -73,6 +73,20 @@ final class SheetFocusTests: XCTestCase {
         XCTAssertEqual(sheet.selectedPart?.id, "a")
     }
 
+    func testTheSideArrowsMoveAlongALineOfAGrid() throws {
+        let button = { (id: String, style: String) in "button=\(id)\nparent=keys\ntitle=\(id)\nclass=\(style)\n\n" }
+        var sheet = try panel("frame=\nclass=gap-inner\n\nbox=keys\nclass=grid grid-cols-2 gap-inner\n\n" + button("a", "") + button("unseen", "hidden") + button("b", "") + button("wide", "col-span-2") + button("c", ""))
+
+        sheet.move(by: 1)
+        XCTAssertEqual(sheet.selectedPart?.id, "b")
+        sheet.move(by: 1)
+        XCTAssertEqual(sheet.selectedPart?.id, "b")
+        sheet.moveLine(by: 1)
+        XCTAssertEqual(sheet.selectedPart?.id, "wide")
+        sheet.moveLine(by: 1)
+        XCTAssertEqual(sheet.selectedPart?.id, "c")
+    }
+
     func testAFieldTakesTheFocusFirstAndTheArrowsLeaveIt() throws {
         var sheet = try panel("frame=\nclass=gap-inner\n\nbutton=reload\ntitle=Reload\n\nfield=note\nvalue=Hello\n\nfield=level\ntype=number\nvariant=slider\nvalue=50\n")
 

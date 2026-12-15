@@ -16,7 +16,9 @@ public struct FocusRing: Equatable, Sendable {
         let around = CGSize(width: gap, height: gap)
         let box = FocusRing(edge: surface.inner(by: SpotTokens.padding - gap), outset: around)
         let row = FocusRing(edge: surface.inner(), outset: CGSize(width: SpotTokens.controlPadding, height: 0))
-        if hasLabel || part.isEditable || look == .tile {
+        if part.isTiledNumber(as: look) {
+            self.init(edge: surface.inner(), outset: .zero, hugsControl: true)
+        } else if hasLabel || part.isEditable || look == .tile {
             self = box
         } else if case .round = part.press {
             self.init(edge: SurfaceEdge(radius: .infinity), outset: around, hugsControl: true)

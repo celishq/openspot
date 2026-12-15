@@ -8,7 +8,11 @@ app_rows() {
     function since(s) { return s < 60 ? "Just started" : s < 3600 ? sprintf("Running for %d min", s / 60) : s < 86400 ? sprintf("Running for %d h", s / 3600) : sprintf("Running for %d day%s", s / 86400, s < 172800 ? "" : "s") }
     function last(path,  n, p) { n = split(path, p, "/"); return n > 1 && p[n] != "" ? p[n] : path }
     function series(id, title, shown, points, box,  p, n, i) {
-      printf "\nnumber=%s\nparent=%s\nvariant=series\ntitle=%s\nkeep=60\ndisplay=%s\nclass=h-28\n", id, box, title, shown
+      printf "\nbox=%s-line\nparent=%s\nclass=flex-row items-center gap-inner pt-2\n", id, box
+      printf "\nbox=%s-words\nparent=%s-line\nclass=flex-col\n", id, id
+      printf "\ntext=%s-title\nparent=%s-words\nclass=font-detail text-secondary\nvalue=%s\n", id, id, title
+      printf "\ntext=%s-now\nparent=%s-words\nclass=font-number tabular-nums\nvalue=%s\n", id, id, shown
+      printf "\nnumber=%s\nparent=%s-line\nvariant=series\nkeep=60\ndisplay=\nclass=grow h-12 bg-transparent\n", id, id
       n = split(points, p, " ")
       for (i = 1; i <= n; i++) print "value=" p[i]
     }
@@ -36,7 +40,7 @@ app_rows() {
         series(row "-cpu", "CPU", share(cpu[key]), cpus[key], row "-peek")
         series(row "-memory", "Memory", size(kb[key]), sizes[key], row "-peek")
         if (count[key] > 1) {
-          printf "\nnumber=%s-parts\nparent=%s-peek\nvariant=list\ndisplay=\n", row, row
+          printf "\nnumber=%s-parts\nparent=%s-peek\nvariant=list\nclass=bg-transparent pt-2\ndisplay=\n", row, row
           for (shown = 1; shown <= 3 && shown <= count[key]; shown++) {
             best = 0
             for (i = 1; i <= count[key]; i++) if (!((key, i) in used) && (!best || part_cpu[key, i] + part_kb[key, i] / 1048576 > part_cpu[key, best] + part_kb[key, best] / 1048576)) best = i
