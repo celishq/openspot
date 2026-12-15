@@ -41,7 +41,7 @@ async function page(env, { message, contact = "", include = true, reason = "" })
   const { spot } = draft(env)
   const spots = await recent(env, 5)
   return [
-    { frame: "", class: "gap-section" },
+    { frame: "", class: "gap-inner" },
     { field: "about", title: "About", type: "choice", value: spot || "openspot" },
     { option: "about-openspot", parent: "about", title: "Openspot", value: "openspot" },
     ...spots.map((one) => ({ option: `about-${one.item}`, parent: "about", title: one.title ?? one.item, value: one.item })),

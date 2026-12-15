@@ -21,7 +21,7 @@ struct SpotRowNumber: View {
                     .padding(SpotTokens.lineRingLine * 2)
             }
             .frame(width: SpotTokens.lineRingSide, height: SpotTokens.lineRingSide)
-        } else if number.isSeries {
+        } else if number.look == .series {
             SpotTrendBars(points: number.scaledPoints, colour: colour)
                 .frame(width: SpotTokens.edgeMarkWidth, height: SpotTokens.lineTrendHeight)
         } else {

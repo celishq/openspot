@@ -193,6 +193,10 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
         }
     }
 
+    public func isTiledNumber(as look: Look?) -> Bool {
+        number != nil && isFocusable && look != .bare
+    }
+
     public mutating func set(_ value: String) {
         switch control {
         case .none, .number, .image: break
