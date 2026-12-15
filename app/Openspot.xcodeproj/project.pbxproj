@@ -1844,6 +1844,7 @@
 		F065637E973F51DCD6409501 /* AccountRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0A195A33D9676DACEB7A26 /* AccountRecord.swift */; };
 		F08609C0249B1FE18F802E61 /* SpotProof+Runs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6423F979445F8010E5A09E73 /* SpotProof+Runs.swift */; };
 		F08DE6021D35A05D0D1C6A53 /* SpotCarry.swift in Sources */ = {isa = PBXBuildFile; fileRef = D962A5083E8ABEC54E17A662 /* SpotCarry.swift */; };
+		F08FE05A15F3A4D8FBE588F0 /* Machine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D863CE280E5F10F95FB4919C /* Machine.swift */; };
 		F0D0AF2E53E252D2E7F6E989 /* DetachedWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1342655153D87E75A4225C5F /* DetachedWindows.swift */; };
 		F0D8034BB2F943967DD56AB3 /* AgentNoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F4220BE5A4D4FC319E038B /* AgentNoteTests.swift */; };
 		F0E8FFAE95AD4868EB618DD5 /* NodeItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED72C3BBA061161ECB1920C /* NodeItems.swift */; };
@@ -3704,6 +3705,7 @@
 		D85292A8C878D26D74AD761D /* PressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressTests.swift; sourceTree = "<group>"; };
 		D8537B2D6978D8BD23935625 /* AppUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdate.swift; sourceTree = "<group>"; };
 		D85AD5EC56456D478327C3F4 /* SearchPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPromptTests.swift; sourceTree = "<group>"; };
+		D863CE280E5F10F95FB4919C /* Machine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Machine.swift; sourceTree = "<group>"; };
 		D8C2561DC4C735A8A339D420 /* SpotColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotColor.swift; sourceTree = "<group>"; };
 		D8CD90B90D3B82017A743086 /* UnlockPass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockPass.swift; sourceTree = "<group>"; };
 		D8D91C1A25892B10857DE803 /* ClipboardOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardOutput.swift; sourceTree = "<group>"; };
@@ -6092,6 +6094,7 @@
 				903E1B1889B116F3E4F2E048 /* ConfigChange.swift */,
 				A94AFD3B042391B2153BA2B6 /* DeepLink.swift */,
 				6A3ABBB576F49BD136FB2942 /* LaunchSettings.swift */,
+				D863CE280E5F10F95FB4919C /* Machine.swift */,
 				C1E6B66C6F81640DD1B889D2 /* OpenspotSite.swift */,
 				959B3A8D1390DA4B2F9426D0 /* RunningApp.swift */,
 				EEAC537C0FEE988EC09B68E8 /* UpdateCall.swift */,
@@ -7917,6 +7920,7 @@
 				BDE7BAA10385E8E119B3E0BD /* MacWatch.swift in Sources */,
 				13128360C8F6C9264C1DCEAC /* MacWindows.swift in Sources */,
 				1DD6866231C15F0DCD8D8618 /* MachProgram.swift in Sources */,
+				F08FE05A15F3A4D8FBE588F0 /* Machine.swift in Sources */,
 				D50169DDCDECAFBC4941FFBE /* MainAct.swift in Sources */,
 				9A0CE0C94172F66D6AE91497 /* Manifest+Action.swift in Sources */,
 				4DA0E7F56B1CD54E03521032 /* Manifest+Binding.swift in Sources */,

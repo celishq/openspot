@@ -329,7 +329,7 @@ Goes to the session after, as `⇧⌘]` does, and past the newest one to the pan
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints the state of the app as one block: `version`, `panel-key`, `fix-key`, `slow`, `login`, `link`, `update`,
+Prints the state of the app as one block: `version`, `macos`, the version of macOS, `model`, the model of the Mac, `panel-key`, `fix-key`, `slow`, `login`, `link`, `update`,
 `calls` and `firstLaunch`.
 
 </details>

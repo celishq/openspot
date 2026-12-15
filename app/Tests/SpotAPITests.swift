@@ -224,6 +224,8 @@ final class SpotAPITests: XCTestCase {
         XCTAssertNil(quiet["update"])
         XCTAssertNil(quiet["calls"])
         XCTAssertNotNil(quiet["version"])
+        XCTAssertNotNil((quiet["macos"] as? String)?.wholeMatch(of: /\d+\.\d+(\.\d+)?/))
+        XCTAssertFalse((quiet["model"] as? String ?? "").isEmpty)
     }
 
     func testLoginTurnsTheLoginItemOnAndOff() async throws {
