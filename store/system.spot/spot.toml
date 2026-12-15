@@ -5,12 +5,26 @@ icon = "macbook"
 detail = "Your Mac at a glance"
 size = "large"
 places = ["card", "menubar"]
-keywords = ["cpu", "battery", "memory", "ram", "disk", "storage", "space", "airpods", "bluetooth", "activity monitor"]
+keywords = ["cpu", "battery", "memory", "ram", "swap", "disk", "storage", "space", "airpods", "bluetooth", "activity monitor", "task manager", "performance", "processes", "running apps", "background apps", "kill", "kill process", "quit", "force quit", "stop", "end", "terminate", "close app", "slow", "lag", "frozen", "freeze", "stuck", "hangs", "not responding", "hot", "overheating", "fan", "loud", "battery drain", "top", "htop"]
+
+uses = { timer = "Kills the apps you ticked, once the time to undo is over." }
 
 [on]
 "openspot.panel.open" = true
+"openspot.sheet.open" = true
 "openspot.system.load" = true
 "openspot.power.change" = true
 "openspot.device.connect" = true
 "openspot.disk.mount" = true
 skip-while-hidden = ["openspot.system.load", "openspot.power.change", "openspot.device.connect", "openspot.disk.mount"]
+
+[actions.kill]
+inputs.app = { type = "[text]", required = false }
+
+[actions.untick]
+
+[actions.sort]
+
+[actions.sort-cpu]
+
+[actions.sort-memory]
