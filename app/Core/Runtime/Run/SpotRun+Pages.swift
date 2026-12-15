@@ -19,6 +19,8 @@ extension SpotRun {
         forget(route: route)
         pageStates.append((route, PageState(state: state, rows: rows, panel: panel)))
         if let show = running(Self.showKey) { stop(show) }
+        showsAgain = false
+        sheetAgain = false
         if let search = running(Self.searchKey) { stop(search) }
         page = next
         let kept = pageStates.first { $0.route == next.route }?.state

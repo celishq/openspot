@@ -433,6 +433,7 @@ final class TimelineSpotTests: BuiltInCase {
 
     func testAKeyStartsNoProcessWhileShowInSearchIsOff() async throws {
         runs.api = CommandAPI(mac: Mac(), places: .test(TestEnvironment.values), app: app, runs: runs)
+        try await wait("the first shows of the other spots") { !self.runs.isShowing }
         let programs = try countPrograms()
         try add(.text, "cafe latte")
         let message = ShowEvent.typed("cafe", inSheet: false).message()
