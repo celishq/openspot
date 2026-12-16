@@ -28,13 +28,11 @@ extension SettingsBook {
     }
 
     func change(actionsOf spot: String, named name: String, by change: () async throws -> CallAnswer) async rethrows -> CallAnswer {
-        let before = keptActions(of: spot)
+        let before = spotActions(of: spot)
         let answer = try await change()
         if case .form = answer { return answer }
-        guard isOpen else { return answer }
-        await read()
-        guard keptActions(of: spot) != before else { return answer }
-        remember(named: name, from: { [self] in await restore(before, of: spot) }) { $0.restoring(actionsOf: spot) }
+        guard isOpen, spotActions(of: spot) != before else { return answer }
+        remember(named: name, from: restoring(before)) { $0.restoring($0.spotActions(of: spot)) }
         return answer
     }
 
@@ -54,7 +52,7 @@ extension SettingsBook {
     }
 
     private func remember(actionsOf spot: String, named name: String) {
-        remember(named: name) { $0.restoring(actionsOf: spot) }
+        remember(named: name) { $0.restoring($0.spotActions(of: spot)) }
     }
 
     private func remember(named name: String, from before: Restore? = nil, _ now: @escaping @MainActor (SettingsBook) -> Restore) {
@@ -67,35 +65,13 @@ extension SettingsBook {
         undo.setActionName(name)
     }
 
-    private func restoring(actionsOf spot: String) -> Restore {
-        let before = keptActions(of: spot)
-        return { [self] in await restore(before, of: spot) }
+    private func spotActions(of spot: String) -> SpotActions? {
+        model?.config.spotActions(of: spot)
     }
 
-    private func keptActions(of spot: String) -> [KeptAction: String] {
-        let actions = spots.standing(spot)?.spot.commands ?? []
-        return Dictionary(rows.actionRows(of: spot).compactMap { row in
-            actions.first { $0.id == row.action }.map { (KeptAction(spot: spot, id: $0.id, title: $0.title, icon: $0.icon, value: $0.value), raw(of: row) ?? "") }
-        }) { first, _ in first }
-    }
-
-    private func restore(_ before: [KeptAction: String], of spot: String) async {
-        await read()
-        let now = keptActions(of: spot)
-        for action in now.keys where !before.keys.contains(where: { $0.id == action.id }) {
-            await run(ActionCall.remove(spot: spot, id: action.id), as: "action remove")
-        }
-        for (action, key) in before {
-            let old = now.first { $0.key.id == action.id }
-            if old?.key != action {
-                if let old = old?.key, action.icon == nil && old.icon != nil || action.value == nil && old.value != nil {
-                    await run(ActionCall.remove(spot: spot, id: action.id), as: "action remove")
-                }
-                await run(ActionCall.add(action), as: "action add")
-            }
-            if let row = rows.actionRows(of: spot).first(where: { $0.action == action.id }), raw(of: row) ?? "" != key {
-                if key.isEmpty { await erase(row) } else { await write(row, to: key) }
-            }
+    private func restoring(_ before: SpotActions?) -> Restore {
+        { [self] in
+            if let before { await run(ActionCall.restore(before), as: "action restore") }
         }
     }
 

@@ -12,6 +12,8 @@ extension ActionCall {
                 return now.commands.map(\.block).joined(separator: "\n")
             case .add(let action):
                 try Self.check(action, in: now, kept: before.actions(of: spot).count)
+            case .restore:
+                break
             case .remove(_, let id):
                 guard now.actions.contains(where: { $0.id == id }) else { throw SpotError.failed(1, "\(declared.name) has no action `\(id)`. `openspot action list` prints its actions.") }
             }
@@ -19,6 +21,7 @@ extension ActionCall {
                 switch self {
                 case .add(let action): config.add(action)
                 case .remove(_, let id): config.remove(action: id, of: spot, isDeclared: declared.actions.contains { $0.id == id })
+                case .restore(let before): config.restore(before)
                 case .list: break
                 }
             }

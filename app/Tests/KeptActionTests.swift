@@ -200,6 +200,20 @@ final class KeptActionTests: PanelCase {
         try await wait("the new value again") { self.value == "week" && self.actions[1] == "today|Today|book" }
     }
 
+    func testUndoOfARenameLeavesTheConfigAsItWas() async throws {
+        try model.files.config.change { $0.assign(.key(Shortcut(text: "option+t")!), to: "notes", act: .command("today")) }
+        await model.reload()
+        let book = model.settingsBook
+        await book.read()
+        let before = model.files.config.read()
+
+        await book.rename(try XCTUnwrap(book.rows.actionRows(of: "notes").first), to: "Journal")
+        XCTAssertNotEqual(model.files.config.read(), before)
+        book.undo.undo()
+
+        try await wait("the config from before") { self.model.files.config.read() == before }
+    }
+
     func testUndoRemovesTheActionThatSettingsAdded() async throws {
         try await changesFromSettings("action add ideas --title Ideas --value idea")
         XCTAssertEqual(actions.last, "ideas|Ideas|")
