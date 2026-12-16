@@ -63,7 +63,7 @@ spots, and shows who asks and how much time is left.
 - When more than one request waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
 
 A request leaves when you answer it, when its time runs out, or when its program stops. While you search, it's hidden.
-[`openspot ask`](../reference/commands-show.md#ask) sends one.
+[`openspot raise`](../reference/commands-show.md#raise) sends one.
 
 ## Move the panel
 

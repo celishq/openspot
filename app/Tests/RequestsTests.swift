@@ -15,10 +15,10 @@ final class RequestsTests: PanelCase {
 
     private func work(_ frame: String, _ flags: [String] = []) throws -> CommandAPI.Work {
         let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        return try XCTUnwrap(api.work(for: CommandRequest(arguments: ["ask"] + flags, folder: folder.path), stdin: DataStream(frame)))
+        return try XCTUnwrap(api.work(for: CommandRequest(arguments: ["raise"] + flags, folder: folder.path), stdin: DataStream(frame)))
     }
 
-    private func ask(_ frame: String, _ flags: [String] = []) async throws -> Task<CommandAnswer, Never> {
+    private func raise(_ frame: String, _ flags: [String] = []) async throws -> Task<CommandAnswer, Never> {
         let work = try work(frame, flags)
         let before = model.requests.stack.requests.count
         let task = Task { await work() }
@@ -49,7 +49,7 @@ final class RequestsTests: PanelCase {
 
     func testAPressPrintsTheButtonAndTheRequestLeaves() async throws {
         try await openPanel()
-        let task = try await ask(push, ["--from", "Claude Code"])
+        let task = try await raise(push, ["--from", "Claude Code"])
         XCTAssertEqual(model.requests.shown?.sender, "Claude Code")
 
         rest()
@@ -61,7 +61,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testClosingARequestIsNoAnswer() async throws {
-        let task = try await ask(push)
+        let task = try await raise(push)
         rest()
 
         model.closeRequest(try XCTUnwrap(model.requests.shown?.id))
@@ -72,7 +72,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testARequestLeavesWhenItsTimeRunsOut() async throws {
-        let task = try await ask(push, ["--timeout", "10m"])
+        let task = try await raise(push, ["--timeout", "10m"])
         try await wait("the limit") { self.clock.isSleeping(for: 600) }
 
         clock.advance(by: 600)
@@ -83,7 +83,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testARequestLeavesWhenItsCommandStops() async throws {
-        let task = try await ask(push)
+        let task = try await raise(push)
 
         task.cancel()
 
@@ -104,8 +104,8 @@ final class RequestsTests: PanelCase {
 
     func testAPressRightAfterTheShownRequestChangesAnswersNothing() async throws {
         try await openPanel()
-        let first = try await ask(push)
-        let second = try await ask(push)
+        let first = try await raise(push)
+        let second = try await raise(push)
         try press("push")
         XCTAssertEqual(model.requests.stack.requests.count, 2)
         rest()
@@ -127,7 +127,7 @@ final class RequestsTests: PanelCase {
         let height = model.panelHeight
         let placements = model.placements
 
-        let task = try await ask(push)
+        let task = try await raise(push)
         let room = SpotTokens.height(rows: 2) + SpotTokens.rowGap
         XCTAssertEqual(model.panelTop, top + room)
         XCTAssertEqual(model.panelHeight, height + room)
@@ -142,7 +142,7 @@ final class RequestsTests: PanelCase {
 
     func testASearchAndTheHubTakeTheRequestsOffAndTheyComeBack() async throws {
         try await openPanel()
-        let task = try await ask(push)
+        let task = try await raise(push)
 
         model.search("one")
         XCTAssertFalse(model.showsRequests)
@@ -158,8 +158,8 @@ final class RequestsTests: PanelCase {
     }
 
     func testTheArrowsTurnTheStackAndLeaveItDownAndUp() async throws {
-        let first = try await ask(push)
-        let second = try await ask(note)
+        let first = try await raise(push)
+        let second = try await raise(note)
         try await openPanel()
         XCTAssertTrue(model.isOnRequests)
         XCTAssertEqual(model.hint, "←→ Next request   Esc Close")
@@ -182,7 +182,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testReturnPressesTheMainButton() async throws {
-        let task = try await ask(push)
+        let task = try await raise(push)
         try await openPanel()
         rest()
 
@@ -193,7 +193,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testReturnOpensAQuestion() async throws {
-        let task = try await ask(clash)
+        let task = try await raise(clash)
         try await openPanel()
         rest()
 
@@ -206,7 +206,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testBackspacePressesTheFirstOfSeveralButtons() async throws {
-        let task = try await ask(push)
+        let task = try await raise(push)
         try await openPanel()
         rest()
 
@@ -219,7 +219,7 @@ final class RequestsTests: PanelCase {
     func testBackspaceAnswersNeitherASoleButtonNorAQuestion() async throws {
         try await openPanel()
         for frame in [note, clash] {
-            let task = try await ask(frame)
+            let task = try await raise(frame)
             model.selection = .requests
             rest()
 
@@ -233,7 +233,7 @@ final class RequestsTests: PanelCase {
 
     func testAKeyOnASpotAHeldKeyOrAKeyWithOptionAnswersNothing() async throws {
         try await openPanel()
-        let task = try await ask(push)
+        let task = try await raise(push)
         rest()
 
         XCTAssertFalse(key("backspace"))
@@ -249,7 +249,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testAKeyRightAfterTheRequestComesIntoSightAnswersNothing() async throws {
-        let task = try await ask(push)
+        let task = try await raise(push)
         rest()
         try await openPanel()
 
@@ -269,7 +269,7 @@ final class RequestsTests: PanelCase {
 
     func testAScriptedKeyOrPressAnswersNothing() async throws {
         try await openPanel()
-        let first = try await ask(push)
+        let first = try await raise(push)
         model.selection = .requests
         rest()
 
@@ -279,7 +279,7 @@ final class RequestsTests: PanelCase {
         first.cancel()
         _ = await first.value
 
-        let second = try await ask(clash)
+        let second = try await raise(clash)
         rest()
         try await openShown()
         XCTAssertFalse(model.take(.press("send")))
@@ -291,7 +291,7 @@ final class RequestsTests: PanelCase {
 
     func testTheMenuOfACardDimsTheRequest() async throws {
         try await openPanel()
-        let task = try await ask(push)
+        let task = try await raise(push)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
@@ -303,7 +303,7 @@ final class RequestsTests: PanelCase {
 
     func testReturnAnswersNothingWhenNothingIsSelected() async throws {
         try await openPanel()
-        let task = try await ask(push)
+        let task = try await raise(push)
         model.selected = nil
         rest()
 
@@ -315,7 +315,7 @@ final class RequestsTests: PanelCase {
     }
 
     func testTheSelectedRequestNamesTheKeysOfItsButtons() async throws {
-        let task = try await ask(push)
+        let task = try await raise(push)
         try await openPanel()
         let request = try XCTUnwrap(model.requests.shown)
 
@@ -329,7 +329,7 @@ final class RequestsTests: PanelCase {
         try await openPanel()
         let selected = model.selectedEntry?.id
 
-        let task = try await ask(push)
+        let task = try await raise(push)
 
         XCTAssertEqual(model.selectedEntry?.id, selected)
         task.cancel()
@@ -338,7 +338,7 @@ final class RequestsTests: PanelCase {
 
     func testAQuestionOpensAsASheetAndPrintsTheButtonThenTheChoice() async throws {
         try await openPanel()
-        let task = try await ask(clash)
+        let task = try await raise(clash)
         rest()
         try await openShown()
         let run = try XCTUnwrap(model.openSheet)
@@ -356,7 +356,7 @@ final class RequestsTests: PanelCase {
 
     func testAButtonWaitsForARequiredField() async throws {
         try await openPanel()
-        let task = try await ask(needed)
+        let task = try await raise(needed)
         rest()
         try await openShown()
         let run = try XCTUnwrap(model.openSheet)
@@ -386,7 +386,7 @@ final class RequestsTests: PanelCase {
 
     func testEscapeGoesFromTheSheetBackToTheRequest() async throws {
         try await openPanel()
-        let task = try await ask(note)
+        let task = try await raise(note)
         rest()
         try await openShown()
 

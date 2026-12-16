@@ -14,7 +14,7 @@ openspot notify Saved.
 | `select` | Selects an item of your sheet.              |
 | `spot`   | Opens, pushes and pops the sheet of a spot. |
 | `notify` | Shows and removes notifications.            |
-| `ask`    | Asks the person and waits for the answer.   |
+| `raise`  | Asks the person and waits for the answer.   |
 | `media`  | Plays live media.                           |
 
 ## The sheet
@@ -196,11 +196,11 @@ Takes your notification with the id away.
 ## A request
 
 <details>
-<summary><code>ask</code> — Puts a request on top of the panel and waits for the answer.</summary>
+<summary><code>raise</code> — Puts a request on top of the panel and waits for the answer.</summary>
 
-### ask
+### raise
 
-`openspot ask [--timeout <time>] [--from <name>]`
+`openspot raise [--timeout <time>] [--from <name>]`
 
 Needs no use. Fails in a read. Any spot can run it.
 
@@ -208,7 +208,7 @@ Shows the frame on stdin on top of the panel, and prints what the person answere
 coding agent or a script:
 
 ```sh norun
-openspot ask --from deploy.sh --timeout 10m <<'FRAME'
+openspot raise --from deploy.sh --timeout 10m <<'FRAME'
 frame=
 title=Promote build 412 to production?
 detail=14 commits, 2 migrations.
