@@ -2,10 +2,10 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotFilePage: PageView {
-    let page: StorePage
+    let page: SpotPage
     @State private var shown: SampleChoice?
 
-    init(page: StorePage) {
+    init(page: SpotPage) {
         self.page = page
         _shown = State(initialValue: page.samples.first)
     }

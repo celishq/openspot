@@ -127,25 +127,11 @@ final class OneSpotLinkTests: XCTestCase {
 
         XCTAssertTrue(shown)
         XCTAssertEqual(store.page?.id, "clock")
-        XCTAssertEqual(store.page?.link?.absoluteString, "https://openspot.sh/install?from=https%3A%2F%2Fgithub.com%2F\(owner)%2Fspots%2Ftree%2Fmain%2Fexamples%2Fclock.spot")
         XCTAssertFalse(installed())
         XCTAssertEqual(try places.lock.entries(), [])
         await store.installPage()
         XCTAssertTrue(installed())
         XCTAssertEqual(try places.lock.entries().map(\.source), ["github:\(owner)/spots@main:examples/clock.spot#clock.spot"])
-    }
-
-    func testALinkToShareNamesOnlyASpotOfAOneSpotLink() {
-        let kept = root.appendingPathComponent("kept", isDirectory: true)
-        let one = GitHubImport(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples/clock.spot"), folder: kept)
-        let many = GitHubImport(link: GitHubLink(owner: "o", repo: "r", ref: "main", path: "examples"), folder: kept)
-
-        XCTAssertEqual(
-            StoreSource.github(one).link(of: kept.appendingPathComponent("clock.spot"))?.absoluteString,
-            "https://openspot.sh/install?from=https%3A%2F%2Fgithub.com%2Fo%2Fr%2Ftree%2Fmain%2Fexamples%2Fclock.spot"
-        )
-        XCTAssertNil(StoreSource.github(many).link(of: kept.appendingPathComponent("clock.spot")))
-        XCTAssertNil(StoreSource(url: kept).link(of: kept.appendingPathComponent("clock.spot")))
     }
 
     func testOnlyALinkThatNamesOneSpotIsRemote() {

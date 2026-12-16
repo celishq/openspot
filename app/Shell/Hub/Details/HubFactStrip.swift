@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct HubFactStrip: View {
-    let page: StorePage
+    let page: SpotPage
     let showsRuns: Bool
     var openAuthor: (() -> Void)?
 

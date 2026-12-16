@@ -117,17 +117,6 @@ public enum StoreSource: Hashable, Sendable {
         return parents.flatMap { (try? SpotsFolder(url: $0).scan())?.files ?? [] }
     }
 
-    public func link(of spot: URL) -> URL? {
-        switch self {
-        case .github(let store) where store.link.isOneSpot:
-            var parts = URLComponents(string: "https://\(OpenspotSite.host)/install")
-            parts?.percentEncodedQueryItems = [URLQueryItem(name: "from", value: store.link.address.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))))]
-            return parts?.url
-        case .github, .folder, .file, .relay:
-            return nil
-        }
-    }
-
     func origin(of spot: URL, named name: String) throws -> SpotSource {
         switch self {
         case .folder: return .folder(spot)

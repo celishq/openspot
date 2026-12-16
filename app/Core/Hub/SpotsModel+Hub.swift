@@ -268,7 +268,7 @@ extension SpotsModel {
         }
     }
 
-    public func showSignedHistory(of page: StorePage) {
+    public func showSignedHistory(of page: SpotPage) {
         asOnePress {
             guard page.history.isSigned else { return }
             hub.session.showSignedHistory(of: page)
