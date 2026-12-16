@@ -9,9 +9,9 @@ final class PanelAlertTests: XCTestCase {
     private let chart = "number=tests\ntitle=Tests\nvalue=40\nmax=100\nvariant=bar\n"
 
     private func alert(
-        _ title: String? = "Push?", detail: String? = nil, icon: String? = nil, asks: Bool = false, form: String? = nil, view: String? = nil, sender: String? = "Claude Code", lasts: TimeInterval? = 600, at now: Date? = nil
+        _ title: String? = "Push?", detail: String? = nil, icon: String? = nil, asks: Bool = false, form: String? = nil, view: String? = nil, sender: String? = "Claude Code", lasts: String? = "10m", at now: Date? = nil
     ) throws -> PanelAlert {
-        try PanelAlert(.init(title: title, detail: detail, icon: icon, approve: asks ? "Push" : nil, reject: asks ? "Stop" : nil, form: form, view: view, sender: sender, lasts: lasts), at: now ?? start)
+        try PanelAlert(.init(notice: .init(title: title, detail: detail, icon: icon, view: view, timeout: lasts), approve: asks ? "Push" : nil, reject: asks ? "Stop" : nil, form: form, sender: sender), at: now ?? start)
     }
 
     private func fault(of alert: @autoclosure () throws -> PanelAlert) -> String? {
@@ -50,7 +50,7 @@ final class PanelAlertTests: XCTestCase {
         XCTAssertEqual(fault(of: try alert(form: comment)), "An alert with a `--form` needs `--approve`, or a button in its `--view`, which sends the answer.")
         XCTAssertEqual(fault(of: try alert(view: (1...4).map { "button=b\($0)\n" }.joined(separator: "\n"))), "An alert takes up to 3 buttons.")
         XCTAssertEqual(fault(of: try alert(view: "button=a\n\ntext=a\nvalue=A\n")), "An alert names `a` twice. Give each block its own name.")
-        XCTAssertEqual(fault(of: try PanelAlert(.init(title: "Push?", reject: "Stop"), at: start)), "An alert with `--reject` needs `--approve` too.")
+        XCTAssertEqual(fault(of: try PanelAlert(.init(notice: .init(title: "Push?"), reject: "Stop"), at: start)), "An alert with `--reject` needs `--approve` too.")
         XCTAssertEqual(fault(of: try alert(view: "button=\ntitle=No\n")), "An alert can't name a block ``.")
         XCTAssertEqual(fault(of: try alert(asks: true, form: "field=button\n")), "A field of an alert can't be named `button`, which names the pressed button.")
         XCTAssertEqual(fault(of: try alert(asks: true, form: "field=pick\ntype=choice\n")), "The field pick of an alert needs options.")
@@ -78,7 +78,7 @@ final class PanelAlertTests: XCTestCase {
         let later = start + 60
 
         XCTAssertEqual(try alert(asks: true, lasts: nil, at: later).taking(placeOf: old).due, start + 600)
-        XCTAssertEqual(try alert(asks: true, lasts: 300, at: later).taking(placeOf: old).due, later + 300)
+        XCTAssertEqual(try alert(asks: true, lasts: "5m", at: later).taking(placeOf: old).due, later + 300)
         XCTAssertEqual(try alert(lasts: nil, at: later).taking(placeOf: old).due, later + 86_400)
         XCTAssertEqual(try alert(at: later).taking(placeOf: old).id, old.id)
     }

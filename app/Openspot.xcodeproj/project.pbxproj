@@ -335,6 +335,7 @@
 		27E008161ACF7802E1EFCD7E /* SpotFrontApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 309F909829AFDF4A7CF6048A /* SpotFrontApp.swift */; };
 		27E4F01A46C8DC5CD7BC7CED /* SpotTileWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CEE50640BB4B4094FEC9B2 /* SpotTileWords.swift */; };
 		28192F5473BB321870432237 /* CalendarClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BF346FA7DED06460906411 /* CalendarClock.swift */; };
+		287B3ACBCCF78EB27FCE6D48 /* Notice.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF189C1ED15A4C23F6B1C372 /* Notice.swift */; };
 		28861129BD1907E1AC1D63CE /* TimeWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3208F97226EB590F47DF295A /* TimeWords.swift */; };
 		288A5596DBC0EC4C0FFE8112 /* SpotMovingPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF95CFE98BEB5B81016F22D3 /* SpotMovingPicture.swift */; };
 		28A80A47E7FCB518C2110071 /* SpotIDTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B5ABCCDF10F12D181DD1F3E /* SpotIDTests.swift */; };
@@ -3560,6 +3561,7 @@
 		AEECBE4A082984E2D8E06F67 /* KnownChainsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnownChainsTests.swift; sourceTree = "<group>"; };
 		AEF7AD4879186B7F135598D8 /* SheetContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetContent.swift; sourceTree = "<group>"; };
 		AF0D5460B879ED61F5834E34 /* SpotFloatDrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFloatDrop.swift; sourceTree = "<group>"; };
+		AF189C1ED15A4C23F6B1C372 /* Notice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notice.swift; sourceTree = "<group>"; };
 		AF254D771EC7ED00E1D037FE /* CatalogSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSpotTests.swift; sourceTree = "<group>"; };
 		AF6C3DDF2E515EA2ACE1F467 /* GuideCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideCallTests.swift; sourceTree = "<group>"; };
 		AF939B0B4568A00F6EF8CF65 /* SpotRunsWantTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRunsWantTests.swift; sourceTree = "<group>"; };
@@ -4655,6 +4657,7 @@
 				F421A653FF9609DEF13D0BA9 /* HandedStreams.swift */,
 				0F61985982F48DE726BF08BA /* HelpCall.swift */,
 				7DD9C62FEF36C6C3119206BB /* Inlet.swift */,
+				AF189C1ED15A4C23F6B1C372 /* Notice.swift */,
 				D59F8FA259CFCD937F73341E /* NounCall.swift */,
 				607A94F7903B8E8625BEB636 /* Outlet.swift */,
 				138B8A82E570A071185CBCE2 /* PrintedRecord.swift */,
@@ -8256,6 +8259,7 @@
 				4EBDCCFEBE4FC37ABAEDD277 /* NextRelease.swift in Sources */,
 				171E7210A5CC35B26DAC2734 /* NostrEvent.swift in Sources */,
 				9C52813B34E1B207832CD7EE /* NostrRelay.swift in Sources */,
+				287B3ACBCCF78EB27FCE6D48 /* Notice.swift in Sources */,
 				C6D61064DA9A01205A87B07C /* NounCall.swift in Sources */,
 				1B2A859320584796FB0D2C13 /* NumberLook.swift in Sources */,
 				570183F3ABB940C7B57B0257 /* NumberPart.swift in Sources */,

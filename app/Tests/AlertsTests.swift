@@ -402,7 +402,7 @@ final class AlertsTests: PanelCase {
         let alert = try XCTUnwrap(model.alerts.shown)
 
         XCTAssertEqual(alert.buttons.map { $0.key?.label }, ["⌫", "⏎"])
-        XCTAssertEqual(try PanelAlert(.init(title: "Note?", approve: "Push"), at: clock.time).buttons[0].key?.label, "⏎")
+        XCTAssertEqual(try PanelAlert(.init(notice: .init(title: "Note?"), approve: "Push"), at: clock.time).buttons[0].key?.label, "⏎")
         task.cancel()
         _ = await task.value
     }
@@ -453,7 +453,7 @@ final class AlertsTests: PanelCase {
 
     func testTheSheetLabelsItsFieldsAndGivesEachOptionItsRow() throws {
         let form = "field=answer\ntype=choice\nvariant=list\n" + (1...4).map { "\noption=o\($0)\nparent=answer\ntitle=O\($0)\n" }.joined() + "\nfield=note\ntitle=Note\n"
-        let alert = try PanelAlert(.init(title: "Same email", approve: "Send", form: form, sender: "Import script"), at: clock.time)
+        let alert = try PanelAlert(.init(notice: .init(title: "Same email"), approve: "Send", form: form, sender: "Import script"), at: clock.time)
 
         let sheet = AlertSheet(alert) { _ in }
         let shown = Frame(text: sheet.frame)

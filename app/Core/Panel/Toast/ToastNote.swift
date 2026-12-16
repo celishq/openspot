@@ -37,7 +37,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     }
 
     init(_ source: Source) throws {
-        var blocks = source.frame.map(TextBlock.blocks(in:)) ?? []
+        var blocks = source.notice.view.map(TextBlock.blocks(in:)) ?? []
         var given: [TextBlock.Field] = []
         if let first = blocks.first, let key = first.fields.first?.key, RootKey.answers.contains(key) {
             guard key == RootKey.frame.rawValue else { throw SpotError.fault("A notification draws a frame, so its first block starts with `frame=`, not `\(key)=`.") }
@@ -47,7 +47,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
             given = Array(first.fields.dropFirst())
             blocks.removeFirst()
         }
-        let flags: [(String, String?)] = [("title", source.words), ("detail", source.detail), ("icon", source.icon)]
+        let flags: [(String, String?)] = [("title", source.notice.title), ("detail", source.notice.detail), ("icon", source.notice.icon)]
         for (key, value) in flags {
             guard let value else { continue }
             given.removeAll { $0.key == key }
@@ -62,14 +62,14 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         if let fault = tree?.faults.first { throw SpotError.fault("A notification \(fault).") }
         let title = head.value("title") ?? ""
         guard tree != nil || !title.isEmpty else { throw SpotError.fault("A notification needs words to show, or a `--view` to draw.") }
-        id = source.id.flatMap { $0.isEmpty ? nil : $0 }
+        id = source.notice.id.flatMap { $0.isEmpty ? nil : $0 }
         self.words = title
         let detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
         face = tree.map(Face.view) ?? .message(ToastLines(title, detail: detail), icon: Icon(text: head.value("icon")))
         action = source.action.flatMap { $0.isEmpty ? nil : $0 }
         kind = source.isWork ? .work : .confirm
         fix = nil
-        lasts = source.lasts
+        lasts = try source.notice.lasts()
         self.source = source
     }
 

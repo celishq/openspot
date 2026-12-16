@@ -8,10 +8,10 @@ public struct AlertFace: Equatable, Sendable {
     public let isOwn: Bool
     private let hasFoot: Bool
 
-    init(words sender: String?, title: String, detail: String?, icon: String?, hasButtons: Bool) {
+    init(words sender: String?, title: String, detail: String?, icon: Icon?, hasButtons: Bool) {
         let box = PanelAlert.ownPrefix + "words"
         let sender = sender.map { TextBlock("text", PanelAlert.ownPrefix + "sender", [(ViewNode.parentKey, box), ("class", "font-detail text-secondary truncate"), ("value", $0)]) }
-        let icon = icon.map { TextBlock("picture", PanelAlert.ownPrefix + "icon", [("class", "size-5 shrink-0"), ("value", $0)]) }
+        let icon = icon.map { TextBlock("picture", PanelAlert.ownPrefix + "icon", [("class", "size-5 shrink-0"), ("value", $0.text)]) }
         let words = [icon, TextBlock("box", box, [("class", "grow gap-1")]), sender].compactMap { $0 } + Self.words(title: title, detail: detail, clamped: true, in: box)
         tree = ViewTree(blocks: words, root: RootKey.block([.init(key: "class", value: "flex-row items-center gap-3")]), kinds: BlockKind.all)
         isOwn = false

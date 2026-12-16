@@ -140,7 +140,7 @@ openspot notify --remove upload
 
 ### notify
 
-`openspot notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--timeout <time>] [--title <words>] <title>...`
+`openspot notify [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
 
 Needs no use. Works in a read. Any spot can run it.
 
@@ -201,7 +201,7 @@ Takes your notification with the id away.
 
 ### raise
 
-`openspot raise [--detail <words>] [--icon <icon>] [--approve <words>] [--reject <words>] [--form <blocks>] [--view <blocks>] [--id <id>] [--timeout <time>] [--from <name>] [--title <words>] [<title>]`
+`openspot raise [--approve <words>] [--reject <words>] [--form <blocks>] [--from <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] [<title>]`
 
 Needs no use. Fails in a read. Any spot can run it.
 

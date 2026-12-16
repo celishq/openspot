@@ -31,17 +31,18 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
     let fields: [TextBlock]
 
     init(_ source: Source, at now: Date) throws {
-        guard let title = source.title, !title.isEmpty else { throw SpotError.fault("An alert needs a `--title`.") }
+        guard let title = source.notice.title, !title.isEmpty else { throw SpotError.fault("An alert needs a `--title`.") }
         let (view, pressed, fields) = try source.blocks()
         buttons = Self.buttons(of: pressed, isQuestion: Self.isQuestion(fields))
-        hasTime = source.lasts != nil
-        due = now.addingTimeInterval(source.lasts ?? (buttons.isEmpty ? Self.readTime : Self.answerTime))
+        let lasts = try source.notice.lasts()
+        hasTime = lasts != nil
+        due = now.addingTimeInterval(lasts ?? (buttons.isEmpty ? Self.readTime : Self.answerTime))
         key = source.key
-        sender = source.sender
+        sender = source.spot?.name ?? source.sender
         self.title = title
-        detail = source.detail
+        detail = source.notice.detail
         self.fields = fields
-        face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: source.sender, title: title, detail: source.detail, icon: source.icon, hasButtons: !buttons.isEmpty)
+        face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: sender, title: title, detail: detail, icon: source.icon, hasButtons: !buttons.isEmpty)
     }
 
     func taking(placeOf old: PanelAlert) -> PanelAlert {

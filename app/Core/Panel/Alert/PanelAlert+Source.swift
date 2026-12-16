@@ -6,30 +6,33 @@ extension PanelAlert {
         private static let viewKinds = [BlockKind.text, .number, .picture, .box, .button].map(\.word)
         private static let formKinds = [BlockKind.field.word]
 
-        var title: String?
-        var detail: String?
-        var icon: String?
+        var notice: Notice
         var approve: String?
         var reject: String?
         var form: String?
-        var view: String?
         var sender: String?
-        var key: Key?
-        var lasts: TimeInterval?
+        var spot: Spot?
+
+        var key: Key? {
+            notice.id.map { Key(spot: spot?.id, id: $0) }
+        }
+
+        var icon: Icon? {
+            let icon = Icon(text: notice.icon)
+            return spot.flatMap { icon?.placed(beside: $0.url) } ?? icon
+        }
 
         func hiding(_ values: FieldValues) -> Source {
             var hidden = self
-            hidden.title = values.hiding(title)
-            hidden.detail = values.hiding(detail)
+            hidden.notice = notice.hiding(values)
             hidden.approve = values.hiding(approve)
             hidden.reject = values.hiding(reject)
             hidden.form = values.hiding(form)
-            hidden.view = values.hiding(view)
             return hidden
         }
 
         func blocks() throws -> (view: [TextBlock]?, buttons: [TextBlock], fields: [TextBlock]) {
-            let view = try view.map { try Self.blocks(in: $0, of: "--view", kinds: Self.viewKinds) }
+            let view = try notice.view.map { try Self.blocks(in: $0, of: "--view", kinds: Self.viewKinds) }
             let fields = try form.map { try Self.blocks(in: $0, of: "--form", kinds: Self.formKinds) } ?? []
             if view != nil, approve != nil || reject != nil {
                 throw SpotError.fault("A `--view` holds its own buttons, such as a `button=approve` block, so leave out `--approve` and `--reject`.")
