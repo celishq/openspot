@@ -426,11 +426,11 @@ final class SpotsModelDragTests: PanelCase {
 
     func testThePanelEndsAtItsLastRowAndEditingShowsAllSevenRows() {
         let rows = SpotPlacement.height(of: model.placements)
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: model.panel.height, fieldRoom: 0))
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: model.panel.height, room: 0))
 
         model.endArranging()
 
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: rows, fieldRoom: 0))
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: rows, room: 0))
     }
 
     func testAHeldCommandAloneStartsNoEditing() {

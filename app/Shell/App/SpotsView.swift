@@ -34,7 +34,7 @@ struct SpotsView: View {
                     dropTarget: $dropTarget
                 )
                     .offset(y: panelPush)
-                    .modifier(PanelUnderField(room: model.fieldRoom + model.requestRoom))
+                    .modifier(PanelUnderField(room: model.roomAboveCards))
                     .padding(.horizontal, SpotTokens.halo)
                     .padding(.top, SpotTokens.panelTop)
                     .padding(.bottom, Self.panelBottom)
