@@ -25,6 +25,8 @@ review warns you, but it never blocks the add.
   `pbpaste`, the microphone or camera, another program it starts, another app it drives with `osascript`, and files in
   your home folder.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
+- **Draws** shows for a spot with [its own view](docs/further/views.md). Once you install the spot, the view runs inside
+  Openspot, outside the sandbox. Before that, Openspot runs none of it and shows the spot's plain card.
 
 A spot's page in the Hub says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
 your clipboard or Deletes only its own files, with the reason the spot gives for each use under it, and the mark of the macOS permission that a use needs. A spot with Full

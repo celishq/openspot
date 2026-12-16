@@ -59,7 +59,7 @@ icon if it draws no card.
 - To see a spot at another size, use the size switch under its card. It shows each size the spot draws, from 1×1 to
   4×2, and its open sheet. Clicking the card also opens the sheet.
 - To see other samples, use the sample menu, or ‹ and ›. Samples hold made-up data, and showing them runs none of the
-  spot's code.
+  spot's code. If a spot draws its card with its own code, you see a plain card until you install the spot.
 - The size under Size counts each file of the spot.
 
 ## Manage a spot you have
