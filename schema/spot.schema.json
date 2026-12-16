@@ -3,6 +3,12 @@
     "action" : {
       "additionalProperties" : false,
       "properties" : {
+        "changes" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
         "close" : {
           "type" : "boolean"
         },

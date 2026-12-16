@@ -368,7 +368,7 @@ public final class SpotsModel {
     @ObservationIgnored public let hub = HubBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
-    @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
+    @ObservationIgnored private(set) var lastScan = ScanResult(files: [], refused: [])
     @ObservationIgnored private var allowed: [SpotLock.Entry] = []
     @ObservationIgnored private var loaded: (stamp: [String: FileStamp], hosted: [Spot], allowed: [SpotLock.Entry])?
     @ObservationIgnored private(set) var kept = KeptConfig() {

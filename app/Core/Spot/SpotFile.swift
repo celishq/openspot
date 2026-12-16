@@ -38,6 +38,11 @@ public struct SpotFile: Equatable, Sendable {
                 throw SpotError.fault("\(name) gives \(key.label) to \(action.section), and Openspot keeps \(key.label) for \(act). Pick another key.")
             }
         }
+        for action in actions {
+            if let unknown = action.changes?.first(where: { id in !actions.contains { $0.id == id } }) {
+                throw SpotError.fault("\(name) changes \(unknown) in \(action.section), and has no such action. Name its own actions.")
+            }
+        }
         let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
         let ownUses = try SpotUse.set(manifest.uses, of: name)
@@ -78,7 +83,7 @@ public struct SpotFile: Equatable, Sendable {
         let startsWord = isApp ? manifest.starts : nil
         let starts = startsWord.flatMap(SpotStart.init(rawValue:))
         guard startsWord == nil || starts != nil else {
-            throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\" or starts = \"access\".")
+            throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\", starts = \"access\" or starts = \"shortcut\".")
         }
         guard manifest.state == nil || manifest.state == Self.draft else {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")

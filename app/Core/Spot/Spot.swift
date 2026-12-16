@@ -187,7 +187,9 @@ public struct Spot: Equatable, Sendable {
 
     private var settingKeys: [SpotRows.Key] {
         let icon = picture
-        let commands = self.commands.map { SpotRows.Key(act: .command($0.id), title: $0.title ?? "", icon: $0.icon ?? icon) }
+        let commands = self.commands.filter { $0.changes == nil }.map { action in
+            SpotRows.Key(act: .command(action.id), title: action.title ?? "", icon: action.icon ?? icon, isChangeable: isChangeable(action.id), changer: isChangeable(action.id) ? changer?.id : nil)
+        }
         let float = offers(.float) ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }

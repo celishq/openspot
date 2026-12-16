@@ -11,11 +11,12 @@ extension Manifest {
         static let outputs = "outputs"
         static let usesKey = "uses"
         static let dryRunKey = "dry-run"
+        static let changesKey = "changes"
 
         public let id: String
-        public let title: String?
+        public private(set) var title: String?
         public let detail: String?
-        public let icon: String?
+        public private(set) var icon: String?
         public let confirm: String?
         public let dryRun: Bool
         public let inputs: [Parameter]
@@ -23,6 +24,7 @@ extension Manifest {
         public let offers: [String]
         public let uses: [String]
         let reasons: [String: String]
+        public let changes: [String]?
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -46,6 +48,7 @@ extension Manifest {
             var reasons: [String: String] = [:]
             var skipped: [String] = []
             var dryRun = false
+            var changes: [String]?
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -67,6 +70,9 @@ extension Manifest {
                 } else if key == Self.dryRunKey {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
                     dryRun = isOn
+                } else if key == Self.changesKey {
+                    guard case .strings(let ids)? = table[key] else { throw fault("takes a list of actions in changes, such as changes = [\"left\", \"right\"].") }
+                    changes = ids
                 } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
                     let pairs: [(String, ConfigDocument.Value)] = switch table[key] {
                     case .table(let table) where path.count == 1: table.sorted { $0.key < $1.key }
@@ -104,6 +110,7 @@ extension Manifest {
             icon = texts["icon"]
             confirm = texts["confirm"]
             self.dryRun = dryRun
+            self.changes = changes
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []
@@ -116,6 +123,18 @@ extension Manifest {
             when = appValues["when"]?.first
             appKeys = appOrder.filter { $0 != "close" && $0 != "offers" }
             self.skipped = skipped + (inputs + outputs).flatMap(\.skipped)
+        }
+
+        init?(_ kept: KeptAction) {
+            guard let action = try? Action(id: kept.id, section: "[[\(KeptAction.table)]]", table: ConfigDocument.Table(Self.table)) else { return nil }
+            self = action.named(kept.title, icon: kept.icon)
+        }
+
+        func named(_ title: String?, icon: String?) -> Action {
+            var action = self
+            if let title { action.title = title }
+            if let icon { action.icon = icon }
+            return action
         }
 
         var withoutAppKeys: Action {
