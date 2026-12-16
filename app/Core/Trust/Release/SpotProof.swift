@@ -72,6 +72,10 @@ public struct SpotProof: Equatable, Sendable {
         try Data(text.utf8).write(to: place.appendingPathComponent(Self.fileName), options: .atomic)
     }
 
+    func signs(_ files: SpotDigest) -> Bool {
+        SpotDigest(Array(last.files)).written == files.written
+    }
+
     func holds(_ release: String) -> Bool {
         releases.contains { $0.id == release }
     }

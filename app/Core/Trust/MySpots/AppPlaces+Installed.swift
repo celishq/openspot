@@ -3,9 +3,8 @@ import Foundation
 extension AppPlaces {
     func readsInstalled(_ spot: Spot, of source: StoreSource, as own: SpotCatalog.Item) -> Bool {
         if own.origin == .core || (own.copy == .update && source.relay != nil) { return true }
-        let folder = spot.url.deletingLastPathComponent()
-        let offered = SpotProof(installedIn: folder).map { SpotDigest(Array($0.last.files)).written } ?? SpotPackage.written(at: folder)
-        return SpotPackage.written(at: own.spot.url.deletingLastPathComponent()) == offered
+        guard let yours = SpotPackage.written(at: own.spot.folder) else { return false }
+        return SpotProof(installedIn: spot.folder)?.signs(yours) ?? (SpotPackage.written(at: spot.folder) == yours)
     }
 
     func readsSameSigner(_ own: Spot, as proof: SpotProof?) -> Bool {

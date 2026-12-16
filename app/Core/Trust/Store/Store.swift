@@ -29,6 +29,7 @@ public final class Store {
     public private(set) var proposal: StoreProposalPage?
     public internal(set) var running: Set<String> = []
     @ObservationIgnored var shelves: [StorePlace: SearchList<StoreCard>] = [:]
+    @ObservationIgnored private var winners: [String: (place: StorePlace, card: StoreCard)] = [:]
     @ObservationIgnored var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored var opening: String?
     @ObservationIgnored private var wanted: String?
@@ -222,22 +223,12 @@ public final class Store {
         return true
     }
 
-    private var offering: [StoreSource] {
-        sources.filter { $0 == opened } + sources.filter { $0 != opened }
-    }
-
-    private func holds(_ id: String, in source: StoreSource) -> Bool {
-        shelves[.source(source)]?.all.contains { $0.id == id } == true
-    }
-
     func kept(_ id: String) -> StorePage? {
         pages[id]?.page
     }
 
     func home(of id: String) -> (place: StorePlace, card: StoreCard)? {
-        if let source = offering.first(where: { holds(id, in: $0) }), let card = shelves[.source(source)]?.all.first(where: { $0.id == id }), card.mark == nil {
-            return (.source(source), card)
-        }
+        if let winner = winners[id], winner.card.mark == nil { return winner }
         for place in placesInOrder {
             if let card = shelves[place]?.all.first(where: { $0.id == id }) { return (place, card) }
         }
@@ -480,12 +471,10 @@ public final class Store {
     }
 
     func list() {
-        var claimed: [String: StoreSource] = [:]
-        for source in offering {
-            for card in shelves[.source(source)]?.all ?? [] where claimed[card.id] == nil { claimed[card.id] = source }
-        }
+        let offering = sources.filter { $0 == opened } + sources.filter { $0 != opened }
+        winners = Dictionary(offering.map(StorePlace.source).flatMap { place in (shelves[place]?.all ?? []).map { ($0.id, (place, $0)) } }) { first, _ in first }
         var seen = Set<String>()
-        let offers = sources.map { source in (source, (shelves[.source(source)]?.all ?? []).filter { claimed[$0.id] == source && seen.insert($0.id).inserted }) }
+        let offers = sources.map { source in (source, (shelves[.source(source)]?.all ?? []).filter { winners[$0.id]?.place == .source(source) && seen.insert($0.id).inserted }) }
         let nextOffered = offers.flatMap(\.1)
         let nextUpdates = shelves[.mine]?.all.filter { $0.mark == .update } ?? []
         if nextOffered != offered { offered = nextOffered }

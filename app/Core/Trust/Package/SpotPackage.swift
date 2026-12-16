@@ -253,7 +253,7 @@ public struct SpotPackage: Equatable, Sendable {
         guard roots.count == 1, let root = roots.first, let proof else { return }
         let place = folder.appendingPathComponent(root).appendingPathComponent(SpotProof.folder, isDirectory: true)
         try FileManager.default.createDirectory(at: place.appendingPathComponent(SpotProof.blobsName), withIntermediateDirectories: true)
-        try Data(proof.text.utf8).write(to: place.appendingPathComponent(SpotProof.fileName), options: .atomic)
+        try proof.write(beside: folder.appendingPathComponent(root))
         for (name, data) in blobs { try data.write(to: place.appendingPathComponent(SpotProof.blobsName).appendingPathComponent(FileHash.blobName(of: name)), options: .atomic) }
     }
 
