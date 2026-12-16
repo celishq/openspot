@@ -2459,32 +2459,34 @@ final class SpotsModelTests: PanelCase {
         XCTAssertNotNil(model.runsByID["calc"]?.failure)
     }
 
-    func testAKeyShowsTheSymbolOfItsCommandOrElseOfItsScriptForAMoment() async throws {
-        try script("move", toml: "icon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\nicon = 'rectangle.lefthalf.inset.filled'\n[actions.plain]\ntitle = 'Plain'", "true")
+    func testAKeyShowsTheIconOfItsCommandOrElseOfItsScriptForAMoment() async throws {
+        try script("move", toml: "icon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\nicon = 'rectangle.lefthalf.inset.filled'\n[actions.plain]\ntitle = 'Plain'\n[actions.zone]\ntitle = 'Zone'\nicon = '/tmp/zone.svg'", "true")
         try await model.reloadOnPanel()
         model.flashPause = .milliseconds(50)
         let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+left"))
 
         model.press(GlobalKey(spot: "move", command: "left", shortcut: shortcut))
-        XCTAssertEqual(model.flashSymbol, "rectangle.lefthalf.inset.filled")
+        XCTAssertEqual(model.flashIcon, .symbol("rectangle.lefthalf.inset.filled"))
         model.press(GlobalKey(spot: "move", command: "plain", shortcut: shortcut))
-        XCTAssertEqual(model.flashSymbol, "macwindow")
+        XCTAssertEqual(model.flashIcon, .symbol("macwindow"))
+        model.press(GlobalKey(spot: "move", command: "zone", shortcut: shortcut))
+        XCTAssertEqual(model.flashIcon, .image("/tmp/zone.svg"))
 
-        try await wait("the end of the flash") { model.flashSymbol == nil }
+        try await wait("the end of the flash") { model.flashIcon == nil }
     }
 
     func testTheMenuBarShowsAPressedCommandOverAToastAndAToastOverItsIcon() async throws {
         try script("move", toml: "icon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\nicon = 'rectangle.lefthalf.inset.filled'", "true")
         try await model.reloadOnPanel()
 
-        XCTAssertNil(model.menuBarSymbol(during: nil))
-        XCTAssertEqual(model.menuBarSymbol(during: .confirm), ToastKind.confirm.symbol)
-        XCTAssertEqual(model.menuBarSymbol(during: .failure), ToastKind.failure.symbol)
-        XCTAssertNil(model.menuBarSymbol(during: .work))
+        XCTAssertNil(model.menuBarIcon(during: nil))
+        XCTAssertEqual(model.menuBarIcon(during: .confirm)?.symbol, ToastKind.confirm.symbol)
+        XCTAssertEqual(model.menuBarIcon(during: .failure)?.symbol, ToastKind.failure.symbol)
+        XCTAssertNil(model.menuBarIcon(during: .work))
 
         model.press(GlobalKey(spot: "move", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
 
-        XCTAssertEqual(model.menuBarSymbol(during: .failure), "rectangle.lefthalf.inset.filled")
+        XCTAssertEqual(model.menuBarIcon(during: .failure)?.symbol, "rectangle.lefthalf.inset.filled")
     }
 
     func testAPressedCommandLightsTheMenuBarIconForAMoment() async throws {
@@ -2498,7 +2500,7 @@ final class SpotsModelTests: PanelCase {
         model.flashPause = .milliseconds(50)
         model.press(GlobalKey(spot: "move", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
         try await wait("the end of the light") { !model.isMenuBarLit }
-        XCTAssertNil(model.flashSymbol)
+        XCTAssertNil(model.flashIcon)
     }
 
     func testAnOpenKeyShowsThePanelWithTheSheetOfItsSpot() async throws {
@@ -2527,7 +2529,7 @@ final class SpotsModelTests: PanelCase {
 
         model.press(GlobalKey(spot: "gone", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
 
-        XCTAssertNil(model.flashSymbol)
+        XCTAssertNil(model.flashIcon)
     }
 
     func testAShowOfASpotOpensThePanelWithItsCardSelected() async throws {

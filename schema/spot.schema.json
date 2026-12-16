@@ -3,6 +3,9 @@
     "action" : {
       "additionalProperties" : false,
       "properties" : {
+        "changes" : {
+          "type" : "boolean"
+        },
         "close" : {
           "type" : "boolean"
         },
@@ -60,6 +63,9 @@
         },
         "uses" : {
           "$ref" : "#/$defs/uses"
+        },
+        "value" : {
+          "type" : "string"
         },
         "when" : {
           "type" : "string"

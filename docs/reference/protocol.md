@@ -208,6 +208,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 - `item` of `press` is the id of the selected block of any kind. `item.data.<key>` comes for each `data.*` key of the
   block, and for those of a [button](blocks.md#buttons).
 - `item` of an action comes from a selected block, and `value`, the new value, from a field.
+- `value` comes once for each action that [shares the pressed shortcut](../act/actions.md#let-people-add-actions).
 - `dry-run=true` comes only in a [dry-run](spot-toml.md#dry-run).
 - Files that people drop, pick or hand on with Tab come to an action's input of type `[file]`; see
   [How it takes it](../connect/attachments.md#how-it-takes-it).

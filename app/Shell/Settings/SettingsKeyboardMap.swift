@@ -68,7 +68,7 @@ struct SettingsKeyboardMap: View {
 
     private func key(_ name: String, with marks: String, width: CGFloat = SpotTokens.pageKeySide) -> some View {
         let owners = map.owners(of: name, with: marks)
-        let fill: Color = owners.count > 1 ? SpotTheme.settingsKeyClash : owners.isEmpty ? Color.primary.opacity(SpotTheme.settingsQuietFill) : .accentColor
+        let fill: Color = owners.contains { book.rows.clash(of: $0.item) != nil } ? SpotTheme.settingsClash : owners.isEmpty ? Color.primary.opacity(SpotTheme.settingsQuietFill) : .accentColor
         return Text(Self.faces[name] ?? name)
             .font(SpotType.pageLine)
             .foregroundStyle(owners.isEmpty ? Color.secondary : SpotTheme.settingsKeyInk)

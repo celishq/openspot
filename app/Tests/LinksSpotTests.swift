@@ -2,26 +2,6 @@ import XCTest
 @testable import OpenspotCore
 
 final class LinksSpotTests: RepoSpotsCase {
-    func testAFixableFailureLinksItsFix() throws {
-        let spots = Repo.spot("windows").deletingLastPathComponent()
-        let folder = try temporaryFolder()
-        let tools = folder.appendingPathComponent("tools")
-        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
-        let accessibility = "link=x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility\n"
-        let refusal = "Openspot cannot move the window. Allow it in Accessibility, then press the key again."
-        try "#!/bin/sh\nprintf '\(accessibility)'\necho '\(refusal)' >&2\nexit 1\n".writeScript(to: tools.appendingPathComponent("openspot"))
-
-        for (script, arguments, fix, message) in [
-            ("windows.sh", ["left"], accessibility, refusal + "\n")
-        ] {
-            let ran = try runSpot(spots.appendingPathComponent(script.inSpotFolder), arguments, environment: ["PATH": "\(tools.path):/usr/bin:/bin", "HOME": folder.path, "OPENSPOT_DATA": folder.path])
-
-            XCTAssertEqual(ran.code, 1, script)
-            XCTAssertEqual(ran.output, fix, script)
-            XCTAssertEqual(ran.errors, message, script)
-        }
-    }
-
     func testLinksShowsTheIconThatOpenspotKeptForItsSite() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in

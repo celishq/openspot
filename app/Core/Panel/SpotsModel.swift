@@ -361,7 +361,7 @@ public final class SpotsModel {
     public internal(set) var searchSources: [SearchSource] = []
     @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
-    public internal(set) var flashSymbol: String?
+    public internal(set) var flashIcon: Icon?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
@@ -372,7 +372,7 @@ public final class SpotsModel {
     @ObservationIgnored public let hub = HubBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
-    @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
+    @ObservationIgnored private(set) var lastScan = ScanResult(files: [], refused: [])
     @ObservationIgnored private var allowed: [SpotLock.Entry] = []
     @ObservationIgnored private var loaded: (stamp: [String: FileStamp], hosted: [Spot], allowed: [SpotLock.Entry])?
     @ObservationIgnored private(set) var kept = KeptConfig() {
@@ -387,7 +387,7 @@ public final class SpotsModel {
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
     @ObservationIgnored public let settingsBook = SettingsBook()
-    @ObservationIgnored private(set) var assignedKeys: [GlobalKey] = []
+    @ObservationIgnored private(set) var assignedKeys = SharedKeys()
 
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host
@@ -726,8 +726,11 @@ public final class SpotsModel {
     }
 
     private func holdAssignedKeys(_ config: Config) {
-        assignedKeys = lastScan.offered(config.keys)
-        host.hold(assignedKeys)
+        let turning = lastScan.scripts.map { spot in
+            spot.commands.filter(\.takesTurns).map { SettingRow.item(GlobalKey.Act.command($0.id).setting, of: spot.id) }
+        }
+        assignedKeys = SharedKeys(lastScan.offered(config.keys), turning: turning)
+        host.hold(assignedKeys.held)
     }
 
     private func take(_ report: SpotRun.Report, of id: String) {

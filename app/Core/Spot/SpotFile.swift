@@ -78,7 +78,7 @@ public struct SpotFile: Equatable, Sendable {
         let startsWord = isApp ? manifest.starts : nil
         let starts = startsWord.flatMap(SpotStart.init(rawValue:))
         guard startsWord == nil || starts != nil else {
-            throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\" or starts = \"access\".")
+            throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\", starts = \"access\" or starts = \"shortcut\".")
         }
         guard manifest.state == nil || manifest.state == Self.draft else {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")

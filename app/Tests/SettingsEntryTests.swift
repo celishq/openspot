@@ -86,13 +86,13 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
-    func testReturnOnASpotOfCommandsWithNoSheetOpensSettingsAtItsSpot() async throws {
+    func testOpeningTheSheetOfASpotOfCommandsWithNoSheetOpensSettingsAtItsSpot() async throws {
         try script("windows", toml: "title = 'Windows'\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'", "")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
 
-        model.run(try XCTUnwrap(model.entries.first { $0.id == "windows" }))
+        model.pushFirst("windows", moving: true)
 
         XCTAssertEqual(book.page, .spotOf("windows"))
         XCTAssertNil(model.openSheetID)

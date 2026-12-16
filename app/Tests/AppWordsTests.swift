@@ -57,7 +57,7 @@ final class AppWordsTests: XCTestCase {
         XCTAssertEqual(scan.spots.last?.offers(.menu), true)
         XCTAssertEqual(scan.spots.last?.isFound, true)
         XCTAssertEqual(keep.commands.map(\.id), [])
-        XCTAssertNil(keep.soleCommand)
+        XCTAssertNil(keep.mainCommand)
         XCTAssertEqual(keep.offeredActions, [])
         XCTAssertTrue(keep.isOnPanel)
         XCTAssertEqual(scan.refused.map(\.reason), ["Trash offers actions to an unknown card: away. Use mine, core, builtin, on-panel, off-panel, running or search"])

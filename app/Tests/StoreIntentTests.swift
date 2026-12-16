@@ -13,7 +13,7 @@ final class StoreIntentTests: XCTestCase {
         ("battery charge", "system"),
         ("clean up old caches", "junk"),
         ("remind me about this link later", "reminders"),
-        ("move a window to half of the screen", "grid"),
+        ("move a window to half of the screen", "windows"),
         ("annotate my screen", "pen"),
         ("speech to text", "dictate"),
         ("convert currency", "calculator"),

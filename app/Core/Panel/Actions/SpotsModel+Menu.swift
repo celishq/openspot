@@ -172,7 +172,7 @@ extension SpotsModel {
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
-        let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
+        let commands = spot.commands.filter { $0.id != spot.mainCommand }.map(CommandAction.command)
         return opens + history + commands + hides
     }
 
@@ -332,7 +332,7 @@ extension SpotsModel {
         if let action = row.action, let owner = row.owner {
             return isRunning ? start(action, offeredBy: owner, on: target) : run(action, offeredBy: owner, on: target)
         }
-        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.soleCommand : nil), isLocked(own, of: target.entry.spot.id) {
+        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.mainCommand : nil), isLocked(own, of: target.entry.spot.id) {
             closeMenu()
             return grant(target.entry, for: own)
         }
