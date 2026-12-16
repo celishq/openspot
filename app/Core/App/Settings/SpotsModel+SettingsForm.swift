@@ -5,14 +5,7 @@ extension SpotsModel {
         guard let entry = entry(id), let run = runsByID[id] else { return }
         asOnePress {
             let action = CommandAction(id: key, title: "Change \(key)", scope: .spot, after: .stay)
-            Task {
-                do {
-                    guard case .form(let form) = try await run.change(setting: key) else { return }
-                    settingsForm = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: nil, openedSheet: false)
-                } catch {
-                    toast(.failure("\(action.title) failed. \(Self.reason(error))"))
-                }
-            }
+            openForm(of: entry, for: action) { try await run.change(setting: key) }
         }
     }
 
@@ -21,20 +14,29 @@ extension SpotsModel {
         asOnePress {
             let action = CommandAction.command(changer)
             let item = row.flatMap { row in row.action.map { SpotItem(title: row.title, run: $0) } }
-            let open = { [self] (form: ItemForm) in
-                settingsForm = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: item, openedSheet: false)
-            }
-            if changer.lacksInput { return open(changer.itemForm()) }
-            Task {
-                do {
-                    try await settingsBook.change(actionsOf: id, named: row.map { "Change \($0.title)" } ?? action.title) {
-                        if case .form(let form) = try await run.change(action: action, item: item) { open(form) }
-                    }
-                } catch {
-                    toast(.failure("\(action.title) failed. \(Self.reason(error))"))
-                }
+            if changer.lacksInput { return show(changer.itemForm(), of: entry, for: action, item: item) }
+            openForm(of: entry, for: action, item: item) { [settingsBook] in
+                try await settingsBook.change(actionsOf: id, named: Self.change(of: item, by: action)) { try await run.change(action: action, item: item) }
             }
         }
+    }
+
+    private static func change(of item: SpotItem?, by action: CommandAction) -> String {
+        item.map { "Change \($0.title)" } ?? action.title
+    }
+
+    private func openForm(of entry: Entry, for action: CommandAction, item: SpotItem? = nil, _ ask: @escaping @MainActor () async throws -> CallAnswer) {
+        Task {
+            do {
+                if case .form(let form) = try await ask() { show(form, of: entry, for: action, item: item) }
+            } catch {
+                toast(.failure("\(action.title) failed. \(Self.reason(error))"))
+            }
+        }
+    }
+
+    private func show(_ form: ItemForm, of entry: Entry, for action: CommandAction, item: SpotItem?) {
+        settingsForm = FormSession(draft: FormDraft(form: form), entry: entry, action: action, item: item, openedSheet: false)
     }
 
     public func setSettingsFormValue(_ text: String, for name: String) {
@@ -65,12 +67,14 @@ extension SpotsModel {
     }
 
     private func send(_ form: FormSession?, keeping: Bool) {
-        guard let form else { return }
+        guard let form, let run = runsByID[form.entry.id] else { return }
         Task {
             do {
-                let answer = try await runsByID[form.entry.id]?.submit(form.action, item: form.item, draft: form.draft)
+                let answer = try await settingsBook.change(actionsOf: form.entry.id, named: Self.change(of: form.item, by: form.action)) {
+                    try await run.submit(form.action, item: form.item, draft: form.draft)
+                }
                 guard settingsForm?.id == form.id else { return }
-                if case .form(let next)? = answer {
+                if case .form(let next) = answer {
                     settingsForm?.draft = FormDraft(form: next, after: form.draft)
                 } else if !keeping {
                     settingsForm = nil

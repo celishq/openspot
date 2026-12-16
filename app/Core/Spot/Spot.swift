@@ -29,7 +29,6 @@ public struct Spot: Equatable, Sendable {
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
     public private(set) var rows: SpotRows?
-    public private(set) var opensToKeys = false
     private var chosenIcon: Icon?
 
     public init(
@@ -98,7 +97,7 @@ public struct Spot: Equatable, Sendable {
         (left.header === right.header || left.header.facts == right.header.facts) && left.kind == right.kind && left.pick == right.pick
             && left.keepsRecent == right.keepsRecent && left.openTitle == right.openTitle
             && left.frameActions == right.frameActions && left.rows == right.rows
-            && left.opensToKeys == right.opensToKeys && left.chosenIcon == right.chosenIcon && left.isAdded == right.isAdded
+            && left.chosenIcon == right.chosenIcon && left.isAdded == right.isAdded
     }
 
     public var icon: Icon? {
@@ -164,6 +163,10 @@ public struct Spot: Equatable, Sendable {
         Icon(text: self.commands.first { $0.id == command }?.icon)?.symbol ?? self.symbol
     }
 
+    public var opensToKeys: Bool {
+        self.host == nil && !self.hasSheet && !self.commands.isEmpty
+    }
+
     public var mainCommand: String? {
         guard self.host == nil, let first = self.commands.first else { return nil }
         return !self.hasSheet || self.commands.count == 1 && first.after == .close ? first.id : nil
@@ -206,9 +209,6 @@ public struct Spot: Equatable, Sendable {
             name: self.name,
             chosen: Set(self.actions.map(\.id))
         )
-        if !self.hasSheet, !self.commands.isEmpty {
-            spot.opensToKeys = true
-        }
         return spot
     }
 

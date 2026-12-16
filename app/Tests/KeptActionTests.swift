@@ -216,8 +216,9 @@ final class KeptActionTests: PanelCase {
     private func changesFromSettings(_ words: String) async throws {
         let book = model.settingsBook
         await book.read()
-        await book.change(actionsOf: "notes", named: "Change") {
-            _ = try? await self.call(words.split(separator: " ").map(String.init))
+        _ = try await book.change(actionsOf: "notes", named: "Change") {
+            _ = try await self.call(words.split(separator: " ").map(String.init))
+            return .stopped
         }
     }
 

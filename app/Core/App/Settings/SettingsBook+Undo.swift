@@ -27,13 +27,15 @@ extension SettingsBook {
         await run(ActionCall.remove(spot: row.spot, id: id), as: "action remove")
     }
 
-    func change(actionsOf spot: String, named name: String, by change: () async throws -> Void) async rethrows {
+    func change(actionsOf spot: String, named name: String, by change: () async throws -> CallAnswer) async rethrows -> CallAnswer {
         let before = keptActions(of: spot)
-        try await change()
-        guard isOpen else { return }
+        let answer = try await change()
+        if case .form = answer { return answer }
+        guard isOpen else { return answer }
         await read()
-        guard keptActions(of: spot) != before else { return }
+        guard keptActions(of: spot) != before else { return answer }
         remember(named: name, from: { [self] in await restore(before, of: spot) }) { $0.restoring(actionsOf: spot) }
+        return answer
     }
 
     func remember(_ rows: [SettingRow], named name: String) {
