@@ -10,6 +10,7 @@ extension ToastNote {
         var frame: String?
         var kinds = BlockKind.all
         var isWork = false
+        var lasts: TimeInterval?
 
         func hiding(_ values: FieldValues) -> Source {
             var hidden = self

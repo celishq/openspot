@@ -21,7 +21,7 @@ struct AlertFaceView: View {
             if showsButtons {
                 HStack(spacing: SpotTokens.placeGap) {
                     ForEach(alert.buttons) { button in
-                        AlertButton(title: button.title, key: button.key, isStrong: button.isMain, showsKey: showsKeys, isNarrow: alert.buttons.count > 2) { model.pressAlert(alert.id, button: button.id) }
+                        AlertButton(title: button.title, key: button.key, isStrong: button.isMain, showsKey: showsKeys) { model.pressAlert(alert.id, button: button.id) }
                     }
                 }
                 .padding([.horizontal, .bottom], SpotTokens.padding)
@@ -41,7 +41,6 @@ private struct AlertButton: View {
     let key: ActionKey?
     let isStrong: Bool
     let showsKey: Bool
-    var isNarrow = false
     let action: () -> Void
     @Environment(\.spotSurfaceEdge) private var surface
 
@@ -51,13 +50,12 @@ private struct AlertButton: View {
             Text(title)
                 .font(SpotType.body.weight(.medium))
                 .lineLimit(1)
-                .padding(.leading, isNarrow ? SpotTokens.alertNarrowInset : SpotTokens.alertKeyRoom)
-                .padding(.trailing, isNarrow && key == nil ? SpotTokens.alertNarrowInset : isNarrow ? SpotTokens.alertNarrowKeyRoom : SpotTokens.alertKeyRoom)
+                .padding(.horizontal, SpotTokens.alertKeyRoom)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
                     if let key {
                         SpotButtonKey(label: key.label)
-                            .padding(.trailing, isNarrow ? SpotTokens.alertNarrowKeyInset : SpotTokens.placeGap)
+                            .padding(.trailing, SpotTokens.placeGap)
                             .spotShown(showsKey)
                             .accessibilityHidden(true)
                     }

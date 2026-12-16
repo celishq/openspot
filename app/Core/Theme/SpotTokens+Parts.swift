@@ -279,9 +279,6 @@ extension SpotTokens {
     public static let alertButton: CGFloat = 32
     public static let alertGap: CGFloat = 16
     public static let alertKeyRoom: CGFloat = 32
-    public static let alertNarrowInset: CGFloat = 5
-    public static let alertNarrowKeyRoom: CGFloat = 24
-    public static let alertNarrowKeyInset: CGFloat = 2
     public static let alertDot: CGFloat = 5
     public static let alertDots: CGFloat = 10
     public static let alertDotsGap: CGFloat = 1

@@ -316,4 +316,21 @@ final class SpotEffectTests: PanelCase {
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.first?.note.face, .message(ToastLines("Uploaded", detail: "3 files"), icon: .symbol("tray")))
     }
+
+    func testANotificationTakesItsTitleItsViewAndItsTimeFromFlags() async throws {
+        try await openFlow()
+
+        let titled = try await call(["notify", "--title", "Uploaded", "--timeout", "10m"])
+        let drawn = try await call(["notify", "--view", "text=words\nvalue=Backup\n"])
+        let wrong = try await call(["notify", "--timeout", "soon", "Uploaded"])
+        let twice = try await call(["notify", "--title", "Uploaded", "Again"])
+
+        XCTAssertEqual([titled.code, drawn.code, wrong.code, twice.code], [0, 0, 2, 2])
+        XCTAssertEqual(host.toasts.first?.note.words, "Uploaded")
+        XCTAssertEqual(host.toasts.first?.note.lasts, 600)
+        XCTAssertEqual(model.toasts.queue.map(\.lasts).max(), 600)
+        guard case .view(let tree)? = host.toasts.last?.note.face else { return XCTFail("the notification draws its view") }
+        XCTAssertEqual(tree.children, ["words"])
+        XCTAssertNil(host.toasts.last?.note.lasts)
+    }
 }

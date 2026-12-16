@@ -3,7 +3,7 @@ import XCTest
 
 final class AlertStackTests: XCTestCase {
     private func alert(_ title: String) throws -> PanelAlert {
-        try PanelAlert(.init(title: title, buttons: ["ok=OK"], time: "10m"), at: Date(timeIntervalSince1970: 1000))
+        try PanelAlert(.init(title: title, approve: "OK", lasts: 600), at: Date(timeIntervalSince1970: 1000))
     }
 
     private func stack(_ titles: [String]) throws -> AlertStack {

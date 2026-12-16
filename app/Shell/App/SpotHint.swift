@@ -23,7 +23,7 @@ struct SpotHint: View {
                 }
             }
             if let due = words.due, isShown {
-                TimelineView(.periodic(from: due.addingTimeInterval(-PanelAlert.longest), by: 60)) { Text(HintWords.timeLeft(until: due, at: $0.date)).monospacedDigit() }
+                TimelineView(.periodic(from: due.addingTimeInterval(-Timeout.longest), by: 60)) { Text(HintWords.timeLeft(until: due, at: $0.date)).monospacedDigit() }
             }
         }
         .font(SpotType.detail)

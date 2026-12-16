@@ -16,21 +16,22 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
     struct Source: Equatable, Sendable {
         var title: String?
         var detail: String?
-        var buttons: [String] = []
+        var icon: String?
+        var approve: String?
+        var reject: String?
         var form: String?
         var view: String?
         var sender: String?
         var key: Key?
-        var time: String?
+        var lasts: TimeInterval?
     }
 
     static let buttonLimit = 3
     static let buttonWord = BlockKind.button.word
     static let ownPrefix = "openspot."
     private static let buttonKeys = ["title", "icon", ViewNode.classKey, ViewNode.parentKey]
-    public static let longest: TimeInterval = 86_400
-    private static let answerTime = "1h"
-    private static let readTime = "24h"
+    private static let answerTime: TimeInterval = 3_600
+    private static let readTime = Timeout.longest
     private static let viewKinds = [BlockKind.text, .number, .picture, .box, .button].map(\.word)
     private static let formKinds = [BlockKind.field.word]
 
@@ -49,24 +50,23 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         guard let title = source.title, !title.isEmpty else { throw SpotError.fault("An alert needs a `--title`.") }
         let view = try source.view.map { try Self.blocks(in: $0, of: "--view", kinds: Self.viewKinds) }
         let fields = try source.form.map { try Self.blocks(in: $0, of: "--form", kinds: Self.formKinds) } ?? []
-        if view != nil, !source.buttons.isEmpty {
-            throw SpotError.fault("A `--view` holds its own buttons, such as a `button=ok` block, so leave out `--button`.")
+        if view != nil, source.approve != nil || source.reject != nil {
+            throw SpotError.fault("A `--view` holds its own buttons, such as a `button=approve` block, so leave out `--approve` and `--reject`.")
         }
-        let pressed = view?.filter { $0.fields.first?.key == Self.buttonWord } ?? source.buttons.map(Self.button)
+        if source.approve == nil, source.reject != nil { throw SpotError.fault("An alert with `--reject` needs `--approve` too.") }
+        let pressed = view?.filter { $0.fields.first?.key == Self.buttonWord } ?? [("reject", source.reject), ("approve", source.approve)].compactMap { id, title in
+            title.map { TextBlock(Self.buttonWord, id, [("title", $0)]) }
+        }
         try Self.check((view ?? pressed) + fields, buttons: pressed, fields: fields)
         buttons = Self.buttons(of: pressed, isQuestion: Self.isQuestion(fields))
-        let time = source.time ?? (buttons.isEmpty ? Self.readTime : Self.answerTime)
-        guard let lasts = Manifest.Triggers.age(time), lasts <= Self.longest else {
-            throw SpotError.fault("`--timeout` takes a time of up to 24 hours, such as `90s`, `10m` or `2h`: \(time)")
-        }
-        hasTime = source.time != nil
-        due = now.addingTimeInterval(lasts)
+        hasTime = source.lasts != nil
+        due = now.addingTimeInterval(source.lasts ?? (buttons.isEmpty ? Self.readTime : Self.answerTime))
         key = source.key
         sender = source.sender
         self.title = title
         detail = source.detail
         self.fields = fields
-        face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: source.sender, title: title, detail: source.detail, hasButtons: !buttons.isEmpty)
+        face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: source.sender, title: title, detail: source.detail, icon: source.icon, hasButtons: !buttons.isEmpty)
     }
 
     private static func blocks(in text: String, of flag: String, kinds: [String]) throws -> [TextBlock] {
@@ -76,11 +76,6 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
             throw SpotError.fault("`\(flag)` can't hold the block `\(other.firstLine)`. It takes \(kinds.map { "`\($0)`" }.joined(separator: ", ")).")
         }
         return blocks
-    }
-
-    private static func button(_ word: String) -> TextBlock {
-        let parts = word.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        return TextBlock(buttonWord, parts[0], [("title", parts[parts.count - 1])])
     }
 
     func taking(placeOf old: PanelAlert) -> PanelAlert {
@@ -104,7 +99,7 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
 
     private static func check(_ blocks: [TextBlock], buttons: [TextBlock], fields: [TextBlock]) throws {
         guard buttons.count <= buttonLimit else { throw SpotError.fault("An alert takes up to \(buttonLimit) buttons.") }
-        if buttons.isEmpty, !fields.isEmpty { throw SpotError.fault("An alert with a field needs a button, which sends the answer.") }
+        if buttons.isEmpty, !fields.isEmpty { throw SpotError.fault("An alert with a `--form` needs `--approve`, or a button in its `--view`, which sends the answer.") }
         for button in buttons {
             if let key = button.fields.dropFirst().first(where: { !buttonKeys.contains($0.key) })?.key {
                 throw SpotError.fault("The button \(name(of: button)) of an alert has no key `\(key)`. It takes \(buttonKeys.map { "`\($0)`" }.joined(separator: ", ")).")

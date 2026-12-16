@@ -8,11 +8,11 @@ final class AlertsTests: PanelCase {
         clock.value
     }
 
-    private let push = ["--title", "Push?", "--button", "stop=Stop", "--button", "push=Push"]
-    private let comment = ["--title", "Note?", "--form", "field=note\ntitle=Note\n", "--button", "push=Push"]
-    private let needed = ["--title", "Name?", "--form", "field=name\ntitle=Name\nrequired=true\n", "--button", "push=Push"]
+    private let push = ["--title", "Push?", "--reject", "Stop", "--approve", "Push"]
+    private let comment = ["--title", "Note?", "--form", "field=note\ntitle=Note\n", "--approve", "Push"]
+    private let needed = ["--title", "Name?", "--form", "field=name\ntitle=Name\nrequired=true\n", "--approve", "Push"]
     private let clash = [
-        "--title", "Same email", "--form", "field=answer\ntype=choice\nvariant=list\n\noption=merge\nparent=answer\ntitle=Merge\n\noption=keep\nparent=answer\ntitle=Keep\n", "--button", "send=Send"
+        "--title", "Same email", "--form", "field=answer\ntype=choice\nvariant=list\n\noption=merge\nparent=answer\ntitle=Merge\n\noption=keep\nparent=answer\ntitle=Keep\n", "--approve", "Send"
     ]
 
     private func work(_ words: [String], _ flags: [String] = []) throws -> CommandAPI.Work {
@@ -55,10 +55,10 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(model.alerts.shown?.sender, "Claude Code")
 
         rest()
-        try press("push")
+        try press("approve")
 
         let answer = await task.value
-        XCTAssertEqual(answer, CommandAnswer(output: "button=push\n"))
+        XCTAssertEqual(answer, CommandAnswer(output: "button=approve\n"))
         XCTAssertNil(model.alerts.shown)
     }
 
@@ -162,19 +162,19 @@ final class AlertsTests: PanelCase {
         try await openPanel()
         let first = try await raise(push)
         let second = try await raise(push)
-        try press("push")
+        try press("approve")
         XCTAssertEqual(model.alerts.stack.alerts.count, 2)
         rest()
 
-        try press("push")
-        try press("push")
+        try press("approve")
+        try press("approve")
 
         _ = await first.value
         XCTAssertEqual(model.alerts.stack.alerts.count, 1)
         rest()
-        try press("stop")
+        try press("reject")
         let answer = await second.value
-        XCTAssertEqual(answer.output, "button=stop\n")
+        XCTAssertEqual(answer.output, "button=reject\n")
     }
 
     func testTheSpotsMoveDownUnderAnAlertAndBackWhenItLeaves() async throws {
@@ -193,7 +193,7 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(model.placements, placements)
 
         rest()
-        try press("stop")
+        try press("reject")
         _ = await task.value
         XCTAssertEqual(model.panelTop, top)
         XCTAssertEqual(model.panelHeight, height)
@@ -248,7 +248,7 @@ final class AlertsTests: PanelCase {
         XCTAssertTrue(key("return"))
 
         let answer = await task.value
-        XCTAssertEqual(answer.output, "button=push\n")
+        XCTAssertEqual(answer.output, "button=approve\n")
     }
 
     func testReturnOpensAQuestion() async throws {
@@ -272,7 +272,7 @@ final class AlertsTests: PanelCase {
         XCTAssertTrue(key("backspace"))
 
         let answer = await task.value
-        XCTAssertEqual(answer.output, "button=stop\n")
+        XCTAssertEqual(answer.output, "button=reject\n")
     }
 
     func testBackspaceAnswersNeitherASoleButtonNorAQuestion() async throws {
@@ -341,7 +341,7 @@ final class AlertsTests: PanelCase {
         let second = try await raise(clash)
         rest()
         try await openShown()
-        XCTAssertFalse(model.take(.press("send")))
+        XCTAssertFalse(model.take(.press("approve")))
         XCTAssertFalse(model.take(.key(ActionKey(name: "return"))))
         XCTAssertNotNil(model.alerts.shown)
         second.cancel()
@@ -374,14 +374,14 @@ final class AlertsTests: PanelCase {
     }
 
     func testTheFooterNamesTheKeysOfAnOwnViewSinceItsButtonsShowNone() async throws {
-        let task = try await raise(["--title", "Push?", "--view", "button=stop\ntitle=Stop\n\nbutton=push\ntitle=Push\n"])
+        let task = try await raise(["--title", "Push?", "--view", "button=reject\ntitle=Stop\n\nbutton=approve\ntitle=Push\n"])
         try await openPanel()
 
         XCTAssertEqual(model.hint, "⏎ Push   ⌫ Stop   Esc Close")
         rest()
         XCTAssertTrue(key("backspace"))
         let answer = await task.value
-        XCTAssertEqual(answer.output, "button=stop\n")
+        XCTAssertEqual(answer.output, "button=reject\n")
     }
 
     func testTheFooterHoldsTheTimeLeftWhileAnAlertThatWaitsIsSelected() async throws {
@@ -402,7 +402,7 @@ final class AlertsTests: PanelCase {
         let alert = try XCTUnwrap(model.alerts.shown)
 
         XCTAssertEqual(alert.buttons.map { $0.key?.label }, ["⌫", "⏎"])
-        XCTAssertEqual(try PanelAlert(.init(title: "Note?", buttons: ["push=Push"]), at: clock.time).buttons[0].key?.label, "⏎")
+        XCTAssertEqual(try PanelAlert(.init(title: "Note?", approve: "Push"), at: clock.time).buttons[0].key?.label, "⏎")
         task.cancel()
         _ = await task.value
     }
@@ -429,10 +429,10 @@ final class AlertsTests: PanelCase {
 
         run.set(try XCTUnwrap(run.panel?.parts.first { $0.id == "answer" }), to: "keep")
         try await wait("the kept choice") { run.calls.isEmpty }
-        run.press(try XCTUnwrap(run.panel?.parts.first { $0.id == "send" }))
+        run.press(try XCTUnwrap(run.panel?.parts.first { $0.id == "approve" }))
 
         let answer = await task.value
-        XCTAssertEqual(answer.output, "button=send\nanswer=keep\n")
+        XCTAssertEqual(answer.output, "button=approve\nanswer=keep\n")
         try await wait("the panel") { self.model.openSheetID == nil && self.model.alerts.shown == nil }
     }
 
@@ -443,7 +443,7 @@ final class AlertsTests: PanelCase {
         try await openShown()
         let run = try XCTUnwrap(model.openSheet)
 
-        run.press(try XCTUnwrap(run.panel?.parts.first { $0.id == "push" }))
+        run.press(try XCTUnwrap(run.panel?.parts.first { $0.id == "approve" }))
 
         try await wait("the fault") { run.failure?.contains("Fill in Name first.") == true }
         XCTAssertNotNil(model.alerts.shown)
@@ -453,7 +453,7 @@ final class AlertsTests: PanelCase {
 
     func testTheSheetLabelsItsFieldsAndGivesEachOptionItsRow() throws {
         let form = "field=answer\ntype=choice\nvariant=list\n" + (1...4).map { "\noption=o\($0)\nparent=answer\ntitle=O\($0)\n" }.joined() + "\nfield=note\ntitle=Note\n"
-        let alert = try PanelAlert(.init(title: "Same email", buttons: ["send=Send"], form: form, sender: "Import script"), at: clock.time)
+        let alert = try PanelAlert(.init(title: "Same email", approve: "Send", form: form, sender: "Import script"), at: clock.time)
 
         let sheet = AlertSheet(alert) { _ in }
         let shown = Frame(text: sheet.frame)
@@ -481,7 +481,7 @@ final class AlertsTests: PanelCase {
     }
 
     private func view(_ value: Int) -> [String] {
-        ["--title", "Push?", "--view", "number=n\ntitle=Errors\nvalue=\(value)\n\nbutton=push\ntitle=Push\n"]
+        ["--title", "Push?", "--view", "number=n\ntitle=Errors\nvalue=\(value)\n\nbutton=approve\ntitle=Push\n"]
     }
 
     func testALaterCallWithTheSameIdChangesTheAlertAndTheFirstCallGetsTheAnswer() async throws {
@@ -494,12 +494,12 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(later, CommandAnswer(output: ""))
         XCTAssertEqual(model.alerts.stack.alerts.map(\.id), [id])
         XCTAssertEqual(model.alerts.shown?.face.isOwn, true)
-        try press("push")
+        try press("approve")
         XCTAssertNotNil(model.alerts.shown)
         rest()
-        try press("push")
+        try press("approve")
         let answer = await first.value
-        XCTAssertEqual(answer.output, "button=push\n")
+        XCTAssertEqual(answer.output, "button=approve\n")
     }
 
     func testACallThatGivesAWaitlessAlertButtonsWaitsForTheAnswer() async throws {
@@ -509,10 +509,10 @@ final class AlertsTests: PanelCase {
         try await wait("the question") { self.model.alerts.shown?.waits == true }
         XCTAssertEqual(model.alerts.stack.alerts.count, 1)
         rest()
-        try press("push")
+        try press("approve")
 
         let answer = await task.value
-        XCTAssertEqual(answer.output, "button=push\n")
+        XCTAssertEqual(answer.output, "button=approve\n")
     }
 
     func testAChangedTimeTakesThePlaceOfTheOldLimit() async throws {
@@ -539,8 +539,8 @@ final class AlertsTests: PanelCase {
 
         _ = try await work(view(2), form)()
         XCTAssertEqual(model.openSheetID, AlertSheet.id)
-        _ = try await work(["--title", "Pull?", "--button", "pull=Pull"], ["--id", "deploy"])()
-        run.press(try XCTUnwrap(run.panel?.parts.first { $0.id == "push" }))
+        _ = try await work(["--title", "Pull?", "--approve", "Pull"], ["--id", "deploy"])()
+        run.press(try XCTUnwrap(run.panel?.parts.first { $0.id == "approve" }))
 
         try await wait("the panel") { self.model.openSheetID == nil && run.calls.isEmpty }
         XCTAssertEqual(model.alerts.shown?.title, "Pull?")
@@ -559,5 +559,18 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(removed, CommandAnswer(output: ""))
         XCTAssertEqual(answer.code, 1)
         XCTAssertNil(model.alerts.shown)
+    }
+
+    func testTheTitleIsAFlagOrOneWordAnywhereButNotBoth() async throws {
+        let task = try await raise(["Push?", "--approve", "Push"])
+        XCTAssertEqual(model.alerts.shown?.title, "Push?")
+        XCTAssertEqual(model.alerts.shown?.waits, true)
+        task.cancel()
+        _ = await task.value
+
+        let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        for words in [["Push", "this"], ["Push?", "--title", "Pull?"], ["Push?", "--button", "Push"]] {
+            XCTAssertTrue(api.call(of: CommandRequest(arguments: ["raise"] + words, folder: folder.path))?.call is CallFault, "\(words)")
+        }
     }
 }

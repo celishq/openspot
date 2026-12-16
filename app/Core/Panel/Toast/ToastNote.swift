@@ -10,6 +10,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public let action: String?
     public let kind: ToastKind
     public let fix: Fix?
+    public let lasts: TimeInterval?
     private let source: Source?
 
     public init(words: String, kind: ToastKind = .confirm, fix: Fix? = nil) {
@@ -19,6 +20,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         self.kind = kind
         self.fix = fix
         action = nil
+        lasts = nil
         source = nil
     }
 
@@ -59,7 +61,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         let tree = blocks.isEmpty ? nil : ViewTree(blocks: Frame.grouping(blocks), root: head, kinds: source.kinds, isWritten: true)
         if let fault = tree?.faults.first { throw SpotError.fault("A notification \(fault).") }
         let title = head.value("title") ?? ""
-        guard tree != nil || !title.isEmpty else { throw SpotError.fault("A notification needs words to show, or a frame on stdin to draw.") }
+        guard tree != nil || !title.isEmpty else { throw SpotError.fault("A notification needs words to show, or a `--view` to draw.") }
         id = source.id.flatMap { $0.isEmpty ? nil : $0 }
         self.words = title
         let detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
@@ -67,6 +69,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         action = source.action.flatMap { $0.isEmpty ? nil : $0 }
         kind = source.isWork ? .work : .confirm
         fix = nil
+        lasts = source.lasts
         self.source = source
     }
 
