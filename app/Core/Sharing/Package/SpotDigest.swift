@@ -26,7 +26,7 @@ public struct SpotDigest: Hashable, Sendable {
                 var isFolder: ObjCBool = false
                 guard !name.split(separator: "/").contains(where: { $0.hasPrefix(".") }),
                       FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), !isFolder.boolValue else { continue }
-                files.append(Release.File(path: name, contents: try Data(contentsOf: url), isExecutable: FileManager.default.isExecutableFile(atPath: url.path)))
+                files.append(Release.File(path: name, contents: try Data(contentsOf: url), isExecutable: FileManager.default.isProgram(atPath: url.path)))
             }
         }
         self.init(files)

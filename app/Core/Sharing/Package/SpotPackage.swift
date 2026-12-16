@@ -341,7 +341,7 @@ public struct SpotPackage: Equatable, Sendable {
         files.filter { file in
             let url = folder.appendingPathComponent(file.path)
             guard FileManager.default.fileExists(atPath: url.path) else { return false }
-            return (try? Data(contentsOf: url)) != file.contents || FileManager.default.isExecutableFile(atPath: url.path) != file.isExecutable
+            return (try? Data(contentsOf: url)) != file.contents || FileManager.default.isProgram(atPath: url.path) != file.isExecutable
         }.map(\.path)
     }
 
@@ -383,7 +383,7 @@ public struct SpotPackage: Equatable, Sendable {
         }
         total += (try FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path)[.size] as? Int) ?? 0
         guard total <= limit else { throw tooLarge(limit) }
-        return [File(path: path, isExecutable: FileManager.default.isExecutableFile(atPath: url.path), contents: try Data(contentsOf: url))]
+        return [File(path: path, isExecutable: FileManager.default.isProgram(atPath: url.path), contents: try Data(contentsOf: url))]
     }
 
     private static func type(of url: URL) -> FileAttributeType? {
