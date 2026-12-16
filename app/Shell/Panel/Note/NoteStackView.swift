@@ -1,20 +1,20 @@
 import OpenspotCore
 import SwiftUI
 
-struct RequestStackView: View {
+struct NoteStackView: View {
     let model: SpotsModel
     @State private var isHovered = false
 
     var body: some View {
-        let stack = model.requests.stack
-        let size = model.requestPlace.size
+        let stack = model.notes.stack
+        let size = model.notePlace.size
         let edge = SurfaceEdge(card: size)
         let shape = SpotRoundShape(edge)
         let width = SpotTokens.width(columns: size.columns)
         ZStack(alignment: .topLeading) {
-            ForEach(Array(stack.requests.enumerated()), id: \.element.id) { place, request in
+            ForEach(Array(stack.notes.enumerated()), id: \.element.id) { place, note in
                 let isCurrent = place == stack.index
-                RequestFace(model: model, request: request, isCurrent: isCurrent)
+                NoteFace(model: model, note: note, isCurrent: isCurrent)
                     .offset(x: CGFloat(place - stack.index) * width)
                     .allowsHitTesting(isCurrent)
                     .accessibilityHidden(!isCurrent)
@@ -24,37 +24,37 @@ struct RequestStackView: View {
         .frame(width: width, height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
         .clipShape(shape)
         .environment(\.spotSurfaceEdge, edge)
-        .modifier(RequestRing(model: model, shape: shape))
+        .modifier(NoteRing(model: model, shape: shape))
         .modifier(SpotGlass(shape: shape))
         .contentShape(shape)
-        .onTapGesture { model.openRequest() }
+        .onTapGesture { model.openNote() }
         .overlay(alignment: .topLeading) {
             if let shown = stack.shown {
-                SpotCornerButton(symbol: "xmark", label: "Close without an answer", corner: .leading, edge: edge) { model.closeRequest(shown.id) }
+                SpotCornerButton(symbol: "xmark", label: "Close without an answer", corner: .leading, edge: edge) { model.closeNote(shown.id) }
                     .spotShown(isHovered)
                     .animation(SpotMotion.fade(isShown: isHovered), value: isHovered)
                     .allowsHitTesting(isHovered)
             }
         }
         .overlay(alignment: .bottom) {
-            if stack.requests.count > 1 {
-                RequestDots(model: model)
-                    .offset(y: SpotTokens.requestDots + SpotTokens.requestDotsGap)
+            if stack.notes.count > 1 {
+                NoteDots(model: model)
+                    .offset(y: SpotTokens.noteDots + SpotTokens.noteDotsGap)
                     .transition(.opacity)
             }
         }
         .onHover { isHovered = $0 }
-        .modifier(SpotPointerMove { model.point(at: .requests) })
+        .modifier(SpotPointerMove { model.point(at: .notes) })
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Requests")
+        .accessibilityLabel("Notes")
     }
 }
 
-private struct RequestRing: ViewModifier {
+private struct NoteRing: ViewModifier {
     let model: SpotsModel
     let shape: SpotRoundShape
 
     func body(content: Content) -> some View {
-        content.modifier(SpotSelectionRing(isSelected: model.isOnRequests && model.openSheetID == nil, shape: shape))
+        content.modifier(SpotSelectionRing(isSelected: model.isOnNotes && model.openSheetID == nil, shape: shape))
     }
 }

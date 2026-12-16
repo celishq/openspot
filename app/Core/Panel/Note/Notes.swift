@@ -3,13 +3,13 @@ import Observation
 
 @MainActor
 @Observable
-public final class Requests {
+public final class Notes {
     static let pause: TimeInterval = 0.5
     private static let leeway: Duration = .seconds(1)
 
-    public private(set) var stack = RequestStack()
-    @ObservationIgnored weak var surface: RequestSurface?
-    @ObservationIgnored private var waits: [PanelRequest.ID: CheckedContinuation<RequestEnd, Never>] = [:]
+    public private(set) var stack = NoteStack()
+    @ObservationIgnored weak var surface: NoteSurface?
+    @ObservationIgnored private var waits: [PanelNote.ID: CheckedContinuation<NoteEnd, Never>] = [:]
     @ObservationIgnored private var seen = Date.distantPast
     @ObservationIgnored private let clock: RunClock
 
@@ -17,34 +17,34 @@ public final class Requests {
         self.clock = clock
     }
 
-    public var shown: PanelRequest? {
+    public var shown: PanelNote? {
         stack.shown
     }
 
-    public func wait(for request: PanelRequest) async -> RequestEnd {
+    public func wait(for note: PanelNote) async -> NoteEnd {
         let expiry = Task { [weak self, clock] in
-            try await clock.sleep(until: request.due, leeway: Self.leeway)
-            self?.end(request.id, .expired)
+            try await clock.sleep(until: note.due, leeway: Self.leeway)
+            self?.end(note.id, .expired)
         }
         defer { expiry.cancel() }
         return await withTaskCancellationHandler {
             await withCheckedContinuation { waiting in
                 guard !Task.isCancelled else { return waiting.resume(returning: .stopped) }
                 var next = stack
-                guard next.add(request) else { return waiting.resume(returning: .full) }
-                waits[request.id] = waiting
+                guard next.add(note) else { return waiting.resume(returning: .full) }
+                waits[note.id] = waiting
                 take(next)
             }
         } onCancel: {
-            Task { @MainActor [weak self] in self?.end(request.id, .stopped) }
+            Task { @MainActor [weak self] in self?.end(note.id, .stopped) }
         }
     }
 
-    func isWaiting(_ id: PanelRequest.ID) -> Bool {
+    func isWaiting(_ id: PanelNote.ID) -> Bool {
         waits[id] != nil
     }
 
-    func takesPress(on id: PanelRequest.ID) -> Bool {
+    func takesPress(on id: PanelNote.ID) -> Bool {
         shown?.id == id && isWaiting(id) && clock.now().timeIntervalSince(seen) >= Self.pause
     }
 
@@ -52,7 +52,7 @@ public final class Requests {
         seen = clock.now()
     }
 
-    func show(_ id: PanelRequest.ID) {
+    func show(_ id: PanelNote.ID) {
         var next = stack
         next.show(id)
         take(next)
@@ -64,22 +64,22 @@ public final class Requests {
         take(next)
     }
 
-    func end(_ id: PanelRequest.ID, _ end: RequestEnd) {
+    func end(_ id: PanelNote.ID, _ end: NoteEnd) {
         guard let waiting = waits.removeValue(forKey: id) else { return }
         waiting.resume(returning: end)
-        surface?.requestEnded(id)
+        surface?.noteEnded(id)
     }
 
     func dropEnded() {
         var next = stack
-        next.remove(Set(next.requests.map(\.id).filter { !isWaiting($0) }))
+        next.remove(Set(next.notes.map(\.id).filter { !isWaiting($0) }))
         take(next)
     }
 
-    private func take(_ next: RequestStack) {
+    private func take(_ next: NoteStack) {
         guard next != stack else { return }
         if next.shown?.id != shown?.id { see() }
         guard let surface else { return stack = next }
-        surface.turnRequests { stack = next }
+        surface.turnNotes { stack = next }
     }
 }

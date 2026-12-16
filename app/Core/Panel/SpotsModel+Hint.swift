@@ -8,7 +8,7 @@ extension SpotsModel {
         if isArranging { return offPanelCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
-        if isOnRequests, openSheetID == nil { return requests.stack.requests.count > 1 ? "←→ Next request   \(escape)" : escape }
+        if isOnNotes, openSheetID == nil { return notes.stack.notes.count > 1 ? "←→ Next note   \(escape)" : escape }
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
             return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions)

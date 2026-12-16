@@ -51,7 +51,7 @@ extension SpotsModel {
     }
 
     var escapeWords: String {
-        flow.behind == nil && openSheetID != RequestSheet.id ? "Close" : "Back"
+        flow.behind == nil && openSheetID != NoteSheet.id ? "Close" : "Back"
     }
 
     var escapeRow: KeyRow {
@@ -146,8 +146,8 @@ extension SpotsModel {
     private var searchRows: [KeyRow] {
         [
             dryRunRow,
-            KeyRow("return") { [self] key in pressRequest(with: key) ? true : nil },
-            KeyRow("backspace") { [self] key in pressRequest(with: key) ? true : nil },
+            KeyRow("return") { [self] key in pressNote(with: key) ? true : nil },
+            KeyRow("backspace") { [self] key in pressNote(with: key) ? true : nil },
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
         ] + Arrow.allCases.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: nil) { key in

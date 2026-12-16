@@ -1,4 +1,4 @@
-public enum RequestEnd: Equatable, Sendable {
+public enum NoteEnd: Equatable, Sendable {
     case answered(String)
     case closed
     case expired

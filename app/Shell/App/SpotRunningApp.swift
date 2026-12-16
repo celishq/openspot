@@ -19,8 +19,8 @@ struct SpotRunningApp: RunningApp {
         await MainActor.run { (model.actCount, model.isFirstLaunch) }
     }
 
-    func answer(to request: PanelRequest) async -> RequestEnd {
-        await model.requests.wait(for: request)
+    func answer(to note: PanelNote) async -> NoteEnd {
+        await model.notes.wait(for: note)
     }
 
     func slowMotion(_ isOn: Bool?) async -> Bool? {

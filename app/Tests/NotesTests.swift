@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class RequestsTests: PanelCase {
+final class NotesTests: PanelCase {
     private let clock = FakeClock()
 
     override var runClock: RunClock {
@@ -9,7 +9,7 @@ final class RequestsTests: PanelCase {
     }
 
     private let push = "frame=\ntitle=Push?\n\nbutton=stop\ntitle=Stop\n\nbutton=push\ntitle=Push\n"
-    private let note = "frame=\ntitle=Note?\n\nfield=note\ntitle=Note\n\nbutton=push\ntitle=Push\n"
+    private let comment = "frame=\ntitle=Note?\n\nfield=note\ntitle=Note\n\nbutton=push\ntitle=Push\n"
     private let needed = "frame=\ntitle=Name?\n\nfield=name\ntitle=Name\nrequired=true\n\nbutton=push\ntitle=Push\n"
     private let clash = "frame=\ntitle=Same email\n\nfield=answer\ntype=choice\nvariant=list\n\noption=merge\nparent=answer\ntitle=Merge\n\noption=keep\nparent=answer\ntitle=Keep\n\nbutton=send\ntitle=Send\n"
 
@@ -20,14 +20,14 @@ final class RequestsTests: PanelCase {
 
     private func raise(_ frame: String, _ flags: [String] = []) async throws -> Task<CommandAnswer, Never> {
         let work = try work(frame, flags)
-        let before = model.requests.stack.requests.count
+        let before = model.notes.stack.notes.count
         let task = Task { await work() }
-        try await wait("the request") { self.model.requests.stack.requests.count == before + 1 }
+        try await wait("the note") { self.model.notes.stack.notes.count == before + 1 }
         return task
     }
 
     private func rest() {
-        clock.advance(by: Requests.pause)
+        clock.advance(by: Notes.pause)
     }
 
     private func openPanel() async throws {
@@ -39,39 +39,39 @@ final class RequestsTests: PanelCase {
     }
 
     private func press(_ button: String) throws {
-        model.answer(try XCTUnwrap(model.requests.shown?.id), pressing: button)
+        model.answer(try XCTUnwrap(model.notes.shown?.id), pressing: button)
     }
 
     private func openShown() async throws {
-        model.openRequest()
-        try await wait("the sheet") { self.model.transition.phase == .open && self.model.openSheetID == RequestSheet.id && self.model.openParts != nil }
+        model.openNote()
+        try await wait("the sheet") { self.model.transition.phase == .open && self.model.openSheetID == NoteSheet.id && self.model.openParts != nil }
     }
 
-    func testAPressPrintsTheButtonAndTheRequestLeaves() async throws {
+    func testAPressPrintsTheButtonAndTheNoteLeaves() async throws {
         try await openPanel()
         let task = try await raise(push, ["--from", "Claude Code"])
-        XCTAssertEqual(model.requests.shown?.sender, "Claude Code")
+        XCTAssertEqual(model.notes.shown?.sender, "Claude Code")
 
         rest()
         try press("push")
 
         let answer = await task.value
         XCTAssertEqual(answer, CommandAnswer(output: "button=push\n"))
-        XCTAssertNil(model.requests.shown)
+        XCTAssertNil(model.notes.shown)
     }
 
-    func testClosingARequestIsNoAnswer() async throws {
+    func testClosingANoteIsNoAnswer() async throws {
         let task = try await raise(push)
         rest()
 
-        model.closeRequest(try XCTUnwrap(model.requests.shown?.id))
+        model.closeNote(try XCTUnwrap(model.notes.shown?.id))
 
         let answer = await task.value
         XCTAssertEqual(answer.code, 4)
         XCTAssertEqual(answer.output, "")
     }
 
-    func testARequestLeavesWhenItsTimeRunsOut() async throws {
+    func testANoteLeavesWhenItsTimeRunsOut() async throws {
         let task = try await raise(push, ["--timeout", "10m"])
         try await wait("the limit") { self.clock.isSleeping(for: 600) }
 
@@ -79,10 +79,10 @@ final class RequestsTests: PanelCase {
 
         let answer = await task.value
         XCTAssertEqual(answer, CommandAnswer(errors: "No answer came in 10m.\n", code: 5))
-        XCTAssertNil(model.requests.shown)
+        XCTAssertNil(model.notes.shown)
     }
 
-    func testARequestLeavesWhenItsCommandStops() async throws {
+    func testANoteLeavesWhenItsCommandStops() async throws {
         let task = try await raise(push)
 
         task.cancel()
@@ -90,7 +90,7 @@ final class RequestsTests: PanelCase {
         let answer = await task.value
         XCTAssertEqual(answer.code, 1)
         XCTAssertEqual(answer.output, "")
-        try await wait("the empty stack") { self.model.requests.shown == nil }
+        try await wait("the empty stack") { self.model.notes.shown == nil }
     }
 
     func testAWrongFrameOrTimeShowsNothing() async throws {
@@ -99,29 +99,29 @@ final class RequestsTests: PanelCase {
 
         XCTAssertEqual(frame.code, 2)
         XCTAssertEqual(time.code, 2)
-        XCTAssertNil(model.requests.shown)
+        XCTAssertNil(model.notes.shown)
     }
 
-    func testAPressRightAfterTheShownRequestChangesAnswersNothing() async throws {
+    func testAPressRightAfterTheShownNoteChangesAnswersNothing() async throws {
         try await openPanel()
         let first = try await raise(push)
         let second = try await raise(push)
         try press("push")
-        XCTAssertEqual(model.requests.stack.requests.count, 2)
+        XCTAssertEqual(model.notes.stack.notes.count, 2)
         rest()
 
         try press("push")
         try press("push")
 
         _ = await first.value
-        XCTAssertEqual(model.requests.stack.requests.count, 1)
+        XCTAssertEqual(model.notes.stack.notes.count, 1)
         rest()
         try press("stop")
         let answer = await second.value
         XCTAssertEqual(answer.output, "button=stop\n")
     }
 
-    func testTheSpotsMoveDownUnderARequestAndBackWhenItLeaves() async throws {
+    func testTheSpotsMoveDownUnderANoteAndBackWhenItLeaves() async throws {
         try await openPanel()
         let top = model.panelTop
         let height = model.panelHeight
@@ -140,18 +140,18 @@ final class RequestsTests: PanelCase {
         XCTAssertEqual(model.panelHeight, height)
     }
 
-    func testASearchAndTheHubTakeTheRequestsOffAndTheyComeBack() async throws {
+    func testASearchAndTheHubTakeTheNotesOffAndTheyComeBack() async throws {
         try await openPanel()
         let task = try await raise(push)
 
         model.search("one")
-        XCTAssertFalse(model.showsRequests)
+        XCTAssertFalse(model.showsNotes)
         model.search("")
-        XCTAssertTrue(model.showsRequests)
+        XCTAssertTrue(model.showsNotes)
         model.arrange()
-        XCTAssertFalse(model.showsRequests)
+        XCTAssertFalse(model.showsNotes)
         model.endArranging(moving: false)
-        XCTAssertTrue(model.showsRequests)
+        XCTAssertTrue(model.showsNotes)
 
         task.cancel()
         _ = await task.value
@@ -159,18 +159,18 @@ final class RequestsTests: PanelCase {
 
     func testTheArrowsTurnTheStackAndLeaveItDownAndUp() async throws {
         let first = try await raise(push)
-        let second = try await raise(note)
+        let second = try await raise(comment)
         try await openPanel()
-        XCTAssertTrue(model.isOnRequests)
-        XCTAssertEqual(model.hint, "←→ Next request   Esc Close")
+        XCTAssertTrue(model.isOnNotes)
+        XCTAssertEqual(model.hint, "←→ Next note   Esc Close")
 
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "right")))
-        XCTAssertEqual(model.requests.shown?.title, "Note?")
+        XCTAssertEqual(model.notes.shown?.title, "Note?")
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "down")))
         XCTAssertEqual(model.selectedEntry?.id, model.visible.first?.id)
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "up")))
-        XCTAssertTrue(model.isOnRequests)
-        XCTAssertEqual(model.hint, "←→ Next request   Esc Close")
+        XCTAssertTrue(model.isOnNotes)
+        XCTAssertEqual(model.hint, "←→ Next note   Esc Close")
 
         first.cancel()
         second.cancel()
@@ -199,8 +199,8 @@ final class RequestsTests: PanelCase {
 
         XCTAssertTrue(key("return"))
 
-        try await wait("the sheet") { self.model.openSheetID == RequestSheet.id }
-        XCTAssertNotNil(model.requests.shown)
+        try await wait("the sheet") { self.model.openSheetID == NoteSheet.id }
+        XCTAssertNotNil(model.notes.shown)
         task.cancel()
         _ = await task.value
     }
@@ -218,14 +218,14 @@ final class RequestsTests: PanelCase {
 
     func testBackspaceAnswersNeitherASoleButtonNorAQuestion() async throws {
         try await openPanel()
-        for frame in [note, clash] {
+        for frame in [comment, clash] {
             let task = try await raise(frame)
-            model.selection = .requests
+            model.selection = .notes
             rest()
 
             XCTAssertFalse(key("backspace"))
 
-            XCTAssertNotNil(model.requests.shown)
+            XCTAssertNotNil(model.notes.shown)
             task.cancel()
             _ = await task.value
         }
@@ -237,32 +237,32 @@ final class RequestsTests: PanelCase {
         rest()
 
         XCTAssertFalse(key("backspace"))
-        model.selection = .requests
+        model.selection = .notes
         _ = key("return", isRepeat: true)
         _ = key("backspace", isRepeat: true)
         _ = key("return", isPlain: false)
         _ = key("backspace", isPlain: false)
 
-        XCTAssertNotNil(model.requests.shown)
+        XCTAssertNotNil(model.notes.shown)
         task.cancel()
         _ = await task.value
     }
 
-    func testAKeyRightAfterTheRequestComesIntoSightAnswersNothing() async throws {
+    func testAKeyRightAfterTheNoteComesIntoSightAnswersNothing() async throws {
         let task = try await raise(push)
         rest()
         try await openPanel()
 
         _ = key("return")
-        XCTAssertNotNil(model.requests.shown)
+        XCTAssertNotNil(model.notes.shown)
 
         model.search("one")
         rest()
         model.search("")
         _ = key("backspace")
 
-        XCTAssertTrue(model.isOnRequests)
-        XCTAssertNotNil(model.requests.shown)
+        XCTAssertTrue(model.isOnNotes)
+        XCTAssertNotNil(model.notes.shown)
         task.cancel()
         _ = await task.value
     }
@@ -270,12 +270,12 @@ final class RequestsTests: PanelCase {
     func testAScriptedKeyOrPressAnswersNothing() async throws {
         try await openPanel()
         let first = try await raise(push)
-        model.selection = .requests
+        model.selection = .notes
         rest()
 
         XCTAssertFalse(model.take(.key(ActionKey(name: "return"))))
         XCTAssertFalse(model.take(.key(ActionKey(name: "backspace"))))
-        XCTAssertNotNil(model.requests.shown)
+        XCTAssertNotNil(model.notes.shown)
         first.cancel()
         _ = await first.value
 
@@ -284,19 +284,19 @@ final class RequestsTests: PanelCase {
         try await openShown()
         XCTAssertFalse(model.take(.press("send")))
         XCTAssertFalse(model.take(.key(ActionKey(name: "return"))))
-        XCTAssertNotNil(model.requests.shown)
+        XCTAssertNotNil(model.notes.shown)
         second.cancel()
         _ = await second.value
     }
 
-    func testTheMenuOfACardDimsTheRequest() async throws {
+    func testTheMenuOfACardDimsTheNote() async throws {
         try await openPanel()
         let task = try await raise(push)
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
         try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
-        XCTAssertTrue(model.panelShade.dims(model.requestPlace.index))
+        XCTAssertTrue(model.panelShade.dims(model.notePlace.index))
         task.cancel()
         _ = await task.value
     }
@@ -307,25 +307,25 @@ final class RequestsTests: PanelCase {
         model.selected = nil
         rest()
 
-        XCTAssertFalse(model.isOnRequests)
+        XCTAssertFalse(model.isOnNotes)
         XCTAssertFalse(key("backspace"))
-        XCTAssertNotNil(model.requests.shown)
+        XCTAssertNotNil(model.notes.shown)
         task.cancel()
         _ = await task.value
     }
 
-    func testTheSelectedRequestNamesTheKeysOfItsButtons() async throws {
+    func testTheSelectedNoteNamesTheKeysOfItsButtons() async throws {
         let task = try await raise(push)
         try await openPanel()
-        let request = try XCTUnwrap(model.requests.shown)
+        let note = try XCTUnwrap(model.notes.shown)
 
-        XCTAssertEqual(request.buttons.map { $0.key?.label }, ["⌫", "⏎"])
-        XCTAssertEqual(try PanelRequest(frame: note, sender: nil, lasts: 60, at: clock.time).buttons[0].key?.label, "⏎")
+        XCTAssertEqual(note.buttons.map { $0.key?.label }, ["⌫", "⏎"])
+        XCTAssertEqual(try PanelNote(frame: comment, sender: nil, lasts: 60, at: clock.time).buttons[0].key?.label, "⏎")
         task.cancel()
         _ = await task.value
     }
 
-    func testARequestThatArrivesOnAnOpenPanelKeepsTheSelectedCard() async throws {
+    func testANoteThatArrivesOnAnOpenPanelKeepsTheSelectedCard() async throws {
         try await openPanel()
         let selected = model.selectedEntry?.id
 
@@ -351,7 +351,7 @@ final class RequestsTests: PanelCase {
 
         let answer = await task.value
         XCTAssertEqual(answer.output, "button=send\nanswer=keep\n")
-        try await wait("the panel") { self.model.openSheetID == nil && self.model.requests.shown == nil }
+        try await wait("the panel") { self.model.openSheetID == nil && self.model.notes.shown == nil }
     }
 
     func testAButtonWaitsForARequiredField() async throws {
@@ -364,16 +364,16 @@ final class RequestsTests: PanelCase {
         run.press(try XCTUnwrap(run.panel?.parts.first { $0.id == "push" }))
 
         try await wait("the fault") { run.failure?.contains("Fill in Name first.") == true }
-        XCTAssertNotNil(model.requests.shown)
+        XCTAssertNotNil(model.notes.shown)
         task.cancel()
         _ = await task.value
     }
 
     func testTheSheetLabelsItsFieldsAndGivesEachOptionItsRow() throws {
         let frame = "frame=\ntitle=Same email\n\nfield=answer\ntype=choice\nvariant=list\n" + (1...4).map { "\noption=o\($0)\nparent=answer\ntitle=O\($0)\n" }.joined() + "\nfield=note\ntitle=Note\n\nbutton=send\ntitle=Send\n"
-        let request = try PanelRequest(frame: frame, sender: "Import script", lasts: 60, at: clock.time)
+        let note = try PanelNote(frame: frame, sender: "Import script", lasts: 60, at: clock.time)
 
-        let sheet = RequestSheet(request) { _, _ in }
+        let sheet = NoteSheet(note) { _, _ in }
         let shown = Frame(text: sheet.frame)
         let list = try XCTUnwrap(shown.tree.node("answer"))
 
@@ -384,16 +384,16 @@ final class RequestsTests: PanelCase {
         XCTAssertEqual(list.naturalSize.height, 4 * SpotTokens.listRow + 3 * SpotTokens.listRowGap)
     }
 
-    func testEscapeGoesFromTheSheetBackToTheRequest() async throws {
+    func testEscapeGoesFromTheSheetBackToTheNote() async throws {
         try await openPanel()
-        let task = try await raise(note)
+        let task = try await raise(comment)
         rest()
         try await openShown()
 
         XCTAssertTrue(model.handlePanelKey(escape))
 
         try await wait("the panel") { self.model.openSheetID == nil }
-        XCTAssertEqual(model.requests.shown?.title, "Note?")
+        XCTAssertEqual(model.notes.shown?.title, "Note?")
         task.cancel()
         _ = await task.value
     }

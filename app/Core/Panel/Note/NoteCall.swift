@@ -1,6 +1,6 @@
 import Foundation
 
-enum RequestCall: NounCall {
+enum NoteCall: NounCall {
     case raise(sender: String?, timeout: String?)
 
     private static let standardTimeout = "1h"
@@ -23,18 +23,18 @@ enum RequestCall: NounCall {
             guard let lasts = Manifest.Triggers.age(words), lasts <= Self.longestTimeout else {
                 return CommandAnswer(errors: "`--timeout` takes a time of up to 24 hours, such as `90s`, `10m` or `2h`: \(words)\n", code: 2)
             }
-            let request: PanelRequest
+            let note: PanelNote
             do {
-                request = try PanelRequest(frame: await stdin.text(), sender: caller ?? sender, lasts: lasts, at: await runs.clock.now())
+                note = try PanelNote(frame: await stdin.text(), sender: caller ?? sender, lasts: lasts, at: await runs.clock.now())
             } catch {
                 return CommandAnswer(errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 2)
             }
-            switch await app.answer(to: request) {
+            switch await app.answer(to: note) {
             case .answered(let answer): return CommandAnswer(output: answer)
-            case .closed: return CommandAnswer(errors: "The person closed the request without an answer.\n", code: 4)
+            case .closed: return CommandAnswer(errors: "The person closed the note without an answer.\n", code: 4)
             case .expired: return CommandAnswer(errors: "No answer came in \(words).\n", code: 5)
-            case .stopped: return CommandAnswer(errors: "The request stopped before an answer came.\n", code: 1)
-            case .full: return CommandAnswer(errors: "\(RequestStack.limit) requests already wait on the panel. Try again when one is answered.\n", code: 1)
+            case .stopped: return CommandAnswer(errors: "The note stopped before an answer came.\n", code: 1)
+            case .full: return CommandAnswer(errors: "\(NoteStack.limit) notes already wait on the panel. Try again when one is answered.\n", code: 1)
             }
         }
     }
