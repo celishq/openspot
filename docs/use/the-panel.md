@@ -25,7 +25,7 @@ The Hub window shows every spot you have beside the panel, so you can choose wha
 - The Hub spot, and `openspot panel edit` with no tab, open the Hub at the tab you left it on.
 - The list ends with the Store's spots you don't have yet.
 - In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows the list and `⌘2` the grid, and `⌘⌫` moves the spot to the
-  Trash.
+  Trash. Settings is always a list.
 
 ## Make a quick change
 

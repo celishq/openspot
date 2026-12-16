@@ -10,11 +10,6 @@ struct HubListToolbar: ToolbarContent {
                 HubSideToggle(model: model, edge: .leading)
             }
             .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.flexible)
-            ToolbarSpacer(.fixed)
-            ToolbarItemGroup {
-                HubHistoryButtons(model: model)
-            }
         }
     }
 }

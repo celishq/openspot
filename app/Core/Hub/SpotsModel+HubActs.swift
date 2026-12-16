@@ -139,7 +139,7 @@ extension SpotsModel {
     }
 
     private func showLayout(_ layout: HubLayout) -> Bool {
-        show(layout: layout)
+        if hub.tab != .settings { show(layout: layout) }
         return true
     }
 

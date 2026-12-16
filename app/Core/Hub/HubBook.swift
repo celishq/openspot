@@ -75,8 +75,12 @@ public final class HubBook {
 
     public init() {}
 
+    public var offersLayouts: Bool {
+        !isSearching && tab != .settings
+    }
+
     public var shownLayout: HubLayout {
-        isSearching ? .list : layout
+        offersLayouts ? layout : .list
     }
 
     func install(_ id: String, _ isOn: Bool) {
