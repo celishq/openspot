@@ -19,7 +19,7 @@ struct HubStorePage: PageView {
                     bare {
                         VStack(spacing: 0) {
                             Divider()
-                            HubFactStrip(page: page)
+                            FactStrip(page: page)
                             Divider()
                         }
                         .padding(.horizontal, -SpotTokens.pageTileBleed)

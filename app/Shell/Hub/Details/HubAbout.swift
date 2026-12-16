@@ -15,7 +15,7 @@ struct HubAbout: PageView {
                     .id(["signed", page.id])
             }
             Section {
-                HubFactStrip(page: page)
+                FactStrip(page: page)
                 if item.isEdited, let store {
                     HStack {
                         Text("Edited by you, so updates wait")

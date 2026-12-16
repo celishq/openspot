@@ -4,17 +4,17 @@ import SwiftUI
 
 struct UseOwnerTile: View {
     let owner: UseOwner
-    let fallback: SettingsTile
+    let fallback: IconTile
     @State private var path: String?
     @State private var isLookedUp = false
 
     var body: some View {
         if owner == .openspot {
-            AppIconTile(side: fallback.side)
+            AppIcon(side: fallback.side)
         } else {
             Group {
                 if let path {
-                    SettingsAppIcon(path: path, side: fallback.side)
+                    AppIcon(path: path, side: fallback.side)
                 } else if isLookedUp {
                     fallback
                 } else {

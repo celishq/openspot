@@ -57,8 +57,6 @@ final class SignedHistoryTests: XCTestCase {
         let bob = releases.first { $0.author.handle == "bob" }?.author.name ?? ""
 
         XCTAssertEqual(history.version, 6)
-        XCTAssertEqual(StoreFacts(history: history, date: nil, files: [], trust: []).date, day(5))
-        XCTAssertEqual(StoreFacts(history: history, date: "8 Dec", files: [], trust: []).date, "8 Dec")
         XCTAssertEqual(releases.map(\.version), [6, 5, 4, 3, 2, 1])
         XCTAssertEqual(releases.map(\.line), (0..<6).reversed().map { "Version \($0 + 1) · \(day(Double($0)))" })
         XCTAssertEqual(releases.map(\.note), [

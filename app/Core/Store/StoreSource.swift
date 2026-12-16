@@ -19,8 +19,7 @@ public enum StoreSource: Hashable, Sendable {
         if !package.files.allSatisfy({ FileManager.default.fileExists(atPath: staged.appendingPathComponent($0.path).path) }) {
             try? FileManager.default.removeItem(at: staged)
             let work = staged.deletingLastPathComponent().appendingPathComponent("\(hash)-\(UUID().uuidString)", isDirectory: true)
-            try package.add(to: work)
-            if let proof = package.proof { Proofs(url: work.appendingPathComponent(Self.chopsName, isDirectory: true)).keepChops(of: proof) { package.blobs[$0] } }
+            try package.stage(in: work)
             do {
                 try FileManager.default.moveItem(at: work, to: staged)
             } catch {
@@ -115,17 +114,6 @@ public enum StoreSource: Hashable, Sendable {
             if !parents.contains(parent) { parents.append(parent) }
         }
         return parents.flatMap { (try? SpotsFolder(url: $0).scan())?.files ?? [] }
-    }
-
-    public func link(of spot: URL) -> URL? {
-        switch self {
-        case .github(let store) where store.link.isOneSpot:
-            var parts = URLComponents(string: "https://\(OpenspotSite.host)/install")
-            parts?.percentEncodedQueryItems = [URLQueryItem(name: "from", value: store.link.address.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))))]
-            return parts?.url
-        case .github, .folder, .file, .relay:
-            return nil
-        }
     }
 
     func origin(of spot: URL, named name: String) throws -> SpotSource {

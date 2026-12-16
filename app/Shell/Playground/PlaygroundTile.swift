@@ -7,9 +7,9 @@ struct PlaygroundTile: View {
 
     var body: some View {
         switch kind {
-        case .block: SettingsTile(symbol: "square.on.square", color: SpotTheme.playgroundBlock, side: side)
-        case .example: SettingsTile(symbol: "sparkles", color: SpotTheme.playgroundExample, side: side)
-        case .mine: SettingsTile(symbol: "pencil", color: SpotTheme.playgroundMine, side: side)
+        case .block: IconTile(symbol: "square.on.square", color: SpotTheme.playgroundBlock, side: side)
+        case .example: IconTile(symbol: "sparkles", color: SpotTheme.playgroundExample, side: side)
+        case .mine: IconTile(symbol: "pencil", color: SpotTheme.playgroundMine, side: side)
         }
     }
 }

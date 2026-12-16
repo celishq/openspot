@@ -13,7 +13,7 @@ final class SpotFilePreview: NSViewController, QLPreviewingController {
 
     func preparePreviewOfFile(at url: URL) async throws {
         let place = place
-        let page = await Task.detached { Result { try StorePage(reading: url, stagedIn: place) } }.value
+        let page = await Task.detached { Result { try SpotPage(reading: url, stagedIn: place) } }.value
         switch page {
         case .success(let page):
             show(SpotFilePage(page: page))

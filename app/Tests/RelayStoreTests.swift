@@ -633,7 +633,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(shown)
         XCTAssertTrue(store.isFetchingPage)
         try await wait("the page shows the fetched spot") { store.page?.isCard == false && !store.isFetchingPage }
-        XCTAssertFalse(store.page?.files.isEmpty ?? true)
+        XCTAssertFalse(store.page?.trust.isEmpty ?? true)
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
     }
 

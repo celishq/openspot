@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubStageWell: ViewModifier {
+struct StageWell: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.spotMaterial, .flat)

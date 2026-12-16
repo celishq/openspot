@@ -39,7 +39,7 @@ struct SettingsFormSheet: View {
 
     private func header(_ draft: FormDraft) -> some View {
         HStack(spacing: SpotTokens.pageCompactGap) {
-            SettingsSpotIcon(spot: session.entry.spot, side: SpotTokens.pageRowTile)
+            SpotIcon(spot: session.entry.spot, side: SpotTokens.pageRowTile)
             Text(draft.form.title)
                 .font(SpotType.pageGroup)
                 .foregroundStyle(.primary)
@@ -54,7 +54,7 @@ struct SettingsFormSheet: View {
             Toggle(isOn: Binding(get: { picks.contains(option.id) }, set: { _ in model.tapSettingsForm(option.id) })) {
                 HStack(spacing: SpotTokens.pageCompactGap) {
                     if case .symbol(let name) = option.icon {
-                        SettingsTile(symbol: name, color: color, side: SpotTokens.pageRowTile)
+                        IconTile(symbol: name, color: color, side: SpotTokens.pageRowTile)
                     }
                     Text(option.title)
                         .lineLimit(1)

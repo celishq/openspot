@@ -128,7 +128,6 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.place, .source(relay))
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.id, "clock")
-        XCTAssertEqual(page.from, "From \(relayStore.name)")
         XCTAssertEqual(page.facts.date, "3 Nov 2031")
         XCTAssertEqual(page.readme.text, "# Clock\n\nTells the time.\n")
         XCTAssertEqual(page.copy, .missing)
@@ -203,11 +202,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(trust.first { $0.title == "Uses" }?.words, ["clipboard"])
         XCTAssertEqual(trust.first { $0.title == "Can also" }?.words, ["Copy with `pbcopy` in place of `openspot clipboard`"])
         XCTAssertEqual(trust.first { $0.title == "Files" }?.words, ["paste.spot/paste.sh", "paste.spot/spot.toml"])
-        let files = try XCTUnwrap(store.page?.files)
-        XCTAssertEqual(files.map(\.name), ["paste.sh", "spot.toml"])
-        XCTAssertEqual(files.map(\.symbol), ["terminal", "gearshape"])
-        XCTAssertEqual(files.first?.url, examples.appendingPathComponent("paste.spot/paste.sh"))
-        XCTAssertEqual(files.first?.size, "17 bytes")
+        XCTAssertEqual(store.page?.facts.files, "2 files")
     }
 
     func testACoreSpotIsLockedInMySpots() async throws {
@@ -216,7 +211,6 @@ final class StoreTests: XCTestCase {
         await store.open("timer")
 
         XCTAssertEqual(store.page?.copy, .core)
-        XCTAssertEqual(store.page?.from, "")
     }
 
     func testAnOpenPageOffersInstallOnceItsSpotIsRemovedElsewhere() async throws {
@@ -553,7 +547,6 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.sources.last?.name, "Cups.spot")
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.id, "cups")
-        XCTAssertEqual(page.from, "From Cups.spot")
         XCTAssertEqual(page.copy, .missing)
         XCTAssertEqual(page.trust.first, ReviewLine(title: "Uses", words: ["clipboard"]))
         XCTAssertEqual(page.trust.first { $0.title == "Can also" }?.words, ["Copy with `pbcopy` in place of `openspot clipboard`"])
@@ -643,7 +636,6 @@ final class StoreTests: XCTestCase {
 
         _ = await store.show(source: file.path)
         XCTAssertEqual(store.page?.history.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1], shortKey: AccountKey.short(AccountKey.npub(of: account.current)))])
-        XCTAssertEqual(store.page?.isFile, true)
 
         let chop = places.chop(of: account.id).url
         try FileManager.default.createDirectory(at: chop, withIntermediateDirectories: true)

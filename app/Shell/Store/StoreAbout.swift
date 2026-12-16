@@ -3,7 +3,7 @@ import SwiftUI
 
 struct StoreAbout: PageView {
     let store: Store
-    let page: StorePage
+    let page: SpotPage
 
     var body: some View {
         bare {

@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class StorePageFileTests: XCTestCase {
+final class SpotPageFileTests: XCTestCase {
     private var folder: URL!
 
     override func setUp() async throws {
@@ -17,8 +17,8 @@ final class StorePageFileTests: XCTestCase {
         return spot
     }
 
-    private func read(_ url: URL) throws -> StorePage {
-        try StorePage(reading: url, stagedIn: folder.appendingPathComponent("staged-\(UUID().uuidString)", isDirectory: true))
+    private func read(_ url: URL) throws -> SpotPage {
+        try SpotPage(reading: url, stagedIn: folder.appendingPathComponent("staged-\(UUID().uuidString)", isDirectory: true))
     }
 
     private func zipped(_ spot: URL) throws -> URL {

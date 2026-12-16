@@ -13,7 +13,7 @@ struct SettingsExplainer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
             VStack(spacing: SpotTokens.pageTitleGap) {
-                SettingsTile(symbol: symbol, color: color, side: SpotTokens.pageExplainerIcon)
+                IconTile(symbol: symbol, color: color, side: SpotTokens.pageExplainerIcon)
                     .padding(.bottom, SpotTokens.pageTitleGap)
                 Text(title)
                     .font(SpotType.pageTitle)

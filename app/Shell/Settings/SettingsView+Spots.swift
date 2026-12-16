@@ -61,7 +61,7 @@ extension SettingsView {
 
     func spotLine(_ standing: SpotStanding) -> some View {
         row(open: .spotOf(standing.id)) {
-            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
+            SpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
             titled(standing.title, "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
             SettingsSpotMark(readiness: standing.readiness)
@@ -72,7 +72,7 @@ extension SettingsView {
     func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false) -> some View {
         HStack(spacing: SpotTokens.pageValueGap) {
             if isOutOfSpot, let spot = book.spots.standing(row.spot)?.spot {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.pageRowTile)
+                SpotIcon(spot: spot, side: SpotTokens.pageRowTile)
             } else {
                 rowTile(row)
             }

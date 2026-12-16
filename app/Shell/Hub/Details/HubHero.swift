@@ -46,7 +46,7 @@ struct HubHero: PageView {
                 if let entry = model.entry(item.id) {
                     CardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
                         .modifier(HubCardLift(model: model, id: item.id, size: entry.size))
-                        .modifier(HubStageWell())
+                        .modifier(StageWell())
                 }
             case .onPanel:
                 if let entry = model.entry(item.id) {
@@ -57,7 +57,7 @@ struct HubHero: PageView {
                         .foregroundStyle(.secondary)
                         .frame(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
                         .overlay(SpotRoundShape(radius: edge.radius).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: SpotTokens.pageRim, dash: [SpotTokens.hubStageDash])))
-                        .modifier(HubStageWell())
+                        .modifier(StageWell())
                 }
             case .searchField(let place):
                 SettingsPlacePicture(place: place, spot: spot, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper)
@@ -70,7 +70,7 @@ struct HubHero: PageView {
                 let card = model.storeCard(of: spot, id: item.id)
                 CardPreview(spot: spot, card: card, scale: 1)
                     .modifier(HubCardLift(model: model, id: item.id, size: card.size))
-                    .modifier(HubStageWell())
+                    .modifier(StageWell())
             }
         case .page, .row:
             EmptyView()

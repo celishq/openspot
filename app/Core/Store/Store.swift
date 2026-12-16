@@ -15,14 +15,14 @@ public final class Store {
     public private(set) var updates: [StoreCard] = []
     public private(set) var mine: [String: StoreCard] = [:]
     public private(set) var samples: [String: SpotSamples] = [:]
-    public internal(set) var page: StorePage? {
+    public internal(set) var page: SpotPage? {
         didSet {
             guard page == nil else { return }
             if shown != nil { shown = nil }
         }
     }
     public private(set) var ask: StoreAsk?
-    public internal(set) var about: StorePage?
+    public internal(set) var about: SpotPage?
     @ObservationIgnored var aboutOpening: String?
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
@@ -33,7 +33,7 @@ public final class Store {
     @ObservationIgnored var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored var opening: String?
     @ObservationIgnored private var wanted: String?
-    @ObservationIgnored var pages: [String: (card: StoreCard, page: StorePage)] = [:]
+    @ObservationIgnored var pages: [String: (card: StoreCard, page: SpotPage)] = [:]
     @ObservationIgnored private var fetches: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var readingAhead: Task<Void, Never>?
     @ObservationIgnored var opened: StoreSource?
@@ -223,7 +223,7 @@ public final class Store {
         return true
     }
 
-    func kept(_ id: String) -> StorePage? {
+    func kept(_ id: String) -> SpotPage? {
         pages[id]?.page
     }
 

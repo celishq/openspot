@@ -1,8 +1,8 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubFactStrip: View {
-    let page: StorePage
+struct FactStrip: View {
+    let page: SpotPage
 
     var body: some View {
         let facts = page.facts
