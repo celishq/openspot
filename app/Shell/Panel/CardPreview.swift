@@ -28,7 +28,7 @@ struct CardPreview: View {
         let isDrawn = face.draws(on: size)
         content(isDrawn: isDrawn)
             .environment(\.spotIsOnSolid, isSolid)
-            .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
+            .padding(isDrawn ? 0 : SpotTokens.padding)
             .frame(width: frame.width, height: frame.height)
             .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
             .background { if isSolid { shape.fill(SpotTheme.solid) } }
