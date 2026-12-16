@@ -28,6 +28,20 @@ extension NSEvent {
     var keyModifiers: Shortcut.Modifiers {
         Shortcut.Modifiers(modifierFlags)
     }
+
+    var pressedModifiers: PressedModifiers {
+        let sides: [(modifier: Shortcut.Modifiers, left: Int32, right: Int32)] = [
+            (.command, NX_DEVICELCMDKEYMASK, NX_DEVICERCMDKEYMASK), (.control, NX_DEVICELCTLKEYMASK, NX_DEVICERCTLKEYMASK),
+            (.option, NX_DEVICELALTKEYMASK, NX_DEVICERALTKEYMASK), (.shift, NX_DEVICELSHIFTKEYMASK, NX_DEVICERSHIFTKEYMASK)
+        ]
+        var (left, right) = (Shortcut.Modifiers(), Shortcut.Modifiers())
+        for side in sides where keyModifiers.contains(side.modifier) {
+            let isRight = modifierFlags.rawValue & UInt(side.right) != 0
+            if isRight { right.insert(side.modifier) }
+            if !isRight || modifierFlags.rawValue & UInt(side.left) != 0 { left.insert(side.modifier) }
+        }
+        return PressedModifiers(left: left, right: right)
+    }
 }
 
 extension Shortcut.Modifiers {

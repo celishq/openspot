@@ -6,7 +6,7 @@
   add or move a file. Targets:
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
     `Core/Store/` is what the Store offers, with an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
-    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs.
+    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it.
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.

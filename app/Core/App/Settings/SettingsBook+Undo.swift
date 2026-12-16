@@ -4,7 +4,7 @@ extension SettingsBook {
     typealias Restore = @MainActor () async -> Void
 
     public func reset(spot id: String) async {
-        let changed = rows.rows(of: id).filter { $0.kind != .secret && !(raw(of: $0) ?? "").isEmpty }
+        let changed = rows.rows(of: id).filter { $0.kind != .secret && !(raw(of: $0) ?? "").isEmpty && !($0.isPanelShortcut && raw(of: $0) == $0.default) }
         guard !changed.isEmpty else { return }
         remember(changed, named: "Reset to Defaults")
         note = SettingsNote(words: "Reset \(spots.standing(id)?.title ?? id) to its defaults")
