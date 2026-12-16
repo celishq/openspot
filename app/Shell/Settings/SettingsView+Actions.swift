@@ -50,13 +50,15 @@ extension SettingsView {
             Button(row.title) { drafts[row.item] = row.title }
                 .buttonStyle(.plain)
                 .lineLimit(1)
+                .pointerStyle(.horizontalText)
                 .help("Rename \(row.title)")
         } else {
             TextField("", text: name(of: row))
                 .labelsHidden()
-                .textFieldStyle(.plain)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: SpotTokens.pageFieldWidth)
                 .focused($field, equals: row.item)
-                .onAppear { field = row.item }
+                .task { field = row.item }
                 .onSubmit { field = nil }
                 .onKeyPress(.escape) {
                     drafts[row.item] = nil
