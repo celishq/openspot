@@ -11,7 +11,7 @@ struct TileIcon: View {
                 .frame(width: side, height: side)
                 .clipShape(SpotRoundShape(radius: side * IconBody.corner))
         } else {
-            SettingsSpotIcon(spot: spot, side: side)
+            SpotIcon(spot: spot, side: side)
         }
     }
 }

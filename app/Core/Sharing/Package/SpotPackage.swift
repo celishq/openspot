@@ -59,33 +59,7 @@ public struct SpotPackage: Equatable, Sendable {
             return
         }
         guard let zip = try ZipFile(contentsOf: url) else { throw SpotError.fault("This file is not a spot.") }
-        guard zip.entries.map(\.path).allSatisfy(Self.isSafe(entry:)) else { throw SpotError.fault("This file holds a path that leaves its folder, so Openspot does not open it.") }
-        if let link = zip.entries.first(where: \.isLink) {
-            throw SpotError.fault("This file holds a link, \((link.path as NSString).lastPathComponent), so Openspot does not open it.")
-        }
-        guard zip.size <= Self.sizeLimit else { throw Self.tooLarge(Self.sizeLimit) }
-        let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-open-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: place) }
-        try Self.unpack(zip, to: place)
-        let tops = try FileManager.default.contentsOfDirectory(atPath: place.path)
-        let files = tops.filter { !$0.hasPrefix(".") && Self.type(of: place.appendingPathComponent($0)) != .typeDirectory }
-        if files.allSatisfy({ ($0 as NSString).pathExtension.lowercased() == Self.fileExtension }) {
-            let spots = Self.spots(in: place)
-            guard spots.count < 2 else { throw SpotError.fault("This file holds \(spots.count) spots. Openspot opens one spot at a time.") }
-            guard let spot = spots.first else { throw SpotError.fault("This file holds no spot.") }
-            if Self.type(of: spot) == .typeDirectory {
-                try self.init(paths: [spot.lastPathComponent], in: spot.deletingLastPathComponent())
-            } else {
-                try self.init(contentsOf: spot)
-            }
-            return
-        }
-        let root = "\(Self.name(of: files, in: place, file: url)).\(Self.fileExtension)"
-        let spot = place.appendingPathComponent(".\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: false)
-        for name in tops { try FileManager.default.moveItem(at: place.appendingPathComponent(name), to: spot.appendingPathComponent(name)) }
-        try FileManager.default.moveItem(at: spot, to: place.appendingPathComponent(root))
-        try self.init(paths: [root], in: place)
+        try self.init(opening: zip, named: url.lastPathComponent)
     }
 
     static func written(at folder: URL) -> SpotDigest? {
@@ -186,64 +160,6 @@ public struct SpotPackage: Equatable, Sendable {
         }
     }
 
-    public func zip(to file: URL) throws {
-        let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-zip-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: place) }
-        try add(to: place)
-        try? FileManager.default.removeItem(at: file)
-        guard roots.count == 1, let root = roots.first else { throw SpotError.fault("A .spot file holds one spot.") }
-        let spot = place.appendingPathComponent(root, isDirectory: true)
-        _ = try Self.run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", spot.path, file.path])
-    }
-
-    public static func holdsSpot(_ paths: [String]) -> Bool {
-        guard paths.count == 1, let path = paths.first, URL(fileURLWithPath: path).pathExtension.lowercased() == "zip",
-              let zip = try? ZipFile(contentsOf: URL(fileURLWithPath: path))
-        else { return false }
-        return zip.entries.contains { spotDepth(of: $0.path.split(separator: "/").map(String.init)) != nil }
-    }
-
-    private static func unpack(_ zip: ZipFile, to place: URL) throws {
-        let manager = FileManager.default
-        try manager.createDirectory(at: place, withIntermediateDirectories: true)
-        for entry in zip.entries {
-            let url = place.appendingPathComponent(entry.path)
-            try manager.createDirectory(at: entry.isFolder ? url : url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            guard !entry.isFolder else { continue }
-            try autoreleasepool { try zip.contents(of: entry).write(to: url) }
-            if entry.isExecutable { try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path) }
-        }
-    }
-
-    private static func spotDepth(of names: [String]) -> Int? {
-        guard names.first != "__MACOSX" else { return nil }
-        return names.firstIndex { !$0.hasPrefix(".") && ($0 as NSString).pathExtension.lowercased() == fileExtension }
-    }
-
-    private static func spots(in folder: URL) -> [URL] {
-        let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)
-        var spots: [URL] = []
-        while let url = walk?.nextObject() as? URL {
-            let names = Array(url.pathComponents.dropFirst(folder.pathComponents.count))
-            guard let depth = spotDepth(of: names) else { continue }
-            if depth == names.count - 1 { spots.append(url) }
-            walk?.skipDescendants()
-        }
-        return spots
-    }
-
-    private static func name(of tops: [String], in place: URL, file: URL) -> String {
-        let manifest = try? String(contentsOf: place.appendingPathComponent(Manifest.fileName), encoding: .utf8)
-        if let main = Manifest(text: manifest, folder: "package.\(fileExtension)").main, tops.contains(main) {
-            return (main as NSString).deletingPathExtension
-        }
-        return uncopied(file.deletingPathExtension().lastPathComponent).lowercased()
-    }
-
-    private static func uncopied(_ name: String) -> String {
-        name.replacingOccurrences(of: #"( \(\d+\)| copy( \d+)?)$"#, with: "", options: .regularExpression)
-    }
-
     private static func blobs(in folder: URL) -> [String: Data] {
         let place = folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.blobsName)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? []
@@ -267,29 +183,10 @@ public struct SpotPackage: Equatable, Sendable {
         try (try? String(contentsOf: folder.appendingPathComponent(SpotProof.folder).appendingPathComponent(SpotProof.fileName), encoding: .utf8)).map(SpotProof.init(text:))
     }
 
-    static func isSafe(entry: String) -> Bool {
-        !entry.hasPrefix("/") && !entry.split(separator: "/").contains("..")
-    }
-
     private static func root(of path: String) -> String? {
         let names = path.split(separator: "/")
         guard names.count > 1, let first = names.first, (first as NSString).pathExtension.lowercased() == fileExtension else { return nil }
         return String(first)
-    }
-
-    private static func run(_ tool: String, _ arguments: [String]) throws -> String {
-        let process = Process()
-        let output = Pipe()
-        process.executableURL = URL(fileURLWithPath: tool)
-        process.arguments = arguments
-        process.standardOutput = output
-        process.standardError = output
-        try process.run()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        let text = String(decoding: data, as: UTF8.self)
-        guard process.terminationStatus == 0 else { throw SpotError.fault("Openspot cannot read this file. \(text)") }
-        return text
     }
 
     public static func fileName(for name: String) -> String {

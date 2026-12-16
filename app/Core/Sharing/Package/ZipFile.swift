@@ -24,9 +24,9 @@ struct ZipFile {
         }
     }
 
-    private static let start = Data([0x50, 0x4B, 0x03, 0x04])
-    private static let end = Data([0x50, 0x4B, 0x05, 0x06])
-    private static let listed = Data([0x50, 0x4B, 0x01, 0x02])
+    static let start = Data([0x50, 0x4B, 0x03, 0x04])
+    static let end = Data([0x50, 0x4B, 0x05, 0x06])
+    static let listed = Data([0x50, 0x4B, 0x01, 0x02])
     private static let endLength = 22
     private static let listedLength = 46
     private static let startLength = 30
@@ -40,7 +40,8 @@ struct ZipFile {
     private static let isWide = Int(UInt32.max)
     private static let oldNames = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.dosLatinUS.rawValue)))
     private static let chunk = 65_536
-    private static let unix: Set<UInt8> = [3, 19]
+    static let unixMark: UInt16 = 3
+    private static let unix: Set<UInt8> = [UInt8(unixMark), 19]
     private static let macNames = "__MACOSX"
     private static let macMark = "._"
     private static let checksums: [UInt32] = (0..<256).map { byte in
@@ -55,7 +56,12 @@ struct ZipFile {
     init?(contentsOf url: URL) throws {
         let size = try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path)[.size] as? Int
         guard size ?? 0 <= 2 * SpotPackage.sizeLimit else { throw SpotPackage.tooLarge(SpotPackage.sizeLimit) }
-        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.starts(with: Self.start) else { return nil }
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        try self.init(data)
+    }
+
+    init?(_ data: Data) throws {
+        guard data.starts(with: Self.start) else { return nil }
         self.data = data
         entries = try Self.entries(of: data)
     }
@@ -162,7 +168,7 @@ struct ZipFile {
         return contents
     }
 
-    private static func checksum(of data: Data) -> UInt32 {
+    static func checksum(of data: Data) -> UInt32 {
         ~data.reduce(~0) { rest, byte in checksums[Int(UInt8(truncatingIfNeeded: rest) ^ byte)] ^ (rest >> 8) }
     }
 }

@@ -18,10 +18,10 @@ public struct ReviewSpot: Equatable, Sendable {
     public let warnings: [ReviewSentence]
     private let text: String
 
-    public init(spot: SpotPackage, folder: URL?, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
+    public init(spot: SpotPackage, scan: ScanResult? = nil, folder: URL?, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
         if let clash = folder.flatMap(spot.clash(in:)) { throw SpotError.fault(clash) }
         let proof = try spot.proof == nil ? nil : spot.checkedProof(by: chains)
-        let scan = try Self.scan(of: spot)
+        let scan = try scan ?? Self.scan(of: spot)
         let spots = scan.files.flatMap(\.spots)
         let primary = spot.files.lazy.compactMap { file in spots.first { $0.url.path.hasSuffix("/\(file.path)") } }.first
         guard let primary else { throw SpotError.fault("This file holds no spot.") }

@@ -10,7 +10,7 @@ struct HubAbout: PageView {
         let page = store?.about.flatMap { $0.id == item.id ? $0 : nil }
         if let page {
             Section {
-                HubFactStrip(page: page, showsRuns: false) { model.showSignedHistory(of: page) }
+                FactStrip(page: page, showsRuns: false) { model.showSignedHistory(of: page) }
                 if item.isEdited, let store {
                     HStack {
                         Text("Edited by you, so updates wait")

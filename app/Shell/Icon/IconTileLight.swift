@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct SettingsTileLight: ViewModifier {
+struct IconTileLight: ViewModifier {
     let side: CGFloat
     var isLit = true
 

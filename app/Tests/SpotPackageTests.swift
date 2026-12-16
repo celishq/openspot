@@ -269,6 +269,18 @@ final class SpotPackageTests: XCTestCase {
         }
     }
 
+    func testASpotFileInsideASpotFileInsideAZipIsRefused() async throws {
+        let first = target.appendingPathComponent("first"), second = target.appendingPathComponent("second")
+        for place in [first, second] { try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true) }
+        try SpotPackage(naming: [file("weather.spot/weather.sh")]).zip(to: first.appendingPathComponent("Weather.spot"))
+        let inner = try await zipped(first, as: "Inner.spot")
+        try FileManager.default.moveItem(at: inner, to: second.appendingPathComponent("Inner.spot"))
+
+        let zip = try await zipped(second, as: "Outer.zip")
+
+        XCTAssertThrowsError(try SpotPackage(contentsOf: zip)) { XCTAssertEqual(($0 as? SpotError)?.reason, "This file is not a spot.") }
+    }
+
     func testAZipWithALinkIsRefused() async throws {
         let place = target.appendingPathComponent("linked")
         try script("timer.spot/timer.sh", in: place)

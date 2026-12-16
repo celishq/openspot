@@ -5,7 +5,7 @@ import Observation
 @Observable
 public final class HubSession {
     public private(set) var lifted: String?
-    public private(set) var signedPage: StorePage?
+    public private(set) var signedPage: SpotPage?
     public let flash = HubFlash()
     public internal(set) var showsHideDrop = false
     public internal(set) var arrivals: [SpotArrival] = []
@@ -29,7 +29,7 @@ public final class HubSession {
         if id != lifted { lifted = id }
     }
 
-    func showSignedHistory(of page: StorePage?) {
+    func showSignedHistory(of page: SpotPage?) {
         if page != signedPage { signedPage = page }
     }
 

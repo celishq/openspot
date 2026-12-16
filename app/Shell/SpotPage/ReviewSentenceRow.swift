@@ -6,7 +6,7 @@ struct ReviewSentenceRow: View {
 
     var body: some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            let tile = SettingsTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.pageRowTile)
+            let tile = IconTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.pageRowTile)
             if let owner = sentence.owner {
                 UseOwnerTile(owner: owner, fallback: tile)
             } else {

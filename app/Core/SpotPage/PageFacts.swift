@@ -1,6 +1,6 @@
 import Foundation
 
-public struct StoreFacts: Equatable, Sendable {
+public struct PageFacts: Equatable, Sendable {
     public let version: String
     public let date: String?
     public let size: String
@@ -16,9 +16,5 @@ public struct StoreFacts: Equatable, Sendable {
         let isQuiet = runs.isEmpty || runs == [ReviewSpot.quiet]
         self.runs = isQuiet ? "On Use" : "By Itself"
         runsLine = isQuiet ? "No background work" : runs[0]
-    }
-
-    init(history: SignedHistory, date: String?, files: [StoreFile], trust: [ReviewLine]) {
-        self.init(version: history.version, date: date, bytes: files.map(\.bytes), runs: trust.first { $0.title == ReviewSpot.runsTitle }?.words ?? [])
     }
 }

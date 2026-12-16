@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SpotPageTests: XCTestCase {
+final class PagePartsTests: XCTestCase {
     private func row(_ key: String, _ kind: SettingRow.Kind, title: String = "") -> SettingRow {
         SettingRow(spot: "cafe", name: "Cafe", key: key, title: title.isEmpty ? key : title, value: nil, kind: kind, section: nil, icon: "")
     }
@@ -42,7 +42,7 @@ final class SpotPageTests: XCTestCase {
     }
 
     func testTheFactsNameTheVersionWithItsDateTheSizeWithItsFilesAndWhenItRuns() {
-        let facts = StoreFacts(version: 3, date: "8 Dec", bytes: [1000, 2000], runs: ["Every 60 seconds"])
+        let facts = PageFacts(version: 3, date: "8 Dec", bytes: [1000, 2000], runs: ["Every 60 seconds"])
 
         XCTAssertEqual(facts.version, "3")
         XCTAssertEqual(facts.date, "8 Dec")
@@ -53,7 +53,7 @@ final class SpotPageTests: XCTestCase {
     }
 
     func testASpotWithNoVersionSaysNoneAndAQuietOneRunsOnUse() {
-        let facts = StoreFacts(version: nil, date: nil, bytes: [10], runs: [ReviewSpot.quiet])
+        let facts = PageFacts(version: nil, date: nil, bytes: [10], runs: [ReviewSpot.quiet])
 
         XCTAssertEqual(facts.version, "None")
         XCTAssertEqual(facts.files, "1 file")

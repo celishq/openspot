@@ -11,7 +11,7 @@ extension SettingsView {
                 group(waiting.count == 1 ? "1 spot needs you" : "\(waiting.count) spots need you") {
                     lines(waiting) { standing in
                         row(open: .spotOf(standing.id)) {
-                            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
+                            SpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
                             titled(standing.title, standing.lack)
                             Spacer(minLength: SpotTokens.pageTrailingGap)
                             fix(standing)
