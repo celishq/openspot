@@ -26,3 +26,10 @@ render() {
 
 render openspot.svg AppIcon
 render openspot-nightly.svg AppIconNightly
+
+window="$root/app/Icon/install-window"
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+rsvg-convert -w 660 "$window.svg" -o "$stage/window.png"
+rsvg-convert -w 1320 "$window.svg" -o "$stage/window@2x.png"
+tiffutil -cathidpicheck "$stage/window.png" "$stage/window@2x.png" -out "$window.tiff"
