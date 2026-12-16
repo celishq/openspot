@@ -556,12 +556,12 @@ final class SpotVerbTests: PanelCase {
         let store = Store(places: model.files)
         model.hubStore = store
         await store.read()
-        let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).mark
+        let before = try XCTUnwrap(store.cards.first { $0.id == "confetti" }).copy
 
         XCTAssertTrue(model.act(.delete, on: "confetti"))
         try endRemoval()
 
-        try await wait("the Store marks Confetti anew") { store.cards.first { $0.id == "confetti" }?.mark != before }
+        try await wait("the Store marks Confetti anew") { store.cards.first { $0.id == "confetti" }?.copy != before }
     }
 
     func testTheSecretOfARemovedSpotGoesWithIt() async throws {

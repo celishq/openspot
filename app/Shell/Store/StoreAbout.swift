@@ -16,7 +16,7 @@ struct StoreAbout: PageView {
             }
         }
         canDoGroup(page)
-        if page.button == .edited {
+        if page.copy == .edited {
             Section {
                 HStack {
                     Text("Edited by you, so updates wait")

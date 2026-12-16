@@ -1,10 +1,6 @@
 import Foundation
 
 public struct InstalledSpots: Sendable {
-    public enum State: String, Sendable {
-        case current, update, edited
-    }
-
     let lock: SpotLock
     let spots: URL
     let trash: @Sendable (URL) throws -> Void
@@ -17,10 +13,10 @@ public struct InstalledSpots: Sendable {
         now = clock.now
     }
 
-    public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: State, revision: SpotRevision)? {
+    public static func state(of entry: SpotLock.Entry, in spots: URL, lock: SpotLock) -> (state: SpotCopy, revision: SpotRevision)? {
         guard let revision = lock.revision(of: entry), let path = entry.paths.first else { return nil }
         guard (try? SpotRevisions.kept.hash(of: spots.appendingPathComponent(path))) == revision.hash else { return (.edited, revision) }
-        return (lock.update(of: entry) == nil ? .current : .update, revision)
+        return (lock.update(of: entry) == nil ? .same : .update, revision)
     }
 
     public func update(_ id: String?, isConfirmed: Bool, reviewed: String? = nil, seen: [String: String]? = nil) async throws -> String {
@@ -30,11 +26,11 @@ public struct InstalledSpots: Sendable {
         let state = Self.state(of: entry, in: spots, lock: lock)?.state
         if let seen, state == .update, seen[id] != offer(of: entry) { return changed(name) }
         switch state {
-        case nil:
+        case nil, .missing, .core:
             throw SpotError.failed(1, "\(name) did not come from a store, so it takes no update.")
         case .edited:
             throw SpotError.failed(1, "\(name) is edited, so it takes no update. Run `openspot store revert \(id)` to replace it with the version of its store.")
-        case .current:
+        case .same:
             return "\(name) is up to date.\n"
         case .update:
             return try await take(entry, named: name, isConfirmed: isConfirmed, command: "openspot store update \(id) --yes", reviewed: reviewed)
@@ -49,8 +45,8 @@ public struct InstalledSpots: Sendable {
             throw SpotError.failed(1, "Openspot cannot find the store of \(name), so it kept your edit.")
         }
         _ = try await lock.add(
-            release.source, to: spots, isConfirmed: isConfirmed, replaces: [path], reviewed: reviewed, naming: path, updating: "openspot store revert \(id) --yes",
-            succeeding: entry.source, discard: trash
+            release.source, to: spots, isConfirmed: isConfirmed, landing: .revert(path, of: entry.source, command: "openspot store revert \(id) --yes"),
+            reviewed: reviewed.map(ReviewedFiles.hash), discard: trash
         )
         return "Reverted \(name) to its version of \(try day(of: release.folder)). Your edited copy is in the Trash.\n"
     }
@@ -140,7 +136,7 @@ public struct InstalledSpots: Sendable {
     private func take(_ entry: SpotLock.Entry, named name: String, isConfirmed: Bool, command: String, reviewed: String? = nil) async throws -> String {
         guard let offered = lock.update(of: entry), let source = offered.find(), let path = entry.paths.first else { return "" }
         _ = try await lock.add(
-            offered.source, to: spots, isConfirmed: isConfirmed, reviewed: reviewed, naming: path, updating: command, succeeding: entry.source, discard: trash
+            offered.source, to: spots, isConfirmed: isConfirmed, landing: .update(path, of: entry.source, command: command), reviewed: reviewed.map(ReviewedFiles.hash), discard: trash
         )
         return "Updated \(name) to its version of \(try day(of: source)).\n"
     }

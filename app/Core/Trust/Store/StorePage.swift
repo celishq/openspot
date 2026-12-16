@@ -8,7 +8,7 @@ public struct StorePage: Identifiable, Equatable, Sendable {
     public let shown: [ReadmeBlock]
     public let trust: [ReviewLine]
     public let sentences: [ReviewSentence]
-    public let button: StoreButton
+    public let copy: SpotCopy
     public let samples: SpotSamples
     public let files: [StoreFile]
     public let history: SignedHistory
@@ -19,7 +19,7 @@ public struct StorePage: Identifiable, Equatable, Sendable {
     public var isCard = false
 
     public var warning: Remark? {
-        guard button == .install, spot.uses.contains(.fullAccess) else { return nil }
+        guard copy == .missing, spot.uses.contains(.fullAccess) else { return nil }
         let trust = signer.map { "Install it only if you trust \($0)." } ?? "No one signed it, so install it only if you trust where it came from."
         return Remark(
             "\(spot.name) runs outside the sandbox. It can read and change your files, reach the network and control your other apps, with each permission you gave Openspot. \(trust)",

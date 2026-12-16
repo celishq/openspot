@@ -4,13 +4,19 @@ public struct SpotCatalog: Sendable {
     public struct Item: Sendable {
         public let id: String
         public let spot: Spot
-        public let isAdded: Bool
         public let size: SpotSize
         public let hasSample: Bool
         public let store: StoreSource?
         public let revision: SpotRevision?
-        public let copy: InstalledSpots.State?
-        let isCore: Bool
+        public let copy: SpotCopy
+
+        public var isAdded: Bool {
+            copy != .missing
+        }
+
+        var isCore: Bool {
+            copy == .core
+        }
 
         public var origin: SpotOrigin {
             store != nil ? .store : isCore ? .core : .mine
@@ -48,18 +54,18 @@ public struct SpotCatalog: Sendable {
         let entries = (try? lock?.entries()) ?? []
         let wanted = { (other: String) in id == nil || id == other }
         let core = folder.coreChoices().filter { !ownIDs.contains(SpotsFolder.coreID(of: $0)) && wanted(SpotsFolder.coreID(of: $0)) }.map { spot in
-            item(spot, id: SpotsFolder.coreID(of: spot), isAdded: true, isCore: true)
+            item(spot, id: SpotsFolder.coreID(of: spot), copy: .core)
         }
         let mine = own.files.filter { wanted($0.id) }.compactMap { file in
             file.spots.first.flatMap { $0.isDraft ? nil : $0 }.map { spot in
                 let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { InstalledSpots.state(of: $0, in: folder.url, lock: lock) } }
-                return item(spot, id: file.id, isAdded: true, revision: copy?.revision, copy: copy?.state)
+                return item(spot, id: file.id, copy: copy?.state ?? .same, revision: copy?.revision)
             }
         }
         let stored = stores.flatMap { store in
             store.spots().filter { !ownIDs.contains($0.id) && wanted($0.id) }.compactMap { file in
                 file.spots.first.map { spot in
-                    item(spot, id: file.id, isAdded: false, store: store, revision: lock == nil ? nil : try? SpotRevisions.kept.revision(of: spot.url.deletingLastPathComponent()))
+                    item(spot, id: file.id, copy: .missing, store: store, revision: lock == nil ? nil : try? SpotRevisions.kept.revision(of: spot.url.deletingLastPathComponent()))
                 }
             }
         }
@@ -72,12 +78,11 @@ public struct SpotCatalog: Sendable {
     }
 
     private func item(
-        _ spot: Spot, id: String, isAdded: Bool, isCore: Bool = false, store: StoreSource? = nil, revision: SpotRevision? = nil,
-        copy: InstalledSpots.State? = nil
+        _ spot: Spot, id: String, copy: SpotCopy, store: StoreSource? = nil, revision: SpotRevision? = nil
     ) -> Item {
         Item(
-            id: id, spot: spot, isAdded: isAdded, size: arrangement.size(of: id) ?? spot.size,
-            hasSample: SpotSample.exists(in: spot.folder), store: store, revision: revision, copy: copy, isCore: isCore
+            id: id, spot: spot, size: arrangement.size(of: id) ?? spot.size,
+            hasSample: SpotSample.exists(in: spot.folder), store: store, revision: revision, copy: copy
         )
     }
 
@@ -92,10 +97,9 @@ public struct SpotCatalog: Sendable {
             }
             return nil
         }
-        let expecting = try found.source.readPackage()
         return SpotInstall(
-            id: id, name: found.name, source: found.folder, origin: try found.source.origin(of: found.folder, named: found.name), expecting: expecting,
-            reviewed: expecting == nil ? try SpotRevision.hash(of: found.folder) : nil, spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
+            id: id, name: found.name, source: found.folder, origin: try found.source.origin(of: found.folder, named: found.name),
+            reviewed: try found.source.readPackage().map(ReviewedFiles.package) ?? .hash(SpotRevision.hash(of: found.folder)), spots: folder.url, core: folder.core, lock: places.lock, config: places.config,
             command: command ?? "openspot store get \(id)", trash: places.trash
         )
     }
@@ -131,7 +135,7 @@ public struct SpotCatalog: Sendable {
             store = item.store?.url.path
             readme = Readme(Readme.read(at: Readme.url(beside: item.spot.url)), in: item.spot.url.deletingLastPathComponent()).lines
             updated = item.revision?.day(now: now)
-            copy = item.copy == .current ? nil : item.copy?.rawValue
+            copy = [.edited, .update].contains(item.copy) ? item.copy.rawValue : nil
         }
     }
 }

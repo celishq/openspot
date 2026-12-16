@@ -228,7 +228,7 @@ public final class Store {
     }
 
     func home(of id: String) -> (place: StorePlace, card: StoreCard)? {
-        if let winner = winners[id], winner.card.mark == nil { return winner }
+        if let winner = winners[id], winner.card.copy == .missing { return winner }
         for place in placesInOrder {
             if let card = shelves[place]?.all.first(where: { $0.id == id }) { return (place, card) }
         }
@@ -476,7 +476,7 @@ public final class Store {
         var seen = Set<String>()
         let offers = sources.map { source in (source, (shelves[.source(source)]?.all ?? []).filter { winners[$0.id]?.place == .source(source) && seen.insert($0.id).inserted }) }
         let nextOffered = offers.flatMap(\.1)
-        let nextUpdates = shelves[.mine]?.all.filter { $0.mark == .update } ?? []
+        let nextUpdates = shelves[.mine]?.all.filter { $0.copy == .update } ?? []
         if nextOffered != offered { offered = nextOffered }
         if nextUpdates != updates { updates = nextUpdates }
         let nextMine = Dictionary((shelves[.mine]?.all ?? []).map { ($0.id, $0) }) { first, _ in first }

@@ -5,8 +5,7 @@ public struct SpotInstall: Equatable, Sendable {
     public let name: String
     let source: URL
     let origin: SpotSource
-    let expecting: SpotPackage?
-    let reviewed: String?
+    let reviewed: ReviewedFiles
     let spots: URL
     let core: URL?
     let lock: SpotLock
@@ -15,7 +14,7 @@ public struct SpotInstall: Equatable, Sendable {
     let trash: @Sendable (URL) throws -> Void
 
     public static func == (one: SpotInstall, other: SpotInstall) -> Bool {
-        one.id == other.id && one.source == other.source && one.origin == other.origin && one.expecting == other.expecting && one.reviewed == other.reviewed && one.spots == other.spots && one.lock == other.lock && one.config == other.config && one.command == other.command
+        one.id == other.id && one.source == other.source && one.origin == other.origin && one.reviewed == other.reviewed && one.spots == other.spots && one.lock == other.lock && one.config == other.config && one.command == other.command
     }
 
     public func review(lacksTools: Bool = false) throws -> ReviewSpot {
@@ -34,8 +33,7 @@ public struct SpotInstall: Equatable, Sendable {
         let folder = clash == .keepBoth ? free() : target
         let asking = "Openspot installed nothing. Run `\(command)\(clash.map { " --\($0.rawValue)" } ?? "") --yes` to install it."
         _ = try await lock.add(
-            origin, to: spots, isConfirmed: isConfirmed, replaces: clash == .replace ? [folder] : [], expecting: expecting, reviewed: reviewed, naming: folder,
-            asking: asking, asksUnsigned: true, discard: trash
+            origin, to: spots, isConfirmed: isConfirmed, landing: clash == .replace ? .replace(folder) : .add(folder), reviewed: reviewed, asking: asking, discard: trash
         )
         if clash == .keepBoth { try Manifest.name(id: SpotID(path: folder).name, in: spots.appendingPathComponent(folder, isDirectory: true)) }
         try leaveOffPanel(folder)
