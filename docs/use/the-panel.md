@@ -55,9 +55,10 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 A program, such as a coding agent or a script, can ask you something. Its request sits on top of the panel, above your
 spots, and shows who asks and how much time is left.
 
-- To answer, click one of its buttons. If it shows Answer…, click that, fill in the sheet, then click a button there.
-- To read it whole or add a note, click its words, or select it and press Return. This works when the request has a
-  field to fill in. Return never answers for you.
+- To answer, click one of its buttons. Or select the request and press Return for the main button, the last one, or `⌫`
+  for the first one. Each button shows its key while the request is selected.
+- If it shows Answer…, click that or press Return, fill in the sheet, then click a button there.
+- To add a note, click its words. This works when the request has a field to fill in.
 - To close it without an answer, move the pointer over it and click ✕.
 - When more than one request waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
 

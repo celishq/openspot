@@ -85,6 +85,11 @@ public struct PanelRequest: Equatable, Identifiable, Sendable {
         return minutes > 60 ? "\(Int((Double(minutes) / 60).rounded(.up))) h left" : "\(minutes) min left"
     }
 
+    public func key(of button: String) -> ActionKey? {
+        if button == buttons.last?.id { return ActionKey(name: "return") }
+        return button == buttons.first?.id ? ActionKey(name: "backspace") : nil
+    }
+
     func answer(pressing button: String, values: [String: String]) -> String {
         let filled = fields.map(Self.name).compactMap { name in values[name].flatMap { $0.isEmpty ? nil : TextBlock.Field(key: name, value: $0) } }
         return TextBlock(fields: [.init(key: Self.buttonWord, value: button)] + filled).text

@@ -47,15 +47,6 @@ struct SpotPanelView: View {
                 }
                 .modifier(SpotPlaceDemoHide(model: model))
             }
-            if model.showsRequests {
-                let place = model.requestPlace
-                RequestStackView(model: model)
-                    .modifier(SpotMenuDim(model: model, index: place.index))
-                    .modifier(motion(of: place, at: place.rect, id: RequestSheet.id))
-                    .spotShown(openID != RequestSheet.id)
-                    .allowsHitTesting(openID != RequestSheet.id)
-                    .transition(.opacity)
-            }
             ForEach(Array(zip(placements, cards)), id: \.1.id) { placement, card in
                 let entry = model.visible[placement.index]
                 SpotPanelCard(
@@ -94,6 +85,17 @@ struct SpotPanelView: View {
         .contentShape(Rectangle())
         .modifier(SpotPointerMove(at: { model.point(at: .panel($0)) }))
         .onDrop(of: [.fileURL], delegate: SpotPanelDrop(model: model, target: $dropTarget))
+        .overlay(alignment: .topLeading) {
+            if model.showsRequests {
+                let place = model.requestPlace
+                RequestStackView(model: model)
+                    .modifier(SpotMenuDim(model: model, index: place.index))
+                    .modifier(motion(of: place, at: place.rect, id: RequestSheet.id))
+                    .spotShown(openID != RequestSheet.id)
+                    .allowsHitTesting(openID != RequestSheet.id)
+                    .transition(.opacity)
+            }
+        }
     }
 
     private func motion(of placement: SpotPlacement, at place: CGRect, id: String) -> SpotPushedCard {

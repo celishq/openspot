@@ -2,7 +2,8 @@ import Foundation
 
 extension SpotsModel {
     public func take(_ act: PanelAct) -> Bool {
-        asOnePress {
+        guard !answersRequest(act) else { return false }
+        return asOnePress {
             switch act {
             case .open:
                 showWindow()

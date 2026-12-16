@@ -6,6 +6,10 @@ struct RequestFace: View {
     let request: PanelRequest
     let isCurrent: Bool
 
+    private var showsKeys: Bool {
+        isCurrent && model.isOnRequests && model.openSheetID == nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: SpotType.lineGap) {
             HStack(spacing: SpotTokens.placeGap) {
@@ -29,10 +33,10 @@ struct RequestFace: View {
             Spacer(minLength: 0)
             HStack(spacing: SpotTokens.placeGap) {
                 if request.isQuestion {
-                    RequestButton(title: "Answer…", isStrong: true) { model.openRequest() }
+                    RequestButton(title: "Answer…", key: ActionKey(name: "return"), isStrong: true, showsKey: showsKeys) { model.openRequest() }
                 } else {
                     ForEach(request.buttons) { button in
-                        RequestButton(title: button.title, isStrong: button == request.buttons.last) { model.answer(request.id, pressing: button.id) }
+                        RequestButton(title: button.title, key: request.key(of: button.id), isStrong: button == request.buttons.last, showsKey: showsKeys, isNarrow: request.buttons.count > 2) { model.answer(request.id, pressing: button.id) }
                     }
                 }
             }
@@ -56,7 +60,10 @@ private struct RequestTime: View {
 
 private struct RequestButton: View {
     let title: String
+    let key: ActionKey?
     let isStrong: Bool
+    let showsKey: Bool
+    var isNarrow = false
     let action: () -> Void
     @Environment(\.spotSurfaceEdge) private var surface
 
@@ -66,8 +73,19 @@ private struct RequestButton: View {
             Text(title)
                 .font(SpotType.body.weight(.medium))
                 .lineLimit(1)
-                .padding(.horizontal, SpotTokens.placeGap)
+                .padding(.leading, isNarrow ? SpotTokens.requestNarrowInset : SpotTokens.requestKeyRoom)
+                .padding(.trailing, isNarrow && key == nil ? SpotTokens.requestNarrowInset : isNarrow ? SpotTokens.requestNarrowKeyRoom : SpotTokens.requestKeyRoom)
                 .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    if let key {
+                        Text(key.label)
+                            .font(SpotType.detail)
+                            .modifier(SpotSecondaryText())
+                            .padding(.trailing, isNarrow ? SpotTokens.requestNarrowInset : SpotTokens.placeGap)
+                            .spotShown(showsKey)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .frame(height: SpotTokens.requestButton)
                 .spotFill(isSolid: isStrong, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
                 .spotHover(isOnSolid: isStrong, in: shape)

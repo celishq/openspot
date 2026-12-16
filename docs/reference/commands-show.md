@@ -237,7 +237,9 @@ note=Ship it
 | `--from <name>`    | Who asks, which the card shows. A request from a spot always shows the spot's name.   |
 
 - The head takes `title`, which it needs, and `detail`.
-- It takes one to three buttons, each with a `title`. The last one is the main button.
+- It takes one to three buttons, each with a `title`. The last one is the main button, which Return presses.
+  With two or three, `⌫` presses the first one, so put the answer that says no there.
+- `panel key` and `panel press` can't answer a request.
 - It takes fields with their options, and no other block. With a choice or a `required=true` field, the card shows
   Answer…, which opens the sheet. With other fields, the card keeps its buttons, and a click on its words opens the sheet.
 - The request lives as long as the command. When you stop the command, the request leaves the panel.

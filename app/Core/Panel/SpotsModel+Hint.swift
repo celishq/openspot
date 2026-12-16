@@ -8,7 +8,7 @@ extension SpotsModel {
         if isArranging { return offPanelCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
-        if isOnRequests, openSheetID == nil { return [requestHint, escape].compactMap { $0 }.joined(separator: "   ") }
+        if isOnRequests, openSheetID == nil { return requests.requests.count > 1 ? "←→ Next request   \(escape)" : escape }
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
             return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions)
@@ -28,11 +28,6 @@ extension SpotsModel {
         } ?? escape
         let shown = selectedGlyphTitle.map { "\($0)  \(keys)" } ?? keys
         return attachmentHint.map { "\($0)   \(shown)" } ?? shown
-    }
-
-    private var requestHint: String? {
-        let hints = [requests.requests.count > 1 ? "←→ Next request" : nil, requests.shown?.opens == true ? "⏎ Open" : nil].compactMap { $0 }
-        return hints.isEmpty ? nil : hints.joined(separator: "   ")
     }
 
     var arrangeHint: String {

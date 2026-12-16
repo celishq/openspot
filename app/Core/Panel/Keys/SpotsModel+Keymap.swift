@@ -19,7 +19,7 @@ extension SpotsModel {
     public func handlePanelKey(_ key: ActionKey, isPlain: Bool = true) -> Bool {
         asOnePress {
             if handleKey(key) { return true }
-            guard key.name == "return" ? isPlain : Arrow(rawValue: key.name) != nil else { return false }
+            guard key.name == "return" || key.name == "backspace" ? isPlain : Arrow(rawValue: key.name) != nil else { return false }
             return handleSearchKey(key)
         }
     }
@@ -146,6 +146,8 @@ extension SpotsModel {
     private var searchRows: [KeyRow] {
         [
             dryRunRow,
+            KeyRow("return") { [self] key in pressRequest(with: key) ? true : nil },
+            KeyRow("backspace") { [self] key in pressRequest(with: key) ? true : nil },
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
         ] + Arrow.allCases.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: nil) { key in

@@ -116,7 +116,7 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
-        guard !isOnRequests else { return openRequest() }
+        guard !isOnRequests else { return }
         guard let entry = selectedEntry else { return }
         runShown(entry)
     }

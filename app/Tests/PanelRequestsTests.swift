@@ -170,22 +170,132 @@ final class PanelRequestsTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, model.visible.first?.id)
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "up")))
         XCTAssertTrue(model.isOnRequests)
-        XCTAssertEqual(model.hint, "←→ Next request   ⏎ Open   Esc Close")
+        XCTAssertEqual(model.hint, "←→ Next request   Esc Close")
 
         first.cancel()
         second.cancel()
         _ = await (first.value, second.value)
     }
 
-    func testReturnNeverAnswersARequest() async throws {
+    private func key(_ name: String, isPlain: Bool = true, isRepeat: Bool = false) -> Bool {
+        model.handlePanelKey(ActionKey(name: name, isRepeat: isRepeat), isPlain: isPlain)
+    }
+
+    func testReturnPressesTheMainButton() async throws {
         let task = try await ask(push)
         try await openPanel()
         rest()
 
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return")))
+        XCTAssertTrue(key("return"))
+
+        let answer = await task.value
+        XCTAssertEqual(answer.output, "button=push\n")
+    }
+
+    func testReturnOpensAQuestion() async throws {
+        let task = try await ask(clash)
+        try await openPanel()
+        rest()
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the sheet") { self.model.openSheetID == RequestSheet.id }
+        XCTAssertNotNil(model.requests.shown)
+        task.cancel()
+        _ = await task.value
+    }
+
+    func testBackspacePressesTheFirstOfSeveralButtons() async throws {
+        let task = try await ask(push)
+        try await openPanel()
+        rest()
+
+        XCTAssertTrue(key("backspace"))
+
+        let answer = await task.value
+        XCTAssertEqual(answer.output, "button=stop\n")
+    }
+
+    func testBackspaceAnswersNeitherASoleButtonNorAQuestion() async throws {
+        try await openPanel()
+        for frame in [note, clash] {
+            let task = try await ask(frame)
+            model.selected = SpotsModel.requestCard
+            rest()
+
+            XCTAssertFalse(key("backspace"))
+
+            XCTAssertNotNil(model.requests.shown)
+            task.cancel()
+            _ = await task.value
+        }
+    }
+
+    func testAKeyOnASpotAHeldKeyOrAKeyWithOptionAnswersNothing() async throws {
+        try await openPanel()
+        let task = try await ask(push)
+        rest()
+
+        XCTAssertFalse(key("backspace"))
+        model.selected = SpotsModel.requestCard
+        _ = key("return", isRepeat: true)
+        _ = key("backspace", isRepeat: true)
+        _ = key("return", isPlain: false)
+        _ = key("backspace", isPlain: false)
 
         XCTAssertNotNil(model.requests.shown)
-        XCTAssertNil(model.openSheetID)
+        task.cancel()
+        _ = await task.value
+    }
+
+    func testAKeyRightAfterTheRequestComesIntoSightAnswersNothing() async throws {
+        let task = try await ask(push)
+        rest()
+        try await openPanel()
+
+        _ = key("return")
+        XCTAssertNotNil(model.requests.shown)
+
+        model.search("one")
+        rest()
+        model.search("")
+        _ = key("backspace")
+
+        XCTAssertTrue(model.isOnRequests)
+        XCTAssertNotNil(model.requests.shown)
+        task.cancel()
+        _ = await task.value
+    }
+
+    func testAScriptedKeyOrPressAnswersNothing() async throws {
+        try await openPanel()
+        let first = try await ask(push)
+        model.selected = SpotsModel.requestCard
+        rest()
+
+        XCTAssertFalse(model.take(.key(ActionKey(name: "return"))))
+        XCTAssertFalse(model.take(.key(ActionKey(name: "backspace"))))
+        XCTAssertNotNil(model.requests.shown)
+        first.cancel()
+        _ = await first.value
+
+        let second = try await ask(clash)
+        rest()
+        try await openShown()
+        XCTAssertFalse(model.take(.press("send")))
+        XCTAssertFalse(model.take(.key(ActionKey(name: "return"))))
+        XCTAssertNotNil(model.requests.shown)
+        second.cancel()
+        _ = await second.value
+    }
+
+    func testTheSelectedRequestNamesTheKeysOfItsButtons() async throws {
+        let task = try await ask(push)
+        try await openPanel()
+        let request = try XCTUnwrap(model.requests.shown)
+
+        XCTAssertEqual(request.buttons.map { request.key(of: $0.id)?.label }, ["⌫", "⏎"])
+        XCTAssertEqual(try PanelRequest(frame: note, sender: nil, lasts: 60, at: clock.time).key(of: "push")?.label, "⏎")
         task.cancel()
         _ = await task.value
     }

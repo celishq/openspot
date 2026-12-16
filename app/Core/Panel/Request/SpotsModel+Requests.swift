@@ -47,6 +47,31 @@ extension SpotsModel {
         }
     }
 
+    func pressRequest(with key: ActionKey) -> Bool {
+        guard isOnRequests, openSheetID == nil, !attachments.isOn, let request = requests.shown else { return false }
+        guard !key.isRepeat else { return true }
+        if request.isQuestion {
+            guard key == ActionKey(name: "return") else { return false }
+            openRequest()
+            return true
+        }
+        guard let button = request.buttons.first(where: { request.key(of: $0.id) == key }) else { return false }
+        answer(request.id, pressing: button.id)
+        return true
+    }
+
+    func answersRequest(_ act: PanelAct) -> Bool {
+        switch act {
+        case .key(let key): openSheetID == RequestSheet.id || isOnRequests && ["return", "backspace"].contains(key.name)
+        case .press: openSheetID == RequestSheet.id
+        default: false
+        }
+    }
+
+    func seeRequest() {
+        requestShown = runs.clock.now()
+    }
+
     public func closeRequest(_ id: PanelRequest.ID) {
         asOnePress {
             guard takesPress(on: id) else { return }
@@ -113,7 +138,7 @@ extension SpotsModel {
 
     private func take(_ next: RequestStack) {
         guard next != requests else { return }
-        if next.shown?.id != requests.shown?.id { requestShown = runs.clock.now() }
+        if next.shown?.id != requests.shown?.id { seeRequest() }
         asOnePress {
             change(isShown ? .move : nil) {
                 requests = next
@@ -126,6 +151,7 @@ extension SpotsModel {
         let room = requests.shown != nil && content.isFixed && !isHubOpen ? RequestStack.room : 0
         guard room != requestRoom else { return }
         requestRoom = room
+        if room > 0 { seeRequest() }
         takePlacements()
         if room == 0, selected == Self.requestCard { selected = firstCard }
     }

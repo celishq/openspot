@@ -661,6 +661,7 @@ public final class SpotsModel {
             finishPick()
             resumePark()
             selected = firstCard
+            seeRequest()
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
