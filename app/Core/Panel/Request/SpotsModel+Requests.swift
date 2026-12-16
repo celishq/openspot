@@ -13,6 +13,10 @@ extension SpotsModel {
         selected == Self.requestCard && showsRequests
     }
 
+    public var panelOverflows: Bool {
+        showsRequests && !isArranging && panelTop + SpotPlacement.height(of: placements) + SpotTokens.hintBlock + SpotTokens.halo > SpotTokens.windowHeight
+    }
+
     public var requestPlace: SpotPlacement {
         SpotPlacement(index: Self.requestCard, row: -RequestStack.rows, column: 0, size: SpotSize(columns: panel.columns, rows: RequestStack.rows))
     }

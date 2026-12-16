@@ -34,13 +34,13 @@ struct SpotsView: View {
                     dropTarget: $dropTarget
                 )
                     .offset(y: panelPush)
-                    .modifier(PanelUnderField(room: model.fieldRoom))
+                    .modifier(PanelUnderField(room: model.fieldRoom + model.requestRoom))
                     .padding(.horizontal, SpotTokens.halo)
                     .padding(.top, SpotTokens.panelTop)
                     .padding(.bottom, Self.panelBottom)
                     .background { WindowDragArea(isOn: !model.isArranging) }
             }
-            .scrollDisabled(model.isPanelFixed)
+            .scrollDisabled(model.isPanelFixed && !model.panelOverflows)
             .scrollPosition($scroll)
             .modifier(PanelSelectionFollow(model: model, scroll: $scroll))
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in

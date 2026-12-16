@@ -6,6 +6,7 @@ public struct PanelRequest: Equatable, Identifiable, Sendable {
         public let title: String
     }
 
+    public static let noSender = "A program"
     static let buttonLimit = 3
     static let buttonWord = BlockKind.button.word
     static let ownPrefix = "openspot."

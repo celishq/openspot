@@ -47,6 +47,15 @@ struct SpotPanelView: View {
                 }
                 .modifier(SpotPlaceDemoHide(model: model))
             }
+            if model.showsRequests {
+                let place = model.requestPlace
+                RequestStackView(model: model)
+                    .modifier(SpotMenuDim(model: model, index: place.index))
+                    .modifier(motion(of: place, at: place.rect, id: RequestSheet.id))
+                    .spotShown(openID != RequestSheet.id)
+                    .allowsHitTesting(openID != RequestSheet.id)
+                    .transition(.opacity)
+            }
             ForEach(Array(zip(placements, cards)), id: \.1.id) { placement, card in
                 let entry = model.visible[placement.index]
                 SpotPanelCard(

@@ -18,6 +18,22 @@ public final class RequestSheet: Sendable {
         values = Mutex(Dictionary(chosen, uniquingKeysWith: { first, _ in first }))
     }
 
+    private static func isList(_ field: TextBlock) -> Bool {
+        field.value(BlockKind.typeKey) == "[choice]" || field.value(BlockKind.variantKey) == "list"
+    }
+
+    private static func isLabelled(_ field: TextBlock) -> Bool {
+        isList(field) || (field.value(BlockKind.typeKey) ?? "text") == "text"
+    }
+
+    private static func height(of field: TextBlock) -> String? {
+        guard isList(field) else { return nil }
+        let rows = CGFloat(field.children.count)
+        let needed = (rows * SpotTokens.listRow + (rows - 1) * SpotTokens.listRowGap) / 4
+        let steps = [12, 14, 16] + stride(from: 20, through: 64, by: 4) + [72, 80, 96]
+        return "h-\(steps.first { CGFloat($0) >= needed } ?? 96)"
+    }
+
     private static func firstOption(of field: TextBlock) -> String? {
         guard field.value(BlockKind.typeKey) == "choice" else { return nil }
         return SpotPart.options(of: field).first?.id
@@ -25,7 +41,7 @@ public final class RequestSheet: Sendable {
 
     var spot: Spot {
         Spot(
-            id: Self.id, name: request.title, url: URL(fileURLWithPath: NSTemporaryDirectory()), kind: .list, symbol: "", triggers: .sheet,
+            id: Self.id, name: request.sender ?? PanelRequest.noSender, url: URL(fileURLWithPath: NSTemporaryDirectory()), kind: .list, symbol: "", triggers: .sheet,
             isFound: false, order: .max, host: .request(self), isOnPanel: false
         ).builtIn()
     }
@@ -42,7 +58,7 @@ public final class RequestSheet: Sendable {
             return values
         }
         let word = arguments.first ?? ""
-        guard request.buttons.contains(where: { $0.id == word }) else { return HostAnswer(frame: frame(holding: now)) }
+        guard request.buttons.contains(where: { $0.id == word }) else { return HostAnswer(frame: frame) }
         if let empty = request.fields.first(where: { $0.flag("required") == true && (now[PanelRequest.name(of: $0)] ?? "").allSatisfy(\.isWhitespace) }) {
             throw SpotError.failed(1, "Fill in \(empty.value("title") ?? PanelRequest.name(of: empty)) first.")
         }
@@ -50,22 +66,29 @@ public final class RequestSheet: Sendable {
         return HostAnswer(frame: "")
     }
 
-    private func frame(holding values: [String: String]) -> String {
+    var frame: String {
+        let values = values.withLock { $0 }
         let own = PanelRequest.ownPrefix
         let words = [
-            request.sender.map { TextBlock("text", own + "sender", [("parent", own + "words"), ("class", "font-detail text-secondary"), ("value", $0)]) },
             TextBlock("text", own + "title", [("parent", own + "words"), ("class", "font-title"), ("value", request.title)]),
             request.detail.map { TextBlock("text", own + "detail", [("parent", own + "words"), ("class", "font-detail text-secondary"), ("value", $0)]) }
         ].compactMap { $0 }
         let fields = request.fields.flatMap { field -> [TextBlock] in
             let name = PanelRequest.name(of: field)
-            let kept = field.dropping(["value"], children: []).fields
-            return [TextBlock(fields: kept + (values[name].map { [.init(key: "value", value: $0)] } ?? []))] + field.children
+            let added = [values[name].map { TextBlock.Field(key: "value", value: $0) }, Self.height(of: field).map { .init(key: ViewNode.classKey, value: $0) }].compactMap { $0 }
+            let kept = field.dropping(["value"], children: []).fields + added
+            guard Self.isLabelled(field), let title = field.value("title") else { return [TextBlock(fields: kept)] + field.children }
+            let box = own + "field." + name
+            return [
+                TextBlock("box", box, [("class", "gap-1")]),
+                TextBlock("text", own + "label." + name, [("parent", box), ("class", "font-detail text-secondary"), ("value", title)]),
+                TextBlock(fields: kept + [.init(key: ViewNode.parentKey, value: box)])
+            ] + field.children
         }
         let buttons = request.buttons.enumerated().map { place, button in
             TextBlock("button", button.id, [("parent", own + "buttons"), ("title", button.title)] + (place == request.buttons.count - 1 ? [("class", "bg-accent")] : []))
         }
-        let blocks = [RootKey.block([.init(key: "class", value: "gap-section")]), TextBlock("box", own + "words", [("class", "gap-1 px-1.5 pt-1")])] + words + fields
+        let blocks = [RootKey.block([.init(key: "class", value: "gap-section")]), TextBlock("box", own + "words", [("class", "gap-1 pt-1")])] + words + fields
             + [TextBlock("box", own + "buttons", [("class", "grid grid-cols-\(request.buttons.count) gap-inner")])] + buttons
         return blocks.map(\.text).joined(separator: "\n")
     }

@@ -208,6 +208,7 @@ final class PanelRequestsTests: PanelCase {
         try await openShown()
         let run = try XCTUnwrap(model.openSheet)
         XCTAssertEqual(run.panel?.inputs, [.init(key: "answer", value: "merge")])
+        XCTAssertEqual(model.escapeWords, "Back")
 
         run.set(try XCTUnwrap(run.panel?.parts.first { $0.id == "answer" }), to: "keep")
         try await wait("the kept choice") { run.calls.isEmpty }
@@ -231,6 +232,21 @@ final class PanelRequestsTests: PanelCase {
         XCTAssertNotNil(model.requests.shown)
         task.cancel()
         _ = await task.value
+    }
+
+    func testTheSheetLabelsItsFieldsAndGivesEachOptionItsRow() throws {
+        let frame = "frame=\ntitle=Same email\n\nfield=answer\ntype=choice\nvariant=list\n" + (1...4).map { "\noption=o\($0)\nparent=answer\ntitle=O\($0)\n" }.joined() + "\nfield=note\ntitle=Note\n\nbutton=send\ntitle=Send\n"
+        let request = try PanelRequest(frame: frame, sender: "Import script", lasts: 60, at: clock.time)
+
+        let sheet = RequestSheet(request) { _, _ in }
+        let shown = Frame(text: sheet.frame)
+        let list = try XCTUnwrap(shown.tree.node("answer"))
+
+        XCTAssertEqual(sheet.spot.name, "Import script")
+        XCTAssertEqual(shown.tree.node("openspot.label.note")?.block.value("value"), "Note")
+        XCTAssertNil(shown.tree.node("openspot.label.answer"))
+        XCTAssertEqual(shown.tree.faults, [])
+        XCTAssertGreaterThanOrEqual(list.style.resolved(for: [.sheet]).height?.points(of: 0) ?? 0, 4 * SpotTokens.listRow + 3 * SpotTokens.listRowGap)
     }
 
     func testEscapeGoesFromTheSheetBackToTheRequest() async throws {

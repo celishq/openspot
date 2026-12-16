@@ -271,6 +271,11 @@ extension SpotTokens {
     public static let solidSwitchHeight: CGFloat = 16
     public static let solidSwitchInset: CGFloat = 2
     public static let slotButton: CGFloat = 28
+    public static let requestButton: CGFloat = 32
+    public static let requestTitleGap: CGFloat = 4
+    public static let requestDot: CGFloat = 5
+    public static let requestDots: CGFloat = 10
+    public static let requestDotsGap: CGFloat = 1
     public static let slotChipPaddingX: CGFloat = 12
 
     public static let workThickLine: CGFloat = 4

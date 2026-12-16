@@ -51,7 +51,7 @@ extension SpotsModel {
     }
 
     var escapeWords: String {
-        flow.behind == nil ? "Close" : "Back"
+        flow.behind == nil && openSheetID != RequestSheet.id ? "Close" : "Back"
     }
 
     var escapeRow: KeyRow {
