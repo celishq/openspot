@@ -2,6 +2,11 @@ import Foundation
 
 public struct RequestStack: Equatable, Sendable {
     public static let limit = 20
+    static let rows = 2
+
+    static var room: CGFloat {
+        SpotTokens.height(rows: rows) + SpotTokens.rowGap
+    }
 
     public private(set) var requests: [PanelRequest] = []
     public private(set) var index = 0

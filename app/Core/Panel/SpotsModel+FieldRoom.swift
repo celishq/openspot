@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public var panelTop: CGFloat {
-        SpotTokens.panelTop + fieldRoom
+        SpotTokens.panelTop + fieldRoom + requestRoom
     }
 
     public var fieldRect: CGRect {

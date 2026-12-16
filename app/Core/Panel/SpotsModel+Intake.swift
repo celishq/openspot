@@ -202,7 +202,7 @@ extension SpotsModel {
     }
 
     var hostedSpots: [Spot] {
-        [reviewed?.spot, shareSetup?.spot, sharedSpot?.spot].compactMap { $0 }
+        [reviewed?.spot, shareSetup?.spot, sharedSpot?.spot, requestSheet?.spot].compactMap { $0 }
     }
 
     public func endHostedSheets(atHide: Bool = false) {
@@ -211,6 +211,8 @@ extension SpotsModel {
         reviewed = nil
         shareSetup = kept
         sharedSpot = nil
+        requestSheet = nil
+        dropEndedRequests()
         Task {
             await kept?.forgetWords()
             await reload()

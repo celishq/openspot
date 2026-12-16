@@ -11,6 +11,9 @@ public struct SpotSheetCard {
     @MainActor
     public static func of(_ sheetID: String?, in model: SpotsModel) -> SpotSheetCard? {
         guard let sheetID else { return nil }
+        if sheetID == RequestSheet.id, model.showsRequests, let request = model.requests.shown {
+            return SpotSheetCard(id: sheetID, placement: model.requestPlace, kind: .launch, look: nil, state: SpotState(title: request.title, subtitle: request.detail), panelTop: model.panelTop)
+        }
         let owner = OwnedSheet.owner(of: sheetID)?.spot ?? sheetID
         let visible = model.visible
         let source = sheetID == model.transition.id ? model.transition.page?.source : nil
@@ -29,6 +32,6 @@ public struct SpotSheetCard {
     public func isSeen(scrollOffset: CGFloat, panelHeight: CGFloat) -> Bool {
         let middle = frame(scrollOffset: scrollOffset).midY
         let bottom = min(panelHeight, SpotTokens.windowHeight) - SpotTokens.halo - SpotTokens.hintBlock
-        return middle >= panelTop && middle <= bottom
+        return middle >= panelTop + min(placement.rect.minY, 0) && middle <= bottom
     }
 }

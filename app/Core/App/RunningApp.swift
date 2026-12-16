@@ -41,11 +41,16 @@ public protocol RunningApp: Sendable {
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
+    func answer(to request: PanelRequest) async -> RequestEnd
 }
 
 extension RunningApp {
     public func ask(_ id: String, from caller: String?, title: String?) async -> Bool {
         await open(FlowSheet(spot: id))
+    }
+
+    public func answer(to request: PanelRequest) async -> RequestEnd {
+        .stopped
     }
 
     public func leave(_ id: String) async -> Bool {

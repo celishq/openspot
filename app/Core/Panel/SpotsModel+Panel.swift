@@ -56,7 +56,9 @@ extension SpotsModel {
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
+        guard !isOnRequests else { return moveFromRequests(dx: dx, dy: dy) }
         guard placements.contains(where: { $0.index == selected }) else { return selected = firstCard }
+        if dy < 0, showsRequests, toEdge || panel.neighbour(of: selected, in: placements, dx: 0, dy: dy) == nil { return selected = Self.requestCard }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
@@ -67,7 +69,7 @@ extension SpotsModel {
     }
 
     var firstCard: Int {
-        panel.first(in: placements) ?? 0
+        showsRequests ? Self.requestCard : panel.first(in: placements) ?? 0
     }
 
     public var selectedIsSlider: Bool {
@@ -114,6 +116,7 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
+        guard !isOnRequests else { return openRequest() }
         guard let entry = selectedEntry else { return }
         runShown(entry)
     }

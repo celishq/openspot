@@ -104,12 +104,17 @@ public final class SpotsModel {
     public internal(set) var backdropSheet: SpotRun?
     public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, fieldRoom: 0)
     public internal(set) var fieldRoom: CGFloat = 0
+    public internal(set) var requestRoom: CGFloat = 0
+    public internal(set) var requests = RequestStack()
+    @ObservationIgnored var requestWaits: [PanelRequest.ID: CheckedContinuation<RequestEnd, Never>] = [:]
+    @ObservationIgnored var requestShown = Date.distantPast
+    @ObservationIgnored var requestSheet: RequestSheet?
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
         if free != freeCells { freeCells = free }
         let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
-        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), fieldRoom: fieldRoom)
+        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), fieldRoom: fieldRoom + requestRoom)
         if height != panelHeight { panelHeight = height }
         takeShade()
     }
@@ -310,6 +315,7 @@ public final class SpotsModel {
     @ObservationIgnored var pendingAsk: UUID?
     public internal(set) var arranging: ArrangeMode? {
         didSet {
+            takeRequestRoom()
             guard isArranging != (oldValue != nil) else { return }
             takeMode()
             takePlacements()
