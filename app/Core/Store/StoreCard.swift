@@ -11,7 +11,7 @@ public struct StoreCard: Identifiable, Equatable, Sendable {
     public let published: Date?
     public internal(set) var ownership = SpotOwnership.others
 
-    init(id: String, spot: Spot, copy: SpotCopy, author: String? = nil, version: Int? = nil, updated: String? = nil, published: Date? = nil) {
+    init(id: String, spot: Spot, copy: SpotCopy, author: String? = nil, version: Int? = nil, updated: String? = nil, published: Date? = nil, drawsViews: Bool = true) {
         self.id = id
         self.spot = spot
         self.copy = copy
@@ -19,6 +19,6 @@ public struct StoreCard: Identifiable, Equatable, Sendable {
         self.version = version
         self.updated = updated
         self.published = published
-        samples = SpotSamples.read(of: spot, count: 1)
+        samples = SpotSamples.read(of: spot, count: 1, drawsViews: drawsViews)
     }
 }

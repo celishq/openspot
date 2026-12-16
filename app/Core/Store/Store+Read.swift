@@ -79,7 +79,7 @@ extension Store {
                 file.spots.first.map { spot in
                     let proof = places.readProof(of: spot)
                     let published = proof.map { Date(timeIntervalSince1970: TimeInterval($0.last.event.createdAt)) }
-                    return card(id: file.id, spot: spot, copy: places.readCopy(of: spot, in: source, as: had[file.id]), proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, in: places)
+                    return card(id: file.id, spot: spot, copy: places.readCopy(of: spot, in: source, as: had[file.id]), proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, drawsViews: false, in: places)
                 }
             }, kept: orders[.source(source)])
         }
@@ -91,8 +91,8 @@ extension Store {
         )
     }
 
-    nonisolated static func card(id: String, spot: Spot, copy: SpotCopy, proof: SpotProof?, updated: String?, published: Date? = nil, in places: AppPlaces) -> StoreCard {
-        StoreCard(id: id, spot: spot, copy: copy, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published)
+    nonisolated static func card(id: String, spot: Spot, copy: SpotCopy, proof: SpotProof?, updated: String?, published: Date? = nil, drawsViews: Bool = true, in places: AppPlaces) -> StoreCard {
+        StoreCard(id: id, spot: spot, copy: copy, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published, drawsViews: drawsViews)
     }
 
     nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {

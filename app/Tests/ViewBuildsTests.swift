@@ -10,7 +10,7 @@ final class ViewBuildsTests: XCTestCase {
     }
 
     private func builds(selector: String = "exit 0", compiler: String) throws -> ViewBuilds {
-        ViewBuilds(library: ViewLibrary(cache: folder.appendingPathComponent("cache"), tools: try FakeViewTools(folder: folder).write(selector: selector, compiler: compiler)))
+        ViewBuilds(library: ViewLibrary(cache: folder.appendingPathComponent("cache"), tools: try FakeViewTools(folder: folder).write(selector: selector, compiler: compiler)), places: [folder])
     }
 
     private let writes = FakeViewTools.writes
@@ -33,6 +33,34 @@ final class ViewBuildsTests: XCTestCase {
         } catch {
             return (error as? SpotError)?.reason
         }
+    }
+
+    func testAViewOutsideItsPlacesIsRefusedEvenWhenItComesBuilt() async throws {
+        let spots = folder.appendingPathComponent("spots")
+        let staged = folder.appendingPathComponent("spots-opened/cups.spot/cups.swift")
+        try FileManager.default.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(view.utf8).write(to: staged)
+        try Data("built".utf8).write(to: URL(fileURLWithPath: ViewLibrary.path(beside: staged.path, text: Data(view.utf8))))
+        let builds = ViewBuilds(library: ViewLibrary(cache: folder.appendingPathComponent("cache")), places: [spots])
+
+        let outside = await fault(of: builds, staged)
+        let climbing = await fault(of: builds, spots.appendingPathComponent("../spots-opened/cups.spot/cups.swift"))
+
+        XCTAssertEqual(outside, ViewBuilds.placeFault)
+        XCTAssertEqual(climbing, ViewBuilds.placeFault)
+    }
+
+    func testAViewInItsPlacesLoads() async throws {
+        let source = try source()
+        let carried = URL(fileURLWithPath: ViewLibrary.path(beside: source.path, text: Data(view.utf8)))
+        try Data("built".utf8).write(to: carried)
+        let library = ViewLibrary(cache: folder.appendingPathComponent("cache"))
+
+        let inFolder = try await ViewBuilds(library: library, places: [folder]).library(of: source)
+        let named = try await ViewBuilds(library: library, places: [source]).library(of: source)
+
+        XCTAssertEqual(inFolder, carried)
+        XCTAssertEqual(named, carried)
     }
 
     func testAViewThatDoesNotCompileStartsNoProcessWhenItIsAskedForAgain() async throws {

@@ -35,6 +35,10 @@ public struct ViewTree: Equatable, Sendable {
         !places.isDisjoint(with: Style.Variant.card(size))
     }
 
+    func drawsView(on size: SpotSize) -> Bool {
+        shown(in: Style.Variant.card(size)).contains { nodes[$0]?.source != nil }
+    }
+
     public var answerSize: SpotSize? {
         [SpotSize.large, .strip].first { size in Style.Variant(size: size).map(places.contains) == true }
     }
