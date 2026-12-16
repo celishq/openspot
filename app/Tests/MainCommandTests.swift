@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SoleCommandTests: PanelCase {
+final class MainCommandTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try FileManager.default.createDirectory(at: core.appendingPathComponent("openspot.spot", isDirectory: true), withIntermediateDirectories: true)

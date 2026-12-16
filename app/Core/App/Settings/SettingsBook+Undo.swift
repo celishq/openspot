@@ -28,11 +28,11 @@ extension SettingsBook {
     }
 
     func change(actionsOf spot: String, named name: String, by change: () async throws -> CallAnswer) async rethrows -> CallAnswer {
-        let before = spotActions(of: spot)
+        let before = keptActions(of: spot)
         let answer = try await change()
         if case .form = answer { return answer }
-        guard isOpen, spotActions(of: spot) != before else { return answer }
-        remember(named: name, from: restoring(before)) { $0.restoring($0.spotActions(of: spot)) }
+        guard isOpen, keptActions(of: spot) != before else { return answer }
+        remember(named: name, from: restoring(before)) { $0.restoring($0.keptActions(of: spot)) }
         return answer
     }
 
@@ -52,7 +52,7 @@ extension SettingsBook {
     }
 
     private func remember(actionsOf spot: String, named name: String) {
-        remember(named: name) { $0.restoring($0.spotActions(of: spot)) }
+        remember(named: name) { $0.restoring($0.keptActions(of: spot)) }
     }
 
     private func remember(named name: String, from before: Restore? = nil, _ now: @escaping @MainActor (SettingsBook) -> Restore) {
@@ -65,11 +65,11 @@ extension SettingsBook {
         undo.setActionName(name)
     }
 
-    private func spotActions(of spot: String) -> SpotActions? {
-        model?.config.spotActions(of: spot)
+    private func keptActions(of spot: String) -> KeptActions? {
+        model?.config.keptActions(of: spot)
     }
 
-    private func restoring(_ before: SpotActions?) -> Restore {
+    private func restoring(_ before: KeptActions?) -> Restore {
         { [self] in
             if let before { await run(ActionCall.restore(before), as: "action restore") }
         }

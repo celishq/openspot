@@ -206,7 +206,7 @@ extension SpotsModel {
         case .command where openSheetID == entry.id, .sheet where openSheetID == entry.id:
             closeSheet(moving: true)
         case .command(let command):
-            runSole(command, of: entry)
+            runMain(command, of: entry)
         case .sheet:
             pushFirst(entry.id, moving: true)
         case .none:
@@ -218,12 +218,12 @@ extension SpotsModel {
         entry.item == nil && entry.spot.rows != nil
     }
 
-    var soleHint: String? {
+    var mainHint: String? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
         return ["⏎ \(entry.spot.commands.first?.title ?? command)", settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ")
     }
 
-    private func runSole(_ command: String, of entry: Entry) {
+    private func runMain(_ command: String, of entry: Entry) {
         let key = assignedKeys.all.first { $0.spot == entry.id && $0.act == .command(command) }
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
         if let words = confirmWords(of: key) {

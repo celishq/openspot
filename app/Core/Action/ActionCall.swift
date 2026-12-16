@@ -2,7 +2,7 @@ enum ActionCall: NounCall {
     case add(KeptAction)
     case remove(spot: String, id: String)
     case list(spot: String)
-    case restore(SpotActions)
+    case restore(KeptActions)
 
     static let noun = CommandNoun("action", verbs: [
         CommandVerb("add", "<id> [--title <words>] [--icon <icon>] [--value <text>] [--spot <spot>]") { words in

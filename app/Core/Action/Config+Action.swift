@@ -3,12 +3,12 @@ extension Config {
         actions.filter { $0.spot == spot }
     }
 
-    func spotActions(of spot: String) -> SpotActions {
-        SpotActions(spot: spot, actions: actions(of: spot), keys: commandKeys(of: spot))
+    func keptActions(of spot: String) -> KeptActions {
+        KeptActions(spot: spot, actions: actions(of: spot), keys: commandKeys(of: spot))
     }
 
-    mutating func restore(_ before: SpotActions) {
-        guard spotActions(of: before.spot) != before else { return }
+    mutating func restore(_ before: KeptActions) {
+        guard keptActions(of: before.spot) != before else { return }
         actions = actions.filter { $0.spot != before.spot } + before.actions
         for key in commandKeys(of: before.spot) where !before.keys.contains(where: { $0.act == key.act }) { assign(nil, to: key.spot, act: key.act) }
         for key in before.keys { assign(key.trigger, to: key.spot, act: key.act) }

@@ -16,7 +16,7 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 | Account         | The account that signs what you share; see [Manage your account](account.md).         |
 | Needs You       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
 | General         | Open at login, Update automatically, Use openspot in Terminal, Keep your place and Time to undo. |
-| Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in red, unless they take turns. |
+| Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in orange, unless they take turns. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |
