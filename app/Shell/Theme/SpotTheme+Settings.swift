@@ -5,7 +5,6 @@ import SwiftUI
 extension SpotTheme {
     static let settingsRim = 0.08
     static let settingsQuietFill = 0.06
-    static let settingsClosedKey = 0.3
     static let settingsPointedRing = 0.3
     static let settingsKeyInk = Color.white
     static let settingsQuieterFill = 0.04

@@ -16,7 +16,6 @@ struct SettingsKeyFace: View {
             .foregroundStyle(isColored ? AnyShapeStyle(SpotTheme.settingsKeyInk) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(fill, in: SpotRoundShape(radius: SpotTokens.pageKeyRadius))
-            .opacity(look == .closed && !isOn ? SpotTheme.settingsClosedKey : 1)
             .overlay { ring }
             .overlay(alignment: .topTrailing) {
                 if let owner {
