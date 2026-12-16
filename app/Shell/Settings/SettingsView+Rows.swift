@@ -44,6 +44,7 @@ extension SettingsView {
         Group {
             title(of: section)
             group(nil) { lines(book.rows.rows(in: section)) { settingLine($0) } }
+            if section == .general { allHiddenGroup }
         }
     }
 }
