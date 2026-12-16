@@ -2,8 +2,8 @@ import OpenspotCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct AccountSignLayerRow: PageView {
-    let book: SettingsBook
+struct AccountChopLayerRow: PageView {
+    let own: OwnChop
     let key: String
     let chop: Chop
     let layer: ChopLayer
@@ -11,17 +11,16 @@ struct AccountSignLayerRow: PageView {
 
     var body: some View {
         HStack(spacing: SpotTokens.pageValueGap) {
-            AccountSignLayerTile(key: key, chop: chop, layer: layer, isTargeted: isTargeted)
-                .id(book.signEdition)
+            AccountChopLayerTile(key: key, chop: chop, layer: layer, isTargeted: isTargeted)
             setting(layer.title, layer.line(of: chop)) {
-                if chop.file(of: layer) != nil {
-                    Button("Remove") { Task { await book.remove(sign: layer) } }
+                if chop.files[layer] != nil {
+                    Button("Remove") { own.remove(layer) }
                         .help("Moves the file to the Trash")
                 }
                 Button("Choose…") {
                     Task {
                         guard let file = await SpotFolderPick.pick(files: types) else { return }
-                        await book.place(file, asSign: layer)
+                        own.place(file, as: layer)
                     }
                 }
             }
@@ -29,7 +28,7 @@ struct AccountSignLayerRow: PageView {
         .contentShape(Rectangle())
         .dropDestination(for: URL.self) { files, _ in
             guard let file = files.first else { return false }
-            Task { await book.place(file, asSign: layer) }
+            own.place(file, as: layer)
             return true
         } isTargeted: { isTargeted = $0 }
     }

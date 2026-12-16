@@ -10,6 +10,6 @@ extension ChopFolder {
         for (key, value) in chop.levels { document.set(key, to: .string(value)) }
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         try Data(document.text.utf8).write(to: file, options: .atomic)
-        try? FileManager.default.removeItem(at: url.appendingPathComponent(ChopFiles.fileName))
+        claim()
     }
 }

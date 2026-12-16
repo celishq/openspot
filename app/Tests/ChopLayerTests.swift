@@ -70,7 +70,7 @@ final class ChopLayerTests: XCTestCase {
         XCTAssertEqual(names(), ["shape.svg"])
         XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("shape.svg"), encoding: .utf8), "<svg>2</svg>")
         XCTAssertEqual(retired.names, ["shape.svg"])
-        XCTAssertEqual(chop.read().file(of: .shape), folder.appendingPathComponent("shape.svg").path)
+        XCTAssertEqual(chop.read().files[.shape]?.path, folder.appendingPathComponent("shape.svg").path)
         XCTAssertEqual(reason(try chop.place(try picture("a.jpg", red: 1, green: 0, blue: 0), as: .shape)), "The shape takes an `.svg` file.")
     }
 
@@ -80,8 +80,8 @@ final class ChopLayerTests: XCTestCase {
 
         XCTAssertEqual(names(), ["body.png", "finish.png"])
         XCTAssertEqual(PictureFormat(bytes: try Data(contentsOf: folder.appendingPathComponent("body.png"))), .png)
-        XCTAssertEqual(chop.read().file(of: .body), folder.appendingPathComponent("body.png").path)
-        XCTAssertEqual(chop.read().file(of: .finish), folder.appendingPathComponent("finish.png").path)
+        XCTAssertEqual(chop.read().files[.body]?.path, folder.appendingPathComponent("body.png").path)
+        XCTAssertEqual(chop.read().files[.finish]?.path, folder.appendingPathComponent("finish.png").path)
         XCTAssertEqual(reason(try chop.place(try text("notes.txt", "words"), as: .body)), "The body takes a picture.")
         XCTAssertEqual(reason(try chop.place(try text("notes.svg"), as: .finish)), "The finish takes a picture.")
         XCTAssertEqual(names(), ["body.png", "finish.png"])
@@ -91,14 +91,14 @@ final class ChopLayerTests: XCTestCase {
     func testTheReliefIsANormalMapAHeightMapOrAShapeAndOnlyOneStays() throws {
         try chop.place(try picture("blue.png", red: 0.5, green: 0.5, blue: 1, type: "public.png"), as: .relief)
         XCTAssertEqual(names(), ["normal.png"])
-        XCTAssertTrue(chop.read().artIsNormal)
+        XCTAssertTrue(chop.read().reliefIsNormal)
 
         try chop.place(try picture("grey.jpg", red: 0.4, green: 0.4, blue: 0.4), as: .relief)
         XCTAssertEqual(names(), ["relief.png"])
 
         try chop.place(try text("mark.svg"), as: .relief)
         XCTAssertEqual(names(), ["relief.svg"])
-        XCTAssertTrue(chop.read().artIsShape)
+        XCTAssertTrue(chop.read().reliefIsShape)
         XCTAssertEqual(retired.names, ["normal.png", "relief.png"])
         XCTAssertEqual(reason(try chop.place(try text("notes.txt", "words"), as: .relief)), "The relief takes a picture or an `.svg` file.")
         XCTAssertEqual(names(), ["relief.svg"])
@@ -138,18 +138,18 @@ final class ChopLayerTests: XCTestCase {
 
         XCTAssertEqual(names(), ["body.png"])
         XCTAssertEqual(retired.names, ["relief.svg"])
-        XCTAssertNil(chop.read().file(of: .relief))
+        XCTAssertNil(chop.read().files[.relief])
     }
 
     func testAChangeOfALayerMakesAChopThatCameWithASpotYourOwn() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try "{}".write(to: folder.appendingPathComponent(ChopFiles.fileName), atomically: true, encoding: .utf8)
         try chop.place(try text("star.svg"), as: .shape)
-        XCTAssertFalse(ChopFiles.isTravelled(folder))
+        XCTAssertTrue(chop.isOwn())
 
         try "{}".write(to: folder.appendingPathComponent(ChopFiles.fileName), atomically: true, encoding: .utf8)
         try chop.remove(.shape)
-        XCTAssertFalse(ChopFiles.isTravelled(folder))
+        XCTAssertTrue(chop.isOwn())
     }
 
     func testEachLayerSaysWhatItShowsWithNoFile() {
@@ -158,6 +158,6 @@ final class ChopLayerTests: XCTestCase {
         XCTAssertEqual(ChopLayer.body.line(of: .plain), "The foil of your key. Takes a picture.")
         XCTAssertEqual(ChopLayer.relief.line(of: .plain), "A symbol. Takes a picture or an .svg file.")
         XCTAssertEqual(ChopLayer.finish.line(of: .plain), "Shows everywhere. Takes a picture, white where it shows.")
-        XCTAssertEqual(ChopLayer.body.line(of: Chop(values: ["body": ["/chop/body.png"]])), "body.png")
+        XCTAssertEqual(ChopLayer.body.line(of: Chop(files: [.body: ChopFile(path: "/chop/body.png")])), "body.png")
     }
 }

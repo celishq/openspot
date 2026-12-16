@@ -11,16 +11,14 @@ public struct SharedSpot: Equatable, Sendable {
     let symbol: String
     var fileCount: Int?
     var author: Author
-    let owner: AccountStatus?
     var isReady = false
     var package: SpotPackage?
     var publication: Publication?
 
-    init(file: URL, symbol: String, author: Author, owner: AccountStatus? = nil) {
+    init(file: URL, symbol: String, author: Author) {
         self.file = file
         self.symbol = symbol
         self.author = author
-        self.owner = owner
     }
 
     public var spot: Spot {
@@ -59,7 +57,7 @@ public struct SharedSpot: Equatable, Sendable {
             ] + (files.map { [("detail", $0)] } ?? []) + (isReady ? [("path", file.path)] : [("working", "true")])),
             TextBlock(Self.stampKind, "stamp", [
                 ("parent", "pack"), ("class", "h-28"), ("label", "signed by")
-            ] + author.stamp(of: owner))
+            ] + author.stamp)
         ]
         blocks.append(TextBlock("box", "end", [("class", "flex-col gap-2 pt-6")]))
         let canPublish = isReady && package != nil && publication != nil

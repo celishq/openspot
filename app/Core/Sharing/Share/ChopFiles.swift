@@ -2,7 +2,7 @@ import Foundation
 
 public struct ChopFiles: Equatable, Sendable {
     public static let fileName = "chop.json"
-    static let names = [ChopFolder.settingsName, ChopFolder.shapeName, ChopFolder.bodyName, ChopFolder.maskName] + ChopFolder.artNames
+    static let names = [ChopFolder.settingsName] + ChopLayer.allCases.flatMap(\.names)
 
     public let hashes: [String: String]
 
@@ -39,10 +39,6 @@ public struct ChopFiles: Equatable, Sendable {
             try? FileManager.default.removeItem(at: draft)
             return false
         }
-    }
-
-    public static func isTravelled(_ folder: URL) -> Bool {
-        FileManager.default.fileExists(atPath: folder.appendingPathComponent(fileName).path)
     }
 
     public var blobHashes: [String] {

@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class ChopPictureKeyTests: XCTestCase {
-    private let chop = Chop(values: ["body": ["/a/body.png"], "shape": ["/a/shape.svg"]])
+    private let chop = Chop(files: [.body: ChopFile(path: "/a/body.png"), .shape: ChopFile(path: "/a/shape.svg")])
 
     func testTheLevelsOfAChopKeepItsPictures() {
         XCTAssertEqual(ChopPictureKey(chop, withNormal: false), ChopPictureKey(chop.with(relief: .pressed, depth: 2, finish: .sheen, shine: 0.5), withNormal: false))
@@ -15,9 +15,9 @@ final class ChopPictureKeyTests: XCTestCase {
 
     func testEachFileAndTheSymbolOfAChopHaveTheirOwnPictures() {
         let others = [
-            Chop(values: ["body": ["/b/body.png"], "shape": ["/a/shape.svg"]]),
-            Chop(values: ["body": ["/a/body.png"], "shape": ["/a/shape.svg"], "mask": ["/a/finish.png"]]),
-            Chop(values: ["body": ["/a/body.png"], "shape": ["/a/shape.svg"], "symbol": ["star"]])
+            Chop(files: [.body: ChopFile(path: "/a/body.png", stamp: "2"), .shape: ChopFile(path: "/a/shape.svg")]),
+            Chop(files: [.body: ChopFile(path: "/a/body.png"), .shape: ChopFile(path: "/a/shape.svg"), .finish: ChopFile(path: "/a/finish.png")]),
+            Chop(files: [.body: ChopFile(path: "/a/body.png"), .shape: ChopFile(path: "/a/shape.svg")], symbol: "star")
         ]
         XCTAssertEqual(Set((others + [chop]).map { ChopPictureKey($0, withNormal: false) }).count, 4)
     }

@@ -44,10 +44,9 @@ public struct Proofs: Sendable {
     public func keepChops(of proof: SpotProof, blob: (String) -> Data?) {
         for author in proof.authors() {
             guard let hash = proof.chop(of: author.account) else { continue }
-            let folder = chop(of: author.account)
-            let isOwn = FileManager.default.fileExists(atPath: folder.path) && !ChopFiles.isTravelled(folder)
-            guard !isOwn else { continue }
-            _ = ChopFiles.write(hash, blob: blob, to: folder)
+            let folder = ChopFolder(url: chop(of: author.account))
+            guard !folder.isOwn() else { continue }
+            _ = ChopFiles.write(hash, blob: blob, to: folder.url)
         }
     }
 

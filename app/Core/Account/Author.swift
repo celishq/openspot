@@ -3,22 +3,22 @@ import Foundation
 public struct Author: Equatable, Sendable {
     public let account: String
     public let handle: String?
-    public let chop: Chop
+    public private(set) var chop: Chop
     public var isConfirmed = false
     public let versions: [Int]
     public let isForkSource: Bool
-    public let shortKey: String?
-    private let publicKey: String?
+    public private(set) var shortKey: String?
+    private var since: String?
 
-    public init(account: String, handle: String?, chop: Chop, isConfirmed: Bool = false, versions: [Int] = [], isForkSource: Bool = false, publicKey: String? = nil) {
+    public init(account: String, handle: String?, chop: Chop, isConfirmed: Bool = false, versions: [Int] = [], isForkSource: Bool = false, shortKey: String? = nil, since: String? = nil) {
         self.account = account
         self.handle = handle
         self.chop = chop
         self.isConfirmed = isConfirmed
         self.versions = versions
         self.isForkSource = isForkSource
-        self.publicKey = publicKey
-        shortKey = publicKey.map { AccountKey.short(AccountKey.npub(of: $0)) }
+        self.shortKey = shortKey
+        self.since = since
     }
 
     public var signed: String {
@@ -39,7 +39,18 @@ public struct Author: Equatable, Sendable {
     }
 
     func with(_ chop: Chop, isConfirmed: Bool) -> Author {
-        Author(account: account, handle: handle, chop: chop, isConfirmed: isConfirmed, versions: versions, isForkSource: isForkSource, publicKey: publicKey)
+        var author = self
+        author.chop = chop
+        author.isConfirmed = isConfirmed
+        return author
+    }
+
+    func known(to owner: AccountStatus?) -> Author {
+        guard let owner, owner.id == account else { return self }
+        var author = self
+        author.shortKey = owner.shortNpub
+        author.since = owner.sinceLine
+        return author
     }
 
     public var suffix: String {
@@ -56,11 +67,9 @@ public struct Author: Equatable, Sendable {
         return "✓ \(domain)"
     }
 
-    func stamp(of owner: AccountStatus?) -> [(String, String)] {
-        let name = [("account", account), ("title", shown ?? "Unnamed")]
-        guard let owner, owner.id == account, let key = owner.shortNpub else { return name + [("detail", confirmedMark ?? suffix)] + chop.fields }
-        let facts = [("mark", confirmedMark), ("since", owner.sinceLine)].compactMap { key, value in value.map { (key, $0) } }
-        return name + [("detail", key)] + facts + chop.fields
+    var stamp: [(String, String)] {
+        let facts = [("mark", shortKey == nil ? nil : confirmedMark), ("since", since)].compactMap { key, value in value.map { (key, $0) } }
+        return [("account", account), ("title", shown ?? "Unnamed"), ("detail", shortKey ?? confirmedMark ?? suffix)] + facts + chop.fields
     }
 
     private var shown: String? {

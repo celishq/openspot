@@ -620,7 +620,7 @@ final class StoreTests: XCTestCase {
         ]).zip(to: plain)
 
         _ = await store.show(source: file.path)
-        XCTAssertEqual(store.page?.history.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1], publicKey: account.current)])
+        XCTAssertEqual(store.page?.history.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1], shortKey: AccountKey.short(AccountKey.npub(of: account.current)))])
         XCTAssertEqual(store.page?.isFile, true)
 
         let chop = places.chop(of: account.id).url

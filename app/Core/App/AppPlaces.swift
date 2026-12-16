@@ -97,7 +97,7 @@ public struct AppPlaces: Sendable {
         proof.authors().map { author in
             let kept = chop(of: author.account)
             let brought = staged.map { ChopFolder(url: $0.chop(of: author.account)) }.flatMap { $0.isFound() ? $0 : nil }
-            let chop = (kept.isFound() && !ChopFiles.isTravelled(kept.url) ? kept : brought ?? kept).read()
+            let chop = (kept.isOwn() ? kept : brought ?? kept).read()
             return author.with(chop, isConfirmed: author.handle != nil && knownHandles.read(author.account) == author.handle)
         }
     }

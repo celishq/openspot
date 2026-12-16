@@ -25,7 +25,7 @@ struct SignedHistorySection: PageView {
     private var card: some View {
         if showsMore {
             SignedReleaseList(releases: history.releases, showsKey: showsKey, flip: flip)
-        } else if let run = history.runs.last {
+        } else if let run = history.lastRun {
             SignedRunLine(run: run, showsKey: showsKey, flip: flip)
         }
     }

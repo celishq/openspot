@@ -9,42 +9,29 @@ public struct Chop: Hashable, Sendable {
         case foil, sheen, none
     }
 
+    public static let depths = 0...3.0
+    public static let shines = 0...1.0
     public static let plainSymbol = "signature"
-    static let deepest = 3.0
-    public static let plain = Chop(shape: nil, body: nil, art: nil, symbol: plainSymbol, relief: .raised, depth: 1, finish: .foil, shine: 1, mask: nil)
+    public static let plain = Chop()
 
-    public let shape: String?
-    public let body: String?
-    public let art: String?
+    public let files: [ChopLayer: ChopFile]
     public let symbol: String
     public let relief: Relief
     public let depth: Double
     public let finish: Finish
     public let shine: Double
-    public let mask: String?
 
-    init(shape: String?, body: String?, art: String?, symbol: String, relief: Relief, depth: Double, finish: Finish, shine: Double, mask: String?) {
-        self.shape = shape
-        self.body = body
-        self.art = art
+    init(files: [ChopLayer: ChopFile] = [:], symbol: String = plainSymbol, relief: Relief = .raised, depth: Double = 1, finish: Finish = .foil, shine: Double = 1) {
+        self.files = files
         self.symbol = symbol
         self.relief = relief
-        self.depth = depth
+        self.depth = min(max(depth, Self.depths.lowerBound), Self.depths.upperBound)
         self.finish = finish
-        self.shine = shine
-        self.mask = mask
+        self.shine = min(max(shine, Self.shines.lowerBound), Self.shines.upperBound)
     }
 
-    public init(values: [String: [String]]) {
-        shape = values["shape"]?.last
-        body = values["body"]?.last
-        art = values["art"]?.last
-        symbol = values["symbol"]?.last ?? Self.plainSymbol
-        relief = values["relief"]?.last.flatMap(Relief.init(rawValue:)) ?? .raised
-        depth = values["depth"]?.last.flatMap(Double.init).map { min(max($0, 0), Self.deepest) } ?? 1
-        finish = values["finish"]?.last.flatMap(Finish.init(rawValue:)) ?? .foil
-        shine = values["shine"]?.last.flatMap(Double.init).map { min(max($0, 0), 1) } ?? 1
-        mask = values["mask"]?.last
+    public func with(relief: Relief? = nil, depth: Double? = nil, finish: Finish? = nil, shine: Double? = nil) -> Chop {
+        Chop(files: files, symbol: symbol, relief: relief ?? self.relief, depth: depth ?? self.depth, finish: finish ?? self.finish, shine: shine ?? self.shine)
     }
 
     public var hasFoil: Bool {
@@ -55,12 +42,12 @@ public struct Chop: Hashable, Sendable {
         finish == .foil
     }
 
-    public var artIsShape: Bool {
-        art.map { $0.hasSuffix(".svg") } ?? !symbol.isEmpty
+    public var reliefIsShape: Bool {
+        files[.relief].map { $0.path.hasSuffix(".svg") } ?? !symbol.isEmpty
     }
 
-    public var artIsNormal: Bool {
-        art.map { URL(fileURLWithPath: $0).lastPathComponent == ChopFolder.normalName } == true
+    public var reliefIsNormal: Bool {
+        files[.relief].map { URL(fileURLWithPath: $0.path).lastPathComponent == ChopLayer.normalName } == true
     }
 
     public var signedDepth: Double {
@@ -69,9 +56,5 @@ public struct Chop: Hashable, Sendable {
         case .raised: depth
         case .pressed: -depth
         }
-    }
-
-    var fields: [(String, String)] {
-        [("shape", shape), ("body", body), ("art", art), ("mask", mask), ("symbol", symbol), ("relief", relief.rawValue), ("depth", String(depth)), ("finish", finish.rawValue), ("shine", String(shine))].compactMap { key, value in value.map { (key, $0) } }
     }
 }

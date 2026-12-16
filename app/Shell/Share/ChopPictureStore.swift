@@ -41,6 +41,7 @@ final class ChopPictureStore {
     }
 
     func pictures(of chop: Chop, withNormal: Bool) async -> ChopPictures {
+        if let kept = cached(chop, withNormal: withNormal) { return kept }
         let pictures = await chop.readPictures(withNormal: withNormal)
         kept.setObject(Kept(pictures), forKey: Name(ChopPictureKey(chop, withNormal: withNormal)), cost: pictures.bytes)
         return pictures

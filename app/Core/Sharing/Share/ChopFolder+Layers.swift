@@ -3,9 +3,7 @@ import Foundation
 import ImageIO
 
 extension ChopFolder {
-    static let shapeKind = "svg"
-    static let heightName = "relief.png"
-    static let reliefShapeName = "relief.svg"
+    private static let shapeKind = "svg"
     private static let sampleSide = 8
 
     public func place(_ file: URL, as layer: ChopLayer) throws {
@@ -15,10 +13,10 @@ extension ChopFolder {
         if isShape, layer.takesShapes {
             guard let read = try? Data(contentsOf: file) else { throw layer.refusal }
             guard read.count <= ChopLayer.limit else { throw layer.largeRefusal }
-            name = layer == .shape ? Self.shapeName : Self.reliefShapeName
+            name = layer == .shape ? ChopLayer.shapeName : ChopLayer.reliefShapeName
             data = read
         } else if !isShape, layer.takesPictures, let read = try? Data(contentsOf: file), let png = ChopLayer.fitted(read), let picture = Self.picture(of: png) {
-            name = layer == .relief ? (Self.isNormalMap(picture) ? Self.normalName : Self.heightName) : layer.names[0]
+            name = layer == .relief ? (Self.isNormalMap(picture) ? ChopLayer.normalName : ChopLayer.heightName) : layer.names[0]
             data = png
         } else {
             throw layer.refusal
@@ -33,7 +31,7 @@ extension ChopFolder {
             let file = url.appendingPathComponent(name)
             if FileManager.default.fileExists(atPath: file.path) { try trash(file) }
         }
-        try? FileManager.default.removeItem(at: url.appendingPathComponent(ChopFiles.fileName))
+        claim()
     }
 
     private static func picture(of png: Data) -> CGImage? {

@@ -25,12 +25,12 @@ final class ChopFolderTests: XCTestCase {
 
         let chop = ChopFolder(url: folder).read()
 
-        XCTAssertEqual(chop.shape, folder.appendingPathComponent("shape.svg").path)
-        XCTAssertEqual(chop.body, folder.appendingPathComponent("body.png").path)
-        XCTAssertEqual(chop.art, folder.appendingPathComponent("relief.svg").path)
+        XCTAssertEqual(chop.files[.shape]?.path, folder.appendingPathComponent("shape.svg").path)
+        XCTAssertEqual(chop.files[.body]?.path, folder.appendingPathComponent("body.png").path)
+        XCTAssertEqual(chop.files[.relief]?.path, folder.appendingPathComponent("relief.svg").path)
         XCTAssertEqual(chop.relief, .pressed)
         XCTAssertEqual(chop.signedDepth, -2)
-        XCTAssertTrue(chop.artIsShape)
+        XCTAssertTrue(chop.reliefIsShape)
         XCTAssertFalse(chop.hasFoil)
     }
 
@@ -53,7 +53,7 @@ final class ChopFolderTests: XCTestCase {
 
     func testThePlainChopHasASymbolAsItsReliefAndTheSettingsNameAnotherOrNone() throws {
         XCTAssertEqual(Chop.plain.symbol, "signature")
-        XCTAssertTrue(Chop.plain.artIsShape)
+        XCTAssertTrue(Chop.plain.reliefIsShape)
         XCTAssertTrue(Chop.plain.hasFoilColor)
 
         try write("chop.toml", "symbol = \"seal.fill\"\n")
@@ -63,19 +63,19 @@ final class ChopFolderTests: XCTestCase {
         try write("chop.toml", "symbol = \"\"\n")
         let bare = ChopFolder(url: folder).read()
         XCTAssertEqual(bare.symbol, "")
-        XCTAssertFalse(bare.artIsShape)
+        XCTAssertFalse(bare.reliefIsShape)
 
         try write("relief.png")
-        XCTAssertFalse(ChopFolder(url: folder).read().artIsShape)
+        XCTAssertFalse(ChopFolder(url: folder).read().reliefIsShape)
     }
 
     func testAFinishPictureIsTheMaskOfTheFinish() throws {
-        XCTAssertNil(ChopFolder(url: folder).read().mask)
+        XCTAssertNil(ChopFolder(url: folder).read().files[.finish])
 
         try write("finish.png")
         let chop = ChopFolder(url: folder).read()
 
-        XCTAssertEqual(chop.mask, folder.appendingPathComponent("finish.png").path)
+        XCTAssertEqual(chop.files[.finish]?.path, folder.appendingPathComponent("finish.png").path)
     }
 
     func testANormalMapWinsOverAHeightMapAndAShape() throws {
@@ -85,10 +85,10 @@ final class ChopFolderTests: XCTestCase {
 
         let chop = ChopFolder(url: folder).read()
 
-        XCTAssertEqual(chop.art, folder.appendingPathComponent("normal.png").path)
-        XCTAssertTrue(chop.artIsNormal)
-        XCTAssertFalse(chop.artIsShape)
-        XCTAssertFalse(Chop(values: ["art": ["/chop/relief.png"]]).artIsNormal)
+        XCTAssertEqual(chop.files[.relief]?.path, folder.appendingPathComponent("normal.png").path)
+        XCTAssertTrue(chop.reliefIsNormal)
+        XCTAssertFalse(chop.reliefIsShape)
+        XCTAssertFalse(Chop(files: [.relief: ChopFile(path: "/chop/relief.png")]).reliefIsNormal)
     }
 
     func testAHeightMapWinsOverAShapeAndTheDepthStaysInItsRange() throws {
@@ -98,8 +98,8 @@ final class ChopFolderTests: XCTestCase {
 
         let chop = ChopFolder(url: folder).read()
 
-        XCTAssertEqual(chop.art, folder.appendingPathComponent("relief.png").path)
-        XCTAssertFalse(chop.artIsShape)
+        XCTAssertEqual(chop.files[.relief]?.path, folder.appendingPathComponent("relief.png").path)
+        XCTAssertFalse(chop.reliefIsShape)
         XCTAssertEqual(chop.signedDepth, 3)
     }
 
@@ -144,7 +144,23 @@ final class ChopFolderTests: XCTestCase {
 
         try write(ChopFiles.fileName, "{}")
         try ChopFolder(url: folder).keep(.plain)
-        XCTAssertFalse(ChopFiles.isTravelled(folder))
+        XCTAssertTrue(ChopFolder(url: folder).isOwn())
+    }
+
+    func testAReplacedFileOfTheSameNameMakesAnotherChop() throws {
+        try write("body.png", "one")
+        let first = ChopFolder(url: folder).read()
+        XCTAssertEqual(ChopFolder(url: folder).read(), first)
+
+        try write("body.png", "two")
+
+        XCTAssertNotEqual(ChopFolder(url: folder).read(), first)
+    }
+
+    func testTheSettingsNameNoFileOfALayer() throws {
+        try write("chop.toml", "shape = \"/etc/hosts\"\nshape-file = \"/etc/hosts\"\nbody-file = \"/etc/hosts\"\n")
+
+        XCTAssertEqual(ChopFolder(url: folder).read(), .plain)
     }
 
     func testSettingsThatDoNotReadStayAsTheyAre() throws {

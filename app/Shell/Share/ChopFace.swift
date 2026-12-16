@@ -48,7 +48,7 @@ struct ChopFace: View {
 
     @ViewBuilder
     private func cut(_ content: some View) -> some View {
-        if let shape = pictures?.shape {
+        if let shape = pictures?.layers[.shape] {
             content.mask(Image(nsImage: shape).resizable().frame(width: side, height: side))
         } else {
             content.clipShape(ChopScallop())
@@ -58,7 +58,7 @@ struct ChopFace: View {
     @ViewBuilder
     private func surface(_ look: KeyLook, tilt: CGPoint, isBodyAlone: Bool = false) -> some View {
         let foil = foil(look, tilt: tilt)
-        if let body = pictures?.body {
+        if let body = pictures?.layers[.body] {
             ZStack {
                 Image(nsImage: body).resizable().scaledToFill().frame(width: side, height: side).clipped()
                 if chop.hasFoil, !isBodyAlone { foil.blendMode(.overlay).opacity(SpotTheme.chopFoilOverBody * chop.shine) }
@@ -77,7 +77,7 @@ struct ChopFace: View {
 
     @ViewBuilder
     private func masked(_ foil: some View) -> some View {
-        if let mask = pictures?.mask {
+        if let mask = pictures?.layers[.finish] {
             foil.mask(Image(nsImage: mask).resizable().frame(width: side, height: side).luminanceToAlpha())
         } else {
             foil
@@ -86,11 +86,11 @@ struct ChopFace: View {
 
     @ViewBuilder
     private func lit(_ content: some View, tilt: CGPoint) -> some View {
-        if let art = pictures?.art {
+        if let relief = pictures?.layers[.relief] {
             content.drawingGroup().colorEffect(ShaderLibrary.default.relief(
                 .float2(CGSize(width: side, height: side)), .float2(tilt), .float(chop.signedDepth),
-                .float(chop.relief == .flat ? SpotTheme.chopFlat : 0), .float(chop.artIsShape ? 1 : 0),
-                .float(chop.artIsNormal ? 1 : 0), .image(Image(nsImage: art))
+                .float(chop.relief == .flat ? SpotTheme.chopFlat : 0), .float(chop.reliefIsShape ? 1 : 0),
+                .float(chop.reliefIsNormal ? 1 : 0), .image(Image(nsImage: relief))
             ))
         } else {
             content

@@ -104,34 +104,96 @@ final class SettingsAccountTests: PanelCase {
         XCTAssertNil(AccountStatus(id: nil, npub: "", handle: nil, since: nil).sinceLine)
     }
 
-    func testAChangeOfTheSignShowsAtOnceAndIsKeptInTheFolderOfTheAccount() async throws {
+    func testAChangeOfTheChopShowsAtOnceAndIsKeptInTheFolderOfTheAccount() async throws {
         takeCalls()
         await book.read()
         await book.makeAccount(handle: "tony")
         let account = try XCTUnwrap(book.account?.id)
         let chop = try XCTUnwrap(book.author?.chop).with(relief: .pressed, depth: 2, finish: .sheen, shine: 0.5)
 
-        book.keep(sign: chop)
+        book.chop.keep(chop)
 
         XCTAssertEqual(book.author?.chop, chop)
-        await book.signWrite?.value
+        await book.chop.written()
         XCTAssertEqual(model.files.chop(of: account).read(), chop)
         await book.read()
         XCTAssertEqual(book.author?.chop, chop)
     }
 
-    func testADraftOfTheSignShowsWhileALevelMovesAndEndsWithIt() {
-        let draft = ChopDraft()
-        XCTAssertNil(draft.chop)
+    func testADraftOfTheChopShowsWhileALevelMovesAndIsKeptWhenItSettles() async throws {
+        takeCalls()
+        await book.read()
+        await book.makeAccount(handle: "tony")
+        let kept = try XCTUnwrap(book.author?.chop)
 
-        draft.take(Chop.plain.with(depth: 2))
-        XCTAssertEqual(draft.chop?.depth, 2)
+        book.chop.move(to: kept.with(depth: 2))
+        XCTAssertEqual(book.chop.draft?.depth, 2)
+        XCTAssertEqual(book.author?.chop.depth, 1)
 
-        draft.end()
-        XCTAssertNil(draft.chop)
+        book.chop.settle()
+        XCTAssertNil(book.chop.draft)
+        XCTAssertEqual(book.author?.chop.depth, 2)
+        await book.chop.written()
     }
 
-    func testAFilePlacedAsALayerOfTheSignShowsInTheChopAndAWrongOneSaysWhy() async throws {
+    func testChangesOfTheChopMadeAtOnceAreAllKeptInTheirOrder() async throws {
+        takeCalls()
+        await book.read()
+        await book.makeAccount(handle: "tony")
+        let account = try XCTUnwrap(book.account?.id)
+        let files = try temporaryFolder()
+        let shape = files.appendingPathComponent("star.svg")
+        let relief = files.appendingPathComponent("mark.svg")
+        for file in [shape, relief] { try "<svg/>".write(to: file, atomically: true, encoding: .utf8) }
+        let chop = try XCTUnwrap(book.author?.chop)
+
+        book.chop.place(shape, as: .shape)
+        book.chop.keep(chop.with(depth: 2))
+        book.chop.place(relief, as: .relief)
+        book.chop.remove(.shape)
+        await book.chop.written()
+
+        XCTAssertEqual(book.author?.chop, model.files.chop(of: account).read())
+        XCTAssertEqual(book.author?.chop.depth, 2)
+        XCTAssertEqual(book.author?.chop.files.keys.map(\.self), [.relief])
+    }
+
+    func testALevelNeverShowsItsOldValueAgainWhileAnEarlierFileIsWritten() async throws {
+        takeCalls()
+        await book.read()
+        await book.makeAccount(handle: "tony")
+        let shape = try temporaryFolder().appendingPathComponent("star.svg")
+        try "<svg/>".write(to: shape, atomically: true, encoding: .utf8)
+        let chop = try XCTUnwrap(book.author?.chop)
+
+        book.chop.place(shape, as: .shape)
+        book.chop.keep(chop.with(depth: 2))
+        let shown = Shown(book)
+        await book.chop.written()
+
+        XCTAssertNotNil(book.author?.chop.files[.shape])
+        XCTAssertEqual(Set(shown.depths + [book.author?.chop.depth]), [2])
+    }
+
+    @MainActor
+    private final class Shown {
+        private(set) var depths: [Double?] = []
+        private let book: SettingsBook
+
+        init(_ book: SettingsBook) {
+            self.book = book
+            watch()
+        }
+
+        private func watch() {
+            let depth = withObservationTracking { book.author?.chop.depth } onChange: { [weak self] in
+                MainActor.assumeIsolated { self?.watch() }
+            }
+            depths.append(depth)
+        }
+    }
+
+    func testAFilePlacedAsALayerOfTheChopShowsInTheChopAndAWrongOneSaysWhy() async throws {
         takeCalls()
         await book.read()
         await book.makeAccount(handle: "tony")
@@ -139,16 +201,16 @@ final class SettingsAccountTests: PanelCase {
         let files = try temporaryFolder()
         let shape = files.appendingPathComponent("star.svg")
         try "<svg/>".write(to: shape, atomically: true, encoding: .utf8)
-        let edition = book.signEdition
 
-        await book.place(shape, asSign: .shape)
+        book.chop.place(shape, as: .shape)
+        await book.chop.written()
 
-        XCTAssertEqual(book.author?.chop.shape, model.files.chop(of: account).url.appendingPathComponent("shape.svg").path)
-        XCTAssertEqual(book.signEdition, edition + 1)
+        XCTAssertEqual(book.author?.chop.files[.shape]?.path, model.files.chop(of: account).url.appendingPathComponent("shape.svg").path)
 
-        await book.place(shape, asSign: .body)
+        book.chop.place(shape, as: .body)
+        await book.chop.written()
 
-        XCTAssertNil(book.author?.chop.body)
+        XCTAssertNil(book.author?.chop.files[.body])
         XCTAssertEqual(model.toasts.queue.last?.note.words, "The body takes a picture.")
     }
 
@@ -158,11 +220,13 @@ final class SettingsAccountTests: PanelCase {
         await book.makeAccount(handle: "tony")
         let shape = try temporaryFolder().appendingPathComponent("star.svg")
         try "<svg/>".write(to: shape, atomically: true, encoding: .utf8)
-        await book.place(shape, asSign: .shape)
+        book.chop.place(shape, as: .shape)
+        await book.chop.written()
 
-        await book.remove(sign: .shape)
+        book.chop.remove(.shape)
+        await book.chop.written()
 
-        XCTAssertNil(book.author?.chop.shape)
+        XCTAssertNil(book.author?.chop.files[.shape])
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("trash/shape.svg").path))
     }
 }

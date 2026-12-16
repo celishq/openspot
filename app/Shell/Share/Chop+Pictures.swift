@@ -4,21 +4,21 @@ import OpenspotCore
 extension Chop {
     @concurrent
     func readPictures(withNormal: Bool = false) async -> ChopPictures {
-        let picture = { (path: String?) in path.flatMap { NSImage(contentsOfFile: $0) } }
-        let art = picture(art) ?? symbolPicture()
-        return ChopPictures(shape: picture(shape), body: picture(body), art: art, mask: picture(mask), normal: withNormal ? art.flatMap(normalPicture) : nil)
+        var layers = files.compactMapValues { NSImage(contentsOfFile: $0.path) }
+        if layers[.relief] == nil { layers[.relief] = symbolPicture() }
+        return ChopPictures(layers: layers, normal: withNormal ? layers[.relief].flatMap(normalPicture) : nil)
     }
 
-    private func normalPicture(of art: NSImage) -> NSImage? {
-        if artIsNormal { return art }
-        guard let map = art.cgImage(forProposedRect: nil, context: nil, hints: nil).flatMap(normalMap) else { return nil }
+    private func normalPicture(of relief: NSImage) -> NSImage? {
+        if reliefIsNormal { return relief }
+        guard let map = relief.cgImage(forProposedRect: nil, context: nil, hints: nil).flatMap(normalMap) else { return nil }
         return NSImage(cgImage: map, size: NSSize(width: map.width, height: map.height))
     }
 
     private func symbolPicture() -> NSImage? {
         let side = SpotTokens.chopSymbolCanvas
         let room = side * SpotTokens.chopSymbolShare
-        guard art == nil, let mark = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: room, weight: .bold)) else { return nil }
+        guard files[.relief] == nil, let mark = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: room, weight: .bold)) else { return nil }
         let scale = min(room / mark.size.width, room / mark.size.height)
         let size = NSSize(width: mark.size.width * scale, height: mark.size.height * scale)
         guard let canvas = CGContext(

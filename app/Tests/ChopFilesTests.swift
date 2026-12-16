@@ -32,7 +32,7 @@ final class ChopFilesTests: XCTestCase {
         XCTAssertTrue(ChopFiles.write(travel.hash, blob: lookup(travel.blobs), to: copy))
         XCTAssertEqual(ChopFolder(url: copy).read().symbol, "star")
         XCTAssertEqual(ChopFolder(url: copy).read().finish, .sheen)
-        XCTAssertNotNil(ChopFolder(url: copy).read().shape)
+        XCTAssertNotNil(ChopFolder(url: copy).read().files[.shape])
         XCTAssertFalse(FileManager.default.fileExists(atPath: copy.appendingPathComponent("notes.txt").path))
     }
 

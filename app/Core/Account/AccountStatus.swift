@@ -19,7 +19,11 @@ public struct AccountStatus: PrintedRecord, Equatable, Sendable {
     public let sync: Bool?
 
     public var sinceLine: String? {
-        let parts = since?.split(separator: "-") ?? []
+        since.flatMap(Self.sinceLine)
+    }
+
+    static func sinceLine(of day: String) -> String? {
+        let parts = day.split(separator: "-")
         guard parts.count == 3, let month = Int(parts[1]), (1...12).contains(month) else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "en")

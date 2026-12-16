@@ -117,7 +117,7 @@ public struct SpotProof: Equatable, Sendable {
             let own = releases.filter { $0.account == account }
             return Author(
                 account: account, handle: own.last?.handle, chop: chop(account), versions: own.map(\.version), isForkSource: fork?.account == account,
-                publicKey: accounts.first { $0.id == account }?.current
+                shortKey: accounts.first { $0.id == account }.map { AccountKey.short(AccountKey.npub(of: $0.current)) }
             )
         }
     }

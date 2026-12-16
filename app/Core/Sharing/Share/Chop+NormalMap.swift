@@ -7,17 +7,17 @@ extension Chop {
     private static let heightSlope = 8.0
     private static let leastSlopeDepth = 0.2
 
-    public func normalMap(of art: CGImage) -> CGImage? {
+    public func normalMap(of relief: CGImage) -> CGImage? {
         let side = Self.normalSide
         guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        context.draw(art, in: CGRect(x: 0, y: 0, width: side, height: side))
+        context.draw(relief, in: CGRect(x: 0, y: 0, width: side, height: side))
         guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         var height = [Double](repeating: 0, count: side * side)
         for at in 0..<side * side {
             let pixel = pixels + at * 4
-            height[at] = artIsShape ? Double(pixel[3]) / 255 : (Double(pixel[0]) * 0.3 + Double(pixel[1]) * 0.59 + Double(pixel[2]) * 0.11) / 255
+            height[at] = reliefIsShape ? Double(pixel[3]) / 255 : (Double(pixel[0]) * 0.3 + Double(pixel[1]) * 0.59 + Double(pixel[2]) * 0.11) / 255
         }
-        if artIsShape {
+        if reliefIsShape {
             for _ in 0..<Self.softPasses {
                 var soft = height
                 for y in 1..<side - 1 {
@@ -30,7 +30,7 @@ extension Chop {
                 height = soft
             }
         }
-        let strength = (artIsShape ? Self.shapeSlope : Self.heightSlope) * max(depth, Self.leastSlopeDepth) * (relief == .pressed ? -1 : 1)
+        let strength = (reliefIsShape ? Self.shapeSlope : Self.heightSlope) * max(depth, Self.leastSlopeDepth) * (self.relief == .pressed ? -1 : 1)
         for y in 0..<side {
             for x in 0..<side {
                 let left = height[y * side + max(x - 1, 0)], right = height[y * side + min(x + 1, side - 1)]

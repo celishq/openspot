@@ -2,11 +2,6 @@ import Foundation
 
 public struct ChopFolder: Sendable {
     static let folderName = "chop"
-    static let shapeName = "shape.svg"
-    static let bodyName = "body.png"
-    static let normalName = "normal.png"
-    static let artNames = [normalName, heightName, reliefShapeName]
-    static let maskName = "finish.png"
     static let settingsName = "chop.toml"
 
     public let url: URL
@@ -16,17 +11,25 @@ public struct ChopFolder: Sendable {
         FileManager.default.fileExists(atPath: url.path)
     }
 
+    func isOwn() -> Bool {
+        isFound() && !FileManager.default.fileExists(atPath: travelList.path)
+    }
+
+    func claim() {
+        try? FileManager.default.removeItem(at: travelList)
+    }
+
     public func read() -> Chop {
-        let path = { (name: String) -> String? in
-            let file = url.appendingPathComponent(name).path
-            return FileManager.default.fileExists(atPath: file) ? file : nil
+        let files = ChopLayer.allCases.compactMap { layer in
+            layer.names.lazy.compactMap { ChopFile(foundAt: url.appendingPathComponent($0).path) }.first.map { (layer, $0) }
         }
         let text = (try? String(contentsOf: url.appendingPathComponent(Self.settingsName), encoding: .utf8)) ?? ""
-        var values = ((try? ConfigDocument(text: text))?.values ?? [:]).compactMapValues(Self.word).mapValues { [$0] }
-        for (key, file) in [("shape", path(Self.shapeName)), ("body", path(Self.bodyName)), ("art", Self.artNames.lazy.compactMap(path).first), ("mask", path(Self.maskName))] {
-            values[key] = file.map { [$0] }
-        }
-        return Chop(values: values)
+        let levels = ((try? ConfigDocument(text: text))?.values ?? [:]).compactMapValues(Self.word).mapValues { [$0] }
+        return Chop(files: Dictionary(uniqueKeysWithValues: files), levels: levels)
+    }
+
+    private var travelList: URL {
+        url.appendingPathComponent(ChopFiles.fileName)
     }
 
     private static func word(_ value: ConfigDocument.Value) -> String? {

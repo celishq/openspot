@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct AccountSignLayerTile: View {
+struct AccountChopLayerTile: View {
     let key: String
     let chop: Chop
     let layer: ChopLayer

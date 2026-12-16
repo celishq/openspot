@@ -3,6 +3,11 @@ import Foundation
 public enum ChopLayer: String, CaseIterable, Sendable {
     case shape, body, relief, finish
 
+    static let shapeName = "shape.svg"
+    static let normalName = "normal.png"
+    static let heightName = "relief.png"
+    static let reliefShapeName = "relief.svg"
+
     public var title: String {
         rawValue.capitalized
     }
@@ -16,7 +21,7 @@ public enum ChopLayer: String, CaseIterable, Sendable {
     }
 
     public func line(of chop: Chop) -> String {
-        if let file = chop.file(of: self) { return URL(fileURLWithPath: file).lastPathComponent }
+        if let file = chop.files[self] { return URL(fileURLWithPath: file.path).lastPathComponent }
         return switch self {
         case .shape: "A scalloped circle. Takes an .svg file."
         case .body: "The foil of your key. Takes a picture."
@@ -27,10 +32,10 @@ public enum ChopLayer: String, CaseIterable, Sendable {
 
     var names: [String] {
         switch self {
-        case .shape: [ChopFolder.shapeName]
-        case .body: [ChopFolder.bodyName]
-        case .relief: ChopFolder.artNames
-        case .finish: [ChopFolder.maskName]
+        case .shape: [Self.shapeName]
+        case .body: ["body.png"]
+        case .relief: [Self.normalName, Self.heightName, Self.reliefShapeName]
+        case .finish: ["finish.png"]
         }
     }
 

@@ -472,7 +472,7 @@ extension SpotTokens {
     public static let chopLabelRoom: CGFloat = 16
     public static let accountChopSide: CGFloat = 100
     public static let accountChopGap: CGFloat = 12
-    public static let accountSignGap: CGFloat = 8
+    public static let accountChopLineGap: CGFloat = 8
     public static let accountLayerTile: CGFloat = 96
     public static let accountLayerCorner: CGFloat = 16
     public static let accountLayerInset: CGFloat = 12

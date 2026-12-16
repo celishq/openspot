@@ -23,7 +23,7 @@ extension SettingsView {
     @ViewBuilder
     private func signedIn(_ account: AccountStatus) -> some View {
         bare {
-            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, draft: signDraft, edition: book.signEdition, moves: true) {
+            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, own: book.chop, moves: true) {
                 Text("@\(account.handle.flatMap { AccountHandle($0)?.name } ?? "yourname")")
                     .foregroundStyle(account.handle == nil ? .secondary : .primary)
                     .lineLimit(1)
@@ -33,26 +33,26 @@ extension SettingsView {
                 if let key = account.shortNpub { Text(key).monospaced() }
                 if let since = account.sinceLine { Text(since) }
                 Group {
-                    if editsSign {
-                        Button("Save") { editsSign = false }
+                    if editsChop {
+                        Button("Save") { editsChop = false }
                             .buttonStyle(.borderedProminent)
                     } else {
-                        Button("Edit Your Sign") { editsSign = true }
+                        Button("Edit Your Chop") { editsChop = true }
                     }
                 }
                 .foregroundStyle(.primary)
-                .padding(.top, SpotTokens.accountSignGap)
+                .padding(.top, SpotTokens.accountChopLineGap)
             } actions: {
                 menu(account)
             }
             .padding(.horizontal, -SpotTokens.pageTileBleed)
         }
-        if editsSign, let key = account.id, let chop = book.author?.chop {
+        if editsChop, let key = account.id, let chop = book.author?.chop {
             group("Layers") {
-                ForEach(ChopLayer.allCases, id: \.self) { AccountSignLayerRow(book: book, key: key, chop: chop, layer: $0) }
+                ForEach(ChopLayer.allCases, id: \.self) { AccountChopLayerRow(own: book.chop, key: key, chop: chop, layer: $0) }
             }
-            group("Sign") {
-                AccountSignRows(book: book, kept: chop, draft: signDraft)
+            group("Chop") {
+                AccountChopRows(own: book.chop, kept: chop)
             }
         }
         group("Backup") {
