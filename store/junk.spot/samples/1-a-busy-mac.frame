@@ -1,5 +1,5 @@
 frame=
-class=gap-inner
+class=gap-inner wide:px-3 square:px-3
 detail=Measured 2 h ago
 
 box=card

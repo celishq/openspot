@@ -5,7 +5,7 @@ cover="$OPENSPOT_DATA/cover.jpg"
 # Prints the card: the cover, the song and its artist, how far it played, and the controls. It takes the title, the
 # artist, the share played from 0 to 1, the time played, whether it plays, and the path of the cover.
 card() {
-  printf 'frame=\nclass=gap-3 items-center card:gap-inner small:p-0 wide:flex-row strip:flex-row large:flex-row large:items-stretch\n\n'
+  printf 'frame=\nclass=gap-3 items-center card:gap-inner wide:flex-row wide:px-3 strip:flex-row large:flex-row large:items-stretch\n\n'
   printf 'picture=cover\nclass=sheet:size-56 rounded-inner overflow-hidden card:aspect-square small:w-full wide:h-full strip:h-full large:h-full square:size-10 square:self-start\n'; openspot_kv value "$6"; printf '\n'
   printf 'box=side\nclass=self-stretch gap-inner small:hidden card:grow strip:flex-row strip:items-center large:justify-between\n\n'
   printf 'box=words\nparent=side\nclass=strip:grow\n\n'

@@ -16,6 +16,7 @@ enum SpotSheetPicture {
     static func run(text: String, path: String, view source: String? = nil, spot: Spot? = nil, isLight: Bool = false) -> Never {
         SpotPicture.start(isLight: isLight)
         let file = source.map { URL(fileURLWithPath: $0) }
+        SpotViews.ownFile = file
         let kinds = spot?.kinds ?? file.map { BlockKind.kinds(views: [$0.deletingPathExtension().lastPathComponent: $0.path]) } ?? BlockKind.all
         let output = Frame(text: text, kinds: kinds)
         let panel = SheetParts(output: output, variants: [.sheet, isLight ? .light : .dark])

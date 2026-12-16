@@ -1,5 +1,5 @@
 frame=
-class=gap-3 items-center card:gap-inner small:p-0 wide:flex-row strip:flex-row large:flex-row large:items-stretch
+class=gap-3 items-center card:gap-inner wide:flex-row wide:px-3 strip:flex-row large:flex-row large:items-stretch
 
 picture=cover
 class=sheet:size-56 rounded-inner overflow-hidden card:aspect-square small:w-full wide:h-full strip:h-full large:h-full square:size-10 square:self-start
