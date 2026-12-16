@@ -1,0 +1,252 @@
+import XCTest
+@testable import OpenspotCore
+
+final class WindowsSpotTests: RepoSpotsCase {
+    private static let link = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+
+    private static let program = Task { () throws -> URL in
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-windows-\(UUID().uuidString)/windows.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Repo.spot("windows"), to: folder)
+        guard let build = SpotBuild(folder: folder) else { throw SpotError.fault("Windows names no build.") }
+        try await build.run()
+        return build.program
+    }
+    private static let moved = "-0.01 25 720 875"
+
+    private func standIn(_ folder: URL) -> [String: String] {
+        ["board.swift": """
+        import Foundation
+        \(Self.note(to: folder))
+        final class Board {
+            static let columns = 6
+            static let rows = 6
+            private var picked: ((CGRect?) -> Void)?
+            func show(_ front: Front, before: CGRect?, picked: @escaping (CGRect?) -> Void) {
+                note("show")
+                if let before { note("before \\(before.words)") }
+                switch ProcessInfo.processInfo.environment["BOARD"] ?? "" {
+                case "cancel": DispatchQueue.main.async { picked(nil) }
+                case "left": DispatchQueue.main.async { picked(CGRect(x: 0, y: 25, width: 720, height: 875)) }
+                default: self.picked = picked
+                }
+            }
+            func hide() {
+                note("hide")
+                let done = picked
+                picked = nil
+                done?(nil)
+            }
+            func land() { note("land") }
+        }
+        """, "front.swift": """
+        import Foundation
+        struct Front {
+            let window: Held?
+            let areas = [CGRect(x: 0, y: 25, width: 1440, height: 875)]
+            static func read() -> Front { Front(window: Held(id: "7-42", frame: CGRect(x: 100, y: 120, width: 800, height: 600))) }
+        }
+        """]
+    }
+
+    private func windows(in folder: URL, board: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
+        try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
+        try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
+        let program = try await swiftSpot("windows", in: folder, standIns: standIn(folder))
+        let script = staying(program, as: "windows", home: folder, variables: ["BOARD": board, "OPENSPOT_DATA": folder.path])
+        return (script, SpotFrames(script.start()))
+    }
+
+    private func press(_ keys: String..., window: String = "100 120 800 600", areas: String = "0 25 1440 875") async throws -> [String] {
+        let windows = try await Self.program.value
+        return try await ScriptProcess.output(url: windows, arguments: ["keys", window, areas] + keys, base: TestEnvironment.values).split(separator: "\n").map(String.init)
+    }
+
+    private func calls(in folder: URL) -> String {
+        (try? read("calls", in: folder)) ?? ""
+    }
+
+    func testAnArrowTakesAHalfAndTheNextOneACorner() async throws {
+        let pressed = try await press("left", "up", "right", "right", "down")
+
+        XCTAssertEqual(pressed, [
+            "-0.01 25 720 875|Left, 1/2 wide, full height",
+            "-0.01 25 720 438|Top left, 1/2 wide, 1/2 high",
+            "360 25 720 438|Top center, 1/2 wide, 1/2 high",
+            "720 25 720 438|Top right, 1/2 wide, 1/2 high",
+            "720 244 720 437|Middle right, 1/2 wide, 1/2 high"
+        ])
+    }
+
+    func testAShiftArrowMovesTheEdgeThatIsFreeAndStopsAtTheFullSide() async throws {
+        let left = try await press("left", "shift+right", "shift+right", "shift+right", "shift+right", "shift+left")
+        let right = try await press("right", "shift+left", "shift+right", "shift+right")
+        let center = try await press("left", "right", "shift+right")
+
+        XCTAssertEqual(left.map { $0.split(separator: "|")[1] }, [
+            "Left, 1/2 wide, full height", "Left, 2/3 wide, full height", "Left, 3/4 wide, full height", "Full screen", "Full screen", "Left, 3/4 wide, full height"
+        ])
+        XCTAssertEqual(right.map { $0.split(separator: "|")[1] }, [
+            "Right, 1/2 wide, full height", "Right, 2/3 wide, full height", "Right, 1/2 wide, full height", "Right, 1/3 wide, full height"
+        ])
+        XCTAssertEqual(center.last, "240 25 960 875|Center, 2/3 wide, full height")
+    }
+
+    func testAnOptionArrowMovesTheWindowAtItsOwnSize() async throws {
+        let free = try await press("option+right", "option+right", "option+down")
+        let chosen = try await press("left", "option+right")
+
+        XCTAssertEqual(free, ["320 120 800 600|Center, same size", "640 120 800 600|Right, same size", "640 163 800 600|Middle right, same size"])
+        XCTAssertEqual(chosen.last, "320 25 800 600|Top center, same size")
+    }
+
+    func testAnArrowPastTheEdgeGoesToTheDisplayBesideIt() async throws {
+        let two = "0 25 1440 875;1440 0 1920 1080"
+        let half = try await press("right", "right", "left", areas: two)
+        let own = try await press("option+right", "option+right", "option+right", areas: two)
+        let alone = try await press("right", "right")
+
+        XCTAssertEqual(half, ["720 25 720 875|Right, 1/2 wide, full height", "1440 -0.01 960 1080|Left, 1/2 wide, full height", "720 25 720 875|Right, 1/2 wide, full height"])
+        XCTAssertEqual(try XCTUnwrap(own.last).hasPrefix("1440 "), true)
+        XCTAssertEqual(try XCTUnwrap(own.last).hasSuffix(" 800 600|Left, same size"), true, own.last ?? "")
+        XCTAssertEqual(alone.last, alone.first)
+    }
+
+    func testADragTakesTheCellsBetweenTwoCornersAndTheKeysGoOnFromIt() async throws {
+        let dragged = try await press("1,1-4,3", "4,3-1,1", "0,0-5,5", "-2,0-9,0", "2,0-4,5", "right")
+
+        XCTAssertEqual(dragged[0], "240 171 960 437|Center, 2/3 wide, 1/2 high")
+        XCTAssertEqual(dragged[1], dragged[0])
+        XCTAssertEqual(dragged[2], "-0.01 25 1440 875|Full screen")
+        XCTAssertEqual(dragged[4], "480 25 720 875|1/2 wide, full height")
+        XCTAssertEqual(dragged[5], "720 25 720 875|Right, 1/2 wide, full height")
+    }
+
+    func testEachFrameOfTheBoardIsTheFrameThatTheMoveGivesTheWindow() async throws {
+        for area in ["0 33 1728 1084", "-1920 -200 1920 1055", "0 0 2560 1415"] {
+            for line in try await press("left", "up", "shift+right", "right", "2,1-4,3", window: "0 100 800 600", areas: area) {
+                let words = String(line.split(separator: "|")[0])
+                let frame = words.split(separator: " ").compactMap { Double($0) }
+                let move = try XCTUnwrap(WindowMove(words: [words]))
+
+                XCTAssertFalse(move.needsArea, words)
+                XCTAssertEqual(move.target(window: .zero, area: .zero), CGRect(x: frame[0], y: frame[1], width: frame[2], height: frame[3]))
+            }
+        }
+    }
+
+    func testEachCommandMovesTheFrontWindowWithNoBoardAndAHalfComesFirst() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder)
+        defer { script.stop() }
+
+        for (call, command) in ["full", "center", "left", "right", "top", "bottom"].enumerated() {
+            script.send(text: "call=\(call)\narg=\(command)\n\n")
+            try await wait("the end of \(command)") { frames.ends.count == call + 1 }
+        }
+
+        XCTAssertEqual(calls(in: folder), """
+        window move 0 0 1 1
+        window move 0.175 0.175 0.65 0.65
+        window move 0 0 1/2 1 0 0 1/3 1 0 0 2/3 1
+        window move 1/2 0 1/2 1 2/3 0 1/3 1 1/3 0 2/3 1
+        window move 0 0 1 1/2 0 0 1 1/3 0 0 1 2/3
+        window move 0 1/2 1 1/2 0 2/3 1 1/3 0 1/3 1 2/3
+
+        """)
+        XCTAssertFalse(notes(in: folder).contains("show"))
+    }
+
+    func testTheBoardGetsTheFrameTheWindowHadBeforeItsLastMove() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder, board: "cancel")
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\n")
+        try await wait("the end of the first board") { frames.ends == ["1"] }
+        XCTAssertEqual(notes(in: folder), "show\n")
+        script.send(text: "call=2\narg=left\n\n")
+        try await wait("the end of the move") { frames.ends == ["1", "2"] }
+        script.send(text: "call=3\narg=place\n\n")
+        try await wait("the end of the second board") { frames.ends == ["1", "2", "3"] }
+
+        XCTAssertEqual(notes(in: folder), "show\nland\nshow\nbefore 100 120 800 600\n")
+    }
+
+    func testAPressHoldsItsCallUntilTheBlockIsAppliedAndMovesTheFrontWindowToIt() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder, board: "left")
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\n")
+        try await wait("the end of the press") { frames.ends == ["1"] }
+
+        XCTAssertEqual(calls(in: folder), "window move \(Self.moved)\n")
+        XCTAssertEqual(notes(in: folder), "show\nland\n")
+        XCTAssertEqual(toasts(in: folder), [])
+    }
+
+    func testAMoveWithoutAccessibilityOpensItsSettingsAndShowsNoFailure() async throws {
+        let folder = try temporaryFolder()
+        let refused = "echo link=\(Self.link)\necho 'Openspot cannot move the window.' >&2\nexit 1"
+        let (script, frames) = try await windows(in: folder, board: "left", openspot: refused)
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\n")
+        try await wait("the end of the press") { frames.ends == ["1"] }
+
+        XCTAssertEqual(try read("opened", in: folder), "\(Self.link)\n")
+        XCTAssertEqual(toasts(in: folder), [])
+    }
+
+    func testAMoveThatFailsForAnotherReasonSaysWhy() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder, board: "left", openspot: "echo 'Openspot cannot find a window to move.' >&2\nexit 1")
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\n")
+        try await wait("the end of the press") { frames.ends == ["1"] }
+
+        XCTAssertEqual(toasts(in: folder), ["Openspot cannot find a window to move."])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("opened").path))
+    }
+
+    func testAPressThatThePersonCancelsMovesNothing() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder, board: "cancel")
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\n")
+        try await wait("the end of the press") { frames.ends == ["1"] }
+
+        XCTAssertEqual(calls(in: folder), "")
+        XCTAssertEqual(notes(in: folder), "show\n")
+    }
+
+    func testASecondPressWhileThePanelShowsEndsAtOnceAndAStopHidesThePanel() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder)
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\ncall=2\narg=place\n\n")
+        try await wait("the end of the second press") { frames.ends == ["2"] }
+        XCTAssertEqual(notes(in: folder), "show\n")
+        script.send(text: "stop=1\n\n")
+        try await wait("the end of the first press") { frames.ends == ["2", "1"] }
+
+        XCTAssertEqual(notes(in: folder), "show\nhide\n")
+        XCTAssertEqual(calls(in: folder), "")
+    }
+
+    func testTheEndOfStdinEndsTheSpotWhileThePanelShows() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder)
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\n")
+        try await wait("the panel") { self.notes(in: folder) == "show\n" }
+        script.end()
+
+        try await wait("the end of the spot") { !script.isRunning && frames.ended }
+    }
+}

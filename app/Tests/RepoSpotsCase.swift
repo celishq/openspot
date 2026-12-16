@@ -44,12 +44,6 @@ class RepoSpotsCase: XCTestCase {
         try script.run(arguments, environment: environment, input: input)
     }
 
-    func windowCall(_ slot: String) throws -> String {
-        let folder = try temporaryFolder()
-        try "#!/bin/sh\nprintf '%s\\n' \"$@\"\n".writeScript(to: folder.appendingPathComponent("openspot"))
-        return try URL(fileURLWithPath: "/bin/sh").run([try XCTUnwrap(try scan.scripts.first { $0.name == "Windows" }).url.path, slot], environment: ["PATH": "\(folder.path):/usr/bin:/bin"]).output
-    }
-
     func withPrivateHome(_ more: [String: String] = [:], settings: [String: String] = [:], _ body: (URL) async throws -> Void) async throws {
         let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")

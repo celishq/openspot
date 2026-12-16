@@ -1,5 +1,10 @@
-Moves the window in front to a half, a quarter, the center or full screen.
+Moves the window in front to any part of your screen, and shows you where it goes first.
 
-- **Snap a window.** Give each command a key in its Settings, and press it in any app.
+- **Place a window.** Give **Place Window** a key in Settings, and press it in any app. Press an arrow key for a half and another for a corner, or drag over the board. Return places the window.
+- **Change its size.** Press `⇧` and an arrow key.
+- **Keep its size.** To only move it, press `⌥` and an arrow key.
+- **Use another display.** At the edge, press the arrow key again.
+- **Put it back.** Open the board and press `⌘Z`.
+- **Skip the board.** Give **Left Side** or another command its own key. Press it again for a third, then two thirds.
 
-It sends nothing over the network.
+It needs Accessibility to move a window. It keeps the last place of your windows, and sends nothing over the network.

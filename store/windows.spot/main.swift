@@ -1,26 +1,39 @@
 #!/usr/bin/env swift
 
-// Openspot builds this file with the Swift files of `grid/`, and keeps one process while the panel shows, so a press
-// shows the grid at once. The call of a press stays open until the person picks a block or hides the grid, and the
-// pick moves the front window with `openspot window move`. A move that Accessibility refuses opens its settings.
+// Openspot builds this file with the Swift files of `sources/`. The call of `place` stays open until the person applies
+// a block or hides the board, and each move of a window goes through `openspot window move`. A move that Accessibility
+// refuses opens its settings.
 import AppKit
 
-let grid = Grid()
+let board = Board()
+let moves = Moves()
 var shown: String?
 
-/// Moves the front window to the block, then ends the call. Without Accessibility it opens the settings page that the
-/// move names, and shows no failure.
-func move(to pick: Pick, call: String) {
-    let words = ["window", "move", pick.text]
+/// The frames of each command that moves the front window with no board. A command pressed again takes its next frame.
+let places = [
+    "full": ["0 0 1 1"],
+    "center": ["0.175 0.175 0.65 0.65"],
+    "left": ["0 0 1/2 1", "0 0 1/3 1", "0 0 2/3 1"],
+    "right": ["1/2 0 1/2 1", "2/3 0 1/3 1", "1/3 0 2/3 1"],
+    "top": ["0 0 1 1/2", "0 0 1 1/3", "0 0 1 2/3"],
+    "bottom": ["0 1/2 1 1/2", "0 2/3 1 1/3", "0 1/3 1 2/3"],
+]
+
+/// Moves the front window, keeps the frame it had, then ends the call.
+func move(_ window: Held?, to frames: [String], call: String) {
     DispatchQueue.global().async {
-        let done = openspot(words)
+        let done = openspot(["window", "move"] + frames)
         let text = String(decoding: done.output + done.errors, as: UTF8.self)
-        DispatchQueue.main.async { moved(status: done.status, text: text, call: call) }
+        DispatchQueue.main.async {
+            if done.status == 0, let window { moves.keep(window) }
+            moved(status: done.status, text: text, call: call)
+        }
     }
 }
 
+/// Without Accessibility it opens the settings page that the move names, and shows no failure.
 func moved(status: Int32, text: String, call: String) {
-    grid.land()
+    board.land()
     let lines = text.split(separator: "\n").map(String.init)
     guard status != 0 else { return Link.end(call) }
     guard let link = lines.first(where: { $0.hasPrefix("link=") }).map({ String($0.dropFirst(5)) }) else {
@@ -75,55 +88,48 @@ func openspot(_ words: [String], input: Data = Data()) -> (status: Int32, output
     return (status & 0x7f == 0 ? (status >> 8) & 0xff : 128 + status & 0x7f, output, errors)
 }
 
-/// Answers `pick` and `frames` with the math of the grid and quits, so a test reaches it with no window.
+/// Answers `keys` with what each key makes of the block and quits, so a test reaches the board's rules with no window.
+/// A key is an arrow, such as `left`, `shift+left` or `option+left`, or a drag of cells, such as `0,0-2,5`.
 let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments.first == "frames" {
-    let numbers = arguments.dropFirst().compactMap { Double($0) }
-    guard numbers.count == 6, numbers[0] > 0, numbers[1] > 0 else {
-        FileHandle.standardError.write(Data("Use: grid frames <columns> <rows> <x> <y> <width> <height>\n".utf8))
+if arguments.first == "keys" {
+    func rect(_ text: String) -> CGRect? {
+        let numbers = text.split(separator: " ").compactMap { Double($0) }
+        return numbers.count == 4 ? CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3]) : nil
+    }
+    let rects = arguments.dropFirst().prefix(2).map { $0.split(separator: ";").compactMap { rect(String($0)) } }
+    guard rects.count == 2, let window = rects[0].first, !rects[1].isEmpty else {
+        FileHandle.standardError.write(Data("Use: windows keys '<x y width height>' '<area>[;<area>]...' <key>...\n".utf8))
         exit(2)
     }
-    let columns = Int(numbers[0]), rows = Int(numbers[1])
-    let area = CGRect(x: numbers[2], y: numbers[3], width: numbers[4], height: numbers[5])
-    var lines: [String] = []
-    for first in 0..<columns * rows {
-        for last in first..<columns * rows {
-            let pick = Pick(columns: columns, rows: rows, from: (first % columns, first / columns), to: (last % columns, last / columns))
-            let frame = pick.frame(in: area)
-            lines.append("\(pick.text)|\([frame.minX, frame.minY, frame.width, frame.height].map { String(Int($0)) }.joined(separator: " "))")
+    var desk = Desk(areas: rects[1], window: window)
+    for key in arguments.dropFirst(3) {
+        let parts = key.split(separator: "+").map(String.init)
+        if let way = parts.last.flatMap(Desk.Way.init) {
+            desk.press(parts.count == 1 ? .place : parts[0] == "shift" ? .size : .slide, way)
+        } else {
+            let cells = key.split { $0 == "," || $0 == "-" }.compactMap { Int($0) }
+            desk.block = Block(columns: Board.columns, rows: Board.rows, from: (cells[0], cells[1]), to: (cells[2], cells[3]))
         }
+        print("\(desk.frame?.words ?? "")|\(desk.block?.words ?? "")")
     }
-    print(lines.joined(separator: "\n"))
-    exit(0)
-}
-if arguments.first == "pick" {
-    let numbers = arguments.dropFirst().compactMap { Int($0) }
-    guard numbers.count == 6, numbers[0] > 0, numbers[1] > 0 else {
-        FileHandle.standardError.write(Data("Use: grid pick <columns> <rows> <column> <row> <column> <row>\n".utf8))
-        exit(2)
-    }
-    print(Pick(columns: numbers[0], rows: numbers[1], from: (numbers[2], numbers[3]), to: (numbers[4], numbers[5])).text)
     exit(0)
 }
 
 Link.listen { call in
     Link.start(call.id)
-    switch call.arguments.first {
-    case "show":
-        if call.input("openspot.event") == "openspot.panel.open" { grid.warm() }
-        Link.end(call.id)
-    case "place":
-        guard shown == nil else { return Link.end(call.id) }
-        shown = call.id
-        grid.show { pick in
-            shown = nil
-            guard let pick else { return Link.end(call.id) }
-            move(to: pick, call: call.id)
-        }
-    default: Link.end(call.id)
+    let action = call.arguments.first ?? ""
+    if let frames = places[action] { return move(Front.read().window, to: frames, call: call.id) }
+    guard action == "place", shown == nil else { return Link.end(call.id) }
+    shown = call.id
+    let front = Front.read()
+    let before = front.window.flatMap(moves.before)
+    board.show(front, before: before) { frame in
+        shown = nil
+        guard let frame else { return Link.end(call.id) }
+        move(front.window, to: [frame.words], call: call.id)
     }
 } stop: { id in
-    if id == shown { grid.hide() }
+    if id == shown { board.hide() }
 } end: {
     exit(0)
 }

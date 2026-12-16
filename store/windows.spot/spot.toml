@@ -1,11 +1,18 @@
 id = "windows"
-main = "windows.sh"
+main = "windows"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output windows; rm -f .arm64 .x86_64"
 title = "Windows"
 icon = "macwindow"
-detail = "Snap windows into place"
+detail = "Place windows where you want"
+keywords = ["grid", "snap", "tile", "resize", "half", "screen"]
+stay = true
 
 [uses]
 windows = "Moves the front window."
+
+[actions.place]
+title = "Place Window"
+icon = "square.grid.3x3"
 
 [actions.full]
 title = "Full Screen"
@@ -22,3 +29,11 @@ icon = "rectangle.lefthalf.inset.filled"
 [actions.right]
 title = "Right Side"
 icon = "rectangle.righthalf.inset.filled"
+
+[actions.top]
+title = "Top Side"
+icon = "rectangle.tophalf.inset.filled"
+
+[actions.bottom]
+title = "Bottom Side"
+icon = "rectangle.bottomhalf.inset.filled"

@@ -10,7 +10,7 @@ app/Local.xcconfig
 /core/files.spot/files
 /store/confetti.spot/confetti
 /store/dictate.spot/dictate
-/store/grid.spot/grid
+/store/windows.spot/windows
 /store/pen.spot/pen
 /examples/agents.spot/agents
 /examples/shot.spot/shot
