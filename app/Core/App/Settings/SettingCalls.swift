@@ -43,7 +43,7 @@ struct SettingCalls {
         return app + scripts.compactMap(\.rows).flatMap { $0.rows(in: config, secrets: kept[$0.spot] ?? [:]) }
     }
 
-    private static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
+    static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
         AppSetting.rows(flags.merging([
             .panelKey: (config.panelKey ?? .standard).text,
             .fixKey: (config.fixKey ?? .fix).text,

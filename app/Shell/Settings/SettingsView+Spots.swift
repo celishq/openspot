@@ -85,7 +85,7 @@ extension SettingsView {
 
     func keycaps(_ row: SettingRow) -> some View {
         let caps = book.value(of: row).caps
-        let clash = book.rows.clashing.contains(row.item)
+        let clash = book.rows.clash(of: row.item) != nil
         let isRecording = book.recording == row.item
         let field = SpotRoundShape(radius: SpotTokens.pageRecordCorner)
         let ink: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : caps.isEmpty ? .secondary : .primary

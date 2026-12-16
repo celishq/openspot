@@ -23,7 +23,7 @@ extension SpotTheme {
     static let settingsTileFarShadow = Color.black.opacity(0.08)
     static let settingsTileGlyphShadow = Color.black.opacity(0.2)
     static let settingsLate = Color.orange
-    static let settingsClash = Color.red
+    static let settingsClash = Color.orange
     static let settingsDone = Color.green
     static let settingsAccountTile = Color.gray
     static let settingsBarFade = [Color.black, Color.clear]

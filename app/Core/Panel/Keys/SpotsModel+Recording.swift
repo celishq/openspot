@@ -50,15 +50,20 @@ extension SpotsModel {
     private func readTakenKeys() {
         let systemKeys = files.systemKeys
         let config = files.config
-        let names = Dictionary(entries.map { ($0.id, $0.spot.name) }, uniquingKeysWith: { first, _ in first })
+        let spots = entries.compactMap(\.spot.rows)
+        let item = recordedSetting
         Task.detached { [weak self] in
-            var taken = systemKeys.read()
-            for key in config.read().keys {
-                guard case .key(let shortcut) = key.trigger else { continue }
-                taken.append(TakenKey(shortcut: shortcut, use: "opens \(names[key.spot] ?? key.spot)"))
-            }
-            await self?.keys.take(taken)
+            let kept = config.read()
+            let rows = SettingCalls.appRows(kept, flags: [:]) + spots.flatMap { $0.rows(in: kept, secrets: [:]) }
+            await self?.keys.take(TakenKeys(rows, system: systemKeys.read()), recording: item)
         }
+    }
+
+    private var recordedSetting: String {
+        guard let page = flow.current, page.spot == runs.shortcutSheet, let route = page.route else {
+            return "\(ReservedSetting.appSpot)/\(AppSetting.panelKey.rawValue)"
+        }
+        return route.replacingOccurrences(of: " ", with: "/")
     }
 
     public func stopRecording() {

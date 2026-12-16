@@ -8,14 +8,19 @@ final class KeyRecordingTests: XCTestCase {
         let input = try XCTUnwrap(Shortcut(code: 49, modifiers: .control))
         let free = try XCTUnwrap(Shortcut(code: 49, modifiers: .option))
         let keys = KeyRecording()
-        keys.take([TakenKey(shortcut: space, use: "opens Spotlight"), TakenKey(shortcut: input, use: "switches to the previous input source")])
+        keys.take(TakenKeys(system: [TakenKey(shortcut: space, use: "opens Spotlight"), TakenKey(shortcut: input, use: "switches to the previous input source")]))
         XCTAssertEqual(keys.words(for: space), "⌘Space opens Spotlight.")
         XCTAssertEqual(keys.words(for: input), "⌃Space switches to the previous input source.")
         XCTAssertEqual(keys.words(for: free), "⌥Space is free.")
+
+        keys.check(space)
+        XCTAssertEqual(keys.status?.isTaken, true)
+        keys.check(free)
+        XCTAssertEqual(keys.status?.isTaken, false)
     }
 
     func testAStartClearsTheWordsThePressedKeyAndTheHeldKeys() {
-        let keys = KeyRecording(status: "old")
+        let keys = KeyRecording(status: KeyStatus(words: "old"))
         _ = keys.hold(.option)
         keys.refuse(code: 1, modifiers: [])
 
@@ -31,7 +36,7 @@ final class KeyRecordingTests: XCTestCase {
 
         keys.refuseAppKey(try XCTUnwrap(Shortcut(code: 8, modifiers: .command)))
 
-        XCTAssertEqual(keys.status, "`⌘C` belongs to apps. Hold `⌥` or `⌃` with a key.")
+        XCTAssertEqual(keys.status?.words, "`⌘C` belongs to apps. Hold `⌥` or `⌃` with a key.")
     }
 
     func testAKeyWithNoNameBesideAHeldModifierNamesTheKeysThatWork() {
@@ -39,7 +44,7 @@ final class KeyRecordingTests: XCTestCase {
 
         keys.refuse(code: 122, modifiers: .option)
 
-        XCTAssertEqual(keys.status, "Openspot cannot use that key. Try a letter, a digit, a sign or an arrow.")
+        XCTAssertEqual(keys.status?.words, "Openspot cannot use that key. Try a letter, a digit, a sign or an arrow.")
     }
 
     func testAPressedKeyIsDownUntilItsRelease() {
@@ -60,10 +65,10 @@ final class KeyRecordingTests: XCTestCase {
 
         keys.refuse(code: 13, modifiers: .shift)
         XCTAssertEqual(keys.pressed, "W")
-        XCTAssertEqual(keys.status, "`⇧W` types a capital W in every app. Hold `⌃`, `⌥` or `⌘` with it.")
+        XCTAssertEqual(keys.status?.words, "`⇧W` types a capital W in every app. Hold `⌃`, `⌥` or `⌘` with it.")
         keys.refuse(code: 18, modifiers: .shift)
 
-        XCTAssertEqual(keys.status, "`⇧1` types in every app. Hold `⌃`, `⌥` or `⌘` with it.")
+        XCTAssertEqual(keys.status?.words, "`⇧1` types in every app. Hold `⌃`, `⌥` or `⌘` with it.")
     }
 
     func testAnAppThatOpensWithNoKeyHeldChangesNothing() {

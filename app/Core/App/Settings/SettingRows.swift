@@ -2,28 +2,23 @@ import Foundation
 
 public struct SettingRows: Equatable, Sendable {
     public private(set) var all: [SettingRow] = []
-    public private(set) var clashing: Set<String> = []
     public private(set) var keyMap = KeyMap()
-    private var clashes: [[SettingRow]] = []
+    private var clashes: [String: String] = [:]
 
     public init() {}
 
-    init(_ rows: [SettingRow]) {
+    init(_ rows: [SettingRow], system: [TakenKey] = []) {
         all = rows
-        let keyed = rows.filter { $0.kind == .key && !($0.value ?? "").isEmpty }
-        clashes = Dictionary(grouping: keyed) { Self.normal($0.value ?? "") }.values.filter { $0.count > 1 }.sorted { ($0[0].value ?? "") < ($1[0].value ?? "") }
-        clashing = Set(clashes.flatMap { $0.map(\.item) })
         keyMap = KeyMap(rows)
+        let taken = TakenKeys(rows, system: system)
+        for key in taken.all {
+            guard let item = key.item, let use = taken.uses(of: key.trigger, except: item) else { continue }
+            clashes[item] = "Also \(use)"
+        }
     }
 
     public func clash(of item: String) -> String? {
-        let others = clashes.first { $0.contains { $0.item == item } }?.filter { $0.item != item } ?? []
-        return others.isEmpty ? nil : "Also " + others.map { "\($0.name) · \($0.title)" }.joined(separator: ", ")
-    }
-
-    private static func normal(_ key: String) -> String {
-        let words = key.lowercased().split(separator: "+").map(String.init)
-        return (words.dropLast().sorted() + words.suffix(1)).joined(separator: "+")
+        clashes[item]
     }
 
     public func row(_ item: String) -> SettingRow? {

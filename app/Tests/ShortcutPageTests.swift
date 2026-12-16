@@ -43,10 +43,6 @@ final class ShortcutPageTests: PanelCase {
         model.openParts?.parts.first { $0.id == "key" }
     }
 
-    private var clash: String? {
-        model.openParts?.parts.first { $0.id == "clash" }?.title
-    }
-
     private var kept: [GlobalKey] {
         model.files.config.read().keys
     }
@@ -82,10 +78,11 @@ final class ShortcutPageTests: PanelCase {
         await model.reload()
         XCTAssertTrue(model.changeSetting("key.today", of: "notes"))
         try await wait("the recording") { self.model.recording == "key" }
-        XCTAssertNil(clash)
+        try await wait("the taken keys") { !self.model.keys.taken.all.isEmpty }
 
         model.record(code: 40, modifiers: [.option, .shift])
-        try await wait("the warning") { self.clash == "Also used by Cup · Hold." && self.model.openParts?.selectedPart?.id == "save" }
+        XCTAssertEqual(model.keys.status, KeyStatus(words: "⌥⇧K runs Cup · Hold.", isTaken: true))
+        try await wait("the keys") { self.model.openParts?.selectedPart?.id == "save" }
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
         try await wait("the kept shortcut") { self.kept.filter { $0.trigger == Trigger(text: "shift+option+k") }.count == 2 }
@@ -98,7 +95,11 @@ final class ShortcutPageTests: PanelCase {
         XCTAssertTrue(model.changeSetting("key.today", of: "notes"))
 
         try await wait("the keys") { self.keyField?.value == "option+k" }
-        XCTAssertNil(clash)
+        model.toggleRecording(id: "key")
+        try await wait("the taken keys") { !self.model.keys.taken.all.isEmpty }
+        model.record(code: 40, modifiers: .option)
+
+        XCTAssertEqual(model.keys.status, KeyStatus(words: "⌥K is free."))
     }
 
     func testAnUnknownActionOpensNoPage() {
