@@ -26,10 +26,15 @@ final class WindowsSpotTests: RepoSpotsCase {
             static let columns = 6
             static let rows = 6
             private var picked: ((Choice?) -> Void)?
-            func show(_ front: Front, before: CGRect?, zone: Zone? = nil, picked: @escaping (Choice?) -> Void) {
+            func show(_ front: Front, for purpose: Purpose, picked: @escaping (Choice?) -> Void) {
                 note("show")
-                if let before { note("before \\(before.words)") }
-                if let zone { note("zone \\(zone.name) \\(zone.area?.parts ?? "none")") }
+                var zone: Zone?
+                switch purpose {
+                case .place(let before): if let before { note("before \\(before.words)") }
+                case .choose(let chosen):
+                    zone = chosen
+                    note("zone \\(chosen.name) \\(chosen.area?.parts ?? "none")")
+                }
                 let third = Area(x: Span(start: 0, length: 1 / 4), y: .full)
                 switch ProcessInfo.processInfo.environment["BOARD"] ?? "" {
                 case "cancel": DispatchQueue.main.async { picked(nil) }

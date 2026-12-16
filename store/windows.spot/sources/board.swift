@@ -17,7 +17,6 @@ final class Board: NSObject, NSWindowDelegate {
     private static let none = "Choose an area first"
     private static let ways: [UInt16: Desk.Way] = [123: .left, 124: .right, 125: .down, 126: .up]
     private var desk = Desk(displays: [.zero], window: .zero)
-    private var before: CGRect?
     private var app: NSRunningApplication?
     private var panel: BoardPanel?
     private var shade: Shade?
@@ -25,19 +24,17 @@ final class Board: NSObject, NSWindowDelegate {
     private var state: BoardState?
     private var monitor: Any?
     private var landing: Shade?
-    private var zone: Zone?
+    private var purpose = Purpose.place(before: nil)
     private var picked: ((Choice?) -> Void)?
 
-    /// Shows the board for the front window, or does nothing while it shows. `before` is what ⌘Z puts back.
-    /// With a zone, the board chooses the area of the zone and moves no window.
-    func show(_ front: Front, before: CGRect?, zone: Zone? = nil, picked: @escaping (Choice?) -> Void) {
+    /// Shows the board over the front window, or does nothing while it shows.
+    func show(_ front: Front, for purpose: Purpose, picked: @escaping (Choice?) -> Void) {
         guard panel == nil else { return }
         self.picked = picked
-        self.before = zone == nil ? before : nil
-        self.zone = zone
+        self.purpose = purpose
         app = front.app
         desk = Desk(displays: front.displays.isEmpty ? [.zero] : front.displays, window: front.window?.frame ?? .zero)
-        if let area = zone?.area { desk.start(from: area) }
+        if case .choose(let zone) = purpose, let area = zone.area { desk.start(from: area) }
 
         let panel = BoardPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -50,7 +47,7 @@ final class Board: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.press = { [unowned self] in press($0) }
         self.panel = panel
-        if zone == nil, let window = front.window {
+        if case .place = purpose, let window = front.window {
             mark = Mark(frame: flipped(window.frame))
             mark?.show()
         }
@@ -88,7 +85,11 @@ final class Board: NSObject, NSWindowDelegate {
             if let (from, to) = corners { desk.point(from: from, to: to, columns: Self.columns, rows: Self.rows) } else { desk.leave() }
             if final { apply() } else { draw() }
         }
-        let state = BoardState(icon: zone == nil ? app?.icon : nil, name: zone.map { $0.id == nil ? "New Zone" : $0.name } ?? app?.localizedName ?? "Window", grid: grid, use: zone == nil ? .place : .choose, putsBack: before != nil)
+        let (icon, name) = switch purpose {
+        case .place: (app?.icon, app?.localizedName ?? "Window")
+        case .choose(let zone): (nil as NSImage?, zone.id == nil ? "New Zone" : zone.name)
+        }
+        let state = BoardState(icon: icon, name: name, grid: grid, purpose: purpose)
         self.state = state
         draw()
 
@@ -130,15 +131,17 @@ final class Board: NSObject, NSWindowDelegate {
         case (53, []): finish(nil)
         case (36, []), (76, []): apply()
         case (1, .command): save()
-        case (6, .command) where zone == nil: putBack()
+        case (6, .command): return putBack()
         default: return false
         }
         return true
     }
 
     private func apply() {
-        guard zone == nil else { return save() }
-        if let frame = desk.frame { finish(.place(frame)) }
+        switch purpose {
+        case .place: if let frame = desk.frame { finish(.place(frame)) }
+        case .choose: save()
+        }
     }
 
     /// Keeps the area of a zone that has an action, or asks for the name of a new one.
@@ -147,7 +150,7 @@ final class Board: NSObject, NSWindowDelegate {
             state?.words = Self.none
             return
         }
-        if let zone, zone.id != nil { return finish(.save(Zone(id: zone.id, name: zone.name, area: area))) }
+        if case .choose(let zone) = purpose, zone.id != nil { return finish(.save(Zone(id: zone.id, name: zone.name, area: area))) }
         desk.start(from: area)
         state?.zoneName = area.name
         turn(toName: true)
@@ -165,13 +168,16 @@ final class Board: NSObject, NSWindowDelegate {
         finish(.save(Zone(name: name, area: area)))
     }
 
-    private func putBack() {
-        guard let before else {
+    /// Puts the window back where it was, and says whether the board takes the key.
+    private func putBack() -> Bool {
+        guard case .place(let before) = purpose else { return false }
+        if let before {
+            shade?.show(nil)
+            finish(.place(before))
+        } else {
             state?.words = "Nothing to put back"
-            return
         }
-        shade?.show(nil)
-        finish(.place(before))
+        return true
     }
 
     func windowDidResignKey(_ notification: Notification) { finish(nil) }

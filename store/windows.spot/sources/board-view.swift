@@ -99,9 +99,14 @@ struct BoardView: View {
                 key("⏎", "Save")
                 key("Esc", "Back")
             } else {
-                key("⏎", state.use == .place ? "Place" : "Save")
-                if state.use == .place { key("⌘S", "Save") }
-                if state.putsBack { key("⌘Z", "Put Back") }
+                switch state.purpose {
+                case .place(let before):
+                    key("⏎", "Place")
+                    key("⌘S", "Save")
+                    if before != nil { key("⌘Z", "Put Back") }
+                case .choose:
+                    key("⏎", "Save")
+                }
             }
         }
         .font(.system(size: 11))

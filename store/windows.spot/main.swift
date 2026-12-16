@@ -39,33 +39,17 @@ func moved(status: Int32, text: String, call: String) {
     run(["open", link]) { Link.end(call) }
 }
 
-/// Keeps the area of a zone as the value of its action, with the picture of it. A new zone gets an action with its name,
-/// and then Openspot records its shortcut.
+/// Keeps a zone, and says why when Openspot cannot.
 func save(_ zone: Zone, call: String) {
-    guard let area = zone.area else { return Link.end(call) }
     DispatchQueue.global().async {
-        let id = zone.id(among: zone.id == nil ? zones() : [])
-        let action = ["action", "add", id, "--value", area.parts, "--icon", area.icon()]
-        let steps = zone.id == nil ? [action + ["--title", zone.name], ["setting", "change", "key.\(id)"]] : [action]
-        for words in steps {
-            let done = openspot(words)
-            guard done.status != 0 else { continue }
-            _ = openspot(["notify", String(decoding: done.errors, as: UTF8.self).split(separator: "\n").last.map(String.init) ?? "Openspot cannot save the zone."])
-            break
-        }
+        if let fault = SavedZones.keep(zone) { _ = openspot(["notify", fault]) }
         DispatchQueue.main.async { Link.end(call) }
     }
 }
 
-/// The zones that the spot has now, with the names that the person gave them in Settings.
-func zones() -> [Zone] {
-    Zone.all(in: String(decoding: openspot(["action", "list"]).output, as: UTF8.self))
-}
-
-/// Shows the board, to place the front window or to choose the area of a zone.
-func show(_ zone: Zone?, call: String) {
-    let front = Front.read()
-    board.show(front, before: front.window.flatMap(lastPlaces.before), zone: zone) { choice in
+/// Shows the board, and does what the person chooses on it.
+func show(_ front: Front, for purpose: Purpose, call: String) {
+    board.show(front, for: purpose) { choice in
         shown = nil
         switch choice {
         case nil: Link.end(call)
@@ -87,13 +71,16 @@ Link.listen { call in
     }
     guard shown == nil else { return Link.end(call.id) }
     shown = call.id
-    guard action == "zone" else { return show(nil, call: call.id) }
-    guard let id = call.input("openspot.item") else { return show(Zone(name: ""), call: call.id) }
+    guard action == "zone" else {
+        let front = Front.read()
+        return show(front, for: .place(before: front.window.flatMap(lastPlaces.before)), call: call.id)
+    }
+    guard let id = call.input("openspot.item") else { return show(Front.read(), for: .choose(Zone(name: "")), call: call.id) }
     DispatchQueue.global().async {
-        let zone = zones().first { $0.id == id } ?? Zone(id: id, name: "Zone")
+        let zone = SavedZones.read().first { $0.id == id } ?? Zone(id: id, name: "Zone")
         DispatchQueue.main.async {
             guard shown == call.id else { return }
-            show(zone, call: call.id)
+            show(Front.read(), for: .choose(zone), call: call.id)
         }
     }
 } stop: { id in
