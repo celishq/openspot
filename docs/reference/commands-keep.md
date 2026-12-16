@@ -123,7 +123,7 @@ Removes a value, a secret too. You can also remove one in Settings.
 
 `openspot action add <id> [--title <words>] [--icon <icon>] [--value <text>] [--spot <spot>]`
 
-Needs no use, or `spots` for another spot. Works in a read. Any spot can run it.
+Needs no use. Works in a read. Any spot can run it.
 
 Adds an action to your spot while it runs. People find it, give it a shortcut and press it as they do an action of
 `spot.toml`, and Openspot runs `<program> <id>`.
@@ -131,6 +131,7 @@ Adds an action to your spot while it runs. People find it, give it a shortcut an
 - An `<id>` your spot has already, in `spot.toml` too, keeps what you don't name. So `--title` alone renames an action.
 - Each press gets the action's `--value` as `input.openspot.value=`.
 - A new action needs `--title`. A spot adds 100 at most.
+- `--spot` names another spot, which needs the use `spots`.
 - [Let people add actions](../act/actions.md#let-people-add-actions) shows it at work.
 
 </details>
@@ -142,9 +143,10 @@ Adds an action to your spot while it runs. People find it, give it a shortcut an
 
 `openspot action list [--spot <spot>]`
 
-Needs no use, or `spots` for another spot. Works in a read. Any spot can run it.
+Needs no use. Works in a read. Any spot can run it.
 
 Prints an item for each titled action your spot has now: its id, its title, its icon and its value.
+`--spot` names another spot, which needs the use `spots`.
 
 </details>
 
@@ -155,9 +157,10 @@ Prints an item for each titled action your spot has now: its id, its title, its 
 
 `openspot action remove <id> [--spot <spot>]`
 
-Needs no use, or `spots` for another spot. Works in a read. Any spot can run it.
+Needs no use. Works in a read. Any spot can run it.
 
 Removes an action and its shortcut, also an action of `spot.toml`. `openspot action add <id>` brings one of `spot.toml` back.
+`--spot` names another spot, which needs the use `spots`.
 
 </details>
 
