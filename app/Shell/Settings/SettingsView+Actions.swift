@@ -8,7 +8,7 @@ extension SettingsView {
         let changer = standing.spot.changer
         if changer != nil || !rows.isEmpty {
             group("Actions") {
-                ForEach(rows) { actionLine($0) }
+                ForEach(rows) { actionLine($0, opens: changer != nil) }
                 if let changer {
                     Button(changer.title ?? "") { model.change(action: nil, of: standing.id) }
                 }
@@ -16,11 +16,11 @@ extension SettingsView {
         }
     }
 
-    private func actionLine(_ row: SettingRow) -> some View {
+    private func actionLine(_ row: SettingRow, opens: Bool) -> some View {
         HStack(spacing: SpotTokens.pageValueGap) {
             Button { model.change(action: row, of: row.spot) } label: { rowTile(row) }
                 .buttonStyle(.plain)
-                .disabled(row.changer == nil)
+                .disabled(!opens)
                 .help("Change \(row.title)")
                 .accessibilityLabel("Change \(row.title)")
             VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {

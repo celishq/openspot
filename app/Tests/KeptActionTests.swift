@@ -121,13 +121,13 @@ final class KeptActionTests: PanelCase {
         XCTAssertEqual(actions.count, 3)
     }
 
-    func testSettingsSaysWhichActionsThePersonChangesAndWithWhichAction() async throws {
+    func testSettingsSaysWhichActionsThePersonChanges() async throws {
         _ = try await call("action", "add", "ideas", "--title", "Ideas")
 
         let rows = try await keys
 
         XCTAssertEqual(rows.map(\.key), ["key.write", "key.today", "key.ideas"])
-        XCTAssertEqual(rows.map(\.changer), [nil, "new", "new"])
+        XCTAssertEqual(rows.map(\.isChangeable), [false, true, true])
     }
 
     func testAChangeOfAKeyOpensThePageThatRecordsIt() async throws {

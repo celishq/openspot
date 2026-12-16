@@ -22,13 +22,12 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let options: String?
     public let `default`: String?
     public let changeable: Bool?
-    public let changer: String?
 
     public var isSpotKey: Bool {
         kind == .key && spot != ReservedSetting.appSpot
     }
 
-    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, changer: String? = nil) {
+    init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false) {
         item = Self.item(key, of: spot)
         self.spot = spot
         self.name = name
@@ -42,7 +41,6 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         self.options = options.isEmpty ? nil : options.joined(separator: ",")
         self.default = `default`
         changeable = isChangeable ? true : nil
-        self.changer = changer
     }
 
     static func item(_ key: String, of spot: String) -> String {
@@ -74,6 +72,6 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     var blocks: [[(String, String?)]] {
-        [[("item", item), ("spot", spot), ("name", name), ("key", key), ("title", title), ("value", value), ("kind", kind.rawValue), ("section", section?.rawValue ?? "spot"), ("icon", icon), ("detail", detail), ("options", options), ("default", `default`), ("changeable", changeable.map(String.init)), ("changer", changer)]]
+        [[("item", item), ("spot", spot), ("name", name), ("key", key), ("title", title), ("value", value), ("kind", kind.rawValue), ("section", section?.rawValue ?? "spot"), ("icon", icon), ("detail", detail), ("options", options), ("default", `default`), ("changeable", changeable.map(String.init))]]
     }
 }
