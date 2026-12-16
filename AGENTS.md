@@ -10,6 +10,9 @@
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
+  - `QuickLook/` — the Quick Look extension, which shows a `.spot` file or folder in Finder. It runs in the App Sandbox, so it
+    reads no state of the person and starts no process. It compiles the views of `Shell/` that its page needs, listed in
+    `app/project.yml`. It leaves out `SpotViews` and has a stand-in for `NodeSpotView`, so it never loads a spot's own view.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
   - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots into a
     `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at
@@ -101,7 +104,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 
 ## Core and Shell
 
-- `Core/` imports only Foundation, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Observation, os, P256K, Security
+- `Core/` imports only Foundation, Compression, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Observation, os, P256K, Security
   and Synchronization. `make verify` runs `scripts/check-core.sh`, which fails on any other import, also after an attribute
   such as `@preconcurrency`.
 - Logic that a window needs goes in `Core/`. Only drawing and window handling go in `Shell/`.

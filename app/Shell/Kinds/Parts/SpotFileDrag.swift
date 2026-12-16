@@ -36,7 +36,7 @@ final class SpotFileDrag: NSObject, NSDraggingSource {
     }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-        let isOwn = (NSApp.delegate as? OpenspotApp)?.takesDrop(at: screenPoint) == true
+        let isOwn = (NSApp.delegate as? any InputState)?.takesDrop(at: screenPoint) == true
         if !operation.isEmpty, !isOwn { onDrop() }
         onEnd()
         Self.current = nil

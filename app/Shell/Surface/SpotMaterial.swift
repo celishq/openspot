@@ -4,6 +4,8 @@ import SwiftUI
 enum SpotMaterial {
     case glass
     case flat
+
+    @MainActor static var isSystemGlassDrawn = true
 }
 
 extension EnvironmentValues {

@@ -118,7 +118,7 @@ struct SpotFieldView: View {
                     .frame(width: Self.rect.width, height: height)
                     .transaction { $0.animation = nil }
                     .contentShape(Rectangle())
-                    .onContinuousHover(coordinateSpace: .named(SpotsView.windowSpace)) { phase in
+                    .onContinuousHover(coordinateSpace: .spotWindow) { phase in
                         if case .active = phase { model.point(at: .field) }
                         let isOver = if case .active(let point) = phase { dragsPanel(at: point) } else { false }
                         if isOver != isOverGrip { isOverGrip = isOver }

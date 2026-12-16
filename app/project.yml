@@ -66,6 +66,7 @@ targets:
       - package: secp256k1
         product: P256K
       - package: Sparkle
+      - target: OpenspotQuickLook
       - target: OpenspotClient
         link: false
         embed: false
@@ -232,6 +233,90 @@ targets:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) OPENSPOT_TOOLS
           OPENSPOT_DEV_STATE: $(SRCROOT)/../.temp/openspot
           OPENSPOT_URL_SCHEME: openspot-nightly
+  OpenspotQuickLook:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: QuickLook
+      - path: Shell/Attach
+      - path: Shell/Images
+      - path: Shell/Kinds
+        excludes:
+          - NodeSpotView.swift
+      - path: Shell/Media
+      - path: Shell/Node
+      - path: Shell/Readme
+      - path: Shell/Surface
+      - path: Shell/Theme
+      - path: Shell/ActionMenu/SpotMenuAnchor.swift
+      - path: Shell/CustomView/SpotViewPlace.swift
+      - path: Shell/Hub/Details/HubFactStrip.swift
+      - path: Shell/Hub/Details/HubStageWell.swift
+      - path: Shell/Mac/SpotClipboard.swift
+      - path: Shell/Mac/SpotFrontApp.swift
+      - path: Shell/Mac/SpotKeyLayouts.swift
+      - path: Shell/Pages/GroupHead.swift
+      - path: Shell/Pages/GroupLink.swift
+      - path: Shell/Pages/PageLink.swift
+      - path: Shell/Pages/PageTitle.swift
+      - path: Shell/Pages/PageView.swift
+      - path: Shell/Pages/PageView+Information.swift
+      - path: Shell/Panel/CardPreview.swift
+      - path: Shell/Panel/SpotGlyphBook.swift
+      - path: Shell/Panel/SpotGlyphPicture.swift
+      - path: Shell/Panel/SpotGlyphShelf.swift
+      - path: Shell/Panel/SpotItemIcon.swift
+      - path: Shell/Panel/SpotItemPicture.swift
+      - path: Shell/Settings/CardEmblem.swift
+      - path: Shell/Settings/KeyLook+Foil.swift
+      - path: Shell/Settings/RemarkLine.swift
+      - path: Shell/Settings/SettingsAppIcon.swift
+      - path: Shell/Settings/SettingsSpotIcon.swift
+      - path: Shell/Settings/SettingsTile.swift
+      - path: Shell/Settings/SettingsTileLight.swift
+      - path: Shell/Chop
+        excludes:
+          - AccountChop*.swift
+      - path: Shell/SignedHistory
+      - path: Shell/Sheet/SpotArrowScroll.swift
+      - path: Shell/Sheet/SpotGlyph.swift
+      - path: Shell/Store/AppIconTile.swift
+      - path: Shell/Store/ReviewSentenceRow.swift
+      - path: Shell/Store/SampleStage.swift
+      - path: Shell/Store/UseOwnerTile.swift
+      - path: Shell/Settings/Foil.metal
+    dependencies:
+      - target: OpenspotCore
+      - package: secp256k1
+        product: P256K
+    info:
+      path: QuickLook/Info.plist
+      properties:
+        CFBundleDisplayName: Openspot
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: "26.0"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SpotFilePreview
+          NSExtensionAttributes:
+            QLSupportedContentTypes:
+              - dev.openspot.spot
+            QLSupportsSearchableItems: false
+    entitlements:
+      path: QuickLook/OpenspotQuickLook.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.quicklook
+        APPLICATION_EXTENSION_API_ONLY: YES
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev.quicklook
+        Preview:
+          PRODUCT_BUNDLE_IDENTIFIER: openspot.celis.ai.dev.quicklook
   OpenspotClient:
     type: tool
     platform: macOS

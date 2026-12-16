@@ -407,6 +407,7 @@ extension SpotTokens {
     public static let pageLookColumns = 4
     public static let pageLookDash: [CGFloat] = [5, 4]
     public static let pageWishLines = 3
+    public static let filePreviewSize = CGSize(width: 640, height: 760)
     public static let pageSheetWidth: CGFloat = 460
     public static let pageSheetPadding: CGFloat = 24
     public static let pageSheetGap: CGFloat = 14
