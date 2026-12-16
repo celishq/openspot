@@ -597,12 +597,12 @@ final class ArrangeTests: PanelCase {
         model.arrange()
         let start = try XCTUnwrap(model.placements.firstIndex { $0.column == 0 })
 
-        model.selected = start
+        model.selection = .card(start)
         XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
-        let next = model.selected
+        let next = model.selection.card
         XCTAssertNotEqual(next, start)
         XCTAssertTrue(model.handleKey(ActionKey(name: "left")))
-        XCTAssertEqual(model.selected, start)
+        XCTAssertEqual(model.selection.card, start)
     }
 
     func testInArrangeCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
@@ -618,10 +618,10 @@ final class ArrangeTests: PanelCase {
                 let (dx, dy) = ways[name]!
                 var far = start
                 while let next = model.panel.neighbour(of: far, in: model.placements, dx: dx, dy: dy) { far = next }
-                model.selected = start
+                model.selection = .card(start)
 
                 XCTAssertTrue(model.handleKey(ActionKey(name: name, isCommand: true)))
-                XCTAssertEqual(model.selected, far, "\(name) from \(start)")
+                XCTAssertEqual(model.selection.card, far, "\(name) from \(start)")
             }
         }
     }

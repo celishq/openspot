@@ -6,15 +6,9 @@ enum ToastCall: NounCall {
 
     static let noun = CommandNoun("notify", verbs: [
         CommandVerb("--remove", "<id>", rule: CallRule(flags: .needsApp)) { $0.one.map(Self.remove) },
-        CommandVerb(
-            "", "[--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...",
-            rule: CallRule(flags: .needsApp)
-        ) { words in
-            guard let fit = words.fit else { return nil }
-            return Self.show(ToastNote.Source(
-                words: fit.rest.isEmpty ? nil : fit.rest.joined(separator: " "), detail: fit.value("--detail"), icon: fit.value("--icon"), id: fit.value("--id"),
-                action: fit.value("--action"), isWork: fit.has("--work")
-            ))
+        CommandVerb("", "[--work] [--action <name>] \(Notice.form) <title>...", rule: CallRule(flags: .needsApp)) { words in
+            guard let fit = words.fit, let notice = Notice(fit) else { return nil }
+            return Self.show(ToastNote.Source(notice: notice, action: fit.value("--action"), isWork: fit.has("--work")))
         }
     ])
 
@@ -22,12 +16,12 @@ enum ToastCall: NounCall {
         switch self {
         case .remove(let id):
             return SpotEffect.dropToast(id).work(in: context, name: "notify --remove")
-        case .show(let source):
-            guard source.words == nil else { return Self.show(source, in: context) }
-            return {
+        case .show(var source):
+            source.kinds = context.caller?.kinds ?? BlockKind.all
+            guard source.notice.title == nil, source.notice.view == nil else { return Self.show(source, in: context) }
+            return { [source] in
                 var read = source
-                read.frame = await context.stdin.text()
-                read.kinds = context.caller?.kinds ?? BlockKind.all
+                read.notice.view = await context.stdin.text()
                 return await Self.show(read, in: context)()
             }
         }
@@ -42,7 +36,7 @@ enum ToastCall: NounCall {
                 _ = try spot.action(action)
             }
         } catch {
-            return { CommandAnswer(errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 2) }
+            return { CommandAnswer(failure: error, code: 2) }
         }
         return SpotEffect.toast(note).work(in: context, name: "notify")
     }

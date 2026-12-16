@@ -27,7 +27,7 @@ final class PanelKeysTests: PanelCase {
     }
 
     private func select(_ id: String) throws {
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == id }))
     }
 
     private func openInfo() async throws {
@@ -132,12 +132,12 @@ final class PanelKeysTests: PanelCase {
 
     func testOnThePanelTheArrowsMoveBetweenCardsAndReturnOpensTheSelectedOne() async throws {
         try await showPanel()
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
 
         XCTAssertTrue(model.handleSearchKey(right))
-        XCTAssertEqual(model.selected, 1)
+        XCTAssertEqual(model.selection.card, 1)
         XCTAssertTrue(model.handleSearchKey(left))
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
         XCTAssertTrue(model.handleSearchKey(down))
         XCTAssertTrue(model.handleSearchKey(up))
 
@@ -177,17 +177,17 @@ final class PanelKeysTests: PanelCase {
             ("down", try card(row: edge.bottom, column: edge.left)),
         ]
         for (name, far) in jumps {
-            model.selected = start
+            model.selection = .card(start)
             XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
-            XCTAssertEqual(model.selected, far, name)
+            XCTAssertEqual(model.selection.card, far, name)
             XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
-            XCTAssertEqual(model.selected, far, "\(name) again stays at the edge")
+            XCTAssertEqual(model.selection.card, far, "\(name) again stays at the edge")
         }
         let end = try card(row: edge.bottom, column: edge.right)
         for (name, far) in [("left", try card(row: edge.bottom, column: edge.left)), ("up", try card(row: edge.top, column: edge.right))] {
-            model.selected = end
+            model.selection = .card(end)
             XCTAssertTrue(model.handleSearchKey(ActionKey(name: name, isCommand: true)))
-            XCTAssertEqual(model.selected, far, name)
+            XCTAssertEqual(model.selection.card, far, name)
         }
     }
 
@@ -202,9 +202,9 @@ final class PanelKeysTests: PanelCase {
             (try card(row: row, column: edge.left), "left", try card(row: row, column: edge.right)),
         ]
         for (start, name, far) in wraps {
-            model.selected = start
+            model.selection = .card(start)
             XCTAssertTrue(model.handleSearchKey(ActionKey(name: name)))
-            XCTAssertEqual(model.selected, far, name)
+            XCTAssertEqual(model.selection.card, far, name)
         }
     }
 
@@ -224,11 +224,11 @@ final class PanelKeysTests: PanelCase {
         model.panelWillShow()
         let alpha = try XCTUnwrap(model.visible.firstIndex { $0.id == "alpha" })
         XCTAssertNotEqual(alpha, 0)
-        XCTAssertEqual(model.selected, alpha)
+        XCTAssertEqual(model.selection.card, alpha)
 
         model.query = "be"
         model.query = ""
-        XCTAssertEqual(model.selected, alpha)
+        XCTAssertEqual(model.selection.card, alpha)
     }
 
     func testReturnAndTheArrowsStayWithAFieldThatIsNotTheSearchField() async throws {
@@ -238,7 +238,7 @@ final class PanelKeysTests: PanelCase {
         XCTAssertFalse(model.handleKey(right))
         XCTAssertFalse(model.handleKey(down))
 
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
         XCTAssertEqual(host.dismissals, 0)
     }
 
@@ -316,7 +316,7 @@ final class PanelKeysTests: PanelCase {
     func testTheMenuTakesEachKeyUntilItCloses() async throws {
         try await showPanel()
         try select("weather")
-        let chosen = model.selected
+        let chosen = model.selection.card
         XCTAssertTrue(model.handleKey(actions))
         let menu = try XCTUnwrap(model.menu)
 
@@ -328,7 +328,7 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(settings))
         XCTAssertTrue(model.handleKey(history))
         XCTAssertNotNil(model.menu)
-        XCTAssertEqual(model.selected, chosen)
+        XCTAssertEqual(model.selection.card, chosen)
         XCTAssertNil(model.openSheetID)
         XCTAssertTrue(model.handleKey(actions))
         XCTAssertNil(model.menu)
@@ -867,7 +867,7 @@ final class PanelKeysTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "dictate"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" }))
 
         XCTAssertFalse(model.handleKey(history))
         model.run(.open, on: try XCTUnwrap(model.target))

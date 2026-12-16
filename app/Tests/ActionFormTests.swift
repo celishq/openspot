@@ -97,7 +97,7 @@ final class ActionFormTests: PanelCase {
         try await wait("the row") { self.model.visible.contains { $0.item?.run == "gh" } }
         let row = try XCTUnwrap(model.visible.first { $0.item?.run == "gh" })
         XCTAssertFalse(model.visible.contains { $0.id == "links" })
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == row.id })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == row.id }))
         try await wait("the edit button") { self.model.entry("links")?.spot.frameActions.contains { $0.id == "edit" } == true }
         let entry = try XCTUnwrap(model.entry("links"))
         let edit = try XCTUnwrap(entry.spot.frameActions.first { $0.id == "edit" })
@@ -127,7 +127,7 @@ final class ActionFormTests: PanelCase {
         model.query = "openspot github"
         try await wait("the row") { self.model.visible.contains { $0.item?.run == "gh" } }
         let row = try XCTUnwrap(model.visible.first { $0.item?.run == "gh" })
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == row.id })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == row.id }))
         try await wait("the edit button") { self.model.entry("links")?.spot.frameActions.contains { $0.id == "edit" } == true }
         let entry = try XCTUnwrap(model.entry("links"))
         model.run(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "edit" }), on: SpotsModel.Target(entry: entry, item: row.item))

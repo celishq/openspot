@@ -51,7 +51,7 @@ final class GuideTests: XCTestCase {
         XCTAssertTrue(help.output.hasPrefix("Usage: openspot <noun> <verb> [arguments]\n\nWhat your spot shows\n  route "), help.output)
         XCTAssertTrue(help.output.contains("\n  notify      Shows and removes notifications.\n"), help.output)
         XCTAssertTrue(help.output.hasSuffix("\nopenspot help <noun>    Prints the verbs of a noun.\nopenspot guide          Prints the guide to building a spot.\nopenspot help --json    Prints every verb as JSON.\n"), help.output)
-        XCTAssertLessThanOrEqual(lines.count, 76)
+        XCTAssertLessThanOrEqual(lines.count, 77)
         XCTAssertEqual(lines.filter { $0.count > 80 }, [])
         XCTAssertEqual(CommandNoun.all.filter { !$0.shown.isEmpty && !help.output.contains("\n  \($0.name) ") }.map(\.name), [])
     }

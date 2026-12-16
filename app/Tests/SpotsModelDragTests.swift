@@ -103,7 +103,7 @@ final class SpotsModelDragTests: PanelCase {
         model.dropSpot(by: translation)
 
         XCTAssertEqual(cells, [PanelCell(row: 0, column: 1), PanelCell(row: 1, column: 0), PanelCell(row: 1, column: 2), row0])
-        XCTAssertEqual(model.selected, 3)
+        XCTAssertEqual(model.selection.card, 3)
     }
 
     func testACardDraggedOverAHoleSmallerThanItTakesTheSizeOfTheHoleWhileHeld() async throws {
@@ -207,7 +207,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testAShiftArrowMovesTheSelectedCardOneCell() {
-        model.selected = 3
+        model.selection = .card(3)
 
         _ = model.handleKey(ActionKey(name: "down", isShift: true))
 
@@ -224,7 +224,7 @@ final class SpotsModelDragTests: PanelCase {
         XCTAssertTrue(model.isArranging)
         XCTAssertNil(model.drag)
         XCTAssertEqual(cells, home)
-        XCTAssertEqual(model.selected, 3)
+        XCTAssertEqual(model.selection.card, 3)
     }
 
     func testAReleaseOffThePanelPutsTheCardsBack() async {
@@ -356,7 +356,7 @@ final class SpotsModelDragTests: PanelCase {
         XCTAssertNil(model.resize)
         XCTAssertEqual(model.placements[2].size, .strip)
         XCTAssertEqual(savedSize, .strip)
-        XCTAssertEqual(model.selected, 2)
+        XCTAssertEqual(model.selection.card, 2)
         let saved = await savedCells()
         XCTAssertEqual(saved["d"], PanelCell(row: 2, column: 0))
     }
@@ -426,11 +426,11 @@ final class SpotsModelDragTests: PanelCase {
 
     func testThePanelEndsAtItsLastRowAndEditingShowsAllSevenRows() {
         let rows = SpotPlacement.height(of: model.placements)
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: model.panel.height, fieldRoom: 0))
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: model.panel.height, room: 0))
 
         model.endArranging()
 
-        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: rows, fieldRoom: 0))
+        XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: rows, room: 0))
     }
 
     func testAHeldCommandAloneStartsNoEditing() {

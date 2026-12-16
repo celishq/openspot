@@ -10,8 +10,10 @@ public struct HintWords: Hashable, Sendable {
     private static let keyNames: Set<String> = ["Esc", "Tab", "Space", "Return", "Delete"]
 
     public let groups: [Group]
+    public let due: Date?
 
-    public init(_ text: String) {
+    public init(_ text: String, due: Date? = nil) {
+        self.due = due
         groups = text.components(separatedBy: "  ").compactMap { group in
             let words = group.split(separator: " ").map(String.init)
             guard let first = words.first else { return nil }
@@ -19,6 +21,11 @@ public struct HintWords: Hashable, Sendable {
             guard Self.isKey(first, hasWords: !rest.isEmpty) else { return Group(key: nil, words: words.joined(separator: " ")) }
             return Group(key: first, words: rest)
         }
+    }
+
+    public static func timeLeft(until due: Date, at now: Date) -> String {
+        let minutes = max(1, Int((due.timeIntervalSince(now) / 60).rounded(.up)))
+        return minutes > 60 ? "\(Int((Double(minutes) / 60).rounded(.up))) h left" : "\(minutes) min left"
     }
 
     private static func isKey(_ word: String, hasWords: Bool) -> Bool {

@@ -1,6 +1,6 @@
 # What your spot shows
 
-These commands change the sheet of your spot, show a notification and show live media in your views:
+These commands change the sheet of your spot, show a notification, ask a person and show live media in your views:
 
 ```sh
 openspot route push details --title Details
@@ -14,6 +14,7 @@ openspot notify Saved.
 | `select` | Selects an item of your sheet.              |
 | `spot`   | Opens, pushes and pops the sheet of a spot. |
 | `notify` | Shows and removes notifications.            |
+| `raise`  | Puts an alert on top of the panel.          |
 | `media`  | Plays live media.                           |
 
 ## The sheet
@@ -124,7 +125,7 @@ A notification shows your spot's words even when the panel is closed.
 ```sh
 openspot notify Saved.
 openspot notify --id upload --action open-uploads --detail "Click to see them." Uploading 3 files.
-openspot notify --id backup < backup.frame
+openspot notify --id backup --view "$(cat backup.blocks)"
 openspot notify --remove upload
 ```
 
@@ -139,11 +140,11 @@ openspot notify --remove upload
 
 ### notify
 
-`openspot notify [--id <id>] [--work] [--action <name>] [--detail <words>] [--icon <icon>] <title>...`
+`openspot notify [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
 
 Needs no use. Works in a read. Any spot can run it.
 
-Shows a notification of the words, or of the frame on stdin.
+Shows a notification of the words, or of your `--view`. [`raise`](#raise) takes the same title, detail, icon, view, id and time.
 
 | Flag               | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
@@ -152,22 +153,22 @@ Shows a notification of the words, or of the frame on stdin.
 | `--action <name>`  | The action of your spot that a click runs, in place of opening your spot.             |
 | `--detail <words>` | A second, quieter line.                                                               |
 | `--icon <icon>`    | An SF Symbol, an emoji or an image file of your spot, in place of your spot's icon.   |
+| `--title <words>`  | The title, in place of the words at the end.                                          |
+| `--view <blocks>`  | [Blocks](blocks.md) to draw in place of the words.                                    |
+| `--timeout <time>` | How long it stays, such as `90s` or `10m`, and 24 hours at most. It's 5 seconds by default. |
 
 - Put the flags before the words, which are the title.
 - With no `--detail`, the first sentence is the title and the rest is the detail.
-- `--work` lasts until `--remove` or your spot's next notification.
+- `--work` lasts until `--remove` or your spot's next notification, whatever its `--timeout`.
 - A failure shows a warning sign in place of your spot's icon.
 
 </details>
 
-### notify with a frame
+### notify with a view
 
-With no words, `notify` draws the frame on stdin, as `show` prints it. Here's `backup.frame` from above:
+`--view` draws your blocks. Here's `backup.blocks` from above:
 
 ```ini
-frame=
-title=Backup at 72%
-
 number=done
 value=72
 max=100
@@ -175,7 +176,8 @@ variant=ring
 ```
 
 - It may use your spot's [views](../further/views.md).
-- Its head takes `title`, `detail`, `icon` and `class`, and a flag wins over its key.
+- With no words and no `--view`, `notify` draws the [frame](blocks.md) on stdin. Its head takes `title`, `detail`, `icon` and
+  `class`, and a flag wins over its key.
 - A button in it does nothing, because a click on the notification is one act.
 - A `notification:` class applies only there.
 
@@ -189,6 +191,156 @@ variant=ring
 Needs no use. Works in a read. Any spot can run it.
 
 Takes your notification with the id away.
+
+</details>
+
+## An alert
+
+<details>
+<summary><code>raise</code> — Puts an alert on top of the panel, and waits for the answer when it has buttons.</summary>
+
+### raise
+
+`openspot raise [--approve <words>] [--reject <words>] [--form <blocks>] [--from <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] [<title>]`
+
+Needs no use. Fails in a read. Any spot can run it.
+
+Shows an alert on top of the panel. Any program can run it, such as a coding agent or a script.
+
+With buttons, the alert asks: the command waits, then prints the button that the person pressed.
+
+```sh norun
+openspot raise --from deploy.sh --timeout 10m \
+  --title "Promote build 412 to production?" --detail "14 commits, 2 migrations." \
+  --approve Promote --reject Cancel
+```
+
+```text
+button=approve
+```
+
+With no buttons, the alert only tells: the command ends at once with `0` and prints nothing. The alert stays until the
+person dismisses it with `⌫` or its time runs out.
+
+```sh norun
+openspot raise --from CI --title "Nightly build passed" --detail "412 tests in 6 minutes."
+```
+
+| Flag                  | Is                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `--title <words>`     | What it asks or tells. It's always needed. One quoted title with no flag does the same. |
+| `--detail <words>`    | A second, quieter text.                                                            |
+| `--icon <icon>`       | An SF Symbol, an emoji or an image file, beside the words of the default view.     |
+| `--approve <words>`   | The title of the main button, which Return presses. It answers `button=approve`.   |
+| `--reject <words>`    | The title of the other button, which `⌫` presses. It answers `button=reject`, and needs `--approve`. |
+| `--form <blocks>`     | The [fields](blocks.md#fields) to fill in, with their options. They open in a sheet. |
+| `--view <blocks>`     | The whole card, in place of the default view.                                      |
+| `--id <id>`           | Its id. A later call with the same id changes it in place.                         |
+| `--timeout <time>`    | How long it stays, such as `90s`, `10m` or `2h`, and 24 hours at most. It's `1h` by default, or `24h` with no buttons. |
+| `--from <name>`       | Who raises it, which the default view and the sheet show. An alert from a spot always takes the spot's name. |
+
+- `panel key` and `panel press` can't answer or dismiss an alert.
+- When you stop a command that waits, its alert leaves the panel. One with no buttons outlives its command, but not a
+  quit of Openspot.
+- It ends with `0` for an answer, `4` when the person closes the alert, and `5` when the time runs out.
+  [How a command ends](commands.md#how-a-command-ends) has the other codes.
+- An alert with buttons goes before one without.
+- The panel holds up to 20 alerts, and the next one fails. One with buttons takes the place of the oldest one without.
+- It makes no sound and shows no notification. To call the person to the panel, run [`notify`](#notify) too.
+
+</details>
+
+### raise with a form
+
+`--form` takes `field` blocks, and needs `--approve`, which sends them:
+
+```sh norun
+openspot raise --title "Two contacts have the same email" --approve Send --form "
+field=answer
+type=choice
+
+option=merge
+parent=answer
+title=Merge them
+
+option=keep
+parent=answer
+title=Keep both
+"
+```
+
+It prints the button, then each field that holds something:
+
+```text
+button=approve
+answer=merge
+```
+
+- A click on the words of the card opens the sheet.
+- With a choice or a `required=true` field, each button opens the sheet too, and only `--approve` has a key.
+
+### raise with a view
+
+`--view` draws the card from your [blocks](blocks.md) alone, buttons too:
+
+```sh norun
+openspot raise --id deploy --title "Promote build 412?" --view "
+text=head
+class=font-title
+value=Promote build 412?
+
+number=errors
+title=Error rate
+value=12
+max=100
+unit=%
+variant=bar
+
+box=row
+class=flex-row gap-2
+
+button=reject
+parent=row
+title=Reject
+
+button=approve
+parent=row
+title=Approve
+"
+```
+
+- It holds its own buttons, up to three, in place of `--approve` and `--reject`. The last one is the main one, which
+  Return presses, and with two or three, `⌫` presses the first.
+- It takes `text`, `number`, `picture`, `box` and `button` blocks, with the [classes](classes.md) of a card. A button
+  takes `title`, `icon`, `class` and `parent`, and the foot of the panel shows its key.
+- It takes no `item`, switch, slider or SwiftUI view.
+- The card is as tall as its blocks, from one row to four. What doesn't fit is cut.
+- To send what a script prints, write `--view "$(./card.sh)"`.
+
+### raise again with the same id
+
+To change an alert while it shows, such as when the error rate moves, raise it again with its `--id`:
+
+```sh norun
+openspot raise --id deploy --title "Promote build 412?" --view "$(./card.sh)"
+```
+
+- The later call gives the whole alert again. It ends at once, and the first call keeps waiting and gets the answer.
+- With no `--timeout`, the time left stays as it was.
+- When the title, the detail, the buttons or the form change, an open sheet closes with no answer.
+- When no call waits for the alert and the later one gives it buttons, the later one waits.
+- The alerts of a spot have ids of their own. Programs outside a spot share theirs.
+
+<details>
+<summary><code>raise --remove</code> — Takes an alert away.</summary>
+
+### raise --remove
+
+`openspot raise --remove <id>`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Takes your alert with the id away. A call that waits for its answer ends with `1`.
 
 </details>
 

@@ -8,8 +8,8 @@ final class ToastIconTests: PanelCase {
         await model.reload()
         let cases: [(name: String, note: ToastNote, mark: ToastMark)] = [
             ("no icon", ToastNote(words: "Uploaded"), .icon(.symbol("tray"))),
-            ("its own icon", try ToastNote(.init(words: "Uploaded", icon: "📦")), .icon(.glyph("📦"))),
-            ("a picture", try ToastNote(.init(words: "Uploaded", icon: "box.png")), .icon(.image(spots.spotFile("upload").deletingLastPathComponent().appendingPathComponent("box.png").path))),
+            ("its own icon", try ToastNote(.init(notice: .init(title: "Uploaded", icon: "📦"))), .icon(.glyph("📦"))),
+            ("a picture", try ToastNote(.init(notice: .init(title: "Uploaded", icon: "box.png"))), .icon(.image(spots.spotFile("upload").deletingLastPathComponent().appendingPathComponent("box.png").path))),
             ("a failure", .failure("Upload failed."), .symbol("exclamationmark.triangle.fill")),
             ("work", .work("Uploading."), .work)
         ]

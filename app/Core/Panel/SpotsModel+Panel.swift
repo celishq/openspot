@@ -75,18 +75,20 @@ extension SpotsModel {
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
-        guard placements.contains(where: { $0.index == selected }) else { return selected = firstCard }
+        guard !isOnAlerts else { return moveFromAlerts(dx: dx, dy: dy) }
+        guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
+        if dy < 0, showsAlerts, toEdge || panel.neighbour(of: selected, in: placements, dx: 0, dy: dy) == nil { return selection = .alerts }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
             if !toEdge { break }
         }
         if !toEdge, target == selected, let far = panel.wrapped(of: target, in: placements, dx: dx, dy: dy) { target = far }
-        if target != selected { selected = target }
+        if target != selected { selection = .card(target) }
     }
 
-    var firstCard: Int {
-        panel.first(in: placements) ?? 0
+    var firstCard: PanelSelection {
+        showsAlerts ? .alerts : .card(panel.first(in: placements) ?? 0)
     }
 
     public var selectedIsSlider: Bool {
@@ -103,13 +105,13 @@ extension SpotsModel {
     }
 
     public func focus(ofCard index: Int) -> CardFocus {
-        index == selected && openSheetID == nil && isMenuGrown && !isChipMenu ? .focused : .none
+        index == selection.card && openSheetID == nil && isMenuGrown && !isChipMenu ? .focused : .none
     }
 
     public func tap(_ id: String) {
         asOnePress {
             guard !menuOwnsPointer, let position = visible.firstIndex(where: { $0.id == id }) else { return }
-            selected = position
+            selection = .card(position)
             if isHubOpen, visible[position].item == nil { return openPage(ofSpot: id) }
             guard !isArranging else { return }
             guard openSheetID == nil else { return runSelectedItem() }
@@ -133,6 +135,7 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
+        guard !isOnAlerts else { return }
         guard let entry = selectedEntry else { return }
         runShown(entry)
     }
@@ -245,13 +248,13 @@ extension SpotsModel {
     public func openRunning() -> Bool {
         guard let id = runs.runningSpot else { return false }
         let spot = { self.visible.firstIndex { $0.id == id } }
-        if isShown, openSheetID == nil, spot() == selected {
+        if isShown, openSheetID == nil, let running = spot(), running == selection.card {
             host.dismiss()
             return true
         }
         closeSheet(moving: isShown)
         showWindow()
-        if let spot = spot() { selected = spot }
+        if let spot = spot() { selection = .card(spot) }
         return true
     }
 
