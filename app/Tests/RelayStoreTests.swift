@@ -834,6 +834,8 @@ final class RelayStoreTests: XCTestCase {
         await store.read()
         for blob in hidden { server.keep(blob.data, as: blob.hash) }
         let wasCard = RelayCopy.isCard(card)
+        XCTAssertEqual(store.updates.map(\.id), ["cups"])
+        XCTAssertEqual(store.offered.first { $0.id == "cups" }?.mark, .installed)
 
         await store.update("cups")
         guard case .update? = store.ask else { return XCTFail("No ask of the update") }

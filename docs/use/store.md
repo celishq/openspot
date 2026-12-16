@@ -12,7 +12,7 @@ The Store holds the spots that people publish to the relay store, relay.openspot
 then the spots of each folder you added.
 
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
-   Update.
+   Update. A spot whose files differ from yours shows Get, even when its id is the same.
 2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a strip of
    its author, version, size and when it runs, then what it does and what it can do. To see who signed each version,
    click the author.
@@ -38,6 +38,11 @@ When you install a spot whose id you already have, Openspot asks, as Finder does
 - Replace moves yours to the Trash.
 - Keep Both installs the new one under a new id, such as `ports-2`.
 - Stop leaves both as they are.
+
+Return replaces yours when the same account signed both, and keeps both when another account signed the new one.
+
+To go back to an earlier version of a spot, or to add a fork of it, open its `.spot` file and click Get. A file shows Open
+in Spots only when its files are the same as yours.
 
 Your spot's data stays either way.
 

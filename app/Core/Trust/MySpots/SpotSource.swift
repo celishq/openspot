@@ -102,6 +102,7 @@ public enum SpotSource: Equatable, Sendable {
         network: StoreNetwork? = nil,
         naming: String? = nil,
         replacing: [String] = [],
+        clearing: [String] = [],
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
         check: (URL, [String]) throws -> Void = { _, _ in }
     ) async throws -> (commit: String?, paths: [String]) {
@@ -115,10 +116,12 @@ public enum SpotSource: Equatable, Sendable {
         let kept = paths.filter { Self.isSame(work.appendingPathComponent($0), folder.appendingPathComponent($0)) }
         let wholes = replacing.filter { old in !paths.contains { $0.hasPrefix(old + "/") } }
         let parts = paths.filter { path in replacing.contains { path.hasPrefix($0 + "/") } }
+        let walked = clearing.filter { !wholes.contains($0) && !paths.contains($0) }
+        let leftovers = try SpotDigest(walking: walked, in: folder).written.files.map(\.path).filter { !paths.contains($0) }
         let added = Dictionary(uniqueKeysWithValues: paths.filter { !kept.contains($0) }.compactMap { path in
             (try? folder.appendingPathComponent(path).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate).map { (path, $0) }
         })
-        for path in wholes + parts where !kept.contains(path) && FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) {
+        for path in wholes + parts + leftovers where !kept.contains(path) && FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) {
             try discard(folder.appendingPathComponent(path))
         }
         for path in paths where !kept.contains(path) {

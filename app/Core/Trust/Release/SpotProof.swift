@@ -66,6 +66,21 @@ public struct SpotProof: Equatable, Sendable {
         self = proof
     }
 
+    func write(beside spot: URL) throws {
+        let place = spot.appendingPathComponent(Self.folder, isDirectory: true)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: place.appendingPathComponent(Self.fileName), options: .atomic)
+    }
+
+    func holds(_ release: String) -> Bool {
+        releases.contains { $0.id == release }
+    }
+
+    func follows(_ own: SpotProof) -> Bool {
+        guard let index = releases.firstIndex(where: { $0.id == own.last.id }) else { return false }
+        return releases[index...].allSatisfy { $0.account == own.last.account }
+    }
+
     public var hashes: Set<String> {
         Set(releases.flatMap { $0.files.map(\.hash) } + releases.compactMap(\.chop))
     }

@@ -8,27 +8,32 @@ public struct NextRelease: Sendable {
     let package: SpotPackage
     let place: URL
     let places: AppPlaces
+    let isKeptBeside: Bool
 
     @concurrent
     public init(_ spot: Spot, in folder: SpotsFolder, owner: String?, places: AppPlaces) async throws {
         let place = spot.url.deletingLastPathComponent()
+        let installed = SpotProof(installedIn: place)
         if let build = SpotBuild(folder: place) {
-            let isFork = SpotProof(installedIn: place).map { $0.last.account != owner } ?? false
+            let isFork = installed.map { $0.last.account != owner } ?? false
             if isFork || build.isDue() { try await build.run() }
         }
         _ = try await SpotTest(folder: place).run()
         if let fault = MachProgram.fault(of: spot.url, name: spot.name, manifest: Manifest(folder: place)) { throw SpotError.failed(1, fault) }
-        let id = try Manifest.spotID(in: place)
-        let package = try SpotPackage(sharing: spot, from: folder.scan())
+        let named = try Manifest.spotID(in: place)
+        let id = installed?.last.spot ?? named
+        let package = try SpotPackage(sharing: spot, from: folder.scan()).naming(id: id)
         let proofs = places.proofs
-        let own = owner.flatMap { proofs.read(account: $0, spot: id) } ?? SpotProof(installedIn: place)
-        let kept = own.map { [$0] } ?? [] + proofs.read(spot: id)
+        let own = owner.flatMap { proofs.read(account: $0, spot: id) }
+        let followed = own.flatMap { own in installed.map { own.holds($0.last.id) } ?? true ? own : installed } ?? installed
+        let kept = followed.map { [$0] } ?? proofs.read(spot: id)
         let written = SpotDigest(package.releaseFiles).written
         self.id = id
-        self.base = kept.first { SpotDigest(Array($0.last.files)).written == written } ?? own
+        self.base = kept.first { SpotDigest(Array($0.last.files)).written == written } ?? followed
         self.package = package
         self.place = place
         self.places = places
+        isKeptBeside = if let own, let installed { !own.holds(installed.last.id) && !installed.follows(own) } else { false }
     }
 
     public var unchanged: SpotProof? {
@@ -43,7 +48,7 @@ public struct NextRelease: Sendable {
         let chain = try owner.chain(known: places.knownChains)
         let chop = ChopFiles.read(places.chop(of: chain.id))
         let proof = try package.signed(spot: id, over: base, by: chain, key: key, handle: owner.handle, chop: chop?.hash)
-        try places.proofs.keep(proof)
+        if isKeptBeside { try proof.write(beside: place) } else { try places.proofs.keep(proof) }
         try places.proofs.keepBlobs(package.files.filter { !SpotDigest.isBuilt($0.path) }.map(\.contents) + (chop?.blobs ?? []))
         return (package.proving(proof, blob: blob), proof)
     }
