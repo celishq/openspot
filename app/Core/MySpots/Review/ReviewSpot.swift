@@ -63,12 +63,14 @@ public struct ReviewSpot: Equatable, Sendable {
         ].compactMap { $0 }.joined()
         let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its views. Run `xcode-select --install`."] : []
         let switches = MacAccess.allCases.filter { access in scan.scripts.contains { $0.needs.contains { $0.access == access } } }
+        let drawing = scan.scripts.allSatisfy(\.views.isEmpty) ? [] : ["With its own code, outside the sandbox"]
         let asks = switches.isEmpty ? [] : [MacAccess.names(switches)]
         lines = [
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: ReviewLine.asksTitle, words: asks),
             ReviewLine(title: Self.authorizesTitle, words: hosts.map(\.text)),
+            ReviewLine(title: Self.drawsTitle, words: drawing),
             ReviewLine(title: Self.runsTitle, words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
@@ -80,6 +82,7 @@ public struct ReviewSpot: Equatable, Sendable {
             + hosts.map { ReviewSentence(symbol: "person.badge.key", words: $0.deed, detail: signInHosts[$0].flatMap { $0.isEmpty ? nil : $0 }) }
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
+            + (drawing.isEmpty || uses.contains(.fullAccess) ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws with its own code, outside the sandbox")])
             + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
             + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
             + found.filter { $0.isShown(with: Set(uses)) }.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
@@ -94,6 +97,7 @@ public struct ReviewSpot: Equatable, Sendable {
             uses.isEmpty ? "Uses nothing\n\n" : Self.section("Uses", [uses.map(\.rawValue).joined(separator: ", ")]),
             Self.section(ReviewLine.asksTitle, asks),
             Self.section(Self.authorizesTitle, hosts.map(\.text)),
+            Self.section(Self.drawsTitle, drawing),
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
             runs.isEmpty ? "\(quiet)\n\n" : Self.section("Runs by itself", runs),
@@ -145,6 +149,8 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     static let authorizesTitle = "Authorizes as you to"
+
+    private static let drawsTitle = "Draws"
 
     static let otherKeySubtitle = "Signed by another account"
 

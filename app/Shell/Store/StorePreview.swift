@@ -24,6 +24,12 @@ struct StorePreview: View {
             }
             stage(shown, samples: samples)
                 .help(shown == nil ? "" : "Sample data. Clicks here run nothing and change nothing on your Mac.")
+            if let shown, samples.hidesView(of: shown.sample) {
+                Text("This spot draws its card with its own code. You see it once you install the spot.")
+                    .font(SpotType.pageLine)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
