@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct SettingsKeyLine: View {
-    let map: KeyMap
+    let map: ShortcutMap
     let layer: Shortcut.Modifiers
     let book: SettingsBook
 

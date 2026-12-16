@@ -3,7 +3,7 @@ import OpenspotCore
 import SwiftUI
 
 struct SettingsKeyboardMap: View {
-    let map: KeyMap
+    let map: ShortcutMap
     let book: SettingsBook
 
     private static let keyboard = Keyboard.mac

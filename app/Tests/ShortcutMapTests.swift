@@ -2,15 +2,15 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class KeyMapTests: XCTestCase {
+final class ShortcutMapTests: XCTestCase {
     private let keyboard = Keyboard.mac
 
     private func row(_ spot: String, _ value: String?) -> SettingRow {
         SettingRow(spot: spot, name: spot.capitalized, key: "open", title: "Open", value: value, kind: .key, section: nil, icon: "cup")
     }
 
-    private func map(_ rows: [SettingRow], system: [TakenKey] = []) -> KeyMap {
-        SettingRows(rows, system: system).keyMap
+    private func map(_ rows: [SettingRow], system: [TakenKey] = []) -> ShortcutMap {
+        SettingRows(rows, system: system).shortcutMap
     }
 
     private func key(_ id: String) throws -> KeyboardKey {
@@ -60,8 +60,8 @@ final class KeyMapTests: XCTestCase {
 
     func testAClashIsMarkedOnItsKey() throws {
         let rows = SettingRows([row("cups", "option+k"), row("mugs", "option+k"), row("jars", "option+j")])
-        XCTAssertEqual(rows.keyMap.use(of: try key("k"), in: .option).look, .clash)
-        XCTAssertEqual(rows.keyMap.use(of: try key("j"), in: .option).look, .used)
+        XCTAssertEqual(rows.shortcutMap.use(of: try key("k"), in: .option).look, .clash)
+        XCTAssertEqual(rows.shortcutMap.use(of: try key("j"), in: .option).look, .used)
     }
 
     func testATapShowsOnItsModifierInTheLayerWithNoModifier() throws {

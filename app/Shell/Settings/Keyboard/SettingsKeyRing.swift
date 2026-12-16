@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsKeyRing: View {
     let key: KeyboardKey
-    let map: KeyMap
+    let map: ShortcutMap
     let keyboard: KeyboardFocus
 
     var body: some View {

@@ -14,18 +14,18 @@ public final class KeyboardFocus {
         pointer = HoverPointer(clock: clock)
     }
 
-    public func layer(in map: KeyMap) -> Shortcut.Modifiers {
+    public func layer(in map: ShortcutMap) -> Shortcut.Modifiers {
         if !held.isEmpty { return held }
         if let row, let layer = map.trigger(of: row)?.layer { return layer }
         return rest(in: map)
     }
 
-    public func lights(_ key: KeyboardKey, in map: KeyMap) -> Bool {
+    public func lights(_ key: KeyboardKey, in map: ShortcutMap) -> Bool {
         guard held.isEmpty, let row, let trigger = map.trigger(of: row), let layer = trigger.layer else { return false }
         return key.trigger(in: layer) == trigger
     }
 
-    public func toggle(_ modifier: Shortcut.Modifiers, in map: KeyMap) {
+    public func toggle(_ modifier: Shortcut.Modifiers, in map: ShortcutMap) {
         picked = rest(in: map).symmetricDifference(modifier)
     }
 
@@ -53,7 +53,7 @@ public final class KeyboardFocus {
         point(at: nil)
     }
 
-    private func rest(in map: KeyMap) -> Shortcut.Modifiers {
+    private func rest(in map: ShortcutMap) -> Shortcut.Modifiers {
         picked ?? map.layers.first ?? .option
     }
 }

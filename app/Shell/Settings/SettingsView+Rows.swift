@@ -25,7 +25,7 @@ extension SettingsView {
     var keyboardPage: some View {
         Group {
             title(of: .keyboard)
-            bare { SettingsKeyboardMap(map: book.rows.keyMap, book: book) }
+            bare { SettingsKeyboardMap(map: book.rows.shortcutMap, book: book) }
             group(SettingRows.appName) { lines(book.rows.rows(in: .keyboard)) { mappedLine($0) } }
             let keys = book.spots.all.map { standing in (standing, book.rows.rows(of: standing.id).filter { $0.kind == .key }) }
             ForEach(keys.filter { $0.1.contains { book.value(of: $0) != .unset } }, id: \.0.id) { standing, rows in

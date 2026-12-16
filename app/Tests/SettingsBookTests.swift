@@ -730,7 +730,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertNil(book.rows.clash(of: "cups/key.fill"))
     }
 
-    func testTheKeyMapNamesTheOwnersOfEachKeyUnderEachSetOfModifiers() async throws {
+    func testTheShortcutMapNamesTheOwnersOfEachKeyUnderEachSetOfModifiers() async throws {
         try script("cups", toml: "title = 'Cups'", "")
         try script("mugs", toml: "title = 'Mugs'", "")
         try script("jars", toml: "title = 'Jars'", "")
@@ -740,7 +740,7 @@ final class SettingsBookTests: PanelCase {
         await book.set(try row("mugs/open"), to: "option+ctrl+k")
         await book.set(try row("jars/open"), to: "cmd+shift+j")
 
-        let map = book.rows.keyMap
+        let map = book.rows.shortcutMap
         XCTAssertTrue(Set(map.layers).isSuperset(of: [[.control, .option], [.shift, .command]]))
         let words = { (id: String, layer: Shortcut.Modifiers) in Keyboard.mac.key(id).map { map.use(of: $0, in: layer).words } }
         XCTAssertEqual(words("k", [.control, .option]), "Cups · Open, Mugs · Open")

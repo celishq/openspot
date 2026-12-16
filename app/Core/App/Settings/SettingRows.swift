@@ -2,7 +2,7 @@ import Foundation
 
 public struct SettingRows: Equatable, Sendable {
     public private(set) var all: [SettingRow] = []
-    public private(set) var keyMap = KeyMap()
+    public private(set) var shortcutMap = ShortcutMap()
     private var uses: [String: KeyStatus] = [:]
 
     public init() {}
@@ -14,7 +14,7 @@ public struct SettingRows: Equatable, Sendable {
             guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
             uses[item] = use
         }
-        keyMap = KeyMap(rows, taken: taken)
+        shortcutMap = ShortcutMap(rows, taken: taken)
     }
 
     public func clash(of item: String) -> String? {

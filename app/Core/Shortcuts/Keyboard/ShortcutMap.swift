@@ -1,4 +1,4 @@
-public struct KeyMap: Equatable, Sendable {
+public struct ShortcutMap: Equatable, Sendable {
     public let layers: [Shortcut.Modifiers]
     public let unset: [SettingRow]
     private let taken: TakenKeys
