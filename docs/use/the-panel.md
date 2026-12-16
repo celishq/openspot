@@ -50,19 +50,21 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
   card in view.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the panel.
 
-## Answer a request
+## Answer a note
 
-A program, such as a coding agent or a script, can ask you something. Its request sits on top of the panel, above your
-spots, and shows who asks and how much time is left.
+A program, such as a coding agent or a script, can ask or tell you something. Its note sits on top of the panel, above
+your spots, and shows who it's from. When it needs an answer, it also shows how much time is left.
 
-- To answer, click one of its buttons. Or select the request and press Return for the main button, the last one, or `⌫`
-  for the first one. Each button shows its key while the request is selected.
+- To answer, click one of its buttons. Or select the note and press Return for the main button, the last one, or `⌫`
+  for the first one. Each button shows its key while the note is selected.
 - If it shows Answer…, click that or press Return, fill in the sheet, then click a button there.
-- To add a note, click its words. This works when the request has a field to fill in.
+- To add a comment, click its words. This works when the note has a field to fill in.
 - To close it without an answer, move the pointer over it and click ✕.
-- When more than one request waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
+- If it only tells you something, click Dismiss or press `⌫`.
+- When more than one note waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
 
-A request leaves when you answer it, when its time runs out, or when its program stops. While you search, it's hidden.
+A note leaves when you answer or dismiss it, or when its time runs out. One that needs an answer also leaves when its
+program stops. While you search, notes are hidden.
 [`openspot raise`](../reference/commands-show.md#raise) sends one.
 
 ## Move the panel

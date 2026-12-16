@@ -4,7 +4,7 @@ import XCTest
 final class PanelNoteTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1000)
 
-    private func note(_ frame: String, sender: String? = "Claude Code", lasts: TimeInterval = 600) throws -> PanelNote {
+    private func note(_ frame: String, sender: String? = "Claude Code", lasts: TimeInterval? = 600) throws -> PanelNote {
         try PanelNote(frame: frame, sender: sender, lasts: lasts, at: start)
     }
 
@@ -45,14 +45,26 @@ final class PanelNoteTests: XCTestCase {
     func testAFrameThatCannotBeAnsweredOrDrawnIsAFault() {
         let head = "frame=\ntitle=Push?\n"
         XCTAssertEqual(fault("frame=\n" + buttons), "A note needs a `title`.")
-        XCTAssertEqual(fault(head), "A note needs 1 to 3 buttons, and each gives an answer.")
-        XCTAssertEqual(fault(head + (1...4).map { "\nbutton=b\($0)\ntitle=B\n" }.joined()), "A note needs 1 to 3 buttons, and each gives an answer.")
+        XCTAssertEqual(fault(head + "\nfield=tag\ntitle=Tag\n"), "A note with a field needs a button, which sends the answer.")
+        XCTAssertEqual(fault(head + (1...4).map { "\nbutton=b\($0)\ntitle=B\n" }.joined()), "A note takes up to 3 buttons.")
         XCTAssertEqual(fault(head + "progress=0.4\n" + buttons), "The head of a note has no key `progress`. It takes `title` and `detail`.")
         XCTAssertEqual(fault(head + "\nnumber=cpu\nvalue=4\n" + buttons), "A note takes only `button`, `field` and `option` blocks: number=cpu")
         XCTAssertEqual(fault(head + "\nbutton=go\ntitle=Go\naction=open https://a.com\n"), "The button go of a note has no key `action`. It takes `title`.")
         XCTAssertEqual(fault(head + "\nbutton=stop\ntitle=Stop\n\nbutton=stop\ntitle=No\n"), "A note names `stop` twice. Give each button and field its own name.")
         XCTAssertEqual(fault(head + "\nfield=button\n" + buttons), "A field of a note can't be named `button`, which names the pressed button.")
         XCTAssertEqual(fault(head + "\nfield=pick\ntype=choice\n" + buttons), "The field pick of a note needs options.")
+    }
+
+    func testANoteWithNoButtonsIsNewsThatStaysForADayUnlessItSetsATime() throws {
+        let news = try note("frame=\ntitle=Build passed\n", lasts: nil)
+        let question = try note("frame=\ntitle=Push?\n" + buttons, lasts: nil)
+        let short = try note("frame=\ntitle=Build passed\n", lasts: 600)
+
+        XCTAssertTrue(news.isNews)
+        XCTAssertFalse(question.isNews)
+        XCTAssertEqual(news.due, start + 86_400)
+        XCTAssertEqual(question.due, start + 3_600)
+        XCTAssertEqual(short.due, start + 600)
     }
 
     func testTheTimeLeftCountsDownInWholeMinutesThenHours() throws {

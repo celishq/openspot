@@ -60,6 +60,58 @@ final class NotesTests: PanelCase {
         XCTAssertNil(model.notes.shown)
     }
 
+    private let news = "frame=\ntitle=Build passed\n"
+
+    func testNewsAnswersItsProgramAtOnceAndStaysUntilItIsDismissed() async throws {
+        let answer = try await work(news)()
+        XCTAssertEqual(answer, CommandAnswer(output: ""))
+        XCTAssertEqual(model.notes.shown?.title, "Build passed")
+        try await openPanel()
+
+        _ = key("return")
+        _ = key("backspace")
+        XCTAssertNotNil(model.notes.shown)
+        rest()
+        _ = key("return")
+        XCTAssertNotNil(model.notes.shown)
+        XCTAssertFalse(model.take(.key(ActionKey(name: "backspace"))))
+        XCTAssertNotNil(model.notes.shown)
+        XCTAssertTrue(key("backspace"))
+
+        XCTAssertNil(model.notes.shown)
+        XCTAssertFalse(model.showsNotes)
+    }
+
+    func testTheCloseButtonTakesNewsAway() async throws {
+        _ = try await work(news)()
+        rest()
+
+        model.closeNote(try XCTUnwrap(model.notes.shown?.id))
+
+        XCTAssertNil(model.notes.shown)
+    }
+
+    func testNewsLeavesWhenItsTimeRunsOut() async throws {
+        _ = try await work(news, ["--timeout", "10m"])()
+        try await wait("the limit") { self.clock.isSleeping(for: 600) }
+
+        clock.advance(by: 600)
+
+        try await wait("the empty stack") { self.model.notes.shown == nil }
+    }
+
+    func testThePanelOpensOnANoteThatWaitsForAnAnswerBeforeNews() async throws {
+        _ = try await work(news)()
+        let task = try await raise(push)
+        XCTAssertEqual(model.notes.shown?.title, "Build passed")
+
+        try await openPanel()
+
+        XCTAssertEqual(model.notes.shown?.title, "Push?")
+        task.cancel()
+        _ = await task.value
+    }
+
     func testClosingANoteIsNoAnswer() async throws {
         let task = try await raise(push)
         rest()
@@ -94,7 +146,7 @@ final class NotesTests: PanelCase {
     }
 
     func testAWrongFrameOrTimeShowsNothing() async throws {
-        let frame = try await work("frame=\ntitle=Push?\n")()
+        let frame = try await work("frame=\n")()
         let time = try await work(push, ["--timeout", "soon"])()
 
         XCTAssertEqual(frame.code, 2)

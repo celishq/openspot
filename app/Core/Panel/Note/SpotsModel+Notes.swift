@@ -41,7 +41,7 @@ extension SpotsModel {
             Task {
                 await reload()
                 guard noteSheet === sheet else { return }
-                guard isShown, openSheetID == nil, notes.isWaiting(note.id) else { return noteSheet = nil }
+                guard isShown, openSheetID == nil, notes.isLive(note.id) else { return noteSheet = nil }
                 pushFirst(NoteSheet.id, moving: true)
             }
         }
@@ -63,6 +63,11 @@ extension SpotsModel {
     func pressNote(with key: ActionKey) -> Bool {
         guard isOnNotes, openSheetID == nil, !attachments.isOn, let note = notes.shown else { return false }
         guard !key.isRepeat else { return true }
+        if note.isNews {
+            guard key == ActionKey(name: "backspace") else { return false }
+            closeNote(note.id)
+            return true
+        }
         if note.isQuestion {
             guard key == ActionKey(name: "return") else { return false }
             openNote()

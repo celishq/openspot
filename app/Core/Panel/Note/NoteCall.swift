@@ -3,7 +3,6 @@ import Foundation
 enum NoteCall: NounCall {
     case raise(sender: String?, timeout: String?)
 
-    private static let standardTimeout = "1h"
     private static let longestTimeout: TimeInterval = 86_400
 
     static let noun = CommandNoun("raise", verbs: [
@@ -18,10 +17,10 @@ enum NoteCall: NounCall {
         guard let app = context.app, let runs = context.runs else { return CommandAnswer.notRunning("raise") }
         let caller = context.caller?.name
         let stdin = context.stdin
-        let words = timeout ?? Self.standardTimeout
         return {
-            guard let lasts = Manifest.Triggers.age(words), lasts <= Self.longestTimeout else {
-                return CommandAnswer(errors: "`--timeout` takes a time of up to 24 hours, such as `90s`, `10m` or `2h`: \(words)\n", code: 2)
+            let lasts = timeout.flatMap { Manifest.Triggers.age($0) }
+            if let timeout, lasts.map({ $0 > Self.longestTimeout }) ?? true {
+                return CommandAnswer(errors: "`--timeout` takes a time of up to 24 hours, such as `90s`, `10m` or `2h`: \(timeout)\n", code: 2)
             }
             let note: PanelNote
             do {
@@ -31,10 +30,11 @@ enum NoteCall: NounCall {
             }
             switch await app.answer(to: note) {
             case .answered(let answer): return CommandAnswer(output: answer)
+            case .shown: return CommandAnswer(output: "")
             case .closed: return CommandAnswer(errors: "The person closed the note without an answer.\n", code: 4)
-            case .expired: return CommandAnswer(errors: "No answer came in \(words).\n", code: 5)
+            case .expired: return CommandAnswer(errors: "No answer came in \(timeout ?? "1h").\n", code: 5)
             case .stopped: return CommandAnswer(errors: "The note stopped before an answer came.\n", code: 1)
-            case .full: return CommandAnswer(errors: "\(NoteStack.limit) notes already wait on the panel. Try again when one is answered.\n", code: 1)
+            case .full: return CommandAnswer(errors: "\(NoteStack.limit) notes already wait on the panel. Try again when one has left.\n", code: 1)
             }
         }
     }

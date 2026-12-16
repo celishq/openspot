@@ -30,7 +30,7 @@ struct NoteStackView: View {
         .onTapGesture { model.openNote() }
         .overlay(alignment: .topLeading) {
             if let shown = stack.shown {
-                SpotCornerButton(symbol: "xmark", label: "Close without an answer", corner: .leading, edge: edge) { model.closeNote(shown.id) }
+                SpotCornerButton(symbol: "xmark", label: shown.isNews ? "Dismiss" : "Close without an answer", corner: .leading, edge: edge) { model.closeNote(shown.id) }
                     .spotShown(isHovered)
                     .animation(SpotMotion.fade(isShown: isHovered), value: isHovered)
                     .allowsHitTesting(isHovered)

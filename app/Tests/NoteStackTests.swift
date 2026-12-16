@@ -19,6 +19,31 @@ final class NoteStackTests: XCTestCase {
         XCTAssertEqual(stack.shown?.title, "a")
     }
 
+    private func news(_ title: String) throws -> PanelNote {
+        try PanelNote(frame: "frame=\ntitle=\(title)\n", sender: nil, lasts: nil, at: Date(timeIntervalSince1970: 1000))
+    }
+
+    func testANoteThatWaitsForAnAnswerGoesBeforeNewsAndTheShownOneStays() throws {
+        var stack = NoteStack()
+        for note in [try news("a"), try news("b"), try note("c"), try note("d")] { XCTAssertTrue(stack.add(note)) }
+
+        XCTAssertEqual(stack.notes.map(\.title), ["c", "d", "a", "b"])
+        XCTAssertEqual(stack.shown?.title, "a")
+        stack.rewind()
+        XCTAssertEqual(stack.shown?.title, "c")
+    }
+
+    func testAFullStackDropsItsOldestNewsForANoteThatWaitsAndForNothingElse() throws {
+        var stack = try stack((2...NoteStack.limit).map(String.init))
+        XCTAssertTrue(stack.add(try news("old")))
+
+        XCTAssertFalse(stack.add(try news("new")))
+        XCTAssertTrue(stack.add(try note("ask")))
+
+        XCTAssertEqual(stack.notes.count, NoteStack.limit)
+        XCTAssertEqual(stack.notes.last?.title, "ask")
+    }
+
     func testAStepStopsAtEachEnd() throws {
         var stack = try stack(["a", "b"])
 

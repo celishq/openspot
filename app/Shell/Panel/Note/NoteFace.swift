@@ -32,7 +32,9 @@ struct NoteFace: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: SpotTokens.placeGap) {
-                if note.isQuestion {
+                if note.isNews {
+                    NoteButton(title: "Dismiss", key: ActionKey(name: "backspace"), isStrong: false, showsKey: showsKeys) { model.closeNote(note.id) }
+                } else if note.isQuestion {
                     NoteButton(title: "Answer…", key: ActionKey(name: "return"), isStrong: true, showsKey: showsKeys) { model.openNote() }
                 } else {
                     ForEach(note.buttons) { button in
@@ -52,7 +54,7 @@ private struct NoteTime: View {
     @Environment(\.spotIsShown) private var isShown
 
     var body: some View {
-        if isCurrent, isShown {
+        if isCurrent, isShown, !note.isNews {
             TimelineView(.periodic(from: note.raised, by: 60)) { Text(note.timeLeft(at: $0.date)).fixedSize() }
         }
     }

@@ -29,8 +29,8 @@ Openspot
 | action      | Something a spot does, such as Copy or Stop. Return runs the first one, and `⌘K` lists all. |
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
-| request     | A question from a program, such as a coding agent, on top of the panel until you answer it. |
-| toast       | A short note under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
+| note        | What a program, such as a coding agent, asks or tells you on top of the panel, until you answer or dismiss it. |
+| toast       | A short message under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
 | Arrange     | The action that opens the Hub, where you choose which spots sit on the panel, and where.    |
 | Hub         | The window of Settings, your spots and the Store, with the panel in a pane at its right.    |

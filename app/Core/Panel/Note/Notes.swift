@@ -9,6 +9,7 @@ public final class Notes {
 
     public private(set) var stack = NoteStack()
     @ObservationIgnored weak var surface: NoteSurface?
+    @ObservationIgnored private var limits: [PanelNote.ID: Task<Void, Error>] = [:]
     @ObservationIgnored private var waits: [PanelNote.ID: CheckedContinuation<NoteEnd, Never>] = [:]
     @ObservationIgnored private var seen = Date.distantPast
     @ObservationIgnored private let clock: RunClock
@@ -22,30 +23,41 @@ public final class Notes {
     }
 
     public func wait(for note: PanelNote) async -> NoteEnd {
-        let expiry = Task { [weak self, clock] in
-            try await clock.sleep(until: note.due, leeway: Self.leeway)
-            self?.end(note.id, .expired)
-        }
-        defer { expiry.cancel() }
+        guard !note.isNews else { return add(note) ? .shown : .full }
         return await withTaskCancellationHandler {
             await withCheckedContinuation { waiting in
                 guard !Task.isCancelled else { return waiting.resume(returning: .stopped) }
-                var next = stack
-                guard next.add(note) else { return waiting.resume(returning: .full) }
+                guard add(note) else { return waiting.resume(returning: .full) }
                 waits[note.id] = waiting
-                take(next)
             }
         } onCancel: {
             Task { @MainActor [weak self] in self?.end(note.id, .stopped) }
         }
     }
 
-    func isWaiting(_ id: PanelNote.ID) -> Bool {
-        waits[id] != nil
+    private func add(_ note: PanelNote) -> Bool {
+        var next = stack
+        guard next.add(note) else { return false }
+        for left in stack.notes where !next.notes.contains(left) { limits.removeValue(forKey: left.id)?.cancel() }
+        limits[note.id] = Task { [weak self, clock] in
+            try await clock.sleep(until: note.due, leeway: Self.leeway)
+            self?.end(note.id, .expired)
+        }
+        take(next)
+        return true
+    }
+
+    func isLive(_ id: PanelNote.ID) -> Bool {
+        limits[id] != nil
     }
 
     func takesPress(on id: PanelNote.ID) -> Bool {
-        shown?.id == id && isWaiting(id) && clock.now().timeIntervalSince(seen) >= Self.pause
+        shown?.id == id && isLive(id) && clock.now().timeIntervalSince(seen) >= Self.pause
+    }
+
+    func rewind() {
+        if stack.index > 0 { stack.rewind() }
+        see()
     }
 
     func see() {
@@ -65,14 +77,15 @@ public final class Notes {
     }
 
     func end(_ id: PanelNote.ID, _ end: NoteEnd) {
-        guard let waiting = waits.removeValue(forKey: id) else { return }
-        waiting.resume(returning: end)
+        guard let limit = limits.removeValue(forKey: id) else { return }
+        limit.cancel()
+        waits.removeValue(forKey: id)?.resume(returning: end)
         surface?.noteEnded(id)
     }
 
     func dropEnded() {
         var next = stack
-        next.remove(Set(next.notes.map(\.id).filter { !isWaiting($0) }))
+        next.remove(Set(next.notes.map(\.id).filter { !isLive($0) }))
         take(next)
     }
 

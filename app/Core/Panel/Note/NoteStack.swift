@@ -16,13 +16,22 @@ public struct NoteStack: Equatable, Sendable {
     }
 
     mutating func add(_ note: PanelNote) -> Bool {
-        guard notes.count < Self.limit else { return false }
-        notes.append(note)
+        if notes.count == Self.limit {
+            guard !note.isNews, let oldest = notes.first(where: \.isNews) else { return false }
+            remove([oldest.id])
+        }
+        let place = note.isNews ? notes.count : notes.firstIndex(where: \.isNews) ?? notes.count
+        if !notes.isEmpty, place <= index { index += 1 }
+        notes.insert(note, at: place)
         return true
     }
 
     mutating func step(by steps: Int) {
         index = max(0, min(notes.count - 1, index + steps))
+    }
+
+    mutating func rewind() {
+        index = 0
     }
 
     mutating func show(_ id: PanelNote.ID) {
