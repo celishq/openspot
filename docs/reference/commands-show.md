@@ -1,6 +1,6 @@
 # What your spot shows
 
-These commands change the sheet of your spot, show a notification and show live media in your views:
+These commands change the sheet of your spot, show a notification, ask a person and show live media in your views:
 
 ```sh
 openspot route push details --title Details
@@ -14,6 +14,7 @@ openspot notify Saved.
 | `select` | Selects an item of your sheet.              |
 | `spot`   | Opens, pushes and pops the sheet of a spot. |
 | `notify` | Shows and removes notifications.            |
+| `ask`    | Asks the person and waits for the answer.   |
 | `media`  | Plays live media.                           |
 
 ## The sheet
@@ -189,6 +190,61 @@ variant=ring
 Needs no use. Works in a read. Any spot can run it.
 
 Takes your notification with the id away.
+
+</details>
+
+## A request
+
+<details>
+<summary><code>ask</code> — Puts a request on top of the panel and waits for the answer.</summary>
+
+### ask
+
+`openspot ask [--timeout <time>] [--from <name>]`
+
+Needs no use. Fails in a read. Any spot can run it.
+
+Shows the frame on stdin on top of the panel, and prints what the person answered. Any program can run it, such as a
+coding agent or a script:
+
+```sh norun
+openspot ask --from deploy.sh --timeout 10m <<'FRAME'
+frame=
+title=Promote build 412 to production?
+detail=14 commits, 2 migrations.
+
+field=note
+title=Note
+
+button=reject
+title=Reject
+
+button=approve
+title=Approve
+FRAME
+```
+
+It prints the button, then each field that holds something:
+
+```ini
+button=approve
+note=Ship it
+```
+
+| Flag               | Is                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `--timeout <time>` | How long it waits, such as `90s`, `10m` or `2h`. It's `1h` by default, and 24 hours at most. |
+| `--from <name>`    | Who asks, which the card shows. A request from a spot always shows the spot's name.   |
+
+- The head takes `title`, which it needs, and `detail`.
+- It takes one to three buttons, each with a `title`. The last one is the main button.
+- It takes fields with their options, and no other block. With a choice or a `required=true` field, the card shows
+  Answer…, which opens the sheet. With other fields, the card keeps its buttons, and a click on its words opens the sheet.
+- The request lives as long as the command. When you stop the command, the request leaves the panel.
+- It ends with `0` for an answer, `4` when the person closes the request, and `5` when the time runs out.
+  [How a command ends](commands.md#how-a-command-ends) has the other codes.
+- Up to 20 requests wait at once. The next one fails.
+- It makes no sound and shows no notification. To call the person to the panel, run [`notify`](#notify) too.
 
 </details>
 
