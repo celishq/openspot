@@ -177,8 +177,8 @@ final class ArrangeStoreTests: PanelCase {
 
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.summary, "Tells the time")
-        XCTAssertEqual(page.storeFacts.author, "@tester·mawz6b")
-        XCTAssertNotNil(page.storeFacts.date)
+        XCTAssertEqual(page.history.author, "@tester·mawz6b")
+        XCTAssertNotNil(page.facts.date)
     }
 
     func testAnUnsignedSpotOpensNoSigningHistory() async throws {
@@ -186,10 +186,24 @@ final class ArrangeStoreTests: PanelCase {
         model.pick("alpha")
         try await wait("the about of alpha", until: { model.hubStore?.about?.id == "alpha" })
 
-        model.showSigners(of: "alpha")
+        model.showSignedHistory(of: try XCTUnwrap(model.hubStore?.about))
 
-        XCTAssertNil(model.hub.session.signers)
-        XCTAssertNil(model.signersPage)
+        XCTAssertNil(model.hub.session.signedPage)
+    }
+
+    func testTheOpenSigningHistoryKeepsItsPageWhenTheStoreLeavesItAndGoesAtItsClose() async throws {
+        try await arrange()
+        let store = try XCTUnwrap(model.hubStore)
+        try await wait("the store lists its spots", until: { listed.count == 2 })
+        _ = await store.show("clock", search: nil)
+        let page = try XCTUnwrap(store.page)
+
+        model.showSignedHistory(of: page)
+        store.page = nil
+
+        XCTAssertEqual(model.hub.session.signedPage, page)
+        model.closeSignedHistory()
+        XCTAssertNil(model.hub.session.signedPage)
     }
 
     func testAStorePageReadAheadShowsAtThePressThatPicksIt() async throws {

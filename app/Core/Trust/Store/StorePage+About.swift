@@ -8,8 +8,4 @@ extension StorePage {
         }
         return spot.subtitle
     }
-
-    public var version: String? {
-        releases.map(\.version).max().map { String($0) }
-    }
 }

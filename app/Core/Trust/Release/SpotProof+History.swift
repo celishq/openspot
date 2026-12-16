@@ -1,7 +1,11 @@
 import Foundation
 
 extension SpotProof {
-    public func runs(of authors: [Author], now: Date) -> [SignedRun] {
+    public func history(of authors: [Author], now: Date) -> SignedHistory {
+        SignedHistory(authors: authors, runs: runs(of: authors, now: now), releases: releases(of: authors, now: now))
+    }
+
+    private func runs(of authors: [Author], now: Date) -> [SignedRun] {
         var groups: [[Release]] = []
         for release in releases {
             if groups.last?.last?.account == release.account {
@@ -18,7 +22,7 @@ extension SpotProof {
         }
     }
 
-    public func releases(of authors: [Author], now: Date) -> [SignedRelease] {
+    private func releases(of authors: [Author], now: Date) -> [SignedRelease] {
         let firstOwned = releases.firstIndex { $0.account == owner.id }
         let listed = releases.enumerated().map { index, release in
             let before = index == 0 ? nil : releases[index - 1]
