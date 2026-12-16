@@ -18,11 +18,9 @@ public struct BoxLayout {
     }
 
     public let style: Style
-    public let outset: CGFloat
 
-    public init(style: Style, outset: CGFloat = 0) {
+    public init(style: Style) {
         self.style = style
-        self.outset = outset
     }
 
     public func place(_ children: [Child], width: CGFloat?, height: CGFloat?) -> Placement {
@@ -33,7 +31,7 @@ public struct BoxLayout {
             : style.arrangement == .row ? row(flow, width: width, height: height) : column(flow, width: width, height: height)
         var frames = Array(repeating: CGRect.zero, count: children.count)
         for (offset, index) in flowing.enumerated() { frames[index] = placed[offset] }
-        let side = { (edge: Style.Edge) in (style.padding[edge]?.points(of: 0) ?? 0) + outset }
+        let side = { (edge: Style.Edge) in style.padding[edge]?.points(of: 0) ?? 0 }
         let room = CGSize(width: (width ?? size.width) + side(.left) + side(.right), height: (height ?? size.height) + side(.top) + side(.bottom))
         for index in children.indices where children[index].style.isAbsolute {
             frames[index] = Self.pinned(children[index], in: room).offsetBy(dx: -side(.left), dy: -side(.top))

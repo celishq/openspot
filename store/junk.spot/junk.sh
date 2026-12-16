@@ -295,7 +295,7 @@ case "$1" in
       scanning_what=$(openspot_tilde "$scan_entry")
     fi
 
-    printf 'frame=\nclass=gap-inner\n'
+    printf 'frame=\nclass=gap-inner wide:px-3 square:px-3\n'
     if [ "$kind" = scanning ]; then
       openspot_kv detail "Scanning $scanning_what"
       printf 'progress=%s\n' "$fraction"
