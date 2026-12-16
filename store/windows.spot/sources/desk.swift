@@ -24,7 +24,7 @@ struct Desk {
     var frame: CGRect? { block?.frame(in: area) }
 
     /// Takes one arrow. `place` moves the block, or takes the half on that side when there is none, `size` changes its
-    /// length, and `slide` moves it at the window's own size. A move past the edge goes to the display beside it.
+    /// length, where a sideways arrow moves the side that is free and up always grows, and `slide` moves it at the window's own size. A move past the edge goes to the display beside it.
     mutating func press(_ act: Act, _ way: Way) {
         let forward = way == .right || way == .down
         let side: WritableKeyPath<Block, Span> = way == .left || way == .right ? \.x : \.y
@@ -35,7 +35,7 @@ struct Desk {
         case .slide: next = block.map(own) ?? Block(window: window, in: area)
         }
         if act == .size {
-            next[keyPath: side] = next[keyPath: side].resized(grows: way == .right || way == .up)
+            next[keyPath: side] = next[keyPath: side].resized(grows: way == .up || way == (next.x.anchor == .end ? .left : .right))
         } else if let moved = next[keyPath: side].moved(forward: forward) {
             next[keyPath: side] = moved
         } else if let beside = neighbour(way) {

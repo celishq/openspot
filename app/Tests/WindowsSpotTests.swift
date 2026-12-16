@@ -85,12 +85,13 @@ final class WindowsSpotTests: RepoSpotsCase {
         ])
     }
 
-    func testAShiftArrowGrowsToTheRightAndUpOnEachSideAndStopsAtTheFullSide() async throws {
+    func testASidewaysShiftArrowMovesTheFreeSideAndUpGrowsOnEachSide() async throws {
         let left = try await press("left", "shift+right", "shift+right", "shift+right", "shift+right", "shift+left")
-        let right = try await press("right", "shift+right", "shift+left", "shift+left")
+        let right = try await press("right", "shift+left", "shift+right", "shift+right")
         let top = try await press("up", "shift+up", "shift+down", "shift+down")
         let bottom = try await press("down", "shift+up", "shift+down", "shift+down")
         let center = try await press("left", "right", "shift+right")
+        let filled = try await press("right", "shift+left", "shift+left", "shift+left", "shift+left", "shift+right")
 
         XCTAssertEqual(left.map { $0.split(separator: "|")[1] }, [
             "Left, 1/2 wide, full height", "Left, 2/3 wide, full height", "Left, 3/4 wide, full height", "Full screen", "Full screen", "Left, 3/4 wide, full height"
@@ -104,6 +105,7 @@ final class WindowsSpotTests: RepoSpotsCase {
         XCTAssertEqual(bottom.map { $0.split(separator: "|")[1] }, [
             "Bottom, full width, 1/2 high", "Bottom, full width, 2/3 high", "Bottom, full width, 1/2 high", "Bottom, full width, 1/3 high"
         ])
+        XCTAssertEqual(filled.suffix(3).map { $0.split(separator: "|")[1] }, ["Full screen", "Full screen", "Right, 3/4 wide, full height"])
         XCTAssertEqual(center.last, "240 25 960 875|Center, 2/3 wide, full height")
     }
 

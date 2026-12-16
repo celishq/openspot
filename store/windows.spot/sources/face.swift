@@ -185,16 +185,20 @@ private struct Dots: View {
                     .frame(width: max(block.x.length * whole.width - Look.cellGap, 0), height: max(block.y.length * whole.height - Look.cellGap, 0))
                     .offset(x: block.x.start * whole.width, y: block.y.start * whole.height)
                     .animation(Look.move, value: [block.x.start, block.x.length, block.y.start, block.y.length])
+                    .transition(.opacity)
             }
             ForEach(0..<columns * rows, id: \.self) { index in
                 let x = (CGFloat(index % columns) + 0.5) / CGFloat(columns), y = (CGFloat(index / columns) + 0.5) / CGFloat(rows)
                 let isIn = block.map { $0.x.holds(x) && $0.y.holds(y) } ?? false
                 Circle()
-                    .fill(isIn ? AnyShapeStyle(.white.opacity(0.95)) : AnyShapeStyle(.primary.opacity(0.6)))
-                    .frame(width: isIn ? 7 : 5, height: isIn ? 7 : 5)
+                    .fill(isIn ? Color.white.opacity(0.95) : Color.primary.opacity(0.6))
+                    .frame(width: 7, height: 7)
+                    .scaleEffect(isIn ? 1 : 5 / 7)
+                    .animation(Look.move, value: isIn)
                     .position(x: x * whole.width - Look.cellGap / 2, y: y * whole.height - Look.cellGap / 2)
             }
         }
+        .animation(Look.move, value: block == nil)
     }
 }
 

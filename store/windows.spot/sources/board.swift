@@ -1,31 +1,62 @@
 import AppKit
 import SwiftUI
 
+/// A clear window that draws one layer over the desktop, under the board, and lets each click through.
+final class Veil: NSWindow {
+    init(frame: CGRect, layer: CALayer) {
+        super.init(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        ignoresMouseEvents = true
+        level = NSWindow.Level(NSWindow.Level.floating.rawValue - 1)
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        let content = NSView(frame: CGRect(origin: .zero, size: frame.size))
+        content.wantsLayer = true
+        content.layer?.addSublayer(layer)
+        contentView = content
+    }
+}
+
+/// The tint and the dashed edge on the window that the board moves.
+final class Mark {
+    private let window: NSWindow
+
+    init(frame: CGRect) {
+        let edge = CAShapeLayer()
+        let room = CGRect(origin: .zero, size: frame.size)
+        edge.frame = room
+        edge.path = CGPath(roundedRect: room.insetBy(dx: 1, dy: 1), cornerWidth: min(16, room.width / 2 - 1), cornerHeight: min(16, room.height / 2 - 1), transform: nil)
+        edge.fillColor = NSColor.controlAccentColor.withAlphaComponent(0.14).cgColor
+        edge.strokeColor = NSColor.controlAccentColor.withAlphaComponent(0.8).cgColor
+        edge.lineWidth = 2
+        edge.lineDashPattern = [7, 5]
+        window = Veil(frame: frame, layer: edge)
+    }
+
+    func show() { window.orderFrontRegardless() }
+    func hide() { window.orderOut(nil) }
+}
+
 /// The tinted block on the desktop that shows where the window goes. Its frames count from the top left of its area.
+/// The block comes out of `origin`, the frame of the window that moves, when there is one.
 final class Shade {
     private let window: NSWindow
     private let block = CALayer()
     private let area: CGRect
+    private let origin: CGRect?
 
-    init(area: CGRect) {
+    init(area: CGRect, origin: CGRect?) {
         self.area = area
-        window = NSWindow(contentRect: area, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.ignoresMouseEvents = true
-        window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let content = NSView(frame: CGRect(origin: .zero, size: area.size))
-        content.wantsLayer = true
+        self.origin = origin?.offsetBy(dx: -area.minX, dy: -area.minY)
         block.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.28).cgColor
         block.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.8).cgColor
         block.borderWidth = 2
         block.cornerRadius = 10
         block.cornerCurve = .continuous
         block.opacity = 0
-        content.layer?.addSublayer(block)
-        window.contentView = content
+        window = Veil(frame: area, layer: block)
     }
 
     /// Moves the block here, and shows it the first time. Only the layer moves, so each step costs one composite.
@@ -36,21 +67,21 @@ final class Shade {
         }
         let down = next.frame(in: CGRect(origin: .zero, size: area.size))
         let target = CGRect(x: down.minX, y: area.height - down.maxY, width: down.width, height: down.height)
+        let isFirst = block.opacity == 0
         CATransaction.begin()
-        if block.opacity == 0 {
+        if isFirst {
             CATransaction.setDisableActions(true)
-            block.frame = target
+            block.frame = origin ?? target
             CATransaction.commit()
+            window.orderFrontRegardless()
+            CATransaction.flush()
             CATransaction.begin()
-            CATransaction.setAnimationDuration(0.12)
-            block.opacity = 1
-        } else {
-            CATransaction.setAnimationDuration(0.14)
-            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-            block.frame = target
         }
+        CATransaction.setAnimationDuration(isFirst ? 0.25 : 0.14)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+        block.opacity = 1
+        block.frame = target
         CATransaction.commit()
-        window.orderFrontRegardless()
     }
 
     func hide() {
@@ -171,6 +202,7 @@ final class Board: NSObject, NSWindowDelegate {
     private var app: NSRunningApplication?
     private var panel: BoardPanel?
     private var shade: Shade?
+    private var mark: Mark?
     private var face: Face?
     private var monitor: Any?
     private var landing: Shade?
@@ -199,6 +231,10 @@ final class Board: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.press = { [unowned self] in press($0) }
         self.panel = panel
+        if zone == nil, let window = front.window {
+            mark = Mark(frame: flipped(window.frame))
+            mark?.show()
+        }
         layOut()
         panel.delegate = self
         panel.makeKeyAndOrderFront(nil)
@@ -216,12 +252,16 @@ final class Board: NSObject, NSWindowDelegate {
         landing = nil
     }
 
+    /// The frame counted from the bottom left of the main display, as AppKit does.
+    private func flipped(_ frame: CGRect) -> CGRect {
+        CGRect(x: frame.minX, y: (NSScreen.screens.first?.frame.maxY ?? 0) - frame.maxY, width: frame.width, height: frame.height)
+    }
+
     /// Lays the board and the shade on the display of the block, in that display's proportions.
     private func layOut() {
-        let top = NSScreen.screens.first?.frame.maxY ?? 0
-        let area = CGRect(x: desk.area.minX, y: top - desk.area.maxY, width: desk.area.width, height: desk.area.height)
+        let area = flipped(desk.area)
         shade?.hide()
-        shade = Shade(area: area)
+        shade = Shade(area: area, origin: mark == nil ? nil : flipped(desk.window))
         let width = Look.width - Look.padding * 2
         let room = CGSize(width: width, height: min((width * area.height / max(area.width, 1)).rounded(), 400))
         let cells = Cells(frame: CGRect(origin: .zero, size: room), columns: Self.columns, rows: Self.rows)
@@ -324,6 +364,8 @@ final class Board: NSObject, NSWindowDelegate {
         panel.orderOut(nil)
         if choice != nil { landing = shade } else { shade?.hide() }
         shade = nil
+        mark?.hide()
+        mark = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         let done = picked
