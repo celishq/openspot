@@ -164,16 +164,16 @@ public struct Spot: Equatable, Sendable {
         Icon(text: self.commands.first { $0.id == command }?.icon)?.symbol ?? self.symbol
     }
 
-    public var soleCommand: String? {
-        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close || !self.hasSheet else { return nil }
-        return self.commands.first?.id
+    public var mainCommand: String? {
+        guard self.host == nil, let first = self.commands.first else { return nil }
+        return !self.hasSheet || self.commands.count == 1 && first.after == .close ? first.id : nil
     }
 
     public var mainAct: MainAct {
         switch kind {
         case .toggle: .toggle
         case .slider: MainAct.none
-        case .launch, .list: soleCommand.map(MainAct.command) ?? .sheet
+        case .launch, .list: mainCommand.map(MainAct.command) ?? .sheet
         }
     }
 
@@ -182,7 +182,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var keepsHistory: Bool {
-        soleCommand != nil && self.hasSheet
+        mainCommand != nil && self.hasSheet
     }
 
     private var settingKeys: [SpotRows.Key] {

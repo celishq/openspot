@@ -1,6 +1,6 @@
 Moves the window in front to any part of your screen, and shows you where it goes first.
 
-- **Place a window.** Give **Place Window** a key in Settings, and press it in any app. Press an arrow key for a half and another for a corner, or drag over the board. Return places the window.
+- **Place a window.** Press Return on the card, or give **Place Window** a key in Settings. Press an arrow key for a half and another for a corner, or drag over the board. Return places the window.
 - **Change its size.** Press `⇧` and an arrow key.
 - **Keep its size.** To only move it, press `⌥` and an arrow key.
 - **Use another display.** At the edge, press the arrow key again.

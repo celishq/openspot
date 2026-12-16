@@ -42,7 +42,7 @@ extension SpotsModel {
     }
 
     private func open(byKey entry: Entry) {
-        guard entry.soleCommand == nil else { return run(entry) }
+        guard entry.mainCommand == nil else { return run(entry) }
         if entry.kind.opensSheet { endFlow() }
         press(entry.id)
     }

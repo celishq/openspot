@@ -50,6 +50,25 @@ final class SoleCommandTests: PanelCase {
         XCTAssertEqual(host.dismissals, 0)
     }
 
+    func testReturnRunsTheFirstOfSeveralCommandsOfASpotWithNoSheetAndTheMenuListsTheRest() async throws {
+        try script("move", toml: "title = 'Move'\n[actions.place]\ntitle = 'Place Window'\n[actions.left]\ntitle = 'Left Side'\n[actions.full]\ntitle = 'Full Screen'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "move"
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "move" })
+
+        XCTAssertEqual(model.hint, "⏎ Place Window   ⌘, Settings   ⌘K Actions")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        XCTAssertEqual(try XCTUnwrap(model.menu).rows.map(\.title), ["Place Window", "Left Side", "Full Screen", "Hide from Search"])
+        model.closeMenu()
+        model.runSelected()
+
+        try await wait("the first command") { host.confirms == ["Ran place"] }
+        XCTAssertNil(model.openSheetID)
+        XCTAssertEqual(host.dismissals, 1)
+    }
+
     func testReturnOnAnActionWithADryRunShowsWhatItWouldDoAndReturnAgainRunsIt() async throws {
         let log = folder.appendingPathComponent("log")
         try """
@@ -166,7 +185,7 @@ final class SoleCommandTests: PanelCase {
         model.query = "dictate"
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" })
 
-        XCTAssertEqual(try entry("dictate").spot.soleCommand, "dictate")
+        XCTAssertEqual(try entry("dictate").spot.mainCommand, "dictate")
         XCTAssertFalse(try entry("dictate").spot.opensOnReturn)
         XCTAssertEqual(model.hint, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))

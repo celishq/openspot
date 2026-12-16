@@ -42,7 +42,7 @@ extension SpotsModel {
     }
 
     func openWaiting(_ entry: Entry) -> Bool {
-        if entry.item == nil, let sole = entry.spot.soleCommand, isLocked(sole, of: entry.spot.id) {
+        if entry.item == nil, let sole = entry.spot.mainCommand, isLocked(sole, of: entry.spot.id) {
             grant(entry, for: sole)
             return true
         }

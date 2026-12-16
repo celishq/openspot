@@ -399,8 +399,8 @@ The actions under an attachment come in this order, five at most:
 
 ### A spot with no sheet
 
-A spot with no sheet and one titled action runs that action when people press its card. A spot whose only answers are
-titled actions or `search` gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`.
+A spot with no sheet runs its first titled action when people press its card, and its `⌘K` menu lists the others. A
+spot whose only answers are titled actions or `search` gets a sheet only when `[on]` names an event or `every`, or `places` holds `"search"`.
 
 ### Return on a sheet
 

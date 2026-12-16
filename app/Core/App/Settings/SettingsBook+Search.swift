@@ -25,7 +25,7 @@ extension SettingsBook {
     }
 
     private func isPress(_ row: SettingRow) -> Bool {
-        guard row.kind == .key, let sole = model?.entries.first(where: { $0.id == row.spot && $0.item == nil })?.spot.soleCommand else { return false }
+        guard row.kind == .key, let sole = model?.entries.first(where: { $0.id == row.spot && $0.item == nil })?.spot.mainCommand else { return false }
         return row.key == GlobalKey.Act.command(sole).setting
     }
 
