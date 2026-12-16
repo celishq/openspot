@@ -16,7 +16,7 @@ public enum SpotOwnership: Equatable, Sendable {
     }
 
     static func read(_ spot: Spot, proof: SpotProof?, account: String?, in folder: SpotsFolder) -> SpotOwnership {
-        let isEdited = proof.map { SpotDigest(Array($0.last.files)).written != SpotPackage.written(at: spot.url.deletingLastPathComponent()) } ?? false
+        let isEdited = proof.map { proof in SpotPackage.written(at: spot.folder).map(proof.signs) != true } ?? false
         return SpotOwnership(proof: proof, isShipped: folder.isCore(spot) || folder.ships(id: SpotsFolder.coreID(of: spot)), isEdited: isEdited, account: account)
     }
 }

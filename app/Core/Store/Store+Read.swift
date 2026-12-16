@@ -65,20 +65,21 @@ extension Store {
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let account = (try? places.account.record())?.account
-        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map { item in
+        let own = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded)
+        let mine = own.map { item in
             let proof = places.readProof(of: item.spot)
-            var card = card(id: item.id, spot: item.spot, mark: StoreMark(of: item), proof: proof, updated: item.revision?.day(now: now), in: places)
+            var card = card(id: item.id, spot: item.spot, copy: item.copy, proof: proof, updated: item.revision?.day(now: now), in: places)
             card.ownership = SpotOwnership.read(item.spot, proof: proof, account: account, in: places.spots)
             return card
         }
-        let had = Set(mine.map(\.id))
+        let had = Dictionary(own.map { ($0.id, $0) }) { first, _ in first }
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
         for source in sources {
             cards[.source(source)] = ordered(source.spots().compactMap { file in
                 file.spots.first.map { spot in
                     let proof = places.readProof(of: spot)
                     let published = proof.map { Date(timeIntervalSince1970: TimeInterval($0.last.event.createdAt)) }
-                    return card(id: file.id, spot: spot, mark: had.contains(file.id) ? .installed : nil, proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, in: places)
+                    return card(id: file.id, spot: spot, copy: places.readCopy(of: spot, in: source, as: had[file.id]), proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, in: places)
                 }
             }, kept: orders[.source(source)])
         }
@@ -90,13 +91,13 @@ extension Store {
         )
     }
 
-    nonisolated static func card(id: String, spot: Spot, mark: StoreMark?, proof: SpotProof?, updated: String?, published: Date? = nil, in places: AppPlaces) -> StoreCard {
-        StoreCard(id: id, spot: spot, mark: mark, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published)
+    nonisolated static func card(id: String, spot: Spot, copy: SpotCopy, proof: SpotProof?, updated: String?, published: Date? = nil, in places: AppPlaces) -> StoreCard {
+        StoreCard(id: id, spot: spot, copy: copy, author: proof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, version: proof?.version, updated: updated, published: published)
     }
 
     nonisolated static func ordered(_ cards: [StoreCard], kept: [String]?) -> [StoreCard] {
         let sorted = cards.sorted { $0.spot.comesBefore($1.spot) }
-        guard let kept else { return sorted.filter { $0.mark == nil } + sorted.filter { $0.mark != nil } }
+        guard let kept else { return sorted.filter { $0.copy == .missing } + sorted.filter { $0.copy != .missing } }
         let rank = Dictionary(kept.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         return sorted.filter { rank[$0.id] != nil }.sorted { rank[$0.id, default: 0] < rank[$1.id, default: 0] } + sorted.filter { rank[$0.id] == nil }
     }

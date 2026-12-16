@@ -6,7 +6,6 @@ extension StorePlace {
         let config = places.config.read()
         let folder = places.spots
         let own = SpotCatalog(places: places, config: config, stores: []).read(only: id).first { $0.isAdded }
-        let button = StoreButton(of: own)
         switch self {
         case .mine:
             guard let own else { return nil }
@@ -19,7 +18,7 @@ extension StorePlace {
             let files = Self.files(review?.lines, beside: own.spot)
             return StorePage(
                 id: id, spot: own.spot, from: from, readme: text, shown: text.blocks(under: own.spot.name),
-                trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: button, samples: SpotSamples.read(of: own.spot),
+                trust: review?.lines ?? [], sentences: review?.sentences ?? [], copy: own.copy, samples: SpotSamples.read(of: own.spot),
                 files: files, history: history, facts: StoreFacts(history: history, date: date, files: files, trust: review?.lines ?? []), signer: places.readSigner(of: own.spot), isFile: false, link: nil
             )
         case .source(let chosen):
@@ -39,7 +38,7 @@ extension StorePlace {
             let files = Self.files(review?.lines, beside: spot)
             var page = StorePage(
                 id: id, spot: spot, from: "From \(source.from)",
-                readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: button == .locked ? .installed : button,
+                readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], sentences: review?.sentences ?? [], copy: places.readCopy(of: spot, in: source, as: own),
                 samples: SpotSamples.read(of: spot),
                 files: files, history: history, facts: StoreFacts(history: history, date: date, files: files, trust: review?.lines ?? []), signer: signedProof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, isFile: source.isFile,
                 link: source.link(of: spotFolder)

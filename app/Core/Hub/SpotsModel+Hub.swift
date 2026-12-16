@@ -347,7 +347,7 @@ extension SpotsModel {
                 item.author = card?.author
                 item.version = card?.version
                 item.updated = card?.updated
-                item.isEdited = card?.mark == .edited
+                item.isEdited = card?.copy == .edited
                 item.isRunning = entry.isActive
                 if card?.ownership == .yours { item.inStore = storeWatch?.releases[entry.id].map { .released($0.version, $0.status) } ?? .notPublished }
                 item.isOfferRunning = hubStore?.running.contains(entry.id) == true
@@ -362,8 +362,8 @@ extension SpotsModel {
             var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
             item.location = .store
             item.size = card.samples.size
-            item.isInstalled = card.mark != nil
-            if let mine = had[card.id] { item.standing = mine.standing }
+            item.isInstalled = card.copy != .missing
+            if item.isInstalled, let mine = had[card.id] { item.standing = mine.standing }
             item.author = card.author
             item.version = card.version
             item.updated = card.updated

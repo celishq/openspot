@@ -100,25 +100,28 @@ public enum SpotSource: Equatable, Sendable {
         base: [String: String],
         relay: RelayStore? = nil,
         network: StoreNetwork? = nil,
-        naming: String? = nil,
-        replacing: [String] = [],
+        landing: SpotLanding = .add(nil),
+        replacing old: [String] = [],
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
         check: (URL, [String]) throws -> Void = { _, _ in }
     ) async throws -> (commit: String?, paths: [String]) {
+        let replacing = old + landing.cleared
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
-        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, naming: naming, replacing: replacing)
+        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, naming: landing.folder, replacing: replacing)
         try check(work, staged)
-        let paths = try Self.renaming(staged, in: work, as: naming)
+        let paths = try Self.renaming(staged, in: work, as: landing.folder)
         try Task.checkCancellation()
         let kept = paths.filter { Self.isSame(work.appendingPathComponent($0), folder.appendingPathComponent($0)) }
         let wholes = replacing.filter { old in !paths.contains { $0.hasPrefix(old + "/") } }
         let parts = paths.filter { path in replacing.contains { path.hasPrefix($0 + "/") } }
+        let walked = landing.cleared.filter { !wholes.contains($0) && !paths.contains($0) }
+        let leftovers = try SpotDigest(walking: walked, in: folder).written.files.map(\.path).filter { !paths.contains($0) }
         let added = Dictionary(uniqueKeysWithValues: paths.filter { !kept.contains($0) }.compactMap { path in
             (try? folder.appendingPathComponent(path).resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate).map { (path, $0) }
         })
-        for path in wholes + parts where !kept.contains(path) && FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) {
+        for path in wholes + parts + leftovers where !kept.contains(path) && FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) {
             try discard(folder.appendingPathComponent(path))
         }
         for path in paths where !kept.contains(path) {

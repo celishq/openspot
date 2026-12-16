@@ -10,6 +10,7 @@ public struct StoreReview: Equatable, Sendable {
     public let isRisky: Bool
     let install: SpotInstall
     let clashes: Bool
+    public let isByAnother: Bool
 
     public var id: String {
         install.id
