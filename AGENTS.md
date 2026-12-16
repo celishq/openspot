@@ -12,7 +12,7 @@
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
   - `QuickLook/` — the Quick Look extension, which shows a `.spot` file or folder in Finder. It runs in the App Sandbox, so it
     reads no state of the person and starts no process. It compiles the views of `Shell/` that its page needs, listed in
-    `app/project.yml`, and has stand-ins for the few that need the app. It leaves out `SpotViews`, so it never loads a spot's own view.
+    `app/project.yml`. It leaves out `SpotViews` and has a stand-in for `NodeSpotView`, so it never loads a spot's own view.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
   - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots into a
     `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at

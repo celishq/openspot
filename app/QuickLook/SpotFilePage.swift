@@ -13,7 +13,7 @@ struct SpotFilePage: PageView {
     var body: some View {
         Form {
             bare {
-                SampleStage(spot: page.spot, samples: page.samples, shown: shown, showSize: show(size:), showSample: show(sample:)) { _ in EmptyModifier() }
+                SampleStage(spot: page.spot, samples: page.samples, shown: shown, showSize: { shown = page.samples.choice(after: shown, size: $0) }, showSample: { shown = page.samples.choice(after: shown, sample: $0) }) { _ in EmptyModifier() }
                     .padding(.horizontal, -SpotTokens.pageTileBleed)
             }
             bare { title }
@@ -50,15 +50,5 @@ struct SpotFilePage: PageView {
                 }
             }
         }
-    }
-
-    private func show(size: SampleSize) {
-        guard let shown, let sample = page.samples.sample(shown.sample) else { return }
-        self.shown = page.samples.choice(of: sample, keeping: size)
-    }
-
-    private func show(sample id: String) {
-        guard let shown, let sample = page.samples.sample(id) else { return }
-        self.shown = page.samples.choice(of: sample, keeping: shown.size)
     }
 }

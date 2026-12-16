@@ -4,12 +4,11 @@ import QuickLookUI
 import SwiftUI
 
 final class SpotFilePreview: NSViewController, QLPreviewingController {
-    private static let size = CGSize(width: 640, height: 760)
     private let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-look-\(UUID().uuidString)", isDirectory: true)
 
     override func loadView() {
-        view = NSView(frame: NSRect(origin: .zero, size: Self.size))
-        preferredContentSize = Self.size
+        view = NSView(frame: NSRect(origin: .zero, size: SpotTokens.filePreviewSize))
+        preferredContentSize = SpotTokens.filePreviewSize
     }
 
     func preparePreviewOfFile(at url: URL) async throws {

@@ -278,13 +278,11 @@ public final class Store {
     }
 
     public func show(size: SampleSize) {
-        guard let samples = page?.samples, let shown, let sample = samples.sample(shown.sample) else { return }
-        show(samples.choice(of: sample, keeping: size))
+        if let page { show(page.samples.choice(after: shown, size: size)) }
     }
 
     public func show(sample id: String) {
-        guard let samples = page?.samples, let sample = samples.sample(id) else { return }
-        show(samples.choice(of: sample, keeping: shown?.size ?? .card(samples.size)))
+        if let page { show(page.samples.choice(after: shown, sample: id)) }
     }
 
     private func show(_ choice: SampleChoice?) {

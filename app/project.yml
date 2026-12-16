@@ -243,13 +243,10 @@ targets:
       - path: Shell/Kinds
         excludes:
           - NodeSpotView.swift
-          - Parts/SpotFileDrag.swift
       - path: Shell/Media
       - path: Shell/Node
       - path: Shell/Readme
       - path: Shell/Surface
-        excludes:
-          - SpotFailureTip.swift
       - path: Shell/Theme
       - path: Shell/ActionMenu/SpotMenuAnchor.swift
       - path: Shell/CustomView/SpotViewPlace.swift

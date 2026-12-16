@@ -258,7 +258,7 @@ public struct SpotLock: Equatable, Sendable {
         let canDo: [String]
         do {
             guard let spot else { throw unread ?? SpotError.fault("This file holds no spot.") }
-            canDo = try ReviewSpot(spot: spot, folder: ReviewSpot.noFolder).canDo
+            canDo = try ReviewSpot(spot: spot, folder: nil).canDo
         } catch {
             canDo = ["Cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)"]
         }
