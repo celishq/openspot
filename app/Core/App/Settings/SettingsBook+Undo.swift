@@ -23,6 +23,38 @@ extension SettingsBook {
         undo.setActionName(name)
     }
 
+    public func rename(_ row: SettingRow, to title: String) async {
+        guard let id = row.action, !title.isEmpty, title != row.title else { return }
+        remember(action: row, item: row.item, named: "Rename")
+        await run(ActionCall.add(KeptAction(spot: row.spot, id: id, title: title)), as: "action add")
+    }
+
+    public func drop(_ row: SettingRow) async {
+        guard let id = row.action else { return }
+        remember(action: row, item: row.item, named: "Remove \(row.title)")
+        await run(ActionCall.remove(spot: row.spot, id: id), as: "action remove")
+    }
+
+    private func remember(action row: SettingRow?, item: String, named name: String) {
+        undo.registerUndo(withTarget: self) { book in
+            book.note = SettingsNote(words: "\(book.undo.isUndoing ? "Undid" : "Redid") \(name)")
+            let now = book.rows.row(item)
+            book.remember(action: now, item: item, named: name)
+            Task { await book.restore(action: row, over: now) }
+        }
+        undo.setActionName(name)
+    }
+
+    private func restore(action row: SettingRow?, over now: SettingRow?) async {
+        guard let row, let id = row.action else {
+            if let now, let id = now.action { await run(ActionCall.remove(spot: now.spot, id: id), as: "action remove") }
+            return
+        }
+        let icon = row.icon == spots.standing(row.spot)?.spot.picture ? nil : row.icon
+        await run(ActionCall.add(KeptAction(spot: row.spot, id: id, title: row.title, icon: icon)), as: "action add")
+        if let key = row.value, !key.isEmpty { await write(row, to: key) }
+    }
+
     func remember(theme name: String?) {
         guard let name else { return }
         undo.registerUndo(withTarget: self) { book in

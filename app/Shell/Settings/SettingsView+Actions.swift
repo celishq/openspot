@@ -1,0 +1,81 @@
+import OpenspotCore
+import SwiftUI
+
+extension SettingsView {
+    @ViewBuilder
+    func actionsGroup(of standing: SpotStanding) -> some View {
+        let rows = book.rows.actionRows(of: standing.id)
+        let changer = standing.spot.changer
+        if changer != nil || !rows.isEmpty {
+            group("Actions") {
+                ForEach(rows) { actionLine($0) }
+                if let changer {
+                    Button(changer.title ?? "") { model.change(action: nil, of: standing.id) }
+                }
+            }
+        }
+    }
+
+    private func actionLine(_ row: SettingRow) -> some View {
+        HStack(spacing: SpotTokens.pageValueGap) {
+            Button { model.change(action: row, of: row.spot) } label: { rowTile(row) }
+                .buttonStyle(.plain)
+                .disabled(row.changer == nil)
+                .help("Change \(row.title)")
+                .accessibilityLabel("Change \(row.title)")
+            VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
+                title(of: row)
+                if let clash = book.rows.clash(of: row.item) {
+                    Text(clash)
+                        .font(SpotType.pageLine)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: SpotTokens.pageTrailingGap)
+            keycaps(row)
+            Button { act { await $0.drop(row) } } label: {
+                Image(systemName: "minus.circle")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Remove \(row.title)")
+            .accessibilityLabel("Remove \(row.title)")
+        }
+        .settingsTarget(row.item, of: book)
+    }
+
+    @ViewBuilder
+    private func title(of row: SettingRow) -> some View {
+        if drafts[row.item] == nil {
+            Button(row.title) { drafts[row.item] = row.title }
+                .buttonStyle(.plain)
+                .lineLimit(1)
+                .help("Rename \(row.title)")
+        } else {
+            TextField("", text: name(of: row))
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .focused($field, equals: row.item)
+                .onAppear { field = row.item }
+                .onSubmit { field = nil }
+                .onKeyPress(.escape) {
+                    drafts[row.item] = nil
+                    field = nil
+                    return .handled
+                }
+                .onChange(of: field == row.item) { _, isTyping in
+                    if !isTyping { rename(row) }
+                }
+        }
+    }
+
+    private func name(of row: SettingRow) -> Binding<String> {
+        Binding(get: { drafts[row.item] ?? row.title }, set: { drafts[row.item] = $0 })
+    }
+
+    private func rename(_ row: SettingRow) {
+        guard let words = drafts[row.item]?.trimmingCharacters(in: .whitespaces) else { return }
+        drafts[row.item] = nil
+        act { await $0.rename(row, to: words) }
+    }
+}

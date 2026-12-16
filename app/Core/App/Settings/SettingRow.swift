@@ -53,6 +53,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         changeable == true
     }
 
+    public var action: String? {
+        if case .command(let id)? = GlobalKey.Act(setting: key) { id } else { nil }
+    }
+
     public var isOfApp: Bool {
         spot == ReservedSetting.appSpot
     }

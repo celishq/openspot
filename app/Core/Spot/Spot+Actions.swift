@@ -1,5 +1,5 @@
 extension Spot {
-    var changer: Manifest.Action? {
+    public var changer: Manifest.Action? {
         self.commands.first { $0.changes != nil }
     }
 

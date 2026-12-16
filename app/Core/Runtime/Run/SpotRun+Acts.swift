@@ -235,6 +235,15 @@ extension SpotRun {
         return .done
     }
 
+    func change(action: CommandAction, item: SpotItem?) async throws -> CallAnswer {
+        let message = acting(action, item: item)
+        guard let key = freeKey(message.handler, item: item?.run) else { return .stopped }
+        return try await withCheckedThrowingContinuation { waiting in
+            let first = FirstFrame { waiting.resume(with: $0) }
+            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
+        }
+    }
+
     public func launch(_ action: CommandAction, search: SearchQuery, onCard: Bool = false) async throws -> CallAnswer {
         let call = action.callName
         guard let key = freeKey(call, onCard: onCard) else { return .stopped }

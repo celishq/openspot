@@ -30,6 +30,8 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 - A switch takes effect at once.
 - To choose where a spot shows, use the switches under Open It; see
   [Choose where a spot shows](the-panel.md#choose-where-a-spot-shows).
+- Some spots let you change their actions, such as the zones of Windows. Under Actions, click an icon to change what the
+  action does, or click its name to rename it. `⌘Z` brings back an action you remove.
 - A text field keeps its value when you press Return. An empty field removes the value.
 
 ## Choose when Openspot updates

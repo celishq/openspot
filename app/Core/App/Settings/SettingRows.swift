@@ -47,6 +47,10 @@ public struct SettingRows: Equatable, Sendable {
         return rows(of: spot).filter { row in own.contains(row.kind) && !SpotPlace.tiles.contains { $0.key == row.key } }
     }
 
+    public func actionRows(of spot: String) -> [SettingRow] {
+        rows(of: spot).filter(\.isChangeable)
+    }
+
     public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {
         let all = rows(of: spot)
         let open = all.first { $0.kind == .key && $0.key == GlobalKey.Act.open.setting }
@@ -57,7 +61,7 @@ public struct SettingRows: Equatable, Sendable {
             }
         }
         let taken = Set((panel + places).compactMap { $0.key?.item })
-        let commands = all.filter { $0.kind == .key && !taken.contains($0.item) }.map { SpotOpenRow(place: nil, title: $0.title, key: $0, toggle: nil) }
+        let commands = all.filter { $0.kind == .key && !$0.isChangeable && !taken.contains($0.item) }.map { SpotOpenRow(place: nil, title: $0.title, key: $0, toggle: nil) }
         return panel + places + commands
     }
 }
