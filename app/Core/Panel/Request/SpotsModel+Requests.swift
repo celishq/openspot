@@ -1,14 +1,14 @@
 import Foundation
 
 extension SpotsModel {
-    static let requestCard = -1
+    private static let requestIndex = -1
 
     public var showsRequests: Bool {
         requestRoom > 0
     }
 
     public var isOnRequests: Bool {
-        selected == Self.requestCard && showsRequests
+        selection == .requests && showsRequests
     }
 
     public var panelOverflows: Bool {
@@ -16,7 +16,7 @@ extension SpotsModel {
     }
 
     public var requestPlace: SpotPlacement {
-        SpotPlacement(index: Self.requestCard, row: -RequestStack.rows, column: 0, size: SpotSize(columns: panel.columns, rows: RequestStack.rows))
+        SpotPlacement(index: Self.requestIndex, row: -RequestStack.rows, column: 0, size: SpotSize(columns: panel.columns, rows: RequestStack.rows))
     }
 
     public func answer(_ id: PanelRequest.ID, pressing button: String) {
@@ -95,7 +95,7 @@ extension SpotsModel {
         requestRoom = room
         if room > 0 { requests.see() }
         takePlacements()
-        if room == 0, selected == Self.requestCard { selected = firstCard }
+        if room == 0, selection == .requests { selection = firstCard }
     }
 }
 

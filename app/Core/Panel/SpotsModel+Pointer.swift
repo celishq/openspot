@@ -28,7 +28,7 @@ extension SpotsModel {
                 arrangeByKey()
             case .requests:
                 guard showsRequests, !menuOwnsPointer, !isArranging else { return }
-                selected = Self.requestCard
+                selection = .requests
             case .item(let item):
                 guard !menuOwnsPointer else { return }
                 openSheet?.list.select(run: item.run)

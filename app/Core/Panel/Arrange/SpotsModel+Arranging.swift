@@ -152,7 +152,7 @@ extension SpotsModel {
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {
-        guard placements.indices.contains(selected), let entry = selectedEntry else { return }
+        guard let selected, placements.indices.contains(selected), let entry = selectedEntry else { return }
         let here = placements[selected]
         moveSpot(entry.id, to: PanelCell(row: here.row + dy, column: here.column + dx))
     }
@@ -181,7 +181,7 @@ extension SpotsModel {
                 return toast(.failure("Openspot could not save the columns. \(Self.reason(error))"))
             }
             panel = next
-            if !visible.indices.contains(selected) { selected = 0 }
+            if selectedEntry == nil { selected = 0 }
             keepUndo(of: before, as: .columns)
         }
     }

@@ -56,7 +56,7 @@ public final class SpotsModel {
             if trimmedQuery.isEmpty { noteMiss() }
             askAnswers()
             showVisible()
-            selected = firstCard
+            selection = firstCard
         }
     }
     public internal(set) var visible: [Entry] = []
@@ -115,10 +115,14 @@ public final class SpotsModel {
         if height != panelHeight { panelHeight = height }
         takeShade()
     }
-    public var selected = 0 {
+    public var selection = PanelSelection.card(0) {
         didSet {
             takeShade()
         }
+    }
+    public var selected: Int? {
+        get { selection.card }
+        set { selection = newValue.map(PanelSelection.card) ?? .nothing }
     }
     @ObservationIgnored var trashing: Set<URL> = []
     public private(set) var openSheetID: String? {
@@ -269,7 +273,7 @@ public final class SpotsModel {
         let placements = showsRequests ? placements + [requestPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
-            let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
+            let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selected
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
             next = PanelShade(over: placements, under: MenuDemo.place.rect, isOn: menuDemo.isGrown)
@@ -661,7 +665,7 @@ public final class SpotsModel {
             readHubAhead()
             finishPick()
             resumePark()
-            selected = firstCard
+            selection = firstCard
             requests.see()
             openAttachment()
             askAnswers()

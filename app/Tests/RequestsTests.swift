@@ -220,7 +220,7 @@ final class RequestsTests: PanelCase {
         try await openPanel()
         for frame in [note, clash] {
             let task = try await ask(frame)
-            model.selected = SpotsModel.requestCard
+            model.selection = .requests
             rest()
 
             XCTAssertFalse(key("backspace"))
@@ -237,7 +237,7 @@ final class RequestsTests: PanelCase {
         rest()
 
         XCTAssertFalse(key("backspace"))
-        model.selected = SpotsModel.requestCard
+        model.selection = .requests
         _ = key("return", isRepeat: true)
         _ = key("backspace", isRepeat: true)
         _ = key("return", isPlain: false)
@@ -270,7 +270,7 @@ final class RequestsTests: PanelCase {
     func testAScriptedKeyOrPressAnswersNothing() async throws {
         try await openPanel()
         let first = try await ask(push)
-        model.selected = SpotsModel.requestCard
+        model.selection = .requests
         rest()
 
         XCTAssertFalse(model.take(.key(ActionKey(name: "return"))))
@@ -297,6 +297,19 @@ final class RequestsTests: PanelCase {
 
         try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
         XCTAssertTrue(model.panelShade.dims(model.requestPlace.index))
+        task.cancel()
+        _ = await task.value
+    }
+
+    func testReturnAnswersNothingWhenNothingIsSelected() async throws {
+        try await openPanel()
+        let task = try await ask(push)
+        model.selected = nil
+        rest()
+
+        XCTAssertFalse(model.isOnRequests)
+        XCTAssertFalse(key("backspace"))
+        XCTAssertNotNil(model.requests.shown)
         task.cancel()
         _ = await task.value
     }

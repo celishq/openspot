@@ -51,7 +51,7 @@ struct SpotSheetLayer: View {
             sheetRect: sheetRect,
             shift: isOpen ? .zero : shift(to: closedRect),
             isSelected: { [model, id = card?.look?.id ?? entry.id] in
-                model.placements.first { model.visible[$0.index].id == id }?.index == model.selected
+                model.placements.contains { model.visible[$0.index].id == id && $0.index == model.selected }
             },
             progress: progress,
             arrow: showsArrow ? AnyView(arrow) : nil,

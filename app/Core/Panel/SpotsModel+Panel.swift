@@ -57,19 +57,19 @@ extension SpotsModel {
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
         guard !isOnRequests else { return moveFromRequests(dx: dx, dy: dy) }
-        guard placements.contains(where: { $0.index == selected }) else { return selected = firstCard }
-        if dy < 0, showsRequests, toEdge || panel.neighbour(of: selected, in: placements, dx: 0, dy: dy) == nil { return selected = Self.requestCard }
+        guard let selected, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
+        if dy < 0, showsRequests, toEdge || panel.neighbour(of: selected, in: placements, dx: 0, dy: dy) == nil { return selection = .requests }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
             if !toEdge { break }
         }
         if !toEdge, target == selected, let far = panel.wrapped(of: target, in: placements, dx: dx, dy: dy) { target = far }
-        if target != selected { selected = target }
+        if target != selected { self.selected = target }
     }
 
-    var firstCard: Int {
-        showsRequests ? Self.requestCard : panel.first(in: placements) ?? 0
+    var firstCard: PanelSelection {
+        showsRequests ? .requests : .card(panel.first(in: placements) ?? 0)
     }
 
     public var selectedIsSlider: Bool {
@@ -229,7 +229,7 @@ extension SpotsModel {
     public func openRunning() -> Bool {
         guard let id = runs.runningSpot else { return false }
         let spot = { self.visible.firstIndex { $0.id == id } }
-        if isShown, openSheetID == nil, spot() == selected {
+        if isShown, openSheetID == nil, let running = spot(), running == selected {
             host.dismiss()
             return true
         }

@@ -389,7 +389,7 @@ extension SpotsModel {
         guard isHubOpen else { return }
         guard let item = hub.pickedItem else { return }
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
-        let next = card?.index ?? (item.panel == .off ? -1 : selected)
+        let next = card?.index ?? (item.panel == .off ? nil : selected)
         if next != selected { selected = next }
         let page = hub.settingsPage
         switch item.kind {

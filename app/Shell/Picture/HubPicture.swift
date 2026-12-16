@@ -14,7 +14,7 @@ enum HubPicture {
             await model.reload()
             model.panelWillShow()
             await model.waitForShows()
-            model.selected = -1
+            model.selected = nil
             model.arrange()
             await model.settingsBook.read()
             if let settings { model.openSettings(at: settings) }
