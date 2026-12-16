@@ -29,7 +29,7 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     }
 
     init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, changer: String? = nil) {
-        item = "\(spot)/\(key)"
+        item = Self.item(key, of: spot)
         self.spot = spot
         self.name = name
         self.key = key
@@ -43,6 +43,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         self.default = `default`
         changeable = isChangeable ? true : nil
         self.changer = changer
+    }
+
+    static func item(_ key: String, of spot: String) -> String {
+        "\(spot)/\(key)"
     }
 
     public var id: String {

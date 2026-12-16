@@ -1,12 +1,12 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
-route=$(value openspot.route)
-spot=${route%% *}
-setting=${route#* }
+item=$(value openspot.route)
+spot=${item%/*}
+setting=${item##*/}
 
 # Prints the title of the action whose shortcut the page records.
 action() {
-  openspot setting list --spot "$spot" | awk -v row="$spot/$setting" '
+  openspot setting list --spot "$spot" | awk -v row="$item" '
     /^item=/ { found = substr($0, 6) == row }
     found && /^title=/ { print substr($0, 7); exit }
   '
@@ -14,7 +14,7 @@ action() {
 
 # Prints the page: the keys, or the field that records them with an argument, then Save and Record another key.
 page() {
-  printf 'frame=%s\nclass=gap-0\n' "$route"
+  printf 'frame=%s\nclass=gap-0\n' "$item"
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
   printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Press its keys\n'
   printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\n'
@@ -30,7 +30,7 @@ page() {
 
 case "$1" in
   show)
-    [ -n "$route" ] || exit 0
+    [ -n "$item" ] || exit 0
     now=$(openspot setting get --spot "$spot" "$setting") || exit 1
     if [ -n "$now" ]; then page "$now"; else page '' recording; fi
     ;;
