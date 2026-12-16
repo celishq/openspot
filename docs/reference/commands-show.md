@@ -226,7 +226,7 @@ FRAME
 
 It prints the button, then each field that holds something:
 
-```ini
+```text
 button=approve
 note=Ship it
 ```
