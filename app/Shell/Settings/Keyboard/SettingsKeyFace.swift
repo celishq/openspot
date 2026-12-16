@@ -6,24 +6,37 @@ struct SettingsKeyFace: View {
     let look: KeyUse.Look
     let owner: SettingRow?
     let isOn: Bool
+    let isHalf: Bool
     let spot: Spot?
     let unit: CGFloat
     let ring: SettingsKeyRing
 
     var body: some View {
-        Text(label)
-            .font(SpotType.pageLine)
+        content
             .foregroundStyle(isColored ? AnyShapeStyle(SpotTheme.settingsKeyInk) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(fill, in: SpotRoundShape(radius: SpotTokens.pageKeyRadius))
             .overlay { ring }
-            .overlay(alignment: .topTrailing) {
-                if let owner {
-                    let side = SpotTokens.pageKeyIcon(unit: unit)
-                    SettingsKeyIcon(row: owner, spot: spot, side: side)
-                        .offset(x: side / 2, y: -side / 2)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let owner {
+            let icon = SettingsKeyIcon(row: owner, spot: spot, side: SpotTokens.pageKeyIcon(unit: unit, isHalf: isHalf))
+            if isHalf {
+                HStack(spacing: unit * SpotTokens.pageHalfKeyGapShare) {
+                    icon
+                    Text(label).font(SpotType.pageLine)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    icon
+                    Text(label).font(SpotType.pageOwnedKey(unit: unit))
                 }
             }
+        } else {
+            Text(label).font(SpotType.pageLine)
+        }
     }
 
     private var isColored: Bool {

@@ -30,6 +30,7 @@ struct SettingsKeyboardMap: View {
                 SettingsKeyFace(
                     label: key.label, look: use.look, owner: use.owner,
                     isOn: pressed.holds(key) || book.keyboard.clicked == key.id,
+                    isHalf: key.frame.height < 1,
                     spot: use.owner.flatMap { book.spots.standing($0.spot)?.spot },
                     unit: unit,
                     ring: SettingsKeyRing(key: key, map: map, keyboard: book.keyboard)
@@ -37,7 +38,6 @@ struct SettingsKeyboardMap: View {
                 .padding(unit * SpotTokens.pageKeyGapShare / 2)
                 .frame(width: key.frame.width * unit, height: key.frame.height * unit)
                 .offset(x: key.frame.minX * unit, y: key.frame.minY * unit)
-                .zIndex(use.owner == nil ? 0 : 1)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(use.label) \(use.words)")
                 .accessibilityAddTraits(.isButton)
