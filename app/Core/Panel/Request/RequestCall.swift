@@ -1,6 +1,6 @@
 import Foundation
 
-enum AskCall: NounCall {
+enum RequestCall: NounCall {
     case ask(sender: String?, timeout: String?)
 
     private static let standardTimeout = "1h"

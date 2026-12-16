@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class PanelRequestsTests: PanelCase {
+final class RequestsTests: PanelCase {
     private let clock = FakeClock()
 
     override var runClock: RunClock {
@@ -294,8 +294,8 @@ final class PanelRequestsTests: PanelCase {
         try await openPanel()
         let request = try XCTUnwrap(model.requests.shown)
 
-        XCTAssertEqual(request.buttons.map { request.key(of: $0.id)?.label }, ["⌫", "⏎"])
-        XCTAssertEqual(try PanelRequest(frame: note, sender: nil, lasts: 60, at: clock.time).key(of: "push")?.label, "⏎")
+        XCTAssertEqual(request.buttons.map { $0.key?.label }, ["⌫", "⏎"])
+        XCTAssertEqual(try PanelRequest(frame: note, sender: nil, lasts: 60, at: clock.time).buttons[0].key?.label, "⏎")
         task.cancel()
         _ = await task.value
     }

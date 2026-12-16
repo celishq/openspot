@@ -55,7 +55,7 @@ extension SpotsModel {
             openRequest()
             return true
         }
-        guard let button = request.buttons.first(where: { request.key(of: $0.id) == key }) else { return false }
+        guard let button = request.buttons.first(where: { $0.key == key }) else { return false }
         answer(request.id, pressing: button.id)
         return true
     }

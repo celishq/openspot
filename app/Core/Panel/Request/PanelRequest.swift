@@ -4,6 +4,8 @@ public struct PanelRequest: Equatable, Identifiable, Sendable {
     public struct Button: Equatable, Identifiable, Sendable {
         public let id: String
         public let title: String
+        public let isMain: Bool
+        public let key: ActionKey?
     }
 
     public static let noSender = "A program"
@@ -34,12 +36,20 @@ public struct PanelRequest: Equatable, Identifiable, Sendable {
         let pressed = blocks.filter { $0.fields.first?.key == Self.buttonWord }
         fields = blocks.filter { $0.fields.first?.key != Self.buttonWord }
         try Self.check(blocks, buttons: pressed, fields: fields)
-        buttons = pressed.compactMap { block in block.value("title").map { Button(id: Self.name(of: block), title: $0) } }
+        buttons = Self.buttons(of: pressed)
         self.title = title
         detail = head.value("detail")
         self.sender = sender.flatMap { $0.isEmpty ? nil : $0 }
         asked = now
         due = now.addingTimeInterval(lasts)
+    }
+
+    private static func buttons(of blocks: [TextBlock]) -> [Button] {
+        blocks.enumerated().map { place, block in
+            let isMain = place == blocks.count - 1
+            let id = name(of: block)
+            return Button(id: id, title: block.value("title") ?? id, isMain: isMain, key: isMain ? ActionKey(name: "return") : place == 0 ? ActionKey(name: "backspace") : nil)
+        }
     }
 
     private static func check(_ blocks: [TextBlock], buttons: [TextBlock], fields: [TextBlock]) throws {
@@ -83,11 +93,6 @@ public struct PanelRequest: Equatable, Identifiable, Sendable {
     public func timeLeft(at now: Date) -> String {
         let minutes = max(1, Int((due.timeIntervalSince(now) / 60).rounded(.up)))
         return minutes > 60 ? "\(Int((Double(minutes) / 60).rounded(.up))) h left" : "\(minutes) min left"
-    }
-
-    public func key(of button: String) -> ActionKey? {
-        if button == buttons.last?.id { return ActionKey(name: "return") }
-        return button == buttons.first?.id ? ActionKey(name: "backspace") : nil
     }
 
     func answer(pressing button: String, values: [String: String]) -> String {

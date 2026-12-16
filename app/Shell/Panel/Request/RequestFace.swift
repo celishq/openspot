@@ -36,7 +36,7 @@ struct RequestFace: View {
                     RequestButton(title: "Answer…", key: ActionKey(name: "return"), isStrong: true, showsKey: showsKeys) { model.openRequest() }
                 } else {
                     ForEach(request.buttons) { button in
-                        RequestButton(title: button.title, key: request.key(of: button.id), isStrong: button == request.buttons.last, showsKey: showsKeys, isNarrow: request.buttons.count > 2) { model.answer(request.id, pressing: button.id) }
+                        RequestButton(title: button.title, key: button.key, isStrong: button.isMain, showsKey: showsKeys, isNarrow: request.buttons.count > 2) { model.answer(request.id, pressing: button.id) }
                     }
                 }
             }
@@ -78,10 +78,8 @@ private struct RequestButton: View {
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
                     if let key {
-                        Text(key.label)
-                            .font(SpotType.detail)
-                            .modifier(SpotSecondaryText())
-                            .padding(.trailing, isNarrow ? SpotTokens.requestNarrowInset : SpotTokens.placeGap)
+                        SpotButtonKey(label: key.label)
+                            .padding(.trailing, isNarrow ? SpotTokens.requestNarrowKeyInset : SpotTokens.placeGap)
                             .spotShown(showsKey)
                             .accessibilityHidden(true)
                     }

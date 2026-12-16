@@ -85,8 +85,8 @@ public final class RequestSheet: Sendable {
                 TextBlock(fields: kept + [.init(key: ViewNode.parentKey, value: box)])
             ] + field.children
         }
-        let buttons = request.buttons.enumerated().map { place, button in
-            TextBlock("button", button.id, [("parent", own + "buttons"), ("title", button.title)] + (place == request.buttons.count - 1 ? [("class", "bg-accent")] : []))
+        let buttons = request.buttons.map { button in
+            TextBlock("button", button.id, [("parent", own + "buttons"), ("title", button.title)] + (button.isMain ? [("class", "bg-accent")] : []))
         }
         let blocks = [RootKey.block([.init(key: "class", value: "gap-section")]), TextBlock("box", own + "words", [("class", "gap-1 pt-1")])] + words + fields
             + [TextBlock("box", own + "buttons", [("class", "grid grid-cols-\(request.buttons.count) gap-inner")])] + buttons
