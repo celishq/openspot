@@ -8,6 +8,7 @@ struct CardTreeView: View {
     var model: SpotsModel?
     var index = -1
     var spot: String?
+    var host: (any NodeHost)?
     var pictureTimes: [String: Double] = [:]
 
     var body: some View {
@@ -22,8 +23,9 @@ struct CardTreeView: View {
 
     private func context(isSelected: Bool) -> NodeContext {
         var context = NodeContext(variants: Style.Variant.card(size).union(isPressed ? [.pressed] : []).union(isSelected ? [.selected, .focus] : []))
-        context.isStill = model == nil
+        context.isStill = model == nil && host == nil
         if let model, let spot { context.host = CardHost(model: model, spot: spot) }
+        if let host { context.host = host }
         return context
     }
 }

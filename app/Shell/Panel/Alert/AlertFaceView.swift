@@ -11,22 +11,27 @@ struct AlertFaceView: View {
     }
 
     var body: some View {
-        let size = model.alertPlace.size
-        VStack(spacing: SpotTokens.placeGap) {
-            NodeTree(tree: alert.face.tree, pictureTimes: [:])
-                .environment(\.spotNode, NodeContext(variants: Style.Variant.card(size)))
+        let place = model.alertPlace
+        VStack(spacing: 0) {
+            CardTreeView(face: alert.face.tree, size: place.size, host: AlertHost(model: model, id: alert.id))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .clipped()
-            if alert.waits {
+                .padding([.horizontal, .top], alert.face.inset)
+                .padding(.bottom, showsButtons ? 0 : alert.face.inset)
+            if showsButtons {
                 HStack(spacing: SpotTokens.placeGap) {
                     ForEach(alert.buttons) { button in
                         AlertButton(title: button.title, key: button.key, isStrong: button.isMain, showsKey: showsKeys, isNarrow: alert.buttons.count > 2) { model.pressAlert(alert.id, button: button.id) }
                     }
                 }
+                .padding([.horizontal, .bottom], SpotTokens.padding)
+                .padding(.top, SpotTokens.alertButtonGap)
             }
         }
-        .padding(SpotTokens.padding)
-        .frame(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
+        .frame(width: place.rect.width, height: place.rect.height)
+    }
+
+    private var showsButtons: Bool {
+        alert.waits && !alert.face.isOwn
     }
 }
 

@@ -84,14 +84,14 @@ final class AlertStackTests: XCTestCase {
 
     func testTheStackIsAsTallAsItsTallestAlertSoAStepMovesNoSpot() throws {
         var stack = AlertStack()
-        XCTAssertEqual(stack.room, 0)
+        XCTAssertEqual(stack.room(columns: 4), 0)
         XCTAssertTrue(stack.add(try fyi("short")))
-        let short = stack.rows
+        let short = stack.room(columns: 4)
         XCTAssertTrue(stack.add(try alert("ask")))
-        let tall = stack.rows
+        let tall = stack.room(columns: 4)
 
         XCTAssertGreaterThan(tall, short)
         stack.step(by: -1)
-        XCTAssertEqual(stack.rows, tall)
+        XCTAssertEqual(stack.room(columns: 4), tall)
     }
 }

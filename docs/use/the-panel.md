@@ -56,7 +56,7 @@ A program, such as a coding agent or a script, can ask or tell you something. It
 your spots. While you select one that needs an answer, the foot of the panel shows how much time is left.
 
 - To answer, click one of its buttons. Or select the alert and press Return for the main button, the last one, or `⌫`
-  for the first one. Each button shows its key while the alert is selected.
+  for the first one. While the alert is selected, each button or the foot of the panel shows the key.
 - To answer a question, click its button, fill in the sheet that opens, then click a button there.
 - To add a comment, click its words. This works when the alert has a field to fill in.
 - To dismiss an alert with no buttons, select it and press `⌫`.

@@ -47,9 +47,11 @@ final class PanelAlertTests: XCTestCase {
         XCTAssertEqual(fault("frame=\n" + buttons), "An alert needs a `title`.")
         XCTAssertEqual(fault(head + "\nfield=tag\ntitle=Tag\n"), "An alert with a field needs a button, which sends the answer.")
         XCTAssertEqual(fault(head + (1...4).map { "\nbutton=b\($0)\ntitle=B\n" }.joined()), "An alert takes up to 3 buttons.")
-        XCTAssertEqual(fault(head + "progress=0.4\n" + buttons), "The head of an alert has no key `progress`. It takes `title` and `detail`.")
+        XCTAssertEqual(fault(head + "progress=0.4\n" + buttons), "The head of an alert has no key `progress`. It takes `title`, `detail` and `class`.")
         XCTAssertEqual(fault(head + "\nitem=cpu\ntitle=CPU\n" + buttons), "An alert can't show the block `item=cpu`. It takes `text`, `number`, `picture`, `box`, `field` and `button`.")
         XCTAssertEqual(fault(head + "\nbutton=go\ntitle=Go\naction=open https://a.com\n"), "The button go of an alert has no key `action`. It takes `title`.")
+        XCTAssertEqual(fault(head + chart), "The default view of an alert has no place for `number=tests`. Give the head a `class` to draw a view of your own.")
+        XCTAssertEqual(fault(head + "class=gap-2\n\ntext=a\nparent=b\nvalue=A\n"), "In an alert, the part a names the parent b, which no part has.")
         XCTAssertEqual(fault(head + "\nbutton=stop\ntitle=Stop\n\nbutton=stop\ntitle=No\n"), "An alert names `stop` twice. Give each block its own name.")
         XCTAssertEqual(fault(head + "\nfield=button\n" + buttons), "A field of an alert can't be named `button`, which names the pressed button.")
         XCTAssertEqual(fault(head + "\nfield=pick\ntype=choice\n" + buttons), "The field pick of an alert needs options.")
@@ -75,21 +77,43 @@ final class PanelAlertTests: XCTestCase {
         XCTAssertEqual(HintWords.timeLeft(until: start + 7_200, at: start + 3_601), "60 min left")
     }
 
-    func testTheCardDrawsTheBlocksOfTheProgramAndIsAsTallAsTheyNeed() throws {
-        let words = "frame=\ntitle=Build passed\n"
-        let long = "frame=\ntitle=Done\ndetail=" + String(repeating: "a line of words ", count: 12) + "\n"
-        let chart = "\nnumber=tests\ntitle=Tests\nvalue=40\nmax=100\nvariant=bar\n"
-        let row = try alert(words, sender: nil)
-        let tall = try alert(long)
-        let drawn = try alert(words + chart)
+    private let chart = "\nnumber=tests\ntitle=Tests\nvalue=40\nmax=100\nvariant=bar\n"
 
-        XCTAssertEqual(row.face.rows, 1)
-        XCTAssertEqual(tall.face.rows, 2)
-        XCTAssertEqual(try alert(words + buttons).face.rows, 2)
-        XCTAssertGreaterThan(try alert(words + chart + buttons).face.rows, drawn.face.rows)
-        XCTAssertNotNil(drawn.face.tree.node("tests"))
+    private func height(_ alert: PanelAlert) -> CGFloat {
+        alert.face.height(columns: SpotTokens.columns)
+    }
+
+    func testAnAlertOfWordsAloneDrawsInTheDefaultViewAsTallAsItsWords() throws {
+        let words = "frame=\ntitle=Build passed\n"
+        let short = try alert(words, sender: nil)
+        let lines = try (1...3).map { try alert("frame=\ntitle=Done\ndetail=" + Array(repeating: "line", count: $0).joined(separator: "\\n") + "\n") }
+        let steps = zip(lines, lines.dropFirst()).map { height($1) - height($0) }
+
+        XCTAssertFalse(short.face.isOwn)
+        XCTAssertNil(short.face.tree.node("openspot.sender"))
         XCTAssertNil(try alert(words + buttons).face.tree.node("push"))
-        XCTAssertNil(row.face.tree.node("openspot.sender"))
+        XCTAssertEqual(steps[0], steps[1])
+        XCTAssertLessThan(steps[0], SpotTokens.cell / 2)
+        XCTAssertGreaterThan(height(try alert(words + buttons, sender: nil)), height(short))
+    }
+
+    func testAnAlertWhoseHeadHasAClassDrawsItsOwnViewWithItsButtonsInIt() throws {
+        let own = try alert("frame=\ntitle=Build passed\nclass=gap-2\n" + chart + "\nbox=row\nclass=flex-row\n\nbutton=go\nparent=row\nclass=grow\ntitle=Go\n")
+
+        XCTAssertTrue(own.face.isOwn)
+        XCTAssertNotNil(own.face.tree.node("tests"))
+        XCTAssertEqual(own.face.tree.node("row")?.children, ["go"])
+        XCTAssertNil(own.face.tree.node("openspot.title"))
+        XCTAssertEqual(own.buttons.map(\.id), ["go"])
+    }
+
+    func testAnOwnViewIsAsTallAsItsBlocksUpToFourRows() throws {
+        let head = "frame=\ntitle=Build\nclass=gap-2\n"
+        let heights = try ["h-20", "h-24", "h-96"].map { height(try alert(head + "\nbox=a\nclass=\($0)\n")) }
+
+        XCTAssertEqual(heights[1] - heights[0], 16)
+        XCTAssertEqual(heights[2], SpotTokens.height(rows: 4))
+        XCTAssertEqual(height(try alert(head + "\nbox=a\nclass=h-1\n")), SpotTokens.cell)
     }
 
     func testEachButtonOfAQuestionLeadsToItsSheetAndOnlyTheMainOneHasAKey() throws {

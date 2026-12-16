@@ -76,7 +76,7 @@ public final class AlertSheet: Sendable {
         let buttons = alert.buttons.map { button in
             TextBlock("button", button.id, [("parent", own + "buttons"), ("title", button.title)] + (button.isMain ? [("class", "bg-accent")] : []))
         }
-        let blocks = [RootKey.block([.init(key: "class", value: "gap-section")]), TextBlock("box", own + "words", [("class", "gap-1 pt-1")])] + words + alert.blocks + fields
+        let blocks = [RootKey.block([.init(key: "class", value: "gap-section")]), TextBlock("box", own + "words", [("class", "gap-1 pt-1")])] + words + fields
             + [TextBlock("box", own + "buttons", [("class", "grid grid-cols-\(alert.buttons.count) gap-inner")])] + buttons
         return blocks.map(\.text).joined(separator: "\n")
     }

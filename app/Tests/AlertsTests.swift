@@ -182,7 +182,9 @@ final class AlertsTests: PanelCase {
         let placements = model.placements
 
         let task = try await raise(push)
-        let room = model.alerts.stack.room
+        let room = model.alerts.stack.room(columns: model.panel.columns)
+        XCTAssertEqual(model.alertPlace.rect.height + SpotTokens.rowGap, room)
+        XCTAssertEqual(model.alertPlace.rect.minY, -room)
         XCTAssertGreaterThan(room, 0)
         XCTAssertEqual(model.panelTop, top + room)
         XCTAssertEqual(model.panelHeight, height + room)
@@ -367,6 +369,17 @@ final class AlertsTests: PanelCase {
         XCTAssertNotNil(model.alerts.shown)
         task.cancel()
         _ = await task.value
+    }
+
+    func testTheFooterNamesTheKeysOfAnOwnViewSinceItsButtonsShowNone() async throws {
+        let task = try await raise(push.replacingOccurrences(of: "title=Push?", with: "title=Push?\nclass=gap-2"))
+        try await openPanel()
+
+        XCTAssertEqual(model.hint, "⏎ Push   ⌫ Stop   Esc Close")
+        rest()
+        XCTAssertTrue(key("backspace"))
+        let answer = await task.value
+        XCTAssertEqual(answer.output, "button=stop\n")
     }
 
     func testTheFooterHoldsTheTimeLeftWhileAnAlertThatWaitsIsSelected() async throws {

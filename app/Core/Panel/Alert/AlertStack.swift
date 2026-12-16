@@ -3,12 +3,8 @@ import Foundation
 public struct AlertStack: Equatable, Sendable {
     public static let limit = 20
 
-    var rows: Int {
-        alerts.map(\.face.rows).max() ?? 0
-    }
-
-    var room: CGFloat {
-        alerts.isEmpty ? 0 : SpotTokens.height(rows: rows) + SpotTokens.rowGap
+    func room(columns: Int) -> CGFloat {
+        alerts.map { $0.face.height(columns: columns) }.max().map { $0 + SpotTokens.rowGap } ?? 0
     }
 
     public private(set) var alerts: [PanelAlert] = []

@@ -205,7 +205,7 @@ Takes your notification with the id away.
 Needs no use. Fails in a read. Any spot can run it.
 
 Shows the frame on stdin as an alert on top of the panel. Any program can run it, such as a coding agent or a script.
-The card shows only what the program sends.
+The card shows only what the program sends, in the default view or in one of its own.
 
 With buttons, the alert asks: the command waits, then prints what the person answered.
 
@@ -240,28 +240,57 @@ person dismisses it with `⌫` or its time runs out.
 openspot raise --from CI <<'FRAME'
 frame=
 title=Nightly build passed
+detail=412 tests in 6 minutes.
+FRAME
+```
 
-number=tests
-title=Tests
-value=412
-max=420
+With words and buttons alone, the alert takes the default view: the sender, the title, the detail, then the buttons. To
+draw the whole card yourself, give the head a `class`. The card then shows your blocks alone:
+
+```sh norun
+openspot raise --from deploy.sh <<'FRAME'
+frame=
+title=Promote build 412?
+class=gap-3
+
+text=head
+class=font-title
+value=Promote build 412?
+
+number=errors
+title=Error rate
+value=12
+max=100
+unit=%
 variant=bar
+
+box=row
+class=flex-row gap-2
+
+button=reject
+parent=row
+title=Reject
+
+button=approve
+parent=row
+title=Approve
 FRAME
 ```
 
 | Flag               | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
 | `--timeout <time>` | How long the alert stays, such as `90s`, `10m` or `2h`, and 24 hours at most. It's `1h` by default, or `24h` with no buttons. |
-| `--from <name>`    | Who raises it, which the card shows. An alert from a spot always shows the spot's name. |
+| `--from <name>`    | Who raises it, which the default view and the sheet show. An alert from a spot always takes the spot's name. |
 
-- The head takes `title`, which it needs, and `detail`.
+- The head takes `title`, which it needs, `detail` and `class`. With a `class`, only the sheet shows the title and the detail.
 - It takes up to three buttons, each with a `title`. The last one is the main button, which Return presses.
   With two or three, `⌫` presses the first one, so put the answer that says no there.
-- It draws `text`, `number`, `picture` and `box` blocks under the title, with the [classes](classes.md) of a card. The card
-  grows with them, up to four rows. A block that doesn't fit is cut.
+- A view of your own takes `text`, `number`, `picture`, `box` and `button` blocks, with the [classes](classes.md) of a
+  card. A button there also takes `icon`, `class` and `parent`, and the foot of the panel shows its key.
+- The card is as tall as what it shows, from one row to four. What doesn't fit is cut.
 - It takes fields with their options, and each field needs a button, which sends it. A click on the words opens the
   fields in a sheet. With a choice or a `required=true` field, each button opens the sheet too, and only the main one has a key.
-- It takes no `item`, switch, slider or view of your own.
+- It takes no `item`, switch, slider or SwiftUI view.
 - `panel key` and `panel press` can't answer or dismiss an alert.
 - An alert with buttons lives as long as the command. When you stop the command, the alert leaves the panel. One with no
   buttons outlives its command, but not a quit of Openspot.

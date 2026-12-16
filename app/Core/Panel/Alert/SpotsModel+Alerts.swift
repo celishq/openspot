@@ -16,7 +16,9 @@ extension SpotsModel {
     }
 
     public var alertPlace: SpotPlacement {
-        SpotPlacement(index: Self.alertIndex, row: -alerts.stack.rows, column: 0, size: SpotSize(columns: panel.columns, rows: alerts.stack.rows))
+        let size = AlertFace.size(columns: panel.columns)
+        let drop = CGFloat(size.rows) * (SpotTokens.cell + SpotTokens.rowGap) - alertRoom
+        return SpotPlacement(index: Self.alertIndex, row: -size.rows, column: 0, size: size, drop: drop, height: max(alertRoom - SpotTokens.rowGap, 0))
     }
 
     public func pressAlert(_ id: PanelAlert.ID, button: String) {
@@ -72,7 +74,9 @@ extension SpotsModel {
     }
 
     var alertHint: String {
-        [alerts.stack.alerts.count > 1 ? "←→ Next alert" : nil, alerts.shown?.waits == false ? "⌫ Dismiss" : nil, KeyRow.hint(of: [escapeRow])].compactMap { $0 }.joined(separator: "   ")
+        let keys = alerts.shown.map { $0.face.isOwn ? $0.buttons.reversed() : [] } ?? []
+        let rows = [alerts.stack.alerts.count > 1 ? "←→ Next alert" : nil] + keys.map { button in button.key.map { "\($0.label) \(button.title)" } } + [alerts.shown?.waits == false ? "⌫ Dismiss" : nil, KeyRow.hint(of: [escapeRow])]
+        return rows.compactMap { $0 }.joined(separator: "   ")
     }
 
     var hintDue: Date? {
@@ -97,7 +101,7 @@ extension SpotsModel {
     }
 
     func takeAlertRoom() {
-        let room = content.isFixed && !isHubOpen ? alerts.stack.room : 0
+        let room = content.isFixed && !isHubOpen ? alerts.stack.room(columns: panel.columns) : 0
         guard room != alertRoom else { return }
         if alertRoom == 0 { alerts.see() }
         alertRoom = room

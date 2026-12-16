@@ -7,21 +7,21 @@ struct AlertStackView: View {
 
     var body: some View {
         let stack = model.alerts.stack
-        let size = model.alertPlace.size
-        let edge = SurfaceEdge(card: size)
+        let place = model.alertPlace
+        let edge = SurfaceEdge(card: place.size)
         let shape = SpotRoundShape(edge)
-        let width = SpotTokens.width(columns: size.columns)
+        let width = place.rect.width
         ZStack(alignment: .topLeading) {
-            ForEach(Array(stack.alerts.enumerated()), id: \.element.id) { place, alert in
-                let isCurrent = place == stack.index
+            ForEach(Array(stack.alerts.enumerated()), id: \.element.id) { index, alert in
+                let isCurrent = index == stack.index
                 AlertFaceView(model: model, alert: alert, isCurrent: isCurrent)
-                    .offset(x: CGFloat(place - stack.index) * width)
+                    .offset(x: CGFloat(index - stack.index) * width)
                     .allowsHitTesting(isCurrent)
                     .accessibilityHidden(!isCurrent)
                     .transition(.opacity)
             }
         }
-        .frame(width: width, height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
+        .frame(width: width, height: place.rect.height, alignment: .topLeading)
         .clipShape(shape)
         .environment(\.spotSurfaceEdge, edge)
         .modifier(AlertRing(model: model, shape: shape))
