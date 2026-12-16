@@ -360,7 +360,7 @@ public struct SpotPackage: Equatable, Sendable {
         try addProof(to: folder)
     }
 
-    private static func tooLarge(_ limit: Int) -> SpotError {
+    static func tooLarge(_ limit: Int) -> SpotError {
         .fault("This spot is over the \(limit / 1_000_000) MB limit.")
     }
 

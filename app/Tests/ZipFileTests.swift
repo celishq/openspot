@@ -69,4 +69,71 @@ final class ZipFileTests: XCTestCase {
         XCTAssertEqual(zip.size, 1)
         XCTAssertThrowsError(try zip.contents(of: zip.entries[0]))
     }
+
+    private func edited(_ names: [String], _ edit: (inout Data, Range<Data.Index>) -> Void) async throws -> URL {
+        let url = try await zip(Dictionary(uniqueKeysWithValues: names.map { ($0, Data("one".utf8)) }))
+        var data = try Data(contentsOf: url)
+        edit(&data, try XCTUnwrap(data.range(of: Data([0x50, 0x4B, 0x01, 0x02]))))
+        try data.write(to: url)
+        return url
+    }
+
+    func testANameOfAnOldZipIsReadInItsOwnLetters() async throws {
+        let url = try await edited(["cafe.sh"]) { data, listed in data[listed.lowerBound + 46 + 3] = 0x82 }
+
+        XCTAssertEqual(try ZipFile(contentsOf: url)?.entries.map(\.path), ["café.sh"])
+    }
+
+    private func bytes(_ fields: (value: Int, count: Int)...) -> Data {
+        Data(fields.flatMap { field in (0..<field.count).map { UInt8(truncatingIfNeeded: field.value >> (8 * min($0, 7))) } })
+    }
+
+    func testAZipThatSaysItsSizesInTheWideFormIsRead() async throws {
+        let url = folder.appendingPathComponent("wide.zip")
+        let contents = Data("one".utf8), name = Data("a".utf8)
+        let sum = 0x7A6C_86F1, start = 0x0403_4B50, listed = 0x0201_4B50, unknown = 0xFFFF_FFFF
+        var data = bytes((start, 4), (45, 2), (0, 8), (sum, 4), (3, 4), (3, 4), (1, 2), (0, 2))
+        data += name + contents
+        let list = data.count
+        data += bytes((listed, 4), (45, 2), (45, 2), (0, 8), (sum, 4), (unknown, 4), (unknown, 4), (1, 2), (28, 2), (0, 10), (unknown, 4))
+        data += name
+        data += bytes((1, 2), (24, 2), (3, 8), (3, 8), (0, 8))
+        let wide = data.count
+        data += bytes((0x0606_4B50, 4), (44, 8), (45, 2), (45, 2), (0, 8), (1, 8), (1, 8), (wide - list, 8), (list, 8))
+        data += bytes((0x0706_4B50, 4), (0, 4), (wide, 8), (1, 4))
+        data += bytes((0x0605_4B50, 4), (0, 4), (0xFFFF, 2), (0xFFFF, 2), (unknown, 4), (unknown, 4), (0, 2))
+        try data.write(to: url)
+
+        let zip = try XCTUnwrap(ZipFile(contentsOf: url))
+
+        XCTAssertEqual(zip.size, 3)
+        XCTAssertEqual(try zip.contents(of: zip.entries[0]), contents)
+    }
+
+    func testAPathTooLongForTheDiskIsRefused() throws {
+        let url = folder.appendingPathComponent("deep.zip")
+        let name = Data(String(repeating: "a/", count: 600).utf8) + Data("x".utf8)
+        var data = bytes((0x0403_4B50, 4), (0, 22), (name.count, 2), (0, 2))
+        data += name
+        let list = data.count
+        data += bytes((0x0201_4B50, 4), (0, 24), (name.count, 2), (0, 16))
+        data += name
+        data += bytes((0x0605_4B50, 4), (0, 4), (1, 2), (1, 2), (data.count - list, 4), (list, 4), (0, 2))
+        try data.write(to: url)
+
+        XCTAssertThrowsError(try ZipFile(contentsOf: url))
+    }
+
+    func testEntriesThatClaimMoreThanTheFileHoldsAreRefused() async throws {
+        let url = try await edited(["a", "b"]) { data, listed in
+            let size = UInt32(data.count - 10).littleEndian
+            var next: Range<Data.Index>? = listed
+            while let entry = next {
+                data.replaceSubrange(entry.lowerBound + 20..<entry.lowerBound + 24, with: withUnsafeBytes(of: size) { Data($0) })
+                next = data.range(of: Data([0x50, 0x4B, 0x01, 0x02]), in: entry.upperBound..<data.count)
+            }
+        }
+
+        XCTAssertThrowsError(try ZipFile(contentsOf: url))
+    }
 }
