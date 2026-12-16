@@ -31,9 +31,7 @@ struct SpotCardView: View, @MainActor Equatable {
             .modifier(CardPress(shape: shape(of: .press), isSolid: isSolid, showsPress: showsPress))
             .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape(of: .ring))).allowsHitTesting(false))
             .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isSolid))
-            .overlay(alignment: .topTrailing) { FailureMark(model: model, entry: entry, size: size) }
-            .overlay(alignment: .topTrailing) { WaitingMark(model: model, entry: entry, size: size) }
-            .overlay(alignment: .topTrailing) { NewMark(model: model, entry: entry, size: size) }
+            .overlay { CornerMarks(model: model, entry: entry, size: size) }
             .contentShape(shape(of: .hit))
             .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
             .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
@@ -185,6 +183,23 @@ private struct CardPress: ViewModifier {
         content
             .overlay(shape.fill((isSolid ? SpotTheme.onSolid : SpotTheme.ink).opacity(showsPress ? SpotTheme.pressFill : 0)).allowsHitTesting(false))
             .contentShape(shape)
+    }
+}
+
+private struct CornerMarks: View {
+    let model: SpotsModel
+    let entry: SpotsModel.Entry
+    let size: SpotSize
+    @Environment(\.spotIsShown) private var isShown
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            FailureMark(model: model, entry: entry, size: size)
+            WaitingMark(model: model, entry: entry, size: size)
+            NewMark(model: model, entry: entry, size: size)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .modifier(SpotShownFade(isShown: isShown, hiddenScale: MotionTokens.hiddenScale))
     }
 }
 

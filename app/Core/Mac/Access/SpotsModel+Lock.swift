@@ -27,6 +27,11 @@ extension SpotsModel {
         return Dictionary(locks.filter { !$0.1.isEmpty }) { first, _ in first }
     }
 
+    func unlock(_ id: String) {
+        guard locks[id] != nil else { return }
+        take(locks.filter { $0.key != id })
+    }
+
     private func take(_ found: [String: AccessLock]) {
         guard isShown else {
             locks = found

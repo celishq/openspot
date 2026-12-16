@@ -664,6 +664,22 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(host.motions.last, .fade)
     }
 
+    func testTheLockOfAFinishedWalkFadesWhileThePanelShows() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        model.press("agenda")
+        try await wait("the ask") { self.model.grant?.spot == "agenda" }
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        try await wait("the watch sleeps") { self.clock.sleepCount == 1 }
+        model.isShown = true
+        host.lockMotions = []
+        accesses.set(.calendars, to: .allowed)
+
+        clock.advance(by: 1)
+
+        try await wait("the lock goes") { !self.waiting.contains("agenda") }
+        XCTAssertEqual(host.lockMotions, [.fade])
+    }
+
     func testALockThatChangesWhileThePanelIsHiddenCuts() async throws {
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         model.isShown = false
