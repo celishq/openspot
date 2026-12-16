@@ -39,7 +39,9 @@ extension SettingsView {
     }
 
     private func mappedLine(_ row: SettingRow) -> some View {
-        keyLine(row).modifier(SettingsMappedRow(item: row.item, keyboard: book.keyboard))
+        keyLine(row).modifier(PointedRow(isPointed: { [book] in book.keyboard.row == row.item }, point: { [book] isOver in
+            if isOver { book.keyboard.enter(row: row.item) } else { book.keyboard.leave(row: row.item) }
+        }))
     }
 
     func sectionPage(_ section: SettingsPage.Section) -> some View {

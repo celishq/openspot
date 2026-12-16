@@ -8,11 +8,10 @@ public final class KeyboardFocus {
     public private(set) var held: Shortcut.Modifiers = []
     public private(set) var key: String?
     public private(set) var row: String?
-    @ObservationIgnored private let pause: Delay
-    @ObservationIgnored private var entered: String?
+    @ObservationIgnored private let pointer: HoverPointer<String>
 
     init(clock: RunClock) {
-        pause = Delay(clock: clock)
+        pointer = HoverPointer(clock: clock)
     }
 
     public func layer(in map: KeyMap) -> Shortcut.Modifiers {
@@ -39,19 +38,15 @@ public final class KeyboardFocus {
     }
 
     public func enter(row item: String) {
-        entered = item
-        show(item)
+        pointer.enter(item, shown: row) { [weak self] in self?.row = $0 }
     }
 
     public func leave(row item: String) {
-        guard entered == item else { return }
-        entered = nil
-        show(nil)
+        pointer.leave(item, shown: row) { [weak self] in self?.row = $0 }
     }
 
     func end() {
-        pause.cancel()
-        entered = nil
+        pointer.end()
         if picked != nil { picked = nil }
         if row != nil { row = nil }
         hold([])
@@ -60,15 +55,5 @@ public final class KeyboardFocus {
 
     private func rest(in map: KeyMap) -> Shortcut.Modifiers {
         picked ?? map.layers.first ?? .option
-    }
-
-    private func show(_ item: String?) {
-        guard item != row else { return pause.cancel() }
-        guard row == nil || item == nil else {
-            pause.cancel()
-            row = item
-            return
-        }
-        pause.after(.seconds(MotionTokens.hoverIntent)) { [weak self] in self?.row = item }
     }
 }

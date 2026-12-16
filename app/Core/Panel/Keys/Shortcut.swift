@@ -81,6 +81,8 @@ public struct Shortcut: Hashable, Sendable {
         name(of: code).map { KeyText(modifiers: [], name: $0).keyLabel }
     }
 
+    static let appUse = "belongs to apps"
+
     public var isAppKey: Bool {
         modifiers == .command || modifiers == [.command, .shift]
     }
@@ -103,10 +105,7 @@ public struct Shortcut: Hashable, Sendable {
 
     public static func caps(_ text: String) -> [String] {
         guard !text.isEmpty else { return [] }
-        var words = text.lowercased().split(separator: "+").map(String.init)
-        let name = words.popLast() ?? ""
-        let marks = [("ctrl", "⌃"), ("option", "⌥"), ("shift", "⇧"), ("cmd", "⌘")].filter { words.contains($0.0) }.map(\.1)
-        let names = ["space": "Space", "return": "↩", "tab": "⇥", "backspace": "⌫", "escape": "Esc", "left": "←", "right": "→", "up": "↑", "down": "↓", "shake": "Shake"]
-        return marks + [names[name] ?? (name.count == 1 ? name.uppercased() : name.capitalized)]
+        guard let key = KeyText(text: text) else { return [text] }
+        return key.marks.map(String.init) + [key.keyLabel]
     }
 }

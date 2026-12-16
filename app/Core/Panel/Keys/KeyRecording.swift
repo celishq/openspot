@@ -103,6 +103,6 @@ public final class KeyRecording {
     }
 
     static func appWords(_ shortcut: Shortcut) -> String {
-        "`\(shortcut.label)` belongs to apps. Hold `⌥` or `⌃` with a key"
+        "`\(shortcut.label)` \(Shortcut.appUse). Hold `⌥` or `⌃` with a key"
     }
 }

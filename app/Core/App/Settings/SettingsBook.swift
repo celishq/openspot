@@ -223,11 +223,15 @@ public final class SettingsBook {
             return true
         }
         guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else {
-            note = SettingsNote(words: "Add ⌘, ⌥ or ⌃ to the key")
+            note = SettingsNote(words: "Add ⌥ or ⌃ to the key")
+            return true
+        }
+        let value = (modifiers + [name]).joined(separator: "+")
+        if let shortcut = Shortcut(text: value), shortcut.isAppKey {
+            note = SettingsNote(words: "\(shortcut.label) \(Shortcut.appUse). Add ⌥ or ⌃ to it")
             return true
         }
         recording = nil
-        let value = (modifiers + [name]).joined(separator: "+")
         Task { await set(row, to: value) }
         return true
     }

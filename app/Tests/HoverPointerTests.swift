@@ -2,12 +2,12 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class PlacePointerTests: XCTestCase {
+final class HoverPointerTests: XCTestCase {
     private let clock = FakeClock()
     private var shown: SpotPlace?
     private var shows: [SpotPlace?] = []
 
-    private lazy var pointer = PlacePointer(clock: clock.value)
+    private lazy var pointer = HoverPointer<SpotPlace>(clock: clock.value)
 
     private func show(_ place: SpotPlace?) {
         shown = place
@@ -15,7 +15,7 @@ final class PlacePointerTests: XCTestCase {
     }
 
     private func enter(_ place: SpotPlace) {
-        pointer.enter(place, shown: shown) { [weak self] in self?.show($0) }
+        pointer.enter(place, previews: place.hasPreview, shown: shown) { [weak self] in self?.show($0) }
     }
 
     private func leave(_ place: SpotPlace) {

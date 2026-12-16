@@ -471,7 +471,22 @@ final class SettingsBookTests: PanelCase {
         XCTAssertTrue(book.record(key: "a", modifiers: ["shift"]))
 
         XCTAssertEqual(book.recording, "cups/open")
-        XCTAssertEqual(book.note?.words, "Add ⌘, ⌥ or ⌃ to the key")
+        XCTAssertEqual(book.note?.words, "Add ⌥ or ⌃ to the key")
+    }
+
+    func testAKeyOfTheAppsKeepsRecordingAndSaysWhoseItIs() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        await read()
+
+        book.startRecording(try row("cups/open"))
+        XCTAssertTrue(book.record(key: "k", modifiers: ["cmd"]))
+        XCTAssertEqual(book.recording, "cups/open")
+        XCTAssertEqual(book.note?.words, "⌘K belongs to apps. Add ⌥ or ⌃ to it")
+        XCTAssertTrue(book.record(key: "k", modifiers: ["cmd", "shift"]))
+        XCTAssertEqual(book.recording, "cups/open")
+
+        XCTAssertTrue(book.record(key: "k", modifiers: ["cmd", "option"]))
+        XCTAssertNil(book.recording)
     }
 
     func testATappedModifierBecomesTheKeyOfASpotButNotOfTheApp() async throws {
@@ -763,5 +778,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.spots.waiting.map(\.id), ["cups"])
         XCTAssertTrue(book.looks.allSatisfy(\.isBuiltIn))
         XCTAssertEqual(Shortcut.caps("cmd+shift+space"), ["⇧", "⌘", "Space"])
+        XCTAssertEqual(Shortcut.caps("option+return").joined(), Shortcut(text: "option+return")?.label)
+        XCTAssertEqual(Shortcut.caps("option"), ["Option"])
     }
 }

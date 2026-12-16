@@ -9,7 +9,7 @@ uses these keys for anything else.
 | Return     | Runs the spot's main action and closes the panel, or opens its sheet.        |
 | `⌘,`       | Opens the spot's page in Settings: its settings, its shortcuts, where it shows and what it uses. |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. On the Clipboard card, it opens Clipboard History. |
-| `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It's the Timeline's own shortcut, set in its Settings. |
+| `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It's the Timeline's own shortcut. Settings keeps `⇧⌘` keys for your apps, so to set it again, run `openspot setting set --spot openspot/timeline open cmd+shift+y`. |
 | `⌘P`       | Shows the whole text, picture, file or link of the selected item of a sheet. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll long text. |
 | `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them. It's also the first item of the sheet. |
 | `⌘K`       | Opens the menu of all actions.                                                |
