@@ -54,7 +54,7 @@ final class SlashCommandPanelTests: PanelCase {
 
         XCTAssertEqual(model.slash, SlashCommand("/note buy milk"))
         XCTAssertEqual(model.visible.map(\.state.title), ["Add note", "Find note"])
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
         XCTAssertEqual(model.hint, "⏎ Add note \"buy milk\"")
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "down")))
         XCTAssertEqual(model.hint, "⏎ Find note \"buy milk\"")
@@ -110,7 +110,7 @@ final class SlashCommandPanelTests: PanelCase {
         try await open()
 
         type("/ping hi")
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.state.title == "ping" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.state.title == "ping" }))
         model.runSelected()
 
         try await wait("the toast") { self.host.confirms == ["Ping hi"] }
@@ -158,7 +158,7 @@ final class SlashCommandPanelTests: PanelCase {
 
         XCTAssertEqual(model.slash, SlashCommand("/"))
         XCTAssertEqual(Set(model.visible.map(\.state.title)), ["Add note", "Find note", "say"])
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
     }
 
     func testACommandWordCallsCommandWithItsNameAndTheText() async throws {
@@ -191,7 +191,7 @@ final class SlashCommandPanelTests: PanelCase {
 
         try await wait("the preview in place of the command") { self.model.visible.map(\.role) == [.answer] }
         XCTAssertEqual(model.visible.first?.state.title.hasPrefix("Will say"), true)
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
         model.runSelected()
         try await wait("the press of the preview") { self.host.confirms == ["Pressed"] }
     }

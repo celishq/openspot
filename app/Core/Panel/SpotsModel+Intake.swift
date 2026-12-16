@@ -97,7 +97,7 @@ extension SpotsModel {
         if place == .panel, let entry = entry(id), entry.spot.dropActions(value).count > 1, let index = visible.firstIndex(where: { $0.id == id }) {
             asOnePress {
                 endIncomingDrop()
-                selected = index
+                selection = .card(index)
                 openMenu(on: Target(entry: entry, files: value))
             }
             return true
@@ -202,7 +202,7 @@ extension SpotsModel {
     }
 
     var hostedSpots: [Spot] {
-        [reviewed?.spot, shareSetup?.spot, sharedSpot?.spot].compactMap { $0 }
+        [reviewed?.spot, shareSetup?.spot, sharedSpot?.spot, alerts.sheet?.spot].compactMap { $0 }
     }
 
     public func endHostedSheets(atHide: Bool = false) {
@@ -211,6 +211,7 @@ extension SpotsModel {
         reviewed = nil
         shareSetup = kept
         sharedSpot = nil
+        alerts.closeSheet()
         Task {
             await kept?.forgetWords()
             await reload()

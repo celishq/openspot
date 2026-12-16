@@ -30,7 +30,7 @@ enum TimerCall: NounCall {
             do {
                 timer = try SpotTimer.Call(words, of: caller)
             } catch {
-                return { CommandAnswer(errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 2) }
+                return { CommandAnswer(failure: error, code: 2) }
             }
             return {
                 switch await runs.addTimer(at: time, call: timer, of: spot) {

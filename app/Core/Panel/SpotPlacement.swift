@@ -6,13 +6,15 @@ public struct SpotPlacement: Equatable, Sendable {
     public let column: Int
     public let size: SpotSize
     let drop: CGFloat
+    let height: CGFloat?
 
-    public init(index: Int, row: Int, column: Int, size: SpotSize, drop: CGFloat = 0) {
+    public init(index: Int, row: Int, column: Int, size: SpotSize, drop: CGFloat = 0, height: CGFloat? = nil) {
         self.index = index
         self.row = row
         self.column = column
         self.size = size
         self.drop = drop
+        self.height = height
     }
 
     public var cell: PanelCell {
@@ -20,11 +22,11 @@ public struct SpotPlacement: Equatable, Sendable {
     }
 
     func dropped(by points: CGFloat) -> SpotPlacement {
-        points == 0 ? self : SpotPlacement(index: index, row: row, column: column, size: size, drop: drop + points)
+        points == 0 ? self : SpotPlacement(index: index, row: row, column: column, size: size, drop: drop + points, height: height)
     }
 
     func reindexed(_ next: Int) -> SpotPlacement {
-        SpotPlacement(index: next, row: row, column: column, size: size, drop: drop)
+        SpotPlacement(index: next, row: row, column: column, size: size, drop: drop, height: height)
     }
 
     public func direction(awayFrom open: SpotPlacement) -> (columns: Int, rows: Int) {
@@ -39,7 +41,7 @@ public struct SpotPlacement: Equatable, Sendable {
             x: CGFloat(column) * (SpotTokens.cell + SpotTokens.columnGap),
             y: CGFloat(row) * (SpotTokens.cell + SpotTokens.rowGap) + drop,
             width: SpotTokens.width(columns: size.columns),
-            height: SpotTokens.height(rows: size.rows)
+            height: height ?? SpotTokens.height(rows: size.rows)
         )
     }
 

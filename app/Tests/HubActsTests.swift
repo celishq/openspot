@@ -314,7 +314,7 @@ final class HubActsTests: PanelCase {
 
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
 
-        XCTAssertEqual(model.selected, index)
+        XCTAssertEqual(model.selection.card, index)
         XCTAssertNil(model.drag)
         XCTAssertEqual(hub.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, page)
@@ -342,7 +342,7 @@ final class HubActsTests: PanelCase {
     func testKeysTypedWhileTheSearchEditsChangeNothing() async throws {
         try await arrange()
         model.pick("beta")
-        let selected = model.selected
+        let selected = model.selection.card
         let placements = model.placements
         let onPanel = hub.installed.map(\.panel)
         let keys = [space, ActionKey(name: "backspace", isCommand: true), down, ActionKey(name: "up"), ActionKey(name: "left"), ActionKey(name: "right"), ActionKey(name: "left", isShift: true), ActionKey(name: "down", isShift: true)]
@@ -351,7 +351,7 @@ final class HubActsTests: PanelCase {
 
         XCTAssertEqual(taken, [])
         XCTAssertEqual(hub.picked, "beta")
-        XCTAssertEqual(model.selected, selected)
+        XCTAssertEqual(model.selection.card, selected)
         XCTAssertEqual(model.placements, placements)
         XCTAssertEqual(hub.installed.map(\.panel), onPanel)
         XCTAssertNotNil(model.entry("beta"))

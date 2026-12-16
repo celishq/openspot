@@ -49,8 +49,14 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
         kind == .hotkey ? 2 : 1
     }
 
+    private var listRows: Int? {
+        guard style.height == nil, case .list(let options, _) = part?.control else { return nil }
+        return min(max(options.count, 1), SpotTokens.choiceListRows)
+    }
+
     public var naturalSize: CGSize {
         if isBareRound { return CGSize(width: SpotTokens.slotButton, height: SpotTokens.slotButton) }
+        if let listRows { return CGSize(width: SpotTokens.cell, height: SpotTokens.listRow * CGFloat(listRows) + SpotTokens.listRowGap * CGFloat(listRows - 1)) }
         return switch kind {
         case .picture where isMark: CGSize(width: SpotTokens.listIconSize, height: SpotTokens.listIconSize)
         case .picture: CGSize(width: SpotTokens.cell, height: SpotTokens.cell)

@@ -94,7 +94,7 @@ final class PressTests: PanelCase {
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         await model.reload()
         model.isShown = true
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
         let takes = await takes(stale: true) { model.searchMenu("h") }

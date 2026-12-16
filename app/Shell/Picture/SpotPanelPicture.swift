@@ -26,7 +26,7 @@ enum SpotPanelPicture {
                 try? await Task.sleep(for: .milliseconds(300))
                 await model.waitForShows()
             }
-            model.selected = -1
+            model.selection = .nothing
             if scene.arranging == .quick, let first = model.placements.first {
                 model.hold([.command])
                 model.point(at: .panel(CGPoint(x: first.rect.midX, y: first.rect.midY)))
