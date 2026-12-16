@@ -56,15 +56,19 @@ final class WindowsSpotTests: RepoSpotsCase {
         struct Front {
             let window: Held?
             let displays = [CGRect(x: 0, y: 25, width: 1440, height: 875)]
-            static func read() -> Front { Front(window: Held(id: "7-42", frame: CGRect(x: 100, y: 120, width: 800, height: 600))) }
+            static func read() -> Front {
+                let text = (try? String(contentsOfFile: "\(folder.path)/frame", encoding: .utf8)) ?? "100 120 800 600"
+                let side = text.split(separator: " ").compactMap { Double($0) }
+                return Front(window: Held(id: "7-42", frame: CGRect(x: side[0], y: side[1], width: side[2], height: side[3])))
+            }
         }
         """]
     }
 
-    private func windows(in folder: URL, board: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
+    private func windows(in folder: URL, board: String = "", openspot: String = "echo \"$*\" >> '%@/calls'", program built: URL? = nil) async throws -> (ScriptProcess, SpotFrames) {
         try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
-        let program = try await swiftSpot("windows", in: folder, standIns: standIn(folder))
+        let program = if let built { built } else { try await swiftSpot("windows", in: folder, standIns: standIn(folder)) }
         let script = staying(program, as: "windows", home: folder, variables: ["BOARD": board, "OPENSPOT_DATA": folder.path])
         return (script, SpotFrames(script.start()))
     }
@@ -190,6 +194,55 @@ final class WindowsSpotTests: RepoSpotsCase {
 
         """)
         XCTAssertFalse(notes(in: folder).contains("show"))
+    }
+
+    private static let sides = ["0 0 0.5 1", "0 0 0.3333333333333333 1", "0 0 0.3333333333333333 1", "0 0 0.25 1"]
+
+    private func pressSides(_ call: Int, of script: ScriptProcess) {
+        script.send(text: "call=\(call)\narg=left\n" + Self.sides.map { "input.openspot.value=\($0)\n" }.joined() + "\n")
+    }
+
+    private func moves(in folder: URL) -> [String] {
+        calls(in: folder).split(separator: "\n").map { String($0.dropFirst("window move ".count)) }
+    }
+
+    func testEachPressOfASharedShortcutTakesTheZoneAfterTheOneTheWindowIsIn() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder)
+        defer { script.stop() }
+
+        for (call, frame) in ["100 120 800 600", "0 25 720 875", "0 25 480 875", "0 25 360 875", "300 200 500 400"].enumerated() {
+            try frame.write(to: folder.appendingPathComponent("frame"), atomically: true, encoding: .utf8)
+            pressSides(call, of: script)
+            try await wait("the end of press \(call)") { frames.ends.count == call + 1 }
+        }
+
+        XCTAssertEqual(moves(in: folder), [Self.sides[0], Self.sides[1], Self.sides[3], Self.sides[0], Self.sides[0]])
+    }
+
+    func testAWindowThatCannotGetAsSmallAsItsZoneStillTakesTheNextOneAfterTheSpotStartsAgain() async throws {
+        let folder = try temporaryFolder()
+        let stuck = "echo \"$*\" >> '%@/calls'\nprintf '0 25 720 875' > '%@/frame'"
+        let program = try await swiftSpot("windows", in: folder, standIns: standIn(folder))
+        for call in 0..<4 {
+            let (script, frames) = try await windows(in: folder, openspot: stuck, program: program)
+            pressSides(call, of: script)
+            try await wait("the end of press \(call)") { frames.ends.count == 1 }
+            script.stop()
+        }
+
+        XCTAssertEqual(moves(in: folder), [Self.sides[0], Self.sides[1], Self.sides[3], Self.sides[0]])
+    }
+
+    func testFastPressesTakeTheZonesOneAfterAnotherWhileTheWindowStillMoves() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder, openspot: "sleep 0.3\necho \"$*\" >> '%@/calls'")
+        defer { script.stop() }
+
+        for call in 0..<3 { pressSides(call, of: script) }
+        try await wait("the end of each press") { frames.ends.count == 3 }
+
+        XCTAssertEqual(moves(in: folder), [Self.sides[0], Self.sides[1], Self.sides[3]])
     }
 
     func testASavedZoneIsAnActionWithItsPictureThatMovesAWindowAndAsksForItsShortcut() async throws {

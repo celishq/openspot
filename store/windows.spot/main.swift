@@ -12,16 +12,41 @@ let board = Board()
 let lastPlaces = LastPlaces()
 var shown: String?
 
-/// Moves the front window, keeps the frame it had, then ends the call.
-func move(_ window: Held?, to frame: String, call: String) {
-    DispatchQueue.global().async {
+/// Runs the moves one after another, so a fast second press waits for the first.
+let moves = DispatchQueue(label: "moves")
+/// The area that each window is on its way to.
+var underway: [String: Area] = [:]
+
+/// Moves the front window, keeps the frame it had and the one it got, then ends the call.
+func move(_ window: Held?, to frame: String, in area: Area? = nil, call: String) {
+    if let window { underway[window.id] = area }
+    moves.async {
+        let before = now(window)
         let done = openspot(["window", "move", frame])
+        let landed = now(window)
         let text = String(decoding: done.output + done.errors, as: UTF8.self)
         DispatchQueue.main.async {
-            if done.status == 0, let window { lastPlaces.keep(window) }
+            if let window, underway[window.id] == area { underway[window.id] = nil }
+            if done.status == 0, let before, let landed { lastPlaces.keep(before, landed: landed.frame, in: area) }
             moved(status: done.status, text: text, call: call)
         }
     }
+}
+
+/// The window with the frame it has now, or as it was read when another window is in front.
+func now(_ window: Held?) -> Held? {
+    guard let front = Front.read().window, front.id == window?.id else { return window }
+    return front
+}
+
+/// Takes the front window to the zone of the press, or to the next one when zones share its shortcut.
+func press(_ turns: Turns, call: String) {
+    let front = Front.read()
+    let last = front.window.flatMap { underway[$0.id] ?? lastPlaces.area(of: $0) }
+    guard let area = turns.next(after: last, window: front.window?.frame, on: front.displays) else {
+        return moved(status: 1, text: "This zone has no area. Press its icon in the Settings of Windows.", call: call)
+    }
+    move(front.window, to: area.parts, in: area, call: call)
 }
 
 /// Without Accessibility it opens the settings page that the move names, and shows no failure.
@@ -66,8 +91,7 @@ Link.listen { call in
     let action = call.arguments.first ?? ""
     guard action != "show" else { return Link.end(call.id) }
     guard action == "place" || action == "zone" else {
-        if let area = call.input("openspot.value").flatMap(Area.init(parts:)) { return move(Front.read().window, to: area.parts, call: call.id) }
-        return moved(status: 1, text: "This zone has no area. Press its icon in the Settings of Windows.", call: call.id)
+        return press(Turns(call.inputs("openspot.value").compactMap(Area.init(parts:))), call: call.id)
     }
     guard shown == nil else { return Link.end(call.id) }
     shown = call.id
