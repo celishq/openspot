@@ -6,8 +6,9 @@ struct Held: Equatable {
     let frame: CGRect
 }
 
-/// The last move of each of the last windows. It lies in the spot's data, since the spot ends between two presses.
-struct LastPlaces {
+/// The moves of windows: the one under way, the ones that wait, and the last one of each of the last windows. The last
+/// ones lie in the spot's data, since the spot ends between two presses.
+final class WindowMoves {
     private struct Move {
         let before: Held
         let landed: CGRect
@@ -16,18 +17,43 @@ struct LastPlaces {
 
     private static let limit = 20
     private let file = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OPENSPOT_DATA"] ?? "/dev/null").appendingPathComponent("moves")
+    private let queue = DispatchQueue(label: "moves")
+    private var underway: [String: Area] = [:]
+
+    /// Moves the front window after the moves before it, so a fast second press waits for the first. It keeps the frame
+    /// that the window had and the one it got, then hands over what `openspot` answered.
+    func start(_ window: Held?, to frame: String, in area: Area? = nil, done: @escaping (_ status: Int32, _ text: String) -> Void) {
+        if let window { underway[window.id] = area }
+        queue.async {
+            let before = Self.now(window)
+            let answer = openspot(["window", "move", frame])
+            let landed = Self.now(window)
+            let text = String(decoding: answer.output + answer.errors, as: UTF8.self)
+            DispatchQueue.main.async { [self] in
+                if let window, underway[window.id] == area { underway[window.id] = nil }
+                if answer.status == 0, let before, let landed { keep(before, landed: landed.frame, in: area) }
+                done(answer.status, text)
+            }
+        }
+    }
 
     /// The frame that the window had before its last move.
     func before(_ window: Held) -> CGRect? {
         last(window)?.before.frame
     }
 
-    /// The area that the window's last move went to, if the window still is where that move left it.
+    /// The area that the window is on its way to, or that its last move went to if it still is where that move left it.
     func area(of window: Held) -> Area? {
-        last(window).flatMap { Turns.same($0.landed, window.frame) ? $0.area : nil }
+        underway[window.id] ?? last(window).flatMap { Turns.same($0.landed, window.frame) ? $0.area : nil }
     }
 
-    func keep(_ window: Held, landed: CGRect, in area: Area?) {
+    /// The window with the frame it has now, or as it was read when another window is in front.
+    private static func now(_ window: Held?) -> Held? {
+        guard let front = Front.read().window, front.id == window?.id else { return window }
+        return front
+    }
+
+    private func keep(_ window: Held, landed: CGRect, in area: Area?) {
         let kept = (all.filter { $0.before.id != window.id } + [Move(before: window, landed: landed, area: area)]).suffix(Self.limit)
         let lines = kept.map { move in
             ([move.before.id] + [move.before.frame, move.landed].map { "\($0.minX) \($0.minY) \($0.width) \($0.height)" } + [move.area?.parts].compactMap { $0 }).joined(separator: " ") + "\n"

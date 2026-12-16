@@ -9,44 +9,16 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.first == "keys" { KeyTrial.run(arguments) }
 
 let board = Board()
-let lastPlaces = LastPlaces()
+let moves = WindowMoves()
 var shown: String?
-
-/// Runs the moves one after another, so a fast second press waits for the first.
-let moves = DispatchQueue(label: "moves")
-/// The area that each window is on its way to.
-var underway: [String: Area] = [:]
-
-/// Moves the front window, keeps the frame it had and the one it got, then ends the call.
-func move(_ window: Held?, to frame: String, in area: Area? = nil, call: String) {
-    if let window { underway[window.id] = area }
-    moves.async {
-        let before = now(window)
-        let done = openspot(["window", "move", frame])
-        let landed = now(window)
-        let text = String(decoding: done.output + done.errors, as: UTF8.self)
-        DispatchQueue.main.async {
-            if let window, underway[window.id] == area { underway[window.id] = nil }
-            if done.status == 0, let before, let landed { lastPlaces.keep(before, landed: landed.frame, in: area) }
-            moved(status: done.status, text: text, call: call)
-        }
-    }
-}
-
-/// The window with the frame it has now, or as it was read when another window is in front.
-func now(_ window: Held?) -> Held? {
-    guard let front = Front.read().window, front.id == window?.id else { return window }
-    return front
-}
 
 /// Takes the front window to the zone of the press, or to the next one when zones share its shortcut.
 func press(_ turns: Turns, call: String) {
     let front = Front.read()
-    let last = front.window.flatMap { underway[$0.id] ?? lastPlaces.area(of: $0) }
-    guard let area = turns.next(after: last, window: front.window?.frame, on: front.displays) else {
+    guard let area = turns.next(after: front.window.flatMap(moves.area), window: front.window?.frame, on: front.displays) else {
         return moved(status: 1, text: "This zone has no area. Press its icon in the Settings of Windows.", call: call)
     }
-    move(front.window, to: area.parts, in: area, call: call)
+    moves.start(front.window, to: area.parts, in: area) { moved(status: $0, text: $1, call: call) }
 }
 
 /// Without Accessibility it opens the settings page that the move names, and shows no failure.
@@ -78,7 +50,7 @@ func show(_ front: Front, for purpose: Purpose, call: String) {
         shown = nil
         switch choice {
         case nil: Link.end(call)
-        case .place(let frame)?: move(front.window, to: frame.words, call: call)
+        case .place(let frame)?: moves.start(front.window, to: frame.words) { moved(status: $0, text: $1, call: call) }
         case .save(let zone)?:
             board.land()
             save(zone, call: call)
@@ -97,7 +69,7 @@ Link.listen { call in
     shown = call.id
     guard action == "zone" else {
         let front = Front.read()
-        return show(front, for: .place(before: front.window.flatMap(lastPlaces.before)), call: call.id)
+        return show(front, for: .place(before: front.window.flatMap(moves.before)), call: call.id)
     }
     guard let id = call.input("openspot.item") else { return show(Front.read(), for: .choose(Zone(name: "")), call: call.id) }
     DispatchQueue.global().async {
