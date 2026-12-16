@@ -39,7 +39,7 @@ final class WindowsSpotTests: RepoSpotsCase {
             }
             func land() { note("land") }
         }
-        """, "front.swift": """
+        """, "face.swift": "import Foundation\n", "front.swift": """
         import Foundation
         struct Front {
             let window: Held?

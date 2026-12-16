@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// The tinted block on the desktop that shows where the window goes. Its frames count from the top left of its area.
 final class Shade {
@@ -66,15 +67,12 @@ final class Shade {
     }
 }
 
-/// The cells of the board, which the person hovers, presses and drags over. It draws the block it is given, and hands on
-/// the block under the pointer, or nil when the pointer leaves.
+/// The cells of the board, which the person hovers, presses and drags over. It draws nothing, and hands on the block under
+/// the pointer, or nil when the pointer leaves.
 final class Cells: NSView {
     var change: (Block?, Bool) -> Void = { _, _ in }
     private let columns: Int
     private let rows: Int
-    private let gap: CGFloat = 5
-    private var dots: [CALayer] = []
-    private let mark = CALayer()
     private var anchor: (Int, Int)?
     private var hover: (Int, Int)?
 
@@ -82,21 +80,6 @@ final class Cells: NSView {
         self.columns = columns
         self.rows = rows
         super.init(frame: frame)
-        wantsLayer = true
-        mark.cornerRadius = 9
-        mark.cornerCurve = .continuous
-        mark.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.5).cgColor
-        mark.actions = ["bounds": NSNull(), "position": NSNull(), "hidden": NSNull()]
-        layer?.addSublayer(mark)
-        let cell = CGSize(width: (bounds.width + gap) / CGFloat(columns), height: (bounds.height + gap) / CGFloat(rows))
-        for index in 0..<columns * rows {
-            let dot = CALayer()
-            dot.actions = ["backgroundColor": NSNull(), "bounds": NSNull(), "cornerRadius": NSNull()]
-            dot.position = CGPoint(x: (CGFloat(index % columns) + 0.5) * cell.width - gap / 2, y: (CGFloat(index / columns) + 0.5) * cell.height - gap / 2)
-            layer?.addSublayer(dot)
-            dots.append(dot)
-        }
-        show(nil)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
     }
 
@@ -105,24 +88,9 @@ final class Cells: NSView {
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    func show(_ block: Block?) {
-        mark.isHidden = block == nil
-        if let block {
-            let whole = CGSize(width: bounds.width + gap, height: bounds.height + gap)
-            mark.frame = CGRect(x: block.x.start * whole.width, y: block.y.start * whole.height, width: block.x.length * whole.width - gap, height: block.y.length * whole.height - gap)
-        }
-        for dot in dots {
-            let inside = block != nil && mark.frame.contains(dot.position)
-            let side: CGFloat = inside ? 7 : 5
-            dot.bounds = CGRect(x: 0, y: 0, width: side, height: side)
-            dot.cornerRadius = side / 2
-            dot.backgroundColor = NSColor(white: 1, alpha: inside ? 0.95 : 0.32).cgColor
-        }
-    }
-
     private func cell(at event: NSEvent) -> (Int, Int) {
         let point = convert(event.locationInWindow, from: nil)
-        let column = Int(point.x / (bounds.width + gap) * CGFloat(columns)), row = Int(point.y / (bounds.height + gap) * CGFloat(rows))
+        let column = Int(point.x / (bounds.width + Look.cellGap) * CGFloat(columns)), row = Int(point.y / (bounds.height + Look.cellGap) * CGFloat(rows))
         return (min(max(column, 0), columns - 1), min(max(row, 0), rows - 1))
     }
 
@@ -189,18 +157,15 @@ final class BoardPanel: NSPanel {
 final class Board: NSObject, NSWindowDelegate {
     static let columns = 6
     static let rows = 6
-    private static let hint = "↩ Place    ⇧ Size    ⌥ Move    ⌘Z Put Back"
     private static let start = "Drag, or press an arrow key"
     private static let ways: [UInt16: Desk.Way] = [123: .left, 124: .right, 125: .down, 126: .up]
-    private let width: CGFloat = 300
     private var desk = Desk(areas: [.zero], window: .zero)
     private var chosen: Block?
     private var before: CGRect?
-    private var icon: NSImage?
+    private var app: NSRunningApplication?
     private var panel: BoardPanel?
     private var shade: Shade?
-    private var cells: Cells?
-    private var caption: NSTextField?
+    private var face: Face?
     private var monitor: Any?
     private var landing: Shade?
     private var picked: ((CGRect?) -> Void)?
@@ -210,20 +175,19 @@ final class Board: NSObject, NSWindowDelegate {
         guard panel == nil else { return }
         self.picked = picked
         self.before = before
-        icon = front.app?.icon
+        app = front.app
         chosen = nil
         desk = Desk(areas: front.areas.isEmpty ? [.zero] : front.areas, window: front.window?.frame ?? .zero)
 
         let panel = BoardPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.level = .floating
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        panel.appearance = NSAppearance(named: .vibrantDark)
         panel.press = { [unowned self] in press($0) }
         self.panel = panel
         layOut()
@@ -249,54 +213,31 @@ final class Board: NSObject, NSWindowDelegate {
         let area = CGRect(x: desk.area.minX, y: top - desk.area.maxY, width: desk.area.width, height: desk.area.height)
         shade?.hide()
         shade = Shade(area: area)
-        let pad: CGFloat = 16, head: CGFloat = 78, foot: CGFloat = 38
-        let room = CGSize(width: width - pad * 2, height: min(((width - pad * 2) * area.height / max(area.width, 1)).rounded(), 400))
-        let size = CGSize(width: width, height: head + room.height + foot)
-        panel?.setFrame(CGRect(x: (area.midX - size.width / 2).rounded(), y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height), display: false)
-
-        let glass = NSVisualEffectView(frame: CGRect(origin: .zero, size: size))
-        glass.material = .hudWindow
-        glass.blendingMode = .behindWindow
-        glass.state = .active
-        glass.maskImage = Self.mask(radius: 22)
-        let picture = NSImageView(frame: CGRect(x: (size.width - 32) / 2, y: size.height - 14 - 32, width: 32, height: 32))
-        picture.image = icon
-        glass.addSubview(picture)
-        let caption = label(Self.start, .systemFont(ofSize: 12, weight: .semibold), .labelColor, y: size.height - 14 - 32 - 22)
-        glass.addSubview(caption)
-        glass.addSubview(label(Self.hint, .systemFont(ofSize: 11), .secondaryLabelColor, y: 11))
-        let close = NSButton(title: "✕", target: self, action: #selector(closeBoard))
-        close.isBordered = false
-        close.font = .systemFont(ofSize: 11, weight: .medium)
-        close.contentTintColor = .secondaryLabelColor
-        close.frame = CGRect(x: size.width - 30, y: size.height - 30, width: 20, height: 20)
-        glass.addSubview(close)
-        let cells = Cells(frame: CGRect(x: pad, y: foot, width: room.width, height: room.height), columns: Self.columns, rows: Self.rows)
+        let width = Look.width - Look.padding * 2
+        let room = CGSize(width: width, height: min((width * area.height / max(area.width, 1)).rounded(), 400))
+        let cells = Cells(frame: CGRect(origin: .zero, size: room), columns: Self.columns, rows: Self.rows)
         cells.change = { [unowned self] block, final in
             desk.block = block ?? chosen
             if final { apply() } else { draw() }
         }
-        glass.addSubview(cells)
-        self.caption = caption
-        self.cells = cells
-        panel?.contentView = glass
-        if let panel { glass.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: panel)) }
+        let face = Face(icon: app?.icon, name: app?.localizedName ?? "Window", cells: cells, putsBack: before != nil)
+        self.face = face
         draw()
-    }
 
-    private func label(_ text: String, _ font: NSFont, _ color: NSColor, y: CGFloat) -> NSTextField {
-        let label = NSTextField(labelWithString: text)
-        label.font = font
-        label.textColor = color
-        label.alignment = .center
-        label.frame = CGRect(x: 8, y: y, width: width - 16, height: 16)
-        return label
+        let content = NSHostingView(rootView: FaceView(face: face) { [unowned self] in finish(nil) })
+        content.sizingOptions = []
+        let sheet = Look.sheet(room)
+        let size = CGSize(width: Look.width + Look.margin * 2, height: sheet + Look.gap + Look.pill + Look.margin * 2)
+        let bottom = area.midY - sheet / 2 - size.height + Look.margin + sheet
+        panel?.setFrame(CGRect(x: (area.midX - size.width / 2).rounded(), y: bottom.rounded(), width: size.width, height: size.height), display: false)
+        panel?.contentView = content
+        if let panel { content.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: panel)) }
     }
 
     private func draw() {
-        cells?.show(desk.block)
+        face?.block = desk.block
         shade?.show(desk.block)
-        caption?.stringValue = desk.block?.words ?? Self.start
+        face?.words = desk.block?.words ?? Self.start
     }
 
     /// Takes a key of the board, and says whether it is one.
@@ -325,27 +266,12 @@ final class Board: NSObject, NSWindowDelegate {
 
     private func putBack() {
         guard let before else {
-            caption?.stringValue = "Nothing to put back"
+            face?.words = "Nothing to put back"
             return
         }
         shade?.show(nil)
         finish(before)
     }
-
-    /// A stretchable rounded shape, so the blur, the window's shape and its shadow all keep the same corners.
-    private static func mask(radius: CGFloat) -> NSImage {
-        let side = radius * 2 + 1
-        let image = NSImage(size: CGSize(width: side, height: side), flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
-        image.resizingMode = .stretch
-        return image
-    }
-
-    @objc private func closeBoard() { finish(nil) }
 
     func windowDidResignKey(_ notification: Notification) { finish(nil) }
 
