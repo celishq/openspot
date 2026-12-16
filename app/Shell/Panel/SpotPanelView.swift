@@ -128,7 +128,7 @@ struct SpotPanelView: View {
     }
 
     private func moveGesture(of entry: SpotsModel.Entry) -> some Gesture {
-        DragGesture(coordinateSpace: .named(SpotsView.windowSpace))
+        DragGesture(coordinateSpace: .spotWindow)
             .onChanged { value in
                 var still = Transaction()
                 still.tracksVelocity = false

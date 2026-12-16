@@ -15,7 +15,7 @@ struct HubStorePage: PageView {
                     bare {
                         VStack(spacing: 0) {
                             Divider()
-                            HubFactStrip(model: model, page: page, showsRuns: true)
+                            HubFactStrip(page: page, showsRuns: true) { model.showSignedHistory(of: page) }
                             Divider()
                         }
                         .padding(.horizontal, -SpotTokens.pageTileBleed)

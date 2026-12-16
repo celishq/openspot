@@ -177,7 +177,7 @@ public struct SpotsFolder: Sendable {
     }
 
     static func isLoose(_ url: URL) -> Bool {
-        !isFolder(url) && FileManager.default.isExecutableFile(atPath: url.path)
+        !isFolder(url) && FileManager.default.isProgram(atPath: url.path)
     }
 
     static func isScript(_ url: URL, manifest: Manifest) -> Bool {

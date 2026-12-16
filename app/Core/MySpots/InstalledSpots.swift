@@ -68,7 +68,7 @@ public struct InstalledSpots: Sendable {
         guard let source = offered(entry) else { return [] }
         let review = try ReviewSpot(
             spot: SpotPackage(paths: [source.lastPathComponent], in: source.deletingLastPathComponent()),
-            folder: ReviewSpot.noFolder
+            folder: nil
         )
         let added = review.uses.filter { !entry.uses.contains($0) }
         return (added.isEmpty ? [] : ["Uses \(added.map(\.rawValue).joined(separator: ", "))"]) + review.canDo.filter { !entry.canDo.contains($0) }

@@ -83,7 +83,7 @@ public final class KeptScan: Sendable {
 
     private static func noMain(in folder: URL, files: [URL]) -> String {
         let stem = folder.deletingPathExtension().lastPathComponent
-        let programs = files.filter { $0.lastPathComponent != Manifest.fileName && (FileManager.default.isExecutableFile(atPath: $0.path) || $0.pathExtension == SpotFile.inlineExtension) }
+        let programs = files.filter { $0.lastPathComponent != Manifest.fileName && (FileManager.default.isProgram(atPath: $0.path) || $0.pathExtension == SpotFile.inlineExtension) }
         let program = (programs.first { $0.deletingPathExtension().lastPathComponent == stem } ?? programs.first)?.lastPathComponent ?? "<program>"
         return "\(Manifest.fileName) names no \(Manifest.mainKey). Add \(Manifest.mainKey) = \"\(program)\" at its top, the program that runs."
     }

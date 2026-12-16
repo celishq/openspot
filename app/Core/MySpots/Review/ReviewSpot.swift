@@ -8,7 +8,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let name: String
     public let symbol: String
     public let description: String?
-    public let folder: URL
+    public let folder: URL?
     public let subtitle: String
     public let trust: String
     public let canDo: [String]
@@ -18,10 +18,8 @@ public struct ReviewSpot: Equatable, Sendable {
     public let warnings: [ReviewSentence]
     private let text: String
 
-    static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
-
-    public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
-        if let clash = spot.clash(in: folder) { throw SpotError.fault(clash) }
+    public init(spot: SpotPackage, folder: URL?, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
+        if let clash = folder.flatMap(spot.clash(in:)) { throw SpotError.fault(clash) }
         let proof = try spot.proof == nil ? nil : spot.checkedProof(by: chains)
         let scan = try Self.scan(of: spot)
         let spots = scan.files.flatMap(\.spots)
@@ -36,18 +34,19 @@ public struct ReviewSpot: Equatable, Sendable {
         self.folder = folder
         let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
         let quiet = Self.quiet
-        let release = Self.release(proof, over: spot.roots.first.flatMap { SpotProof(installedIn: folder.appendingPathComponent($0)) })
+        let release = Self.release(proof, over: spot.roots.first.flatMap { root in folder.flatMap { SpotProof(installedIn: $0.appendingPathComponent(root)) } })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
         let uses = SpotUse.allCases.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
         self.uses = uses
-        let present = spot.files.map(\.path).filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
-        let manifests = present.compactMap { path in (try? Manifest(beside: folder.appendingPathComponent(path)).script(path)).map { (path, $0) } }
+        let present = folder.map { folder in spot.files.map { ($0.path, folder.appendingPathComponent($0.path)) }.filter { FileManager.default.fileExists(atPath: $0.1.path) } } ?? []
+        let manifests = present.compactMap { path, url in (try? Manifest(beside: url).script(path)).map { (path, $0) } }
+        let replaced = folder.map(spot.replaced(in:)) ?? []
         let installed = Set(manifests.flatMap { path, manifest in (try? SpotUse.set(manifest.uses, of: path)) ?? [] })
         let installedHosts = Set(manifests.flatMap { $0.1.signInHosts.keys })
         let signInHosts = scan.scripts.reduce(into: [SignInHost: String]()) { all, script in all.merge(script.signInHosts) { kept, _ in kept } }
         let hosts = signInHosts.keys.sorted()
-        let added = spot.replaced(in: folder).isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition)
+        let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition)
         let found = Self.canAlso(spot, uses: Set(uses), id: primary.id)
         let marked = found.map(\.line)
         let canAlso = marked.map { $0.replacingOccurrences(of: "`", with: "") }
@@ -84,7 +83,7 @@ public struct ReviewSpot: Equatable, Sendable {
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (drawing.isEmpty || uses.contains(.fullAccess) ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws with its own code, outside the sandbox")])
             + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
-            + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
+            + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
             + found.filter { $0.isShown(with: Set(uses)) }.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
         text = [
             ([primary.name] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
@@ -101,8 +100,8 @@ public struct ReviewSpot: Equatable, Sendable {
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
             runs.isEmpty ? "\(quiet)\n\n" : Self.section("Runs by itself", runs),
-            Self.section("Replaces, and moves the old file to the Trash", spot.replaced(in: folder)),
-            Self.section("Changes what other spots call", BoundChange.lines(of: scan.scripts, in: folder)),
+            Self.section("Replaces, and moves the old file to the Trash", replaced),
+            Self.section("Changes what other spots call", folder.map { BoundChange.lines(of: scan.scripts, in: $0) } ?? []),
             Self.section("Will not load", scan.refused.map { "\($0.file): \($0.reason)" }),
             readme.map { "\(Readme.review($0))\n\n" },
             Self.section("Preview", rows)
@@ -114,7 +113,7 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     public var spot: Spot {
-        Spot(id: Self.id, name: name, url: folder, kind: .list, symbol: symbol, subtitle: subtitle, triggers: .sheet, order: .max, host: .review(self), growsFromField: true)
+        Spot(id: Self.id, name: name, url: folder ?? FileManager.default.temporaryDirectory, kind: .list, symbol: symbol, subtitle: subtitle, triggers: .sheet, order: .max, host: .review(self), growsFromField: true)
     }
 
     public func answer(_ arguments: [String]) throws -> String {
@@ -155,6 +154,7 @@ public struct ReviewSpot: Equatable, Sendable {
     static let otherKeySubtitle = "Signed by another account"
 
     static let quiet = "Runs only when you use it"
+    private static let missing = ", which is not installed"
     private static let inUse = "keeps running while it is in use"
     static let runsTitle = "Runs by itself"
 
@@ -201,13 +201,13 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func bindings(in scan: ScanResult, folder: URL, core: URL?) -> [(binding: Manifest.Binding, shown: String)] {
+    private static func bindings(in scan: ScanResult, folder: URL?, core: URL?) -> [(binding: Manifest.Binding, shown: String, isMissing: Bool)] {
         let own = Set(scan.scripts.map(\.id))
         var seen: [Manifest.Binding] = []
         for binding in scan.scripts.flatMap(\.bindings) where !seen.contains(binding) { seen.append(binding) }
         return seen.map { binding in
-            let isThere = own.contains(binding.spot) || ([folder] + (core.map { [$0] } ?? [])).contains { SpotID(binding.spot).file(in: $0) != nil }
-            return (binding, isThere ? binding.line : "\(binding.line), which is not installed")
+            let isMissing = folder != nil && !own.contains(binding.spot) && ![folder, core].compactMap { $0 }.contains { SpotID(binding.spot).file(in: $0) != nil }
+            return (binding, binding.line + (isMissing ? missing : ""), isMissing)
         }
     }
 

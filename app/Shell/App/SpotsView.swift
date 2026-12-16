@@ -17,7 +17,6 @@ struct SpotsView: View {
         model.transition.isOpen
     }
 
-    static let windowSpace = "panel"
     fileprivate static var panelBottom: CGFloat { SpotTokens.halo + SpotTokens.hintBlock }
 
     var body: some View {
@@ -79,7 +78,7 @@ struct SpotsView: View {
         }
         .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model))
         .contentShape(Rectangle().inset(by: model.isHubOpen ? SpotTokens.halo - SpotTokens.cornerMark : 0))
-        .coordinateSpace(name: Self.windowSpace)
+        .coordinateSpace(.spotWindow)
         .allowsHitTesting(!model.transition.isMoving)
         .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
         .overlayPreferenceValue(SpotMenuAnchor.self, alignment: .topLeading) { item in

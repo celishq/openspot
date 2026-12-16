@@ -37,9 +37,6 @@ struct CardPreview: View {
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
             .allowsHitTesting(false)
-            .task(id: spot.id) {
-                for view in spot.views.values { await SpotViews.shared.load(view) }
-            }
     }
 
     private var isSolid: Bool {

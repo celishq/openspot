@@ -2,9 +2,9 @@ import OpenspotCore
 import SwiftUI
 
 struct HubFactStrip: View {
-    let model: SpotsModel
     let page: StorePage
     let showsRuns: Bool
+    var openAuthor: (() -> Void)?
 
     var body: some View {
         let facts = page.facts
@@ -44,8 +44,8 @@ struct HubFactStrip: View {
         }
         .padding(.horizontal, SpotTokens.pageGroupGap)
         .frame(maxWidth: .infinity)
-        if page.history.isSigned {
-            Button { model.showSignedHistory(of: page) } label: { cell.contentShape(Rectangle()) }
+        if page.history.isSigned, let openAuthor {
+            Button(action: openAuthor) { cell.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .help("Show who signed each version")
         } else {

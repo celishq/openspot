@@ -1,9 +1,9 @@
 #!/bin/sh
 . "$(dirname "$0")/checks.sh"
-need app/Shell
+need app/Shell app/QuickLook
 found=$(mktemp)
 trap 'rm -f "$found"' EXIT
-find app/Shell -name '*.swift' | grep -vE '^app/Shell/(Picture|Mac|Tools)/|^app/Shell/Theme/(Spot(Theme|Type)(\+[A-Za-z]+)?|ThemeColor\+AppKit)\.swift$' | sort | while read -r file; do
+find app/Shell app/QuickLook -name '*.swift' | grep -vE '^app/Shell/(Picture|Mac|Tools)/|^app/Shell/Theme/(Spot(Theme|Type)(\+[A-Za-z]+)?|ThemeColor\+AppKit)\.swift$' | sort | while read -r file; do
   awk -v f="$file" '
     /Duration|TimeInterval|\.milliseconds\(|\.seconds\(|asyncAfter|Task\.sleep/ { next }
     {

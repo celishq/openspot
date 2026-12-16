@@ -22,6 +22,13 @@ Openspot copies the spot at once, because its page is the review. Get turns into
 the Spots tab.
 [The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
 
+### Look at a spot file in Finder
+
+To see what a `.spot` file holds before you open it, select it in Finder and press Space. Quick Look shows its card, who
+signed it, what it can do and its readme, and runs none of its code. It works for a spot folder too.
+
+Quick Look doesn't know which spots you have. To see that, and to install the spot, double-click the file.
+
 ### Install by a drag
 
 To install a spot and place it at once, drag the spot, or its card, onto the panel. It lands on the slot under the
