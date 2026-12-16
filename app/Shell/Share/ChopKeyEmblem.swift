@@ -7,6 +7,6 @@ struct ChopKeyEmblem: View {
 
     var body: some View {
         let room = side * SpotTokens.chopTileEmblem
-        CardEmblem(dots: KeyLook(key: key).emblem).fill(SpotTheme.chopSealDot).frame(width: room, height: room)
+        CardEmblem(dots: KeyLook(key: key).emblem).fill(SpotTheme.chopKeyDot).frame(width: room, height: room)
     }
 }

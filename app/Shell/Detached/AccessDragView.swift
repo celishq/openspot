@@ -2,18 +2,18 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-struct AppTileView: View {
+struct AccessDragView: View {
     let app: URL
     let name: String
     let icon: NSImage
     let place: String
 
     var body: some View {
-        let shape = SpotRoundShape(SurfaceEdge(toast: SpotTokens.appTileSize).inner(by: SpotTokens.appTilePadding))
-        HStack(spacing: SpotTokens.appTileGap) {
+        let shape = SpotRoundShape(SurfaceEdge(toast: SpotTokens.accessDragSize).inner(by: SpotTokens.accessDragPadding))
+        HStack(spacing: SpotTokens.accessDragGap) {
             Image(nsImage: icon)
                 .resizable()
-                .frame(width: SpotTokens.appTileIcon, height: SpotTokens.appTileIcon)
+                .frame(width: SpotTokens.accessDragIcon, height: SpotTokens.accessDragIcon)
             VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                 Text("Drag \(name) into the list")
                     .font(SpotType.body.weight(.semibold))
@@ -23,14 +23,14 @@ struct AppTileView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, SpotTokens.appTilePadding)
-        .frame(width: SpotTokens.appTileSize.width, height: SpotTokens.appTileSize.height)
+        .padding(.horizontal, SpotTokens.accessDragPadding)
+        .frame(width: SpotTokens.accessDragSize.width, height: SpotTokens.accessDragSize.height)
         .background { Color.clear.spotGlass(in: shape) }
         .contentShape(shape)
         .onDrag { NSItemProvider(object: app as NSURL) } preview: {
             Image(nsImage: icon)
                 .resizable()
-                .frame(width: SpotTokens.appTileIcon, height: SpotTokens.appTileIcon)
+                .frame(width: SpotTokens.accessDragIcon, height: SpotTokens.accessDragIcon)
         }
         .accessibilityLabel("Drag \(name) into the list of \(place)")
     }

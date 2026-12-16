@@ -10,7 +10,7 @@ public struct ChopFolder: Sendable {
     static let settingsName = "chop.toml"
 
     public let url: URL
-    var retire: @Sendable (URL) throws -> Void = ChopFolder.trash
+    var trash: @Sendable (URL) throws -> Void = AppPlaces.systemTrash
 
     func isFound() -> Bool {
         FileManager.default.fileExists(atPath: url.path)

@@ -164,32 +164,50 @@ final class AccessGrantTests: PanelCase {
         _ = try await call(["access", "grant", "standup"])
         try await turn(.calendars)
         try await wait("the screen step") { self.model.grant?.step == .screen }
-        XCTAssertNil(host.appTile)
+        XCTAssertNil(host.accessDrag)
 
         model.nextGrantStep()
+        model.frontAppChanged(to: SpotsModel.settingsApp)
 
-        XCTAssertEqual(host.appTile, .screen)
+        XCTAssertEqual(host.accessDrag, .screen)
         try await wait("System Settings at the screen's switch") { self.accesses.asks == [.screen] }
     }
 
     func testTheAppToDragLeavesWhenItsAccessTurnsOn() async throws {
         XCTAssertTrue(model.grant(nil, needs: [.screen]))
         model.nextGrantStep()
-        XCTAssertEqual(host.appTile, .screen)
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        XCTAssertEqual(host.accessDrag, .screen)
 
         try await turn(.screen)
         try await wait("the end of the grant") { self.model.grant == nil }
-        XCTAssertNil(host.appTile)
+        XCTAssertNil(host.accessDrag)
     }
 
     func testTheAppToDragLeavesWhenTheGrantEnds() async throws {
         XCTAssertTrue(model.grant(nil, needs: [.screen]))
         model.nextGrantStep()
-        XCTAssertEqual(host.appTile, .screen)
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        XCTAssertEqual(host.accessDrag, .screen)
 
         model.endGrant()
 
-        XCTAssertNil(host.appTile)
+        XCTAssertNil(host.accessDrag)
+    }
+
+    func testTheAppToDragShowsOnlyWhileSystemSettingsIsInFront() async throws {
+        XCTAssertTrue(model.grant(nil, needs: [.screen]))
+        model.nextGrantStep()
+        XCTAssertNil(host.accessDrag)
+
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        XCTAssertEqual(host.accessDrag, .screen)
+
+        model.frontAppChanged(to: "com.apple.finder")
+        XCTAssertNil(host.accessDrag)
+
+        model.frontAppChanged(to: SpotsModel.settingsApp)
+        XCTAssertEqual(host.accessDrag, .screen)
     }
 
     func testAStepThatMacOSAsksInPlaceKeepsAllowAndOffersNoAppToDrag() async throws {
@@ -199,7 +217,7 @@ final class AccessGrantTests: PanelCase {
         model.nextGrantStep()
 
         try await wait("the ask for calendars") { self.accesses.asks == [.calendars] }
-        XCTAssertNil(host.appTile)
+        XCTAssertNil(host.accessDrag)
     }
 
     func testAChangeOfAnAccessReachesAHiddenSpotUnlessItSkipsItWhileHidden() async throws {

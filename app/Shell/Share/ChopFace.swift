@@ -5,14 +5,8 @@ struct ChopFace: View {
     let key: String
     let chop: Chop
     let side: CGFloat
-    var showsSeal = true
-    var tilts = true
     var light = CGPoint.zero
     var layer: ChopLayer?
-    @Environment(\.spotMoves) private var moves
-    @Environment(\.spotIsShown) private var isShown
-    @State private var pointer: CGPoint?
-    @State private var tilt = CardTilt()
     @State private var loaded: ChopPictures?
 
     private var pictures: ChopPictures? {
@@ -20,39 +14,18 @@ struct ChopFace: View {
     }
 
     var body: some View {
-        let look = KeyLook(key: key)
-        let seal = side * SpotTokens.chopSealShare
-        TimelineView(.animation(paused: !moves || !isShown || !tilts)) { context in
-            let lean = moves && tilts ? tilt.next(toward: pointer, at: context.date.timeIntervalSinceReferenceDate) : .zero
-            drawn(look, lean: lean)
-            .rotation3DEffect(.degrees(lean.x * MotionTokens.cardTurn), axis: (x: 0, y: 1, z: 0), perspective: MotionTokens.cardPerspective)
-            .rotation3DEffect(.degrees(-lean.y * MotionTokens.cardLean), axis: (x: 1, y: 0, z: 0), perspective: MotionTokens.cardPerspective)
-            .shadow(color: tilts ? SpotTheme.chopShadow : .clear, radius: SpotTokens.chopShadow, y: SpotTokens.chopShadowDrop)
-        }
+        drawn(KeyLook(key: key))
         .frame(width: side, height: side)
         .spotShown(pictures != nil)
-        .overlay(alignment: .bottomTrailing) {
-            if showsSeal {
-                ChopSeal(look: look, side: seal).offset(x: seal * SpotTokens.chopSealReach, y: seal * SpotTokens.chopSealReach)
-            }
-        }
-        .contentShape(Rectangle())
-        .onContinuousHover { phase in
-            switch phase {
-            case .active(let at): pointer = CardTilt.pointer(at: at, side: side)
-            case .ended: pointer = nil
-            }
-        }
         .spotLoad(id: chop) { loaded = await ChopPictureStore.shared.pictures(of: chop, withNormal: layer == .relief) }
     }
 
     @ViewBuilder
-    private func drawn(_ look: KeyLook, lean: CGPoint) -> some View {
-        let glow = tilts ? lean : light
+    private func drawn(_ look: KeyLook) -> some View {
         switch layer {
-        case nil: cut(lit(surface(look, tilt: lean).frame(width: side, height: side), tilt: glow))
+        case nil: cut(lit(surface(look, tilt: .zero).frame(width: side, height: side), tilt: light))
         case .shape: cut(Rectangle().fill(.secondary).frame(width: side, height: side))
-        case .body: cut(surface(look, tilt: glow, isBodyAlone: true).frame(width: side, height: side))
+        case .body: cut(surface(look, tilt: light, isBodyAlone: true).frame(width: side, height: side))
         case .relief:
             cut(ZStack {
                 SpotTheme.chopNormalLevel
@@ -62,7 +35,7 @@ struct ChopFace: View {
         case .finish:
             cut(ZStack {
                 Rectangle().fill(.quaternary)
-                if chop.hasFoil { foil(look, tilt: glow).opacity(chop.shine) }
+                if chop.hasFoil { foil(look, tilt: light).opacity(chop.shine) }
             }
             .frame(width: side, height: side))
         }

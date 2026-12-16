@@ -255,6 +255,24 @@ final class ShareFlowTests: PanelCase {
         XCTAssertEqual(shared.proof?.last.chop, ChopFiles.read(ChopFolder(url: own))?.hash)
     }
 
+    func testAnUnchangedSpotIsSignedAgainWithNoChopWhenItsSignerRemovedTheWholeChop() async throws {
+        let key = try await shareOnce(as: "kolom")
+        let own = model.files.chop(of: try XCTUnwrap(key.account)).url
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+        let settings = own.appendingPathComponent("chop.toml")
+        try "finish = \"sheen\"\n".write(to: settings, atomically: true, encoding: .utf8)
+        model.share(try XCTUnwrap(helloEntry))
+        try await wait("the second version") { self.model.sharedSpot?.isReady == true && self.model.sharedSpot?.package?.proof?.version == 2 }
+        dropSharedFile()
+        try FileManager.default.removeItem(at: settings)
+
+        model.share(try XCTUnwrap(helloEntry))
+        try await wait("the third version") { self.model.sharedSpot?.isReady == true && self.model.sharedSpot?.package?.proof?.version == 3 }
+        defer { dropSharedFile() }
+
+        XCTAssertNil(model.sharedSpot?.package?.proof?.last.chop)
+    }
+
     func testASpotChangedSinceItsReleaseAsksForAnAccountWhenThereIsNone() async throws {
         _ = try await shareOnce(as: "kolom")
         try store.remove()

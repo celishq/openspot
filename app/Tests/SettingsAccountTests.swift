@@ -5,6 +5,14 @@ import XCTest
 final class SettingsAccountTests: PanelCase {
     private let phrase = DemoAccount.alice.phrase
 
+    override var trash: @Sendable (URL) throws -> Void {
+        let bin = folder.appendingPathComponent("trash", isDirectory: true)
+        return { file in
+            try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: file, to: bin.appendingPathComponent(file.lastPathComponent))
+        }
+    }
+
     private var book: SettingsBook {
         model.settingsBook
     }
@@ -142,5 +150,19 @@ final class SettingsAccountTests: PanelCase {
 
         XCTAssertNil(book.author?.chop.body)
         XCTAssertEqual(model.toasts.queue.last?.note.words, "The body takes a picture.")
+    }
+
+    func testARemovedLayerOfTheChopGoesToTheTrashOfTheApp() async throws {
+        takeCalls()
+        await book.read()
+        await book.makeAccount(handle: "tony")
+        let shape = try temporaryFolder().appendingPathComponent("star.svg")
+        try "<svg/>".write(to: shape, atomically: true, encoding: .utf8)
+        await book.place(shape, asSign: .shape)
+
+        await book.remove(sign: .shape)
+
+        XCTAssertNil(book.author?.chop.shape)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("trash/shape.svg").path))
     }
 }

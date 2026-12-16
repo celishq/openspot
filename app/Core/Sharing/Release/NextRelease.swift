@@ -27,7 +27,8 @@ public struct NextRelease: Sendable {
         let ownRelease = base.flatMap { $0.last.account == owner ? $0.last : nil }
         self.base = base
         isSignerChopNew = ownRelease.map { release in
-            ChopFiles.read(places.chop(of: release.account)).map { $0.hash != release.chop } ?? false
+            let chop = places.chop(of: release.account)
+            return chop.isFound() && ChopFiles.read(chop)?.hash != release.chop
         } ?? false
         self.places = places
     }

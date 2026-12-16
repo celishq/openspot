@@ -78,10 +78,10 @@ extension SpotTokens {
 
     public static let toastMargin: CGFloat = 16
     public static let toastMaxWidth: CGFloat = 560
-    public static let appTileSize = CGSize(width: 340, height: 76)
-    public static let appTileIcon: CGFloat = 48
-    public static let appTileGap: CGFloat = 12
-    public static let appTilePadding: CGFloat = 14
+    public static let accessDragSize = CGSize(width: 340, height: 76)
+    public static let accessDragIcon: CGFloat = 48
+    public static let accessDragGap: CGFloat = 12
+    public static let accessDragPadding: CGFloat = 14
     public static let toastGlyphGap: CGFloat = 8
     public static let toastIconInset: CGFloat = 9
     public static let toastSymbolScale: CGFloat = 0.6
@@ -489,13 +489,8 @@ extension SpotTokens {
     public static let chopFlipSwitch = 0.5
     public static let chopLineGap: CGFloat = 4
     public static let chopMarkGap: CGFloat = 6
-    public static let chopShadow: CGFloat = 12
-    public static let chopShadowDrop: CGFloat = 6
-    public static let chopSealShare: CGFloat = 0.3
     public static let chopMarkShare: CGFloat = 0.37
-    public static let chopSealReach: CGFloat = 0.2
-    public static let chopSealRoom: CGFloat = 0.6
-    public static let chopSealRim: CGFloat = 0.04
+    public static let chopMarkReach: CGFloat = 0.2
     public static let chopSymbolCanvas: CGFloat = 256
     public static let chopSymbolShare: CGFloat = 0.65
     public static let chopReleaseSide: CGFloat = 28

@@ -22,11 +22,7 @@ extension OpenspotApp: AppWindows {
         windows.alert(ask)
     }
 
-    func showAppTile(for access: MacAccess) {
-        windows.showAppTile(for: access)
-    }
-
-    func hideAppTile() {
-        windows.hideAppTile()
+    func showAccessDrag(into access: MacAccess?) {
+        windows.showAccessDrag(into: access)
     }
 }

@@ -31,13 +31,9 @@ extension ChopFolder {
     public func remove(_ layer: ChopLayer) throws {
         for name in layer.names {
             let file = url.appendingPathComponent(name)
-            if FileManager.default.fileExists(atPath: file.path) { try retire(file) }
+            if FileManager.default.fileExists(atPath: file.path) { try trash(file) }
         }
         try? FileManager.default.removeItem(at: url.appendingPathComponent(ChopFiles.fileName))
-    }
-
-    static func trash(_ file: URL) throws {
-        try FileManager.default.trashItem(at: file, resultingItemURL: nil)
     }
 
     private static func picture(of png: Data) -> CGImage? {

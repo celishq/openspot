@@ -90,7 +90,7 @@ public struct AppPlaces: Sendable {
     }
 
     public func chop(of account: String) -> ChopFolder {
-        ChopFolder(url: proofs.chop(of: account))
+        ChopFolder(url: proofs.chop(of: account), trash: trash)
     }
 
     public func readAuthors(of proof: SpotProof, staged: Proofs? = nil) -> [Author] {

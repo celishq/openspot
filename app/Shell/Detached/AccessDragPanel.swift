@@ -2,17 +2,20 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-final class AppTilePanel: NSPanel {
+final class AccessDragPanel: NSPanel {
+    private(set) var access: MacAccess?
     private var following: Task<Void, Never>?
     private static let pause: Duration = .milliseconds(300)
+    private static let tolerance: Duration = .milliseconds(100)
 
-    static func make(for access: MacAccess) -> AppTilePanel {
-        let panel = AppTilePanel(
-            contentRect: NSRect(origin: .zero, size: SpotTokens.appTileSize),
+    static func make(for access: MacAccess) -> AccessDragPanel {
+        let panel = AccessDragPanel(
+            contentRect: NSRect(origin: .zero, size: SpotTokens.accessDragSize),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
+        panel.access = access
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -22,10 +25,10 @@ final class AppTilePanel: NSPanel {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let app = Bundle.main.bundleURL
         let name = FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: "")
-        let view = NSHostingView(rootView: AppTileView(app: app, name: name, icon: NSWorkspace.shared.icon(forFile: app.path), place: access.title))
+        let view = NSHostingView(rootView: AccessDragView(app: app, name: name, icon: NSWorkspace.shared.icon(forFile: app.path), place: access.title))
         view.sizingOptions = []
         panel.contentView = view
-        panel.take(SurfaceEdge(toast: SpotTokens.appTileSize).inner(by: SpotTokens.appTilePadding))
+        panel.take(SurfaceEdge(toast: SpotTokens.accessDragSize).inner(by: SpotTokens.accessDragPadding))
         return panel
     }
 
@@ -40,7 +43,7 @@ final class AppTilePanel: NSPanel {
                 } else if isVisible {
                     orderOut(nil)
                 }
-                try? await Task.sleep(for: Self.pause)
+                try? await Task.sleep(for: Self.pause, tolerance: Self.tolerance)
             }
         }
     }
@@ -53,9 +56,9 @@ final class AppTilePanel: NSPanel {
 
     private func place(under window: CGRect) {
         let area = NSScreen.screens.first { $0.frame.intersects(window) }?.visibleFrame ?? window
-        let size = SpotTokens.appTileSize
+        let size = SpotTokens.accessDragSize
         let x = min(max(window.midX - size.width / 2, area.minX), area.maxX - size.width)
-        let y = max(window.minY - size.height - SpotTokens.appTileGap, area.minY + SpotTokens.appTileGap)
+        let y = max(window.minY - size.height - SpotTokens.accessDragGap, area.minY + SpotTokens.accessDragGap)
         let origin = CGPoint(x: x.rounded(), y: y.rounded())
         if origin != frame.origin { setFrameOrigin(origin) }
     }

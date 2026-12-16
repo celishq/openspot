@@ -107,8 +107,7 @@ enum SpotTheme {
     static let chopFoilOverBody = 0.7
     static let chopFoilColor = 1.0
     static let chopSheenColor = 0.0
-    static let chopSealRing = Color.black.opacity(0.35)
-    static let chopSealDot = Color.white
+    static let chopKeyDot = Color.white
     static let chopFlat = 0.9
     static let chopNormalLevel = Color(red: 0.5, green: 0.5, blue: 1)
     static let chopKeyPrefix = 0.3

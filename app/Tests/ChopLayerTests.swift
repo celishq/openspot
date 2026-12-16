@@ -30,7 +30,7 @@ final class ChopLayerTests: XCTestCase {
     }
 
     private var chop: ChopFolder {
-        ChopFolder(url: folder, retire: { [retired] in try retired.take($0) })
+        ChopFolder(url: folder, trash: { [retired] in try retired.take($0) })
     }
 
     private func text(_ name: String, _ text: String = "<svg/>") throws -> URL {

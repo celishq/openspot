@@ -8,7 +8,7 @@ struct SettingsAvatar: View {
 
     var body: some View {
         if let key {
-            ChopFace(key: key, chop: chop, side: side, showsSeal: false, tilts: false)
+            ChopFace(key: key, chop: chop, side: side)
         } else {
             Circle()
                 .fill(SpotTheme.settingsAccountTile.gradient)

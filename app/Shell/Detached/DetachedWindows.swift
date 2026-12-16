@@ -6,7 +6,7 @@ import OpenspotCore
 final class DetachedWindows {
     private let model: SpotsModel
     private var floats: [String: SpotFloatPanel] = [:]
-    private var appTile: AppTilePanel?
+    private var accessDrag: AccessDragPanel?
 
     init(model: SpotsModel) {
         self.model = model
@@ -45,16 +45,11 @@ final class DetachedWindows {
         alert.beginSheetModal(for: window, completionHandler: answer)
     }
 
-    func showAppTile(for access: MacAccess) {
-        appTile?.putAway()
-        let tile = AppTilePanel.make(for: access)
-        appTile = tile
-        tile.follow(SpotsModel.settingsApp)
-    }
-
-    func hideAppTile() {
-        appTile?.putAway()
-        appTile = nil
+    func showAccessDrag(into access: MacAccess?) {
+        guard access != accessDrag?.access else { return }
+        accessDrag?.putAway()
+        accessDrag = access.map(AccessDragPanel.make)
+        accessDrag?.follow(SpotsModel.settingsApp)
     }
 
     func land(_ id: String) {

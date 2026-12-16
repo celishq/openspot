@@ -15,7 +15,8 @@ extension SpotsModel {
         grant = nil
         grantWatch?.cancel()
         grantWatch = nil
-        host.hideAppTile()
+        grantDrag = nil
+        showGrantDrag()
         keepGrant()
         if let ask = runs.accessSheet, runs.floating.contains(ask) { land(ask) }
         readLocks()
@@ -34,7 +35,8 @@ extension SpotsModel {
     public func nextGrantStep() {
         guard let step = grant?.step else { return }
         guard step.needsRestart, grantAsked.contains(step) else {
-            if step.takesDrop { host.showAppTile(for: step) }
+            grantDrag = step.takesDrop ? step : nil
+            showGrantDrag()
             return askStep()
         }
         grantRestarted.insert(step)
@@ -113,12 +115,17 @@ extension SpotsModel {
         next.take(statuses)
         grantRestarted.subtract(next.done)
         guard next != grant else { return }
-        if next.step != grant?.step { host.hideAppTile() }
         grant = next
+        showGrantDrag()
         guard next.step != nil else { return finish(next) }
         keepGrant()
         showStep(next)
         settingsBook.refresh()
+    }
+
+    private func showGrantDrag() {
+        let step = frontApp == Self.settingsApp ? grant?.step : nil
+        host.showAccessDrag(into: step == grantDrag ? step : nil)
     }
 
     private func showStep(_ next: AccessGrant) {
@@ -138,6 +145,7 @@ extension SpotsModel {
     public func frontAppChanged(to id: String?) {
         frontApp = id
         guard grant != nil else { return }
+        showGrantDrag()
         if id == Self.settingsApp {
             if !isPanelHidden, !isHubOpen { host.dismiss() }
             if grantWatch == nil { watchGrant() }
