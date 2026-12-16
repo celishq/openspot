@@ -30,6 +30,7 @@ page() {
 
 case "$1" in
   show)
+    [ -n "$route" ] || exit 0
     now=$(openspot setting get --spot "$spot" "$setting") || exit 1
     if [ -n "$now" ]; then page "$now"; else page '' recording; fi
     ;;

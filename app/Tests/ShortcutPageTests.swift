@@ -60,6 +60,10 @@ final class ShortcutPageTests: PanelCase {
         try await wait("the kept shortcut") { self.kept.map(\.trigger.text) == ["option+t"] }
         XCTAssertEqual(kept.first?.act, .command("today"))
         try await wait("the closed page") { self.model.openSheetID == nil }
+        let page = try XCTUnwrap(model.runsByID[Self.page])
+        page.show(need: .change)
+        try await wait("the read of the closed page") { page.calls.isEmpty }
+        XCTAssertNil(page.failure)
     }
 
     func testAnActionWithAShortcutShowsItFirst() async throws {
