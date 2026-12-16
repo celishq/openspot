@@ -48,7 +48,7 @@ struct SampleStage<Lift: ViewModifier>: View {
         let card = shown.map { samples.card(of: $0.sample, for: spot) }
         return CardPreview(spot: spot, face: card?.face ?? samples.face, size: size, scale: 1, state: card)
             .modifier(lift(size))
-            .modifier(HubStageWell())
+            .modifier(StageWell())
     }
 
     private func title(_ size: SampleSize) -> String {

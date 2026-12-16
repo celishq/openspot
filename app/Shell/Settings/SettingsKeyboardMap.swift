@@ -58,11 +58,11 @@ struct SettingsKeyboardMap: View {
     @ViewBuilder
     private func icon(of row: SettingRow, side: CGFloat = SpotTokens.pageKeyIcon) -> some View {
         if row.isOfApp {
-            AppIconTile(side: side)
+            AppIcon(side: side)
         } else if let spot = book.spots.standing(row.spot)?.spot {
-            SettingsSpotIcon(spot: spot, side: side)
+            SpotIcon(spot: spot, side: side)
         } else {
-            SettingsTile(symbol: row.icon, color: SpotTheme.settings(.keyboard), side: side)
+            IconTile(symbol: row.icon, color: SpotTheme.settings(.keyboard), side: side)
         }
     }
 

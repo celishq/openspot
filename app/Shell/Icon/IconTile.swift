@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct SettingsTile: View {
+struct IconTile: View {
     let symbol: String
     let color: Color
     let side: CGFloat
@@ -29,7 +29,7 @@ struct SettingsTile: View {
             .overlay {
                 glyph.shadow(color: SpotTheme.settingsTileGlyphShadow, radius: SpotTokens.pageTileGlyphShadowRadius, y: SpotTokens.pageTileGlyphShadowDrop)
             }
-            .modifier(SettingsTileLight(side: side))
+            .modifier(IconTileLight(side: side))
     }
 
     @ViewBuilder

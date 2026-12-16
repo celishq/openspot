@@ -20,7 +20,7 @@ struct SpotFilePage: PageView {
             bare {
                 VStack(spacing: 0) {
                     Divider()
-                    HubFactStrip(page: page, showsRuns: true)
+                    FactStrip(page: page, showsRuns: true)
                     Divider()
                 }
                 .padding(.horizontal, -SpotTokens.pageTileBleed)
@@ -39,7 +39,7 @@ struct SpotFilePage: PageView {
 
     private var title: some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            SettingsSpotIcon(spot: page.spot, side: SpotTokens.pageCompactTile)
+            SpotIcon(spot: page.spot, side: SpotTokens.pageCompactTile)
             VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(page.spot.name)
                     .font(SpotType.pageHero)
