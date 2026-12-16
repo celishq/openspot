@@ -43,6 +43,10 @@ final class ShortcutPageTests: PanelCase {
         model.openParts?.parts.first { $0.id == "key" }
     }
 
+    private var clash: String? {
+        model.openParts?.parts.first { $0.id == "clash" }?.title
+    }
+
     private var kept: [GlobalKey] {
         model.files.config.read().keys
     }
@@ -70,6 +74,31 @@ final class ShortcutPageTests: PanelCase {
 
         try await wait("the keys") { self.keyField?.value == "option+k" }
         XCTAssertNil(model.recording)
+    }
+
+    func testKeysThatAnotherActionHasNameItAndCanStillBeKept() async throws {
+        try script("cup", toml: "title = 'Cup'\n[actions.hold]\ntitle = 'Hold'", "true")
+        try model.files.config.change { $0.assign(Trigger(text: "shift+option+k"), to: "cup", act: .command("hold")) }
+        await model.reload()
+        XCTAssertTrue(model.changeSetting("key.today", of: "notes"))
+        try await wait("the recording") { self.model.recording == "key" }
+        XCTAssertNil(clash)
+
+        model.record(code: 40, modifiers: [.option, .shift])
+        try await wait("the warning") { self.clash == "Also used by Cup · Hold." && self.model.openParts?.selectedPart?.id == "save" }
+        XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
+
+        try await wait("the kept shortcut") { self.kept.filter { $0.trigger == Trigger(text: "shift+option+k") }.count == 2 }
+    }
+
+    func testTheOwnKeysOfAnActionAreNoClash() async throws {
+        try model.files.config.change { $0.assign(Trigger(text: "option+k"), to: "notes", act: .command("today")) }
+        await model.reload()
+
+        XCTAssertTrue(model.changeSetting("key.today", of: "notes"))
+
+        try await wait("the keys") { self.keyField?.value == "option+k" }
+        XCTAssertNil(clash)
     }
 
     func testAnUnknownActionOpensNoPage() {
