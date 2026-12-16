@@ -19,6 +19,6 @@ public struct StoreFacts: Equatable, Sendable {
     }
 
     init(history: SignedHistory, date: String?, files: [StoreFile], trust: [ReviewLine]) {
-        self.init(version: history.version, date: date, bytes: files.map(\.bytes), runs: trust.first { $0.title == ReviewSpot.runsTitle }?.words ?? [])
+        self.init(version: history.version, date: date ?? history.releases.first?.day, bytes: files.map(\.bytes), runs: trust.first { $0.title == ReviewSpot.runsTitle }?.words ?? [])
     }
 }

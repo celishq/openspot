@@ -50,6 +50,10 @@ public enum MacAccess: String, CaseIterable, Sendable {
         self == .accessibility || self == .screen || self == .input
     }
 
+    var mayStartProcess: Bool {
+        self == .bluetooth
+    }
+
     public var symbol: String {
         switch self {
         case .accessibility: "accessibility"

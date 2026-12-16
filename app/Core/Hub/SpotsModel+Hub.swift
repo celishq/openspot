@@ -268,19 +268,6 @@ extension SpotsModel {
         }
     }
 
-    public func showSignedHistory(of page: StorePage) {
-        asOnePress {
-            guard page.history.isSigned else { return }
-            hub.session.showSignedHistory(of: page)
-        }
-    }
-
-    public func closeSignedHistory() {
-        asOnePress {
-            hub.session.showSignedHistory(of: nil)
-        }
-    }
-
     public func showList(_ isShown: Bool) {
         asOnePress {
             guard isShown != hub.isListShown else { return }

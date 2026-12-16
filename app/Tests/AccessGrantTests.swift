@@ -228,6 +228,19 @@ final class AccessGrantTests: PanelCase {
         try await wait("the event") { (try? String(contentsOf: heard, encoding: .utf8))?.contains("openspot.access.change screen") == true }
     }
 
+    func testBluetoothIsReadForTheLocksOnlyWhenASpotNeedsIt() async throws {
+        model.runs.panelOpened()
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        XCTAssertFalse(accesses.reads.contains(.bluetooth))
+
+        accesses.set(.bluetooth, to: .unasked)
+        try "#!/bin/sh\necho hi\n".writeScript(to: spots.spotFile("buds"), toml: "title = 'Buds'\nuses = { bluetooth = 'Connects your buds.' }")
+        await model.reload()
+
+        try await wait("the mark of the buds") { self.waiting.contains("buds") }
+        XCTAssertTrue(accesses.reads.contains(.bluetooth))
+    }
+
     func testTheLastAccessEndsTheGrantAndTheWatch() async throws {
         accesses.set(.screen, to: .allowed)
         _ = try await call(["access", "grant", "standup"])

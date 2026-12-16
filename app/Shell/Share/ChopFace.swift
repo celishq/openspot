@@ -13,7 +13,11 @@ struct ChopFace: View {
     @Environment(\.spotIsShown) private var isShown
     @State private var pointer: CGPoint?
     @State private var tilt = CardTilt()
-    @State private var pictures: ChopPictures?
+    @State private var loaded: ChopPictures?
+
+    private var pictures: ChopPictures? {
+        ChopPictureStore.shared.cached(chop, withNormal: layer == .relief) ?? loaded
+    }
 
     var body: some View {
         let look = KeyLook(key: key)
@@ -26,6 +30,7 @@ struct ChopFace: View {
             .shadow(color: tilts ? SpotTheme.chopShadow : .clear, radius: SpotTokens.chopShadow, y: SpotTokens.chopShadowDrop)
         }
         .frame(width: side, height: side)
+        .spotShown(pictures != nil)
         .overlay(alignment: .bottomTrailing) {
             if showsSeal {
                 ChopSeal(look: look, side: seal).offset(x: seal * SpotTokens.chopSealReach, y: seal * SpotTokens.chopSealReach)
@@ -38,7 +43,7 @@ struct ChopFace: View {
             case .ended: pointer = nil
             }
         }
-        .spotLoad(id: chop) { pictures = await chop.readPictures(withNormal: layer == .relief) }
+        .spotLoad(id: chop) { loaded = await ChopPictureStore.shared.pictures(of: chop, withNormal: layer == .relief) }
     }
 
     @ViewBuilder

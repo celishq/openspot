@@ -34,6 +34,10 @@ public enum ChopLayer: String, CaseIterable, Sendable {
         }
     }
 
+    var largeRefusal: SpotError {
+        .fault("The \(rawValue) takes an `.svg` file of \(Self.limit / 1000) KB or less.")
+    }
+
     var refusal: SpotError {
         switch self {
         case .shape: .fault("The shape takes an `.svg` file.")

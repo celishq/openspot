@@ -12,6 +12,10 @@ public struct ChopFolder: Sendable {
     public let url: URL
     var retire: @Sendable (URL) throws -> Void = ChopFolder.trash
 
+    func isFound() -> Bool {
+        FileManager.default.fileExists(atPath: url.path)
+    }
+
     public func read() -> Chop {
         let path = { (name: String) -> String? in
             let file = url.appendingPathComponent(name).path

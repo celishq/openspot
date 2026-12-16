@@ -14,9 +14,10 @@ extension ChopFolder {
         let data: Data
         if isShape, layer.takesShapes {
             guard let read = try? Data(contentsOf: file) else { throw layer.refusal }
+            guard read.count <= ChopLayer.limit else { throw layer.largeRefusal }
             name = layer == .shape ? Self.shapeName : Self.reliefShapeName
             data = read
-        } else if !isShape, layer.takesPictures, let picture = Self.readPicture(file), let png = Self.png(of: picture) {
+        } else if !isShape, layer.takesPictures, let read = try? Data(contentsOf: file), let png = ChopLayer.fitted(read), let picture = Self.picture(of: png) {
             name = layer == .relief ? (Self.isNormalMap(picture) ? Self.normalName : Self.heightName) : layer.names[0]
             data = png
         } else {
@@ -39,15 +40,8 @@ extension ChopFolder {
         try FileManager.default.trashItem(at: file, resultingItemURL: nil)
     }
 
-    private static func readPicture(_ file: URL) -> CGImage? {
-        CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
-    }
-
-    private static func png(of picture: CGImage) -> Data? {
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data as CFMutableData, PictureFormat.png.rawValue as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, picture, nil)
-        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    private static func picture(of png: Data) -> CGImage? {
+        CGImageSourceCreateWithData(png as CFData, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
     }
 
     private static func isNormalMap(_ picture: CGImage) -> Bool {

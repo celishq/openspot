@@ -12,10 +12,14 @@ struct HubStorePage: PageView {
                 case .stage, .title:
                     HubHero(model: model, item: item, part: part)
                 case .facts:
+                    if page.history.isSigned {
+                        SignedHistorySection(history: page.history)
+                            .id(["signed", page.id])
+                    }
                     bare {
                         VStack(spacing: 0) {
                             Divider()
-                            HubFactStrip(model: model, page: page, showsRuns: true)
+                            HubFactStrip(page: page)
                             Divider()
                         }
                         .padding(.horizontal, -SpotTokens.pageTileBleed)

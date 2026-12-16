@@ -36,7 +36,6 @@ enum HubPicture {
             if scene.hidesList { model.showList(false) }
             if scene.isSmallest { model.keepColumns(list: HubColumns.listWidths.lowerBound) }
             model.zoomCanvas(scene.zoom ?? .fit)
-            if scene.showsSigners, let page = [model.hubStore?.about, model.hubStore?.page].compactMap(\.self).first(where: { $0.id == scene.at }) { model.showSignedHistory(of: page) }
             let content = PagePicture.still(HubView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(hub: model, remembers: false, content: content)
             if scene.isSmallest, settings != nil {

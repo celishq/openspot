@@ -120,7 +120,7 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 ```
 
 - It names any of `chop.toml`, `shape.svg`, `body.png`, `normal.png`, `relief.png`, `relief.svg` and `finish.png`.
-- A chop over 512 KB travels as `chop.toml` alone.
+- Each file is at most 125 KB. Openspot makes a larger picture smaller, and leaves out any other larger file.
 - Openspot shows a chop only when its blobs match the hashes its release names. Otherwise, it shows the mark made from
   the account id.
 

@@ -587,6 +587,17 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(authors.map(\.chop.symbol), ["leaf", "star"])
     }
 
+    func testAnOpenedFileShowsItsOwnChopOverTheCopyThatAnEarlierSpotBrought() async throws {
+        let file = root.appendingPathComponent("Cups.spot")
+        let earlier = try chopped("leaf", by: DemoAccount.alice.words, over: nil, script: "#!/bin/sh\n")
+        places.proofs.keepChops(of: try XCTUnwrap(earlier.proof)) { earlier.blobs[$0] }
+        try chopped("star", by: DemoAccount.alice.words, over: nil, script: "#!/bin/sh\necho two\n").zip(to: file)
+
+        _ = await store.show(source: file.path)
+
+        XCTAssertEqual(store.page?.history.authors.map(\.chop.symbol), ["star"])
+    }
+
     func testAChopWhoseFilesDoNotMatchItsReleaseShowsTheMarkOfTheID() async throws {
         let file = root.appendingPathComponent("Cups.spot")
         try chopped("star", by: DemoAccount.alice.words, over: nil, script: "#!/bin/sh\n", swapping: true).zip(to: file)

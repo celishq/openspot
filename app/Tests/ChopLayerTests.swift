@@ -104,6 +104,31 @@ final class ChopLayerTests: XCTestCase {
         XCTAssertEqual(names(), ["relief.svg"])
     }
 
+    func testALargePictureIsKeptSmallAndASmallOneKeepsItsSize() throws {
+        let large = files.appendingPathComponent("large.png")
+        try TestPicture.png(width: 1400, height: 700).write(to: large)
+        let small = files.appendingPathComponent("small.png")
+        try TestPicture.png(width: 48, height: 48).write(to: small)
+
+        try chop.place(large, as: .body)
+        try chop.place(small, as: .finish)
+
+        let body = try Data(contentsOf: folder.appendingPathComponent("body.png"))
+        XCTAssertLessThanOrEqual(body.count, ChopLayer.limit)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(TestPicture.read(body).width), ChopLayer.side)
+        XCTAssertEqual(TestPicture.read(try Data(contentsOf: folder.appendingPathComponent("finish.png"))).width, 48)
+    }
+
+    func testAnSVGFileOverTheLimitIsRefusedAndTheEarlierOneStays() throws {
+        try chop.place(try text("star.svg"), as: .shape)
+        let large = try text("large.svg", String(repeating: " ", count: ChopLayer.limit + 1))
+
+        XCTAssertEqual(reason(try chop.place(large, as: .shape)), "The shape takes an `.svg` file of 125 KB or less.")
+        XCTAssertEqual(reason(try chop.place(large, as: .relief)), "The relief takes an `.svg` file of 125 KB or less.")
+        XCTAssertEqual(names(), ["shape.svg"])
+        XCTAssertEqual(retired.names, [])
+    }
+
     func testARemovedLayerIsRetiredAndALayerWithNoFileStaysAsItIs() throws {
         try chop.place(try text("mark.svg"), as: .relief)
         try chop.place(try picture("gold.jpg", red: 1, green: 0.8, blue: 0), as: .body)
