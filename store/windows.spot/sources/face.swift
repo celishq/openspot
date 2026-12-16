@@ -2,18 +2,26 @@ import SwiftUI
 
 /// What the board shows: the app whose window moves, the words under its name, and the chosen block.
 final class Face: ObservableObject {
+    /// Whether Return places a window or chooses the area of a zone.
+    enum Use { case place, choose }
+
     @Published var block: Block?
     @Published var words = ""
+    /// Whether the page that names a new zone shows in place of the board.
+    @Published var naming = false
+    @Published var zoneName = ""
     let icon: NSImage?
     let name: String
     let cells: Cells
     let room: CGSize
+    let use: Use
     let putsBack: Bool
 
-    init(icon: NSImage?, name: String, cells: Cells, putsBack: Bool) {
+    init(icon: NSImage?, name: String, cells: Cells, use: Use = .place, putsBack: Bool) {
         self.icon = icon
         self.name = name
         self.cells = cells
+        self.use = use
         self.putsBack = putsBack
         room = cells.frame.size
     }
@@ -43,16 +51,23 @@ enum Look {
 struct FaceView: View {
     @ObservedObject var face: Face
     let close: () -> Void
+    let save: () -> Void
+    let back: () -> Void
+    @FocusState private var types: Bool
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: Look.gap) {
             VStack(spacing: Look.gap) {
                 head
-                CellsView(cells: face.cells)
-                    .frame(width: face.room.width, height: face.room.height)
-                    .background { Dots(block: face.block, columns: Board.columns, rows: Board.rows) }
-                keys
+                if face.naming {
+                    page
+                } else {
+                    CellsView(cells: face.cells)
+                        .frame(width: face.room.width, height: face.room.height)
+                        .background { Dots(block: face.block, columns: Board.columns, rows: Board.rows) }
+                    keys
+                }
             }
             .padding(Look.padding)
             .frame(width: Look.width)
@@ -68,7 +83,7 @@ struct FaceView: View {
                 Image(nsImage: icon).resizable().frame(width: Look.head, height: Look.head)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(face.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.primary)
+                Text(face.naming ? "Save Zone" : face.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.primary)
                 Text(face.words).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7)).monospacedDigit().minimumScaleFactor(0.8)
             }
             .lineLimit(1)
@@ -85,6 +100,29 @@ struct FaceView: View {
             .accessibilityLabel("Close")
         }
         .frame(height: Look.head)
+    }
+
+    /// The page of a new zone: its picture, its name and what comes next, as tall as the board.
+    private var page: some View {
+        VStack(spacing: Look.gap) {
+            ZonePicture(block: face.block, size: CGSize(width: face.room.width / 2, height: face.room.height / 2))
+            TextField("Name", text: $face.zoneName)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .focused($types)
+                .onSubmit(save)
+                .onExitCommand(perform: back)
+                .padding(.horizontal, Look.padding)
+                .frame(height: Look.head)
+                .background(Look.track(scheme), in: RoundedRectangle(cornerRadius: Look.corner - Look.padding, style: .continuous))
+            Text("Name the zone and press Return.\nOpenspot then asks for its shortcut.")
+                .font(.system(size: 11))
+                .foregroundStyle(.primary.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(width: face.room.width, height: face.room.height + Look.gap + Look.row * 2 + Look.rowGap)
+        .onAppear { types = true }
     }
 
     private var keys: some View {
@@ -104,8 +142,14 @@ struct FaceView: View {
 
     private var hint: some View {
         HStack(spacing: 12) {
-            key("⏎", "Place")
-            if face.putsBack { key("⌘Z", "Put Back") }
+            if face.naming {
+                key("⏎", "Save")
+                key("Esc", "Back")
+            } else {
+                key("⏎", face.use == .place ? "Place" : "Save")
+                if face.use == .place { key("⌘S", "Save") }
+                if face.putsBack { key("⌘Z", "Put Back") }
+            }
         }
         .font(.system(size: 11))
         .fixedSize()
@@ -151,6 +195,27 @@ private struct Dots: View {
                     .position(x: x * whole.width - Look.cellGap / 2, y: y * whole.height - Look.cellGap / 2)
             }
         }
+    }
+}
+
+/// The zone on a small screen, as its icon shows it.
+private struct ZonePicture: View {
+    let block: Block?
+    let size: CGSize
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Look.cellCorner, style: .continuous)
+        ZStack(alignment: .topLeading) {
+            shape.fill(Look.track(scheme))
+            if let block {
+                shape
+                    .fill(Color(nsColor: .controlAccentColor))
+                    .frame(width: size.width * block.x.length, height: size.height * block.y.length)
+                    .offset(x: size.width * block.x.start, y: size.height * block.y.start)
+            }
+        }
+        .frame(width: size.width, height: size.height)
     }
 }
 

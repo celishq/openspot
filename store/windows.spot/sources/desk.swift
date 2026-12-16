@@ -55,6 +55,11 @@ struct Desk {
         }
     }
 
+    /// Starts from a block, such as the one of a saved zone.
+    mutating func start(from next: Block) {
+        take(next)
+    }
+
     mutating func leave() {
         block = chosen
     }

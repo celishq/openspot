@@ -1,28 +1,19 @@
 #!/usr/bin/env swift
 
-// Openspot builds this file with the Swift files of `sources/`. The call of `place` stays open until the person applies
-// a block or hides the board, and each move of a window goes through `openspot window move`. A move that Accessibility
-// refuses opens its settings.
+// Openspot builds this file with the Swift files of `sources/`. The call of `place` or `zone` stays open until the person
+// chooses an area or hides the board, and each move of a window goes through `openspot window move`. A move that
+// Accessibility refuses opens its settings.
 import AppKit
 
 let board = Board()
 let moves = Moves()
+let zones = Zones()
 var shown: String?
 
-/// The frames of each command that moves the front window with no board. A command pressed again takes its next frame.
-let places = [
-    "full": ["0 0 1 1"],
-    "center": ["0.175 0.175 0.65 0.65"],
-    "left": ["0 0 1/2 1", "0 0 1/3 1", "0 0 2/3 1"],
-    "right": ["1/2 0 1/2 1", "2/3 0 1/3 1", "1/3 0 2/3 1"],
-    "top": ["0 0 1 1/2", "0 0 1 1/3", "0 0 1 2/3"],
-    "bottom": ["0 1/2 1 1/2", "0 2/3 1 1/3", "0 1/3 1 2/3"],
-]
-
 /// Moves the front window, keeps the frame it had, then ends the call.
-func move(_ window: Held?, to frames: [String], call: String) {
+func move(_ window: Held?, to frame: String, call: String) {
     DispatchQueue.global().async {
-        let done = openspot(["window", "move"] + frames)
+        let done = openspot(["window", "move", frame])
         let text = String(decoding: done.output + done.errors, as: UTF8.self)
         DispatchQueue.main.async {
             if done.status == 0, let window { moves.keep(window) }
@@ -115,21 +106,71 @@ if arguments.first == "keys" {
     exit(0)
 }
 
+/// Keeps the block of a zone and gives its action the picture of it. A new zone gets an action with its name, and then
+/// Openspot records its shortcut.
+func save(_ zone: Zone, call: String) {
+    guard let block = zone.block else { return Link.end(call) }
+    let id = zone.id ?? zones.id(for: zone.name)
+    zones.keep(block, as: id)
+    let action = ["action", "add", id, "--icon", zones.icon(of: block)]
+    let steps = zone.id == nil ? [action + ["--title", zone.name], ["setting", "change", "key.\(id)"]] : [action]
+    DispatchQueue.global().async {
+        for words in steps {
+            let done = openspot(words)
+            guard done.status != 0 else { continue }
+            _ = openspot(["notify", String(decoding: done.errors, as: UTF8.self).split(separator: "\n").last.map(String.init) ?? "Openspot cannot save the zone."])
+            break
+        }
+        DispatchQueue.main.async { Link.end(call) }
+    }
+}
+
+/// The name that the action of a zone has now, which the person can change in Settings.
+func name(of id: String) -> String? {
+    let list = String(decoding: openspot(["action", "list"]).output, as: UTF8.self)
+    let block = list.components(separatedBy: "\n\n").first { $0.hasPrefix("item=\(id)\n") }
+    return block?.split(separator: "\n").first { $0.hasPrefix("title=") }.map { Link.plain(String($0.dropFirst(6))) }
+}
+
+/// Shows the board, to place the front window or to choose the block of a zone.
+func show(_ zone: Zone?, call: String) {
+    let front = Front.read()
+    board.show(front, before: front.window.flatMap(moves.before), zone: zone) { choice in
+        shown = nil
+        switch choice {
+        case nil: Link.end(call)
+        case .place(let frame)?: move(front.window, to: frame.words, call: call)
+        case .save(let zone)?:
+            board.land()
+            save(zone, call: call)
+        }
+    }
+}
+
 Link.listen { call in
     Link.start(call.id)
     let action = call.arguments.first ?? ""
-    if let frames = places[action] { return move(Front.read().window, to: frames, call: call.id) }
-    guard action == "place", shown == nil else { return Link.end(call.id) }
+    guard action == "place" || action == "zone" else {
+        if let block = zones.block(of: action) { return move(Front.read().window, to: block.parts, call: call.id) }
+        return moved(status: 1, text: "This zone has no area. Press its icon in the Settings of Windows.", call: call.id)
+    }
+    guard shown == nil else { return Link.end(call.id) }
     shown = call.id
-    let front = Front.read()
-    let before = front.window.flatMap(moves.before)
-    board.show(front, before: before) { frame in
-        shown = nil
-        guard let frame else { return Link.end(call.id) }
-        move(front.window, to: [frame.words], call: call.id)
+    guard action == "zone" else { return show(nil, call: call.id) }
+    guard let id = call.input("openspot.item") else { return show(Zone(name: ""), call: call.id) }
+    DispatchQueue.global().async {
+        let name = name(of: id)
+        DispatchQueue.main.async {
+            guard shown == call.id else { return }
+            show(Zone(id: id, name: name ?? "Zone", block: zones.block(of: id)), call: call.id)
+        }
     }
 } stop: { id in
-    if id == shown { board.hide() }
+    guard id == shown else { return }
+    board.hide()
+    guard id == shown else { return }
+    shown = nil
+    Link.end(id)
 } end: {
     exit(0)
 }

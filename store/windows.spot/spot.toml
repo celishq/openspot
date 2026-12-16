@@ -37,3 +37,8 @@ icon = "rectangle.tophalf.inset.filled"
 [actions.bottom]
 title = "Bottom Side"
 icon = "rectangle.bottomhalf.inset.filled"
+
+[actions.zone]
+title = "New Zone…"
+icon = "plus"
+changes = ["full", "center", "left", "right", "top", "bottom"]

@@ -18,16 +18,23 @@ final class WindowsSpotTests: RepoSpotsCase {
         ["board.swift": """
         import Foundation
         \(Self.note(to: folder))
+        enum Choice {
+            case place(CGRect)
+            case save(Zone)
+        }
         final class Board {
             static let columns = 6
             static let rows = 6
-            private var picked: ((CGRect?) -> Void)?
-            func show(_ front: Front, before: CGRect?, picked: @escaping (CGRect?) -> Void) {
+            private var picked: ((Choice?) -> Void)?
+            func show(_ front: Front, before: CGRect?, zone: Zone? = nil, picked: @escaping (Choice?) -> Void) {
                 note("show")
                 if let before { note("before \\(before.words)") }
+                if let zone { note("zone \\(zone.name) \\(zone.block?.parts ?? "none")") }
+                let third = Block(x: Span(start: 0, length: 1 / 4), y: .full)
                 switch ProcessInfo.processInfo.environment["BOARD"] ?? "" {
                 case "cancel": DispatchQueue.main.async { picked(nil) }
-                case "left": DispatchQueue.main.async { picked(CGRect(x: 0, y: 25, width: 720, height: 875)) }
+                case "left": DispatchQueue.main.async { picked(.place(CGRect(x: 0, y: 25, width: 720, height: 875))) }
+                case "save": DispatchQueue.main.async { picked(.save(Zone(id: zone?.id, name: third.name, block: third))) }
                 default: self.picked = picked
                 }
             }
@@ -153,26 +160,92 @@ final class WindowsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testEachCommandMovesTheFrontWindowWithNoBoardAndAHalfComesFirst() async throws {
+    func testEachFirstZoneMovesTheFrontWindowToItsOneAreaWithNoBoardOnEachPress() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await windows(in: folder)
         defer { script.stop() }
 
-        for (call, command) in ["full", "center", "left", "right", "top", "bottom"].enumerated() {
-            script.send(text: "call=\(call)\narg=\(command)\n\n")
-            try await wait("the end of \(command)") { frames.ends.count == call + 1 }
+        for (call, zone) in ["full", "center", "left", "right", "top", "bottom", "left"].enumerated() {
+            script.send(text: "call=\(call)\narg=\(zone)\n\n")
+            try await wait("the end of \(zone)") { frames.ends.count == call + 1 }
         }
 
         XCTAssertEqual(calls(in: folder), """
         window move 0 0 1 1
         window move 0.175 0.175 0.65 0.65
-        window move 0 0 1/2 1 0 0 1/3 1 0 0 2/3 1
-        window move 1/2 0 1/2 1 2/3 0 1/3 1 1/3 0 2/3 1
-        window move 0 0 1 1/2 0 0 1 1/3 0 0 1 2/3
-        window move 0 1/2 1 1/2 0 2/3 1 1/3 0 1/3 1 2/3
+        window move 0 0 0.5 1
+        window move 0.5 0 0.5 1
+        window move 0 0 1 0.5
+        window move 0 0.5 1 0.5
+        window move 0 0 0.5 1
 
         """)
         XCTAssertFalse(notes(in: folder).contains("show"))
+    }
+
+    func testASavedZoneIsAnActionWithItsPictureThatMovesAWindowAndAsksForItsShortcut() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder, board: "save")
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=place\n\n")
+        try await wait("the end of the save") { frames.ends == ["1"] }
+        script.send(text: "call=2\narg=zone-left-1-4\n\n")
+        try await wait("the end of the move") { frames.ends == ["1", "2"] }
+
+        let icon = folder.appendingPathComponent("zone-0-0-250-1000.svg")
+        XCTAssertEqual(calls(in: folder), """
+        action add zone-left-1-4 --icon \(icon.path) --title Left 1/4
+        setting change key.zone-left-1-4
+        window move 0 0 0.25 1
+
+        """)
+        XCTAssertTrue(try String(contentsOf: icon, encoding: .utf8).contains("<rect x=\"4.00\" y=\"6.00\" width=\"4.00\" height=\"12.00\""))
+    }
+
+    func testASecondZoneOfOneNameGetsItsOwnAction() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder, board: "save")
+        defer { script.stop() }
+
+        for call in 1...2 {
+            script.send(text: "call=\(call)\narg=zone\n\n")
+            try await wait("the end of save \(call)") { frames.ends.count == call }
+        }
+
+        XCTAssertTrue(calls(in: folder).contains("setting change key.zone-left-1-4-2\n"))
+    }
+
+    func testAZoneOpensTheBoardOnItsAreaAndTheSaveChangesOnlyItsAreaAndPicture() async throws {
+        let folder = try temporaryFolder()
+        let list = "echo \"$*\" >> '%@/calls'\n[ \"$1 $2\" = 'action list' ] && printf 'item=full\\ntitle=Full Screen\\n\\nitem=left\\ntitle=My Left\\nicon=x\\n'\nexit 0"
+        let (script, frames) = try await windows(in: folder, board: "save", openspot: list)
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=zone\ninput.openspot.item=left\n\n")
+        try await wait("the end of the save") { frames.ends == ["1"] }
+        script.send(text: "call=2\narg=left\n\n")
+        try await wait("the end of the move") { frames.ends == ["1", "2"] }
+
+        XCTAssertEqual(notes(in: folder), "show\nzone My Left 0 0 0.5 1\nland\nland\n")
+        XCTAssertEqual(calls(in: folder), """
+        action list
+        action add left --icon \(folder.path)/zone-0-0-250-1000.svg
+        window move 0 0 0.25 1
+
+        """)
+    }
+
+    func testAZoneWithNoAreaSaysWhereToChooseIt() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder)
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=zone-lost\n\n")
+        try await wait("the end of the press") { frames.ends == ["1"] }
+
+        XCTAssertEqual(toasts(in: folder), ["This zone has no area. Press its icon in the Settings of Windows."])
+        XCTAssertEqual(calls(in: folder), "")
     }
 
     func testTheBoardGetsTheFrameTheWindowHadBeforeItsLastMove() async throws {

@@ -1,9 +1,10 @@
-Moves the window in front to any part of your screen, and shows you where it goes first.
+Moves the front window to any part of your screen, and shows where it goes first.
 
-- **Place a window.** Press Return on the card, or give **Place Window** a key in Settings. Press an arrow key for a half and another for a corner, or drag over the board. Return places the window.
-- **Change its size.** Press `⇧` and an arrow key: right is wider, up is taller. With `⌥`, the window moves at its own size.
+- **Place a window.** Press Return on the card, then an arrow key for a half, another for a corner, or drag over the dots. Return places it.
+- **Change its size.** Press `⇧` and an arrow key: right is wider, up is taller. `⌥` and an arrow key keeps its size.
 - **Use another display.** At the edge, press the arrow again.
-- **Put it back.** Open the board and press `⌘Z`.
-- **Skip the board.** Give **Left Side** or another command its own key. Press it again for a third, then two thirds.
+- **Put it back.** On the board, press `⌘Z`.
+- **Save a zone.** Press `⌘S` on the board, name the zone and press its shortcut, which then works with no board.
+- **Change your zones.** In Settings, click a zone's icon to choose its area, or rename or remove it.
 
-It needs Accessibility to move a window. It keeps the last place of your windows, and sends nothing over the network.
+It needs Accessibility to move a window. It keeps your zones and last window places, and sends nothing over the network.

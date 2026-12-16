@@ -62,6 +62,15 @@ struct Span: Equatable {
     /// Whether a point of the side, in parts of it, lies in the span.
     func holds(_ point: CGFloat) -> Bool { point > start && point < start + length }
 
+    /// The length as a part of the side, such as `2/3` or `65%`.
+    var part: String {
+        for whole in [2, 3, 4, 6] {
+            let part = length * CGFloat(whole)
+            if abs(part - part.rounded()) < 0.01 { return "\(Int(part.rounded()))/\(whole)" }
+        }
+        return "\(Int((length * 100).rounded()))%"
+    }
+
     /// The next of start, middle and end in a direction, or nil at the edge. A full span becomes the half on that side.
     func moved(forward: Bool) -> Span? {
         if isFull && !isOwn { return Span(forward ? .end : .start, length: 1 / 2, start: 0, isOwn: false) }
@@ -123,7 +132,8 @@ struct Block: Equatable {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
-    private var place: String? {
+    /// Where the block lies, such as `top left`.
+    var place: String? {
         let across: [Span.Anchor: String] = [.start: "left", .middle: "center", .end: "right"]
         let down: [Span.Anchor: String] = [.start: "top", .middle: "middle", .end: "bottom"]
         if y.isFull { return across[x.anchor] }
@@ -134,11 +144,6 @@ struct Block: Equatable {
 
     private static func words(_ span: Span, _ side: String, _ noun: String) -> String {
         if span.isOwn { return "same \(noun)" }
-        if span.isFull { return "full \(noun)" }
-        for whole in [2, 3, 4, 6] {
-            let part = span.length * CGFloat(whole)
-            if abs(part - part.rounded()) < 0.01 { return "\(Int(part.rounded()))/\(whole) \(side)" }
-        }
-        return "\(Int((span.length * 100).rounded()))% \(side)"
+        return span.isFull ? "full \(noun)" : "\(span.part) \(side)"
     }
 }

@@ -151,13 +151,20 @@ final class BoardPanel: NSPanel {
     override func mouseMoved(with event: NSEvent) {}
 }
 
-/// The board at the centre of the window's display, with the shade on the desktop behind it. It hands the frame to the
+/// What the person chose on the board: a frame for the front window, or a zone to keep.
+enum Choice {
+    case place(CGRect)
+    case save(Zone)
+}
+
+/// The board at the centre of the window's display, with the shade on the desktop behind it. It hands the choice to the
 /// one who showed it, and keeps the shade where the window goes until `land`. Escape, the close button or a click
-/// elsewhere hides it with no frame.
+/// elsewhere hides it with no choice.
 final class Board: NSObject, NSWindowDelegate {
     static let columns = 6
     static let rows = 6
     private static let start = "Choose where it goes"
+    private static let none = "Choose an area first"
     private static let ways: [UInt16: Desk.Way] = [123: .left, 124: .right, 125: .down, 126: .up]
     private var desk = Desk(areas: [.zero], window: .zero)
     private var before: CGRect?
@@ -167,15 +174,19 @@ final class Board: NSObject, NSWindowDelegate {
     private var face: Face?
     private var monitor: Any?
     private var landing: Shade?
-    private var picked: ((CGRect?) -> Void)?
+    private var zone: Zone?
+    private var picked: ((Choice?) -> Void)?
 
     /// Shows the board for the front window, or does nothing while it shows. `before` is what ⌘Z puts back.
-    func show(_ front: Front, before: CGRect?, picked: @escaping (CGRect?) -> Void) {
+    /// With a zone, the board chooses the block of the zone and moves no window.
+    func show(_ front: Front, before: CGRect?, zone: Zone? = nil, picked: @escaping (Choice?) -> Void) {
         guard panel == nil else { return }
         self.picked = picked
-        self.before = before
+        self.before = zone == nil ? before : nil
+        self.zone = zone
         app = front.app
         desk = Desk(areas: front.areas.isEmpty ? [.zero] : front.areas, window: front.window?.frame ?? .zero)
+        if let block = zone?.block { desk.start(from: block) }
 
         let panel = BoardPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -218,11 +229,11 @@ final class Board: NSObject, NSWindowDelegate {
             if let (from, to) = corners { desk.point(from: from, to: to, columns: Self.columns, rows: Self.rows) } else { desk.leave() }
             if final { apply() } else { draw() }
         }
-        let face = Face(icon: app?.icon, name: app?.localizedName ?? "Window", cells: cells, putsBack: before != nil)
+        let face = Face(icon: zone == nil ? app?.icon : nil, name: zone.map { $0.id == nil ? "New Zone" : $0.name } ?? app?.localizedName ?? "Window", cells: cells, use: zone == nil ? .place : .choose, putsBack: before != nil)
         self.face = face
         draw()
 
-        let content = NSHostingView(rootView: FaceView(face: face) { [unowned self] in finish(nil) })
+        let content = NSHostingView(rootView: FaceView(face: face, close: { [unowned self] in finish(nil) }, save: { [unowned self] in keep() }, back: { [unowned self] in turn(toName: false) }))
         content.sizingOptions = []
         let sheet = Look.sheet(room)
         let size = CGSize(width: Look.width + Look.margin * 2, height: sheet + Look.gap + Look.pill + Look.margin * 2)
@@ -241,6 +252,14 @@ final class Board: NSObject, NSWindowDelegate {
     /// Takes a key of the board, and says whether it is one.
     func press(_ event: NSEvent) -> Bool {
         let held = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if face?.naming == true {
+            switch (event.keyCode, held) {
+            case (53, []): turn(toName: false)
+            case (36, []), (76, []), (1, .command): keep()
+            default: return false
+            }
+            return true
+        }
         if let way = Self.ways[event.keyCode] {
             guard let act: Desk.Act = held.isEmpty ? .place : held == .shift ? .size : held == .option ? .slide : nil else { return false }
             let display = desk.display
@@ -251,14 +270,40 @@ final class Board: NSObject, NSWindowDelegate {
         switch (event.keyCode, held) {
         case (53, []): finish(nil)
         case (36, []), (76, []): apply()
-        case (6, .command): putBack()
+        case (1, .command): save()
+        case (6, .command) where zone == nil: putBack()
         default: return false
         }
         return true
     }
 
     private func apply() {
-        if let frame = desk.frame { finish(frame) }
+        guard zone == nil else { return save() }
+        if let frame = desk.frame { finish(.place(frame)) }
+    }
+
+    /// Keeps the block of a zone that has an action, or asks for the name of a new one.
+    private func save() {
+        guard let block = desk.block else {
+            face?.words = Self.none
+            return
+        }
+        if let zone, zone.id != nil { return finish(.save(Zone(id: zone.id, name: zone.name, block: block))) }
+        desk.start(from: block)
+        face?.zoneName = block.name
+        turn(toName: true)
+    }
+
+    private func turn(toName naming: Bool) {
+        face?.naming = naming
+        if !naming { panel?.makeFirstResponder(nil) }
+        draw()
+    }
+
+    private func keep() {
+        let name = face?.zoneName.trimmingCharacters(in: .whitespaces) ?? ""
+        guard let block = desk.block, !name.isEmpty else { return }
+        finish(.save(Zone(name: name, block: block)))
     }
 
     private func putBack() {
@@ -267,22 +312,22 @@ final class Board: NSObject, NSWindowDelegate {
             return
         }
         shade?.show(nil)
-        finish(before)
+        finish(.place(before))
     }
 
     func windowDidResignKey(_ notification: Notification) { finish(nil) }
 
-    private func finish(_ frame: CGRect?) {
+    private func finish(_ choice: Choice?) {
         guard let panel else { return }
         self.panel = nil
         panel.delegate = nil
         panel.orderOut(nil)
-        if frame != nil { landing = shade } else { shade?.hide() }
+        if choice != nil { landing = shade } else { shade?.hide() }
         shade = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         let done = picked
         picked = nil
-        done?(frame)
+        done?(choice)
     }
 }
