@@ -58,21 +58,15 @@ public struct SpotPackage: Equatable, Sendable {
             blobs = Self.blobs(in: url)
             return
         }
-        let head = (try? FileHandle(forReadingFrom: url)).flatMap { try? $0.read(upToCount: 4) }
-        guard head == Data([0x50, 0x4B, 0x03, 0x04]) else { throw SpotError.fault("This file is not a spot.") }
-        let names = try Self.run("/usr/bin/zipinfo", ["-1", url.path]).split(separator: "\n").map(String.init)
-        guard names.allSatisfy(Self.isSafe(entry:)) else { throw SpotError.fault("This file holds a path that leaves its folder, so Openspot does not open it.") }
-        let total = try Self.run("/usr/bin/zipinfo", ["-t", url.path]).components(separatedBy: " bytes uncompressed").first?
-            .split(separator: " ").last.flatMap { Int($0) } ?? .max
-        guard total <= Self.sizeLimit else { throw Self.tooLarge(Self.sizeLimit) }
+        guard let zip = try ZipFile(contentsOf: url) else { throw SpotError.fault("This file is not a spot.") }
+        guard zip.entries.map(\.path).allSatisfy(Self.isSafe(entry:)) else { throw SpotError.fault("This file holds a path that leaves its folder, so Openspot does not open it.") }
+        if let link = zip.entries.first(where: \.isLink) {
+            throw SpotError.fault("This file holds a link, \((link.path as NSString).lastPathComponent), so Openspot does not open it.")
+        }
+        guard zip.size <= Self.sizeLimit else { throw Self.tooLarge(Self.sizeLimit) }
         let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-open-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: place) }
-        _ = try Self.run("/usr/bin/ditto", ["-x", "-k", url.path, place.path])
-        for case let file as URL in FileManager.default.enumerator(at: place, includingPropertiesForKeys: [.isSymbolicLinkKey]) ?? FileManager.DirectoryEnumerator() {
-            if try file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true {
-                throw SpotError.fault("This file holds a link, \(file.lastPathComponent), so Openspot does not open it.")
-            }
-        }
+        try Self.unpack(zip, to: place)
         let tops = try FileManager.default.contentsOfDirectory(atPath: place.path)
         let files = tops.filter { !$0.hasPrefix(".") && Self.type(of: place.appendingPathComponent($0)) != .typeDirectory }
         if files.allSatisfy({ ($0 as NSString).pathExtension.lowercased() == Self.fileExtension }) {
@@ -204,9 +198,21 @@ public struct SpotPackage: Equatable, Sendable {
 
     public static func holdsSpot(_ paths: [String]) -> Bool {
         guard paths.count == 1, let path = paths.first, URL(fileURLWithPath: path).pathExtension.lowercased() == "zip",
-              let names = try? run("/usr/bin/zipinfo", ["-1", path])
+              let zip = try? ZipFile(contentsOf: URL(fileURLWithPath: path))
         else { return false }
-        return names.split(separator: "\n").contains { spotDepth(of: $0.split(separator: "/").map(String.init)) != nil }
+        return zip.entries.contains { spotDepth(of: $0.path.split(separator: "/").map(String.init)) != nil }
+    }
+
+    private static func unpack(_ zip: ZipFile, to place: URL) throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: place, withIntermediateDirectories: true)
+        for entry in zip.entries {
+            let url = place.appendingPathComponent(entry.path)
+            try manager.createDirectory(at: entry.isFolder ? url : url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            guard !entry.isFolder else { continue }
+            try autoreleasepool { try zip.contents(of: entry).write(to: url) }
+            if entry.isExecutable { try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path) }
+        }
     }
 
     private static func spotDepth(of names: [String]) -> Int? {

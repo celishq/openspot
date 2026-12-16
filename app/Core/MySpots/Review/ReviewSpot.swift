@@ -20,7 +20,7 @@ public struct ReviewSpot: Equatable, Sendable {
 
     static let noFolder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-none", isDirectory: true)
 
-    public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
+    public init(spot: SpotPackage, folder: URL, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil, namesMissing: Bool = true) throws {
         if let clash = spot.clash(in: folder) { throw SpotError.fault(clash) }
         let proof = try spot.proof == nil ? nil : spot.checkedProof(by: chains)
         let scan = try Self.scan(of: spot)
@@ -84,7 +84,7 @@ public struct ReviewSpot: Equatable, Sendable {
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (drawing.isEmpty || uses.contains(.fullAccess) ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws with its own code, outside the sandbox")])
             + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
-            + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
+            + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + (namesMissing && $0.shown.hasSuffix("which is not installed") ? ", which is not installed" : "")) }
             + found.filter { $0.isShown(with: Set(uses)) }.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
         text = [
             ([primary.name] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",

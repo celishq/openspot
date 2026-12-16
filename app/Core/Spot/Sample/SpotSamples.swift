@@ -47,7 +47,7 @@ public struct SpotSamples: Equatable, Sendable {
         return sample(id).map { SpotState(output: $0.frame, header: header).with(face: face(of: id)) } ?? SpotState(title: spot.name, subtitle: spot.subtitle, face: face)
     }
 
-    func choice(of sample: SpotSample, keeping size: SampleSize) -> SampleChoice {
+    public func choice(of sample: SpotSample, keeping size: SampleSize) -> SampleChoice {
         SampleChoice(sample: sample.id, size: sample.sizes.contains(size) ? size : sample.sizes.first ?? .card(self.size))
     }
 
