@@ -233,7 +233,7 @@ final class HubBookTests: PanelCase {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" }))
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
@@ -274,9 +274,9 @@ final class HubBookTests: PanelCase {
 
         model.pick("beta")
 
-        XCTAssertEqual(model.visible[model.selected].id, "beta")
+        XCTAssertEqual(model.selectedEntry?.id, "beta")
         model.point(at: .panel(CGPoint(x: alpha.rect.midX, y: alpha.rect.midY)))
-        XCTAssertEqual(model.visible[model.selected].id, "alpha")
+        XCTAssertEqual(model.selectedEntry?.id, "alpha")
         XCTAssertEqual(hub.picked, "beta")
     }
 
@@ -293,7 +293,7 @@ final class HubBookTests: PanelCase {
     func testAPickOffThePanelLeavesNoCardSelectedUntilThePointerSelectsOne() async throws {
         try await arrange()
         model.pick("beta")
-        XCTAssertEqual(model.visible[model.selected].id, "beta")
+        XCTAssertEqual(model.selectedEntry?.id, "beta")
 
         model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
 
@@ -307,6 +307,6 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(model.selectedEntry?.id, "alpha")
         model.pick("beta")
         model.moveSelection(dx: 1, dy: 0)
-        XCTAssertEqual(model.selected, model.firstCard)
+        XCTAssertEqual(model.selection, model.firstCard)
     }
 }

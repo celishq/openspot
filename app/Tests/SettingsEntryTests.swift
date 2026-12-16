@@ -11,7 +11,7 @@ final class SettingsEntryTests: PanelCase {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == id }))
     }
 
     private func pressFix(_ link: String) throws {
@@ -156,7 +156,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(row.item?.title, "Home city")
         XCTAssertEqual(row.item?.place, "Weather")
         XCTAssertEqual(row.state.subtitle, "Settings › Weather")
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" }))
         model.runSelected()
         XCTAssertEqual(model.arranging, .hub)
         try await wait("Settings at the row") { self.book.page == .spotOf("weather") && self.book.target == "weather/city" }

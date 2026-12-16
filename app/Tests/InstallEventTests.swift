@@ -45,7 +45,7 @@ final class InstallEventTests: PanelCase {
         XCTAssertFalse(model.isShown)
         XCTAssertEqual(host.shows, 0)
         XCTAssertNil(model.openSheetID)
-        XCTAssertEqual(model.visible[model.firstCard].id, "launch")
+        XCTAssertEqual(model.visible[try XCTUnwrap(model.firstCard.card)].id, "launch")
         try await wait("the end of its runs") { !self.model.runs.isShowing && self.model.runsByID["launch"]?.calls.isEmpty == true }
         XCTAssertFalse(heard.contains { $0.hasSuffix("openspot.spot.install") }, "\(heard)")
     }

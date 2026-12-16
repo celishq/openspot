@@ -282,7 +282,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.query = "/zz"
         try await wait("the answer") { self.model.visible.contains { $0.role == .answer } }
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.role == .answer })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.role == .answer }))
         model.runSelected()
 
         XCTAssertTrue(model.attachments.isOn)
@@ -296,7 +296,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         model.point(at: .panel(CGPoint(x: row.rect.midX, y: row.rect.midY - row.rect.height - SpotTokens.rowGap)))
 
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
         XCTAssertNil(model.pointedCard)
     }
 

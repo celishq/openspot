@@ -122,7 +122,7 @@ final class SessionWindowTests: PanelCase {
         try script("copies", toml: "title = 'Copies'\n\n\(TestSpot.sheet)", "printf 'item=c\\ntitle=C\\n'")
         try script("clips", toml: "title = 'Clips'\n\n[bindings]\nhistory = { spot = 'copies' }", "printf 'item=k\\ntitle=K\\n'")
         await model.reload()
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "clips" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "clips" }))
 
         XCTAssertEqual(model.extras(on: try XCTUnwrap(model.target)).first { $0.kind == .history }?.title, "Copies")
         XCTAssertTrue(model.handleKey(ActionKey(name: "y", isCommand: true)))
@@ -136,7 +136,7 @@ final class SessionWindowTests: PanelCase {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         try FileManager.default.createSymbolicLink(at: core.appendingPathComponent("openspot.spot"), withDestinationURL: repo.appendingPathComponent("core/openspot.spot"))
         await model.reload()
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "other" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "other" }))
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "y", isCommand: true)))
 

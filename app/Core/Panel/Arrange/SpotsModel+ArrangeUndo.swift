@@ -9,7 +9,7 @@ extension SpotsModel {
             guard packed.count == placements.count else { return }
             let layout = packed.map { SpotPlacement(index: placements[order[$0.index]].index, row: $0.row, column: $0.column, size: $0.size) }.sorted { $0.index < $1.index }
             guard layout.map(\.cell) != placements.map(\.cell) else { return }
-            let id = visible[visible.indices.contains(selected) ? selected : 0].id
+            let id = (selectedEntry ?? visible[0]).id
             saveLayout(layout, as: .pack, selecting: id)
         }
     }
@@ -54,7 +54,7 @@ extension SpotsModel {
                 reload(patching: nil, to: next)
                 let layout = PanelLayout(columns: snapshot.columns)
                 if layout != panel { panel = layout }
-                if !visible.indices.contains(selected) { selected = 0 }
+                if selectedEntry == nil { selection = .card(0) }
             }
         }
     }

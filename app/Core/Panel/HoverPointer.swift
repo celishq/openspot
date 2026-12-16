@@ -1,9 +1,9 @@
 import Foundation
 
 @MainActor
-final class PlacePointer {
+final class HoverPointer<Place: Equatable & Sendable> {
     private let pause: Delay
-    private var entered: SpotPlace?
+    private var entered: Place?
 
     init(clock: RunClock) {
         pause = Delay(clock: clock)
@@ -11,12 +11,12 @@ final class PlacePointer {
 
     var isPending: Bool { pause.isPending }
 
-    func enter(_ place: SpotPlace, shown: SpotPlace?, show: @escaping @MainActor (SpotPlace?) -> Void) {
+    func enter(_ place: Place, previews: Bool = true, shown: Place?, show: @escaping @MainActor (Place?) -> Void) {
         entered = place
-        point(at: place.hasPreview ? place : nil, shown: shown, show: show)
+        point(at: previews ? place : nil, shown: shown, show: show)
     }
 
-    func leave(_ place: SpotPlace, shown: SpotPlace?, show: @escaping @MainActor (SpotPlace?) -> Void) {
+    func leave(_ place: Place, shown: Place?, show: @escaping @MainActor (Place?) -> Void) {
         guard entered == place else { return }
         entered = nil
         point(at: nil, shown: shown, show: show)
@@ -27,7 +27,7 @@ final class PlacePointer {
         entered = nil
     }
 
-    private func point(at place: SpotPlace?, shown: SpotPlace?, show: @escaping @MainActor (SpotPlace?) -> Void) {
+    private func point(at place: Place?, shown: Place?, show: @escaping @MainActor (Place?) -> Void) {
         guard place != shown else { return pause.cancel() }
         guard shown == nil || place == nil else {
             pause.cancel()

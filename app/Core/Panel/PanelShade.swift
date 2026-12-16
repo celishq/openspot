@@ -8,14 +8,14 @@ public struct PanelShade: Equatable, Sendable {
 
     public init() {}
 
-    init(over placements: [SpotPlacement], leaving focused: Int, isOn: Bool) {
+    init(over placements: [SpotPlacement], leaving focused: Int?, isOn: Bool) {
         dimmed = Set(placements.map(\.index).filter { $0 != focused })
         self.isOn = isOn
         coversField = placements.contains { $0.index == focused }
     }
 
     init(over placements: [SpotPlacement], under card: CGRect, isOn: Bool) {
-        self.init(over: placements, leaving: -1, isOn: isOn)
+        self.init(over: placements, leaving: nil, isOn: isOn)
         hidden = Set(placements.filter { $0.rect.intersects(card) }.map(\.index))
     }
 

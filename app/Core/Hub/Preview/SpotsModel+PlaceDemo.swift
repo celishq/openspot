@@ -12,7 +12,7 @@ extension SpotsModel {
     }
 
     public func pointPlace(_ place: SpotPlace) {
-        hub.session.pointer.enter(place, shown: hub.session.pointedPlace?.place) { [weak self] in self?.previewPlace($0) }
+        hub.session.pointer.enter(place, previews: place.hasPreview, shown: hub.session.pointedPlace?.place) { [weak self] in self?.previewPlace($0) }
     }
 
     public func leavePlace(_ place: SpotPlace) {

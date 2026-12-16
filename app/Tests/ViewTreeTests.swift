@@ -256,6 +256,19 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertTrue(FrameCheck(text: text).partFaults.isEmpty)
     }
 
+    func testAListOfChoicesIsAsTallAsItsRowsUpToALimitUnlessItSetsAHeight() {
+        func height(_ options: Int, _ class: String = "") -> CGFloat? {
+            let field = "frame=\n\nfield=answer\ntype=choice\nvariant=list\n" + `class` + (0..<options).map { "\noption=o\($0)\nparent=answer\ntitle=O\n" }.joined()
+            return Frame(text: field).tree.height(in: SpotTokens.partsWidth)
+        }
+        let rows = { (count: CGFloat) in count * SpotTokens.listRow + (count - 1) * SpotTokens.listRowGap }
+
+        XCTAssertEqual(height(1), rows(1))
+        XCTAssertEqual(height(3), rows(3))
+        XCTAssertEqual(height(50), rows(CGFloat(SpotTokens.choiceListRows)))
+        XCTAssertEqual(height(3, "class=h-32\n"), 128)
+    }
+
     func testEachLeafHasOneNaturalSize() {
         let tree = Frame(text: "frame=\nclass=gap-inner\n\npicture=wifi\nvalue=wifi\n\npicture=cup\nvalue=cups.png\n\nnumber=cpu\nvalue=1\n\nfield=keys\ntype=shortcut\nvalue=cmd+k\n\nbox=list\nrole=list\n").tree
         let icon = SpotTokens.listIconSize
