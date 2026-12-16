@@ -13,27 +13,11 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         let id: String
     }
 
-    struct Source: Equatable, Sendable {
-        var title: String?
-        var detail: String?
-        var icon: String?
-        var approve: String?
-        var reject: String?
-        var form: String?
-        var view: String?
-        var sender: String?
-        var key: Key?
-        var lasts: TimeInterval?
-    }
-
     static let buttonLimit = 3
     static let buttonWord = BlockKind.button.word
     static let ownPrefix = "openspot."
-    private static let buttonKeys = ["title", "icon", ViewNode.classKey, ViewNode.parentKey]
     private static let answerTime: TimeInterval = 3_600
     private static let readTime = Timeout.longest
-    private static let viewKinds = [BlockKind.text, .number, .picture, .box, .button].map(\.word)
-    private static let formKinds = [BlockKind.field.word]
 
     public private(set) var id = UUID()
     public let key: Key?
@@ -48,16 +32,7 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
 
     init(_ source: Source, at now: Date) throws {
         guard let title = source.title, !title.isEmpty else { throw SpotError.fault("An alert needs a `--title`.") }
-        let view = try source.view.map { try Self.blocks(in: $0, of: "--view", kinds: Self.viewKinds) }
-        let fields = try source.form.map { try Self.blocks(in: $0, of: "--form", kinds: Self.formKinds) } ?? []
-        if view != nil, source.approve != nil || source.reject != nil {
-            throw SpotError.fault("A `--view` holds its own buttons, such as a `button=approve` block, so leave out `--approve` and `--reject`.")
-        }
-        if source.approve == nil, source.reject != nil { throw SpotError.fault("An alert with `--reject` needs `--approve` too.") }
-        let pressed = view?.filter { $0.fields.first?.key == Self.buttonWord } ?? [("reject", source.reject), ("approve", source.approve)].compactMap { id, title in
-            title.map { TextBlock(Self.buttonWord, id, [("title", $0)]) }
-        }
-        try Self.check((view ?? pressed) + fields, buttons: pressed, fields: fields)
+        let (view, pressed, fields) = try source.blocks()
         buttons = Self.buttons(of: pressed, isQuestion: Self.isQuestion(fields))
         hasTime = source.lasts != nil
         due = now.addingTimeInterval(source.lasts ?? (buttons.isEmpty ? Self.readTime : Self.answerTime))
@@ -67,15 +42,6 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         detail = source.detail
         self.fields = fields
         face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: source.sender, title: title, detail: source.detail, icon: source.icon, hasButtons: !buttons.isEmpty)
-    }
-
-    private static func blocks(in text: String, of flag: String, kinds: [String]) throws -> [TextBlock] {
-        let blocks = Frame.grouping(TextBlock.blocks(in: text))
-        guard !blocks.isEmpty else { throw SpotError.fault("`\(flag)` holds no block.") }
-        if let other = blocks.first(where: { !kinds.contains($0.fields.first?.key ?? "") || BlockKind.items.holds($0) || BlockKind.peek.holds($0) }) {
-            throw SpotError.fault("`\(flag)` can't hold the block `\(other.firstLine)`. It takes \(kinds.map { "`\($0)`" }.joined(separator: ", ")).")
-        }
-        return blocks
     }
 
     func taking(placeOf old: PanelAlert) -> PanelAlert {
@@ -94,28 +60,6 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
             let isMain = place == blocks.count - 1
             let id = name(of: block)
             return Button(id: id, title: block.value("title") ?? id, isMain: isMain, key: isMain ? ActionKey(name: "return") : place == 0 && !isQuestion ? ActionKey(name: "backspace") : nil)
-        }
-    }
-
-    private static func check(_ blocks: [TextBlock], buttons: [TextBlock], fields: [TextBlock]) throws {
-        guard buttons.count <= buttonLimit else { throw SpotError.fault("An alert takes up to \(buttonLimit) buttons.") }
-        if buttons.isEmpty, !fields.isEmpty { throw SpotError.fault("An alert with a `--form` needs `--approve`, or a button in its `--view`, which sends the answer.") }
-        for button in buttons {
-            if let key = button.fields.dropFirst().first(where: { !buttonKeys.contains($0.key) })?.key {
-                throw SpotError.fault("The button \(name(of: button)) of an alert has no key `\(key)`. It takes \(buttonKeys.map { "`\($0)`" }.joined(separator: ", ")).")
-            }
-        }
-        var names: Set<String> = []
-        for name in blocks.map(name) where !names.insert(name).inserted {
-            throw SpotError.fault("An alert names `\(name)` twice. Give each block its own name.")
-        }
-        for field in fields {
-            let name = name(of: field)
-            guard name != buttonWord else { throw SpotError.fault("A field of an alert can't be named `\(buttonWord)`, which names the pressed button.") }
-            if isChoice(field), field.children.isEmpty { throw SpotError.fault("The field \(name) of an alert needs options.") }
-        }
-        if let name = names.first(where: { $0.isEmpty || $0.hasPrefix(ownPrefix) }) {
-            throw SpotError.fault("An alert can't name a block `\(name)`.")
         }
     }
 

@@ -1511,6 +1511,7 @@
 		BF9C729827338AE2D752A760 /* StoreCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5789B7C1B3E85844F284B48B /* StoreCall.swift */; };
 		BFB76FFA532315093DF78193 /* ChopBarrelChop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ECFCEC2DB8B7FA4746AF2B4 /* ChopBarrelChop.swift */; };
 		BFBDAAAA42FA8EB471CB668C /* AppWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7E74011BAC4C7ACD987A3C /* AppWordsTests.swift */; };
+		BFE29B00EC9519D9107023AD /* PanelAlert+Source.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919AEAB71D018240F9ABA668 /* PanelAlert+Source.swift */; };
 		C046B5920EDA20612136C1EB /* SchemaCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4E97062B5A624D945663528 /* SchemaCall.swift */; };
 		C06FDEC9A8BC88C7B1283559 /* AppSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B4000C10AA8821DE3075F39 /* AppSwitch.swift */; };
 		C074F3A3325B4B40665BE340 /* FormFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 012504E26AF089BB6705FE95 /* FormFocus.swift */; };
@@ -3322,6 +3323,7 @@
 		9134DDCF8A86658F39CA41C0 /* SpotPlaceDemoLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPlaceDemoLayer.swift; sourceTree = "<group>"; };
 		914F54D31AD53CE2070ED62C /* SpotStandingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotStandingsTests.swift; sourceTree = "<group>"; };
 		918E9A39B0F4437D4F80B006 /* MetricContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricContractTests.swift; sourceTree = "<group>"; };
+		919AEAB71D018240F9ABA668 /* PanelAlert+Source.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PanelAlert+Source.swift"; sourceTree = "<group>"; };
 		91B0AACEA4370AE07B58D540 /* HookAnswers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookAnswers.swift; sourceTree = "<group>"; };
 		91B6B927C36B017585A4BB02 /* HubFootBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubFootBar.swift; sourceTree = "<group>"; };
 		91DCA45F766042C744EDFC5F /* SettingsShownSecretTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsShownSecretTests.swift; sourceTree = "<group>"; };
@@ -6323,6 +6325,7 @@
 				338FA26193B3404DFB27B4DE /* AlertStack.swift */,
 				95663FCD460B106BF5D6D429 /* AlertSurface.swift */,
 				BD1E2FC889CA1F4A557EE966 /* PanelAlert.swift */,
+				919AEAB71D018240F9ABA668 /* PanelAlert+Source.swift */,
 				F8A9356A97E9544D070944E1 /* SpotsModel+Alerts.swift */,
 			);
 			path = Alert;
@@ -8270,6 +8273,7 @@
 				ED45EF02146BCB4A456F26D4 /* PageTrail.swift in Sources */,
 				8A1695F35D7F22B1AAE8B885 /* PanePreview.swift in Sources */,
 				FE13FBCEFC034B61839D2278 /* PanelAct.swift in Sources */,
+				BFE29B00EC9519D9107023AD /* PanelAlert+Source.swift in Sources */,
 				F2CC71CF2C783A93E3236F6F /* PanelAlert.swift in Sources */,
 				8143AC64616D66FF2A6F990B /* PanelCall.swift in Sources */,
 				EDA64089B78130FED813CE78 /* PanelCell.swift in Sources */,

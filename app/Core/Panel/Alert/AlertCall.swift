@@ -30,7 +30,11 @@ enum AlertCall: NounCall {
             source.sender = caller?.name ?? source.sender
             source.key = id.map { PanelAlert.Key(spot: caller?.id, id: $0) }
             source.icon = source.icon.map { Self.icon($0, of: caller) }
-            return { [source] in await Self.raise(source, timeout: timeout, at: runs.clock.now(), in: app) }
+            return { [source] in
+                var source = source
+                if let id = caller?.id, let values = await runs.byID[id]?.fieldValues { source = source.hiding(values) }
+                return await Self.raise(source, timeout: timeout, at: runs.clock.now(), in: app)
+            }
         }
     }
 

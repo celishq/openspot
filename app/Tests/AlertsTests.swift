@@ -573,4 +573,29 @@ final class AlertsTests: PanelCase {
             XCTAssertTrue(api.call(of: CommandRequest(arguments: ["raise"] + words, folder: folder.path))?.call is CallFault, "\(words)")
         }
     }
+
+    func testAnAlertOfASpotHidesTheSecretsOfItsSettingsInAllThatItShows() async throws {
+        try script("deploy", toml: "title = 'Deploy'\n\n[settings]\ntoken = 'secret'", "true")
+        let secrets = SecretStore(file: folder.appendingPathComponent("secrets.json"))
+        try secrets.keep("k3y-value", key: "token", of: "deploy")
+        model.runs.secrets = secrets
+        await model.reload()
+        let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
+        let shown = [
+            ["Use k3y-value?", "--detail", "With k3y-value", "--approve", "Send k3y-value", "--reject", "Drop k3y-value", "--form", "field=note\ntitle=k3y-value\n"],
+            ["Used", "--view", "text=words\nvalue=k3y-value\n"]
+        ]
+
+        for words in shown {
+            let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["raise"] + words, folder: folder.path, caller: model.runs.callers.issue(for: try XCTUnwrap(model.runs.byID["deploy"]).spot))))
+            let task = Task { await work() }
+            try await wait("the alert") { self.model.alerts.shown != nil }
+            let alert = try XCTUnwrap(model.alerts.shown)
+            XCTAssertFalse("\(alert)".contains("k3y-value"), words[0])
+            XCTAssertTrue("\(alert.face)".contains("•••"), words[0])
+            model.alerts.end(alert.id, .closed)
+            _ = await task.value
+            try await wait("the empty panel") { self.model.alerts.shown == nil }
+        }
+    }
 }
