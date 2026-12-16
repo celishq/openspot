@@ -9,26 +9,27 @@ struct SettingsKeyboardMap: View {
     private static let keyboard = Keyboard.mac
 
     var body: some View {
-        let layer = book.keyboard.layer(in: map)
+        let pressed = book.keyboard.pressed(in: map)
+        let layer = pressed.layer
         VStack(alignment: .leading, spacing: SpotTokens.pageKeyLineGap) {
             Color.clear
                 .aspectRatio(Self.keyboard.size, contentMode: .fit)
                 .overlay {
-                    GeometryReader { space in keys(in: layer, unit: space.size.width / Self.keyboard.size.width) }
+                    GeometryReader { space in keys(pressed, unit: space.size.width / Self.keyboard.size.width) }
                 }
             SettingsKeyLine(map: map, layer: layer, book: book)
         }
         .padding(.vertical, SpotTokens.pageRowGap)
     }
 
-    private func keys(in layer: Shortcut.Modifiers, unit: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
+    private func keys(_ pressed: PressedModifiers, unit: CGFloat) -> some View {
+        let layer = pressed.layer
+        return ZStack(alignment: .topLeading) {
             ForEach(Self.keyboard.keys) { key in
                 let use = map.use(of: key, in: layer)
                 SettingsKeyFace(
                     label: key.label, look: use.look, owner: use.owner,
-                    isOn: key.modifier.map(layer.contains) ?? false,
-                    hasDot: key.modifier.map { map.count(of: $0) > 0 } ?? false,
+                    isOn: pressed.holds(key) || book.keyboard.clicked == key.id,
                     spot: use.owner.flatMap { book.spots.standing($0.spot)?.spot },
                     unit: unit,
                     ring: SettingsKeyRing(key: key, map: map, keyboard: book.keyboard)
@@ -43,6 +44,7 @@ struct SettingsKeyboardMap: View {
                 .accessibilityAction { press(key, in: layer) }
             }
         }
+        .frame(width: Self.keyboard.size.width * unit, height: Self.keyboard.size.height * unit, alignment: .topLeading)
         .contentShape(Rectangle())
         .onContinuousHover { phase in
             if case .active(let point) = phase { book.keyboard.point(at: key(at: point, unit: unit)) } else { book.keyboard.point(at: nil) }
@@ -55,13 +57,20 @@ struct SettingsKeyboardMap: View {
     }
 
     private func press(_ key: KeyboardKey, in layer: Shortcut.Modifiers) {
-        if let modifier = key.modifier { return book.keyboard.toggle(modifier, in: map) }
+        if key.modifier != nil { return book.keyboard.toggle(key, in: map) }
         let use = map.use(of: key, in: layer)
-        if let owner = use.owner { return book.point(at: owner) }
+        if let owner = use.owner {
+            book.keyboard.click(key)
+            return book.point(at: owner)
+        }
         guard use.look == .free, !map.unset.isEmpty, let trigger = key.trigger(in: layer) else { return }
-        let picked = SettingsKeyMenu.pick(of: map.unset, for: use.label)
-        book.keyboard.hold([])
-        guard let picked else { return }
-        Task { await book.set(picked, to: trigger.text) }
+        book.keyboard.click(key)
+        DispatchQueue.main.async {
+            let picked = SettingsKeyMenu.pick(of: map.unset, for: use.label)
+            book.keyboard.hold(PressedModifiers())
+            book.keyboard.click(nil)
+            guard let picked else { return }
+            Task { await book.set(picked, to: trigger.text) }
+        }
     }
 }

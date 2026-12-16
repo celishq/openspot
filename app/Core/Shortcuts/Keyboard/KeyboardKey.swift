@@ -20,6 +20,10 @@ public struct KeyboardKey: Equatable, Identifiable, Sendable {
         }
     }
 
+    var isRight: Bool {
+        id.hasPrefix(Keyboard.rightSide)
+    }
+
     public var modifier: Shortcut.Modifiers? {
         if case .modifier(let modifier) = kind { modifier } else { nil }
     }

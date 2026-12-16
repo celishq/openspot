@@ -345,18 +345,12 @@ extension SpotTokens {
     public static let pageKeyRadius: CGFloat = 6
     public static let pageKeyIcon: CGFloat = 14
     public static let pageKeyIconShare: CGFloat = 0.42
-    public static let pageKeyDot: CGFloat = 4
-    public static let pageKeyDotShare: CGFloat = 0.12
     public static let pageKeyRing: CGFloat = 2
     public static let pageKeyLineGap: CGFloat = 12
     public static let pageKeyLineHeight: CGFloat = 32
 
     public static func pageKeyIcon(unit: CGFloat) -> CGFloat {
         min(pageKeyIcon, unit * pageKeyIconShare)
-    }
-
-    public static func pageKeyDot(unit: CGFloat) -> CGFloat {
-        min(pageKeyDot, unit * pageKeyDotShare)
     }
 
     public static let pageTileCorner: CGFloat = 0.26

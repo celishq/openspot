@@ -16,7 +16,7 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 | Account         | The account that signs what you share; see [Manage your account](account.md).         |
 | Needs You       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
 | General         | Open at login, Update automatically, Use openspot in Terminal, Keep your place and Time to undo. |
-| Keyboard        | Every shortcut of Openspot and your spots, on a keyboard. To see the shortcuts of a modifier key, click it or hold it. To give a free key an action, click it. A shortcut that two of them use shows in orange, unless they take turns. A dimmed key isn't free: macOS or your apps use it, or it can't be in a shortcut. |
+| Keyboard        | Every shortcut of Openspot and your spots, on a keyboard. To see the shortcuts of a modifier key, click it or hold it. To give a free key an action, click it. A key with an icon belongs to that spot. A shortcut that two of them use shows in orange, unless they take turns. A faded key isn't available: macOS or your apps use it, or it can't be in a shortcut. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |

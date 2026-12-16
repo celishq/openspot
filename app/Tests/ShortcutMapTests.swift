@@ -86,22 +86,49 @@ final class ShortcutMapTests: XCTestCase {
     func testTheLayerIsTheHeldKeysThenThePointedRowThenThePickThenTheFullest() async throws {
         let map = self.map([row("cups", "option+k"), row("mugs", "option+j"), row("jars", "ctrl+j")])
         let focus = KeyboardFocus(clock: RunClock(sleep: { _, _ in }))
-        XCTAssertEqual(focus.layer(in: map), .option)
+        XCTAssertEqual(focus.pressed(in: map).layer, .option)
 
-        focus.toggle(.command, in: map)
-        XCTAssertEqual(focus.layer(in: map), [.option, .command])
+        focus.toggle(try key("cmd"), in: map)
+        XCTAssertEqual(focus.pressed(in: map).layer, [.option, .command])
 
         focus.enter(row: "jars/open")
         try await wait("the row to be pointed") { focus.row == "jars/open" }
-        XCTAssertEqual(focus.layer(in: map), .control)
+        XCTAssertEqual(focus.pressed(in: map).layer, .control)
         XCTAssertTrue(focus.lights(try key("j"), in: map))
         XCTAssertFalse(focus.lights(try key("k"), in: map))
 
-        focus.hold(.shift)
-        XCTAssertEqual(focus.layer(in: map), .shift)
-        focus.hold([])
+        focus.hold(PressedModifiers(left: .shift))
+        XCTAssertEqual(focus.pressed(in: map).layer, .shift)
+        focus.hold(PressedModifiers())
         focus.leave(row: "jars/open")
         try await wait("the row to be left") { focus.row == nil }
-        XCTAssertEqual(focus.layer(in: map), [.option, .command])
+        XCTAssertEqual(focus.pressed(in: map).layer, [.option, .command])
+    }
+
+    func testOnlyThePressedSideOfAModifierLights() throws {
+        let map = self.map([row("cups", "option+k")])
+        let focus = KeyboardFocus(clock: RunClock(sleep: { _, _ in }))
+        func lit() -> [String] { keyboard.keys.filter(focus.pressed(in: map).holds).map(\.id) }
+        XCTAssertEqual(lit(), ["option"])
+
+        focus.toggle(try key("right-cmd"), in: map)
+        XCTAssertEqual(lit(), ["option", "right-cmd"])
+        focus.toggle(try key("cmd"), in: map)
+        XCTAssertEqual(lit(), ["option", "cmd"])
+        focus.toggle(try key("cmd"), in: map)
+        XCTAssertEqual(lit(), ["option"])
+
+        focus.hold(PressedModifiers(right: .shift))
+        XCTAssertEqual(lit(), ["right-shift"])
+    }
+
+    func testAClickedKeyStaysLitUntilThePointerLeavesIt() throws {
+        let focus = KeyboardFocus(clock: RunClock(sleep: { _, _ in }))
+        focus.point(at: try key("k"))
+        focus.click(try key("k"))
+        focus.point(at: try key("k"))
+        XCTAssertEqual(focus.clicked, "k")
+        focus.point(at: try key("j"))
+        XCTAssertNil(focus.clicked)
     }
 }

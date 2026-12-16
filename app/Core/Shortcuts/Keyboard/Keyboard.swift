@@ -2,6 +2,7 @@ import Foundation
 
 public struct Keyboard: Equatable, Sendable {
     public static let mac = Keyboard()
+    static let rightSide = "right-"
 
     public let keys: [KeyboardKey]
     public let size: CGSize
@@ -30,7 +31,7 @@ public struct Keyboard: Equatable, Sendable {
     }
 
     private static func key(_ id: String, frame: CGRect) -> KeyboardKey {
-        if let modifier = Shortcut.Modifiers(word: id.replacingOccurrences(of: "right-", with: "")) {
+        if let modifier = Shortcut.Modifiers(word: id.replacingOccurrences(of: rightSide, with: "")) {
             return KeyboardKey(id: id, label: modifier.marks, kind: .modifier(modifier), frame: frame)
         }
         let label = switch id {
