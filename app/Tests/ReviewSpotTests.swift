@@ -224,6 +224,17 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertEqual(apps.sentences.first?.detail, "Quits your apps.")
     }
 
+    func testWhatItCanDoSaysThatAViewOfItsOwnRunsOutsideTheSandbox() throws {
+        let cups = try review("title = 'Cups'\nviews = ['liquid.swift']")
+        let apps = try review("title = 'Apps'\nviews = ['liquid.swift']\nuses = { full-access = '' }")
+
+        XCTAssertEqual(cups.sentences.map(\.words), ["Uses no Mac features", "Draws with its own code, outside the sandbox", "Runs only when you use it"])
+        XCTAssertEqual(cups.lines.first { $0.title == "Draws" }?.words, ["With its own code, outside the sandbox"])
+        XCTAssertTrue(try shown(cups).contains("Draws\nWith its own code, outside the sandbox\n\n"))
+        XCTAssertEqual(cups.warnings, [])
+        XCTAssertEqual(apps.sentences.map(\.words), ["Full access", "Runs only when you use it"])
+    }
+
     func testWhatItCanDoGivesEachDeclaredUseItsReason() throws {
         let copy = try review("title = 'Copy'\nuses = { clipboard = 'Copies the result.', timer = '' }")
 

@@ -86,8 +86,6 @@ final class BoxLayoutTests: XCTestCase {
         XCTAssertEqual(placed.size, CGSize(width: 100, height: 20))
         XCTAssertEqual(placed.frames[1], CGRect(x: -12, y: -12, width: 124, height: 44))
         XCTAssertEqual(placed.frames[2], CGRect(x: 104, y: 24, width: 8, height: 8))
-        let outset = BoxLayout(style: Style(classes: "relative"), outset: 4).place([block(50, 20), block(10, 10, "absolute inset-0")], width: 100, height: nil)
-        XCTAssertEqual(outset.frames[1], CGRect(x: -4, y: -4, width: 108, height: 28))
     }
 
     func testAGridPlacesItsChildrenInEqualColumnsAndSpans() {

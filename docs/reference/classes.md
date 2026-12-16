@@ -80,6 +80,9 @@ The classes come in five families:
   then `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`.
 - `<z>` is a step, `full`, `px` for one line, or a share: `1/2`, `1/3`, `2/3`, `1/4` or `3/4`.
 - A block keeps its `min-h-<z>` when its box lacks room.
+- A card starts with space inside its frame: 22 points at its sides, so it lines up with the search field, and 13 at its
+  top and bottom. A small card has 7 all around. A `p-` class on the frame replaces it on the edges it names, such as
+  `card:px-0`, or on one size, such as `large:p-0`.
 - Use `gap-inner` between the rows of one form. A row with a title and a control, such as a choice or a switch, is
   taller than its words, so `gap-section` looks twice as wide there. Keep `gap-section` for the space between sections.
 

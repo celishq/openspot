@@ -6,14 +6,20 @@ public struct SpotSamples: Equatable, Sendable {
     public let size: SpotSize
     public let drawsCard: Bool
     public let card: SampleCard
+    private let hidden: Set<String>
 
-    init(_ all: [SpotSample], spot: Spot) {
-        self.all = all
-        face = all.first?.frame.face ?? .empty
-        size = ([spot.size] + SpotSize.all).first(where: face.draws) ?? .strip
-        drawsCard = SpotSize.all.contains(where: face.draws)
+    init(_ all: [SpotSample], spot: Spot, drawsViews: Bool = true) {
+        let hidden = drawsViews ? [] : Set(all.filter { sample in SpotSize.all.contains(where: sample.frame.face.drawsView) }.map(\.id))
+        let drawn = all.first?.frame.face ?? .empty
+        let face = all.first.map { hidden.contains($0.id) } == true ? ViewTree.empty : drawn
+        let size = ([spot.size] + SpotSize.all).first(where: drawn.draws) ?? .strip
         let header = SpotState(title: spot.name, subtitle: spot.subtitle, face: face)
-        card = SampleCard(size: drawsCard ? size : spot.size, state: all.first.map { SpotState(output: $0.frame, header: header) } ?? header)
+        self.all = all
+        self.hidden = hidden
+        self.face = face
+        self.size = size
+        drawsCard = SpotSize.all.contains(where: drawn.draws)
+        card = SampleCard(size: drawsCard ? size : spot.size, state: all.first.map { SpotState(output: $0.frame, header: header).with(face: face) } ?? header)
     }
 
     public var first: SampleChoice? {
@@ -28,13 +34,17 @@ public struct SpotSamples: Equatable, Sendable {
         sample(id)?.sizes ?? []
     }
 
+    public func hidesView(of id: String) -> Bool {
+        hidden.contains(id)
+    }
+
     public func face(of id: String) -> ViewTree {
-        sample(id)?.frame.face ?? face
+        hidesView(of: id) ? .empty : sample(id)?.frame.face ?? face
     }
 
     public func card(of id: String, for spot: Spot) -> SpotState {
         let header = SpotState(title: spot.name, subtitle: spot.subtitle)
-        return sample(id).map { SpotState(output: $0.frame, header: header) } ?? SpotState(title: spot.name, subtitle: spot.subtitle, face: face)
+        return sample(id).map { SpotState(output: $0.frame, header: header).with(face: face(of: id)) } ?? SpotState(title: spot.name, subtitle: spot.subtitle, face: face)
     }
 
     func choice(of sample: SpotSample, keeping size: SampleSize) -> SampleChoice {
@@ -45,7 +55,7 @@ public struct SpotSamples: Equatable, Sendable {
         choice.flatMap { choice in sample(choice.sample).map { self.choice(of: $0, keeping: choice.size) } } ?? first
     }
 
-    static func read(of spot: Spot, count: Int = .max) -> SpotSamples {
-        SpotSamples(SpotSample.read(in: spot.folder, kinds: spot.kinds, count: count), spot: spot)
+    static func read(of spot: Spot, count: Int = .max, drawsViews: Bool = true) -> SpotSamples {
+        SpotSamples(SpotSample.read(in: spot.folder, kinds: spot.kinds, count: count), spot: spot, drawsViews: drawsViews)
     }
 }

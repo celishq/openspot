@@ -5,7 +5,6 @@ struct NodeBox: View {
     let children: [String]
     let style: Style
     let tree: ViewTree
-    var outset: CGFloat = 0
 
     private static let arrival = AnyTransition.opacity
 
@@ -22,7 +21,7 @@ struct NodeBox: View {
     }
 
     private var arrangement: some View {
-        NodeArrangement(style: style, outset: outset) {
+        NodeArrangement(style: style) {
             ForEach(children, id: \.self) { id in
                 if let node = tree.node(id) {
                     NodeView(node: node, tree: tree)

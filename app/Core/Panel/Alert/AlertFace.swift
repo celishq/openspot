@@ -25,7 +25,11 @@ public struct AlertFace: Equatable, Sendable {
         hasFoot = false
     }
 
-    public var inset: CGSize {
+    public var padding: [Style.Edge: Style.Length] {
+        [.top: .points(inset.height), .bottom: .points(hasFoot ? 0 : inset.height), .left: .points(inset.width), .right: .points(inset.width)]
+    }
+
+    private var inset: CGSize {
         isOwn ? CGSize(width: SpotTokens.padding, height: SpotTokens.padding) : CGSize(width: SpotTokens.alertInset, height: SpotTokens.alertGap)
     }
 

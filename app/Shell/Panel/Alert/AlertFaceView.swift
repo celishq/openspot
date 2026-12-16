@@ -13,11 +13,8 @@ struct AlertFaceView: View {
     var body: some View {
         let place = model.alertPlace
         VStack(spacing: 0) {
-            CardTreeView(face: alert.face.tree, size: place.size, host: AlertHost(model: model, id: alert.id))
+            CardTreeView(face: alert.face.tree, size: place.size, host: AlertHost(model: model, id: alert.id), padding: alert.face.padding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.horizontal, alert.face.inset.width)
-                .padding(.top, alert.face.inset.height)
-                .padding(.bottom, showsButtons ? 0 : alert.face.inset.height)
             if showsButtons {
                 HStack(spacing: SpotTokens.placeGap) {
                     ForEach(alert.buttons) { button in

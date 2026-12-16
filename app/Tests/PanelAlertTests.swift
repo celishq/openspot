@@ -145,6 +145,17 @@ final class PanelAlertTests: XCTestCase {
         XCTAssertEqual(height(try alert(view: "box=a\nclass=h-1\n")), SpotTokens.cell)
     }
 
+    func testAnAlertGivesItsTreeTheRoomThatItsHeightCounts() throws {
+        for alert in [try alert(detail: "3 commits"), try alert(view: "box=a\nclass=h-24\n")] {
+            let padded = alert.face.tree.style.padded(by: alert.face.padding).insets
+            let width = SpotTokens.width(columns: SpotTokens.columns) - padded.width
+            let content = try XCTUnwrap(alert.face.tree.height(in: width, variants: Style.Variant.card(AlertFace.size(columns: SpotTokens.columns))))
+
+            XCTAssertEqual(height(alert), content + padded.height)
+        }
+        XCTAssertEqual(try alert(asks: true).face.padding[.bottom], .points(0))
+    }
+
     func testOnlyTheMainButtonOfAQuestionHasAKey() throws {
         XCTAssertEqual(try alert(asks: true, form: needed).buttons.map { $0.key?.label }, [nil, "⏎"])
     }

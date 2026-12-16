@@ -36,10 +36,6 @@ extension SpotTokens {
         layout.height(rows: rows)
     }
 
-    public static func cardPadding(for size: SpotSize, isDrawn: Bool) -> CGFloat {
-        isDrawn && size == .small ? controlPadding : padding
-    }
-
     public static func pictureSide(in room: CGSize) -> CGFloat {
         let fit = min(room.width, room.height)
         return min(fit, room.height <= listRow ? listIconSize : fit * pictureShare)
