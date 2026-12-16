@@ -80,6 +80,7 @@ func show(_ zone: Zone?, call: String) {
 Link.listen { call in
     Link.start(call.id)
     let action = call.arguments.first ?? ""
+    guard action != "show" else { return Link.end(call.id) }
     guard action == "place" || action == "zone" else {
         if let area = call.input("openspot.value").flatMap(Area.init(parts:)) { return move(Front.read().window, to: area.parts, call: call.id) }
         return moved(status: 1, text: "This zone has no area. Press its icon in the Settings of Windows.", call: call.id)

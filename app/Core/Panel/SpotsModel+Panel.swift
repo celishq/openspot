@@ -37,8 +37,8 @@ extension SpotsModel {
         guard case .command(let command) = key.act else { return float(key.spot) }
         guard let run = runsByID[key.spot] else { return }
         run.pressKey(command)
-        flashSymbol = run.spot.symbol(of: command)
-        flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashSymbol = nil }
+        flashIcon = run.spot.icon(of: command)
+        flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashIcon = nil }
     }
 
     private func open(byKey entry: Entry) {
@@ -47,12 +47,12 @@ extension SpotsModel {
         press(entry.id)
     }
 
-    public func menuBarSymbol(during toast: ToastKind?) -> String? {
-        flashSymbol ?? toast?.symbol
+    public func menuBarIcon(during toast: ToastKind?) -> Icon? {
+        flashIcon ?? toast?.symbol.map(Icon.symbol)
     }
 
     public var isMenuBarLit: Bool {
-        runningSummary == nil && (toasts.isShown || flashSymbol != nil)
+        runningSummary == nil && (toasts.isShown || flashIcon != nil)
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {

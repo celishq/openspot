@@ -205,7 +205,7 @@ final class WindowsSpotTests: RepoSpotsCase {
         window move 0 0 0.25 1
 
         """)
-        XCTAssertTrue(try String(contentsOf: icon, encoding: .utf8).contains("<rect x=\"4.00\" y=\"6.00\" width=\"4.00\" height=\"12.00\""))
+        XCTAssertTrue(try String(contentsOf: icon, encoding: .utf8).contains("<rect x=\"2.5\" y=\"4.5\" width=\"3.0\" height=\"8.0\""))
     }
 
     func testASecondZoneOfOneNameGetsItsOwnAction() async throws {
@@ -235,6 +235,18 @@ final class WindowsSpotTests: RepoSpotsCase {
         action add left --value 0 0 0.25 1 --icon \(folder.path)/zone-0-0-250-1000.svg
 
         """)
+    }
+
+    func testAReadOfTheSpotEndsWithNoWordAndNoMove() async throws {
+        let folder = try temporaryFolder()
+        let (script, frames) = try await windows(in: folder)
+        defer { script.stop() }
+
+        script.send(text: "call=1\narg=show\ninput.openspot.event=openspot.panel.open\n\n")
+        try await wait("the end of the read") { frames.ends == ["1"] }
+
+        XCTAssertEqual(toasts(in: folder), [])
+        XCTAssertEqual(calls(in: folder), "")
     }
 
     func testAZoneWithNoAreaSaysWhereToChooseIt() async throws {

@@ -34,7 +34,7 @@ struct SettingsTile: View {
     private var glyph: some View {
         if let picture, picture.symbol == nil {
             SpotTheme.settingsTileInk
-                .mask { SpotItemIcon(picture: picture, size: side * SpotType.pageTileBox) }
+                .mask { SpotSharpIcon(picture: picture, size: (side * SpotType.pageTileBox).rounded()) }
         } else {
             Image(systemName: symbol)
                 .resizable()

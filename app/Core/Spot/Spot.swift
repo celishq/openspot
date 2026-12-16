@@ -159,8 +159,8 @@ public struct Spot: Equatable, Sendable {
         throw SpotError.fault("\(self.name) has no action \(id). " + (names.isEmpty ? "It declares no [actions]." : "Name one of its [actions]: \(names.joined(separator: ", "))."))
     }
 
-    public func symbol(of command: String) -> String {
-        Icon(text: self.commands.first { $0.id == command }?.icon)?.symbol ?? self.symbol
+    public func icon(of command: String) -> Icon {
+        Icon(text: self.commands.first { $0.id == command }?.icon) ?? .symbol(self.symbol)
     }
 
     public var opensToKeys: Bool {

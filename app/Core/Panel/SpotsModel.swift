@@ -357,7 +357,7 @@ public final class SpotsModel {
     public internal(set) var searchSources: [SearchSource] = []
     @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
-    public internal(set) var flashSymbol: String?
+    public internal(set) var flashIcon: Icon?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
