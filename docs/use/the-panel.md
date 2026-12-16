@@ -113,7 +113,8 @@ spots by name. A spot that shows only in search, such as System Settings, shows 
 To hide an item from search, select it and choose Hide from Search in its `⌘K` menu. The item stays in its own spot. To
 undo, click the notification or press `⌥⌘O`.
 
-The spot's Settings list each hidden item under Hidden from Search, where Show in Search brings it back.
+To bring it back later, go to Settings › General and click Show in Search under Hidden from Search, which lists all you've
+hidden. A spot's own Settings list its hidden items too.
 `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
 ## Rename a slash command
