@@ -65,11 +65,12 @@ struct StoreAskView: View {
                 .keyboardShortcut(review.isRisky ? .defaultAction : nil)
             Button("Add") { Task { await store.confirm() } }
                 .keyboardShortcut(review.isRisky ? nil : .defaultAction)
-        case .clash:
+        case .clash(let review):
             cancel("Stop")
             Button("Keep Both") { Task { await store.confirm(.keepBoth) } }
+                .keyboardShortcut(review.isByAnother ? .defaultAction : nil)
             Button("Replace") { Task { await store.confirm(.replace) } }
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(review.isByAnother ? nil : .defaultAction)
         case .update:
             cancel("Cancel")
             Button("Update") { Task { await store.confirm() } }

@@ -154,7 +154,9 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 
 - Openspot keeps the release. The first share writes an [`id`](spot-toml.md#id) into the spot's `spot.toml`, and
   nothing else.
-- A share of changed files adds the next version.
+- A share of changed files adds the next version to the history of the copy you have, so a fork keeps its maker.
+- A fork of a spot you also share keeps its history in its own `.openspot` folder, apart from yours.
+- A copy that Keep Both gave a new id is shared under the id that its maker signed.
 - A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID.
 - The file holds every earlier version, so it proves who made each one.
 - An install from the Store or an import needs the proof. A spot copied into a folder by hand doesn't install from it.

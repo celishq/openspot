@@ -268,25 +268,17 @@ extension SpotsModel {
         }
     }
 
-    public func showSigners(of id: String) {
+    public func showSignedHistory(of page: StorePage) {
         asOnePress {
-            guard let page = storePage(id), page.storeFacts.isSigned else { return }
-            hub.session.showSigners(id)
+            guard page.history.isSigned else { return }
+            hub.session.showSignedHistory(of: page)
         }
     }
 
-    public func closeSigners() {
+    public func closeSignedHistory() {
         asOnePress {
-            hub.session.showSigners(nil)
+            hub.session.showSignedHistory(of: nil)
         }
-    }
-
-    public var signersPage: StorePage? {
-        hub.session.signers.flatMap(storePage)
-    }
-
-    private func storePage(_ id: String) -> StorePage? {
-        [hubStore?.about, hubStore?.page].compactMap(\.self).first { $0.id == id }
     }
 
     public func showList(_ isShown: Bool) {
@@ -368,7 +360,7 @@ extension SpotsModel {
                 item.author = card?.author
                 item.version = card?.version
                 item.updated = card?.updated
-                item.isEdited = card?.mark == .edited
+                item.isEdited = card?.copy == .edited
                 item.isRunning = entry.isActive
                 if card?.ownership == .yours { item.inStore = storeWatch?.releases[entry.id].map { .released($0.version, $0.status) } ?? .notPublished }
                 item.isOfferRunning = hubStore?.running.contains(entry.id) == true
@@ -383,8 +375,8 @@ extension SpotsModel {
             var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
             item.location = .store
             item.size = card.samples.size
-            item.isInstalled = card.mark != nil
-            if let mine = had[card.id] { item.standing = mine.standing }
+            item.isInstalled = card.copy != .missing
+            if item.isInstalled, let mine = had[card.id] { item.standing = mine.standing }
             item.author = card.author
             item.version = card.version
             item.updated = card.updated

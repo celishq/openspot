@@ -15,7 +15,7 @@ struct HubStorePage: PageView {
                     bare {
                         VStack(spacing: 0) {
                             Divider()
-                            HubFactStrip(model: model, id: page.id, facts: page.storeFacts, showsRuns: true)
+                            HubFactStrip(model: model, page: page, showsRuns: true)
                             Divider()
                         }
                         .padding(.horizontal, -SpotTokens.pageTileBleed)
