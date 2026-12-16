@@ -1,0 +1,91 @@
+import Foundation
+
+public struct PanelRequest: Equatable, Identifiable, Sendable {
+    public struct Button: Equatable, Identifiable, Sendable {
+        public let id: String
+        public let title: String
+    }
+
+    static let buttonLimit = 3
+    static let buttonWord = BlockKind.button.word
+    static let ownPrefix = "openspot."
+
+    public let id = UUID()
+    public let sender: String?
+    public let title: String
+    public let detail: String?
+    public let buttons: [Button]
+    public let asked: Date
+    public let due: Date
+    let fields: [TextBlock]
+
+    init(frame: String, sender: String?, lasts: TimeInterval, at now: Date) throws {
+        var blocks = Frame.grouping(TextBlock.blocks(in: frame))
+        guard blocks.first?.fields.first?.key == RootKey.frame.rawValue else { throw SpotError.fault("A request starts with `frame=`.") }
+        let head = blocks.removeFirst()
+        if let key = head.fields.dropFirst().first(where: { !["title", "detail"].contains($0.key) })?.key {
+            throw SpotError.fault("The head of a request has no key `\(key)`. It takes `title` and `detail`.")
+        }
+        guard let title = head.value("title") else { throw SpotError.fault("A request needs a `title`.") }
+        if let other = blocks.first(where: { ![Self.buttonWord, BlockKind.field.word].contains($0.fields.first?.key) }) {
+            throw SpotError.fault("A request takes only `button`, `field` and `option` blocks: \(other.firstLine)")
+        }
+        let pressed = blocks.filter { $0.fields.first?.key == Self.buttonWord }
+        fields = blocks.filter { $0.fields.first?.key != Self.buttonWord }
+        try Self.check(blocks, buttons: pressed, fields: fields)
+        buttons = pressed.compactMap { block in block.value("title").map { Button(id: Self.name(of: block), title: $0) } }
+        self.title = title
+        detail = head.value("detail")
+        self.sender = sender.flatMap { $0.isEmpty ? nil : $0 }
+        asked = now
+        due = now.addingTimeInterval(lasts)
+    }
+
+    private static func check(_ blocks: [TextBlock], buttons: [TextBlock], fields: [TextBlock]) throws {
+        guard (1...buttonLimit).contains(buttons.count) else { throw SpotError.fault("A request needs 1 to \(buttonLimit) buttons, and each gives an answer.") }
+        for button in buttons {
+            if let key = button.fields.dropFirst().first(where: { $0.key != "title" })?.key {
+                throw SpotError.fault("The button \(name(of: button)) of a request has no key `\(key)`. It takes `title`.")
+            }
+        }
+        var names: Set<String> = []
+        for name in blocks.map(name) where !names.insert(name).inserted {
+            throw SpotError.fault("A request names `\(name)` twice. Give each button and field its own name.")
+        }
+        for field in fields {
+            let name = name(of: field)
+            guard name != buttonWord else { throw SpotError.fault("A field of a request can't be named `\(buttonWord)`, which names the pressed button.") }
+            if isChoice(field), field.children.isEmpty { throw SpotError.fault("The field \(name) of a request needs options.") }
+        }
+        if let name = names.first(where: { $0.isEmpty || $0.hasPrefix(ownPrefix) }) {
+            throw SpotError.fault("A request can't name a button or a field `\(name)`.")
+        }
+        if let fault = ViewTree(blocks: blocks, root: nil, kinds: BlockKind.all, isWritten: true).faults.first { throw SpotError.fault("In a request, \(fault).") }
+    }
+
+    static func name(of block: TextBlock) -> String {
+        block.fields.first?.value ?? ""
+    }
+
+    static func isChoice(_ field: TextBlock) -> Bool {
+        field.value(BlockKind.typeKey)?.contains("choice") == true
+    }
+
+    public var opens: Bool {
+        !fields.isEmpty
+    }
+
+    public var isQuestion: Bool {
+        fields.contains { Self.isChoice($0) || $0.flag("required") == true }
+    }
+
+    public func timeLeft(at now: Date) -> String {
+        let minutes = max(1, Int((due.timeIntervalSince(now) / 60).rounded(.up)))
+        return minutes > 60 ? "\(Int((Double(minutes) / 60).rounded(.up))) h left" : "\(minutes) min left"
+    }
+
+    func answer(pressing button: String, values: [String: String]) -> String {
+        let filled = fields.map(Self.name).compactMap { name in values[name].flatMap { $0.isEmpty ? nil : TextBlock.Field(key: name, value: $0) } }
+        return TextBlock(fields: [.init(key: Self.buttonWord, value: button)] + filled).text
+    }
+}
