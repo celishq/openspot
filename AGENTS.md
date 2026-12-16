@@ -6,7 +6,7 @@
   add or move a file. Targets:
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
     `Core/Store/` is what the Store offers, with an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
-    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it.
+    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it.
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
@@ -128,7 +128,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - Each app window opens through `SpotSheetWindow.make`, so it has the same title bar, keys and Dock presence, and
   the system material, not glass, so the glass of what it shows stands out. A window whose SwiftUI content brings a toolbar has an empty one before its content, so the toolbar's arrival does not grow
   the window and lay out its whole content again. A window with a hint ends with `SpotWindowFooter`, its hint and Done; Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
-  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, the screen pick and an off-screen picture.
+  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, the app to drag into System Settings, the screen pick and an off-screen picture.
 - A surface has one shape, a `SurfaceEdge` of Core drawn by `SpotRoundShape`, and its glass, its clip, its ring and its
   other marks take that value. A part inside it takes `inner()` of the edge it reads from `spotSurfaceEdge`. A titled
   window follows the corner that macOS gives it. A borderless window gives its

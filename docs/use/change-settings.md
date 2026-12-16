@@ -63,12 +63,12 @@ it asks for, or not at all. Needs You, near the top of the Spots tab, lists each
 about what it lacks.
 
 1. Choose the spot and click Allow… at the top of its details, or press its card in the panel. Openspot shows what the spot needs and why.
-2. Click Allow. The panel hides, and macOS shows its question or its switch.
+2. Click Allow, or Open System Settings for a permission whose switch is there. The panel hides, and macOS shows its question or its switch. Under System Settings, a small window holds Openspot: drag it into the list, or turn its switch on.
 3. Turn the permission on. The panel comes back at the next permission, which waits for you to click Allow.
 
 When the last permission is on, a spot with a view opens.
 
-- Screen Recording needs Openspot to restart. Its first Allow opens its switch, then the step offers Quit & Reopen, and Openspot asks again at the same step.
+- Screen Recording needs Openspot to restart. Its first click opens its switch, then the step offers Quit & Reopen, and Openspot asks again at the same step.
 - If Screen Recording is still off after the restart, remove Openspot from the list with −, then turn it on again. A switch that an older copy of Openspot turned on doesn't count.
 - To stop asking, click Not Now or press Esc.
 - In Terminal, `openspot access grant <id>` starts the same steps.

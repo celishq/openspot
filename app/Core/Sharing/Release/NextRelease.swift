@@ -8,6 +8,7 @@ public struct NextRelease: Sendable {
     let package: SpotPackage
     let lineage: SpotLineage
     let places: AppPlaces
+    private let isSignerChopNew: Bool
 
     @concurrent
     public init(_ spot: Spot, in folder: SpotsFolder, owner: String?, places: AppPlaces) async throws {
@@ -22,18 +23,24 @@ public struct NextRelease: Sendable {
         lineage = SpotLineage(of: place, in: places.proofs)
         id = lineage.spot ?? named
         package = try SpotPackage(sharing: spot, from: folder.scan()).naming(id: id)
-        base = lineage.readBase(of: owner, for: package)
+        let base = lineage.readBase(of: owner, for: package)
+        let ownRelease = base.flatMap { $0.last.account == owner ? $0.last : nil }
+        self.base = base
+        isSignerChopNew = ownRelease.map { release in
+            let chop = places.chop(of: release.account)
+            return chop.isFound() && ChopFiles.read(chop)?.hash != release.chop
+        } ?? false
         self.places = places
     }
 
     public var unchanged: SpotProof? {
-        base.flatMap { $0.signs(SpotDigest(package.releaseFiles)) ? $0 : nil }
+        isSignerChopNew ? nil : base.flatMap { $0.signs(SpotDigest(package.releaseFiles)) ? $0 : nil }
     }
 
     @concurrent
     public func signed(views: ViewLibrary = .standard(), by signer: @Sendable () async throws -> Signer?) async throws -> (package: SpotPackage, proof: SpotProof)? {
         let package = package.needsCompile ? try await package.compiled(views: views) : package
-        if let base, (try? base.check(package.releaseFiles)) != nil { return (package.proving(base, blob: lineage.readBlob), base) }
+        if !isSignerChopNew, let base, (try? base.check(package.releaseFiles)) != nil { return (package.proving(base, blob: lineage.readBlob), base) }
         guard let (owner, key) = try await signer() else { return nil }
         let chain = try owner.chain(known: places.knownChains)
         let chop = ChopFiles.read(places.chop(of: chain.id))

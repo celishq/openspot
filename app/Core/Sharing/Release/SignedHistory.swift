@@ -1,9 +1,9 @@
 public struct SignedHistory: Equatable, Sendable {
     public let authors: [Author]
-    public let runs: [SignedRun]
+    public let lastRun: SignedRun?
     public let releases: [SignedRelease]
 
-    public static let unsigned = SignedHistory(authors: [], runs: [], releases: [])
+    public static let unsigned = SignedHistory(authors: [], lastRun: nil, releases: [])
 
     public var isSigned: Bool {
         !authors.isEmpty

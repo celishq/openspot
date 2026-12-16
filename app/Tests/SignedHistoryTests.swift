@@ -24,29 +24,23 @@ final class SignedHistoryTests: XCTestCase {
         Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: .current, timeZone: Calendar.current.timeZone).day().month(.abbreviated).format(start + offset * 86_400)
     }
 
-    func testEachRunOfOneAccountIsOneRunWithItsVersionsAndItsDay() throws {
+    func testTheLastRunIsTheVersionsThatTheLastSignerSignedInARowAndTheirDay() throws {
         var proof = try release(nil, aliceWords, "alice", day: 0)
         proof = try release(proof, aliceWords, "alice", day: 1)
+        let first = try XCTUnwrap(proof.history(of: proof.authors(), now: start).lastRun)
+        XCTAssertEqual(first.author.handle, "alice")
+        XCTAssertEqual(first.line, "Versions 1–2 · \(day(1))")
+        XCTAssertTrue(first.isOwner)
+
         proof = try release(proof, bobWords, "bob", day: 2)
         proof = try release(proof, aliceWords, "alice", day: 3)
+        XCTAssertEqual(proof.history(of: proof.authors(), now: start).lastRun?.line, "Version 4 · \(day(3))")
+
         proof = try release(proof, carolWords, "carol", day: 4)
-
-        let runs = proof.history(of: proof.authors(), now: start).runs
-
-        XCTAssertEqual(runs.map(\.author.handle), ["alice", "bob", "alice", "carol"])
-        XCTAssertEqual(runs.map(\.isOwner), [false, false, false, true])
-        XCTAssertEqual(runs.map(\.line), ["Versions 1–2 · \(day(1))", "Version 3 · \(day(2))", "Version 4 · \(day(3))", "Version 5 · \(day(4))"])
-    }
-
-    func testOneAuthorGivesOneRunThatOwnsTheSpot() throws {
-        var proof = try release(nil, aliceWords, "alice", day: 0)
-        proof = try release(proof, aliceWords, "alice", day: 1)
-
-        let runs = proof.history(of: proof.authors(), now: start).runs
-
-        XCTAssertEqual(runs.count, 1)
-        XCTAssertTrue(runs[0].isOwner)
-        XCTAssertEqual(runs[0].line, "Versions 1–2 · \(day(1))")
+        let last = try XCTUnwrap(proof.history(of: proof.authors(), now: start).lastRun)
+        XCTAssertEqual(last.author.handle, "carol")
+        XCTAssertEqual(last.line, "Version 5 · \(day(4))")
+        XCTAssertTrue(last.isOwner)
     }
 
     func testTheReleasesListEachVersionNewestFirstWithWhatItIsAndMarkTheFork() throws {

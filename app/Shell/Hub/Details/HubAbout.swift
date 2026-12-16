@@ -4,13 +4,18 @@ import SwiftUI
 struct HubAbout: PageView {
     let model: SpotsModel
     let item: HubListItem
+    @State private var openID: String?
 
     var body: some View {
         let store = model.hubStore
         let page = store?.about.flatMap { $0.id == item.id ? $0 : nil }
         if let page {
+            if page.history.isSigned {
+                SignedHistorySection(history: page.history)
+                    .id(["signed", page.id])
+            }
             Section {
-                FactStrip(page: page, showsRuns: false) { model.showSignedHistory(of: page) }
+                FactStrip(page: page)
                 if item.isEdited, let store {
                     HStack {
                         Text("Edited by you, so updates wait")
@@ -20,7 +25,10 @@ struct HubAbout: PageView {
                     }
                 }
             } header: {
-                GroupHead("About", line: page.summary)
+                let showsMore = openID == page.id
+                GroupHead("About", line: showsMore ? page.summary : nil) {} link: {
+                    GroupLink(showsMore ? "Show Less" : "Show More") { openID = showsMore ? nil : page.id }
+                }
             }
             canDoGroup(page)
         }

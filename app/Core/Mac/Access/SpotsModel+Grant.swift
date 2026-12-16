@@ -15,6 +15,8 @@ extension SpotsModel {
         grant = nil
         grantWatch?.cancel()
         grantWatch = nil
+        grantDrag = nil
+        showGrantDrag()
         keepGrant()
         if let ask = runs.accessSheet, runs.floating.contains(ask) { land(ask) }
         readLocks()
@@ -32,7 +34,11 @@ extension SpotsModel {
 
     public func nextGrantStep() {
         guard let step = grant?.step else { return }
-        guard step.needsRestart, grantAsked.contains(step) else { return askStep() }
+        guard step.ask == .restart, grantAsked.contains(step) else {
+            grantDrag = step.takesDrop ? step : nil
+            showGrantDrag()
+            return askStep()
+        }
         grantRestarted.insert(step)
         rememberTries()
         keepGrant()
@@ -110,10 +116,16 @@ extension SpotsModel {
         grantRestarted.subtract(next.done)
         guard next != grant else { return }
         grant = next
+        showGrantDrag()
         guard next.step != nil else { return finish(next) }
         keepGrant()
         showStep(next)
         settingsBook.refresh()
+    }
+
+    private func showGrantDrag() {
+        let step = frontApp == Self.settingsApp ? grant?.step : nil
+        host.showAccessDrag(into: step == grantDrag ? step : nil)
     }
 
     private func showStep(_ next: AccessGrant) {
@@ -123,7 +135,7 @@ extension SpotsModel {
     }
 
     private func keepGrant() {
-        if let grant, grant.step?.needsRestart == true {
+        if let grant, grant.step?.ask == .restart {
             files.defaults.set(grant.kept, forKey: Self.grantKey)
         } else {
             files.defaults.removeObject(forKey: Self.grantKey)
@@ -133,6 +145,7 @@ extension SpotsModel {
     public func frontAppChanged(to id: String?) {
         frontApp = id
         guard grant != nil else { return }
+        showGrantDrag()
         if id == Self.settingsApp {
             if !isPanelHidden, !isHubOpen { host.dismiss() }
             if grantWatch == nil { watchGrant() }
@@ -168,7 +181,7 @@ extension SpotsModel {
 
     private func askStep() {
         guard let step = grant?.step, let api = runs.api, let read = grantRead else { return }
-        if step.needsRestart {
+        if step.ask == .restart {
             grantAsked.insert(step)
             rememberTries()
         }

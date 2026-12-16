@@ -2,8 +2,7 @@ import Foundation
 
 public struct ChopFiles: Equatable, Sendable {
     public static let fileName = "chop.json"
-    public static let limit = 512_000
-    static let names = [ChopFolder.settingsName, ChopFolder.shapeName, ChopFolder.bodyName, ChopFolder.maskName] + ChopFolder.artNames
+    static let names = [ChopFolder.settingsName] + ChopLayer.allCases.flatMap(\.names)
 
     public let hashes: [String: String]
 
@@ -14,8 +13,9 @@ public struct ChopFiles: Equatable, Sendable {
     }
 
     public static func read(_ folder: ChopFolder) -> (files: ChopFiles, hash: String, blobs: [Data])? {
-        var found = names.compactMap { name in (try? Data(contentsOf: folder.url.appendingPathComponent(name))).map { (name, $0) } }
-        if found.reduce(0, { $0 + $1.1.count }) > limit { found = found.filter { $0.0 == ChopFolder.settingsName } }
+        let found = names.compactMap { name in
+            (try? Data(contentsOf: folder.url.appendingPathComponent(name))).flatMap { ChopLayer.travelling($0, named: name) }.map { (name, $0) }
+        }
         let hashes = Dictionary(found.map { ($0.0, FileHash.name(of: $0.1)) }, uniquingKeysWith: { first, _ in first })
         guard let json = try? JSONSerialization.data(withJSONObject: hashes, options: [.sortedKeys]), let files = ChopFiles(json: json) else { return nil }
         return (files, FileHash.name(of: json), [json] + found.map(\.1))
@@ -39,10 +39,6 @@ public struct ChopFiles: Equatable, Sendable {
             try? FileManager.default.removeItem(at: draft)
             return false
         }
-    }
-
-    public static func isTravelled(_ folder: URL) -> Bool {
-        FileManager.default.fileExists(atPath: folder.appendingPathComponent(fileName).path)
     }
 
     public var blobHashes: [String] {

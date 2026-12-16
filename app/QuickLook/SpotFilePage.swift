@@ -17,10 +17,11 @@ struct SpotFilePage: PageView {
                     .padding(.horizontal, -SpotTokens.pageTileBleed)
             }
             bare { title }
+            if page.history.isSigned { SignedHistorySection(history: page.history) }
             bare {
                 VStack(spacing: 0) {
                     Divider()
-                    FactStrip(page: page, showsRuns: true)
+                    FactStrip(page: page)
                     Divider()
                 }
                 .padding(.horizontal, -SpotTokens.pageTileBleed)

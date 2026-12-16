@@ -52,7 +52,7 @@ final class ShareFlowTests: PanelCase {
         XCTAssertEqual(part("sign")?.detail, "It shows that the spot comes from you.")
         XCTAssertEqual(part("claim")?.title, "Your handle")
         XCTAssertEqual(part("own")?.title, "I Already Have an Account")
-        XCTAssertEqual(part("stamp")?.detail?.count, 6)
+        XCTAssertEqual(part("stamp")?.detail?.hasPrefix("npub1"), true)
         XCTAssertEqual(part("create")?.title, "Create Account and Share")
         XCTAssertTrue(host.toasts.isEmpty)
     }
@@ -75,7 +75,7 @@ final class ShareFlowTests: PanelCase {
         defer { dropSharedFile() }
 
         let record = try XCTUnwrap(try store.record())
-        XCTAssertEqual(AccountChain.suffix(of: record.account ?? ""), shown)
+        XCTAssertEqual(AccountKey.short(record.key.npub), shown)
         XCTAssertEqual(record.handle, "kolom")
         XCTAssertEqual(host.asked, ["sign your spot"])
         XCTAssertEqual(host.dismissals, 0)
@@ -237,6 +237,40 @@ final class ShareFlowTests: PanelCase {
 
         XCTAssertEqual(host.asked, ["sign your spot"])
         XCTAssertEqual(part("stamp")?.title, "@kolom")
+    }
+
+    func testAnUnchangedSpotIsSignedAgainWhenItsSignersChopChanged() async throws {
+        let key = try await shareOnce(as: "kolom")
+        let own = model.files.chop(of: try XCTUnwrap(key.account)).url
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+        try "finish = \"sheen\"\n".write(to: own.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
+
+        model.share(try XCTUnwrap(helloEntry))
+        try await wait("the Ready to share page again") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
+        defer { dropSharedFile() }
+
+        let shared = try SpotPackage(contentsOf: try XCTUnwrap(model.sharedSpot?.file))
+        XCTAssertEqual(host.asked, ["sign your spot", "sign your spot"])
+        XCTAssertEqual(shared.proof?.version, 2)
+        XCTAssertEqual(shared.proof?.last.chop, ChopFiles.read(ChopFolder(url: own))?.hash)
+    }
+
+    func testAnUnchangedSpotIsSignedAgainWithNoChopWhenItsSignerRemovedTheWholeChop() async throws {
+        let key = try await shareOnce(as: "kolom")
+        let own = model.files.chop(of: try XCTUnwrap(key.account)).url
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+        let settings = own.appendingPathComponent("chop.toml")
+        try "finish = \"sheen\"\n".write(to: settings, atomically: true, encoding: .utf8)
+        model.share(try XCTUnwrap(helloEntry))
+        try await wait("the second version") { self.model.sharedSpot?.isReady == true && self.model.sharedSpot?.package?.proof?.version == 2 }
+        dropSharedFile()
+        try FileManager.default.removeItem(at: settings)
+
+        model.share(try XCTUnwrap(helloEntry))
+        try await wait("the third version") { self.model.sharedSpot?.isReady == true && self.model.sharedSpot?.package?.proof?.version == 3 }
+        defer { dropSharedFile() }
+
+        XCTAssertNil(model.sharedSpot?.package?.proof?.last.chop)
     }
 
     func testASpotChangedSinceItsReleaseAsksForAnAccountWhenThereIsNone() async throws {

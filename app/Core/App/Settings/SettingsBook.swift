@@ -10,7 +10,7 @@ public final class SettingsBook {
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     private(set) var listDefaults: [String: [String]] = [:]
-    public private(set) var author: Author?
+    public internal(set) var author: Author?
     private var settledAuthor: String?
 
     public var isAuthorSettled: Bool {
@@ -27,6 +27,7 @@ public final class SettingsBook {
     public private(set) var isOpen = false
     @ObservationIgnored public let keyboard = KeyboardFocus(clock: RunClock())
     @ObservationIgnored weak var model: SpotsModel?
+    @ObservationIgnored public let chop = OwnChop()
     @ObservationIgnored public let undo = UndoManager()
     @ObservationIgnored public internal(set) var searchRows = ItemList()
     @ObservationIgnored var rowsRead: Task<Void, Never>?
@@ -38,7 +39,9 @@ public final class SettingsBook {
     @ObservationIgnored private var isAhead = false
     @ObservationIgnored var copiedSecret: ClipboardLoan?
 
-    public init() {}
+    public init() {
+        chop.book = self
+    }
 
     public func value(of row: SettingRow) -> SettingValue {
         if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
@@ -133,15 +136,17 @@ public final class SettingsBook {
             take(built.facts, index: built.index)
             if let account = built.facts.account, let id = account.id {
                 let places = model.files
+                let edition = chop.edition
                 let read = await Task.detached(priority: .userInitiated) { places.readAuthor(account: id, handle: account.handle) }.value
                 guard !Task.isCancelled else { return }
-                if read != author { author = read }
+                take(read, since: edition)
                 if read.isConfirmed || read.handle == nil, settledAuthor != id { settledAuthor = id }
                 Task { [weak self] in
                     await Task.detached(priority: .utility) { await places.refreshHandle(of: id, handle: account.handle) }.value
+                    guard let edition = self?.chop.edition else { return }
                     let checked = await Task.detached(priority: .utility) { places.readAuthor(account: id, handle: account.handle) }.value
                     guard let self else { return }
-                    if checked != author { author = checked }
+                    take(checked, since: edition)
                     if settledAuthor != id { settledAuthor = id }
                 }
             }
@@ -164,6 +169,12 @@ public final class SettingsBook {
         case .page(.spotOf(let id)): spots.standing(id) == nil
         case .search, .page: false
         }
+    }
+
+    private func take(_ read: Author, since edition: Int) {
+        var next = read
+        if let author, author.account == read.account, !chop.isSettled(since: edition) { next = read.with(author.chop, isConfirmed: read.isConfirmed) }
+        if next != author { author = next }
     }
 
     private func take(_ next: SettingsFacts, index nextIndex: SettingsIndex) {

@@ -90,13 +90,14 @@ public struct AppPlaces: Sendable {
     }
 
     public func chop(of account: String) -> ChopFolder {
-        ChopFolder(url: proofs.chop(of: account))
+        ChopFolder(url: proofs.chop(of: account), trash: trash)
     }
 
     public func readAuthors(of proof: SpotProof, staged: Proofs? = nil) -> [Author] {
         proof.authors().map { author in
-            let own = chop(of: author.account)
-            let chop = FileManager.default.fileExists(atPath: own.url.path) ? own.read() : staged.map { ChopFolder(url: $0.chop(of: author.account)).read() } ?? .plain
+            let kept = chop(of: author.account)
+            let brought = staged.map { ChopFolder(url: $0.chop(of: author.account)) }.flatMap { $0.isFound() ? $0 : nil }
+            let chop = (kept.isOwn() ? kept : brought ?? kept).read()
             return author.with(chop, isConfirmed: author.handle != nil && knownHandles.read(author.account) == author.handle)
         }
     }

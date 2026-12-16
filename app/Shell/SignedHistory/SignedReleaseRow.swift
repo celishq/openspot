@@ -17,12 +17,7 @@ struct SignedReleaseRow: View {
         HStack(alignment: .top, spacing: SpotTokens.chopRowGap) {
             VStack(spacing: 0) {
                 line(above).frame(height: SpotTokens.chopTimelinePad)
-                ChopFlip(
-                    turn: showsKey ? 1 : 0, radius: SpotTokens.chopRadius(side: side),
-                    front: ChopFace(key: release.author.account, chop: release.author.chop, side: side, showsSeal: false, tilts: false).frame(width: side, height: side),
-                    back: ChopKeyEmblem(key: release.author.account, side: side).frame(width: side, height: side)
-                )
-                .frame(width: side, height: side)
+                ChopTurn(key: release.author.account, chop: release.author.chop, side: side, showsKey: showsKey)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: flip)
                 .accessibilityAddTraits(.isButton)

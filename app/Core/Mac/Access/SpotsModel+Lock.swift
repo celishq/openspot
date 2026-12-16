@@ -16,7 +16,9 @@ extension SpotsModel {
     @concurrent
     private nonisolated static func locks(of spots: [Spot], api: CommandAPI?) async -> [String: AccessLock] {
         guard let api else { return [:] }
-        await api.system.read(MacAccess.allCases.filter { ![.automation, .accessibility].contains($0) }, from: api.mac, browsers: [])
+        let needed = Set(spots.flatMap(\.needs).map(\.access))
+        let read = MacAccess.allCases.filter { ![.automation, .accessibility].contains($0) && (!$0.mayStartProcess || needed.contains($0)) }
+        await api.system.read(read, from: api.mac, browsers: [])
         await api.system.readRefused(in: api)
         let facts = api.system.facts
         var statuses = facts.statuses

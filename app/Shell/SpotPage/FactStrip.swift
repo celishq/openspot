@@ -3,54 +3,22 @@ import SwiftUI
 
 struct FactStrip: View {
     let page: SpotPage
-    let showsRuns: Bool
-    var openAuthor: (() -> Void)?
 
     var body: some View {
         let facts = page.facts
         HStack(alignment: .top, spacing: 0) {
-            author
-            Divider()
+            if !page.history.isSigned {
+                cell("Author", page.history.author, "")
+                Divider()
+            }
             cell("Version", facts.version, facts.date ?? "")
             Divider()
             cell("Size", facts.size, facts.files)
-            if showsRuns {
-                Divider()
-                cell("Runs", facts.runs, facts.runsLine, wraps: true)
-            }
+            Divider()
+            cell("Runs", facts.runs, facts.runsLine, wraps: true)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, SpotTokens.pageGroupGap)
-    }
-
-    @ViewBuilder
-    private var author: some View {
-        let cell = VStack(spacing: SpotTokens.pageLineGap) {
-            Text("Author")
-                .font(SpotType.pageCap)
-                .foregroundStyle(.secondary)
-            HStack(spacing: SpotTokens.hubRowPadding) {
-                ForEach(page.history.authors, id: \.account) { signer in
-                    ChopFace(key: signer.account, chop: signer.chop, side: SpotTokens.chopFactSide, showsSeal: false, tilts: false)
-                }
-                Text(page.history.author)
-                    .font(SpotType.pageGroup)
-                    .lineLimit(1)
-            }
-            Text(page.history.isSigned ? "Signed" : "")
-                .font(SpotType.pageLine)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, SpotTokens.pageGroupGap)
-        .frame(maxWidth: .infinity)
-        if page.history.isSigned, let openAuthor {
-            Button(action: openAuthor) { cell.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .help("Show who signed each version")
-        } else {
-            cell
-        }
     }
 
     private func cell(_ name: String, _ value: String, _ line: String, wraps: Bool = false) -> some View {

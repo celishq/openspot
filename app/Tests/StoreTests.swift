@@ -635,7 +635,7 @@ final class StoreTests: XCTestCase {
         ]).zip(to: plain)
 
         _ = await store.show(source: file.path)
-        XCTAssertEqual(store.page?.history.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1])])
+        XCTAssertEqual(store.page?.history.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1], shortKey: AccountKey.short(AccountKey.npub(of: account.current)))])
 
         let chop = places.chop(of: account.id).url
         try FileManager.default.createDirectory(at: chop, withIntermediateDirectories: true)
@@ -678,6 +678,17 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(authors.map(\.signed), ["Version 2", "Version 1"])
         XCTAssertEqual(authors.map(\.isForkSource), [false, true])
         XCTAssertEqual(authors.map(\.chop.symbol), ["leaf", "star"])
+    }
+
+    func testAnOpenedFileShowsItsOwnChopOverTheCopyThatAnEarlierSpotBrought() async throws {
+        let file = root.appendingPathComponent("Cups.spot")
+        let earlier = try chopped("leaf", by: DemoAccount.alice.words, over: nil, script: "#!/bin/sh\n")
+        places.proofs.keepChops(of: try XCTUnwrap(earlier.proof)) { earlier.blobs[$0] }
+        try chopped("star", by: DemoAccount.alice.words, over: nil, script: "#!/bin/sh\necho two\n").zip(to: file)
+
+        _ = await store.show(source: file.path)
+
+        XCTAssertEqual(store.page?.history.authors.map(\.chop.symbol), ["star"])
     }
 
     func testAChopWhoseFilesDoNotMatchItsReleaseShowsTheMarkOfTheID() async throws {

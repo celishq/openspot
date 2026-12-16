@@ -32,15 +32,34 @@ final class ChopFilesTests: XCTestCase {
         XCTAssertTrue(ChopFiles.write(travel.hash, blob: lookup(travel.blobs), to: copy))
         XCTAssertEqual(ChopFolder(url: copy).read().symbol, "star")
         XCTAssertEqual(ChopFolder(url: copy).read().finish, .sheen)
-        XCTAssertNotNil(ChopFolder(url: copy).read().shape)
+        XCTAssertNotNil(ChopFolder(url: copy).read().files[.shape])
         XCTAssertFalse(FileManager.default.fileExists(atPath: copy.appendingPathComponent("notes.txt").path))
     }
 
-    func testAChopOverTheLimitTravelsAsItsSettingsAlone() throws {
-        try write("chop.toml", Data("symbol = \"star\"\n".utf8))
-        try write("body.png", Data(count: ChopFiles.limit + 1))
+    func testAChopWithLargePicturesTravelsWholeWithSmallerPictures() throws {
+        let large = try TestPicture.png(width: 900, height: 900)
+        XCTAssertGreaterThan(large.count, ChopLayer.limit)
+        try write("chop.toml", Data("finish = \"sheen\"\n".utf8))
+        try write("shape.svg", Data("<svg/>".utf8))
+        for name in ["body.png", "relief.png", "finish.png"] { try write(name, large) }
 
-        XCTAssertEqual(Set(try XCTUnwrap(ChopFiles.read(own)).files.hashes.keys), ["chop.toml"])
+        let travel = try XCTUnwrap(ChopFiles.read(own))
+        let copy = root.appendingPathComponent("copy", isDirectory: true)
+
+        XCTAssertTrue(ChopFiles.write(travel.hash, blob: lookup(travel.blobs), to: copy))
+        XCTAssertEqual(Set(travel.files.hashes.keys), ["chop.toml", "shape.svg", "body.png", "relief.png", "finish.png"])
+        XCTAssertEqual(travel.blobs.filter { $0.count > ChopLayer.limit }.count, 0)
+        XCTAssertEqual(TestPicture.read(try Data(contentsOf: copy.appendingPathComponent("body.png"))).type, "public.png")
+        XCTAssertEqual(try Data(contentsOf: own.url.appendingPathComponent("body.png")), large)
+        XCTAssertEqual(ChopFiles.read(own)?.hash, travel.hash)
+    }
+
+    func testAFileThatCannotBeMadeSmallerStaysBehindAloneAndTheRestTravels() throws {
+        try write("chop.toml", Data("symbol = \"star\"\n".utf8))
+        try write("shape.svg", Data(count: ChopLayer.limit + 1))
+        try write("body.png", try TestPicture.png(width: 16, height: 16))
+
+        XCTAssertEqual(Set(try XCTUnwrap(ChopFiles.read(own)).files.hashes.keys), ["chop.toml", "body.png"])
     }
 
     func testNoChopFileTravelsNothing() {

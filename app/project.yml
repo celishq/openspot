@@ -241,6 +241,9 @@ targets:
       - path: Shell/Attach
       - path: Shell/Card
       - path: Shell/Chop
+        excludes:
+          - AccountChop*.swift
+      - path: Shell/SignedHistory
       - path: Shell/Icon
       - path: Shell/Images
       - path: Shell/Kinds

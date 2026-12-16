@@ -129,6 +129,7 @@ public final class SpotsModel {
     @ObservationIgnored var grantAsked: Set<MacAccess> = []
     @ObservationIgnored var grantRestarted: Set<MacAccess> = []
     @ObservationIgnored var frontApp: String?
+    @ObservationIgnored var grantDrag: MacAccess?
     @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
         didSet {

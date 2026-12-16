@@ -48,6 +48,12 @@ final class FakeHost: SpotsHost {
     func alert(_ ask: AccessGrant) {
         alerts.append(ask)
     }
+
+    var accessDrag: MacAccess?
+
+    func showAccessDrag(into access: MacAccess?) {
+        accessDrag = access
+    }
     var atPresent: (() -> Void)?
     var focusTakes = 0
 

@@ -13,7 +13,7 @@ public struct AccessGrant: Equatable, Sendable {
 
     public init(spot: String?, steps: [MacAccess], opens: String? = nil) {
         self.spot = spot
-        self.steps = steps.filter { !$0.opensSettings } + steps.filter { $0.opensSettings && !$0.needsRestart } + steps.filter(\.needsRestart)
+        self.steps = AccessAsk.allCases.flatMap { ask in steps.filter { $0.ask == ask } }
         self.opens = opens
     }
 
@@ -45,14 +45,15 @@ public struct AccessGrant: Equatable, Sendable {
         let left = steps.filter { !done.contains($0) }
         guard let step = left.first else { return "" }
         if restarted.contains(step) { return "If Openspot is already on in System Settings › \(step.place), remove it with −, then turn it on again." }
-        let how = left.count == 1 && step.opensSettings
+        let how = left.count == 1 && step.ask != .question
             ? "turn on Openspot in System Settings › \(step.place)"
             : "allow \(left.map(\.title).joined(separator: ", then "))"
         return "To do this, \(how)."
     }
 
     public var allow: String {
-        step.map { $0.needsRestart && asked.contains($0) } == true ? "Quit & Reopen" : "Allow"
+        guard let step, step.ask != .question else { return "Allow" }
+        return step.ask == .restart && asked.contains(step) ? "Quit & Reopen" : "Open System Settings"
     }
 
     public func reason(of access: MacAccess) -> String {

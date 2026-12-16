@@ -26,7 +26,7 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <text>] [--hold] [--light] <file.png>", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <text>] [--hold] [--light] <file.png>", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .hub : fit.has("--hold") ? .quick : nil
@@ -49,7 +49,7 @@ public enum RenderCall: NounCall {
                 return (parts[0], CGPoint(x: x, y: y))
             }
             guard view != .some(nil), zoom != .some(nil), grouping != .some(nil), tab != .some(nil), place != .some(nil), menuAt != .some(nil), actionsAt != .some(nil), from != .some(nil), pointed != .some(nil), drag.map({ $0 != nil }) != false else { return nil }
-            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), tab: tab ?? nil, view: view ?? nil, grouping: grouping ?? nil, hidesPane: fit.has("--hide-pane"), hidesList: fit.has("--hide-list"), showsSigners: fit.has("--signers"), menuAt: menuAt ?? nil, actionsAt: actionsAt ?? nil, isSmallest: fit.has("--smallest"), dragged: drag??.0, dragAt: drag??.1, place: place ?? nil, folded: fit.value("--fold").map { $0.split(separator: ",").map(String.init) } ?? [], dragFrom: from ?? nil, point: pointed ?? nil, zoom: zoom ?? nil)
+            let scene = PanelScene(arranging: arranging, search: fit.value("--search"), isLight: fit.has("--light"), at: fit.value("--at"), tab: tab ?? nil, view: view ?? nil, grouping: grouping ?? nil, hidesPane: fit.has("--hide-pane"), hidesList: fit.has("--hide-list"), menuAt: menuAt ?? nil, actionsAt: actionsAt ?? nil, isSmallest: fit.has("--smallest"), dragged: drag??.0, dragAt: drag??.1, place: place ?? nil, folded: fit.value("--fold").map { $0.split(separator: ",").map(String.init) } ?? [], dragFrom: from ?? nil, point: pointed ?? nil, zoom: zoom ?? nil)
             return Self.panel(fit.rest[0], scene: scene)
         },
         CommandVerb("store", "[--place <name>] [--sample <id>] [--light] <id> <file.png>", rule: rule) { words in

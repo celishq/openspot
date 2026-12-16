@@ -158,6 +158,16 @@ final class SpotProofTests: XCTestCase {
         XCTAssertEqual(try release(alices, alice, key(aliceWords), "3", handle: "alice").authors().map(\.signed), ["Versions 1–3"])
     }
 
+    func testAnAuthorCarriesTheShortFormOfTheKeyThatItsAccountHoldsNow() throws {
+        let next = try key(aliceWords, 1)
+        let account = try AccountChain.begin(with: key(aliceWords)).rotated(to: next)
+        let author = try XCTUnwrap(release(nil, account, next, "1", handle: "alice").authors().first)
+
+        XCTAssertEqual(author.shortKey, AccountKey.short(next.npub))
+        XCTAssertEqual(author.with(.plain, isConfirmed: true).shortKey, author.shortKey)
+        XCTAssertNil(Author(account: author.account, handle: "alice", chop: .plain).shortKey)
+    }
+
     func testAReleaseNamesTheChopOfItsSignerAndTheProofKeepsItsHash() throws {
         let alice = try AccountChain.begin(with: key(aliceWords))
         let chop = FileHash.name(of: Data("{}".utf8))

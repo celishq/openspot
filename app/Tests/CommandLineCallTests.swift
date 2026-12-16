@@ -83,7 +83,6 @@ final class CommandLineCallTests: XCTestCase {
             (["render", "panel", "--hold", "a.png"], .panel("a.png", scene: PanelScene(arranging: .quick))),
             (["render", "panel", "--arrange", "--hide-pane", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, hidesPane: true))),
             (["render", "panel", "--arrange", "--hide-list", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, hidesList: true))),
-            (["render", "panel", "--arrange", "--at", "clock", "--signers", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, at: "clock", showsSigners: true))),
             (["render", "panel", "--arrange", "--menu-at", "120,300", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, menuAt: CGPoint(x: 120, y: 300)))),
             (["render", "panel", "--arrange", "--menu-at", "120", "a.png"], nil),
             (["render", "panel", "--arrange", "--actions-at", "900,20", "a.png"], .panel("a.png", scene: PanelScene(arranging: .hub, actionsAt: CGPoint(x: 900, y: 20)))),
