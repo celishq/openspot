@@ -289,6 +289,18 @@ final class RequestsTests: PanelCase {
         _ = await second.value
     }
 
+    func testTheMenuOfACardDimsTheRequest() async throws {
+        try await openPanel()
+        let task = try await ask(push)
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
+        XCTAssertTrue(model.panelShade.dims(model.requestPlace.index))
+        task.cancel()
+        _ = await task.value
+    }
+
     func testTheSelectedRequestNamesTheKeysOfItsButtons() async throws {
         let task = try await ask(push)
         try await openPanel()

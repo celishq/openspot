@@ -266,6 +266,7 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
+        let placements = showsRequests ? placements + [requestPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
             let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
