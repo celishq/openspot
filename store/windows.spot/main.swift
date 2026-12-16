@@ -7,7 +7,6 @@ import AppKit
 
 let board = Board()
 let moves = Moves()
-let zones = Zones()
 var shown: String?
 
 /// Moves the front window, keeps the frame it had, then ends the call.
@@ -106,15 +105,14 @@ if arguments.first == "keys" {
     exit(0)
 }
 
-/// Keeps the block of a zone and gives its action the picture of it. A new zone gets an action with its name, and then
-/// Openspot records its shortcut.
+/// Keeps the block of a zone as the value of its action, with the picture of it. A new zone gets an action with its name,
+/// and then Openspot records its shortcut.
 func save(_ zone: Zone, call: String) {
     guard let block = zone.block else { return Link.end(call) }
-    let id = zone.id ?? zones.id(for: zone.name)
-    zones.keep(block, as: id)
-    let action = ["action", "add", id, "--icon", zones.icon(of: block)]
-    let steps = zone.id == nil ? [action + ["--title", zone.name], ["setting", "change", "key.\(id)"]] : [action]
     DispatchQueue.global().async {
+        let id = zone.id(among: zone.id == nil ? zones() : [])
+        let action = ["action", "add", id, "--value", block.parts, "--icon", block.icon()]
+        let steps = zone.id == nil ? [action + ["--title", zone.name], ["setting", "change", "key.\(id)"]] : [action]
         for words in steps {
             let done = openspot(words)
             guard done.status != 0 else { continue }
@@ -125,11 +123,9 @@ func save(_ zone: Zone, call: String) {
     }
 }
 
-/// The name that the action of a zone has now, which the person can change in Settings.
-func name(of id: String) -> String? {
-    let list = String(decoding: openspot(["action", "list"]).output, as: UTF8.self)
-    let block = list.components(separatedBy: "\n\n").first { $0.hasPrefix("item=\(id)\n") }
-    return block?.split(separator: "\n").first { $0.hasPrefix("title=") }.map { Link.plain(String($0.dropFirst(6))) }
+/// The zones that the spot has now, with the names that the person gave them in Settings.
+func zones() -> [Zone] {
+    Zone.all(in: String(decoding: openspot(["action", "list"]).output, as: UTF8.self))
 }
 
 /// Shows the board, to place the front window or to choose the block of a zone.
@@ -151,7 +147,7 @@ Link.listen { call in
     Link.start(call.id)
     let action = call.arguments.first ?? ""
     guard action == "place" || action == "zone" else {
-        if let block = zones.block(of: action) { return move(Front.read().window, to: block.parts, call: call.id) }
+        if let block = call.input("openspot.value").flatMap(Block.init(parts:)) { return move(Front.read().window, to: block.parts, call: call.id) }
         return moved(status: 1, text: "This zone has no area. Press its icon in the Settings of Windows.", call: call.id)
     }
     guard shown == nil else { return Link.end(call.id) }
@@ -159,10 +155,10 @@ Link.listen { call in
     guard action == "zone" else { return show(nil, call: call.id) }
     guard let id = call.input("openspot.item") else { return show(Zone(name: ""), call: call.id) }
     DispatchQueue.global().async {
-        let name = name(of: id)
+        let zone = zones().first { $0.id == id } ?? Zone(id: id, name: "Zone")
         DispatchQueue.main.async {
             guard shown == call.id else { return }
-            show(Zone(id: id, name: name ?? "Zone", block: zones.block(of: id)), call: call.id)
+            show(zone, call: call.id)
         }
     }
 } stop: { id in

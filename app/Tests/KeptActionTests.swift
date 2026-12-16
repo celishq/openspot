@@ -16,9 +16,10 @@ final class KeptActionTests: PanelCase {
     [actions.today]
     title = 'Today'
     icon = 'sun.max'
+    value = 'day'
     [actions.new]
     title = 'New Note…'
-    changes = ['today']
+    changes = true
     """
 
     override func setUp() async throws {
@@ -40,6 +41,10 @@ final class KeptActionTests: PanelCase {
     }
 
     private func call(_ words: String..., by id: String = "notes") async throws -> CommandAnswer {
+        try await call(words, by: id)
+    }
+
+    private func call(_ words: [String], by id: String = "notes") async throws -> CommandAnswer {
         let api = try XCTUnwrap(model.runs.api)
         let caller = SpotCaller(spot: try XCTUnwrap(model.runsByID[id]?.spot))
         let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: words, folder: folder.path, caller: caller)))
@@ -125,12 +130,6 @@ final class KeptActionTests: PanelCase {
         XCTAssertEqual(rows.map(\.changer), [nil, "new", "new"])
     }
 
-    func testAnActionThatChangesAnUnknownActionDoesNotLoad() async throws {
-        try script("wrong", toml: "[actions.new]\ntitle = 'New'\nchanges = ['gone']", "true")
-        await model.reload()
-
-    }
-
     func testAChangeOfAKeyOpensThePageThatRecordsIt() async throws {
         let asked = try await call("setting", "change", "key.today")
 
@@ -156,16 +155,70 @@ final class KeptActionTests: PanelCase {
     }
 
     func testAPressOfTheIconRunsTheActionThatChangesWithTheIDAndTheButtonWithNone() async throws {
-        try script("notes", toml: Self.notes, "printf '%s|%s\\n' \"$1\" \"$(\(TestSpot.input("item")))\" >> '\(folder.appendingPathComponent("calls").path)'")
+        let calls = try saysEachCall()
         await model.reload()
         await model.settingsBook.read()
         let row = try XCTUnwrap(model.settingsBook.rows.actionRows(of: "notes").first)
-        let calls = { (try? String(contentsOf: self.folder.appendingPathComponent("calls"), encoding: .utf8)) ?? "" }
 
         model.change(action: row, of: "notes")
-        try await wait("the change") { calls() == "new|today\n" }
+        try await wait("the change") { calls() == "new|today|day\n" }
         model.change(action: nil, of: "notes")
-        try await wait("the add") { calls() == "new|today\nnew|\n" }
+        try await wait("the add") { calls() == "new|today|day\nnew||\n" }
+    }
+
+    private func saysEachCall() throws -> () -> String {
+        let calls = folder.appendingPathComponent("calls")
+        try script("notes", toml: Self.notes, "in=$(cat); printf '%s|%s|%s\\n' \"$1\" \"$(printf '%s\\n' \"$in\" | \(TestSpot.input("item")))\" \"$(printf '%s\\n' \"$in\" | \(TestSpot.input("value")))\" >> '\(calls.path)'")
+        return { (try? String(contentsOf: calls, encoding: .utf8)) ?? "" }
+    }
+
+    func testAPressHandsOverTheValueThatItsActionHasNow() async throws {
+        let calls = try saysEachCall()
+        await model.reload()
+        let key = GlobalKey(spot: "notes", command: "today", shortcut: try XCTUnwrap(Shortcut(text: "option+i")))
+
+        model.press(key)
+        try await wait("the first value") { calls() == "today||day\n" }
+        _ = try await call("action", "add", "today", "--value", "week")
+        model.press(key)
+
+        try await wait("the next value") { calls() == "today||day\ntoday||week\n" }
+        let listed = try await call("action", "list")
+        XCTAssertTrue(listed.output.contains("item=today\ntitle=Today\nicon=sun.max\nvalue=week\n"), listed.output)
+    }
+
+    func testUndoBringsBackTheValueThatAChangeFromSettingsGave() async throws {
+        try await changesFromSettings("action add today --value week --icon book")
+        XCTAssertEqual(actions[1], "today|Today|book")
+        XCTAssertEqual(value, "week")
+
+        model.settingsBook.undo.undo()
+        try await wait("the old value") { self.value == "day" && self.actions[1] == "today|Today|sun.max" }
+
+        try await wait("the read rows") { self.model.settingsBook.undo.canRedo }
+        model.settingsBook.undo.redo()
+        try await wait("the new value again") { self.value == "week" && self.actions[1] == "today|Today|book" }
+    }
+
+    func testUndoRemovesTheActionThatSettingsAdded() async throws {
+        try await changesFromSettings("action add ideas --title Ideas --value idea")
+        XCTAssertEqual(actions.last, "ideas|Ideas|")
+
+        model.settingsBook.undo.undo()
+
+        try await wait("the actions from before") { self.actions.count == 3 }
+    }
+
+    private var value: String? {
+        model.runsByID["notes"]?.spot.commands.first { $0.id == "today" }?.value
+    }
+
+    private func changesFromSettings(_ words: String) async throws {
+        let book = model.settingsBook
+        await book.read()
+        await book.change(actionsOf: "notes", named: "Change") {
+            _ = try? await self.call(words.split(separator: " ").map(String.init))
+        }
     }
 
     func testAChangeFromSettingsWaitsForThePersonPastEachLimit() async throws {

@@ -27,7 +27,9 @@ extension SpotsModel {
             if changer.lacksInput { return open(changer.itemForm()) }
             Task {
                 do {
-                    if case .form(let form) = try await run.change(action: action, item: item) { open(form) }
+                    try await settingsBook.change(actionsOf: id, named: row.map { "Change \($0.title)" } ?? action.title) {
+                        if case .form(let form) = try await run.change(action: action, item: item) { open(form) }
+                    }
                 } catch {
                     toast(.failure("\(action.title) failed. \(Self.reason(error))"))
                 }

@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Action: Equatable, Sendable {
         static let table = "actions"
-        static let keys: Set<String> = ["title", "detail", "icon", "confirm"]
+        static let keys: Set<String> = ["title", "detail", "icon", "confirm", "value"]
         static let appKeys: Set<String> = ["offers", "shortcut", "close", "when"]
         static let attachments = "attachments"
         static let takesKey = "takes"
@@ -24,7 +24,8 @@ extension Manifest {
         public let offers: [String]
         public let uses: [String]
         let reasons: [String: String]
-        public let changes: [String]?
+        public private(set) var value: String?
+        public let changes: Bool
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -48,7 +49,7 @@ extension Manifest {
             var reasons: [String: String] = [:]
             var skipped: [String] = []
             var dryRun = false
-            var changes: [String]?
+            var changes = false
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -71,8 +72,8 @@ extension Manifest {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
                     dryRun = isOn
                 } else if key == Self.changesKey {
-                    guard case .strings(let ids)? = table[key] else { throw fault("takes a list of actions in changes, such as changes = [\"left\", \"right\"].") }
-                    changes = ids
+                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in changes.") }
+                    changes = isOn
                 } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
                     let pairs: [(String, ConfigDocument.Value)] = switch table[key] {
                     case .table(let table) where path.count == 1: table.sorted { $0.key < $1.key }
@@ -109,6 +110,7 @@ extension Manifest {
             detail = texts["detail"]
             icon = texts["icon"]
             confirm = texts["confirm"]
+            value = texts["value"]
             self.dryRun = dryRun
             self.changes = changes
             self.inputs = inputs
@@ -127,13 +129,14 @@ extension Manifest {
 
         init?(_ kept: KeptAction) {
             guard let action = try? Action(id: kept.id, section: "[[\(KeptAction.table)]]", table: ConfigDocument.Table(Self.table)) else { return nil }
-            self = action.named(kept.title, icon: kept.icon)
+            self = action.taking(kept)
         }
 
-        func named(_ title: String?, icon: String?) -> Action {
+        func taking(_ kept: KeptAction) -> Action {
             var action = self
-            if let title { action.title = title }
-            if let icon { action.icon = icon }
+            if let title = kept.title { action.title = title }
+            if let icon = kept.icon { action.icon = icon }
+            if let value = kept.value { action.value = value }
             return action
         }
 

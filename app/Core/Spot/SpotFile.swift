@@ -38,11 +38,6 @@ public struct SpotFile: Equatable, Sendable {
                 throw SpotError.fault("\(name) gives \(key.label) to \(action.section), and Openspot keeps \(key.label) for \(act). Pick another key.")
             }
         }
-        for action in actions {
-            if let unknown = action.changes?.first(where: { id in !actions.contains { $0.id == id } }) {
-                throw SpotError.fault("\(name) changes \(unknown) in \(action.section), and has no such action. Name its own actions.")
-            }
-        }
         let icon = Icon(text: manifest.icon)?.placed(beside: url)
         try manifest.triggers.check(manifest, name: name)
         let ownUses = try SpotUse.set(manifest.uses, of: name)

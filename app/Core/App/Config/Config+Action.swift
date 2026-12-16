@@ -10,6 +10,7 @@ extension Config {
         if !old.isRemoved {
             next.title = action.title ?? old.title
             next.icon = action.icon ?? old.icon
+            next.value = action.value ?? old.value
         }
         actions[place] = next
     }

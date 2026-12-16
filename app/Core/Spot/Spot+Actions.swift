@@ -1,10 +1,10 @@
 extension Spot {
     public var changer: Manifest.Action? {
-        self.commands.first { $0.changes != nil }
+        self.commands.first(where: \.changes)
     }
 
     func isChangeable(_ id: String) -> Bool {
-        self.addedActions.contains(id) || changer?.changes?.contains(id) == true
+        self.addedActions.contains(id) || changer != nil && self.commands.contains { $0.id == id && $0.value != nil }
     }
 
     func taking(actions kept: [KeptAction]) -> Spot {
@@ -13,7 +13,7 @@ extension Spot {
         let changed = { (actions: [Manifest.Action]) in
             actions.compactMap { action in
                 guard let kept = own.first(where: { $0.id == action.id }) else { return action }
-                return kept.isRemoved ? nil : action.named(kept.title, icon: kept.icon)
+                return kept.isRemoved ? nil : action.taking(kept)
             }
         }
         let added = own.filter { kept in !kept.isRemoved && kept.title != nil && !self.actions.contains { $0.id == kept.id } }

@@ -4,8 +4,8 @@ enum ActionCall: NounCall {
     case list(spot: String)
 
     static let noun = CommandNoun("action", verbs: [
-        CommandVerb("add", "<id> [--title <words>] [--icon <icon>] [--spot <spot>]") { words in
-            of(words) { spot, fit in fit.rest.first.map { Self.add(KeptAction(spot: spot, id: $0, title: fit.value("--title"), icon: fit.value("--icon"))) } }
+        CommandVerb("add", "<id> [--title <words>] [--icon <icon>] [--value <text>] [--spot <spot>]") { words in
+            of(words) { spot, fit in fit.rest.first.map { Self.add(KeptAction(spot: spot, id: $0, title: fit.value("--title"), icon: fit.value("--icon"), value: fit.value("--value"))) } }
         },
         CommandVerb("remove", "<id> [--spot <spot>]") { words in
             of(words) { spot, fit in fit.rest.first.map { Self.remove(spot: spot, id: $0) } }

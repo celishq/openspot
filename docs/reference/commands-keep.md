@@ -121,7 +121,7 @@ Removes a value, a secret too. You can also remove one in Settings.
 
 ## action add
 
-`openspot action add <id> [--title <words>] [--icon <icon>] [--spot <spot>]`
+`openspot action add <id> [--title <words>] [--icon <icon>] [--value <text>] [--spot <spot>]`
 
 Needs no use, or `spots` for another spot. Works in a read. Any spot can run it.
 
@@ -129,6 +129,7 @@ Adds an action to your spot while it runs. People find it, give it a shortcut an
 `spot.toml`, and Openspot runs `<program> <id>`.
 
 - An `<id>` your spot has already, in `spot.toml` too, keeps what you don't name. So `--title` alone renames an action.
+- Each press gets the action's `--value` as `input.openspot.value=`.
 - A new action needs `--title`. A spot adds 100 at most.
 - [Let people add actions](../act/actions.md#let-people-add-actions) shows it at work.
 
@@ -143,7 +144,7 @@ Adds an action to your spot while it runs. People find it, give it a shortcut an
 
 Needs no use, or `spots` for another spot. Works in a read. Any spot can run it.
 
-Prints an item for each titled action your spot has now: its id, its title and its icon.
+Prints an item for each titled action your spot has now: its id, its title, its icon and its value.
 
 </details>
 

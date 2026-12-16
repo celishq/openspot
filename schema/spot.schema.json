@@ -4,10 +4,7 @@
       "additionalProperties" : false,
       "properties" : {
         "changes" : {
-          "items" : {
-            "type" : "string"
-          },
-          "type" : "array"
+          "type" : "boolean"
         },
         "close" : {
           "type" : "boolean"
@@ -66,6 +63,9 @@
         },
         "uses" : {
           "$ref" : "#/$defs/uses"
+        },
+        "value" : {
+          "type" : "string"
         },
         "when" : {
           "type" : "string"

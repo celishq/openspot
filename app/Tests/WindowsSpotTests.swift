@@ -167,8 +167,10 @@ final class WindowsSpotTests: RepoSpotsCase {
         let (script, frames) = try await windows(in: folder)
         defer { script.stop() }
 
+        let spot = try XCTUnwrap(try SpotsFolder(url: Repo.root.appendingPathComponent("store")).scan().spots.first { $0.id == "windows" })
         for (call, zone) in ["full", "center", "left", "right", "top", "bottom", "left"].enumerated() {
-            script.send(text: "call=\(call)\narg=\(zone)\n\n")
+            let value = try XCTUnwrap(spot.action(zone).value)
+            script.send(text: "call=\(call)\narg=\(zone)\ninput.openspot.value=\(value)\n\n")
             try await wait("the end of \(zone)") { frames.ends.count == call + 1 }
         }
 
@@ -192,12 +194,13 @@ final class WindowsSpotTests: RepoSpotsCase {
 
         script.send(text: "call=1\narg=place\n\n")
         try await wait("the end of the save") { frames.ends == ["1"] }
-        script.send(text: "call=2\narg=zone-left-1-4\n\n")
+        script.send(text: "call=2\narg=zone-left-1-4\ninput.openspot.value=0 0 0.25 1\n\n")
         try await wait("the end of the move") { frames.ends == ["1", "2"] }
 
         let icon = folder.appendingPathComponent("zone-0-0-250-1000.svg")
         XCTAssertEqual(calls(in: folder), """
-        action add zone-left-1-4 --icon \(icon.path) --title Left 1/4
+        action list
+        action add zone-left-1-4 --value 0 0 0.25 1 --icon \(icon.path) --title Left 1/4
         setting change key.zone-left-1-4
         window move 0 0 0.25 1
 
@@ -207,33 +210,29 @@ final class WindowsSpotTests: RepoSpotsCase {
 
     func testASecondZoneOfOneNameGetsItsOwnAction() async throws {
         let folder = try temporaryFolder()
-        let (script, frames) = try await windows(in: folder, board: "save")
+        let list = "echo \"$*\" >> '%@/calls'\n[ \"$1 $2\" = 'action list' ] && printf 'item=left\\ntitle=Left\\n\\nitem=zone-left-1-4\\ntitle=Left 1/4\\n'\nexit 0"
+        let (script, frames) = try await windows(in: folder, board: "save", openspot: list)
         defer { script.stop() }
 
-        for call in 1...2 {
-            script.send(text: "call=\(call)\narg=zone\n\n")
-            try await wait("the end of save \(call)") { frames.ends.count == call }
-        }
+        script.send(text: "call=1\narg=zone\n\n")
+        try await wait("the end of the save") { frames.ends == ["1"] }
 
         XCTAssertTrue(calls(in: folder).contains("setting change key.zone-left-1-4-2\n"))
     }
 
     func testAZoneOpensTheBoardOnItsAreaAndTheSaveChangesOnlyItsAreaAndPicture() async throws {
         let folder = try temporaryFolder()
-        let list = "echo \"$*\" >> '%@/calls'\n[ \"$1 $2\" = 'action list' ] && printf 'item=full\\ntitle=Full Screen\\n\\nitem=left\\ntitle=My Left\\nicon=x\\n'\nexit 0"
+        let list = "echo \"$*\" >> '%@/calls'\n[ \"$1 $2\" = 'action list' ] && printf 'item=full\\ntitle=Full Screen\\n\\nitem=left\\ntitle=My Left\\nicon=x\\nvalue=0 0 0.5 1\\n'\nexit 0"
         let (script, frames) = try await windows(in: folder, board: "save", openspot: list)
         defer { script.stop() }
 
         script.send(text: "call=1\narg=zone\ninput.openspot.item=left\n\n")
         try await wait("the end of the save") { frames.ends == ["1"] }
-        script.send(text: "call=2\narg=left\n\n")
-        try await wait("the end of the move") { frames.ends == ["1", "2"] }
 
-        XCTAssertEqual(notes(in: folder), "show\nzone My Left 0 0 0.5 1\nland\nland\n")
+        XCTAssertEqual(notes(in: folder), "show\nzone My Left 0 0 0.5 1\nland\n")
         XCTAssertEqual(calls(in: folder), """
         action list
-        action add left --icon \(folder.path)/zone-0-0-250-1000.svg
-        window move 0 0 0.25 1
+        action add left --value 0 0 0.25 1 --icon \(folder.path)/zone-0-0-250-1000.svg
 
         """)
     }
@@ -258,7 +257,7 @@ final class WindowsSpotTests: RepoSpotsCase {
         script.send(text: "call=1\narg=place\n\n")
         try await wait("the end of the first board") { frames.ends == ["1"] }
         XCTAssertEqual(notes(in: folder), "show\n")
-        script.send(text: "call=2\narg=left\n\n")
+        script.send(text: "call=2\narg=left\ninput.openspot.value=0 0 0.5 1\n\n")
         try await wait("the end of the move") { frames.ends == ["1", "2"] }
         script.send(text: "call=3\narg=place\n\n")
         try await wait("the end of the second board") { frames.ends == ["1", "2", "3"] }

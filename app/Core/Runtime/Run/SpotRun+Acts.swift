@@ -236,7 +236,8 @@ extension SpotRun {
     }
 
     func change(action: CommandAction, item: SpotItem?) async throws -> CallAnswer {
-        let message = acting(action, item: item)
+        var message = acting(action, item: item)
+        if let value = item.flatMap({ try? spot.action($0.run) })?.value { message.inputs.append(.init(key: Self.valueInput, value: value)) }
         guard let key = freeKey(message.handler, item: item?.run) else { return .stopped }
         return try await withCheckedThrowingContinuation { waiting in
             let first = FirstFrame { waiting.resume(with: $0) }
@@ -325,7 +326,7 @@ extension SpotRun {
         if runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
     }
 
-    private static let valueInput = "openspot.value"
+    static let valueInput = "openspot.value"
     static let itemInput = "openspot.item"
 
     private static func key(part id: String) -> String {

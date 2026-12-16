@@ -37,6 +37,6 @@ extension ActionCall {
 
 private extension Manifest.Action {
     var block: String {
-        TextBlock(fields: [TextBlock.Field(key: "item", value: id)] + [("title", title), ("icon", icon)].compactMap { name, value in value.map { .init(key: name, value: $0) } }).text
+        TextBlock(fields: [TextBlock.Field(key: "item", value: id)] + [("title", title), ("icon", icon), ("value", value)].compactMap { name, value in value.map { .init(key: name, value: $0) } }).text
     }
 }

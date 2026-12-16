@@ -133,21 +133,22 @@ To let people manage them in your spot's Settings, name one action that changes 
 [actions.small]
 title = "Drink a small glass"
 icon = "cup.and.saucer"
+value = "200"
 
 [actions.size]
 title = "New Glass…"
-changes = ["small"]
+changes = true
 ```
 
-In Settings, people rename or remove Drink a small glass and each action your spot adds. A click on its icon runs
-`water.sh size` with the action's id as `input.openspot.item=`, and New Glass… runs it with none. Your script asks for
-the size, keeps it under the id and names the action:
+In Settings, people rename or remove each action that has a `value` and each action your spot adds. A click on its icon
+runs `water.sh size` with the action's id as `input.openspot.item=` and its value as `input.openspot.value=`, and
+New Glass… runs it with neither. Your script asks for the size and keeps it as the action's value:
 
 ```sh norun
-openspot action add "$id" --title "$title" --icon drop
+openspot action add "$id" --title "$title" --icon drop --value "$size"
 ```
 
-Then Openspot runs `water.sh <id>` for each press. `openspot setting change "key.$id"` asks people for its shortcut.
+Then Openspot runs `water.sh <id>` for each press, with the value as `input.openspot.value=`. `openspot setting change "key.$id"` asks people for its shortcut.
 
 ## The whole spots
 

@@ -299,7 +299,7 @@ public final class SettingsBook {
     }
 
     public func use(theme name: String) async {
-        remember(theme: looks.first(where: \.isUsed)?.name)
+        rememberTheme()
         await run(ThemeCall.use(name), as: "theme use")
     }
 

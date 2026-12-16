@@ -56,7 +56,7 @@ public enum ManifestSchema {
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
             Manifest.Action.takesKey: ["type": "array", "items": ["enum": Thing.ContentType.allCases.map(\.rawValue)]],
             Manifest.Action.dryRunKey: ["type": "boolean"],
-            Manifest.Action.changesKey: ["type": "array", "items": ["type": "string"]]
+            Manifest.Action.changesKey: ["type": "boolean"], "value": ["type": "string"]
         ]
         let settingKeys = Manifest.Parameter.settingKeys
         let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
