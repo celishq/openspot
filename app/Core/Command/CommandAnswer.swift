@@ -17,9 +17,9 @@ public struct CommandAnswer: Equatable, Sendable {
         self.fix = fix
     }
 
-    init(failure error: Error) {
+    init(failure error: Error, code: Int32 = 1) {
         let fix: URL? = if case SpotError.failed(_, _, let link?) = error { link } else { nil }
-        self.init(output: fix.map { "link=\($0.absoluteString)\n" } ?? "", errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 1, fix: fix)
+        self.init(output: fix.map { "link=\($0.absoluteString)\n" } ?? "", errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: code, fix: fix)
     }
 }
 

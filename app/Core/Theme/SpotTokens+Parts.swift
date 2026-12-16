@@ -275,6 +275,14 @@ extension SpotTokens {
     public static let solidSwitchHeight: CGFloat = 16
     public static let solidSwitchInset: CGFloat = 2
     public static let slotButton: CGFloat = 28
+    public static let choiceListRows = 8
+    public static var alertInset: CGFloat { 2 * padding }
+    public static let alertButton: CGFloat = 32
+    public static let alertGap: CGFloat = 16
+    public static let alertKeyRoom: CGFloat = 32
+    public static let alertDot: CGFloat = 5
+    public static let alertDots: CGFloat = 10
+    public static let alertDotsGap: CGFloat = 1
     public static let slotChipPaddingX: CGFloat = 12
 
     public static let workThickLine: CGFloat = 4
@@ -339,16 +347,22 @@ extension SpotTokens {
     public static let pageEmptyPadding: CGFloat = 24
     public static let pageDisclosure: CGFloat = 12
     public static let pageFormHeight: CGFloat = 360
-    public static let pageKeySide: CGFloat = 30
     public static let pageNotePadding: CGFloat = 12
     public static let pageKeyGap: CGFloat = 5
+    public static let pageKeyGapShare: CGFloat = 0.12
     public static let pageKeyRadius: CGFloat = 6
     public static let pageKeyIcon: CGFloat = 14
-    public static var pageKeyIconShift: CGFloat { pageKeyIcon / 3 }
-    public static let pageKeyStagger: CGFloat = 12
-    public static let pageSpaceWidth: CGFloat = 180
-    public static var pageShiftWidth: CGFloat { pageKeySide + pageKeyStagger * 3 - pageKeyGap }
-    public static let pageModifierWidth: CGFloat = 44
+    public static let pageKeyIconShare: CGFloat = 0.35
+    public static let pageHalfKeyIconShare: CGFloat = 0.3
+    public static let pageHalfKeyGapShare: CGFloat = 0.06
+    public static let pageKeyRing: CGFloat = 2
+    public static let pageKeyLineGap: CGFloat = 12
+    public static let pageKeyLineHeight: CGFloat = 32
+
+    public static func pageKeyIcon(unit: CGFloat, isHalf: Bool) -> CGFloat {
+        min(pageKeyIcon, unit * (isHalf ? pageHalfKeyIconShare : pageKeyIconShare))
+    }
+
     public static let pageTileCorner: CGFloat = 0.26
     public static let pageTileRim: CGFloat = 0.5
     public static let pageTileShadowRadius: CGFloat = 0.5

@@ -31,7 +31,7 @@ extension SpotsModel {
         return openSettings(at: .spotOf(entry.id))
     }
 
-    static func editsText(_ key: ActionKey) -> Bool {
+    nonisolated static func editsText(_ key: ActionKey) -> Bool {
         key.isCommand && !key.isShift && ["a", "c", "v", "x", "z"].contains(key.name)
     }
 

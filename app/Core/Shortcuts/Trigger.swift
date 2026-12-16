@@ -21,6 +21,14 @@ public enum Trigger: Hashable, Sendable {
         }
     }
 
+    public var layer: Shortcut.Modifiers? {
+        switch self {
+        case .key(let shortcut): shortcut.modifiers
+        case .tap: []
+        case .shake: nil
+        }
+    }
+
     public var text: String {
         switch self {
         case .key(let shortcut): shortcut.text

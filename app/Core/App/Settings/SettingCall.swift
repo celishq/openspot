@@ -8,6 +8,7 @@ public enum SettingCall: NounCall {
     case change(spot: String, key: String)
     case place(spot: String, place: SpotPlace, isOn: Bool)
     case key(spot: String, act: GlobalKey.Act, key: String?)
+    case panelShortcut(spot: String, key: String?)
     case appKey(name: String, key: String?)
     case turn(AppSwitch, isOn: Bool)
     case theme(String)
@@ -68,6 +69,7 @@ public enum SettingCall: NounCall {
 
     private static func removedKey(_ spot: String, _ key: String) -> SettingCall? {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
+        if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
 
@@ -123,6 +125,8 @@ public enum SettingCall: NounCall {
         case SpotPlace.attachment.key where value != nil, SpotPlace.menu.key where value != nil:
             guard let flag else { return CallFault.refused("`\(key)` takes `true` or `false`, such as `openspot setting set --spot \(spot) \(key) false`.") }
             return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
+        case ReservedSetting.panelShortcut:
+            return changing(.panelShortcut(spot: spot, key: value), "sets a key of the panel")
         case let key where GlobalKey.Act(setting: key) != nil:
             return changing(.key(spot: spot, act: GlobalKey.Act(setting: key) ?? .float, key: value), "sets a key of your Mac")
         default: return nil
@@ -138,7 +142,7 @@ public enum SettingCall: NounCall {
         case .list(let spot?, _) where !other(spot): CallRule()
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
-        case .key, .appKey: CallRule(use: .app, used: "changed a key")
+        case .key, .panelShortcut, .appKey: CallRule(use: .app, used: "changed a key")
         case .turn(let toggle, _): CallRule(use: .app, used: toggle.used)
         case .theme: CallRule(use: .app, used: "switched the theme")
         case .registries: CallRule(use: .app, used: "changed the handle registries")

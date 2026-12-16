@@ -7,7 +7,7 @@ extension SpotsModel {
             guard let index = visible.firstIndex(where: { $0.id == id }) else { return }
             gesture = .size(SpotResize(id: id, index: index, placements: placements, choices: sizes(of: visible[index]), panel: panel))
             resizeGrip = grip
-            selected = index
+            selection = .card(index)
         }
         pointerMove = translation
         guard var resize else { return }

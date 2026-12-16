@@ -33,13 +33,13 @@ struct SpotsView: View {
                     dropTarget: $dropTarget
                 )
                     .offset(y: panelPush)
-                    .modifier(PanelUnderField(room: model.fieldRoom))
+                    .modifier(PanelUnderField(room: model.roomAboveCards))
                     .padding(.horizontal, SpotTokens.halo)
                     .padding(.top, SpotTokens.panelTop)
                     .padding(.bottom, Self.panelBottom)
                     .background { WindowDragArea(isOn: !model.isArranging) }
             }
-            .scrollDisabled(model.isPanelFixed)
+            .scrollDisabled(model.isPanelFixed && !model.panelOverflows)
             .scrollPosition($scroll)
             .modifier(PanelSelectionFollow(model: model, scroll: $scroll))
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in
@@ -214,12 +214,12 @@ private struct PanelSelectionFollow: ViewModifier {
     @Binding var scroll: ScrollPosition
 
     func body(content: Content) -> some View {
-        content.onChange(of: model.selected) { show() }
+        content.onChange(of: model.selection.card) { show() }
     }
 
     private func show() {
         let placements = model.placements
-        guard model.openSheetID == nil, model.drag == nil, let spot = placements.first(where: { $0.index == model.selected }) else { return }
+        guard model.openSheetID == nil, model.drag == nil, let spot = placements.first(where: { $0.index == model.selection.card }) else { return }
         let top = model.panelTop + spot.rect.minY
         let window = ScrollWindow(
             top: model.fieldRect.maxY + SpotTokens.scrollFadeLength,

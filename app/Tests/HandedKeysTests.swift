@@ -67,10 +67,10 @@ final class HandedKeysTests: PanelCase {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        let first = model.selected
+        let first = model.selection.card
 
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "right")))
 
-        XCTAssertNotEqual(model.selected, first)
+        XCTAssertNotEqual(model.selection.card, first)
     }
 }

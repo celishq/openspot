@@ -24,6 +24,12 @@ public enum Icon: Equatable, Sendable {
         }
     }
 
+    var text: String {
+        switch self {
+        case .symbol(let text), .file(let text), .image(let text), .glyph(let text), .color(let text): text
+        }
+    }
+
     public var symbol: String? {
         if case .symbol(let name) = self { name } else { nil }
     }

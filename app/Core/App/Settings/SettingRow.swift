@@ -25,7 +25,11 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let turns: Bool?
 
     public var isSpotKey: Bool {
-        kind == .key && spot != ReservedSetting.appSpot
+        kind == .key && spot != ReservedSetting.appSpot && !isPanelShortcut
+    }
+
+    public var isPanelShortcut: Bool {
+        key == ReservedSetting.panelShortcut
     }
 
     init(spot: String, name: String, key: String, title: String, value: String?, kind: Kind, section: SettingsPage.Section?, icon: String, detail: String? = nil, options: [String] = [], default: String? = nil, isChangeable: Bool = false, takesTurns: Bool = false) {
