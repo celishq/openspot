@@ -24,7 +24,7 @@ final class SignedRunTests: XCTestCase {
         Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: .current, timeZone: Calendar.current.timeZone).day().month(.abbreviated).format(start + offset * 86_400)
     }
 
-    func testEachRunOfOneAccountIsOneRunWithItsVersionsItsSourceAndItsDay() throws {
+    func testEachRunOfOneAccountIsOneRunWithItsVersionsAndItsDay() throws {
         var proof = try release(nil, aliceWords, "alice", day: 0)
         proof = try release(proof, aliceWords, "alice", day: 1)
         proof = try release(proof, bobWords, "bob", day: 2)
@@ -35,14 +35,7 @@ final class SignedRunTests: XCTestCase {
 
         XCTAssertEqual(runs.map(\.author.handle), ["alice", "bob", "alice", "carol"])
         XCTAssertEqual(runs.map(\.isOwner), [false, false, false, true])
-        let alice = runs[0].author.name
         XCTAssertEqual(runs.map(\.line), ["Versions 1–2 · \(day(1))", "Version 3 · \(day(2))", "Version 4 · \(day(3))", "Version 5 · \(day(4))"])
-        XCTAssertEqual(runs.map(\.origin), [
-            nil,
-            "A change on \(alice) Version 2",
-            "A change on \(runs[1].author.name) Version 3",
-            "Forked from \(alice) Version 4"
-        ])
     }
 
     func testOneAuthorGivesOneRunThatOwnsTheSpot() throws {
@@ -54,7 +47,6 @@ final class SignedRunTests: XCTestCase {
         XCTAssertEqual(runs.count, 1)
         XCTAssertTrue(runs[0].isOwner)
         XCTAssertEqual(runs[0].line, "Versions 1–2 · \(day(1))")
-        XCTAssertNil(runs[0].origin)
     }
 
     func testTheReleasesListEachVersionNewestFirstWithWhatItIsAndMarkTheFork() throws {
