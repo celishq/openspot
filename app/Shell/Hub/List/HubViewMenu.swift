@@ -23,7 +23,7 @@ struct HubViewMenu: View {
         }
         .fixedSize()
         .accessibilityLabel("View")
-        .disabled(hub.isSearching)
+        .disabled(!hub.offersLayouts)
         .help("View")
     }
 }
