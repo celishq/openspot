@@ -20,14 +20,14 @@ final class RequestsTests: PanelCase {
 
     private func ask(_ frame: String, _ flags: [String] = []) async throws -> Task<CommandAnswer, Never> {
         let work = try work(frame, flags)
-        let before = model.requests.requests.count
+        let before = model.requests.stack.requests.count
         let task = Task { await work() }
-        try await wait("the request") { self.model.requests.requests.count == before + 1 }
+        try await wait("the request") { self.model.requests.stack.requests.count == before + 1 }
         return task
     }
 
     private func rest() {
-        clock.advance(by: SpotsModel.requestPause)
+        clock.advance(by: Requests.pause)
     }
 
     private func openPanel() async throws {
@@ -107,14 +107,14 @@ final class RequestsTests: PanelCase {
         let first = try await ask(push)
         let second = try await ask(push)
         try press("push")
-        XCTAssertEqual(model.requests.requests.count, 2)
+        XCTAssertEqual(model.requests.stack.requests.count, 2)
         rest()
 
         try press("push")
         try press("push")
 
         _ = await first.value
-        XCTAssertEqual(model.requests.requests.count, 1)
+        XCTAssertEqual(model.requests.stack.requests.count, 1)
         rest()
         try press("stop")
         let answer = await second.value

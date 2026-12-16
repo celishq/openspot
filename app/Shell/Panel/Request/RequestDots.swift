@@ -5,7 +5,7 @@ struct RequestDots: View {
     let model: SpotsModel
 
     var body: some View {
-        let stack = model.requests
+        let stack = model.requests.stack
         HStack(spacing: 0) {
             ForEach(Array(stack.requests.enumerated()), id: \.element.id) { place, request in
                 Button { model.showRequest(request.id) } label: {

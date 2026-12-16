@@ -6,7 +6,7 @@ struct RequestStackView: View {
     @State private var isHovered = false
 
     var body: some View {
-        let stack = model.requests
+        let stack = model.requests.stack
         let size = model.requestPlace.size
         let edge = SurfaceEdge(card: size)
         let shape = SpotRoundShape(edge)

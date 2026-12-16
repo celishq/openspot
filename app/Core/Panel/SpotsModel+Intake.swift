@@ -212,7 +212,7 @@ extension SpotsModel {
         shareSetup = kept
         sharedSpot = nil
         requestSheet = nil
-        dropEndedRequests()
+        requests.dropEnded()
         Task {
             await kept?.forgetWords()
             await reload()

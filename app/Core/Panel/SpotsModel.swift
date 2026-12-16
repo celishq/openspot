@@ -105,9 +105,6 @@ public final class SpotsModel {
     public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
     public internal(set) var fieldRoom: CGFloat = 0
     public internal(set) var requestRoom: CGFloat = 0
-    public internal(set) var requests = RequestStack()
-    @ObservationIgnored var requestWaits: [PanelRequest.ID: CheckedContinuation<RequestEnd, Never>] = [:]
-    @ObservationIgnored var requestShown = Date.distantPast
     @ObservationIgnored var requestSheet: RequestSheet?
 
     func takePlacements() {
@@ -172,6 +169,7 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
+    public let requests: Requests
     public let waitLine: WaitLine
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
@@ -409,6 +407,7 @@ public final class SpotsModel {
         self.runs = runs
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
+        requests = Requests(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
@@ -420,6 +419,7 @@ public final class SpotsModel {
             bringParts(of: id, bring)
         }
         settingsBook.model = self
+        requests.surface = self
     }
 
     public var config: Config {
@@ -661,7 +661,7 @@ public final class SpotsModel {
             finishPick()
             resumePark()
             selected = firstCard
-            seeRequest()
+            requests.see()
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in

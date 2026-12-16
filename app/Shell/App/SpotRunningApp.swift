@@ -20,7 +20,7 @@ struct SpotRunningApp: RunningApp {
     }
 
     func answer(to request: PanelRequest) async -> RequestEnd {
-        await model.answer(to: request)
+        await model.requests.wait(for: request)
     }
 
     func slowMotion(_ isOn: Bool?) async -> Bool? {
