@@ -97,10 +97,10 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(ended: pipe?.ended), pipe: pipe)
     }
 
-    public func pressKey(_ call: String) {
+    public func pressKey(_ call: String, values: [String] = []) {
         let held = scriptMode.keepsState ? calls.count { $0.key == Self.globalKey } : 0
         if waitingKeys.count + held < Self.waitingLimit {
-            waitingKeys.append(call)
+            waitingKeys.append(Message(call, inputs: values.map { .init(key: Self.valueInput, value: $0) }))
         } else if held > 0 {
             onReport(.toast("\(spot.name) is still busy with \(Self.waitingLimit) presses, so Openspot dropped this one. Wait for one to end, then press again."))
         }
@@ -113,7 +113,7 @@ extension SpotRun {
 
     func startWaitingKey() {
         while !waitingKeys.isEmpty, scriptMode.keepsState || running(Self.globalKey) == nil {
-            act(Message(waitingKeys.removeFirst()), key: Self.globalKey)
+            act(waitingKeys.removeFirst(), key: Self.globalKey)
         }
     }
 

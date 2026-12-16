@@ -200,6 +200,42 @@ final class KeptActionTests: PanelCase {
         try await wait("the new value again") { self.value == "week" && self.actions[1] == "today|Today|book" }
     }
 
+    func testActionsWithOneShortcutGetOnePressWithTheValueOfEachInTheirOrder() async throws {
+        let calls = folder.appendingPathComponent("calls")
+        try script("notes", toml: Self.notes + "\n[actions.gone]\ntitle = 'Gone'\nvalue = 'all'\nconfirm = 'Sure?'", "in=$(cat); printf '%s|%s\\n' \"$1\" \"$(printf '%s\\n' \"$in\" | \(TestSpot.input("value")) | paste -sd, -)\" >> '\(calls.path)'")
+        await model.reload()
+        _ = try await call("action", "add", "week", "--title", "Week", "--value", "week")
+        let shortcut = try XCTUnwrap(Shortcut(text: "option+t"))
+        for id in ["week", "today", "gone", "write"] { try model.files.config.change { $0.assign(.key(shortcut), to: "notes", act: .command(id)) } }
+        await model.reload()
+        let held = try XCTUnwrap(host.held.last)
+        XCTAssertEqual(held.map(\.act), [.command("week"), .command("gone"), .command("write")])
+
+        model.press(held[0])
+
+        try await wait("the press") { (try? String(contentsOf: calls, encoding: .utf8)) == "today|day,week\n" }
+        XCTAssertEqual(model.flashIcon, .symbol(try XCTUnwrap(model.entry("notes")).spot.symbol))
+    }
+
+    func testSettingsSaysWhichActionsTakeTurnsAndWarnsOnlyOfAClash() async throws {
+        _ = try await call("action", "add", "week", "--title", "Week", "--value", "week")
+        let book = model.settingsBook
+        await book.read()
+        let row = { (item: String) in try XCTUnwrap(book.rows.row(item)) }
+
+        await book.set(try row("notes/key.today"), to: "option+t")
+        await book.set(try row("notes/key.week"), to: "option+t")
+
+        XCTAssertNil(book.rows.clash(of: "notes/key.today"))
+        XCTAssertEqual(book.rows.keyNote(of: "notes/key.today"), "Takes turns with Week")
+        XCTAssertEqual(book.clashes(of: "notes/key.week"), 0)
+
+        await book.set(try row("other/key.go"), to: "option+t")
+
+        XCTAssertEqual(book.rows.clash(of: "notes/key.today"), "Also runs Other · Go")
+        XCTAssertEqual(book.rows.clash(of: "other/key.go"), "Also runs Notes · Today, runs Notes · Week")
+    }
+
     func testUndoOfARenameLeavesTheConfigAsItWas() async throws {
         try model.files.config.change { $0.assign(.key(Shortcut(text: "option+t")!), to: "notes", act: .command("today")) }
         await model.reload()

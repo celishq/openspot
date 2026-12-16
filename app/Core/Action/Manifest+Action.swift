@@ -150,6 +150,10 @@ extension Manifest {
             return action
         }
 
+        var takesTurns: Bool {
+            value != nil && confirm == nil && !changes
+        }
+
         public var isChipOnly: Bool {
             offers == [Self.attachments]
         }

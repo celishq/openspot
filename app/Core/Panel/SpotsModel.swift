@@ -720,7 +720,9 @@ public final class SpotsModel {
 
     private func holdAssignedKeys(_ config: Config) {
         assignedKeys = lastScan.offered(config.keys)
-        host.hold(assignedKeys)
+        host.hold(assignedKeys.enumerated().filter { index, key in
+            !turns(of: key).contains { turn in assignedKeys[..<index].contains { $0.spot == key.spot && $0.trigger == key.trigger && $0.act == .command(turn.id) } }
+        }.map(\.element))
     }
 
     private func take(_ report: SpotRun.Report, of id: String) {

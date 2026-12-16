@@ -76,7 +76,7 @@ extension SettingsView {
             } else {
                 rowTile(row)
             }
-            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.clash(of: row.item) ?? "")
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.keyNote(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
             keycaps(row)
         }

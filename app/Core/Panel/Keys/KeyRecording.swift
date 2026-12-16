@@ -72,7 +72,7 @@ public final class KeyRecording {
     }
 
     func check(_ shortcut: Shortcut) {
-        status = KeyStatus(words: words(for: shortcut), isTaken: use(of: shortcut) != nil)
+        status = KeyStatus(words: words(for: shortcut), isTaken: isClash(shortcut))
     }
 
     func appCameToFront(_ name: String) {
@@ -89,13 +89,17 @@ public final class KeyRecording {
         held = []
     }
 
-    func use(of shortcut: Shortcut) -> String? {
-        taken.uses(of: .key(shortcut), except: item)
+    func isClash(_ shortcut: Shortcut) -> Bool {
+        use(of: shortcut)?.isClash == true
+    }
+
+    private func use(of shortcut: Shortcut) -> KeyUse? {
+        taken.use(of: .key(shortcut), by: item)
     }
 
     func words(for shortcut: Shortcut) -> String {
         guard let use = use(of: shortcut) else { return "\(shortcut.label) is free." }
-        return "\(shortcut.label) \(use)."
+        return "\(shortcut.label) \(use.words)."
     }
 
     static func appWords(_ shortcut: Shortcut) -> String {

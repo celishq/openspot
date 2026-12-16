@@ -6,6 +6,7 @@ public struct SpotRows: Equatable, Sendable {
         let title: String
         let icon: String
         var isChangeable = false
+        var takesTurns = false
     }
 
     static let valueIcon = "slider.horizontal.3"
@@ -31,7 +32,7 @@ public struct SpotRows: Equatable, Sendable {
         let keyRows = self.keys.map { key in
             SettingRow(
                 spot: spot, name: name, key: key.act.setting, title: key.title, value: config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text,
-                kind: .key, section: nil, icon: key.icon, isChangeable: key.isChangeable
+                kind: .key, section: nil, icon: key.icon, isChangeable: key.isChangeable, takesTurns: key.takesTurns
             )
         }
         let fieldRows = self.fields.map { field in

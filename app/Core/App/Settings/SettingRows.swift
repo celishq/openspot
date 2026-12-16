@@ -3,7 +3,7 @@ import Foundation
 public struct SettingRows: Equatable, Sendable {
     public private(set) var all: [SettingRow] = []
     public private(set) var keyMap = KeyMap()
-    private var clashes: [String: String] = [:]
+    private var uses: [String: KeyUse] = [:]
 
     public init() {}
 
@@ -12,13 +12,17 @@ public struct SettingRows: Equatable, Sendable {
         keyMap = KeyMap(rows)
         let taken = TakenKeys(rows, system: system)
         for key in taken.all {
-            guard let item = key.item, let use = taken.uses(of: key.trigger, except: item) else { continue }
-            clashes[item] = "Also \(use)"
+            guard let item = key.item, let use = taken.use(of: key.trigger, by: item) else { continue }
+            uses[item] = use
         }
     }
 
     public func clash(of item: String) -> String? {
-        clashes[item]
+        uses[item].flatMap { $0.isClash ? "Also \($0.words)" : nil }
+    }
+
+    public func keyNote(of item: String) -> String? {
+        clash(of: item) ?? uses[item].map { $0.words.prefix(1).uppercased() + $0.words.dropFirst() }
     }
 
     public func row(_ item: String) -> SettingRow? {

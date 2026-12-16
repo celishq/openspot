@@ -4,9 +4,25 @@ extension SpotsModel {
     public func press(_ key: GlobalKey) {
         asOnePress {
             use(key.spot)
+            let turns = turns(of: key)
+            if turns.count > 1 { return run(turns, of: key.spot) }
             if let words = confirmWords(of: key) { return wait(words, of: key.spot) { [weak self] in self?.run(key) } }
             run(key)
         }
+    }
+
+    func turns(of key: GlobalKey) -> [Manifest.Action] {
+        let ids = assignedKeys.compactMap { other in
+            if case .command(let id) = other.act, other.spot == key.spot, other.trigger == key.trigger { id } else { nil }
+        }
+        let actions = runsByID[key.spot]?.spot.commands.filter { $0.takesTurns && ids.contains($0.id) } ?? []
+        return actions.contains { key.act == .command($0.id) } ? actions : []
+    }
+
+    private func run(_ turns: [Manifest.Action], of id: String) {
+        guard let run = runsByID[id], let first = turns.first else { return }
+        run.pressKey(first.id, values: turns.compactMap(\.value))
+        flash(.symbol(run.spot.symbol))
     }
 
     private func confirmWords(of key: GlobalKey) -> String? {
@@ -37,7 +53,11 @@ extension SpotsModel {
         guard case .command(let command) = key.act else { return float(key.spot) }
         guard let run = runsByID[key.spot] else { return }
         run.pressKey(command)
-        flashIcon = run.spot.icon(of: command)
+        flash(run.spot.icon(of: command))
+    }
+
+    private func flash(_ icon: Icon) {
+        flashIcon = icon
         flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashIcon = nil }
     }
 

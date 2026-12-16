@@ -150,6 +150,10 @@ openspot action add "$id" --title "$title" --icon drop --value "$size"
 
 Then Openspot runs `water.sh <id>` for each press, with the value as `input.openspot.value=`. `openspot setting change "key.$id"` asks people for its shortcut.
 
+People can give one shortcut to several actions of your spot that have a `value`, such as each size of glass. These actions
+take turns. A press runs `water.sh` once, with the id of the first one and each value as its own `input.openspot.value=`
+line, in the order of Settings. Your script picks the next value. An action with `confirm` never takes turns.
+
 ## The whole spots
 
 <details>

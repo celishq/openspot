@@ -93,6 +93,19 @@ final class ShortcutPageTests: PanelCase {
         try await wait("the kept shortcut") { self.kept.filter { $0.trigger == Trigger(text: "shift+option+k") }.count == 2 }
     }
 
+    func testKeysThatAnActionOfTheSameSpotHasSayThatTheyTakeTurns() async throws {
+        try script("notes", toml: "title = 'Notes'\n[actions.today]\ntitle = 'Today'\nvalue = 'day'\n[actions.week]\ntitle = 'Week'\nvalue = 'week'", "true")
+        try model.files.config.change { $0.assign(Trigger(text: "option+k"), to: "notes", act: .command("week")) }
+        await model.reload()
+        XCTAssertTrue(model.changeSetting("key.today", of: "notes"))
+        try await wait("the recording") { self.model.recording == "key" }
+        try await wait("the taken keys") { !self.model.keys.taken.all.isEmpty }
+
+        model.record(code: 40, modifiers: .option)
+
+        XCTAssertEqual(model.keys.status, KeyStatus(words: "⌥K takes turns with Week."))
+    }
+
     func testTheOwnKeysOfAnActionAreNoClash() async throws {
         try model.files.config.change { $0.assign(Trigger(text: "option+k"), to: "notes", act: .command("today")) }
         await model.reload()

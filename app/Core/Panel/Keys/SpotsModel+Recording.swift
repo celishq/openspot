@@ -117,7 +117,7 @@ extension SpotsModel {
                 return
             }
             if item != nil {
-                if keys.use(of: shortcut) != nil { toast(.failure(keys.words(for: shortcut))) }
+                if keys.isClash(shortcut) { toast(.failure(keys.words(for: shortcut))) }
             } else if isField {
                 keys.check(shortcut)
             }

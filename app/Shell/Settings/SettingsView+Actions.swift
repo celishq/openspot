@@ -25,8 +25,8 @@ extension SettingsView {
                 .accessibilityLabel("Change \(row.title)")
             VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                 title(of: row)
-                if let clash = book.rows.clash(of: row.item) {
-                    Text(clash)
+                if let note = book.rows.keyNote(of: row.item) {
+                    Text(note)
                         .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)
                 }
