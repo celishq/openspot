@@ -36,7 +36,8 @@ extension SpotCall {
             }
         case .actions(let id):
             return CommandAnswer.work {
-                let spots = try places.spots.scan().scripts.filter { id == nil || $0.id == id }
+                let kept = places.config.read().actions
+                let spots = try places.spots.scan().scripts.filter { id == nil || $0.id == id }.map { $0.taking(actions: kept) }
                 if let id, spots.isEmpty {
                     throw SpotError.failed(1, "Openspot has no spot \(id). Run `openspot check spots` to see each file that does not load.")
                 }

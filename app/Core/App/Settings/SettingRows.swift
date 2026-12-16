@@ -2,28 +2,27 @@ import Foundation
 
 public struct SettingRows: Equatable, Sendable {
     public private(set) var all: [SettingRow] = []
-    public private(set) var clashing: Set<String> = []
     public private(set) var keyMap = KeyMap()
-    private var clashes: [[SettingRow]] = []
+    private var uses: [String: KeyStatus] = [:]
 
     public init() {}
 
-    init(_ rows: [SettingRow]) {
+    init(_ rows: [SettingRow], system: [TakenKey] = []) {
         all = rows
-        let keyed = rows.filter { $0.kind == .key && !($0.value ?? "").isEmpty }
-        clashes = Dictionary(grouping: keyed) { Self.normal($0.value ?? "") }.values.filter { $0.count > 1 }.sorted { ($0[0].value ?? "") < ($1[0].value ?? "") }
-        clashing = Set(clashes.flatMap { $0.map(\.item) })
         keyMap = KeyMap(rows)
+        let taken = TakenKeys(rows, system: system)
+        for key in taken.all {
+            guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
+            uses[item] = use
+        }
     }
 
     public func clash(of item: String) -> String? {
-        let others = clashes.first { $0.contains { $0.item == item } }?.filter { $0.item != item } ?? []
-        return others.isEmpty ? nil : "Also " + others.map { "\($0.name) · \($0.title)" }.joined(separator: ", ")
+        uses[item].flatMap { $0.isTaken ? "Also \($0.words)" : nil }
     }
 
-    private static func normal(_ key: String) -> String {
-        let words = key.lowercased().split(separator: "+").map(String.init)
-        return (words.dropLast().sorted() + words.suffix(1)).joined(separator: "+")
+    public func keyNote(of item: String) -> String? {
+        clash(of: item) ?? uses[item].map { $0.words.prefix(1).uppercased() + $0.words.dropFirst() }
     }
 
     public func row(_ item: String) -> SettingRow? {
@@ -47,6 +46,10 @@ public struct SettingRows: Equatable, Sendable {
         return rows(of: spot).filter { row in own.contains(row.kind) && !SpotPlace.tiles.contains { $0.key == row.key } }
     }
 
+    public func actionRows(of spot: String) -> [SettingRow] {
+        rows(of: spot).filter(\.isChangeable)
+    }
+
     public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {
         let all = rows(of: spot)
         let open = all.first { $0.kind == .key && $0.key == GlobalKey.Act.open.setting }
@@ -57,7 +60,7 @@ public struct SettingRows: Equatable, Sendable {
             }
         }
         let taken = Set((panel + places).compactMap { $0.key?.item })
-        let commands = all.filter { $0.kind == .key && !taken.contains($0.item) }.map { SpotOpenRow(place: nil, title: $0.title, key: $0, toggle: nil) }
+        let commands = all.filter { $0.kind == .key && !$0.isChangeable && !taken.contains($0.item) }.map { SpotOpenRow(place: nil, title: $0.title, key: $0, toggle: nil) }
         return panel + places + commands
     }
 }

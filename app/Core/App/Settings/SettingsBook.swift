@@ -250,7 +250,7 @@ public final class SettingsBook {
     public func set(_ row: SettingRow, to value: String) async {
         remember([row], named: row.title)
         await write(row, to: value)
-        if row.kind == .key, rows.clashing.contains(row.item) { clashCounts[row.item, default: 0] += 1 }
+        if row.kind == .key, rows.clash(of: row.item) != nil { clashCounts[row.item, default: 0] += 1 }
     }
 
     public func clashes(of item: String) -> Int {
@@ -299,7 +299,7 @@ public final class SettingsBook {
     }
 
     public func use(theme name: String) async {
-        remember(theme: looks.first(where: \.isUsed)?.name)
+        rememberTheme()
         await run(ThemeCall.use(name), as: "theme use")
     }
 

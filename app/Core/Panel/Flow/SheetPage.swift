@@ -14,10 +14,10 @@ public struct SheetPage: Equatable, Sendable {
     public let top: SheetTop
     public let query: String
     public let recording: String?
-    public let keyStatus: String?
+    public let keyStatus: KeyStatus?
 
     @MainActor
-    init(run: SpotRun, rect: CGRect, query: String, recording: String? = nil, keyStatus: String? = nil) {
+    init(run: SpotRun, rect: CGRect, query: String, recording: String? = nil, keyStatus: KeyStatus? = nil) {
         spot = run.spot.id
         route = run.route
         state = run.sheetState

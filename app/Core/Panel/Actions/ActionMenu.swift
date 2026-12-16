@@ -64,7 +64,7 @@ public struct ActionMenu: Equatable, Sendable {
         var open: [Row] = []
         let keyTitle = item.flatMap { $0.records ? ($0.shortcut == Trigger.unset ? Self.setTitle : Self.changeTitle) : nil }
         if showsOpen, let title = item?.openTitle ?? keyTitle ?? spot.openTitle(hasItem: item != nil) {
-            open.append(Row(title: title, keyLabel: "⏎", action: nil, icon: item == nil && spot.soleCommand.map(locked.contains) == true ? Self.lock : nil))
+            open.append(Row(title: title, keyLabel: "⏎", action: nil, icon: item == nil && spot.mainCommand.map(locked.contains) == true ? Self.lock : nil))
         }
         let own = (showsOwn ? spot.frameActions(for: item) : []).map { Row(title: $0.title, keyLabel: $0.key?.label ?? "", action: $0, icon: locked.contains($0.id) ? Self.lock : nil) }
         let named = Set((open + own).map(\.title))

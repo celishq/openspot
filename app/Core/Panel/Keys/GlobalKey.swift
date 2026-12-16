@@ -40,6 +40,15 @@ public struct GlobalKey: Hashable, Sendable {
         self.init(spot: spot, act: .command(command), trigger: .key(shortcut))
     }
 
+    init?(_ row: SettingRow) {
+        guard row.kind == .key, let act = Act(setting: row.key), let trigger = Trigger(text: row.value ?? "") else { return nil }
+        self.init(spot: row.spot, act: act, trigger: trigger)
+    }
+
+    var item: String {
+        SettingRow.item(act.setting, of: spot)
+    }
+
     var table: ConfigDocument.Table {
         let command: String? = if case .command(let id) = act { id } else { nil }
         return ConfigDocument.Table("keys", [("spot", .string(spot)), ("command", command.map { .string($0) }), ("open", act == .open ? .boolean(true) : nil), ("key", .string(trigger.text))])

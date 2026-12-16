@@ -43,6 +43,20 @@ final class SpotIconStore {
         return image
     }
 
+    func cachedSharp(_ path: String, pixels: Int) -> CGImage? {
+        bitmaps.object(forKey: "sharp:\(pixels):\(path)" as NSString)?.image
+    }
+
+    func sharp(_ path: String, pixels: Int) async -> CGImage? {
+        if let image = cachedSharp(path, pixels: pixels) { return image }
+        guard let kept = await WebPictures.shared.path(of: path) else { return nil }
+        let image = await withCheckedContinuation { continuation in
+            drawing.addOperation { continuation.resume(returning: Self.picture(kept, pixels: pixels)) }
+        }
+        if let image { bitmaps.setObject(Bitmap(image), forKey: "sharp:\(pixels):\(path)" as NSString, cost: image.bytesPerRow * image.height) }
+        return image
+    }
+
     func cached(_ icon: FileIcon) -> CGImage? {
         bitmaps.object(forKey: Self.name(of: icon))?.image
     }
@@ -93,12 +107,15 @@ final class SpotIconStore {
         switch icon {
         case .file(let path): bodied(NSWorkspace.shared.icon(forFile: path))
         case .type(let suffix): bodied(NSWorkspace.shared.icon(for: UTType(filenameExtension: suffix) ?? .data))
-        case .image(let path): NSImage(contentsOfFile: path).flatMap { square($0, in: fitted($0.size))?.makeImage() }
+        case .image(let path): picture(path, pixels: pixels)
         }
     }
 
-    private nonisolated static func fitted(_ size: NSSize) -> NSRect {
-        let side = CGFloat(pixels)
+    private nonisolated static func picture(_ path: String, pixels: Int) -> CGImage? {
+        NSImage(contentsOfFile: path).flatMap { square($0, in: fitted($0.size, side: CGFloat(pixels)), side: pixels)?.makeImage() }
+    }
+
+    private nonisolated static func fitted(_ size: NSSize, side: CGFloat) -> NSRect {
         let scale = min(side / max(size.width, 1), side / max(size.height, 1))
         let width = size.width * scale
         let height = size.height * scale

@@ -55,7 +55,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .attention, .account: ""
             case .look: ""
             case .general, .developer: ""
-            case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in red."
+            case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in orange."
             case .contextMenu: "Press ⌘K on a link, a text or a file to see what you can do with it. Return runs the first action."
             }
         }

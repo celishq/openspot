@@ -694,7 +694,7 @@ final class PanelKeysTests: PanelCase {
 
         model.record(code: 36, modifiers: [])
 
-        XCTAssertEqual(model.keys.status, "Hold ⌃, ⌥ or ⌘ with a key.")
+        XCTAssertEqual(model.keys.status?.words, "Hold ⌃, ⌥ or ⌘ with a key.")
         XCTAssertEqual(model.recording, "key")
         XCTAssertEqual(keyField?.value, "")
         XCTAssertFalse(pickCalls.contains { $0.hasPrefix("key") })
@@ -706,7 +706,7 @@ final class PanelKeysTests: PanelCase {
 
         model.record(code: 49, modifiers: .option)
 
-        XCTAssertEqual(model.keys.status, "⌥Space is free.")
+        XCTAssertEqual(model.keys.status?.words, "⌥Space is free.")
         try await wait("the key call") { self.pickCalls.contains("key option+space") }
     }
 
@@ -717,7 +717,7 @@ final class PanelKeysTests: PanelCase {
 
         model.record(code: 1, modifiers: [])
         XCTAssertEqual(model.keys.pressed, "S")
-        XCTAssertEqual(model.keys.status, "Hold ⌃, ⌥ or ⌘ with a key.")
+        XCTAssertEqual(model.keys.status?.words, "Hold ⌃, ⌥ or ⌘ with a key.")
         model.record(code: 8, modifiers: .command)
         XCTAssertEqual(model.keys.pressed, "C")
         model.record(code: 36, modifiers: [])
@@ -747,7 +747,7 @@ final class PanelKeysTests: PanelCase {
 
         model.appCameToFront("Raycast")
 
-        XCTAssertEqual(model.keys.status, "⇧⌘ and a key opened Raycast. Change it there, or press another key.")
+        XCTAssertEqual(model.keys.status?.words, "⇧⌘ and a key opened Raycast. Change it there, or press another key.")
         XCTAssertEqual(model.keys.held, [])
         XCTAssertEqual(model.recording, "key")
     }
@@ -759,7 +759,7 @@ final class PanelKeysTests: PanelCase {
 
         model.appCameToFront("Raycast")
 
-        XCTAssertNil(model.keys.status)
+        XCTAssertNil(model.keys.status?.words)
         XCTAssertEqual(model.keys.held, [.command])
     }
 
@@ -798,7 +798,7 @@ final class PanelKeysTests: PanelCase {
         try await openKeyRow()
 
         model.toggleRecording(id: "float")
-        try await wait("the taken keys") { !self.model.keys.taken.isEmpty }
+        try await wait("the taken keys") { !self.model.keys.taken.all.isEmpty }
         model.record(code: 49, modifiers: .command)
 
         XCTAssertEqual(host.notes, ["⌘Space opens Spotlight."])
@@ -808,7 +808,7 @@ final class PanelKeysTests: PanelCase {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
         model.record(code: 13, modifiers: .shift)
-        XCTAssertNotNil(model.keys.status)
+        XCTAssertNotNil(model.keys.status?.words)
 
         model.hold([.shift, .option])
 
@@ -825,7 +825,7 @@ final class PanelKeysTests: PanelCase {
 
         model.hold(.command)
 
-        XCTAssertNil(model.keys.status)
+        XCTAssertNil(model.keys.status?.words)
         XCTAssertEqual(model.recording, "key")
     }
 
@@ -839,13 +839,13 @@ final class PanelKeysTests: PanelCase {
         try await wait("the recording") { self.model.recording == "key" }
         model.toggleRecording(id: "key")
         model.toggleRecording(id: "key")
-        try await wait("the taken keys") { !self.model.keys.taken.isEmpty }
+        try await wait("the taken keys") { !self.model.keys.taken.all.isEmpty }
 
         model.hold(.control)
         model.hold([])
         model.inputSourceChanged()
 
-        XCTAssertEqual(model.keys.status, "`⌃Space` switches the input source. Free it in Keyboard Shortcuts.")
+        XCTAssertEqual(model.keys.status?.words, "`⌃Space` switches the input source. Free it in Keyboard Shortcuts.")
         XCTAssertEqual(model.recording, "key")
     }
 
@@ -855,7 +855,7 @@ final class PanelKeysTests: PanelCase {
         try await openKeyRow()
 
         model.toggleRecording(id: "float")
-        try await wait("the taken keys") { !self.model.keys.taken.isEmpty }
+        try await wait("the taken keys") { !self.model.keys.taken.all.isEmpty }
         model.record(code: 1, modifiers: [.control, .option])
 
         XCTAssertEqual(host.notes, ["⌃⌥S opens Shelf."])

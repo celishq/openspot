@@ -688,6 +688,20 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(host.asked, ["sign out of your account"])
     }
 
+    func testAShortcutThatMacOSUsesIsAClash() async throws {
+        let spotlight: [String: Any] = ["enabled": true, "value": ["parameters": [32, 49, 1048576], "type": "standard"] as [String: Any]]
+        let data = try PropertyListSerialization.data(fromPropertyList: ["AppleSymbolicHotKeys": ["64": spotlight]], format: .binary, options: 0)
+        let url = model.files.systemKeys.url
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url)
+        try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
+        await read()
+
+        await book.set(try row("cups/key.fill"), to: "cmd+space")
+
+        XCTAssertEqual(book.rows.clash(of: "cups/key.fill"), "Also opens Spotlight")
+    }
+
     func testThePanelAndTheFactsLeaveOutClashFreeKeysAndMarkClashes() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         try script("mugs", toml: "title = 'Mugs'\n[actions.fill]\ntitle = 'Fill'", "")
@@ -696,8 +710,8 @@ final class SettingsBookTests: PanelCase {
         await book.set(try row("cups/open"), to: "ctrl+option+k")
         await book.set(try row("mugs/open"), to: "option+ctrl+k")
 
-        XCTAssertEqual(book.rows.clashing, ["cups/open", "mugs/open"])
-        XCTAssertEqual(book.rows.clash(of: "cups/open"), "Also Mugs · Open")
+        XCTAssertEqual(book.rows.clash(of: "cups/open"), "Also opens Mugs")
+        XCTAssertEqual(book.rows.clash(of: "mugs/open"), "Also opens Cups")
         XCTAssertNil(book.rows.clash(of: "cups/key.fill"))
     }
 

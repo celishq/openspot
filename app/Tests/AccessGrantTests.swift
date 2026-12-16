@@ -298,20 +298,6 @@ final class AccessGrantTests: PanelCase {
         XCTAssertFalse(ran)
     }
 
-    func testWhenTheLastAccessOfAPressedKeysOnlySpotTurnsOnOnlySettingsOpensAtItsKeys() async throws {
-        try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\nuses = { calendar = '' }\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
-        await model.reload()
-        try await wait("the mark") { self.waiting.contains("shift") }
-        model.press("shift")
-        try await wait("the ask") { self.model.grant?.spot == "shift" }
-
-        try await turn(.calendars)
-
-        try await wait("the end of the grant") { self.model.grant == nil }
-        try await wait("Settings over Arrange") { self.model.isHubOpen }
-        try await wait("the access sheet closed") { self.model.openSheetID == nil }
-    }
-
     func testAPressOfAKeysOnlySpotFromAHiddenPanelOpensOnlySettings() async throws {
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("shift"), toml: "title = 'Shift'\n\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'")
         await model.reload()
@@ -533,6 +519,23 @@ final class AccessGrantTests: PanelCase {
         try await wait("the end") { self.model.grant == nil }
         XCTAssertEqual(host.confirms, ["Snap is ready"])
         XCTAssertFalse(FileManager.default.fileExists(atPath: shot.path))
+    }
+
+    func testAnAccessGivenToASpotWithNoSheetEndsWithNoSettingsAndRunsNoAction() async throws {
+        let moved = folder.appendingPathComponent("moved")
+        try "#!/bin/sh\necho moved > '\(moved.path)'\n".writeScript(to: spots.spotFile("move"), toml: "title = 'Move'\nuses = { screen = '' }\n\n[actions.place]\ntitle = 'Place'\n[actions.left]\ntitle = 'Left'")
+        await model.reload()
+        model.readLocks()
+        try await wait("the lock") { self.model.waits("move") }
+
+        model.press("move")
+        try await wait("the ask") { self.model.grant?.steps == [.screen] }
+        try await turn(.screen)
+
+        try await wait("the end") { self.model.grant == nil }
+        XCTAssertEqual(host.confirms, ["Move is ready"])
+        XCTAssertNotEqual(model.arranging, .hub)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: moved.path))
     }
 
     func testAnInstallOfASpotThatLacksAnAccessAsksInAnAlertAndNotThePanel() async throws {

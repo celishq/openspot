@@ -1,4 +1,4 @@
-.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit demo samples dev-state dev-sign dev-revoke account examples admin store-sign store-publish release release-build
+.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-sign store-publish release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 GENERATE := cd app && xcodegen generate >/dev/null
@@ -6,6 +6,7 @@ XCODE := cd app && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcod
 NIGHTLY := .temp/dd/Build/Products/Debug/Openspot Nightly.app
 PREVIEW := .temp/preview/Build/Products/Preview/Openspot Nightly.app
 SERVERS = $(if $(filter-out production local,$(TO)),$(error TO takes production or local),$(TO))
+SPOTS = $(wildcard $(if $(S),$(addsuffix /$(S).spot,store examples admin),store/*.spot))
 
 help:
 	@echo "make build [TO=production|local]    builds the Debug app, Openspot Nightly"
@@ -22,6 +23,8 @@ help:
 	@echo "make account [AS=alice|bob|carol|none]  signs the Debug build in as a test account, or out"
 	@echo "make examples | samples             adds the example spots, writes the samples of the store spots"
 	@echo "make admin                          adds the spots of a Store admin, such as Releases"
+	@echo "make spots                          lists the spots of store, examples and admin by their ids"
+	@echo "make spots-install [S=<id>]         adds one of them to the Debug build, or every store spot"
 	@echo "make demo D=attachment|toast|signing  sets up a demo"
 	@echo "make store-sign TO=production|local signs each store and core spot, in place as the installed app's account, or into .temp/store-sign as the Debug build's"
 	@echo "make store-publish TO=production|local  publishes each store spot"
@@ -125,6 +128,16 @@ examples:
 admin:
 	mkdir -p .temp/openspot/spots
 	cp -R admin/. .temp/openspot/spots/
+
+spots:
+	@sh scripts/spot-list.sh
+
+spots-install:
+	$(if $(SPOTS),,$(error No spot $(S) in store, examples or admin. make spots lists them))
+	sh scripts/spot-build.sh $(SPOTS)
+	mkdir -p .temp/openspot/spots
+	rm -rf $(addprefix .temp/openspot/spots/,$(notdir $(SPOTS)))
+	cp -R $(SPOTS) .temp/openspot/spots/
 
 store-sign:
 	$(if $(SERVERS),,$(error Give the account: make store-sign TO=production or TO=local))

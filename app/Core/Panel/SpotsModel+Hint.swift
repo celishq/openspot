@@ -18,7 +18,7 @@ extension SpotsModel {
         }
         if let dryRun = dryRunRow.hint { return [dryRun, settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ") }
         if let slashHint { return slashHint }
-        if let soleHint { return soleHint }
+        if let mainHint { return mainHint }
         let keys = target.flatMap { target in
             actionMenu(on: target)?.hint(
                 stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },

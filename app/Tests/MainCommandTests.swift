@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SoleCommandTests: PanelCase {
+final class MainCommandTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try FileManager.default.createDirectory(at: core.appendingPathComponent("openspot.spot", isDirectory: true), withIntermediateDirectories: true)
@@ -48,6 +48,25 @@ final class SoleCommandTests: PanelCase {
         try await wait("the command") { host.confirms == ["Ran edit"] }
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(host.dismissals, 0)
+    }
+
+    func testReturnRunsTheFirstOfSeveralCommandsOfASpotWithNoSheetAndTheMenuListsTheRest() async throws {
+        try script("move", toml: "title = 'Move'\n[actions.place]\ntitle = 'Place Window'\n[actions.left]\ntitle = 'Left Side'\n[actions.full]\ntitle = 'Full Screen'")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "move"
+        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "move" })
+
+        XCTAssertEqual(model.hint, "⏎ Place Window   ⌘, Settings   ⌘K Actions")
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+        XCTAssertEqual(try XCTUnwrap(model.menu).rows.map(\.title), ["Place Window", "Left Side", "Full Screen", "Hide from Search"])
+        model.closeMenu()
+        model.runSelected()
+
+        try await wait("the first command") { host.confirms == ["Ran place"] }
+        XCTAssertNil(model.openSheetID)
+        XCTAssertEqual(host.dismissals, 1)
     }
 
     func testReturnOnAnActionWithADryRunShowsWhatItWouldDoAndReturnAgainRunsIt() async throws {
@@ -166,7 +185,7 @@ final class SoleCommandTests: PanelCase {
         model.query = "dictate"
         model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" })
 
-        XCTAssertEqual(try entry("dictate").spot.soleCommand, "dictate")
+        XCTAssertEqual(try entry("dictate").spot.mainCommand, "dictate")
         XCTAssertFalse(try entry("dictate").spot.opensOnReturn)
         XCTAssertEqual(model.hint, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
@@ -300,7 +319,7 @@ final class SoleCommandTests: PanelCase {
         try script("wipe", toml: wiping)
         _ = try model.files.config.change { $0.assign(.tap(.option), to: "wipe", act: .command("wipe")) }
         await model.reload()
-        let key = try XCTUnwrap(model.assignedKeys.first { $0.spot == "wipe" })
+        let key = try XCTUnwrap(model.assignedKeys.all.first { $0.spot == "wipe" })
 
         let open = GlobalKey(spot: "wipe", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+w"))))
 

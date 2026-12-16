@@ -4,9 +4,24 @@ extension SpotsModel {
     public func press(_ key: GlobalKey) {
         asOnePress {
             use(key.spot)
+            let turns = turns(of: key)
+            if turns.count > 1 { return run(turns, of: key.spot) }
             if let words = confirmWords(of: key) { return wait(words, of: key.spot) { [weak self] in self?.run(key) } }
             run(key)
         }
+    }
+
+    private func turns(of key: GlobalKey) -> [Manifest.Action] {
+        guard let spot = runsByID[key.spot]?.spot else { return [] }
+        return assignedKeys.turns(of: key.item, at: key.trigger).compactMap { turn in
+            spot.commands.first { turn.act == .command($0.id) }
+        }
+    }
+
+    private func run(_ turns: [Manifest.Action], of id: String) {
+        guard let run = runsByID[id], let first = turns.first else { return }
+        run.pressKey(first.id, values: turns.compactMap(\.value))
+        flash(.symbol(run.spot.symbol))
     }
 
     private func confirmWords(of key: GlobalKey) -> String? {
@@ -37,22 +52,26 @@ extension SpotsModel {
         guard case .command(let command) = key.act else { return float(key.spot) }
         guard let run = runsByID[key.spot] else { return }
         run.pressKey(command)
-        flashSymbol = run.spot.symbol(of: command)
-        flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashSymbol = nil }
+        flash(run.spot.icon(of: command))
+    }
+
+    private func flash(_ icon: Icon) {
+        flashIcon = icon
+        flashWatch.after(flashPause, leeway: .zero) { [weak self] in self?.flashIcon = nil }
     }
 
     private func open(byKey entry: Entry) {
-        guard entry.soleCommand == nil else { return run(entry) }
+        guard entry.mainCommand == nil else { return run(entry) }
         if entry.kind.opensSheet { endFlow() }
         press(entry.id)
     }
 
-    public func menuBarSymbol(during toast: ToastKind?) -> String? {
-        flashSymbol ?? toast?.symbol
+    public func menuBarIcon(during toast: ToastKind?) -> Icon? {
+        flashIcon ?? toast?.symbol.map(Icon.symbol)
     }
 
     public var isMenuBarLit: Bool {
-        runningSummary == nil && (toasts.isShown || flashSymbol != nil)
+        runningSummary == nil && (toasts.isShown || flashIcon != nil)
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
@@ -187,7 +206,7 @@ extension SpotsModel {
         case .command where openSheetID == entry.id, .sheet where openSheetID == entry.id:
             closeSheet(moving: true)
         case .command(let command):
-            runSole(command, of: entry)
+            runMain(command, of: entry)
         case .sheet:
             pushFirst(entry.id, moving: true)
         case .none:
@@ -199,13 +218,13 @@ extension SpotsModel {
         entry.item == nil && entry.spot.rows != nil
     }
 
-    var soleHint: String? {
+    var mainHint: String? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
         return ["⏎ \(entry.spot.commands.first?.title ?? command)", settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ")
     }
 
-    private func runSole(_ command: String, of entry: Entry) {
-        let key = assignedKeys.first { $0.spot == entry.id && $0.act == .command(command) }
+    private func runMain(_ command: String, of entry: Entry) {
+        let key = assignedKeys.all.first { $0.spot == entry.id && $0.act == .command(command) }
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
         if let words = confirmWords(of: key) {
             hidePanel(after: .close)
