@@ -5,8 +5,11 @@
 // Accessibility refuses opens its settings.
 import AppKit
 
+let arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.first == "keys" { KeyTrial.run(arguments) }
+
 let board = Board()
-let moves = Moves()
+let lastPlaces = LastPlaces()
 var shown: String?
 
 /// Moves the front window, keeps the frame it had, then ends the call.
@@ -15,7 +18,7 @@ func move(_ window: Held?, to frame: String, call: String) {
         let done = openspot(["window", "move", frame])
         let text = String(decoding: done.output + done.errors, as: UTF8.self)
         DispatchQueue.main.async {
-            if done.status == 0, let window { moves.keep(window) }
+            if done.status == 0, let window { lastPlaces.keep(window) }
             moved(status: done.status, text: text, call: call)
         }
     }
@@ -36,82 +39,13 @@ func moved(status: Int32, text: String, call: String) {
     run(["open", link]) { Link.end(call) }
 }
 
-/// Runs a command, then calls `done` on the main queue.
-func run(_ words: [String], done: @escaping () -> Void) {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    process.arguments = words
-    process.standardInput = FileHandle.nullDevice
-    process.standardOutput = FileHandle.nullDevice
-    process.terminationHandler = { _ in DispatchQueue.main.async(execute: done) }
-    do { try process.run() } catch { done() }
-}
-
-/// Runs `openspot` with these words in this program's process group, hands it the bytes on its stdin, and gives back its
-/// status, what it printed and its errors.
-func openspot(_ words: [String], input: Data = Data()) -> (status: Int32, output: Data, errors: Data) {
-    var ends: [[Int32]] = [[0, 0], [0, 0], [0, 0]]
-    guard ends.indices.allSatisfy({ pipe(&ends[$0]) == 0 }) else { return (1, Data(), Data()) }
-    var actions: posix_spawn_file_actions_t?
-    posix_spawn_file_actions_init(&actions)
-    for (fd, end) in [ends[0][0], ends[1][1], ends[2][1]].enumerated() { posix_spawn_file_actions_adddup2(&actions, end, Int32(fd)) }
-    for end in ends.joined() { posix_spawn_file_actions_addclose(&actions, end) }
-    let arguments = (["openspot"] + words).map { strdup($0) } + [nil]
-    var process: pid_t = 0
-    let spawned = posix_spawnp(&process, "openspot", &actions, nil, arguments, environ)
-    posix_spawn_file_actions_destroy(&actions)
-    arguments.forEach { free($0) }
-    [ends[0][0], ends[1][1], ends[2][1]].forEach { close($0) }
-    let given = FileHandle(fileDescriptor: ends[0][1], closeOnDealloc: true)
-    let printed = FileHandle(fileDescriptor: ends[1][0], closeOnDealloc: true)
-    let failed = FileHandle(fileDescriptor: ends[2][0], closeOnDealloc: true)
-    guard spawned == 0 else { return (127, Data(), Data("Openspot cannot run `openspot`.\n".utf8)) }
-    var errors = Data()
-    let reading = DispatchGroup()
-    DispatchQueue.global().async(group: reading) { errors = failed.readDataToEndOfFile() }
-    try? given.write(contentsOf: input)
-    try? given.close()
-    let output = printed.readDataToEndOfFile()
-    reading.wait()
-    var status: Int32 = 0
-    waitpid(process, &status, 0)
-    return (status & 0x7f == 0 ? (status >> 8) & 0xff : 128 + status & 0x7f, output, errors)
-}
-
-/// Answers `keys` with what each key makes of the block and quits, so a test reaches the board's rules with no window.
-/// A key is an arrow, such as `left`, `shift+left` or `option+left`, a cell under the pointer, such as `0,0`, or a drag of cells, such as `0,0-2,5`.
-let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments.first == "keys" {
-    func rect(_ text: String) -> CGRect? {
-        let numbers = text.split(separator: " ").compactMap { Double($0) }
-        return numbers.count == 4 ? CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3]) : nil
-    }
-    let rects = arguments.dropFirst().prefix(2).map { $0.split(separator: ";").compactMap { rect(String($0)) } }
-    guard rects.count == 2, let window = rects[0].first, !rects[1].isEmpty else {
-        FileHandle.standardError.write(Data("Use: windows keys '<x y width height>' '<area>[;<area>]...' <key>...\n".utf8))
-        exit(2)
-    }
-    var desk = Desk(areas: rects[1], window: window)
-    for key in arguments.dropFirst(3) {
-        let parts = key.split(separator: "+").map(String.init)
-        if let way = parts.last.flatMap(Desk.Way.init) {
-            desk.press(parts.count == 1 ? .place : parts[0] == "shift" ? .size : .slide, way)
-        } else {
-            let corners = key.split(separator: "-").map { $0.split(separator: ",").compactMap { Int($0) } }
-            desk.point(from: (corners[0][0], corners[0][1]), to: (corners.last![0], corners.last![1]), columns: Board.columns, rows: Board.rows)
-        }
-        print("\(desk.frame?.words ?? "")|\(desk.block?.words ?? "")")
-    }
-    exit(0)
-}
-
-/// Keeps the block of a zone as the value of its action, with the picture of it. A new zone gets an action with its name,
+/// Keeps the area of a zone as the value of its action, with the picture of it. A new zone gets an action with its name,
 /// and then Openspot records its shortcut.
 func save(_ zone: Zone, call: String) {
-    guard let block = zone.block else { return Link.end(call) }
+    guard let area = zone.area else { return Link.end(call) }
     DispatchQueue.global().async {
         let id = zone.id(among: zone.id == nil ? zones() : [])
-        let action = ["action", "add", id, "--value", block.parts, "--icon", block.icon()]
+        let action = ["action", "add", id, "--value", area.parts, "--icon", area.icon()]
         let steps = zone.id == nil ? [action + ["--title", zone.name], ["setting", "change", "key.\(id)"]] : [action]
         for words in steps {
             let done = openspot(words)
@@ -128,10 +62,10 @@ func zones() -> [Zone] {
     Zone.all(in: String(decoding: openspot(["action", "list"]).output, as: UTF8.self))
 }
 
-/// Shows the board, to place the front window or to choose the block of a zone.
+/// Shows the board, to place the front window or to choose the area of a zone.
 func show(_ zone: Zone?, call: String) {
     let front = Front.read()
-    board.show(front, before: front.window.flatMap(moves.before), zone: zone) { choice in
+    board.show(front, before: front.window.flatMap(lastPlaces.before), zone: zone) { choice in
         shown = nil
         switch choice {
         case nil: Link.end(call)
@@ -147,7 +81,7 @@ Link.listen { call in
     Link.start(call.id)
     let action = call.arguments.first ?? ""
     guard action == "place" || action == "zone" else {
-        if let block = call.input("openspot.value").flatMap(Block.init(parts:)) { return move(Front.read().window, to: block.parts, call: call.id) }
+        if let area = call.input("openspot.value").flatMap(Area.init(parts:)) { return move(Front.read().window, to: area.parts, call: call.id) }
         return moved(status: 1, text: "This zone has no area. Press its icon in the Settings of Windows.", call: call.id)
     }
     guard shown == nil else { return Link.end(call.id) }

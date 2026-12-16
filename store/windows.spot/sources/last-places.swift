@@ -8,7 +8,7 @@ struct Held: Equatable {
 
 /// The frame that each of the last windows had before its last move. It lies in the spot's data, since the spot ends
 /// between two presses.
-struct Moves {
+struct LastPlaces {
     private static let limit = 20
     private let file = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OPENSPOT_DATA"] ?? "/dev/null").appendingPathComponent("moves")
 

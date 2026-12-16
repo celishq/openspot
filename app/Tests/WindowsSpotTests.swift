@@ -29,12 +29,12 @@ final class WindowsSpotTests: RepoSpotsCase {
             func show(_ front: Front, before: CGRect?, zone: Zone? = nil, picked: @escaping (Choice?) -> Void) {
                 note("show")
                 if let before { note("before \\(before.words)") }
-                if let zone { note("zone \\(zone.name) \\(zone.block?.parts ?? "none")") }
-                let third = Block(x: Span(start: 0, length: 1 / 4), y: .full)
+                if let zone { note("zone \\(zone.name) \\(zone.area?.parts ?? "none")") }
+                let third = Area(x: Span(start: 0, length: 1 / 4), y: .full)
                 switch ProcessInfo.processInfo.environment["BOARD"] ?? "" {
                 case "cancel": DispatchQueue.main.async { picked(nil) }
                 case "left": DispatchQueue.main.async { picked(.place(CGRect(x: 0, y: 25, width: 720, height: 875))) }
-                case "save": DispatchQueue.main.async { picked(.save(Zone(id: zone?.id, name: third.name, block: third))) }
+                case "save": DispatchQueue.main.async { picked(.save(Zone(id: zone?.id, name: third.name, area: third))) }
                 default: self.picked = picked
                 }
             }
@@ -46,11 +46,11 @@ final class WindowsSpotTests: RepoSpotsCase {
             }
             func land() { note("land") }
         }
-        """, "face.swift": "import Foundation\n", "front.swift": """
+        """, "front.swift": """
         import Foundation
         struct Front {
             let window: Held?
-            let areas = [CGRect(x: 0, y: 25, width: 1440, height: 875)]
+            let displays = [CGRect(x: 0, y: 25, width: 1440, height: 875)]
             static func read() -> Front { Front(window: Held(id: "7-42", frame: CGRect(x: 100, y: 120, width: 800, height: 600))) }
         }
         """]
@@ -265,7 +265,7 @@ final class WindowsSpotTests: RepoSpotsCase {
         XCTAssertEqual(notes(in: folder), "show\nland\nshow\nbefore 100 120 800 600\n")
     }
 
-    func testAPressHoldsItsCallUntilTheBlockIsAppliedAndMovesTheFrontWindowToIt() async throws {
+    func testAPressHoldsItsCallUntilTheAreaIsAppliedAndMovesTheFrontWindowToIt() async throws {
         let folder = try temporaryFolder()
         let (script, frames) = try await windows(in: folder, board: "left")
         defer { script.stop() }
