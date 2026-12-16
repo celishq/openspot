@@ -51,7 +51,7 @@ struct HubView: View {
         .onDrop(of: [.fileURL], delegate: HubSpotDrop(model: model))
         .overlay(alignment: .topLeading) { HubLayers(model: model) }
         .sheet(item: Binding(get: { [model] in model.hub.session.signedPage }, set: { [model] in if $0 == nil { model.closeSignedHistory() } })) { page in
-            HubSigners(model: model, history: page.history)
+            SignedHistorySheet(model: model, history: page.history)
         }
         .id(SpotLoadedTheme.shared.layout)
     }

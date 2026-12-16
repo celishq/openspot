@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubSigners: View {
+struct SignedHistorySheet: View {
     let model: SpotsModel
     let history: SignedHistory
     @State private var showsAll = false
