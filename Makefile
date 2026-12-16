@@ -1,4 +1,4 @@
-.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit demo samples dev-state dev-sign dev-revoke account examples admin store-sign store-publish release release-build
+.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit demo samples dev-state dev-sign dev-revoke account examples admin store store-sign store-publish release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 GENERATE := cd app && xcodegen generate >/dev/null
@@ -22,6 +22,7 @@ help:
 	@echo "make account [AS=alice|bob|carol|none]  signs the Debug build in as a test account, or out"
 	@echo "make examples | samples             adds the example spots, writes the samples of the store spots"
 	@echo "make admin                          adds the spots of a Store admin, such as Releases"
+	@echo "make store [S=windows]              adds the store spots of this tree, or the one that S names"
 	@echo "make demo D=attachment|toast|signing  sets up a demo"
 	@echo "make store-sign TO=production|local signs each store and core spot, in place as the installed app's account, or into .temp/store-sign as the Debug build's"
 	@echo "make store-publish TO=production|local  publishes each store spot"
@@ -125,6 +126,11 @@ examples:
 admin:
 	mkdir -p .temp/openspot/spots
 	cp -R admin/. .temp/openspot/spots/
+
+store:
+	sh scripts/spot-build.sh store/$(or $(S),*).spot
+	mkdir -p .temp/openspot/spots
+	for spot in store/$(or $(S),*).spot; do rm -rf ".temp/openspot/spots/$${spot##*/}" && cp -R "$$spot" .temp/openspot/spots/ || exit 1; done
 
 store-sign:
 	$(if $(SERVERS),,$(error Give the account: make store-sign TO=production or TO=local))
