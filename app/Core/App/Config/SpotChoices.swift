@@ -45,6 +45,14 @@ public struct SpotChoices: Equatable, Sendable {
         return defaults.choices.first { choice in choice.key == key && self.choice(of: choice.id)?.key == nil }?.id
     }
 
+    func key(of id: String, over defaults: SpotChoices = SpotChoices()) -> ActionKey? {
+        choice(of: id)?.key ?? defaults.choice(of: id)?.key
+    }
+
+    mutating func set(key: ActionKey?, of id: String) {
+        change(id) { $0.key = key }
+    }
+
     public func size(of id: String) -> SpotSize? {
         choice(of: id)?.size
     }

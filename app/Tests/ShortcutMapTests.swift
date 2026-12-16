@@ -52,6 +52,7 @@ final class ShortcutMapTests: XCTestCase {
         XCTAssertEqual(map.use(of: try key("k"), in: .command).look, .closed)
         XCTAssertEqual(map.use(of: try key("k"), in: .command).words, "belongs to apps")
         XCTAssertEqual(map.use(of: try key("k"), in: [.option, .command]).look, .free)
+        XCTAssertEqual(map.use(of: try key("k"), in: [.shift, .command]).look, .free)
         XCTAssertEqual(map.use(of: try key("k"), in: []).look, .closed)
         XCTAssertEqual(map.use(of: try key("k"), in: []).words, "needs ⌃ or ⌥")
         XCTAssertEqual(map.use(of: try key("backspace"), in: .option).look, .closed)

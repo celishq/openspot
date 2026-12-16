@@ -7,14 +7,14 @@ public struct SettingRows: Equatable, Sendable {
 
     public init() {}
 
-    init(_ rows: [SettingRow], system: [TakenKey] = []) {
+    init(_ rows: [SettingRow], system: [TakenKey] = [], spots: Set<String>? = nil) {
         all = rows
         let taken = TakenKeys(rows, system: system)
         for key in taken.all {
             guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
             uses[item] = use
         }
-        shortcutMap = ShortcutMap(rows, taken: taken)
+        shortcutMap = ShortcutMap(rows.filter { $0.isOfApp || spots?.contains($0.spot) != false }, taken: taken)
     }
 
     public func clash(of item: String) -> String? {
@@ -27,6 +27,10 @@ public struct SettingRows: Equatable, Sendable {
 
     public func row(_ item: String) -> SettingRow? {
         all.first { $0.item == item }
+    }
+
+    public var panelShortcuts: [SettingRow] {
+        all.filter(\.isPanelShortcut)
     }
 
     public func rows(of spot: String) -> [SettingRow] {

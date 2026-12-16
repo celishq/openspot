@@ -29,7 +29,9 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 - To switch between a few actions of one spot with one shortcut, such as the zones of Windows, give each of them that
   shortcut. Each press takes the next one.
 - A shortcut can be a key combination such as `⌃⌥K`, a shake, or a tap of one modifier key, such as `⌥`. A key
-  with only `⌘` or `⇧⌘` stays with your apps, so add `⌥` or `⌃` to it.
+  with only `⌘` stays with your apps, so add `⌥`, `⌃` or `⇧` to it.
+- The shortcuts under In the Panel work only while the panel is open. You can change the ones that open a spot, such as
+  the Timeline.
 - A switch takes effect at once.
 - To choose where a spot shows, use the switches under Open It; see
   [Choose where a spot shows](the-panel.md#choose-where-a-spot-shows).

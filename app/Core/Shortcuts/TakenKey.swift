@@ -22,6 +22,7 @@ public struct TakenKey: Equatable, Sendable {
         case .open: "opens \(row.name)"
         case .float: "floats \(row.name)"
         case .command: "runs \(row.name) · \(row.title)"
+        case nil where row.isPanelShortcut: "opens \(row.name) in the panel"
         case nil: row.key == AppSetting.fixKey.rawValue ? "opens a fix" : "opens \(AppSetting.name)"
         }
     }

@@ -222,18 +222,20 @@ public final class SettingsBook {
             Task { await remove(row) }
             return true
         }
-        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else {
-            note = SettingsNote(words: "Add ⌥ or ⌃ to the key")
-            return true
-        }
         let value = (modifiers + [name]).joined(separator: "+")
-        if let shortcut = Shortcut(text: value), shortcut.isAppKey {
-            note = SettingsNote(words: "\(shortcut.label) \(Shortcut.appUse). Add ⌥ or ⌃ to it")
+        if let refusal = row.isPanelShortcut ? KeyMeaning.refusal(of: value, for: row.name) : Self.refusal(of: value, modifiers) {
+            note = SettingsNote(words: refusal)
             return true
         }
         recording = nil
         Task { await set(row, to: value) }
         return true
+    }
+
+    private static func refusal(of value: String, _ modifiers: [String]) -> String? {
+        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else { return "Add ⌥ or ⌃ to the key" }
+        guard let shortcut = Shortcut(text: value), shortcut.isAppKey else { return nil }
+        return "\(shortcut.label) \(Shortcut.appUse). Add ⌥, ⌃ or ⇧ to it"
     }
 
     @discardableResult

@@ -84,7 +84,7 @@ public struct Shortcut: Hashable, Sendable {
     static let appUse = "belongs to apps"
 
     public var isAppKey: Bool {
-        modifiers == .command || modifiers == [.command, .shift]
+        modifiers == .command
     }
 
     public var text: String {

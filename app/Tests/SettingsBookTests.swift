@@ -481,12 +481,43 @@ final class SettingsBookTests: PanelCase {
         book.startRecording(try row("cups/open"))
         XCTAssertTrue(book.record(key: "k", modifiers: ["cmd"]))
         XCTAssertEqual(book.recording, "cups/open")
-        XCTAssertEqual(book.note?.words, "⌘K belongs to apps. Add ⌥ or ⌃ to it")
-        XCTAssertTrue(book.record(key: "k", modifiers: ["cmd", "shift"]))
-        XCTAssertEqual(book.recording, "cups/open")
+        XCTAssertEqual(book.note?.words, "⌘K belongs to apps. Add ⌥, ⌃ or ⇧ to it")
 
-        XCTAssertTrue(book.record(key: "k", modifiers: ["cmd", "option"]))
+        XCTAssertTrue(book.record(key: "k", modifiers: ["cmd", "shift"]))
         XCTAssertNil(book.recording)
+        try await wait("the recorded key") { (try? self.row("cups/open").value) == "cmd+shift+k" }
+    }
+
+    func testAKeyOfASpotInThePanelIsARowThatRecordsOnlyKeysThePanelTakes() async throws {
+        try script("cups", toml: "title = 'Cups'", "")
+        try script("mugs", toml: "title = 'Mugs'", "")
+        try model.files.config.change { $0.arrangement.set(key: ActionKey(text: "cmd+shift+u"), of: "cups") }
+        await read()
+
+        XCTAssertEqual(book.rows.panelShortcuts.map(\.item), ["cups/panel-shortcut"])
+        XCTAssertEqual(KeyMeaning.listed.map(\.label), ["⌘K", "⌘⏎", "⌘,", "⌘Y", "⌘P", "⌘W", "⌘[", "⌘]"])
+        let cups = try row("cups/panel-shortcut")
+        XCTAssertEqual(book.value(of: cups).caps, ["⇧", "⌘", "U"])
+        XCTAssertFalse(cups.isSpotKey)
+
+        book.startRecording(cups)
+        XCTAssertFalse(book.recordTap(.option))
+        for (key, modifiers, words) in [
+            ("u", ["option"], "In the panel, hold ⌘ with a letter or a digit"), ("k", ["cmd"], "⌘K already works in the panel"),
+            ("c", ["cmd"], "⌘C already works in the panel"), ("y", ["cmd", "shift"], "⇧⌘Y is for Timeline")
+        ] {
+            XCTAssertTrue(book.record(key: key, modifiers: modifiers))
+            XCTAssertEqual(book.note?.words, words)
+            XCTAssertEqual(book.recording, "cups/panel-shortcut")
+        }
+        XCTAssertTrue(book.record(key: "j", modifiers: ["cmd"]))
+        try await wait("the key in the config") { self.config.arrangement.key(of: "cups") == ActionKey(text: "cmd+j") }
+
+        await read()
+        await book.set(try row("mugs/open"), to: "cmd+j")
+        XCTAssertEqual(book.rows.clash(of: "mugs/open"), "Also opens Cups in the panel")
+        await book.remove(try row("cups/panel-shortcut"))
+        XCTAssertNil(config.arrangement.key(of: "cups"))
     }
 
     func testATappedModifierBecomesTheKeyOfASpotButNotOfTheApp() async throws {
