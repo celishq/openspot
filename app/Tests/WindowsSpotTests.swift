@@ -78,9 +78,11 @@ final class WindowsSpotTests: RepoSpotsCase {
         ])
     }
 
-    func testAShiftArrowMovesTheEdgeThatIsFreeAndStopsAtTheFullSide() async throws {
+    func testAShiftArrowGrowsToTheRightAndUpOnEachSideAndStopsAtTheFullSide() async throws {
         let left = try await press("left", "shift+right", "shift+right", "shift+right", "shift+right", "shift+left")
-        let right = try await press("right", "shift+left", "shift+right", "shift+right")
+        let right = try await press("right", "shift+right", "shift+left", "shift+left")
+        let top = try await press("up", "shift+up", "shift+down", "shift+down")
+        let bottom = try await press("down", "shift+up", "shift+down", "shift+down")
         let center = try await press("left", "right", "shift+right")
 
         XCTAssertEqual(left.map { $0.split(separator: "|")[1] }, [
@@ -89,7 +91,37 @@ final class WindowsSpotTests: RepoSpotsCase {
         XCTAssertEqual(right.map { $0.split(separator: "|")[1] }, [
             "Right, 1/2 wide, full height", "Right, 2/3 wide, full height", "Right, 1/2 wide, full height", "Right, 1/3 wide, full height"
         ])
+        XCTAssertEqual(top.map { $0.split(separator: "|")[1] }, [
+            "Top, full width, 1/2 high", "Top, full width, 2/3 high", "Top, full width, 1/2 high", "Top, full width, 1/3 high"
+        ])
+        XCTAssertEqual(bottom.map { $0.split(separator: "|")[1] }, [
+            "Bottom, full width, 1/2 high", "Bottom, full width, 2/3 high", "Bottom, full width, 1/2 high", "Bottom, full width, 1/3 high"
+        ])
         XCTAssertEqual(center.last, "240 25 960 875|Center, 2/3 wide, full height")
+    }
+
+    func testAChosenWidthAndHeightKeepTheirPlaceAndAnArrowMovesThem() async throws {
+        let chosen = try await press("width=1/3", "height=1/2", "right", "height=1", "width=keep")
+        let side = try await press("right", "width=1/4")
+
+        XCTAssertEqual(chosen, [
+            "100 120 480 600|1/3 wide, same height",
+            "100 120 480 438|1/3 wide, 1/2 high",
+            "480 120 480 438|Center, 1/3 wide, 1/2 high",
+            "480 25 480 875|Center, 1/3 wide, full height",
+            "320 25 800 875|Center, same width, full height"
+        ])
+        XCTAssertEqual(side.last, "1080 25 360 875|Right, 1/4 wide, full height")
+    }
+
+    func testAPointedDotTakesTheChosenSizeAroundItAndOneDotWithNoSize() async throws {
+        let sized = try await press("width=1/2", "height=1/2", "3,3", "0,0", "5,5")
+        let none = try await press("0,0")
+
+        XCTAssertEqual(sized[2], "480 317 720 437|1/2 wide, 1/2 high")
+        XCTAssertEqual(sized[3], "-0.01 25 720 438|Top left, 1/2 wide, 1/2 high")
+        XCTAssertEqual(sized[4], "720 463 720 437|Bottom right, 1/2 wide, 1/2 high")
+        XCTAssertEqual(none, ["-0.01 25 240 146|Top left, 1/6 wide, 1/6 high"])
     }
 
     func testAnOptionArrowMovesTheWindowAtItsOwnSize() async throws {

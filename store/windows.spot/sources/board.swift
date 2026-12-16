@@ -67,10 +67,10 @@ final class Shade {
     }
 }
 
-/// The cells of the board, which the person hovers, presses and drags over. It draws nothing, and hands on the block under
+/// The cells of the board, which the person hovers, presses and drags over. It draws nothing, and hands on the cells under
 /// the pointer, or nil when the pointer leaves.
 final class Cells: NSView {
-    var change: (Block?, Bool) -> Void = { _, _ in }
+    var change: ((from: (Int, Int), to: (Int, Int))?, Bool) -> Void = { _, _ in }
     private let columns: Int
     private let rows: Int
     private var anchor: (Int, Int)?
@@ -98,7 +98,7 @@ final class Cells: NSView {
         let now = cell(at: event)
         guard final || hover.map({ $0 != now }) ?? true else { return }
         hover = now
-        change(Block(columns: columns, rows: rows, from: anchor ?? now, to: now), final)
+        change((anchor ?? now, now), final)
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -160,7 +160,6 @@ final class Board: NSObject, NSWindowDelegate {
     private static let start = "Drag, or press an arrow key"
     private static let ways: [UInt16: Desk.Way] = [123: .left, 124: .right, 125: .down, 126: .up]
     private var desk = Desk(areas: [.zero], window: .zero)
-    private var chosen: Block?
     private var before: CGRect?
     private var app: NSRunningApplication?
     private var panel: BoardPanel?
@@ -176,7 +175,6 @@ final class Board: NSObject, NSWindowDelegate {
         self.picked = picked
         self.before = before
         app = front.app
-        chosen = nil
         desk = Desk(areas: front.areas.isEmpty ? [.zero] : front.areas, window: front.window?.frame ?? .zero)
 
         let panel = BoardPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -216,15 +214,18 @@ final class Board: NSObject, NSWindowDelegate {
         let width = Look.width - Look.padding * 2
         let room = CGSize(width: width, height: min((width * area.height / max(area.width, 1)).rounded(), 400))
         let cells = Cells(frame: CGRect(origin: .zero, size: room), columns: Self.columns, rows: Self.rows)
-        cells.change = { [unowned self] block, final in
-            desk.block = block ?? chosen
+        cells.change = { [unowned self] corners, final in
+            if let (from, to) = corners { desk.point(from: from, to: to, columns: Self.columns, rows: Self.rows) } else { desk.leave() }
             if final { apply() } else { draw() }
         }
         let face = Face(icon: app?.icon, name: app?.localizedName ?? "Window", cells: cells, putsBack: before != nil)
         self.face = face
         draw()
 
-        let content = NSHostingView(rootView: FaceView(face: face) { [unowned self] in finish(nil) })
+        let content = NSHostingView(rootView: FaceView(face: face) { [unowned self] in finish(nil) } size: { [unowned self] side, length in
+            desk.size(side, length)
+            draw()
+        })
         content.sizingOptions = []
         let sheet = Look.sheet(room)
         let size = CGSize(width: Look.width + Look.margin * 2, height: sheet + Look.gap + Look.pill + Look.margin * 2)
@@ -247,7 +248,6 @@ final class Board: NSObject, NSWindowDelegate {
             guard let act: Desk.Act = held.isEmpty ? .place : held == .shift ? .size : held == .option ? .slide : nil else { return false }
             let display = desk.display
             desk.press(act, way)
-            chosen = desk.block
             if desk.display == display { draw() } else { layOut() }
             return true
         }

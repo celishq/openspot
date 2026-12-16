@@ -53,6 +53,18 @@ struct Span: Equatable {
         Span(forward ? .start : .end, length: length, start: 0, isOwn: isOwn)
     }
 
+    /// The same length around the middle of a cell, with its start on a line of cells, or at the edge it would cross.
+    func around(cell: Int, of count: Int) -> Span {
+        let start = (CGFloat(cell) + 0.5) / CGFloat(count) - length / 2
+        return Span(start: (start * CGFloat(count)).rounded() / CGFloat(count), length: length, isOwn: isOwn)
+    }
+
+    /// Whether a point of the side, in parts of it, lies in the span.
+    func holds(_ point: CGFloat) -> Bool { point > start && point < start + length }
+
+    /// Whether the span has this step of `lengths`.
+    func isStep(_ step: CGFloat) -> Bool { !isOwn && abs(length - step) <= Self.near }
+
     /// The next of start, middle and end in a direction, or nil at the edge. A full span becomes the half on that side.
     func moved(forward: Bool) -> Span? {
         if isFull && !isOwn { return Span(forward ? .end : .start, length: 1 / 2, start: 0, isOwn: false) }
@@ -62,9 +74,8 @@ struct Span: Equatable {
         return next.map { Span($0.0, length: length, start: 0, isOwn: isOwn) }
     }
 
-    /// The next length, longer when the key points away from what the span sits on.
-    func resized(forward: Bool) -> Span {
-        let grows = anchor == .end ? !forward : forward
+    /// The next length, longer or shorter.
+    func resized(grows: Bool) -> Span {
         let next = grows ? Self.lengths.first { $0 > length + Self.near } : Self.lengths.last { $0 < length - Self.near }
         return next.map { with(length: $0) } ?? self
     }

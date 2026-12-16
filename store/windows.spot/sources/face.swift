@@ -28,20 +28,22 @@ enum Look {
     static let head: CGFloat = 36
     static let pill: CGFloat = 22
     static let margin: CGFloat = 40
+    static let row: CGFloat = 22
+    static let rowGap: CGFloat = 6
     static let cellGap: CGFloat = 4
     static let cellCorner: CGFloat = 10
     static let move = Animation.easeOut(duration: 0.14)
 
-    static func fill(_ scheme: ColorScheme) -> Color { scheme == .dark ? .white.opacity(0.1) : .black.opacity(0.08) }
     static func track(_ scheme: ColorScheme) -> Color { scheme == .dark ? .white.opacity(0.2) : .black.opacity(0.12) }
 
-    static func sheet(_ room: CGSize) -> CGFloat { padding * 2 + head + gap + room.height }
+    static func sheet(_ room: CGSize) -> CGFloat { padding * 2 + head + gap + room.height + gap + row * 2 + rowGap }
 }
 
 /// The board: a glass sheet with the app and the cells, and the hint of its keys in a pill under it.
 struct FaceView: View {
     @ObservedObject var face: Face
     let close: () -> Void
+    let size: (WritableKeyPath<Block, Span>, CGFloat?) -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -50,7 +52,11 @@ struct FaceView: View {
                 head
                 CellsView(cells: face.cells)
                     .frame(width: face.room.width, height: face.room.height)
-                    .background { Tiles(block: face.block, columns: Board.columns, rows: Board.rows) }
+                    .background { Dots(block: face.block, columns: Board.columns, rows: Board.rows) }
+                VStack(spacing: Look.rowGap) {
+                    Steps(name: "Width", key: "⇧↔", span: face.block?.x) { size(\.x, $0) }
+                    Steps(name: "Height", key: "⇧↕", span: face.block?.y) { size(\.y, $0) }
+                }
             }
             .padding(Look.padding)
             .frame(width: Look.width)
@@ -67,7 +73,7 @@ struct FaceView: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(face.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.primary)
-                Text(face.words).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7)).monospacedDigit()
+                Text(face.words).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7)).monospacedDigit().minimumScaleFactor(0.8)
             }
             .lineLimit(1)
             Spacer(minLength: 0)
@@ -79,6 +85,7 @@ struct FaceView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .focusable(false)
             .accessibilityLabel("Close")
         }
         .frame(height: Look.head)
@@ -87,8 +94,6 @@ struct FaceView: View {
     private var hint: some View {
         HStack(spacing: 12) {
             key("⏎", "Place")
-            key("⇧", "Size")
-            key("⌥", "Move")
             if face.putsBack { key("⌘Z", "Put Back") }
         }
         .font(.system(size: 11))
@@ -110,33 +115,73 @@ struct FaceView: View {
     }
 }
 
-/// One tile for each cell, and the block as one shape over the tiles it covers.
-private struct Tiles: View {
+/// One dot for each cell, and the block as one shape under the dots it covers.
+private struct Dots: View {
     let block: Block?
     let columns: Int
     let rows: Int
-    @Environment(\.colorScheme) private var scheme
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Look.cellCorner, style: .continuous) }
 
     var body: some View {
         GeometryReader { room in
             let whole = CGSize(width: room.size.width + Look.cellGap, height: room.size.height + Look.cellGap)
-            VStack(spacing: Look.cellGap) {
-                ForEach(0..<rows, id: \.self) { _ in
-                    HStack(spacing: Look.cellGap) {
-                        ForEach(0..<columns, id: \.self) { _ in shape.fill(Look.fill(scheme)) }
-                    }
-                }
-            }
             if let block {
-                shape
+                RoundedRectangle(cornerRadius: Look.cellCorner, style: .continuous)
                     .fill(Color(nsColor: .controlAccentColor))
                     .frame(width: max(block.x.length * whole.width - Look.cellGap, 0), height: max(block.y.length * whole.height - Look.cellGap, 0))
                     .offset(x: block.x.start * whole.width, y: block.y.start * whole.height)
                     .animation(Look.move, value: [block.x.start, block.x.length, block.y.start, block.y.length])
             }
+            ForEach(0..<columns * rows, id: \.self) { index in
+                let x = (CGFloat(index % columns) + 0.5) / CGFloat(columns), y = (CGFloat(index / columns) + 0.5) / CGFloat(rows)
+                let isIn = block.map { $0.x.holds(x) && $0.y.holds(y) } ?? false
+                Circle()
+                    .fill(isIn ? AnyShapeStyle(.white.opacity(0.95)) : AnyShapeStyle(.primary.opacity(0.6)))
+                    .frame(width: isIn ? 7 : 5, height: isIn ? 7 : 5)
+                    .position(x: x * whole.width - Look.cellGap / 2, y: y * whole.height - Look.cellGap / 2)
+            }
         }
+    }
+}
+
+/// The steps of one side of the block, with the one it has lit. `Keep` is the window's own length.
+private struct Steps: View {
+    let name: String
+    let key: String
+    let span: Span?
+    let choose: (CGFloat?) -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    private static let parts = Array(zip(["¼", "⅓", "½", "⅔", "¾", "Full"], Span.lengths))
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(name)
+            Spacer(minLength: 4)
+            Text(key).foregroundStyle(.primary.opacity(0.5)).padding(.trailing, 6)
+            HStack(spacing: 0) {
+                step("Keep", width: 34, isLit: span?.isOwn == true) { choose(nil) }
+                ForEach(Self.parts, id: \.0) { part in
+                    step(part.0, width: part.0.count > 1 ? 30 : 23, isLit: span?.isStep(part.1) == true) { choose(part.1) }
+                }
+            }
+            .background(Look.track(scheme), in: Capsule())
+        }
+        .font(.system(size: 11))
+        .frame(height: Look.row)
+    }
+
+    private func step(_ words: String, width: CGFloat, isLit: Bool, press: @escaping () -> Void) -> some View {
+        Button(action: press) {
+            Text(words)
+                .foregroundStyle(isLit ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .frame(width: width, height: Look.row)
+                .background(isLit ? Color(nsColor: .controlAccentColor) : .clear, in: Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .accessibilityLabel("\(name) \(words)")
+        .accessibilityAddTraits(isLit ? .isSelected : [])
     }
 }
 

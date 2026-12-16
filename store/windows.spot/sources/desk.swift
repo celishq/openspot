@@ -8,7 +8,10 @@ struct Desk {
     let areas: [CGRect]
     let window: CGRect
     private(set) var display: Int
-    var block: Block?
+    /// The block that shows, which follows the pointer.
+    private(set) var block: Block?
+    /// The block of the last key or size, which shows again when the pointer leaves.
+    private var chosen: Block?
 
     init(areas: [CGRect], window: CGRect) {
         self.areas = areas
@@ -32,7 +35,7 @@ struct Desk {
         case .slide: next = block.map(own) ?? Block(window: window, in: area)
         }
         if act == .size {
-            next[keyPath: side] = next[keyPath: side].resized(forward: forward)
+            next[keyPath: side] = next[keyPath: side].resized(grows: way == .right || way == .up)
         } else if let moved = next[keyPath: side].moved(forward: forward) {
             next[keyPath: side] = moved
         } else if let beside = neighbour(way) {
@@ -40,7 +43,33 @@ struct Desk {
             next[keyPath: side] = next[keyPath: side].entering(forward: forward)
             display = beside
         }
+        take(next)
+    }
+
+    /// Gives one side of the block a length, or the window's own when there is none.
+    mutating func size(_ side: WritableKeyPath<Block, Span>, _ length: CGFloat?) {
+        let own = Block(window: window, in: area)
+        var next = chosen ?? own
+        next[keyPath: side] = next[keyPath: side].with(length: length ?? own[keyPath: side].length, isOwn: length == nil)
+        take(next)
+    }
+
+    /// Shows the cells between two corners. One cell takes the chosen size around it, when there is one.
+    mutating func point(from: (Int, Int), to: (Int, Int), columns: Int, rows: Int) {
+        if from == to, let chosen {
+            block = Block(x: chosen.x.around(cell: to.0, of: columns), y: chosen.y.around(cell: to.1, of: rows))
+        } else {
+            block = Block(columns: columns, rows: rows, from: from, to: to)
+        }
+    }
+
+    mutating func leave() {
+        block = chosen
+    }
+
+    private mutating func take(_ next: Block) {
         block = next
+        chosen = next
     }
 
     private func own(_ block: Block) -> Block {
