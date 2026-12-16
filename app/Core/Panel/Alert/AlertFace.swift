@@ -23,8 +23,8 @@ public struct AlertFace: Equatable, Sendable {
         hasFoot = false
     }
 
-    public var inset: CGFloat {
-        isOwn ? SpotTokens.padding : SpotTokens.alertInset
+    public var inset: CGSize {
+        isOwn ? CGSize(width: SpotTokens.padding, height: SpotTokens.padding) : CGSize(width: SpotTokens.alertInset, height: SpotTokens.alertGap)
     }
 
     static func size(columns: Int) -> SpotSize {
@@ -32,10 +32,10 @@ public struct AlertFace: Equatable, Sendable {
     }
 
     func height(columns: Int) -> CGFloat {
-        let width = SpotTokens.width(columns: columns) - 2 * inset
+        let width = SpotTokens.width(columns: columns) - 2 * inset.width
         guard let content = tree.height(in: width, variants: Style.Variant.card(Self.size(columns: columns))) else { return SpotTokens.height(rows: Self.rowLimit) }
-        let foot = hasFoot ? SpotTokens.alertButtonGap + SpotTokens.alertButton + SpotTokens.padding : inset
-        return min(max(inset + content + foot, SpotTokens.cell), SpotTokens.height(rows: Self.rowLimit))
+        let foot = hasFoot ? SpotTokens.alertGap + SpotTokens.alertButton + SpotTokens.padding : inset.height
+        return min(max(inset.height + content + foot, SpotTokens.cell), SpotTokens.height(rows: Self.rowLimit))
     }
 
     static func words(title: String, detail: String?, clamped: Bool = false, in box: String? = nil) -> [TextBlock] {

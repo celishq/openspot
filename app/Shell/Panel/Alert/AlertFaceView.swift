@@ -15,8 +15,9 @@ struct AlertFaceView: View {
         VStack(spacing: 0) {
             CardTreeView(face: alert.face.tree, size: place.size, host: AlertHost(model: model, id: alert.id))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding([.horizontal, .top], alert.face.inset)
-                .padding(.bottom, showsButtons ? 0 : alert.face.inset)
+                .padding(.horizontal, alert.face.inset.width)
+                .padding(.top, alert.face.inset.height)
+                .padding(.bottom, showsButtons ? 0 : alert.face.inset.height)
             if showsButtons {
                 HStack(spacing: SpotTokens.placeGap) {
                     ForEach(alert.buttons) { button in
@@ -24,7 +25,7 @@ struct AlertFaceView: View {
                     }
                 }
                 .padding([.horizontal, .bottom], SpotTokens.padding)
-                .padding(.top, SpotTokens.alertButtonGap)
+                .padding(.top, SpotTokens.alertGap)
             }
         }
         .frame(width: place.rect.width, height: place.rect.height)
