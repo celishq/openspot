@@ -273,6 +273,24 @@ keywords = ["preferences", "access", "keys", "look", "account"]
 title = "Open Settings"
 close = false
 
+[scripts.shortcut]
+main = "shortcut.sh"
+title = "Shortcut"
+icon = "command"
+detail = "Openspot"
+places = []
+starts = "shortcut"
+uses = { app = "Keeps the shortcut you record.", spots = "Reads the name of the action." }
+
+[scripts.shortcut.on]
+"openspot.sheet.open" = true
+
+[scripts.shortcut.actions.key]
+
+[scripts.shortcut.actions.record]
+
+[scripts.shortcut.actions.save]
+
 [scripts.spots]
 main = "spots.sh"
 title = "Spots"

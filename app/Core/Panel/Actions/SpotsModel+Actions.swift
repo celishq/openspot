@@ -31,7 +31,7 @@ extension SpotsModel {
         return openSettings(at: .spotOf(entry.id))
     }
 
-    static func editsText(_ key: ActionKey) -> Bool {
+    nonisolated static func editsText(_ key: ActionKey) -> Bool {
         key.isCommand && !key.isShift && ["a", "c", "v", "x", "z"].contains(key.name)
     }
 
@@ -251,6 +251,10 @@ extension SpotsModel {
 
     public func changeSetting(_ key: String, of id: String) -> Bool {
         guard let entry = entry(id), let run = runsByID[id] else { return false }
+        if let act = GlobalKey.Act(setting: key) {
+            guard let page = runs.shortcutSheet, lastScan.offers(act, of: id) else { return false }
+            return present(FlowSheet(spot: page, route: SettingRow.item(key, of: id), title: "Shortcut"))
+        }
         if let field = entry.spot.settings.first(where: { $0.id == key && $0.isSecret }) {
             pushFirst(id, moving: true)
             let form = ItemForm(title: field.title, fields: [ItemForm.Field(name: key, label: field.title, type: .secret)])

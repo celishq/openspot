@@ -26,7 +26,6 @@ struct SpotCardView: View, @MainActor Equatable {
             .environment(\.spotIsOnSolid, isSolid)
             .environment(\.spotViewPlace, SpotViewPlace(model: model))
             .environment(\.spotViewDates, entry.spot.viewDates)
-            .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
             .background(shape(of: .dropFill).fill(SpotTheme.accent).opacity(dropFill))
             .modifier(CardPress(shape: shape(of: .press), isSolid: isSolid, showsPress: showsPress))
@@ -48,7 +47,7 @@ struct SpotCardView: View, @MainActor Equatable {
         if drawsOwnCard, entry.state.face.draws(on: size) {
             CardTreeView(face: entry.state.face, size: size, isPressed: showsPress, model: model, index: index, spot: entry.id)
         } else {
-            words
+            words.padding(SpotTokens.padding)
         }
     }
 
@@ -61,10 +60,6 @@ struct SpotCardView: View, @MainActor Equatable {
         } else {
             row
         }
-    }
-
-    private var isDrawn: Bool {
-        drawsOwnCard && entry.state.face.draws(on: size)
     }
 
     private var drawsOwnCard: Bool {
@@ -177,7 +172,7 @@ private struct CardRing: ViewModifier {
     let shape: SpotRoundShape
 
     func body(content: Content) -> some View {
-        content.modifier(SpotSelectionRing(isSelected: model.selected == index, shape: shape))
+        content.modifier(SpotSelectionRing(isSelected: model.selection.card == index, shape: shape))
     }
 }
 

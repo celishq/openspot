@@ -272,6 +272,10 @@ public final class SpotRuns {
         byID.values.lazy.map(\.spot).first { $0.starts == .firstLaunch && $0.isBuiltIn }?.id
     }
 
+    public var shortcutSheet: String? {
+        byID.values.lazy.map(\.spot).first { $0.starts == .shortcut && $0.isBuiltIn }?.id
+    }
+
     public var accessSheet: String? {
         byID.values.lazy.map(\.spot).first { $0.starts == .access && $0.isBuiltIn }?.id
     }

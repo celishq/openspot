@@ -3,14 +3,18 @@ import Foundation
 public actor ViewBuilds {
     static let faultLimit = 32
 
+    static let placeFault = "Openspot draws this view once you install its spot."
+
     private let library: ViewLibrary
+    private let places: [String]
     private var building: [String: Task<URL, Error>] = [:]
     private var faults: [String: SpotError] = [:]
     private var faultOrder: [String] = []
     private var toolsFault: SpotError?
 
-    public init(library: ViewLibrary = .standard()) {
+    public init(library: ViewLibrary = .standard(), places: [URL]) {
         self.library = library
+        self.places = places.map(\.standardizedFileURL.path)
     }
 
     var faultCount: Int {
@@ -22,6 +26,8 @@ public actor ViewBuilds {
     }
 
     public func built(of source: URL) async throws -> (library: URL, reads: ViewReads) {
+        let path = source.standardizedFileURL.path
+        guard places.contains(where: { path == $0 || path.hasPrefix($0 + "/") }) else { throw SpotError.fault(Self.placeFault) }
         guard let text = try? Data(contentsOf: source) else {
             throw SpotError.fault("Openspot cannot find the view \(source.lastPathComponent).")
         }

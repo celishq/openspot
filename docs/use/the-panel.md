@@ -50,6 +50,23 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
   card in view.
 - Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the panel.
 
+## Answer an alert
+
+A program, such as a coding agent or a script, can ask or tell you something. Its alert sits on top of the panel, above
+your spots. While you select one that needs an answer, the foot of the panel shows how much time is left.
+
+- To answer, click one of its buttons. Or select the alert and press Return for the main button, the last one, or `⌫`
+  for the first one. While the alert is selected, each button or the foot of the panel shows the key.
+- To answer a question, click its button, fill in the sheet that opens, then click a button there.
+- To add a comment, click its words. This works when the alert has a field to fill in.
+- To dismiss an alert with no buttons, select it and press `⌫`.
+- To close any alert without an answer, move the pointer over it and click ✕.
+- When more than one alert waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
+
+An alert leaves when you answer or dismiss it, or when its time runs out. One that needs an answer also leaves when its
+program stops. While you search, alerts are hidden.
+[`openspot raise`](../reference/commands-show.md#raise) sends one.
+
 ## Move the panel
 
 To move the panel, drag it by the empty space between the cards,
@@ -96,7 +113,8 @@ spots by name. A spot that shows only in search, such as System Settings, shows 
 To hide an item from search, select it and choose Hide from Search in its `⌘K` menu. The item stays in its own spot. To
 undo, click the notification or press `⌥⌘O`.
 
-The spot's Settings list each hidden item under Hidden from Search, where Show in Search brings it back.
+To bring it back later, go to Settings › General and click Show in Search under Hidden from Search, which lists all you've
+hidden. A spot's own Settings list its hidden items too.
 `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
 ## Rename a slash command

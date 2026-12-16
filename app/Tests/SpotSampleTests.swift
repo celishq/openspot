@@ -100,4 +100,24 @@ final class SpotSampleTests: XCTestCase {
 
         XCTAssertEqual(sample.frame.tree.node("glass")?.source?.hasSuffix("/cups.spot/liquid.swift"), true)
     }
+
+    func testTheCardOfASpotThatIsNotInstalledIsPlainWhereItsSampleDrawsAViewOfItsOwn() throws {
+        let cups = try spot("title = 'Cups'\nsize = 'wide'\nviews = ['liquid.swift']", named: "cups")
+        try write("frame=\ndetail=Three cups\nclass=gap-inner\n\nliquid=glass\nclass=hidden card:flex\n", to: "1-full.frame", of: "cups")
+        try write("frame=\nclass=gap-inner\n\ntext=count\nclass=hidden card:flex\nvalue=3\n\nliquid=glass\nclass=card:hidden\n", to: "2-plain.frame", of: "cups")
+
+        let staged = SpotSamples.read(of: cups, drawsViews: false)
+        let installed = SpotSamples.read(of: cups)
+
+        XCTAssertEqual(staged.card.size, .wide)
+        XCTAssertEqual(staged.card.state.face, .empty)
+        XCTAssertEqual(staged.card.state.subtitle, "Three cups")
+        XCTAssertEqual(staged.face(of: "1-full.frame"), .empty)
+        XCTAssertEqual(staged.card(of: "1-full.frame", for: cups).face, .empty)
+        XCTAssertTrue(staged.hidesView(of: "1-full.frame"))
+        XCTAssertTrue(staged.face(of: "2-plain.frame").draws(on: .wide))
+        XCTAssertFalse(staged.hidesView(of: "2-plain.frame"))
+        XCTAssertTrue(installed.card.state.face.draws(on: .wide))
+        XCTAssertFalse(installed.hidesView(of: "1-full.frame"))
+    }
 }

@@ -56,7 +56,7 @@ public final class SpotsModel {
             if trimmedQuery.isEmpty { noteMiss() }
             askAnswers()
             showVisible()
-            selected = firstCard
+            selection = firstCard
         }
     }
     public internal(set) var visible: [Entry] = []
@@ -102,18 +102,19 @@ public final class SpotsModel {
         }
     }
     public internal(set) var backdropSheet: SpotRun?
-    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, fieldRoom: 0)
+    public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
     public internal(set) var fieldRoom: CGFloat = 0
+    public internal(set) var alertRoom: CGFloat = 0
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
         if free != freeCells { freeCells = free }
         let shown = content.isFixed && isArranging ? panel.height + laidOutTop : SpotPlacement.height(of: placements)
-        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), fieldRoom: fieldRoom)
+        let height = SpotTokens.contentHeight(panelHeight: max(shown, laidOutTop), room: roomAboveCards)
         if height != panelHeight { panelHeight = height }
         takeShade()
     }
-    public var selected = 0 {
+    public var selection = PanelSelection.card(0) {
         didSet {
             takeShade()
         }
@@ -168,6 +169,7 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
+    public let alerts: Alerts
     public let waitLine: WaitLine
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
@@ -264,9 +266,10 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
+        let placements = showsAlerts ? placements + [alertPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
-            let leaving = isChipMenu ? -1 : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } ?? -1 : selected
+            let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selection.card
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
             next = PanelShade(over: placements, under: MenuDemo.place.rect, isOn: menuDemo.isGrown)
@@ -311,6 +314,7 @@ public final class SpotsModel {
     @ObservationIgnored var pendingAsk: UUID?
     public internal(set) var arranging: ArrangeMode? {
         didSet {
+            takeAlertRoom()
             guard isArranging != (oldValue != nil) else { return }
             takeMode()
             takePlacements()
@@ -358,7 +362,7 @@ public final class SpotsModel {
     public internal(set) var searchSources: [SearchSource] = []
     @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
-    public internal(set) var flashSymbol: String?
+    public internal(set) var flashIcon: Icon?
     @ObservationIgnored public var flashPause: Duration = .milliseconds(1500)
     @ObservationIgnored let flashWatch = Delay()
     @ObservationIgnored private var scanned: [Spot] = []
@@ -369,7 +373,7 @@ public final class SpotsModel {
     @ObservationIgnored public let hub = HubBook()
     @ObservationIgnored private var load = SpotLoad.empty
     @ObservationIgnored private var loading: Task<Void, Never>?
-    @ObservationIgnored private var lastScan = ScanResult(files: [], refused: [])
+    @ObservationIgnored private(set) var lastScan = ScanResult(files: [], refused: [])
     @ObservationIgnored private var allowed: [SpotLock.Entry] = []
     @ObservationIgnored private var loaded: (stamp: [String: FileStamp], hosted: [Spot], allowed: [SpotLock.Entry])?
     @ObservationIgnored private(set) var kept = KeptConfig() {
@@ -384,7 +388,7 @@ public final class SpotsModel {
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
     @ObservationIgnored public let settingsBook = SettingsBook()
-    @ObservationIgnored private(set) var assignedKeys: [GlobalKey] = []
+    @ObservationIgnored private(set) var assignedKeys = SharedKeys()
 
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host
@@ -405,6 +409,7 @@ public final class SpotsModel {
         self.runs = runs
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
+        alerts = Alerts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
@@ -416,6 +421,7 @@ public final class SpotsModel {
             bringParts(of: id, bring)
         }
         settingsBook.model = self
+        alerts.surface = self
     }
 
     public var config: Config {
@@ -491,7 +497,7 @@ public final class SpotsModel {
             self.allowed = allowed
             let id = selectedEntry?.id
             reload(patching: nil, to: kept == start ? next : kept)
-            if let position = visible.firstIndex(where: { $0.id == id }) { selected = position }
+            if let position = visible.firstIndex(where: { $0.id == id }) { selection = .card(position) }
         }
         loading = task
         await task.value
@@ -565,7 +571,7 @@ public final class SpotsModel {
         if openSheetID != nil { closeSheet(moving: false) }
         showWindow()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)
-        selected = visible.firstIndex { $0.id == id } ?? 0
+        selection = .card(visible.firstIndex { $0.id == id } ?? 0)
         return true
     }
 
@@ -575,7 +581,7 @@ public final class SpotsModel {
         if case .spots(let ids) = change {
             let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)
-            if let position = visible.firstIndex(where: { $0.id == id }) { selected = position }
+            if let position = visible.firstIndex(where: { $0.id == id }) { selection = .card(position) }
             return
         }
         if take(next, changing: change.sections) {
@@ -656,7 +662,8 @@ public final class SpotsModel {
             readHubAhead()
             finishPick()
             resumePark()
-            selected = firstCard
+            selection = firstCard
+            alerts.rewind()
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
@@ -720,8 +727,11 @@ public final class SpotsModel {
     }
 
     private func holdAssignedKeys(_ config: Config) {
-        assignedKeys = lastScan.offered(config.keys)
-        host.hold(assignedKeys)
+        let turning = lastScan.scripts.map { spot in
+            spot.commands.filter(\.takesTurns).map { SettingRow.item(GlobalKey.Act.command($0.id).setting, of: spot.id) }
+        }
+        assignedKeys = SharedKeys(lastScan.offered(config.keys), turning: turning)
+        host.hold(assignedKeys.held)
     }
 
     private func take(_ report: SpotRun.Report, of id: String) {

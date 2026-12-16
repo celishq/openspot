@@ -247,7 +247,7 @@ final class SpotsModelTests: PanelCase {
         try FileManager.default.createDirectory(at: loose, withIntermediateDirectories: true)
         try "#!/bin/sh\n".writeScript(to: loose.appendingPathComponent("loose.sh"))
 
-        model.selected = 1
+        model.selection = .card(1)
         _ = model.handleKey(ActionKey(name: "x"))
         _ = model.hint
 
@@ -860,7 +860,7 @@ final class SpotsModelTests: PanelCase {
         try script("list", toml: "", "printf 'item=a\\ntitle=Apple\\n'")
         try script("other", toml: "", "printf 'item=a\\ntitle=A\\n'")
         try await model.reloadOnPanel()
-        model.selected = 1
+        model.selection = .card(1)
         model.arrange()
 
         model.panelWillHide()
@@ -868,7 +868,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertFalse(model.isArranging)
         XCTAssertFalse(model.isShown)
         model.panelWillShow()
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
         try await wait("the shown panel") { model.isShown }
     }
 
@@ -1558,7 +1558,7 @@ final class SpotsModelTests: PanelCase {
 
         model.search("store")
         try await wait("the Store itself") { model.visible.first?.id == "store" }
-        model.selected = 0
+        model.selection = .card(0)
         model.runSelected()
 
         try await wait("its open action") { FileManager.default.fileExists(atPath: self.folder.appendingPathComponent("opened").path) }
@@ -1613,7 +1613,7 @@ final class SpotsModelTests: PanelCase {
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
         model.isShown = true
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertTrue(model.isMenuOpen)
         nonisolated(unsafe) var changed = false
@@ -1702,7 +1702,7 @@ final class SpotsModelTests: PanelCase {
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         try await model.reloadOnPanel()
         model.isShown = true
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let menu = try XCTUnwrap(model.menu)
         return ActionMenuFrame(item: CGRect(x: 16, y: 80, width: 80, height: 80), menu: menu, bounds: ActionMenuFrame.bounds(under: SpotTokens.panelTop))
@@ -1857,7 +1857,7 @@ final class SpotsModelTests: PanelCase {
         withObservationTracking { _ = (model.panelHint, model.sheetHint) } onChange: { told = true }
 
         let takes = model.hintTakes
-        model.selected = 1
+        model.selection = .card(1)
         try await wait("the hint taken again") { model.hintTakes > takes }
 
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
@@ -1907,7 +1907,7 @@ final class SpotsModelTests: PanelCase {
 
         let takes = await hintTakes { _ = model.handleSearchKey(ActionKey(name: key)) }
 
-        XCTAssertEqual(model.selected, 1)
+        XCTAssertEqual(model.selection.card, 1)
         XCTAssertEqual(takes, 1)
         XCTAssertFalse(told)
         XCTAssertEqual(host.motions.count, changes)
@@ -1958,7 +1958,7 @@ final class SpotsModelTests: PanelCase {
 
         let takes = await hintTakes { _ = model.handleSearchKey(ActionKey(name: key)) }
 
-        XCTAssertNotEqual(model.selected, 0)
+        XCTAssertNotEqual(model.selection.card, 0)
         XCTAssertEqual(takes, 1)
     }
 
@@ -1985,7 +1985,7 @@ final class SpotsModelTests: PanelCase {
 
         let takes = await hintTakes { model.point(at: .panel(point)) }
 
-        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.selection.card, 0)
         XCTAssertEqual(takes, 0)
     }
 
@@ -1995,13 +1995,13 @@ final class SpotsModelTests: PanelCase {
 
         let takes = await hintTakes { model.point(at: .panel(point)) }
 
-        XCTAssertEqual(model.selected, 1)
+        XCTAssertEqual(model.selection.card, 1)
         XCTAssertEqual(takes, 1)
     }
 
     func testAKeystrokeInTheFieldWorksTheHintOutOnce() async throws {
         try await followThreeCards()
-        model.selected = 1
+        model.selection = .card(1)
         await hopsEnd()
 
         let takes = await hintTakes { model.search("zzz") }
@@ -2066,7 +2066,7 @@ final class SpotsModelTests: PanelCase {
     func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
         model.arrange()
-        model.selected = 2
+        model.selection = .card(2)
         await hopsEnd()
         let writes = host.hintWrites.count
 
@@ -2459,32 +2459,34 @@ final class SpotsModelTests: PanelCase {
         XCTAssertNotNil(model.runsByID["calc"]?.failure)
     }
 
-    func testAKeyShowsTheSymbolOfItsCommandOrElseOfItsScriptForAMoment() async throws {
-        try script("move", toml: "icon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\nicon = 'rectangle.lefthalf.inset.filled'\n[actions.plain]\ntitle = 'Plain'", "true")
+    func testAKeyShowsTheIconOfItsCommandOrElseOfItsScriptForAMoment() async throws {
+        try script("move", toml: "icon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\nicon = 'rectangle.lefthalf.inset.filled'\n[actions.plain]\ntitle = 'Plain'\n[actions.zone]\ntitle = 'Zone'\nicon = '/tmp/zone.svg'", "true")
         try await model.reloadOnPanel()
         model.flashPause = .milliseconds(50)
         let shortcut = try XCTUnwrap(Shortcut(text: "ctrl+left"))
 
         model.press(GlobalKey(spot: "move", command: "left", shortcut: shortcut))
-        XCTAssertEqual(model.flashSymbol, "rectangle.lefthalf.inset.filled")
+        XCTAssertEqual(model.flashIcon, .symbol("rectangle.lefthalf.inset.filled"))
         model.press(GlobalKey(spot: "move", command: "plain", shortcut: shortcut))
-        XCTAssertEqual(model.flashSymbol, "macwindow")
+        XCTAssertEqual(model.flashIcon, .symbol("macwindow"))
+        model.press(GlobalKey(spot: "move", command: "zone", shortcut: shortcut))
+        XCTAssertEqual(model.flashIcon, .image("/tmp/zone.svg"))
 
-        try await wait("the end of the flash") { model.flashSymbol == nil }
+        try await wait("the end of the flash") { model.flashIcon == nil }
     }
 
     func testTheMenuBarShowsAPressedCommandOverAToastAndAToastOverItsIcon() async throws {
         try script("move", toml: "icon = 'macwindow'\n[actions.left]\ntitle = 'Left side'\nicon = 'rectangle.lefthalf.inset.filled'", "true")
         try await model.reloadOnPanel()
 
-        XCTAssertNil(model.menuBarSymbol(during: nil))
-        XCTAssertEqual(model.menuBarSymbol(during: .confirm), ToastKind.confirm.symbol)
-        XCTAssertEqual(model.menuBarSymbol(during: .failure), ToastKind.failure.symbol)
-        XCTAssertNil(model.menuBarSymbol(during: .work))
+        XCTAssertNil(model.menuBarIcon(during: nil))
+        XCTAssertEqual(model.menuBarIcon(during: .confirm)?.symbol, ToastKind.confirm.symbol)
+        XCTAssertEqual(model.menuBarIcon(during: .failure)?.symbol, ToastKind.failure.symbol)
+        XCTAssertNil(model.menuBarIcon(during: .work))
 
         model.press(GlobalKey(spot: "move", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
 
-        XCTAssertEqual(model.menuBarSymbol(during: .failure), "rectangle.lefthalf.inset.filled")
+        XCTAssertEqual(model.menuBarIcon(during: .failure)?.symbol, "rectangle.lefthalf.inset.filled")
     }
 
     func testAPressedCommandLightsTheMenuBarIconForAMoment() async throws {
@@ -2498,7 +2500,7 @@ final class SpotsModelTests: PanelCase {
         model.flashPause = .milliseconds(50)
         model.press(GlobalKey(spot: "move", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
         try await wait("the end of the light") { !model.isMenuBarLit }
-        XCTAssertNil(model.flashSymbol)
+        XCTAssertNil(model.flashIcon)
     }
 
     func testAnOpenKeyShowsThePanelWithTheSheetOfItsSpot() async throws {
@@ -2527,7 +2529,7 @@ final class SpotsModelTests: PanelCase {
 
         model.press(GlobalKey(spot: "gone", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
 
-        XCTAssertNil(model.flashSymbol)
+        XCTAssertNil(model.flashIcon)
     }
 
     func testAShowOfASpotOpensThePanelWithItsCardSelected() async throws {

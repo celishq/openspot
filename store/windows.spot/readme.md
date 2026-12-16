@@ -1,5 +1,11 @@
-Moves the window in front to a half, a quarter, the center or full screen.
+Moves the front window to any part of your screen, with a preview first.
 
-- **Snap a window.** Give each command a key in its Settings, and press it in any app.
+- **Place a window.** Press Return on the card, then an arrow key for a half, another for a corner, or drag over the dots. Return places it.
+- **Change its size.** Press `⇧` and an arrow key: sideways moves the free side, up grows. `⌥` and an arrow key keeps its size.
+- **Use another display.** At the edge, press the arrow again.
+- **Put it back.** On the board, press `⌘Z`.
+- **Save a zone.** Press `⌘S` on the board, name the zone and press its shortcut.
+- **Switch between zones.** Give zones one shortcut, and each press takes the next.
+- **Change your zones.** In Settings, click a zone's icon to choose its area.
 
-It sends nothing over the network.
+It needs Accessibility to move a window. It keeps your zones and last window places, and uses no network.

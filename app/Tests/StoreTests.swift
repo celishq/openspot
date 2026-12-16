@@ -135,6 +135,28 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.trust.map(\.title), ["Uses", "Runs by itself", "Files"])
     }
 
+    func testASpotDrawsAViewOfItsOwnOnlyOnceItIsInstalled() async throws {
+        let toml = examples.appendingPathComponent("clock.spot/spot.toml")
+        try (String(contentsOf: toml, encoding: .utf8) + "\nviews = ['face.swift']\n").write(to: toml, atomically: true, encoding: .utf8)
+        try sample("import SwiftUI\n", to: "clock.spot/face.swift")
+        try sample("frame=\nclass=gap-inner\n\nface=now\nclass=hidden card:flex\n", to: "clock.spot/samples/1-evening.frame")
+        try relayStore.keepEachSpot()
+        await store.read()
+
+        store.choose(.source(relay))
+        await store.open("clock")
+
+        XCTAssertEqual(store.cards.first { $0.id == "clock" }?.samples.card.state.face, .empty)
+        XCTAssertEqual(store.page?.samples.hidesView(of: "1-evening.frame"), true)
+
+        try await installed("clock")
+        store.choose(.mine)
+        await store.open("clock")
+
+        XCTAssertEqual(store.cards.first { $0.id == "clock" }?.samples.card.state.face.draws(on: .wide), true)
+        XCTAssertEqual(store.page?.samples.hidesView(of: "1-evening.frame"), false)
+    }
+
     func testASourceCardCarriesTheCardOfItsSampleData() async throws {
         try sample("frame=\nclass=gap-inner\n\ntext=time\nclass=hidden card:flex\nvalue=21:45\n", to: "clock.spot/samples/1-evening.frame")
         await store.read()

@@ -29,7 +29,7 @@ final class ToastsTests: XCTestCase {
     }
 
     private func note(_ title: String, id: String) throws -> ToastNote {
-        try ToastNote(.init(words: title, id: id))
+        try ToastNote(.init(notice: .init(title: title, id: id)))
     }
 
     func testANewToastCutsInPlaceOfTheOthersWithNoFadeAndCountsThem() async throws {

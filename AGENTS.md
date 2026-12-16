@@ -6,7 +6,7 @@
   add or move a file. Targets:
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
     `Core/Store/` is what the Store offers, with an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
-    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with.
+    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it.
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
@@ -31,7 +31,7 @@
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [core/AGENTS.md](core/AGENTS.md) holds the rules of a spot and of an
   example.
 - `store/` holds the source of the spots that the project publishes to the relay store, and a test checks them. The app
-  doesn't ship them, since the relay is its only store. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign TO=production` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account, and `StoreProofTests` checks that each verifies. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/` or `core/`.
+  doesn't ship them, since the relay is its only store. `make spots` lists the spots of `store/`, `examples/` and `admin/` by their ids. `make spots-install S=<id>` copies one into the spots of a Debug build, and with no id it copies every store spot. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign TO=production` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account, and `StoreProofTests` checks that each verifies. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/` or `core/`.
   `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.

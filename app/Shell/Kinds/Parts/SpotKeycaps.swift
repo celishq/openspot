@@ -6,7 +6,7 @@ struct SpotKeycaps: View {
     let value: String
     let held: Shortcut.Modifiers
     let isRecording: Bool
-    let status: String?
+    let status: KeyStatus?
     var pressed: String?
     var isKeyDown = false
 
@@ -48,7 +48,7 @@ struct SpotKeycaps: View {
                 .animation(SpotMotion.move, value: row)
             }
             .frame(height: Self.side + Self.hintGap + Self.hintLine)
-            Self.words(Self.shownWords(message(shown: shown)))
+            words(Self.shownWords(message(shown: shown)))
                 .padding(.horizontal, Self.statusInset)
                 .frame(maxWidth: .infinity)
                 .frame(height: CGFloat(Self.statusLines) * SpotType.detailLine, alignment: .top)
@@ -65,7 +65,7 @@ struct SpotKeycaps: View {
     private static var statusWidth: CGFloat { SpotTokens.partsWidth - 2 * statusInset }
 
     private func message(shown: Shortcut?) -> String {
-        isRecording ? status ?? Self.waiting : status ?? (shown == nil ? Self.idle : "")
+        isRecording ? status?.words ?? Self.waiting : status?.words ?? (shown == nil ? Self.idle : "")
     }
 
     @MainActor private static func shownWords(_ message: String) -> String {
@@ -82,13 +82,13 @@ struct SpotKeycaps: View {
         return max(Int((height / (font.ascender - font.descender + font.leading)).rounded()), 1)
     }
 
-    private static func words(_ message: String) -> some View {
+    private func words(_ message: String) -> some View {
         MarkFill.text(message)
             .textRenderer(MarkFill(fill: SpotTheme.ink.opacity(SpotTheme.track).color))
             .font(SpotType.detail)
-            .modifier(SpotSecondaryText())
+            .modifier(SpotSecondaryText(ink: status?.isTaken == true ? SpotTheme.warn : nil))
             .multilineTextAlignment(.center)
-            .lineLimit(statusLines)
+            .lineLimit(Self.statusLines)
     }
 
     private static func sentenceLines(_ message: String) -> String {

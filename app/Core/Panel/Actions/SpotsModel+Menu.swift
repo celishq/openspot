@@ -72,7 +72,7 @@ extension SpotsModel {
     public var menuCard: CGRect? {
         if isChipMenu { return AttachmentLayout.anchor }
         if isHubOpen, let row = hub.session.menuRow { return row }
-        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
+        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selection.card }) else { return nil }
         let origin = panelOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
@@ -100,7 +100,7 @@ extension SpotsModel {
             }
             let origin = panelOrigin()
             guard !isArranging, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
-            selected = index
+            selection = .card(index)
             if let target { openMenu(on: target) }
         }
     }
@@ -172,7 +172,7 @@ extension SpotsModel {
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
-        let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
+        let commands = spot.commands.filter { $0.id != spot.mainCommand }.map(CommandAction.command)
         return opens + history + commands + hides
     }
 
@@ -332,7 +332,7 @@ extension SpotsModel {
         if let action = row.action, let owner = row.owner {
             return isRunning ? start(action, offeredBy: owner, on: target) : run(action, offeredBy: owner, on: target)
         }
-        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.soleCommand : nil), isLocked(own, of: target.entry.spot.id) {
+        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.mainCommand : nil), isLocked(own, of: target.entry.spot.id) {
             closeMenu()
             return grant(target.entry, for: own)
         }

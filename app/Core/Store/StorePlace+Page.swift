@@ -39,7 +39,7 @@ extension StorePlace {
             var page = StorePage(
                 id: id, spot: spot, from: "From \(source.from)",
                 readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], sentences: review?.sentences ?? [], copy: places.readCopy(of: spot, in: source, as: own),
-                samples: SpotSamples.read(of: spot),
+                samples: SpotSamples.read(of: spot, drawsViews: false),
                 files: files, history: history, facts: StoreFacts(history: history, date: date, files: files, trust: review?.lines ?? []), signer: signedProof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, isFile: source.isFile,
                 link: source.link(of: spotFolder)
             )

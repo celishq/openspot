@@ -36,10 +36,6 @@ extension SpotTokens {
         layout.height(rows: rows)
     }
 
-    public static func cardPadding(for size: SpotSize, isDrawn: Bool) -> CGFloat {
-        isDrawn && size == .small ? controlPadding : padding
-    }
-
     public static func pictureSide(in room: CGSize) -> CGFloat {
         let fit = min(room.width, room.height)
         return min(fit, room.height <= listRow ? listIconSize : fit * pictureShare)
@@ -128,9 +124,9 @@ extension SpotTokens {
         CGFloat(rows) * menuRow + CGFloat(max(rows - 1, 0)) * menuRowGap + 2 * menuPadding
     }
 
-    public static func contentHeight(panelHeight: CGFloat, fieldRoom: CGFloat) -> CGFloat {
+    public static func contentHeight(panelHeight: CGFloat, room: CGFloat) -> CGFloat {
         let cards = panelHeight > 0 ? rowGap + panelHeight : 0
-        return min(2 * halo + cell + fieldRoom + cards + hintBlock, windowHeight)
+        return min(2 * halo + cell + room + cards + hintBlock, windowHeight)
     }
 
     static func corner(for size: SpotSize) -> CGFloat {

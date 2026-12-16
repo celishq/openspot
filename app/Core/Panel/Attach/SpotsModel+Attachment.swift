@@ -131,7 +131,7 @@ extension SpotsModel {
         change(motion, {
             attachments = next
             guard turns else { return }
-            selected = 0
+            selection = .card(0)
             showVisible()
             showChipMenu()
         }) { [weak self] in

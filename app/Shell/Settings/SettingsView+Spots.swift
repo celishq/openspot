@@ -25,6 +25,7 @@ extension SettingsView {
             }
         case .openIt:
             openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), item)
+            actionsGroup(of: standing)
         case .hidden:
             hiddenGroup(of: standing)
         case .permissions:
@@ -75,7 +76,7 @@ extension SettingsView {
             } else {
                 rowTile(row)
             }
-            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.clash(of: row.item) ?? "")
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.keyNote(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
             keycaps(row)
         }
@@ -84,7 +85,7 @@ extension SettingsView {
 
     func keycaps(_ row: SettingRow) -> some View {
         let caps = book.value(of: row).caps
-        let clash = book.rows.clashing.contains(row.item)
+        let clash = book.rows.clash(of: row.item) != nil
         let isRecording = book.recording == row.item
         let field = SpotRoundShape(radius: SpotTokens.pageRecordCorner)
         let ink: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : caps.isEmpty ? .secondary : .primary

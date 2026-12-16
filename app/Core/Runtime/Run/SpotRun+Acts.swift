@@ -97,10 +97,10 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(ended: pipe?.ended), pipe: pipe)
     }
 
-    public func pressKey(_ call: String) {
+    public func pressKey(_ call: String, values: [String] = []) {
         let held = scriptMode.keepsState ? calls.count { $0.key == Self.globalKey } : 0
         if waitingKeys.count + held < Self.waitingLimit {
-            waitingKeys.append(call)
+            waitingKeys.append(Message(call, inputs: values.map { .init(key: Self.valueInput, value: $0) }))
         } else if held > 0 {
             onReport(.toast("\(spot.name) is still busy with \(Self.waitingLimit) presses, so Openspot dropped this one. Wait for one to end, then press again."))
         }
@@ -113,7 +113,7 @@ extension SpotRun {
 
     func startWaitingKey() {
         while !waitingKeys.isEmpty, scriptMode.keepsState || running(Self.globalKey) == nil {
-            act(Message(waitingKeys.removeFirst()), key: Self.globalKey)
+            act(waitingKeys.removeFirst(), key: Self.globalKey)
         }
     }
 
@@ -235,6 +235,16 @@ extension SpotRun {
         return .done
     }
 
+    func change(action: CommandAction, item: SpotItem?) async throws -> CallAnswer {
+        var message = acting(action, item: item)
+        if let value = item.flatMap({ try? spot.action($0.run) })?.value { message.inputs.append(.init(key: Self.valueInput, value: value)) }
+        guard let key = freeKey(message.handler, item: item?.run) else { return .stopped }
+        return try await withCheckedThrowingContinuation { waiting in
+            let first = FirstFrame { waiting.resume(with: $0) }
+            if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now())))) { first.end(.stopped) }
+        }
+    }
+
     public func launch(_ action: CommandAction, search: SearchQuery, onCard: Bool = false) async throws -> CallAnswer {
         let call = action.callName
         guard let key = freeKey(call, onCard: onCard) else { return .stopped }
@@ -316,7 +326,7 @@ extension SpotRun {
         if runs.clock.now().timeIntervalSince(call.started) >= Self.pressPause { stop(call) }
     }
 
-    private static let valueInput = "openspot.value"
+    static let valueInput = "openspot.value"
     static let itemInput = "openspot.item"
 
     private static func key(part id: String) -> String {

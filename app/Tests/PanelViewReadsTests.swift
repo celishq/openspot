@@ -53,7 +53,7 @@ final class PanelViewReadsTests: PanelCase {
         model.panelWillShow()
         let list = try XCTUnwrap(model.visible.firstIndex { $0.id == "list" })
         let other = try XCTUnwrap(model.visible.firstIndex { $0.id == "other" })
-        model.selected = list
+        model.selection = .card(list)
         return (list, other)
     }
 
@@ -103,7 +103,7 @@ final class PanelViewReadsTests: PanelCase {
         try await model.reloadOnPanel()
         model.isShown = true
         let index = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
-        model.selected = index
+        model.selection = .card(index)
         let placement = try XCTUnwrap(model.placements.first { $0.index == index })
         nonisolated(unsafe) var changed = false
         withObservationTracking { _ = model.menuCard } onChange: { changed = true }

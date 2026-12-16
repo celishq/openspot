@@ -105,7 +105,7 @@ extension SpotsModel {
         if let id = done.spot, locks[id] != nil { locks[id] = nil }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
         guard let entry = entry(press) else { return }
-        guard entry.kind.opensSheet else { return }
+        guard entry.kind.opensSheet, !entry.spot.opensToKeys else { return }
         runsByID[press]?.forgetAnswer()
         self.press(press)
     }

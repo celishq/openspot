@@ -25,6 +25,7 @@ public final class SettingsBook {
     private var clashCounts: [String: Int] = [:]
     var pending: [String: String] = [:]
     public private(set) var isOpen = false
+    @ObservationIgnored public let keyboard = KeyboardFocus(clock: RunClock())
     @ObservationIgnored weak var model: SpotsModel?
     @ObservationIgnored public let chop = OwnChop()
     @ObservationIgnored public let undo = UndoManager()
@@ -66,6 +67,7 @@ public final class SettingsBook {
         isOpen = false
         if !shown.isEmpty { shown = [:] }
         recording = nil
+        keyboard.end()
         landing = nil
         if reading != nil || building != nil { isAhead = false }
         reading?.cancel()
@@ -198,6 +200,7 @@ public final class SettingsBook {
         guard next != page else { return }
         recording = nil
         target = nil
+        keyboard.end()
         page = next
     }
 
@@ -230,14 +233,20 @@ public final class SettingsBook {
             Task { await remove(row) }
             return true
         }
-        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else {
-            note = SettingsNote(words: "Add ⌘, ⌥ or ⌃ to the key")
+        let value = (modifiers + [name]).joined(separator: "+")
+        if let refusal = row.isPanelShortcut ? KeyMeaning.refusal(of: value, for: row.name) : Self.refusal(of: value, modifiers) {
+            note = SettingsNote(words: refusal)
             return true
         }
         recording = nil
-        let value = (modifiers + [name]).joined(separator: "+")
         Task { await set(row, to: value) }
         return true
+    }
+
+    private static func refusal(of value: String, _ modifiers: [String]) -> String? {
+        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else { return "Add ⌥ or ⌃ to the key" }
+        guard let shortcut = Shortcut(text: value), shortcut.isAppKey else { return nil }
+        return "\(shortcut.label) \(Shortcut.appUse). Add ⌥, ⌃ or ⇧ to it"
     }
 
     @discardableResult
@@ -261,7 +270,7 @@ public final class SettingsBook {
     public func set(_ row: SettingRow, to value: String) async {
         remember([row], named: row.title)
         await write(row, to: value)
-        if row.kind == .key, rows.clashing.contains(row.item) { clashCounts[row.item, default: 0] += 1 }
+        if row.kind == .key, rows.clash(of: row.item) != nil { clashCounts[row.item, default: 0] += 1 }
     }
 
     public func clashes(of item: String) -> Int {
@@ -310,7 +319,7 @@ public final class SettingsBook {
     }
 
     public func use(theme name: String) async {
-        remember(theme: looks.first(where: \.isUsed)?.name)
+        rememberTheme()
         await run(ThemeCall.use(name), as: "theme use")
     }
 
