@@ -26,7 +26,9 @@ struct SettingsTile: View {
         SpotRoundShape(radius: side * SpotTokens.pageTileCorner)
             .fill(LinearGradient(colors: [color], startPoint: .top, endPoint: .bottom))
             .frame(width: side, height: side)
-            .overlay(glyph)
+            .overlay {
+                glyph.shadow(color: SpotTheme.settingsTileGlyphShadow, radius: SpotTokens.pageTileGlyphShadowRadius, y: SpotTokens.pageTileGlyphShadowDrop)
+            }
             .modifier(SettingsTileLight(side: side))
     }
 
@@ -44,7 +46,6 @@ struct SettingsTile: View {
                 .frame(width: side * SpotType.pageTileBox, height: side * SpotType.pageTileBox)
                 .offset(SpotTokens.pageTileNudge(of: symbol, box: side * SpotType.pageTileBox))
                 .foregroundStyle(SpotTheme.settingsTileInk)
-                .shadow(color: SpotTheme.settingsTileGlyphShadow, radius: SpotTokens.pageTileGlyphShadowRadius, y: SpotTokens.pageTileGlyphShadowDrop)
         }
     }
 }
