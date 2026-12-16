@@ -742,9 +742,10 @@ final class SettingsBookTests: PanelCase {
 
         let map = book.rows.keyMap
         XCTAssertTrue(Set(map.layers).isSuperset(of: [[.control, .option], [.shift, .command]]))
-        XCTAssertEqual(map.owners(of: "k", in: [.control, .option]).map(\.name).sorted(), ["Cups", "Mugs"])
-        XCTAssertEqual(map.owners(of: "j", in: [.shift, .command]).map(\.name), ["Jars"])
-        XCTAssertEqual(map.owners(of: "j", in: [.control, .option]), [])
+        let words = { (id: String, layer: Shortcut.Modifiers) in Keyboard.mac.key(id).map { map.use(of: $0, in: layer).words } }
+        XCTAssertEqual(words("k", [.control, .option]), "Cups · Open, Mugs · Open")
+        XCTAssertEqual(words("j", [.shift, .command]), "Jars · Open")
+        XCTAssertEqual(words("j", [.control, .option]), "is free. Click to choose its action.")
     }
 
     func testAUseSaysTheAccessItNeedsAndMayAskFor() {

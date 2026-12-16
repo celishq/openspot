@@ -14,7 +14,7 @@ public struct SettingRows: Equatable, Sendable {
             guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
             uses[item] = use
         }
-        keyMap = KeyMap(rows, system: system, clashes: Set(uses.filter(\.value.isTaken).keys))
+        keyMap = KeyMap(rows, taken: taken)
     }
 
     public func clash(of item: String) -> String? {

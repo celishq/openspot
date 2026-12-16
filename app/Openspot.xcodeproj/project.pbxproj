@@ -144,7 +144,6 @@
 		10C9963C24FBD4260A5CC544 /* SettingsView+Developer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1801572E7DD0314ACDBDB45E /* SettingsView+Developer.swift */; };
 		10DC45A7B85E0F2800091B84 /* FakeReads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8735C32BB7D468F251303B2C /* FakeReads.swift */; };
 		10E77F2C38395E624EE10F8C /* ReadmeBlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 218B3E9464CD8BA4A8942E04 /* ReadmeBlockTests.swift */; };
-		10F738E5B1194486B3D7EFA0 /* KeyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9510813B981893C30F41DF /* KeyState.swift */; };
 		11017F855C62A2AEF639E339 /* IconBodyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFF264B9C03AA68F80541F4F /* IconBodyTests.swift */; };
 		11139AE42CB3E2802BDF1F3D /* SpotStandings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24D68A9967A63CA37F46BD87 /* SpotStandings.swift */; };
 		111933F4D35E3AB122E79F0E /* MetricKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A3C6051F522E1B597A889B7 /* MetricKind.swift */; };
@@ -1354,6 +1353,7 @@
 		AD5F2B4450F54508B2CD0783 /* ViewReads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29727590B9E7303E719D3BCF /* ViewReads.swift */; };
 		AD6B83A7D0E5382FC2795AA3 /* SessionWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B7C8018E31181CC52C087C4 /* SessionWindow.swift */; };
 		AD8334596ED459B540F27E9A /* ShareFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2653D9F86590DA6F57C673EF /* ShareFlowTests.swift */; };
+		ADB7E6C7E75AE897181B8999 /* KeyUse.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F640E49DE76B61E7430B9A /* KeyUse.swift */; };
 		AE0104351C236240D5DB794C /* SettingsFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFB3223DD7B0BD3A8F21445A /* SettingsFacts.swift */; };
 		AE1C39233F44F44579560161 /* SpotScrollFade.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A55C7CE4DA3CCFD16818E01 /* SpotScrollFade.swift */; };
 		AE2353839B697A74C83D091D /* PowerDaemon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4437852862EB64A7D076A69F /* PowerDaemon.swift */; };
@@ -1766,7 +1766,6 @@
 		DDD12C62E7B809E5FE11C250 /* Lifeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C3256271B191D176DCA0203 /* Lifeline.swift */; };
 		DE120A47634E46AA826F29FF /* AppLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4C02AADC5F649901D17E1B /* AppLogin.swift */; };
 		DE17D64612145D7B3784484E /* CommandLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 635C18B276857194DDB8527E /* CommandLink.swift */; };
-		DE4F3EDED9DBF64994E4AE77 /* KeyLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CC8DD820B54569077852D6C /* KeyLine.swift */; };
 		DE938381D6BAC5C7508315F4 /* CheckScriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F581FC3F7F59B5D4F7BFAAD /* CheckScriptTests.swift */; };
 		DEED85054B41F3A2D7B24ACB /* RelayCopy+Card.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FDD3FF00A49D0F02385B131 /* RelayCopy+Card.swift */; };
 		DF148954FBA3A84B8A5AB814 /* TileCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4876176622B99387685EED9E /* TileCache.swift */; };
@@ -2356,7 +2355,6 @@
 		1BF69273AA1F98E8F02DF94C /* StatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsTests.swift; sourceTree = "<group>"; };
 		1C7786E4EF8E83FE5F665AFE /* Blossom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Blossom.swift; sourceTree = "<group>"; };
 		1C7BBB258D244C06B2B9B15A /* SpotRuns+Hooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotRuns+Hooks.swift"; sourceTree = "<group>"; };
-		1CC8DD820B54569077852D6C /* KeyLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyLine.swift; sourceTree = "<group>"; };
 		1CEAF768F9A801C3044165D9 /* BluetoothCallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothCallTests.swift; sourceTree = "<group>"; };
 		1CFAE49277B0004A39AFBC4A /* OptimizeRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptimizeRunTests.swift; sourceTree = "<group>"; };
 		1D33426E68F9956BD3B55BBE /* ClipboardReadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardReadTests.swift; sourceTree = "<group>"; };
@@ -3561,7 +3559,6 @@
 		AD197ADEADC9431757B1FAD7 /* ContentTypeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentTypeTests.swift; sourceTree = "<group>"; };
 		AD19EB2D50B97FC3D2A07DEC /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
 		AD52AA2026D5B73C1A29B1C4 /* SpotsModel+Lock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Lock.swift"; sourceTree = "<group>"; };
-		AD9510813B981893C30F41DF /* KeyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyState.swift; sourceTree = "<group>"; };
 		ADA7028043C5B5AC04975469 /* SigningDemoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SigningDemoTests.swift; sourceTree = "<group>"; };
 		ADB3255277821FDDBE9B2CAB /* FoundDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundDate.swift; sourceTree = "<group>"; };
 		ADC7DF8C7DF85DDD6D84B1C3 /* EventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventsTests.swift; sourceTree = "<group>"; };
@@ -3814,6 +3811,7 @@
 		D1B1D6134081BD977932D4CB /* CaptureFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFile.swift; sourceTree = "<group>"; };
 		D1ECAD46FC3E632E94DD725E /* String+Placed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+Placed.swift"; sourceTree = "<group>"; };
 		D1F3977158CACDBC7FCFA61A /* SpotsFolder+Choices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsFolder+Choices.swift"; sourceTree = "<group>"; };
+		D1F640E49DE76B61E7430B9A /* KeyUse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyUse.swift; sourceTree = "<group>"; };
 		D226CD2AD159F64D65F4037D /* SpotLoadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotLoadTests.swift; sourceTree = "<group>"; };
 		D25074385440AC7DBA795F0F /* SettingsAccountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAccountTests.swift; sourceTree = "<group>"; };
 		D2705BC09904F1BA5DB4B30F /* SettingsView+Places.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView+Places.swift"; sourceTree = "<group>"; };
@@ -7359,9 +7357,8 @@
 				04BB28DF282FD7102205C91D /* Keyboard.swift */,
 				ABD02F5358E51E7F6F7F3749 /* KeyboardFocus.swift */,
 				8D7A2CBD7691CBD1FFE6625C /* KeyboardKey.swift */,
-				1CC8DD820B54569077852D6C /* KeyLine.swift */,
 				0EB42FB6B8B2A4411D1F672D /* KeyMap.swift */,
-				AD9510813B981893C30F41DF /* KeyState.swift */,
+				D1F640E49DE76B61E7430B9A /* KeyUse.swift */,
 				9690599C14AE2ADC6839AAB5 /* Manifest+Setting.swift */,
 				0ED1CEE7919F87226DEB6A38 /* ReservedSetting.swift */,
 				838D8D1620E75480863FE46F /* SettingCall.swift */,
@@ -8193,16 +8190,15 @@
 				FF1C31CFFE944743E7762E25 /* KeptSystem.swift in Sources */,
 				0913CC77FE69AD92D59BB9CA /* KeyCode.swift in Sources */,
 				CF2848F8C198C78C86773276 /* KeyLayout.swift in Sources */,
-				DE4F3EDED9DBF64994E4AE77 /* KeyLine.swift in Sources */,
 				EF8D78805D1000E0BE92F00B /* KeyLook.swift in Sources */,
 				BF62ACA81141E1F4899F6AEE /* KeyMap.swift in Sources */,
 				EEF0410E10F9CC9DD723FB5E /* KeyMeaning.swift in Sources */,
 				B542788669C0785170369B83 /* KeyRecording.swift in Sources */,
 				6A6BB6F64BD70BA43522CB97 /* KeyRow.swift in Sources */,
 				6D560E9799CCF1EBF61248CC /* KeySeed.swift in Sources */,
-				10F738E5B1194486B3D7EFA0 /* KeyState.swift in Sources */,
 				1951B4C414B78F656F04F2FE /* KeyStatus.swift in Sources */,
 				DD2CB3AAA15D9A301628BDBC /* KeyText.swift in Sources */,
+				ADB7E6C7E75AE897181B8999 /* KeyUse.swift in Sources */,
 				17DA83E814C04E412BE383A3 /* KeyWidth.swift in Sources */,
 				E74872BDD5426EE55F33813C /* Keyboard.swift in Sources */,
 				15E2E23D93584E6480BF3384 /* KeyboardFocus.swift in Sources */,

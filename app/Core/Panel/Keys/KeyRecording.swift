@@ -84,7 +84,7 @@ public final class KeyRecording {
     func inputSourceChanged() {
         let modifiers = held.isEmpty ? lastHeld : held
         guard !modifiers.isEmpty else { return }
-        let key = taken.all.first { $0.modifiers == modifiers && SystemKeys.switchesInput($0) }
+        let key = taken.all.first { $0.trigger.layer == modifiers && SystemKeys.switchesInput($0) }
         status = KeyStatus(words: "`\(key?.trigger.label ?? modifiers.marks)` switches the input source. Free it in Keyboard Shortcuts.")
         held = []
     }

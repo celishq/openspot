@@ -24,12 +24,12 @@ struct SettingsKeyboardMap: View {
     private func keys(in layer: Shortcut.Modifiers, unit: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(Self.keyboard.keys) { key in
-                let state = map.state(of: key, in: layer)
+                let use = map.use(of: key, in: layer)
                 SettingsKeyFace(
-                    label: key.label, state: state,
+                    label: key.label, look: use.look, owner: use.owner,
                     isOn: key.modifier.map(layer.contains) ?? false,
-                    hasDot: key.modifier.map { map.uses($0) > 0 } ?? false,
-                    spot: state.owner.flatMap { book.spots.standing($0.spot)?.spot },
+                    hasDot: key.modifier.map { map.count(of: $0) > 0 } ?? false,
+                    spot: use.owner.flatMap { book.spots.standing($0.spot)?.spot },
                     unit: unit
                 )
                 .overlay { SettingsKeyRing(key: key, map: map, keyboard: book.keyboard) }
@@ -37,7 +37,7 @@ struct SettingsKeyboardMap: View {
                 .frame(width: key.frame.width * unit, height: key.frame.height * unit)
                 .offset(x: key.frame.minX * unit, y: key.frame.minY * unit)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(words(for: key, in: layer))
+                .accessibilityLabel("\(use.label) \(use.words)")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { press(key, in: layer) }
             }
@@ -49,22 +49,18 @@ struct SettingsKeyboardMap: View {
         .gesture(SpatialTapGesture().onEnded { tap in key(at: tap.location, unit: unit).map { press($0, in: layer) } })
     }
 
-    private func words(for key: KeyboardKey, in layer: Shortcut.Modifiers) -> String {
-        let line = map.line(for: key, in: layer)
-        return "\(line.label) \(line.words)"
-    }
-
     private func key(at point: CGPoint, unit: CGFloat) -> KeyboardKey? {
         Self.keyboard.key(at: CGPoint(x: point.x / unit, y: point.y / unit))
     }
 
     private func press(_ key: KeyboardKey, in layer: Shortcut.Modifiers) {
         if let modifier = key.modifier { return book.keyboard.toggle(modifier, in: map) }
-        if let owner = map.state(of: key, in: layer).owner { return book.point(at: owner) }
-        guard !map.unset.isEmpty, let shortcut = map.shortcut(of: key, in: layer) else { return }
-        let picked = SettingsKeyMenu.pick(of: map.unset, for: layer.marks + key.label)
+        let use = map.use(of: key, in: layer)
+        if let owner = use.owner { return book.point(at: owner) }
+        guard use.look == .free, !map.unset.isEmpty, let trigger = key.trigger(in: layer) else { return }
+        let picked = SettingsKeyMenu.pick(of: map.unset, for: use.label)
         book.keyboard.hold([])
         guard let picked else { return }
-        Task { await book.set(picked, to: shortcut) }
+        Task { await book.set(picked, to: trigger.text) }
     }
 }

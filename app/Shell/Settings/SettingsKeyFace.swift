@@ -3,7 +3,8 @@ import SwiftUI
 
 struct SettingsKeyFace: View {
     let label: String
-    let state: KeyState
+    let look: KeyUse.Look
+    let owner: SettingRow?
     let isOn: Bool
     let hasDot: Bool
     let spot: Spot?
@@ -16,7 +17,7 @@ struct SettingsKeyFace: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(fill, in: SpotRoundShape(radius: SpotTokens.pageKeyRadius))
             .overlay(alignment: .topTrailing) {
-                if let owner = state.owner {
+                if let owner = owner {
                     let side = SpotTokens.pageKeyIcon(unit: unit)
                     SettingsKeyIcon(row: owner, spot: spot, side: side)
                         .offset(x: side / 2, y: -side / 2)
@@ -32,7 +33,7 @@ struct SettingsKeyFace: View {
 
     private var fill: Color {
         if isOn { return .accentColor }
-        return switch state {
+        return switch look {
         case .free: Color.primary.opacity(SpotTheme.settingsQuietFill)
         case .used: Color.primary.opacity(SpotTheme.settingsUsedFill)
         case .clash: SpotTheme.settingsClash
@@ -42,7 +43,7 @@ struct SettingsKeyFace: View {
 
     private var ink: AnyShapeStyle {
         if isOn { return AnyShapeStyle(SpotTheme.settingsKeyInk) }
-        return switch state {
+        return switch look {
         case .free: AnyShapeStyle(.secondary)
         case .used: AnyShapeStyle(.primary)
         case .clash: AnyShapeStyle(SpotTheme.settingsKeyInk)

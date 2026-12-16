@@ -9,6 +9,10 @@ final class KeyMapTests: XCTestCase {
         SettingRow(spot: spot, name: spot.capitalized, key: "open", title: "Open", value: value, kind: .key, section: nil, icon: "cup")
     }
 
+    private func map(_ rows: [SettingRow], system: [TakenKey] = []) -> KeyMap {
+        SettingRows(rows, system: system).keyMap
+    }
+
     private func key(_ id: String) throws -> KeyboardKey {
         try XCTUnwrap(keyboard.key(id), "no key \(id)")
     }
@@ -17,7 +21,7 @@ final class KeyMapTests: XCTestCase {
         let drawn = Set(keyboard.keys.map(\.id))
         let recorded = (UInt32(0)...127).compactMap { Shortcut(code: $0, modifiers: .option)?.name }
         XCTAssertEqual(recorded.filter { !drawn.contains($0) }, [])
-        XCTAssertTrue(keyboard.keys.filter { recorded.contains($0.id) }.allSatisfy { $0.use == .shortcut($0.id) })
+        XCTAssertTrue(keyboard.keys.filter { recorded.contains($0.id) }.allSatisfy { $0.kind == .shortcut($0.id) })
         XCTAssertGreaterThan(recorded.count, 50)
     }
 
@@ -33,49 +37,53 @@ final class KeyMapTests: XCTestCase {
     }
 
     func testASignKeyShowsItsOwnerAndTheLineNamesIt() throws {
-        let map = KeyMap([row("windows", "option+;")])
-        XCTAssertEqual(map.state(of: try key(";"), in: .option).owner?.spot, "windows")
-        let line = map.line(for: try key(";"), in: .option)
+        let map = self.map([row("windows", "option+;")])
+        XCTAssertEqual(map.use(of: try key(";"), in: .option).owner?.spot, "windows")
+        let line = map.use(of: try key(";"), in: .option)
         XCTAssertEqual(line.label, "⌥;")
         XCTAssertEqual(line.words, "Windows · Open")
     }
 
     func testAKeyOfMacOSOfAppsOrWithNoModifierIsClosed() throws {
-        let map = KeyMap([], system: [TakenKey(shortcut: Shortcut(text: "ctrl+up")!, use: "opens Mission Control")])
-        XCTAssertEqual(map.state(of: try key("up"), in: .control), .closed("opens Mission Control"))
-        XCTAssertEqual(map.state(of: try key("up"), in: .option), .free)
-        XCTAssertEqual(map.state(of: try key("k"), in: .command), .closed("belongs to apps"))
-        XCTAssertEqual(map.state(of: try key("k"), in: [.option, .command]), .free)
-        XCTAssertEqual(map.state(of: try key("k"), in: []), .closed("needs ⌃, ⌥ or ⌘"))
-        XCTAssertEqual(map.state(of: try key("backspace"), in: .option), .closed("can’t be in a shortcut"))
+        let map = self.map([], system: [TakenKey(shortcut: Shortcut(text: "ctrl+up")!, use: "opens Mission Control")])
+        XCTAssertEqual(map.use(of: try key("up"), in: .control).look, .closed)
+        XCTAssertEqual(map.use(of: try key("up"), in: .control).words, "opens Mission Control")
+        XCTAssertEqual(map.use(of: try key("up"), in: .option).look, .free)
+        XCTAssertEqual(map.use(of: try key("k"), in: .command).look, .closed)
+        XCTAssertEqual(map.use(of: try key("k"), in: .command).words, "belongs to apps")
+        XCTAssertEqual(map.use(of: try key("k"), in: [.option, .command]).look, .free)
+        XCTAssertEqual(map.use(of: try key("k"), in: []).look, .closed)
+        XCTAssertEqual(map.use(of: try key("k"), in: []).words, "needs ⌃ or ⌥")
+        XCTAssertEqual(map.use(of: try key("backspace"), in: .option).look, .closed)
+        XCTAssertEqual(map.use(of: try key("backspace"), in: .option).words, "can’t be in a shortcut")
     }
 
     func testAClashIsMarkedOnItsKey() throws {
         let rows = SettingRows([row("cups", "option+k"), row("mugs", "option+k"), row("jars", "option+j")])
-        guard case .clash = rows.keyMap.state(of: try key("k"), in: .option) else { return XCTFail("K shows no clash") }
-        guard case .used = rows.keyMap.state(of: try key("j"), in: .option) else { return XCTFail("J is not used") }
+        XCTAssertEqual(rows.keyMap.use(of: try key("k"), in: .option).look, .clash)
+        XCTAssertEqual(rows.keyMap.use(of: try key("j"), in: .option).look, .used)
     }
 
     func testATapShowsOnItsModifierInTheLayerWithNoModifier() throws {
-        let map = KeyMap([row("cups", "option"), row("mugs", "option+k"), row("jars", "shake")])
-        XCTAssertEqual(map.state(of: try key("option"), in: []).owner?.spot, "cups")
-        XCTAssertNil(map.state(of: try key("option"), in: .option).owner)
-        XCTAssertEqual(map.uses(.option), 2)
-        XCTAssertEqual(map.line(for: try key("option"), in: .option).words, "has 2 shortcuts")
-        XCTAssertEqual(map.uses(.shift), 0)
+        let map = self.map([row("cups", "option"), row("mugs", "option+k"), row("jars", "shake")])
+        XCTAssertEqual(map.use(of: try key("option"), in: []).owner?.spot, "cups")
+        XCTAssertNil(map.use(of: try key("option"), in: .option).owner)
+        XCTAssertEqual(map.count(of: .option), 2)
+        XCTAssertEqual(map.use(of: try key("option"), in: .option).words, "has 2 shortcuts")
+        XCTAssertEqual(map.count(of: .shift), 0)
     }
 
-    func testOnlyAFreeKeyGivesAShortcutForAnActionWithNone() throws {
-        let map = KeyMap([row("cups", "option+k"), row("mugs", nil)])
+    func testAFreeKeyGivesTheShortcutOfItsLayerForAnActionWithNone() throws {
+        let map = self.map([row("cups", "option+k"), row("mugs", nil)])
         XCTAssertEqual(map.unset.map(\.spot), ["mugs"])
-        XCTAssertEqual(map.shortcut(of: try key(";"), in: [.control, .option]), "ctrl+option+;")
-        XCTAssertNil(map.shortcut(of: try key("k"), in: .option))
-        XCTAssertNil(map.shortcut(of: try key("k"), in: .command))
-        XCTAssertNil(map.shortcut(of: try key("shift"), in: .option))
+        XCTAssertEqual(try key(";").trigger(in: [.control, .option])?.text, "ctrl+option+;")
+        XCTAssertEqual(map.use(of: try key(";"), in: [.control, .option]).look, .free)
+        XCTAssertNil(try key("k").trigger(in: .shift))
+        XCTAssertNil(try key("shift").trigger(in: .option))
     }
 
     func testTheLayerIsTheHeldKeysThenThePointedRowThenThePickThenTheFullest() async throws {
-        let map = KeyMap([row("cups", "option+k"), row("mugs", "option+j"), row("jars", "ctrl+j")])
+        let map = self.map([row("cups", "option+k"), row("mugs", "option+j"), row("jars", "ctrl+j")])
         let focus = KeyboardFocus(clock: RunClock(sleep: { _, _ in }))
         XCTAssertEqual(focus.layer(in: map), .option)
 

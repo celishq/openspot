@@ -31,7 +31,7 @@ public struct Keyboard: Equatable, Sendable {
 
     private static func key(_ id: String, frame: CGRect) -> KeyboardKey {
         if let modifier = Shortcut.Modifiers(word: id.replacingOccurrences(of: "right-", with: "")) {
-            return KeyboardKey(id: id, label: modifier.marks, use: .modifier(modifier), frame: frame)
+            return KeyboardKey(id: id, label: modifier.marks, kind: .modifier(modifier), frame: frame)
         }
         let label = switch id {
         case "capslock": "⇪"
@@ -39,7 +39,7 @@ public struct Keyboard: Equatable, Sendable {
         default: KeyText(modifiers: [], name: id).keyLabel
         }
         let isUsed = Shortcut(text: "option+\(id)") != nil
-        return KeyboardKey(id: id, label: label, use: isUsed ? .shortcut(id) : .none, frame: frame)
+        return KeyboardKey(id: id, label: label, kind: isUsed ? .shortcut(id) : .none, frame: frame)
     }
 
     public func key(at point: CGPoint) -> KeyboardKey? {
