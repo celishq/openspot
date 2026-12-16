@@ -56,7 +56,7 @@ public struct SpotFile: Equatable, Sendable {
                 throw SpotError.fault("\(name) has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one.")
             }
         }
-        let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isExecutableFile(atPath: url.path)
+        let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isProgram(atPath: url.path)
         if isInline, manifest.stay == true {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
         }
@@ -136,7 +136,7 @@ public struct SpotFile: Equatable, Sendable {
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
         if !manifest.describes(url.lastPathComponent) { return false }
-        if FileManager.default.isExecutableFile(atPath: url.path) { return true }
+        if FileManager.default.isProgram(atPath: url.path) { return true }
         return url.pathExtension == inlineExtension && manifest.isWritten
     }
 

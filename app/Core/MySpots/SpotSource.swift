@@ -204,7 +204,7 @@ public enum SpotSource: Equatable, Sendable {
     private static func isSame(_ one: URL, _ other: URL) -> Bool {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: other.path, isDirectory: &isFolder), !isFolder.boolValue,
-              FileManager.default.isExecutableFile(atPath: one.path) == FileManager.default.isExecutableFile(atPath: other.path)
+              FileManager.default.isProgram(atPath: one.path) == FileManager.default.isProgram(atPath: other.path)
         else { return false }
         return FileManager.default.contentsEqual(atPath: one.path, andPath: other.path)
     }
