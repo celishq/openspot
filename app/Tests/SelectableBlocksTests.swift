@@ -61,6 +61,11 @@ final class SelectableBlocksTests: XCTestCase {
         XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=song\nvalue=Night drive\naction=play\n").partFaults, ["the part song has an unknown key: action"])
     }
 
+    func testAButtonTakesValuesOfItsOwnWithNoFault() {
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\nbutton=go\ntitle=Go\ndata.path=/a\n").partFaults, [])
+        XCTAssertEqual(FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=a\nvalue=A\ndata.path=/a\n").partFaults, ["the part a has an unknown key: data.path"])
+    }
+
     func testTheArrowsAndTheFirstSelectionSkipTheBlocksThatCannotBeSelected() {
         var list = ItemList(items: Frame(text: grouped).items)
 

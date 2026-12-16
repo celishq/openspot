@@ -12,7 +12,7 @@ struct NodeButton: View {
         if let part = context.host.part(of: node) {
             NodePartFrame(node: node, part: part, look: look, hasLabel: label != nil) { size in
                 if let label {
-                    Button { context.press(part) } label: {
+                    NodePressable(action: { context.press(part) }) {
                         if context.isCard {
                             label
                         } else {
@@ -21,7 +21,6 @@ struct NodeButton: View {
                                 .contentShape(SpotRoundShape(surface.inner()))
                         }
                     }
-                    .buttonStyle(.plain)
                 } else {
                     ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
                 }
@@ -44,7 +43,7 @@ private struct ButtonDrawing: View {
     var body: some View {
         switch part.press {
         case .round(let icon) where isCard:
-            Button(action: onPress) {
+            NodePressable(action: onPress) {
                 NodeIcon(icon: icon, side: SpotTokens.slotButton / 2)
                     .font(SpotType.body.weight(.semibold))
                     .foregroundStyle(ink)
@@ -52,7 +51,6 @@ private struct ButtonDrawing: View {
                     .background(ink.opacity(look == .bare ? 0 : SpotTheme.chip), in: Circle())
                     .contentShape(Circle())
             }
-            .buttonStyle(.plain)
             .help(part.label)
         case .round(let icon):
             NodeLine(part: part, size: size, call: call, keepsIconColumn: look != .bare && keepsIconColumn) {
@@ -67,7 +65,7 @@ private struct ButtonDrawing: View {
             }
             .modifier(NodeTile(isOn: look == .tile))
         case .line where isCard:
-            Button(action: onPress) {
+            NodePressable(action: onPress) {
                 Text(part.label)
                     .font(SpotType.action)
                     .foregroundStyle(ink)
@@ -75,7 +73,6 @@ private struct ButtonDrawing: View {
                     .padding(.vertical, SpotTokens.chipPaddingY)
                     .background(ink.opacity(SpotTheme.chip), in: Capsule())
             }
-            .buttonStyle(.plain)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .line:
             Button(action: onPress) { sheetLabel }

@@ -120,7 +120,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let number = BlockKind(
         name: "number",
-        picks: { $0.value(variantKey) != NumberLook.series },
+        picks: { NumberLook(block: $0) != .series },
         keys: numberKeys,
         holdsValue: true,
         isReading: true,
@@ -143,7 +143,7 @@ public struct BlockKind: Sendable, Equatable {
     public static let series = BlockKind(
         name: "series",
         word: "number",
-        picks: { $0.value(variantKey) == NumberLook.series },
+        picks: { NumberLook(block: $0) == .series },
         keys: numberKeys,
         holdsValue: true,
         isReading: true,

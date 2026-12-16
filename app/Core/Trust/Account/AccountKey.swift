@@ -55,6 +55,10 @@ public struct AccountKey: Equatable, Sendable {
     }
 
     public var npub: String {
+        Self.npub(of: publicKey)
+    }
+
+    static func npub(of publicKey: String) -> String {
         Bech32.encode("npub", Data(hex: publicKey) ?? Data())
     }
 

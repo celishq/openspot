@@ -56,6 +56,13 @@ final class StoreNewsSpotsTests: RepoSpotsCase {
         XCTAssertEqual(answer.calls, ["notify --icon xmark.seal --detail It reads | the clipboard. Inks was rejected"])
     }
 
+    func testARemovalByAnAdminNotifiesYouWithItsReason() throws {
+        let removed = #"[{"spot":"cups","title":"Cups","version":2,"state":"removed","event":"e1","reason":"It reads the clipboard."}]"#
+        let answer = try run("your-releases", "openspot.store.verdict", value: "cups", mine: removed)
+
+        XCTAssertEqual(answer.calls, ["notify --icon minus.circle --detail It reads the clipboard. Cups was removed from the Store"])
+    }
+
     func testAShowNotifiesNothingAndHidesTheCardWhenNothingWaits() throws {
         let answer = try run("your-releases", "show", mine: #"[{"spot":"cups","title":"Cups","version":2,"state":"approved","event":"e1"}]"#)
 

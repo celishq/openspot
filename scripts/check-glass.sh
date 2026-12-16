@@ -8,7 +8,7 @@ if [ -n "$found" ]; then
   exit 1
 fi
 bare=$(grep -rlE --include='*.swift' 'cacheDisplay' app/Shell/Picture 2>/dev/null | while read -r file; do
-  grep -qE '\\\.spotDrawsGlass,' "$file" || echo "$file"
+  grep -qE '\.spotStill\(' "$file" || echo "$file"
 done)
 if [ -n "$bare" ]; then
   echo "A picture is drawn off screen with system glass on, which draws wrongly there. Draw it through SpotPicture:" >&2

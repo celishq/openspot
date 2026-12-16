@@ -49,8 +49,8 @@ final class SpotSampleTests: XCTestCase {
         let timer = try spot("title = 'Timer'\nsize = 'wide'")
         try write("frame=\ndetail=Five minutes left\nactive=true\n\nitem=a\ntitle=First\n", to: "1-five.frame")
 
-        let card = SpotSamples.read(of: timer).card(for: timer)
-        let bare = SpotSamples.read(of: try spot("title = 'Bare'\nsize = 'small'", named: "bare")).card(for: try spot("title = 'Bare'\nsize = 'small'", named: "bare"))
+        let card = SpotSamples.read(of: timer).card
+        let bare = SpotSamples.read(of: try spot("title = 'Bare'\nsize = 'small'", named: "bare")).card
 
         XCTAssertEqual(card.size, .wide)
         XCTAssertEqual(card.state.subtitle, "Five minutes left")

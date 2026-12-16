@@ -25,8 +25,7 @@ public struct SheetParts: Equatable, Sendable {
     public private(set) var pictureTimes: [String: Double]
     public private(set) var rows: [[String]]
     public private(set) var picks: [String: SpotItem]
-    private var focusLines: [[String]] = []
-    private var rowsLine = 0
+    private var focusLines = FocusLines()
     public private(set) var selected: String?
     public private(set) var top: SheetTop
     public private(set) var variants: Set<Style.Variant>
@@ -70,7 +69,7 @@ public struct SheetParts: Equatable, Sendable {
     mutating func place(top: SheetTop? = nil) {
         if let top { self.top = top }
         height = holdsParts ? Self.height(of: tree, shownIn: variants, room: self.top.partsRoom) : 0
-        orderFocus()
+        focusLines = FocusLines(of: tree, parts: Set(shown), in: variants)
     }
 
     mutating func show(in variants: Set<Style.Variant>) {
@@ -78,37 +77,6 @@ public struct SheetParts: Equatable, Sendable {
         self.variants = variants
         shown = tree.partIDs(shownIn: [variants])
         place()
-    }
-
-    private mutating func orderFocus() {
-        (focusLines, rowsLine) = Self.lines(of: tree, shown: Set(shown), in: variants)
-    }
-
-    private static func lines(of tree: ViewTree, shown: Set<String>, in variants: Set<Style.Variant>) -> ([[String]], Int) {
-        var lines: [[String]] = []
-        var lineRow: String?
-        var rowsLine = 0
-        func walk(_ ids: [String], row: String?) {
-            for id in ids {
-                guard let node = tree.node(id) else { continue }
-                if node.kind == .items {
-                    rowsLine = lines.count
-                    lineRow = nil
-                    continue
-                }
-                if shown.contains(id), node.part?.isFocusable == true {
-                    if let row, row == lineRow, !lines.isEmpty {
-                        lines[lines.count - 1].append(id)
-                    } else {
-                        lines.append([id])
-                        lineRow = row
-                    }
-                }
-                walk(node.children, row: node.style.resolved(for: variants).arrangement == .row ? id : row)
-            }
-        }
-        walk(tree.children, row: nil)
-        return (lines, rowsLine)
     }
 
     public var inputs: [TextBlock.Field] {
@@ -139,7 +107,7 @@ public struct SheetParts: Equatable, Sendable {
     }
 
     public var focusOrder: [SpotPart] {
-        focusLines.joined().compactMap(part)
+        focusLines.order.compactMap(part)
     }
 
     public func keepsIconColumn(_ part: SpotPart) -> Bool {
@@ -147,46 +115,37 @@ public struct SheetParts: Equatable, Sendable {
     }
 
     public var selectedPart: SpotPart? {
-        let order = focusLines.joined()
+        let order = focusLines.order
         if let selected, order.contains(selected) { return part(selected) }
         guard takesArrows else { return nil }
         return (order.first { part($0)?.isEditable == true } ?? order.first).flatMap(part)
     }
 
     public mutating func move(by step: Int, toEdge: Bool = false) {
-        guard let current = selectedPart, let line = focusLines.first(where: { $0.contains(current.id) }),
-              let index = line.firstIndex(of: current.id)
-        else { return }
-        selected = line[min(max(index + step * (toEdge ? line.count : 1), 0), line.count - 1)]
+        guard let current = selectedPart, let next = focusLines.along(from: current.id, by: step, toEdge: toEdge) else { return }
+        selected = next
     }
 
     @discardableResult
     public mutating func moveLine(by lines: Int) -> Bool {
         guard let current = selectedPart else { return false }
-        let all = focusLines
-        guard let index = all.firstIndex(where: { $0.contains(current.id) }) else { return false }
-        if showsRows, (index < rowsLine) != (index + lines < rowsLine) {
-            selected = nil
-            return true
+        switch focusLines.across(from: current.id, by: lines, stopsAtRows: showsRows) {
+        case .part(let id): selected = id
+        case .rows: selected = nil
+        case nil: return false
         }
-        let target = min(max(index + lines, 0), all.count - 1)
-        guard target != index else { return false }
-        let column = all[index].firstIndex(of: current.id) ?? 0
-        selected = all[target][min(column, all[target].count - 1)]
         return true
     }
 
     @discardableResult
     public mutating func leaveRows(upward: Bool = false) -> Bool {
-        let all = focusLines
-        let target = upward ? rowsLine - 1 : rowsLine
-        guard showsRows, all.indices.contains(target), let first = all[target].first else { return false }
-        selected = first
+        guard showsRows, let next = focusLines.besideRows(above: upward) else { return false }
+        selected = next
         return true
     }
 
     public mutating func focus(_ id: String) {
-        guard focusLines.contains(where: { $0.contains(id) }) else { return }
+        guard focusLines.contains(id) else { return }
         selected = id
     }
 

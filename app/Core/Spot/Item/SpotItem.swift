@@ -114,14 +114,12 @@ public struct SpotItem: Equatable, Sendable {
         extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID)
     }
 
-    static let dataPrefix = "data."
-
     var act: PeekAct? {
         PeekAct(block: TextBlock(fields: fields))
     }
 
     var carried: [TextBlock.Field] {
-        fields.filter { $0.key.hasPrefix(Self.dataPrefix) }.map { .init(key: "openspot.item.\($0.key)", value: $0.value) }
+        TextBlock(fields: fields).carried
     }
 
     init?(block: TextBlock, kind: BlockKind, section: String?) {
@@ -173,7 +171,7 @@ public struct SpotItem: Equatable, Sendable {
     }
 
     private static func fields(of block: TextBlock) -> [TextBlock.Field] {
-        block.fields.dropFirst().filter { $0.key.hasPrefix(dataPrefix) || $0.key == PeekAct.key || Thing.rowKeys.contains($0.key) }
+        block.fields.dropFirst().filter { $0.key.hasPrefix(TextBlock.dataPrefix) || $0.key == PeekAct.key || Thing.rowKeys.contains($0.key) }
     }
 
     public var symbol: String? {

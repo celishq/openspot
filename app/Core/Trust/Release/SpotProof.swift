@@ -97,7 +97,8 @@ public struct SpotProof: Equatable, Sendable {
         return order.map { account in
             let own = releases.filter { $0.account == account }
             return Author(
-                account: account, handle: own.last?.handle, chop: chop(account), versions: own.map(\.version), isForkSource: fork?.account == account
+                account: account, handle: own.last?.handle, chop: chop(account), versions: own.map(\.version), isForkSource: fork?.account == account,
+                publicKey: accounts.first { $0.id == account }?.current
             )
         }
     }

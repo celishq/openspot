@@ -5,16 +5,19 @@ public enum NumberLook: Equatable, Sendable {
     case ring
     case bar
     case list
-
-    static let series = "series"
+    case series
 
     init?(variant: String) {
         switch variant {
         case "ring": self = .ring
         case "bar": self = .bar
         case "list": self = .list
-        case Self.series: self = .stat
+        case "series": self = .series
         default: return nil
         }
+    }
+
+    init(block: TextBlock) {
+        self = block.value(BlockKind.variantKey).flatMap(Self.init(variant:)) ?? .stat
     }
 }

@@ -22,7 +22,7 @@ final class AppWordsTests: XCTestCase {
         XCTAssertEqual(scan.spots.map(\.unknownKeys), [["edits", "starts"], []])
     }
 
-    func testOnlyAnActionOfASpotOfTheAppIsOfferedToEveryCardWithItsKeyAndItsClose() throws {
+    func testEverySpotOffersAnActionToCardsAndOnlyOneOfTheAppGivesItAKey() throws {
         let folder = try temporaryFolder()
         let action = "[actions.share]\ntitle = 'Share'\nshortcut = 'cmd+shift+c'\nclose = false\noffers = ['actions mine, core']\n[actions.\"share.link\"]\ntitle = 'Copy Link'\n[actions.go]\ntitle = 'Go'"
         try write(folder.appendingPathComponent("core/openspot.spot/acts.sh"), toml: "title = 'Acts'\n\(action)")
@@ -37,24 +37,30 @@ final class AppWordsTests: XCTestCase {
         XCTAssertEqual(acts.offeredActions.map(\.action.after), [.stay, .close])
         XCTAssertEqual(acts.offeredActions.map(\.origins), [[.mine, .core], [.mine, .core]])
         XCTAssertEqual(acts.commands.map(\.id), ["go"])
-        XCTAssertEqual(scan.spots.first?.offeredActions, [])
-        XCTAssertEqual(scan.spots.first?.unknownKeys, ["[actions.share] shortcut", "[actions.share] offers"])
+        XCTAssertEqual(scan.spots.first?.offeredActions.map(\.action.title), ["Share", "Copy Link"])
+        XCTAssertEqual(scan.spots.first?.offeredActions.map(\.section), [.spot("Mine"), .spot("Mine")])
+        XCTAssertNil(scan.spots.first?.offeredActions.first?.action.key)
+        XCTAssertEqual(scan.spots.first?.unknownKeys, ["[actions.share] shortcut"])
     }
 
-    func testEverySpotMayOfferAnActionOnlyToAttachments() throws {
+    func testEverySpotMayOfferAnActionToAttachmentsAndToCardsButNoneNamesAGroupOfTheMenu() throws {
         let folder = try temporaryFolder()
         try write(folder.appendingPathComponent("mine/keep.spot/keep.sh"), toml: "title = 'Keep'\n[actions.add]\ntitle = 'Keep it'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }")
         try write(folder.appendingPathComponent("mine/menu.spot/menu.sh"), toml: "title = 'Menu'\n[actions.go]\ntitle = 'Go'\noffers = ['actions']")
+        try write(folder.appendingPathComponent("mine/trash.spot/trash.sh"), toml: "title = 'Trash'\n[actions.go]\ntitle = 'Go'\noffers = ['actions away']")
 
         let scan = try SpotsFolder(url: folder.appendingPathComponent("mine"), core: folder.appendingPathComponent("core")).scan()
         let keep = try XCTUnwrap(scan.spots.first)
 
-        XCTAssertEqual(scan.spots.map(\.id), ["keep"])
+        XCTAssertEqual(scan.spots.map(\.id), ["keep", "menu"])
+        XCTAssertEqual(scan.spots.last?.offeredActions.map(\.action.title), ["Go"])
+        XCTAssertEqual(scan.spots.last?.offers(.menu), true)
+        XCTAssertEqual(scan.spots.last?.isFound, true)
         XCTAssertEqual(keep.commands.map(\.id), [])
         XCTAssertNil(keep.soleCommand)
         XCTAssertEqual(keep.offeredActions, [])
         XCTAssertTrue(keep.isOnPanel)
-        XCTAssertEqual(scan.refused.map(\.reason), ["Menu has offers = [\"actions\"] in [actions.go]. A spot offers only offers = [\"attachments\"]"])
+        XCTAssertEqual(scan.refused.map(\.reason), ["Trash offers actions to an unknown card: away. Use mine, core, builtin, on-panel, off-panel, running or search"])
     }
 
     func testAnOfferedActionOfASpotOfTheAppCallsItsHandlerWithTheCard() async throws {

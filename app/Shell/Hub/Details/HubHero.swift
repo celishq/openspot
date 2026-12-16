@@ -44,7 +44,7 @@ struct HubHero: PageView {
             switch item.stage(isPaneShown: model.hub.isPaneShown) {
             case .card:
                 if let entry = model.entry(item.id) {
-                    StoreCardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
+                    CardPreview(spot: entry.spot, face: entry.state.face, size: entry.size, scale: 1, state: entry.state)
                         .modifier(HubCardLift(model: model, id: item.id, size: entry.size))
                         .modifier(HubStageWell())
                 }
@@ -68,7 +68,7 @@ struct HubHero: PageView {
                 StorePreview(store: store, model: model, page: page)
             } else {
                 let card = model.storeCard(of: spot, id: item.id)
-                StoreCardPreview(spot: spot, card: card, scale: 1)
+                CardPreview(spot: spot, card: card, scale: 1)
                     .modifier(HubCardLift(model: model, id: item.id, size: card.size))
                     .modifier(HubStageWell())
             }
@@ -79,7 +79,7 @@ struct HubHero: PageView {
 
     private var words: some View {
         HStack(spacing: SpotTokens.pageRowGap) {
-            HubItemIcon(model: model, item: item, side: SpotTokens.pageCompactTile)
+            HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageCompactTile)
             VStack(alignment: .leading, spacing: SpotTokens.pageTitleGap) {
                 Text(item.title)
                     .font(SpotType.pageHero)

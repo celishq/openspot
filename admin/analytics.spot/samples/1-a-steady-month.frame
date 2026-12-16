@@ -72,7 +72,7 @@ value=108
 value=99
 
 box=figures
-class=grid grid-cols-3 gap-inner small:hidden wide:hidden square:hidden strip:hidden large:grow
+class=grid grid-cols-3 gap-inner small:hidden wide:hidden square:hidden strip:hidden sheet:hidden large:grow
 
 box=figure-site.download
 parent=figures
@@ -123,7 +123,7 @@ class=gap-1 min-w-0
 text=figure-site.update.check-name
 parent=figure-site.update.check
 class=font-detail text-secondary truncate
-value=Update checks
+value=Users
 
 text=figure-site.update.check-count
 parent=figure-site.update.check
@@ -158,47 +158,47 @@ value=1971
 value=1822
 value=1669
 
-box=figure-relay.message
+box=figure-site.download.update
 parent=figures
 class=gap-1 min-w-0
 
-text=figure-relay.message-name
-parent=figure-relay.message
+text=figure-site.download.update-name
+parent=figure-site.download.update
 class=font-detail text-secondary truncate
-value=Messages
+value=Updates
 
-text=figure-relay.message-count
-parent=figure-relay.message
+text=figure-site.download.update-count
+parent=figure-site.download.update
 class=font-number tabular-nums truncate
-value=1.3k
+value=832
 
-text=figure-relay.message-change
-parent=figure-relay.message
+text=figure-site.download.update-change
+parent=figure-site.download.update
 class=font-detail truncate
-value=↑33%
+value=↑25%
 color=good
 
-number=figure-relay.message-trend
-parent=figure-relay.message
+number=figure-site.download.update-trend
+parent=figure-site.download.update
 variant=series
 class=h-8 bg-transparent large:grow
 display=
-value=705
-value=1082
-value=1152
-value=1201
-value=1172
-value=1119
-value=833
-value=773
-value=1186
-value=1261
-value=1313
-value=1280
-value=1221
-value=907
-value=842
-value=774
+value=484
+value=739
+value=783
+value=813
+value=790
+value=750
+value=556
+value=514
+value=786
+value=832
+value=863
+value=838
+value=796
+value=590
+value=545
+value=499
 
 box=chart
 class=card:hidden flex-row items-end gap-inner
@@ -215,12 +215,13 @@ value=3.9k
 text=chart-name
 parent=chart-words
 class=font-detail text-secondary truncate
-value=Downloads
+value=Downloads in 30 days
 
-text=chart-span
+text=chart-change
 parent=chart-words
-class=font-detail text-secondary truncate
-value=in 30 days
+class=font-detail truncate
+value=↑29% today
+color=good
 
 number=chart-trend
 parent=chart
@@ -259,36 +260,309 @@ value=108
 value=99
 
 box=events
-role=list
-recents=false
-class=card:hidden
+class=card:hidden gap-2
 
 text=events-head
 parent=events
 class=font-section
 value=Events
 
-item=site.update.check
+box=event-site.update.check
 parent=events
-title=Update checks
-detail=2.8k in 24 h · 67k in 30 days
+class=flex-row items-center gap-inner bg-tile rounded-inner px-3 py-2
 
-item=relay.message
-parent=events
-title=Relay messages
-detail=1.3k in 24 h · 29k in 30 days
+box=event-site.update.check-words
+parent=event-site.update.check
+class=grow gap-1 min-w-0
 
-item=relay.connection.opened
-parent=events
-title=Relay connections
-detail=434 in 24 h · 10k in 30 days
+text=event-site.update.check-name
+parent=event-site.update.check-words
+class=truncate
+value=Daily users
 
-item=relay.connection.closed
-parent=events
-title=Closed connections
-detail=427 in 24 h · 10.0k in 30 days
+box=event-site.update.check-line
+parent=event-site.update.check-words
+class=flex-row gap-1 min-w-0
 
-item=site.download
+text=event-site.update.check-counts
+parent=event-site.update.check-line
+class=font-detail text-secondary tabular-nums truncate
+value=2.2k a day → 2.8k today
+
+text=event-site.update.check-change
+parent=event-site.update.check-line
+class=font-detail tabular-nums shrink-0
+value=↑25%
+color=good
+
+number=event-site.update.check-trend
+parent=event-site.update.check
+variant=series
+class=w-14 self-stretch shrink-0 bg-transparent
+display=
+value=1617
+value=2472
+value=2619
+value=2718
+value=2640
+value=2509
+value=1860
+value=1719
+value=2627
+value=2782
+value=2885
+value=2801
+value=2661
+value=1971
+value=1822
+value=1669
+
+box=event-relay.message
 parent=events
-title=Downloads
-detail=165 in 24 h · 3.9k in 30 days
+class=flex-row items-center gap-inner bg-tile rounded-inner px-3 py-2
+
+box=event-relay.message-words
+parent=event-relay.message
+class=grow gap-1 min-w-0
+
+text=event-relay.message-name
+parent=event-relay.message-words
+class=truncate
+value=Relay messages
+
+box=event-relay.message-line
+parent=event-relay.message-words
+class=flex-row gap-1 min-w-0
+
+text=event-relay.message-counts
+parent=event-relay.message-line
+class=font-detail text-secondary tabular-nums truncate
+value=966 a day → 1.3k today
+
+text=event-relay.message-change
+parent=event-relay.message-line
+class=font-detail tabular-nums shrink-0
+value=↑33%
+color=good
+
+number=event-relay.message-trend
+parent=event-relay.message
+variant=series
+class=w-14 self-stretch shrink-0 bg-transparent
+display=
+value=705
+value=1082
+value=1152
+value=1201
+value=1172
+value=1119
+value=833
+value=773
+value=1186
+value=1261
+value=1313
+value=1280
+value=1221
+value=907
+value=842
+value=774
+
+box=event-site.download.update
+parent=events
+class=flex-row items-center gap-inner bg-tile rounded-inner px-3 py-2
+
+box=event-site.download.update-words
+parent=event-site.download.update
+class=grow gap-1 min-w-0
+
+text=event-site.download.update-name
+parent=event-site.download.update-words
+class=truncate
+value=Updates
+
+box=event-site.download.update-line
+parent=event-site.download.update-words
+class=flex-row gap-1 min-w-0
+
+text=event-site.download.update-counts
+parent=event-site.download.update-line
+class=font-detail text-secondary tabular-nums truncate
+value=664 a day → 832 today
+
+text=event-site.download.update-change
+parent=event-site.download.update-line
+class=font-detail tabular-nums shrink-0
+value=↑25%
+color=good
+
+number=event-site.download.update-trend
+parent=event-site.download.update
+variant=series
+class=w-14 self-stretch shrink-0 bg-transparent
+display=
+value=484
+value=739
+value=783
+value=813
+value=790
+value=750
+value=556
+value=514
+value=786
+value=832
+value=863
+value=838
+value=796
+value=590
+value=545
+value=499
+
+box=event-relay.connection.opened
+parent=events
+class=flex-row items-center gap-inner bg-tile rounded-inner px-3 py-2
+
+box=event-relay.connection.opened-words
+parent=event-relay.connection.opened
+class=grow gap-1 min-w-0
+
+text=event-relay.connection.opened-name
+parent=event-relay.connection.opened-words
+class=truncate
+value=Relay connections
+
+box=event-relay.connection.opened-line
+parent=event-relay.connection.opened-words
+class=flex-row gap-1 min-w-0
+
+text=event-relay.connection.opened-counts
+parent=event-relay.connection.opened-line
+class=font-detail text-secondary tabular-nums truncate
+value=335 a day → 434 today
+
+text=event-relay.connection.opened-change
+parent=event-relay.connection.opened-line
+class=font-detail tabular-nums shrink-0
+value=↑30%
+color=good
+
+number=event-relay.connection.opened-trend
+parent=event-relay.connection.opened
+variant=series
+class=w-14 self-stretch shrink-0 bg-transparent
+display=
+value=244
+value=374
+value=397
+value=413
+value=402
+value=383
+value=285
+value=264
+value=404
+value=429
+value=446
+value=434
+value=413
+value=306
+value=284
+value=260
+
+box=event-relay.connection.closed
+parent=events
+class=flex-row items-center gap-inner bg-tile rounded-inner px-3 py-2
+
+box=event-relay.connection.closed-words
+parent=event-relay.connection.closed
+class=grow gap-1 min-w-0
+
+text=event-relay.connection.closed-name
+parent=event-relay.connection.closed-words
+class=truncate
+value=Closed connections
+
+box=event-relay.connection.closed-line
+parent=event-relay.connection.closed-words
+class=flex-row gap-1 min-w-0
+
+text=event-relay.connection.closed-counts
+parent=event-relay.connection.closed-line
+class=font-detail text-secondary tabular-nums truncate
+value=330 a day → 427 today
+
+text=event-relay.connection.closed-change
+parent=event-relay.connection.closed-line
+class=font-detail tabular-nums shrink-0
+value=↑30%
+color=good
+
+number=event-relay.connection.closed-trend
+parent=event-relay.connection.closed
+variant=series
+class=w-14 self-stretch shrink-0 bg-transparent
+display=
+value=240
+value=368
+value=391
+value=407
+value=396
+value=377
+value=280
+value=260
+value=398
+value=422
+value=438
+value=427
+value=406
+value=301
+value=279
+value=256
+
+box=event-site.download
+parent=events
+class=flex-row items-center gap-inner bg-tile rounded-inner px-3 py-2
+
+box=event-site.download-words
+parent=event-site.download
+class=grow gap-1 min-w-0
+
+text=event-site.download-name
+parent=event-site.download-words
+class=truncate
+value=Downloads
+
+box=event-site.download-line
+parent=event-site.download-words
+class=flex-row gap-1 min-w-0
+
+text=event-site.download-counts
+parent=event-site.download-line
+class=font-detail text-secondary tabular-nums truncate
+value=127 a day → 165 today
+
+text=event-site.download-change
+parent=event-site.download-line
+class=font-detail tabular-nums shrink-0
+value=↑29%
+color=good
+
+number=event-site.download-trend
+parent=event-site.download
+variant=series
+class=w-14 self-stretch shrink-0 bg-transparent
+display=
+value=93
+value=142
+value=151
+value=157
+value=153
+value=146
+value=108
+value=100
+value=154
+value=163
+value=170
+value=165
+value=157
+value=117
+value=108
+value=99

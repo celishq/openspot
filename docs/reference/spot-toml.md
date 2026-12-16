@@ -205,7 +205,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | Use           | Lets your spot | Calls it opens | macOS asks for | Also |
 | ------------- | -------------- | -------------- | -------------- | ---- |
 | `app`         | Quit or update Openspot, and change its theme, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, and `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot` | Nothing | |
-| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
+| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
 | `screen`      | Take a screenshot or a recording. | `screen sources`, `screen shot`, `screen record start`, `screen record stop`, `screen record status` | Screen Recording for `screen shot` and `screen record start`; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
 | `windows`     | Read and move the windows of other apps. | `window frame`, `window move` | Accessibility | |
 | `color`       | Pick a colour on the screen. | `color pick` | Nothing | |
@@ -268,14 +268,14 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 
 ```toml
 [authorize]
-"openspot.sh" = "Reads your team's usage."
+"api.openspot.sh" = "Reads your team's usage."
 ```
 
 - Each key is a host, with its port when it has one, such as `"localhost:8790"`.
 - `env.fetch(url, { authorize: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
 - A fetch without `authorize: true` is never signed.
 - A shell spot gets the same header from [`openspot account authorize`](commands-panel.md#account-authorize), such as for `curl`.
-- People see "Authorizes as you to openspot.sh" and your words when they add your spot. An update that adds a host asks again.
+- People see "Authorizes as you to api.openspot.sh" and your words when they add your spot. An update that adds a host asks again.
 
 The server checks the header and decides what the key may do.
 
@@ -354,7 +354,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="confirm"></a>`confirm`             | Text                        | None            | The words of a toast that waits before the action runs, written as what will happen. |
 | <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` runs the action first as a read and prints what it would do. |
 | `takes`                                   | List of text                | None            | The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
-| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). |
+| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
 | `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
 #### `pipe` inputs and outputs
@@ -530,6 +530,6 @@ Your spot's actions, bindings, events and settings can't take these words, or `o
 
 ## The app's own keys
 
-A few keys work only in Openspot's own spots: `edits`, `starts` and `[scripts.<name>]`, and `offers`, `shortcut` and
-`when` in an action. `offers = ["attachments"]` is the one exception that any spot may use. See
+A few keys work only in Openspot's own spots: `edits`, `starts` and `[scripts.<name>]`, and `shortcut` and
+`when` in an action. See
 [The app's own words](../../core/AGENTS.md#the-apps-own-words).

@@ -21,9 +21,15 @@ extension Chop {
         guard art == nil, let mark = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: room, weight: .bold)) else { return nil }
         let scale = min(room / mark.size.width, room / mark.size.height)
         let size = NSSize(width: mark.size.width * scale, height: mark.size.height * scale)
-        return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            mark.draw(in: NSRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2, width: size.width, height: size.height))
-            return true
-        }
+        guard let canvas = CGContext(
+            data: nil, width: Int(side * SpotTokens.pictureScale), height: Int(side * SpotTokens.pictureScale), bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        canvas.scaleBy(x: SpotTokens.pictureScale, y: SpotTokens.pictureScale)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: canvas, flipped: false)
+        mark.draw(in: NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        NSGraphicsContext.restoreGraphicsState()
+        return canvas.makeImage().map { NSImage(cgImage: $0, size: NSSize(width: side, height: side)) }
     }
 }

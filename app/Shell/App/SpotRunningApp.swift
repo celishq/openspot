@@ -15,24 +15,12 @@ struct SpotRunningApp: RunningApp {
         await model.spotsChanged()
     }
 
-    func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool) {
-        await MainActor.run { (update?.readyVersion, model.actCount, model.isFirstLaunch) }
+    func status() async -> (calls: Int, isFirstLaunch: Bool) {
+        await MainActor.run { (model.actCount, model.isFirstLaunch) }
     }
 
     func slowMotion(_ isOn: Bool?) async -> Bool? {
         await MainActor.run { model.slowMotion(isOn) }
-    }
-
-    func checkUpdate() async -> Bool {
-        await MainActor.run {
-            guard let update else { return false }
-            update.check()
-            return true
-        }
-    }
-
-    func installUpdate() async -> Bool {
-        await MainActor.run { update?.restart() ?? false }
     }
 
     func quit() async {

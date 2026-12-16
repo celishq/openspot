@@ -7,40 +7,34 @@ struct HubRowMark: View {
     var body: some View {
         switch mark {
         case .get:
-            Text("Get")
+            Text(mark.title)
                 .font(SpotType.pageCap)
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .padding(.vertical, SpotTokens.hubRowGap)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
-                .accessibilityLabel("Get")
         case .installed:
-            Text("Installed")
+            Text(mark.title)
                 .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
-        case .needsYou(let need):
+        case .needsYou:
             Text("!")
                 .font(SpotType.pageBadge)
                 .foregroundStyle(SpotTheme.settingsBadgeInk)
                 .frame(width: SpotTokens.pageBadge, height: SpotTokens.pageBadge)
                 .background(SpotTheme.settingsBadge, in: Circle())
-                .help(need.title)
-                .accessibilityLabel(need.title)
-        case .update:
-            Image(systemName: "arrow.down.circle")
+                .help(mark.title)
+                .accessibilityLabel(mark.title)
+        case .update, .changed:
+            Image(systemName: mark.symbol ?? "")
                 .foregroundStyle(.secondary)
-                .help("Update")
-                .accessibilityLabel("Update")
-        case .changed:
-            Image(systemName: "arrow.up.circle")
-                .foregroundStyle(.secondary)
-                .help("Changed since published")
-                .accessibilityLabel("Changed since published")
+                .help(mark.title)
+                .accessibilityLabel(mark.title)
         case .running:
             Circle()
                 .fill(SpotTheme.settingsDone)
                 .frame(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
-                .help("Running")
-                .accessibilityLabel("Running")
+                .help(mark.title)
+                .accessibilityLabel(mark.title)
         }
     }
 }

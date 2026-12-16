@@ -205,7 +205,7 @@ final class HubActsTests: PanelCase {
         XCTAssertTrue(try XCTUnwrap(hub.bounds).contains(frame.rect))
     }
 
-    func testTheHubsMenuOfASpotEndsWithShowInStoreAndResetToDefaultsWhichTheCardsMenuOnThePanelLacks() async throws {
+    func testTypingInTheHubsMenuOfASpotFindsShowInStoreAndResetToDefaultsWhichTheCardsMenuOnThePanelLacks() async throws {
         try await arrange()
         hub.keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
         hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
@@ -213,13 +213,19 @@ final class HubActsTests: PanelCase {
 
         model.showPickedMenu(at: CGPoint(x: 100, y: -10))
 
-        let titles = try XCTUnwrap(model.menu).rows.map(\.title)
-        XCTAssertEqual(Array(titles.suffix(2)), ["Show in Store", "Reset to Defaults"])
+        let found = { (words: String, menu: ActionMenu?) -> [String] in
+            var menu = menu
+            menu?.search(words)
+            return menu?.shown.map(\.title) ?? []
+        }
+        XCTAssertEqual(found("show in store", model.menu), ["Show in Store"])
+        XCTAssertEqual(found("reset to defaults", model.menu), ["Reset to Defaults"])
+        XCTAssertFalse(try XCTUnwrap(model.menu).rows.map(\.title).contains("Reset to Defaults"))
         let entry = try XCTUnwrap(model.entries.first { $0.id == "beta" })
         model.closeMenu()
         model.endArranging(moving: false)
         let card = try XCTUnwrap(model.actionMenu(on: SpotsModel.Target(entry: entry, item: nil)))
-        XCTAssertFalse(card.rows.map(\.title).contains("Reset to Defaults"))
+        XCTAssertEqual(found("reset to defaults", card), [])
     }
 
     func testCommandKAfterARightClickOpensTheMenuFromTheRowAgain() async throws {
@@ -309,9 +315,24 @@ final class HubActsTests: PanelCase {
         model.point(at: .panel(CGPoint(x: rect.midX, y: rect.midY)))
 
         XCTAssertEqual(model.selected, index)
-        XCTAssertEqual(hub.session.light.cells, [])
+        XCTAssertNil(model.drag)
         XCTAssertEqual(hub.picked, "alpha")
         XCTAssertEqual(model.settingsBook.page, page)
+    }
+
+    func testEmptySlotsShowOnlyWhileThePointerIsOnThePanelOrACardIsCarried() async throws {
+        try await arrange()
+        model.dragRest = .zero
+        XCTAssertFalse(model.showsSlots)
+
+        model.point(at: .panel(CGPoint(x: 1, y: 1)))
+        XCTAssertTrue(model.showsSlots)
+        model.point(at: .panel(nil))
+        XCTAssertFalse(model.showsSlots)
+        model.dragSpot("beta", by: CGSize(width: 2, height: 0))
+        XCTAssertTrue(model.showsSlots)
+        model.cancelDrag()
+        XCTAssertFalse(model.showsSlots)
     }
 
     private func typeInSearch(_ key: ActionKey) -> Bool {

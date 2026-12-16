@@ -277,6 +277,60 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(stranger.output, "[]\n", stranger.errors)
     }
 
+    func testTheOwnerRemovesTheirSpotSoTheStoreListsItNoMoreAndReleasesSaysRemoved() async throws {
+        let release = try await approved()
+        let app = FakeRunningApp()
+
+        let before = try await listed(on: "reader")
+        let removed = try await call(["store", "remove", "cups"], on: "author", app: app)
+        let asked = await app.asked
+        let after = try await listed(on: "reader")
+        let own = try await call(["store", "releases"], on: "author")
+
+        XCTAssertEqual(before, ["cups"])
+        XCTAssertEqual(removed.output, "Removed Cups from relay.openspot.sh.\n", removed.errors)
+        XCTAssertEqual(asked, ["remove a spot from the Store"])
+        XCTAssertEqual(after, [])
+        XCTAssertEqual(own.output, "spot=cups\ntitle=Cups\nversion=1\nstate=removed\nevent=\(release.id)\n\n", own.errors)
+    }
+
+    func testAnAdminRemovesASpotWithAReasonItsAuthorReadsAndANewVersionIsListedOnceApproved() async throws {
+        _ = try await approved()
+
+        let bare = try await call(["store", "remove", "cups"], on: "admin")
+        let removed = try await call(["store", "remove", "cups", "It reads the clipboard without saying so."], on: "admin")
+        let held = try await listed(on: "reader")
+        let own = try await call(["store", "releases", "--json"], on: "author")
+        try change("cups", to: "Cups 2")
+        let next = try await publish()
+        let waiting = try await listed(on: "reader")
+        _ = try await approve(next)
+        let back = try await listed(on: "reader")
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(own.output.utf8)) as? [[String: Any]], own.output + own.errors)
+
+        XCTAssertEqual(bare.code, 1)
+        XCTAssertEqual(bare.errors, "Cups isn't your spot, so give the reason its author reads: `openspot store remove cups <reason>`.\n")
+        XCTAssertEqual(removed.output, "Removed Cups from relay.openspot.sh.\n", removed.errors)
+        XCTAssertEqual(held, [])
+        XCTAssertEqual(rows.first?["state"] as? String, "removed")
+        XCTAssertEqual(rows.first?["reason"] as? String, "It reads the clipboard without saying so.")
+        XCTAssertEqual(waiting, [])
+        XCTAssertEqual(back, ["cups"])
+    }
+
+    func testRemoveOfAnotherAccountsSpotOrOfASpotTheStoreDoesNotShowSaysSo() async throws {
+        _ = try await approved()
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+
+        let stranger = try await call(["store", "remove", "cups", "Spam."], on: "reader")
+        let unknown = try await call(["store", "remove", "plates"], on: "author")
+        let still = try await listed(on: "reader")
+
+        XCTAssertEqual(stranger.errors, "relay.test refused it: restricted: only the owner of the spot or an admin removes it.\n")
+        XCTAssertEqual(unknown.errors, "relay.openspot.sh shows you no spot `plates`. Run `openspot store releases` to see yours.\n")
+        XCTAssertEqual(still, ["cups"])
+    }
+
     func testStoreOpenOfAnEventChecksTheReleaseOpensItsPageAndPrintsTheFolderOfItsFiles() async throws {
         let release = try await published()
         let app = FakeRunningApp()
@@ -558,7 +612,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(SpotProof(installedIn: card), release.proof)
         XCTAssertFalse(FileManager.default.fileExists(atPath: blobs.path))
         XCTAssertEqual(shown?.isCard, true)
-        XCTAssertEqual(shown?.releases.count, 1)
+        XCTAssertEqual(shown?.history.releases.count, 1)
         try await places.getStoreSpot("cups")
         let fetched = server.fetched.count
         try await places.getStoreSpot("cups")
@@ -581,6 +635,19 @@ final class RelayStoreTests: XCTestCase {
         try await wait("the page shows the fetched spot") { store.page?.isCard == false && !store.isFetchingPage }
         XCTAssertFalse(store.page?.files.isEmpty ?? true)
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
+    }
+
+    func testADroppedCardFetchesItsFilesThenInstallsWithNoPageOpen() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        store.fetch("cups")
+
+        await store.install("cups", at: PanelCell(row: 0, column: 0))
+
+        XCTAssertEqual(try places("reader").lock.entries().count, 1)
+        XCTAssertNil(store.page)
     }
 
     func testTheStorePageOfAFetchedSpotShowsNoLoaderWhileAHoverChecksIt() async throws {

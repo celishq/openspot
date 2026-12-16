@@ -34,12 +34,14 @@ extension AppCall {
             let slow = await app?.slowMotion(nil) ?? nil
             return try form.text(of: AppStatus(
                 version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                macos: Machine.macOS,
+                model: Machine.model,
                 panelKey: (config.panelKey ?? .standard).text,
                 fixKey: (config.fixKey ?? .fix).text,
                 slow: slow,
                 login: mac.login()?.isOn(),
                 link: mac.link()?.isOn,
-                update: running?.update,
+                update: await app?.update?.version,
                 calls: running?.calls,
                 firstLaunch: running?.isFirstLaunch
             ))

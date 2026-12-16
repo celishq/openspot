@@ -17,41 +17,41 @@ enum PanelCall: NounCall {
     private static let within: TimeInterval = 10
     private static let look: Duration = .milliseconds(16)
 
-    static let noun = CommandNoun("panel", group: .app, verbs: [
-        CommandVerb("open", "", "Opens the panel, as its key does.", rule: rule) { $0.none ? Self.act(.open, name: "panel open") : nil },
-        CommandVerb("close", "", "Closes the panel.", rule: rule) { $0.none ? Self.act(.close, name: "panel close") : nil },
-        CommandVerb("reset", "", "Puts the panel back in the middle of the screen, where it opens until you drag it again.", rule: rule) { $0.none ? Self.act(.resetPlace, name: "panel reset") : nil },
-        CommandVerb("type", "<text> [--pace <ms>] [--clear]", "Types the text into the field one character at a time, --pace milliseconds apart (80 by default), after the text the field holds, or in place of it with --clear.", rule: rule) { words in
+    static let noun = CommandNoun("panel", verbs: [
+        CommandVerb("open", "", rule: rule) { $0.none ? Self.act(.open, name: "panel open") : nil },
+        CommandVerb("close", "", rule: rule) { $0.none ? Self.act(.close, name: "panel close") : nil },
+        CommandVerb("reset", "", rule: rule) { $0.none ? Self.act(.resetPlace, name: "panel reset") : nil },
+        CommandVerb("type", "<text> [--pace <ms>] [--clear]", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard let pace = fit.value("--pace").map({ Int($0) }) ?? Self.pace, pace >= 0 else { return nil }
             return Self.type(fit.rest[0], pace: .milliseconds(pace), clear: fit.has("--clear"))
         },
-        CommandVerb("key", "<key>...", "Presses each key as the keyboard does, such as return, escape, tab, up, down, cmd+k or shift+cmd+[.", rule: rule) { words in
+        CommandVerb("key", "<key>...", rule: rule) { words in
             words.none ? nil : Self.keys(words.rest)
         },
-        CommandVerb("press", "<part>", "Presses a part of the open sheet by its id, such as a button.", rule: rule) { words in
+        CommandVerb("press", "<part>", rule: rule) { words in
             words.one.map { Self.act(.press($0), name: "panel press \($0)") }
         },
-        CommandVerb("state", "[--json]", "Prints what the panel shows: open, text, sheet, route, selected, menu, chips and moving.", rule: read) { words in
+        CommandVerb("state", "[--json]", rule: read) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.state(json: fit.has("--json"))
         },
-        CommandVerb("wait", "<key>=<value>... [--within <age>]", "Waits until panel state shows each fact, for 10 s or the age of --within, and fails with the first fact it missed.", rule: read) { words in
+        CommandVerb("wait", "<key>=<value>... [--within <age>]", rule: read) { words in
             Self.wait(words.rest)
         },
-        CommandVerb("edit", "[--tab <tab>]", "Opens the Hub, where you pin your spots to the panel and take them off, at the tab you left it on, or at the tab that --tab names: settings, spots or store.", rule: CallRule(inShow: .changes("opens the panel"))) { words in
+        CommandVerb("edit", "[--tab <tab>]", rule: CallRule(inShow: .changes("opens the panel"))) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             guard let tab = fit.value("--tab").map(HubTab.init(rawValue:)) else { return Self.edit(nil) }
             return tab.map { Self.edit($0) }
         },
-        CommandVerb("list", "[--json]", "Prints an item, an item=<id> block, for each of your spots, the ones off the panel first, each with panel=true or panel=false.") { words in
+        CommandVerb("list", "[--json]") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list($0.form) : nil }
         },
-        CommandVerb("top", "<id> [--select]", "Puts a spot of yours at the top of the panel, and the other spots move along after it, as a drop in Arrange does. The ones that no longer fit go off the panel. --select also clears the search and selects its card.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+        CommandVerb("top", "<id> [--select]", rule: CallRule(inShow: .changes("changes the panel"))) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.top(fit.rest[0], selects: fit.has("--select"))
         },
-        CommandVerb("off", "<id>", "Takes a spot of yours off the panel. It stays in the Hub and in search.", rule: CallRule(inShow: .changes("changes the panel"))) { words in
+        CommandVerb("off", "<id>", rule: CallRule(inShow: .changes("changes the panel"))) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.off(fit.rest[0])
         },

@@ -45,7 +45,7 @@ struct SheetPicture: View {
                     SpotTheme.ink.opacity(SpotTheme.fill)
                 }
             }
-            .task(id: Load(key: key, colour: ink?.hex(in: scheme))) {
+            .spotLoad(id: Load(key: key, colour: ink?.hex(in: scheme))) {
                 guard !isHeld else { return }
                 if SpotPictureStore.moves(key.path), let frames = await SpotPictureStore.shared.frames(key) {
                     if fits, let fitted = await SpotPictureStore.shared.fitted(key) { softened = (key, fitted) }

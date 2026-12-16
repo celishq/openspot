@@ -52,9 +52,22 @@ struct SettingsView: PageView {
     }
 
     private var window: some View {
-        PageForm(scroll: scroll, page: book.page.place, visit: 0, target: book.target) {
-            content
+        PageForm(scroll: scroll, page: isStorePage ? inspected.id : book.page.place, visit: 0, target: isStorePage ? nil : book.target) {
+            if isStorePage {
+                HubStorePage(model: model, item: inspected)
+            } else {
+                content
+            }
         }
+        .overlay {
+            if isStorePage, let store = model.hubStore, store.isFetchingPage, store.page?.id == inspected.id {
+                ProgressView()
+            }
+        }
+    }
+
+    private var isStorePage: Bool {
+        if case .store = inspected.kind { true } else { false }
     }
 
     @ViewBuilder

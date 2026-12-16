@@ -15,7 +15,7 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | Account         | The account that signs what you share; see [Manage your account](account.md).         |
 | Needs You       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
-| General         | Open at login, Use openspot in Terminal, Keep your place and Time to undo.                     |
+| General         | Open at login, Update automatically, Use openspot in Terminal, Keep your place and Time to undo. |
 | Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in red. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
@@ -31,6 +31,12 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 - To choose where a spot shows, use the switches under Open It; see
   [Choose where a spot shows](the-panel.md#choose-where-a-spot-shows).
 - A text field keeps its value when you press Return. An empty field removes the value.
+
+## Choose when Openspot updates
+
+Openspot downloads each new version by itself, and the Updates card restarts into it. To decide yourself, turn off
+Update automatically in General. Openspot then looks for a new version once a day and shows it on the Updates card, but
+downloads it only when you press the card.
 
 ## Find a setting
 

@@ -1,6 +1,6 @@
 # Calendar and Reminders
 
-`draft` · `openspot help calendar` and `openspot help reminders` print this page. It names the rules of the commands by
+`draft` · `openspot help calendar` and `openspot help reminders` name this page. It names the rules of the commands by
 their IDs.
 
 ```toml

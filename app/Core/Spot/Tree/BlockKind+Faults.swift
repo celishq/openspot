@@ -4,7 +4,6 @@ extension BlockKind {
     static let selectableKey = "selectable"
     static let recordingKey = "recording"
     static let shakeKey = "shake"
-    static let dataPrefix = "data."
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
     private static let selectedKeys: Set<String> = [PeekAct.key, "wait", "close"]
     static let boxKeys: Set<String> = [roleKey, recentsKey, hotkeysKey, opensPeekKey, selectableKey]
@@ -26,7 +25,7 @@ extension BlockKind {
         let takesRecording = isApp && kind == .hotkey
         var unknown: [String] = []
         for field in block.fields.dropFirst() where !known.contains(field.key) && !unknown.contains(field.key) {
-            if isSelectable, field.key.hasPrefix(dataPrefix) { continue }
+            if isSelectable || kind.presses, field.key.hasPrefix(TextBlock.dataPrefix) { continue }
             if takesRecording, field.key == recordingKey { continue }
             unknown.append(field.key)
         }

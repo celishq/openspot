@@ -53,7 +53,8 @@ enum SpotCardPicture {
             for view in spot.views.values { await SpotViews.shared.load(view) }
             let card = CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
             let stage = SpotPictureStage(size: card, radius: SurfaceEdge(card: size).radius, seed: URL(fileURLWithPath: path).lastPathComponent) {
-                StoreCardPreview(spot: spot, face: sample.frame.face, size: size, scale: 1, state: state)
+                CardPreview(spot: spot, face: sample.frame.face, size: size, scale: 1, state: state)
+                    .background { SpotCardShadow(shape: SpotRoundShape(radius: SurfaceEdge(card: size).radius)) }
             }
             SpotPicture(of: stage, size: CGSize(width: card.width + 2 * margin, height: card.height + 2 * margin), path: path).save(after: settle)
         }

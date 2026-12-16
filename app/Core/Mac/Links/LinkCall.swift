@@ -5,10 +5,9 @@ enum LinkCall: NounCall {
 
     static let defaultWait: TimeInterval = 10
 
-    static let noun = CommandNoun("link", group: .mac, verbs: [
+    static let noun = CommandNoun("link", verbs: [
         CommandVerb(
             "read", "[--cached] [--wait seconds] <url>...",
-            "Prints a block for each link: `url=`, `title=` and the path of its site's `icon=`. With `--cached` it answers only from what Openspot kept.",
             rule: CallRule(use: .network, used: "read a link")
         ) { words in
             guard let fit = words.fit, !fit.rest.isEmpty else { return nil }

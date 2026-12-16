@@ -3,8 +3,10 @@ import Foundation
 struct Guide: Sendable {
     let text: String
     let topics: [GuideTopic]
+    let gists: CommandGists
 
     init(text: String) {
+        gists = CommandGists(guide: text)
         let text = Self.unfolded(text).replacingOccurrences(of: #"\[([^\]\n]+)\]\(#([^)\s]+)\)"#, with: "$1 (`openspot guide $2`)", options: .regularExpression)
         self.text = text
         topics = GuideTopic.all(in: text)
@@ -14,6 +16,10 @@ struct Guide: Sendable {
         text.split(separator: "\n", omittingEmptySubsequences: false)
             .filter { $0 != "<details>" && $0 != "</details>" && !($0.hasPrefix("<summary>") && $0.hasSuffix("</summary>")) }
             .joined(separator: "\n")
+    }
+
+    func entry(of command: String) -> GuideTopic? {
+        topics.lazy.flatMap(\.parts).first { $0.title == command }
     }
 
     func topic(_ name: String) -> GuideTopic? {

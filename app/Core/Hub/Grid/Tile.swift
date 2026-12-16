@@ -1,0 +1,40 @@
+import Foundation
+
+public struct Tile: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let kind: HubListItem.Kind
+    public let title: String
+    public let line: String
+    public let note: String?
+    public let mark: HubMark?
+    public let isOffPanel: Bool
+    public let size: SpotSize?
+    public let card: SampleCard?
+
+    init(_ item: HubListItem, card: SampleCard?) {
+        id = item.id
+        kind = item.kind
+        title = item.title
+        line = item.line
+        note = item.note
+        mark = item.mark
+        isOffPanel = item.isYours && item.panel == .off
+        size = item.cardSize(with: card)
+        self.card = card
+    }
+
+    public var spoken: String {
+        ([line, mark?.title ?? ""] + (isOffPanel ? ["Off panel"] : [])).filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    public var hint: String? {
+        switch mark {
+        case .needsYou, .update, .changed, .running: mark?.title
+        case .get, .installed, nil: note
+        }
+    }
+
+    public var spot: Spot? {
+        kind.spot
+    }
+}

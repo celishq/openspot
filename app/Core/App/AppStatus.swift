@@ -2,6 +2,8 @@ import Foundation
 
 struct AppStatus: PrintedRecord {
     let version: String
+    let macos: String
+    let model: String
     let panelKey: String
     let fixKey: String
     let slow: Bool?
@@ -12,7 +14,7 @@ struct AppStatus: PrintedRecord {
     let firstLaunch: Bool?
 
     private enum CodingKeys: String, CodingKey {
-        case version
+        case version, macos, model
         case panelKey = "panel-key"
         case fixKey = "fix-key"
         case slow, login, link, update, calls, firstLaunch
@@ -20,7 +22,7 @@ struct AppStatus: PrintedRecord {
 
     var blocks: [[(String, String?)]] {
         [[
-            ("item", "status"), ("version", version), (CodingKeys.panelKey.rawValue, panelKey), (CodingKeys.fixKey.rawValue, fixKey), ("slow", slow.map(String.init)), ("login", login.map(String.init)), ("link", link.map(String.init)),
+            ("item", "status"), ("version", version), ("macos", macos), ("model", model), (CodingKeys.panelKey.rawValue, panelKey), (CodingKeys.fixKey.rawValue, fixKey), ("slow", slow.map(String.init)), ("login", login.map(String.init)), ("link", link.map(String.init)),
             ("update", update), ("calls", calls.map(String.init)), ("firstLaunch", firstLaunch.map(String.init))
         ]]
     }

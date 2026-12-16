@@ -7,10 +7,9 @@ enum RunCall: NounCall {
     private static let outWord = "--out"
     private static let stdinWord = "--stdin"
 
-    static let noun = CommandNoun("run", group: .build, verbs: [
+    static let noun = CommandNoun("run", verbs: [
         CommandVerb(
             "", "<binding>.<action> [<name>=<value>...] [--out <name>] [--stdin <name>]",
-            "Runs an action of a spot that the [bindings] of the calling spot names, with its inputs checked, and waits for its values. It prints the out.<name> lines, or one value with --out. --stdin reads that input from stdin. Stdin is the stream of a pipe input, and a pipe output streams to stdout in place of the out.<name> lines. An action that answers with a view shows it over the sheet until a press in it gives values; a close of it exits 4. It runs only in a run of a spot.",
             rule: CallRule(flags: .readsInput)
         ) { words in parse(words.rest) }
     ])

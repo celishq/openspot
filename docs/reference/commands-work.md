@@ -8,6 +8,15 @@ openspot browser tab com.apple.Safari
 openspot clipboard read --within 2m
 ```
 
+| Noun         | Does                                    |
+| ------------ | --------------------------------------- |
+| `front`      | Prints the app in front.                |
+| `browser`    | Reads, opens and closes browser tabs.   |
+| `selection`  | Prints what is selected.                |
+| `attachment` | Puts a value in the field.              |
+| `clipboard`  | Copies, pastes and reads the clipboard. |
+| `date`       | Reads a date from words.                |
+
 <details>
 <summary><code>front app</code> — Prints the app in front of Openspot.</summary>
 

@@ -18,6 +18,7 @@ final class ReviewQueueSpotTests: RepoSpotsCase {
           'store proposed') cat '\(folder.path)/waiting.json' ;;
           'store approve') printf '[{"event":"e2","spot":"mugs","title":"Mugs","version":"1","author":"@bob","created":2000}]' > '\(folder.path)/waiting.json' ;;
           'store open') echo '\(folder.path)/files' ;;
+          'store list') printf '[{"item":"plates","title":"Plates","store":"/relay"},{"item":"notes","title":"Notes"}]' ;;
         esac
         """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\necho \"$1\" > '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
@@ -60,5 +61,20 @@ final class ReviewQueueSpotTests: RepoSpotsCase {
 
         XCTAssertTrue(try read("calls", in: folder).contains("store reject e2 It reads the clipboard.\n"))
         XCTAssertEqual(try read("opened", in: folder), "\(folder.path)/files\n")
+    }
+
+    func testItListsEachSpotOfTheStoreWithRemoveInPlaceOfApprove() throws {
+        let shown = try run(["show"], "input.openspot.event=openspot.panel.open\n")
+
+        XCTAssertTrue(shown.contains("button=remove\nparent=items\ntitle=Remove from Store\n"), shown)
+        XCTAssertTrue(shown.contains("item=plates\nparent=items\ntitle=Plates\ndetail=In the Store\nicon=bag\nhides=approve\nhides=reject\nhides=reveal\n"), shown)
+        XCTAssertTrue(shown.contains("item=e1\nparent=items\n") && shown.contains("hides=remove\n"), shown)
+        XCTAssertFalse(shown.contains("item=notes"), shown)
+    }
+
+    func testRemoveSendsTheSpotAndTheReason() throws {
+        _ = try run(["remove"], "input.openspot.item=plates\ninput.reason=It reads the clipboard.\n")
+
+        XCTAssertTrue(try read("calls", in: folder).contains("store remove plates It reads the clipboard.\n"))
     }
 }

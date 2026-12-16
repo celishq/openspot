@@ -191,7 +191,7 @@ final class SpotsModelTests: PanelCase {
         try script("other", toml: "[on]\n\"openspot.panel.open\" = true\n\"openspot.app.front\" = true", "printf 'frame=\\ntitle=Other\n'")
         try await model.reloadOnPanel()
 
-        model.updateIsReady("0.3.0")
+        model.updateFound("0.3.0")
 
         try await wait("the read of the update") { (try? String(contentsOfFile: seen, encoding: .utf8)) == "0.3.0" }
     }
@@ -2485,6 +2485,20 @@ final class SpotsModelTests: PanelCase {
         model.press(GlobalKey(spot: "move", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
 
         XCTAssertEqual(model.menuBarSymbol(during: .failure), "rectangle.lefthalf.inset.filled")
+    }
+
+    func testAPressedCommandLightsTheMenuBarIconForAMoment() async throws {
+        try script("move", toml: "icon = 'macwindow'\n[actions.left]\ntitle = 'Left side'", "true")
+        try await model.reloadOnPanel()
+        XCTAssertFalse(model.isMenuBarLit)
+
+        model.press(GlobalKey(spot: "move", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
+        XCTAssertTrue(model.isMenuBarLit)
+
+        model.flashPause = .milliseconds(50)
+        model.press(GlobalKey(spot: "move", command: "left", shortcut: try XCTUnwrap(Shortcut(text: "ctrl+left"))))
+        try await wait("the end of the light") { !model.isMenuBarLit }
+        XCTAssertNil(model.flashSymbol)
     }
 
     func testAnOpenKeyShowsThePanelWithTheSheetOfItsSpot() async throws {

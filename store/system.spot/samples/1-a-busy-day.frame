@@ -8,10 +8,43 @@ number=cpu
 parent=gauges
 variant=ring
 class=sheet:h-20 wide:aspect-square large:hidden strip:hidden menubar:hidden
+selectable=true
+action=sort
+data.by=cpu
+close=false
 title=CPU
 max=100
 unit=%
 value=23
+
+number=memory
+parent=gauges
+variant=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
+selectable=true
+action=sort
+data.by=memory
+close=false
+title=Memory
+value=61
+max=100
+unit=%
+detail=
+color=
+
+number=devices
+parent=gauges
+variant=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
+selectable=true
+action=route push devices --title Devices
+close=false
+title=Devices
+detail=AirPods Pro
+value=72
+max=100
+unit=%
+color=
 
 number=battery
 parent=gauges
@@ -24,6 +57,16 @@ unit=%
 detail=3:12 left
 color=
 
+number=disk
+parent=gauges
+variant=ring
+class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
+title=Disk
+value=58
+max=100
+unit=%
+detail=412 GB free
+
 number=cpu-bar
 parent=gauges
 variant=bar
@@ -32,28 +75,6 @@ title=CPU
 max=100
 unit=%
 value=23
-
-number=battery-bar
-parent=gauges
-variant=bar
-class=hidden strip:flex menubar:hidden
-title=Battery
-value=84
-max=100
-unit=%
-detail=3:12 left
-color=
-
-number=memory
-parent=gauges
-variant=ring
-class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
-title=Memory
-value=61
-max=100
-unit=%
-detail=
-color=
 
 number=memory-bar
 parent=gauges
@@ -64,17 +85,6 @@ value=61
 max=100
 unit=%
 detail=
-color=
-
-number=devices
-parent=gauges
-variant=ring
-class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
-title=Devices
-detail=AirPods Pro
-value=72
-max=100
-unit=%
 color=
 
 number=devices-bar
@@ -88,15 +98,16 @@ max=100
 unit=%
 color=
 
-number=disk
+number=battery-bar
 parent=gauges
-variant=ring
-class=sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden menubar:hidden
-title=Disk
-value=58
+variant=bar
+class=hidden strip:flex menubar:hidden
+title=Battery
+value=84
 max=100
 unit=%
-detail=412 GB free
+detail=3:12 left
+color=
 
 number=disk-bar
 parent=gauges
@@ -115,147 +126,405 @@ color=
 
 box=list
 role=list
-class=wide:hidden square:hidden strip:hidden large:hidden
+recents=false
+class=card:hidden
 
-text=bluetooth-head
+text=apps-head
 parent=list
 class=font-section
-value=Devices
+value=Apps by CPU
 
-box=bluetooth
+box=apps
 parent=list
 
-item=device-1
-title=AirPods Pro, left
-icon=airpodpro.left
-parent=bluetooth
+item=app-1
+parent=apps
+title=node
+detail=site
+icon=terminal
+checked=true
+data.app=node@~/Developer/site
+close=false
 
-number=device-1-level
-parent=device-1
-value=72
-max=100
-variant=ring
-unit=%
-
-item=device-2
-title=AirPods Pro, right
-icon=airpodpro.right
-parent=bluetooth
-
-number=device-2-level
-parent=device-2
-value=75
-max=100
-variant=ring
-unit=%
-
-item=device-3
-title=AirPods Pro, case
-icon=airpodspro.chargingcase.wireless
-parent=bluetooth
-
-number=device-3-level
-parent=device-3
-value=40
-max=100
-variant=ring
-unit=%
+number=app-1-use
+parent=app-1
+value=98
+display=98% · 1.2 GB
 
 button=press
-parent=device-1
-title=Bluetooth Settings
+parent=app-1
+title=Untick
 
-button=press
-parent=device-2
-title=Bluetooth Settings
+box=app-1-peek
+role=peek
+parent=app-1
+class=flex-col gap-inner
 
-button=press
-parent=device-3
-title=Bluetooth Settings
+text=app-1-name
+parent=app-1-peek
+class=font-title truncate
+value=node
 
-text=top-cpu-head
-parent=list
-class=font-section
+text=app-1-since
+parent=app-1-peek
+class=font-detail text-secondary truncate
+value=Running for 2 h · ~/Developer/site
+
+box=app-1-cpu-line
+parent=app-1-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-1-cpu-words
+parent=app-1-cpu-line
+class=flex-col
+
+text=app-1-cpu-title
+parent=app-1-cpu-words
+class=font-detail text-secondary
 value=CPU
 
-box=top-cpu
-parent=list
+text=app-1-cpu-now
+parent=app-1-cpu-words
+class=font-number tabular-nums
+value=98%
 
-number=cpu-1
-title=Xcode
-value=38.2
-unit=%
-parent=top-cpu
+number=app-1-cpu
+parent=app-1-cpu-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
+value=98.2
 
-number=cpu-2
-title=Safari
-value=12.5
-unit=%
-parent=top-cpu
+box=app-1-memory-line
+parent=app-1-peek
+class=flex-row items-center gap-inner pt-2
 
-number=cpu-3
-title=Music
-value=4.1
-unit=%
-parent=top-cpu
+box=app-1-memory-words
+parent=app-1-memory-line
+class=flex-col
 
-button=press
-parent=cpu-1
-title=Activity Monitor
-
-button=press
-parent=cpu-2
-title=Activity Monitor
-
-button=press
-parent=cpu-3
-title=Activity Monitor
-
-text=top-memory-head
-parent=list
-class=font-section
+text=app-1-memory-title
+parent=app-1-memory-words
+class=font-detail text-secondary
 value=Memory
 
-box=top-memory
-parent=list
+text=app-1-memory-now
+parent=app-1-memory-words
+class=font-number tabular-nums
+value=1.2 GB
 
-number=swap
-parent=top-memory
-title=Swap
-value=512
-display=512 MB
+number=app-1-memory
+parent=app-1-memory-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
+value=1258291
 
-button=press
-parent=swap
-title=Activity Monitor
-
-
-number=memory-1
+item=app-2
+parent=apps
 title=Xcode
+detail=2 processes
+icon=/Applications/Xcode.app
+checked=true
+data.app=/Applications/Xcode.app
+close=false
+
+number=app-2-use
+parent=app-2
+value=38
+display=38% · 2.3 GB
+
+button=press
+parent=app-2
+title=Untick
+
+box=app-2-peek
+role=peek
+parent=app-2
+class=flex-col gap-inner
+
+text=app-2-name
+parent=app-2-peek
+class=font-title truncate
+value=Xcode
+
+text=app-2-since
+parent=app-2-peek
+class=font-detail text-secondary truncate
+value=Running for 3 h · 2 processes
+
+box=app-2-cpu-line
+parent=app-2-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-2-cpu-words
+parent=app-2-cpu-line
+class=flex-col
+
+text=app-2-cpu-title
+parent=app-2-cpu-words
+class=font-detail text-secondary
+value=CPU
+
+text=app-2-cpu-now
+parent=app-2-cpu-words
+class=font-number tabular-nums
+value=38%
+
+number=app-2-cpu
+parent=app-2-cpu-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
+value=38.2
+
+box=app-2-memory-line
+parent=app-2-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-2-memory-words
+parent=app-2-memory-line
+class=flex-col
+
+text=app-2-memory-title
+parent=app-2-memory-words
+class=font-detail text-secondary
+value=Memory
+
+text=app-2-memory-now
+parent=app-2-memory-words
+class=font-number tabular-nums
+value=2.3 GB
+
+number=app-2-memory
+parent=app-2-memory-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
 value=2457600
-display=2.3 GB
-parent=top-memory
 
-number=memory-2
-title=Safari
-value=1228800
-display=1.2 GB
-parent=top-memory
+number=app-2-parts
+parent=app-2-peek
+variant=list
+class=bg-transparent pt-2
+display=
 
-number=memory-3
+number=app-2-part-1
+parent=app-2-parts
+title=Xcode
+value=1992294
+display=31% · 1.9 GB
+
+number=app-2-part-2
+parent=app-2-parts
+title=SourceKitService
+value=465306
+display=7% · 454 MB
+
+item=app-3
+parent=apps
 title=Mail
+detail=
+icon=/System/Applications/Mail.app
+checked=false
+data.app=/System/Applications/Mail.app
+close=false
+
+number=app-3-use
+parent=app-3
+value=12
+display=13% · 800 MB
+
+button=press
+parent=app-3
+title=Tick
+
+box=app-3-peek
+role=peek
+parent=app-3
+class=flex-col gap-inner
+
+text=app-3-name
+parent=app-3-peek
+class=font-title truncate
+value=Mail
+
+text=app-3-since
+parent=app-3-peek
+class=font-detail text-secondary truncate
+value=Running for 1 day
+
+box=app-3-cpu-line
+parent=app-3-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-3-cpu-words
+parent=app-3-cpu-line
+class=flex-col
+
+text=app-3-cpu-title
+parent=app-3-cpu-words
+class=font-detail text-secondary
+value=CPU
+
+text=app-3-cpu-now
+parent=app-3-cpu-words
+class=font-number tabular-nums
+value=13%
+
+number=app-3-cpu
+parent=app-3-cpu-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
+value=12.5
+
+box=app-3-memory-line
+parent=app-3-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-3-memory-words
+parent=app-3-memory-line
+class=flex-col
+
+text=app-3-memory-title
+parent=app-3-memory-words
+class=font-detail text-secondary
+value=Memory
+
+text=app-3-memory-now
+parent=app-3-memory-words
+class=font-number tabular-nums
+value=800 MB
+
+number=app-3-memory
+parent=app-3-memory-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
+value=819200
+
+item=app-4
+parent=apps
+title=Music
+detail=
+icon=/System/Applications/Music.app
+checked=false
+data.app=/System/Applications/Music.app
+close=false
+
+number=app-4-use
+parent=app-4
+value=4
+display=4% · 400 MB
+
+button=press
+parent=app-4
+title=Tick
+
+box=app-4-peek
+role=peek
+parent=app-4
+class=flex-col gap-inner
+
+text=app-4-name
+parent=app-4-peek
+class=font-title truncate
+value=Music
+
+text=app-4-since
+parent=app-4-peek
+class=font-detail text-secondary truncate
+value=Running for 5 h
+
+box=app-4-cpu-line
+parent=app-4-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-4-cpu-words
+parent=app-4-cpu-line
+class=flex-col
+
+text=app-4-cpu-title
+parent=app-4-cpu-words
+class=font-detail text-secondary
+value=CPU
+
+text=app-4-cpu-now
+parent=app-4-cpu-words
+class=font-number tabular-nums
+value=4%
+
+number=app-4-cpu
+parent=app-4-cpu-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
+value=4.1
+
+box=app-4-memory-line
+parent=app-4-peek
+class=flex-row items-center gap-inner pt-2
+
+box=app-4-memory-words
+parent=app-4-memory-line
+class=flex-col
+
+text=app-4-memory-title
+parent=app-4-memory-words
+class=font-detail text-secondary
+value=Memory
+
+text=app-4-memory-now
+parent=app-4-memory-words
+class=font-number tabular-nums
+value=400 MB
+
+number=app-4-memory
+parent=app-4-memory-line
+variant=series
+keep=60
+display=
+class=grow h-12 bg-transparent
 value=409600
-display=400 MB
-parent=top-memory
 
-button=press
-parent=memory-1
-title=Activity Monitor
+button=kill
+title=Kill
+icon=xmark.octagon
+scope=item
+shortcut=cmd+backspace
+confirm=Killing the app. Unsaved work in it is lost.
+close=false
 
-button=press
-parent=memory-2
-title=Activity Monitor
+box=foot
+class=card:hidden gap-inner pt-4
 
-button=press
-parent=memory-3
-title=Activity Monitor
+button=kill-ticked
+parent=foot
+class=bg-accent
+title=Kill 2 · about 3.5 GB
+shortcut=cmd+return
+confirm=Killing node and Xcode. Unsaved work is lost.
+action=kill
+data.app=node@~/Developer/site\n/Applications/Xcode.app
+close=false
+
+button=untick
+parent=foot
+title=Untick all
+close=false
+
+button=sort
+title=Sort by Memory
+data.by=memory
+icon=arrow.up.arrow.down
+scope=spot
+shortcut=cmd+s
+close=false

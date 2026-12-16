@@ -4,9 +4,9 @@ enum PipeCall: NounCall {
     case input
     case output
 
-    static let noun = CommandNoun("pipe", group: .build, verbs: [
-        CommandVerb("in", "", "Prints the stream that the caller pipes into the pipe input of this action, or the bytes of the attachment or the drop it runs on. It runs only in an action that `openspot run`, an attachment or a drop called.", rule: CallRule(flags: .ownProcess)) { $0.none ? Self.input : nil },
-        CommandVerb("out", "", "Sends stdin to the caller as the pipe output of this action, or to the clipboard after an attachment or a drop. It runs only in an action that `openspot run`, an attachment or a drop called.", rule: CallRule(flags: .readsInput)) { $0.none ? Self.output : nil }
+    static let noun = CommandNoun("pipe", verbs: [
+        CommandVerb("in", "", rule: CallRule(flags: .ownProcess)) { $0.none ? Self.input : nil },
+        CommandVerb("out", "", rule: CallRule(flags: .readsInput)) { $0.none ? Self.output : nil }
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {

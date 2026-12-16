@@ -7,14 +7,18 @@ public struct Author: Equatable, Sendable {
     public var isConfirmed = false
     public let versions: [Int]
     public let isForkSource: Bool
+    public let shortKey: String?
+    private let publicKey: String?
 
-    public init(account: String, handle: String?, chop: Chop, isConfirmed: Bool = false, versions: [Int] = [], isForkSource: Bool = false) {
+    public init(account: String, handle: String?, chop: Chop, isConfirmed: Bool = false, versions: [Int] = [], isForkSource: Bool = false, publicKey: String? = nil) {
         self.account = account
         self.handle = handle
         self.chop = chop
         self.isConfirmed = isConfirmed
         self.versions = versions
         self.isForkSource = isForkSource
+        self.publicKey = publicKey
+        shortKey = publicKey.map { AccountKey.short(AccountKey.npub(of: $0)) }
     }
 
     public var signed: String {
@@ -35,7 +39,7 @@ public struct Author: Equatable, Sendable {
     }
 
     func with(_ chop: Chop, isConfirmed: Bool) -> Author {
-        Author(account: account, handle: handle, chop: chop, isConfirmed: isConfirmed, versions: versions, isForkSource: isForkSource)
+        Author(account: account, handle: handle, chop: chop, isConfirmed: isConfirmed, versions: versions, isForkSource: isForkSource, publicKey: publicKey)
     }
 
     public var suffix: String {

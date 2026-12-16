@@ -21,6 +21,22 @@ final class FocusRingTests: XCTestCase {
     title=Open
     class=bg-transparent
 
+    number=gauge
+    title=CPU
+    value=44
+    variant=ring
+    selectable=true
+
+    number=tiled
+    value=44
+    selectable=true
+    class=bg-tile
+
+    number=bare
+    value=44
+    selectable=true
+    class=bg-transparent
+
     """)
 
     private func ring(of id: String) throws -> FocusRing {
@@ -41,5 +57,11 @@ final class FocusRingTests: XCTestCase {
 
         XCTAssertEqual(try ring(of: "plain"), FocusRing(edge: SurfaceEdge.sheet.inner(by: SpotTokens.padding - gap), outset: CGSize(width: gap, height: gap)))
         XCTAssertEqual(try ring(of: "row"), FocusRing(edge: SurfaceEdge.sheet.inner(), outset: CGSize(width: SpotTokens.controlPadding, height: 0)))
+    }
+
+    func testTheRingOfANumberFollowsItsTile() throws {
+        XCTAssertEqual(try ring(of: "gauge"), FocusRing(edge: SurfaceEdge.sheet.inner(), outset: .zero, hugsControl: true))
+        XCTAssertEqual(try ring(of: "tiled"), try ring(of: "gauge"))
+        XCTAssertEqual(try ring(of: "bare"), try ring(of: "row"))
     }
 }

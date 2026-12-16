@@ -38,7 +38,7 @@ struct ChopFace: View {
             case .ended: pointer = nil
             }
         }
-        .task(id: chop) { pictures = await chop.readPictures(withNormal: layer == .relief) }
+        .spotLoad(id: chop) { pictures = await chop.readPictures(withNormal: layer == .relief) }
     }
 
     @ViewBuilder
