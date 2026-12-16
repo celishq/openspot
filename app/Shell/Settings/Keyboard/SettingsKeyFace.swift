@@ -9,6 +9,7 @@ struct SettingsKeyFace: View {
     let hasDot: Bool
     let spot: Spot?
     let unit: CGFloat
+    let ring: SettingsKeyRing
 
     var body: some View {
         Text(label)
@@ -16,6 +17,7 @@ struct SettingsKeyFace: View {
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(fill, in: SpotRoundShape(radius: SpotTokens.pageKeyRadius))
+            .overlay { ring }
             .overlay(alignment: .topTrailing) {
                 if let owner = owner {
                     let side = SpotTokens.pageKeyIcon(unit: unit)
