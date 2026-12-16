@@ -3,7 +3,7 @@ import XCTest
 
 final class AlertStackTests: XCTestCase {
     private func alert(_ title: String) throws -> PanelAlert {
-        try PanelAlert(frame: "frame=\ntitle=\(title)\n\nbutton=ok\ntitle=OK\n", sender: nil, time: "10m", at: Date(timeIntervalSince1970: 1000))
+        try PanelAlert(.init(title: title, buttons: ["ok=OK"], time: "10m"), at: Date(timeIntervalSince1970: 1000))
     }
 
     private func stack(_ titles: [String]) throws -> AlertStack {
@@ -20,7 +20,7 @@ final class AlertStackTests: XCTestCase {
     }
 
     private func fyi(_ title: String) throws -> PanelAlert {
-        try PanelAlert(frame: "frame=\ntitle=\(title)\n", sender: nil, time: nil, at: Date(timeIntervalSince1970: 1000))
+        try PanelAlert(.init(title: title), at: Date(timeIntervalSince1970: 1000))
     }
 
     func testAnAlertThatWaitsForAnAnswerGoesBeforeOneThatDoesNotAndTheShownOneStays() throws {
@@ -93,5 +93,18 @@ final class AlertStackTests: XCTestCase {
         XCTAssertGreaterThan(tall, short)
         stack.step(by: -1)
         XCTAssertEqual(stack.room(columns: 4), tall)
+    }
+
+    func testAChangedAlertKeepsItsPlaceAndMovesOnlyWhenItStartsOrStopsWaiting() throws {
+        var stack = try stack(["a", "b"])
+        XCTAssertTrue(stack.add(try fyi("c")))
+        stack.step(by: 1)
+
+        stack.replace(try alert("b2").taking(placeOf: stack.alerts[1]))
+        XCTAssertEqual(stack.alerts.map(\.title), ["a", "b2", "c"])
+        stack.replace(try fyi("b3").taking(placeOf: stack.alerts[1]))
+
+        XCTAssertEqual(stack.alerts.map(\.title), ["a", "c", "b3"])
+        XCTAssertEqual(stack.shown?.title, "b3")
     }
 }

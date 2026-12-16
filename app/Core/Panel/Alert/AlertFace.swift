@@ -16,8 +16,9 @@ public struct AlertFace: Equatable, Sendable {
         hasFoot = hasButtons
     }
 
-    init(own tree: ViewTree) {
-        self.tree = tree
+    init(own blocks: [TextBlock]) throws {
+        tree = ViewTree(blocks: blocks, root: RootKey.block([.init(key: "class", value: "gap-inner")]), kinds: BlockKind.all)
+        if let fault = tree.faults.first { throw SpotError.fault("In `--view`, \(fault).") }
         isOwn = true
         hasFoot = false
     }

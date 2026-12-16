@@ -200,59 +200,90 @@ Takes your notification with the id away.
 
 ### raise
 
-`openspot raise [--timeout <time>] [--from <name>]`
+`openspot raise [--title <words>] [--detail <words>] [--button <id=title>]... [--form <blocks>] [--view <blocks>] [--id <id>] [--timeout <time>] [--from <name>]`
 
 Needs no use. Fails in a read. Any spot can run it.
 
-Shows the frame on stdin as an alert on top of the panel. Any program can run it, such as a coding agent or a script.
-The card shows only what the program sends, in the default view or in one of its own.
+Shows an alert on top of the panel. Any program can run it, such as a coding agent or a script.
 
-With buttons, the alert asks: the command waits, then prints what the person answered.
+With buttons, the alert asks: the command waits, then prints the button that the person pressed.
 
 ```sh norun
-openspot raise --from deploy.sh --timeout 10m <<'FRAME'
-frame=
-title=Promote build 412 to production?
-detail=14 commits, 2 migrations.
-
-field=comment
-title=Comment
-
-button=reject
-title=Reject
-
-button=approve
-title=Approve
-FRAME
+openspot raise --from deploy.sh --timeout 10m \
+  --title "Promote build 412 to production?" --detail "14 commits, 2 migrations." \
+  --button reject=Reject --button approve=Approve
 ```
-
-It prints the button, then each field that holds something:
 
 ```text
 button=approve
-comment=Ship it
 ```
 
 With no buttons, the alert only tells: the command ends at once with `0` and prints nothing. The alert stays until the
 person dismisses it with `⌫` or its time runs out.
 
 ```sh norun
-openspot raise --from CI <<'FRAME'
-frame=
-title=Nightly build passed
-detail=412 tests in 6 minutes.
-FRAME
+openspot raise --from CI --title "Nightly build passed" --detail "412 tests in 6 minutes."
 ```
 
-With words and buttons alone, the alert takes the default view: the sender, the title, the detail, then the buttons. To
-draw the whole card yourself, give the head a `class`. The card then shows your blocks alone:
+| Flag                  | Is                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `--title <words>`     | What it asks or tells. It's always needed.                                         |
+| `--detail <words>`    | A second, quieter text.                                                            |
+| `--button <id=title>` | A button, up to three. `--button OK` is both the id and the title.                 |
+| `--form <blocks>`     | The [fields](blocks.md#fields) to fill in, with their options. They open in a sheet. |
+| `--view <blocks>`     | The whole card, in place of the default view.                                      |
+| `--id <id>`           | Its id. A later call with the same id changes it in place.                         |
+| `--timeout <time>`    | How long it stays, such as `90s`, `10m` or `2h`, and 24 hours at most. It's `1h` by default, or `24h` with no buttons. |
+| `--from <name>`       | Who raises it, which the default view and the sheet show. An alert from a spot always takes the spot's name. |
+
+- The last button is the main one, which Return presses. With two or three, `⌫` presses the first one, so put the answer
+  that says no there.
+- `panel key` and `panel press` can't answer or dismiss an alert.
+- When you stop a command that waits, its alert leaves the panel. One with no buttons outlives its command, but not a
+  quit of Openspot.
+- It ends with `0` for an answer, `4` when the person closes the alert, and `5` when the time runs out.
+  [How a command ends](commands.md#how-a-command-ends) has the other codes.
+- An alert with buttons goes before one without.
+- The panel holds up to 20 alerts, and the next one fails. One with buttons takes the place of the oldest one without.
+- It makes no sound and shows no notification. To call the person to the panel, run [`notify`](#notify) too.
+
+</details>
+
+### raise with a form
+
+`--form` takes `field` blocks, and needs a button, which sends them:
 
 ```sh norun
-openspot raise --from deploy.sh <<'FRAME'
-frame=
-title=Promote build 412?
-class=gap-3
+openspot raise --title "Two contacts have the same email" --button send=Send --form "
+field=answer
+type=choice
 
+option=merge
+parent=answer
+title=Merge them
+
+option=keep
+parent=answer
+title=Keep both
+"
+```
+
+It prints the button, then each field that holds something:
+
+```text
+button=send
+answer=merge
+```
+
+- A click on the words of the card opens the sheet.
+- With a choice or a `required=true` field, each button opens the sheet too, and only the main one has a key.
+
+### raise with a view
+
+`--view` draws the card from your [blocks](blocks.md) alone, buttons too:
+
+```sh norun
+openspot raise --id deploy --title "Promote build 412?" --view "
 text=head
 class=font-title
 value=Promote build 412?
@@ -274,31 +305,39 @@ title=Reject
 button=approve
 parent=row
 title=Approve
-FRAME
+"
 ```
 
-| Flag               | Is                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `--timeout <time>` | How long the alert stays, such as `90s`, `10m` or `2h`, and 24 hours at most. It's `1h` by default, or `24h` with no buttons. |
-| `--from <name>`    | Who raises it, which the default view and the sheet show. An alert from a spot always takes the spot's name. |
-
-- The head takes `title`, which it needs, `detail` and `class`. With a `class`, only the sheet shows the title and the detail.
-- It takes up to three buttons, each with a `title`. The last one is the main button, which Return presses.
-  With two or three, `⌫` presses the first one, so put the answer that says no there.
-- A view of your own takes `text`, `number`, `picture`, `box` and `button` blocks, with the [classes](classes.md) of a
-  card. A button there also takes `icon`, `class` and `parent`, and the foot of the panel shows its key.
-- The card is as tall as what it shows, from one row to four. What doesn't fit is cut.
-- It takes fields with their options, and each field needs a button, which sends it. A click on the words opens the
-  fields in a sheet. With a choice or a `required=true` field, each button opens the sheet too, and only the main one has a key.
+- It takes `text`, `number`, `picture`, `box` and `button` blocks, with the [classes](classes.md) of a card. A button
+  takes `title`, `icon`, `class` and `parent`, and the foot of the panel shows its key.
 - It takes no `item`, switch, slider or SwiftUI view.
-- `panel key` and `panel press` can't answer or dismiss an alert.
-- An alert with buttons lives as long as the command. When you stop the command, the alert leaves the panel. One with no
-  buttons outlives its command, but not a quit of Openspot.
-- It ends with `0` for an answer, `4` when the person closes the alert, and `5` when the time runs out.
-  [How a command ends](commands.md#how-a-command-ends) has the other codes.
-- An alert with buttons goes before one without.
-- The panel holds up to 20 alerts, and the next one fails. One with buttons takes the place of the oldest one without.
-- It makes no sound and shows no notification. To call the person to the panel, run [`notify`](#notify) too.
+- The card is as tall as its blocks, from one row to four. What doesn't fit is cut.
+- To send what a script prints, write `--view "$(./card.sh)"`.
+
+### raise again with the same id
+
+To change an alert while it shows, such as when the error rate moves, raise it again with its `--id`:
+
+```sh norun
+openspot raise --id deploy --title "Promote build 412?" --view "$(./card.sh)"
+```
+
+- The later call gives the whole alert again. It ends at once, and the first call keeps waiting and gets the answer.
+- With no `--timeout`, the time left stays as it was.
+- When the title, the detail, the buttons or the form change, an open sheet closes with no answer.
+- When no call waits for the alert and the later one gives it buttons, the later one waits.
+- The alerts of a spot have ids of their own. Programs outside a spot share theirs.
+
+<details>
+<summary><code>raise --remove</code> — Takes an alert away.</summary>
+
+### raise --remove
+
+`openspot raise --remove <id>`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Takes your alert with the id away. A call that waits for its answer ends with `1`.
 
 </details>
 

@@ -42,7 +42,7 @@ extension SpotsModel {
             Task {
                 await reload()
                 guard alerts.sheet === sheet else { return }
-                guard isShown, openSheetID == nil, alerts.isLive(sheet.alert.id) else { return alerts.closeSheet() }
+                guard isShown, openSheetID == nil, alerts.asks(sheet.alert) else { return alerts.closeSheet() }
                 pushFirst(AlertSheet.id, moving: true)
             }
         }

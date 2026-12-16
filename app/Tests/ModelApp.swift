@@ -26,6 +26,7 @@ struct ModelApp: RunningApp {
     func openSession(_ id: String) async -> Bool { await model.openSession(id) }
     func take(_ act: PanelAct) async -> Bool { await model.take(act) }
     func answer(to alert: PanelAlert) async -> AlertEnd { await model.alerts.wait(for: alert) }
+    func removeAlert(_ key: PanelAlert.Key) async { await model.alerts.remove(key) }
     func panelState() async -> PanelState { await model.panelState }
     func stepSession(by steps: Int) async -> Bool { await model.stepSession(by: steps) }
     func review(_ id: String) async -> Bool {

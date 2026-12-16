@@ -42,6 +42,7 @@ public protocol RunningApp: Sendable {
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
     func answer(to alert: PanelAlert) async -> AlertEnd
+    func removeAlert(_ key: PanelAlert.Key) async
 }
 
 extension RunningApp {
@@ -52,6 +53,8 @@ extension RunningApp {
     public func answer(to alert: PanelAlert) async -> AlertEnd {
         .stopped
     }
+
+    public func removeAlert(_ key: PanelAlert.Key) async {}
 
     public func leave(_ id: String) async -> Bool {
         await pop(id, all: false)

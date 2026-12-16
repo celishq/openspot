@@ -23,6 +23,10 @@ struct SpotRunningApp: RunningApp {
         await model.alerts.wait(for: alert)
     }
 
+    func removeAlert(_ key: PanelAlert.Key) async {
+        await model.alerts.remove(key)
+    }
+
     func slowMotion(_ isOn: Bool?) async -> Bool? {
         await MainActor.run { model.slowMotion(isOn) }
     }

@@ -5,8 +5,8 @@ import Observation
 @Observable
 public final class Alerts {
     private struct Live {
-        let limit: Task<Void, Error>
-        let program: CheckedContinuation<AlertEnd, Never>?
+        var limit: Task<Void, Error>
+        var program: CheckedContinuation<AlertEnd, Never>?
     }
 
     static let pause: TimeInterval = 0.5
@@ -27,29 +27,57 @@ public final class Alerts {
         stack.shown
     }
 
-    public func wait(for alert: PanelAlert) async -> AlertEnd {
-        guard alert.waits else { return add(alert, for: nil) ? .shown : .full }
+    public func wait(for given: PanelAlert) async -> AlertEnd {
+        guard !Task.isCancelled else { return .stopped }
+        guard let alert = change(to: given) ?? add(given) else { return .full }
+        guard alert.waits, live[alert.id]?.program == nil else { return .shown }
         return await withTaskCancellationHandler {
-            await withCheckedContinuation { waiting in
-                guard !Task.isCancelled else { return waiting.resume(returning: .stopped) }
-                if !add(alert, for: waiting) { waiting.resume(returning: .full) }
-            }
+            await withCheckedContinuation { live[alert.id]?.program = $0 }
         } onCancel: {
             Task { @MainActor [weak self] in self?.end(alert.id, .stopped) }
         }
     }
 
-    private func add(_ alert: PanelAlert, for program: CheckedContinuation<AlertEnd, Never>?) -> Bool {
+    public func remove(_ key: PanelAlert.Key) {
+        if let alert = alert(of: key) { end(alert.id, .stopped) }
+    }
+
+    private func alert(of key: PanelAlert.Key) -> PanelAlert? {
+        stack.alerts.first { $0.key == key && isLive($0.id) }
+    }
+
+    private func change(to alert: PanelAlert) -> PanelAlert? {
+        guard let old = alert.key.flatMap(alert(of:)) else { return nil }
+        let new = alert.taking(placeOf: old)
+        if new.due != old.due {
+            live[new.id]?.limit.cancel()
+            live[new.id]?.limit = limit(of: new)
+        }
         var next = stack
-        guard next.add(alert) else { return false }
+        next.replace(new)
+        take(next)
+        if !new.asksTheSame(as: old) { surface?.alertEnded(new.id) }
+        return new
+    }
+
+    private func add(_ alert: PanelAlert) -> PanelAlert? {
+        var next = stack
+        guard next.add(alert) else { return nil }
         for left in stack.alerts where !next.alerts.contains(left) { live.removeValue(forKey: left.id)?.limit.cancel() }
-        let limit = Task { [weak self, clock] in
+        live[alert.id] = Live(limit: limit(of: alert))
+        take(next)
+        return alert
+    }
+
+    private func limit(of alert: PanelAlert) -> Task<Void, Error> {
+        Task { [weak self, clock] in
             try await clock.sleep(until: alert.due, leeway: Self.leeway)
             self?.end(alert.id, .expired)
         }
-        live[alert.id] = Live(limit: limit, program: program)
-        take(next)
-        return true
+    }
+
+    func asks(_ alert: PanelAlert) -> Bool {
+        isLive(alert.id) && stack.alerts.contains { $0.asksTheSame(as: alert) }
     }
 
     func isLive(_ id: PanelAlert.ID) -> Bool {
@@ -90,9 +118,13 @@ public final class Alerts {
 
     func openSheet() -> AlertSheet? {
         guard let alert = shown, alert.opens, takesPress(on: alert.id), sheet == nil else { return nil }
-        let opened = AlertSheet(alert) { [weak self] id, answer in await self?.end(id, .answered(answer)) }
+        let opened = AlertSheet(alert) { [weak self] answer in await self?.take(answer, to: alert) }
         sheet = opened
         return opened
+    }
+
+    private func take(_ answer: String, to alert: PanelAlert) {
+        if asks(alert) { end(alert.id, .answered(answer)) }
     }
 
     func closeSheet() {
@@ -108,7 +140,7 @@ public final class Alerts {
 
     private func take(_ next: AlertStack) {
         guard next != stack else { return }
-        if next.shown?.id != shown?.id { see() }
+        if next.shown != shown { see() }
         guard let surface else { return stack = next }
         surface.turnAlerts { stack = next }
     }

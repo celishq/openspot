@@ -7,9 +7,9 @@ public final class AlertSheet: Sendable {
 
     let alert: PanelAlert
     private let values: Mutex<[String: String]>
-    private let end: @Sendable (PanelAlert.ID, String) async -> Void
+    private let end: @Sendable (String) async -> Void
 
-    init(_ alert: PanelAlert, end: @escaping @Sendable (PanelAlert.ID, String) async -> Void) {
+    init(_ alert: PanelAlert, end: @escaping @Sendable (String) async -> Void) {
         self.alert = alert
         self.end = end
         let chosen = alert.fields.compactMap { field in
@@ -54,7 +54,7 @@ public final class AlertSheet: Sendable {
         if let empty = alert.fields.first(where: { $0.flag("required") == true && (now[PanelAlert.name(of: $0)] ?? "").allSatisfy(\.isWhitespace) }) {
             throw SpotError.failed(1, "Fill in \(empty.value("title") ?? PanelAlert.name(of: empty)) first.")
         }
-        await end(alert.id, alert.answer(pressing: word, values: now))
+        await end(alert.answer(pressing: word, values: now))
         return HostAnswer(frame: "")
     }
 

@@ -8,62 +8,90 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         public let key: ActionKey?
     }
 
+    public struct Key: Hashable, Sendable {
+        let spot: String?
+        let id: String
+    }
+
+    struct Source: Equatable, Sendable {
+        var title: String?
+        var detail: String?
+        var buttons: [String] = []
+        var form: String?
+        var view: String?
+        var sender: String?
+        var key: Key?
+        var time: String?
+    }
+
     static let buttonLimit = 3
     static let buttonWord = BlockKind.button.word
     static let ownPrefix = "openspot."
-    private static let buttonKeys = ["title"]
-    private static let ownButtonKeys = ["title", "icon", ViewNode.classKey, ViewNode.parentKey]
+    private static let buttonKeys = ["title", "icon", ViewNode.classKey, ViewNode.parentKey]
     public static let longest: TimeInterval = 86_400
     private static let answerTime = "1h"
     private static let readTime = "24h"
-    private static let drawn = [BlockKind.text, .number, .picture, .box].map(\.word)
+    private static let viewKinds = [BlockKind.text, .number, .picture, .box, .button].map(\.word)
+    private static let formKinds = [BlockKind.field.word]
 
-    public let id = UUID()
+    public private(set) var id = UUID()
+    public let key: Key?
     public let sender: String?
     public let title: String
     public let detail: String?
     public let buttons: [Button]
-    public let due: Date
+    public private(set) var due: Date
     public let face: AlertFace
-    let time: String
+    private let hasTime: Bool
     let fields: [TextBlock]
 
-    init(frame: String, sender: String?, time given: String?, at now: Date) throws {
-        var written = Frame.grouping(TextBlock.blocks(in: frame))
-        guard written.first?.fields.first?.key == RootKey.frame.rawValue else { throw SpotError.fault("An alert starts with `frame=`.") }
-        let head = written.removeFirst()
-        if let key = head.fields.dropFirst().first(where: { !["title", "detail", ViewNode.classKey].contains($0.key) })?.key {
-            throw SpotError.fault("The head of an alert has no key `\(key)`. It takes `title`, `detail` and `class`.")
+    init(_ source: Source, at now: Date) throws {
+        guard let title = source.title, !title.isEmpty else { throw SpotError.fault("An alert needs a `--title`.") }
+        let view = try source.view.map { try Self.blocks(in: $0, of: "--view", kinds: Self.viewKinds) }
+        let fields = try source.form.map { try Self.blocks(in: $0, of: "--form", kinds: Self.formKinds) } ?? []
+        if view != nil, !source.buttons.isEmpty {
+            throw SpotError.fault("A `--view` holds its own buttons, such as a `button=ok` block, so leave out `--button`.")
         }
-        guard let title = head.value("title") else { throw SpotError.fault("An alert needs a `title`.") }
-        let pressed = written.filter { $0.fields.first?.key == Self.buttonWord }
-        let fields = written.filter { $0.fields.first?.key == BlockKind.field.word }
-        let blocks = written.filter { Self.drawn.contains($0.fields.first?.key ?? "") && !BlockKind.items.holds($0) && !BlockKind.peek.holds($0) }
-        if let other = written.first(where: { !pressed.contains($0) && !fields.contains($0) && !blocks.contains($0) }) {
-            throw SpotError.fault("An alert can't show the block `\(other.firstLine)`. It takes \(Self.drawn.map { "`\($0)`" }.joined(separator: ", ")), `field` and `button`.")
-        }
-        let isOwn = head.value(ViewNode.classKey) != nil
-        if !isOwn, let block = blocks.first {
-            throw SpotError.fault("The default view of an alert has no place for `\(block.firstLine)`. Give the head a `class` to draw a view of your own.")
-        }
-        try Self.check(written, buttons: pressed, fields: fields, buttonKeys: isOwn ? Self.ownButtonKeys : Self.buttonKeys)
+        let pressed = view?.filter { $0.fields.first?.key == Self.buttonWord } ?? source.buttons.map(Self.button)
+        try Self.check((view ?? pressed) + fields, buttons: pressed, fields: fields)
         buttons = Self.buttons(of: pressed, isQuestion: Self.isQuestion(fields))
-        time = given ?? (buttons.isEmpty ? Self.readTime : Self.answerTime)
+        let time = source.time ?? (buttons.isEmpty ? Self.readTime : Self.answerTime)
         guard let lasts = Manifest.Triggers.age(time), lasts <= Self.longest else {
             throw SpotError.fault("`--timeout` takes a time of up to 24 hours, such as `90s`, `10m` or `2h`: \(time)")
         }
+        hasTime = source.time != nil
         due = now.addingTimeInterval(lasts)
-        self.fields = fields
-        self.sender = sender
+        key = source.key
+        sender = source.sender
         self.title = title
-        detail = head.value("detail")
-        guard isOwn else {
-            face = AlertFace(words: sender, title: title, detail: detail, hasButtons: !buttons.isEmpty)
-            return
+        detail = source.detail
+        self.fields = fields
+        face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: source.sender, title: title, detail: source.detail, hasButtons: !buttons.isEmpty)
+    }
+
+    private static func blocks(in text: String, of flag: String, kinds: [String]) throws -> [TextBlock] {
+        let blocks = Frame.grouping(TextBlock.blocks(in: text))
+        guard !blocks.isEmpty else { throw SpotError.fault("`\(flag)` holds no block.") }
+        if let other = blocks.first(where: { !kinds.contains($0.fields.first?.key ?? "") || BlockKind.items.holds($0) || BlockKind.peek.holds($0) }) {
+            throw SpotError.fault("`\(flag)` can't hold the block `\(other.firstLine)`. It takes \(kinds.map { "`\($0)`" }.joined(separator: ", ")).")
         }
-        let tree = ViewTree(blocks: written.filter { !fields.contains($0) }, root: head, kinds: BlockKind.all)
-        if let fault = tree.faults.first { throw SpotError.fault("In an alert, \(fault).") }
-        face = AlertFace(own: tree)
+        return blocks
+    }
+
+    private static func button(_ word: String) -> TextBlock {
+        let parts = word.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        return TextBlock(buttonWord, parts[0], [("title", parts[parts.count - 1])])
+    }
+
+    func taking(placeOf old: PanelAlert) -> PanelAlert {
+        var next = self
+        next.id = old.id
+        if !hasTime, waits == old.waits { next.due = old.due }
+        return next
+    }
+
+    func asksTheSame(as other: PanelAlert) -> Bool {
+        id == other.id && sender == other.sender && title == other.title && detail == other.detail && buttons == other.buttons && fields == other.fields
     }
 
     private static func buttons(of blocks: [TextBlock], isQuestion: Bool) -> [Button] {
@@ -74,7 +102,7 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         }
     }
 
-    private static func check(_ blocks: [TextBlock], buttons: [TextBlock], fields: [TextBlock], buttonKeys: [String]) throws {
+    private static func check(_ blocks: [TextBlock], buttons: [TextBlock], fields: [TextBlock]) throws {
         guard buttons.count <= buttonLimit else { throw SpotError.fault("An alert takes up to \(buttonLimit) buttons.") }
         if buttons.isEmpty, !fields.isEmpty { throw SpotError.fault("An alert with a field needs a button, which sends the answer.") }
         for button in buttons {

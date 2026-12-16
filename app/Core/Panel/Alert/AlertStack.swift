@@ -25,6 +25,15 @@ public struct AlertStack: Equatable, Sendable {
         return true
     }
 
+    mutating func replace(_ alert: PanelAlert) {
+        guard let place = alerts.firstIndex(where: { $0.id == alert.id }) else { return }
+        guard alerts[place].waits != alert.waits else { return alerts[place] = alert }
+        let isShown = place == index
+        remove([alert.id])
+        _ = add(alert)
+        if isShown { show(alert.id) }
+    }
+
     mutating func step(by steps: Int) {
         index = max(0, min(alerts.count - 1, index + steps))
     }
