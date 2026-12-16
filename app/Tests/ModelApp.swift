@@ -25,7 +25,7 @@ struct ModelApp: RunningApp {
     func pop(_ id: String, all: Bool) async -> Bool { await all ? model.pop(in: id, all: true) : model.pop(in: id) }
     func openSession(_ id: String) async -> Bool { await model.openSession(id) }
     func take(_ act: PanelAct) async -> Bool { await model.take(act) }
-    func answer(to note: PanelNote) async -> NoteEnd { await model.notes.wait(for: note) }
+    func answer(to alert: PanelAlert) async -> AlertEnd { await model.alerts.wait(for: alert) }
     func panelState() async -> PanelState { await model.panelState }
     func stepSession(by steps: Int) async -> Bool { await model.stepSession(by: steps) }
     func review(_ id: String) async -> Bool {

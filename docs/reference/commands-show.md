@@ -14,7 +14,7 @@ openspot notify Saved.
 | `select` | Selects an item of your sheet.              |
 | `spot`   | Opens, pushes and pops the sheet of a spot. |
 | `notify` | Shows and removes notifications.            |
-| `raise`  | Puts a note on top of the panel.            |
+| `raise`  | Puts an alert on top of the panel.          |
 | `media`  | Plays live media.                           |
 
 ## The sheet
@@ -193,10 +193,10 @@ Takes your notification with the id away.
 
 </details>
 
-## A note
+## An alert
 
 <details>
-<summary><code>raise</code> — Puts a note on top of the panel, and waits for the answer when it has buttons.</summary>
+<summary><code>raise</code> — Puts an alert on top of the panel, and waits for the answer when it has buttons.</summary>
 
 ### raise
 
@@ -204,9 +204,10 @@ Takes your notification with the id away.
 
 Needs no use. Fails in a read. Any spot can run it.
 
-Shows the frame on stdin as a note on top of the panel. Any program can run it, such as a coding agent or a script.
+Shows the frame on stdin as an alert on top of the panel. Any program can run it, such as a coding agent or a script.
+The card shows only what the program sends.
 
-With buttons, the note asks: the command waits, then prints what the person answered.
+With buttons, the alert asks: the command waits, then prints what the person answered.
 
 ```sh norun
 openspot raise --from deploy.sh --timeout 10m <<'FRAME'
@@ -214,8 +215,8 @@ frame=
 title=Promote build 412 to production?
 detail=14 commits, 2 migrations.
 
-field=note
-title=Note
+field=comment
+title=Comment
 
 button=reject
 title=Reject
@@ -229,37 +230,45 @@ It prints the button, then each field that holds something:
 
 ```text
 button=approve
-note=Ship it
+comment=Ship it
 ```
 
-With no buttons, the note is news: the command ends at once with `0` and prints nothing, and the note stays until the
-person dismisses it or its time runs out.
+With no buttons, the alert only tells: the command ends at once with `0` and prints nothing. The alert stays until the
+person dismisses it with `⌫` or its time runs out.
 
 ```sh norun
 openspot raise --from CI <<'FRAME'
 frame=
 title=Nightly build passed
-detail=412 tests in 6 minutes.
+
+number=tests
+title=Tests
+value=412
+max=420
+variant=bar
 FRAME
 ```
 
 | Flag               | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
-| `--timeout <time>` | How long the note stays, such as `90s`, `10m` or `2h`. It's `1h` by default, or `24h` for news, and 24 hours at most. |
-| `--from <name>`    | Who raises it, which the note shows. A note from a spot always shows the spot's name. |
+| `--timeout <time>` | How long the alert stays, such as `90s`, `10m` or `2h`, and 24 hours at most. It's `1h` by default, or `24h` with no buttons. |
+| `--from <name>`    | Who raises it, which the card shows. An alert from a spot always shows the spot's name. |
 
 - The head takes `title`, which it needs, and `detail`.
 - It takes up to three buttons, each with a `title`. The last one is the main button, which Return presses.
   With two or three, `⌫` presses the first one, so put the answer that says no there.
-- `panel key` and `panel press` can't answer or dismiss a note.
-- It takes fields with their options, and no other block. A field needs a button, which sends it. With a choice or a `required=true` field, the card shows
-  Answer…, which opens the sheet. With other fields, the card keeps its buttons, and a click on its words opens the sheet.
-- A note with buttons lives as long as the command. When you stop the command, the note leaves the panel. News outlives
-  its command, but not a quit of Openspot.
-- It ends with `0` for an answer, `4` when the person closes the note, and `5` when the time runs out.
+- It draws `text`, `number`, `picture` and `box` blocks under the title, with the [classes](classes.md) of a card. The card
+  grows with them, up to four rows. A block that doesn't fit is cut.
+- It takes fields with their options, and each field needs a button, which sends it. A click on the words opens the
+  fields in a sheet. With a choice or a `required=true` field, each button opens the sheet too, and only the main one has a key.
+- It takes no `item`, switch, slider or view of your own.
+- `panel key` and `panel press` can't answer or dismiss an alert.
+- An alert with buttons lives as long as the command. When you stop the command, the alert leaves the panel. One with no
+  buttons outlives its command, but not a quit of Openspot.
+- It ends with `0` for an answer, `4` when the person closes the alert, and `5` when the time runs out.
   [How a command ends](commands.md#how-a-command-ends) has the other codes.
-- A note that waits for an answer goes before news.
-- The panel holds up to 20 notes. The next one fails, except that a note with buttons takes the place of the oldest news.
+- An alert with buttons goes before one without.
+- The panel holds up to 20 alerts, and the next one fails. One with buttons takes the place of the oldest one without.
 - It makes no sound and shows no notification. To call the person to the panel, run [`notify`](#notify) too.
 
 </details>

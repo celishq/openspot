@@ -1,4 +1,4 @@
-public enum NoteEnd: Equatable, Sendable {
+public enum AlertEnd: Equatable, Sendable {
     case answered(String)
     case shown
     case closed

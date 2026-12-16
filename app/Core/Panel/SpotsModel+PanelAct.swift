@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func take(_ act: PanelAct) -> Bool {
-        guard !answersNote(act) else { return false }
+        guard !answersAlert(act) else { return false }
         return asOnePress {
             switch act {
             case .open:

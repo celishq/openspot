@@ -275,15 +275,14 @@ extension SpotTokens {
     public static let solidSwitchInset: CGFloat = 2
     public static let slotButton: CGFloat = 28
     public static let choiceListRows = 8
-    public static let noteButton: CGFloat = 32
-    public static let noteKeyRoom: CGFloat = 32
-    public static let noteNarrowInset: CGFloat = 5
-    public static let noteNarrowKeyRoom: CGFloat = 24
-    public static let noteNarrowKeyInset: CGFloat = 2
-    public static let noteTitleGap: CGFloat = 4
-    public static let noteDot: CGFloat = 5
-    public static let noteDots: CGFloat = 10
-    public static let noteDotsGap: CGFloat = 1
+    public static let alertButton: CGFloat = 32
+    public static let alertKeyRoom: CGFloat = 32
+    public static let alertNarrowInset: CGFloat = 5
+    public static let alertNarrowKeyRoom: CGFloat = 24
+    public static let alertNarrowKeyInset: CGFloat = 2
+    public static let alertDot: CGFloat = 5
+    public static let alertDots: CGFloat = 10
+    public static let alertDotsGap: CGFloat = 1
     public static let slotChipPaddingX: CGFloat = 12
 
     public static let workThickLine: CGFloat = 4

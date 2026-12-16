@@ -88,13 +88,13 @@ struct SpotPanelView: View {
         .modifier(SpotPointerMove(at: { model.point(at: .panel($0)) }))
         .onDrop(of: [.fileURL], delegate: SpotPanelDrop(model: model, target: $dropTarget))
         .overlay(alignment: .topLeading) {
-            if model.showsNotes {
-                let place = model.notePlace
-                NoteStackView(model: model)
+            if model.showsAlerts {
+                let place = model.alertPlace
+                AlertStackView(model: model)
                     .modifier(SpotMenuDim(model: model, index: place.index))
-                    .modifier(motion(of: place, at: place.rect, id: NoteSheet.id))
-                    .spotShown(openID != NoteSheet.id)
-                    .allowsHitTesting(openID != NoteSheet.id)
+                    .modifier(motion(of: place, at: place.rect, id: AlertSheet.id))
+                    .spotShown(openID != AlertSheet.id)
+                    .allowsHitTesting(openID != AlertSheet.id)
                     .transition(.opacity)
             }
         }

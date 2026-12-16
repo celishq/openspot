@@ -41,7 +41,7 @@ public protocol RunningApp: Sendable {
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
-    func answer(to note: PanelNote) async -> NoteEnd
+    func answer(to alert: PanelAlert) async -> AlertEnd
 }
 
 extension RunningApp {
@@ -49,7 +49,7 @@ extension RunningApp {
         await open(FlowSheet(spot: id))
     }
 
-    public func answer(to note: PanelNote) async -> NoteEnd {
+    public func answer(to alert: PanelAlert) async -> AlertEnd {
         .stopped
     }
 

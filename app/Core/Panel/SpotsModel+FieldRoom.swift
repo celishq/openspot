@@ -6,7 +6,7 @@ extension SpotsModel {
     }
 
     public var roomAboveCards: CGFloat {
-        fieldRoom + noteRoom
+        fieldRoom + alertRoom
     }
 
     public var fieldRect: CGRect {

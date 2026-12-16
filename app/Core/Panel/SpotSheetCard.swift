@@ -11,8 +11,8 @@ public struct SpotSheetCard {
     @MainActor
     public static func of(_ sheetID: String?, in model: SpotsModel) -> SpotSheetCard? {
         guard let sheetID else { return nil }
-        if sheetID == NoteSheet.id, model.showsNotes, let note = model.notes.shown {
-            return SpotSheetCard(id: sheetID, placement: model.notePlace, kind: .launch, look: nil, state: SpotState(title: note.title, subtitle: note.detail), panelTop: model.panelTop)
+        if sheetID == AlertSheet.id, model.showsAlerts, let alert = model.alerts.shown {
+            return SpotSheetCard(id: sheetID, placement: model.alertPlace, kind: .launch, look: nil, state: SpotState(title: alert.title, subtitle: alert.detail), panelTop: model.panelTop)
         }
         let owner = OwnedSheet.owner(of: sheetID)?.spot ?? sheetID
         let visible = model.visible

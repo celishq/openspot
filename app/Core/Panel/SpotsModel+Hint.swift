@@ -8,7 +8,7 @@ extension SpotsModel {
         if isArranging { return offPanelCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
         let escape = KeyRow.hint(of: [escapeRow])
-        if isOnNotes, openSheetID == nil { return notes.stack.notes.count > 1 ? "←→ Next note   \(escape)" : escape }
+        if isOnAlerts, openSheetID == nil { return alertHint }
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
             return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions)
@@ -50,9 +50,9 @@ extension SpotsModel {
 
     func takeHint() {
         hintIsStale = false
-        place(HintWords(withObservationTracking { hint } onChange: { [weak self] in
+        place(withObservationTracking { HintWords(hint, due: hintDue) } onChange: { [weak self] in
             MainActor.assumeIsolated { self?.staleHint() }
-        }))
+        })
     }
 
     private func staleHint() {

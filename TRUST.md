@@ -123,7 +123,7 @@ Settings.
 ## Let a spot use what it was refused
 
 When a spot lacks a macOS permission, Openspot asks you for it. The request names the spot and each permission it
-lacks, with the spot's reason for each. It appears in the panel when you press the spot's card, or in an alert over
+lacks, with the spot's reason for each. It appears in the panel when you press the spot's card, or in a dialog over
 Settings when you click Allow… in Needs Attention. Each permission waits for you to click Allow;
 [Let a spot use what it needs](docs/use/change-settings.md#let-a-spot-use-what-it-needs) shows the steps.
 

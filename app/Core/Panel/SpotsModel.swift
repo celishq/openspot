@@ -104,8 +104,7 @@ public final class SpotsModel {
     public internal(set) var backdropSheet: SpotRun?
     public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
     public internal(set) var fieldRoom: CGFloat = 0
-    public internal(set) var noteRoom: CGFloat = 0
-    @ObservationIgnored var noteSheet: NoteSheet?
+    public internal(set) var alertRoom: CGFloat = 0
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
@@ -173,7 +172,7 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
-    public let notes: Notes
+    public let alerts: Alerts
     public let waitLine: WaitLine
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
@@ -270,7 +269,7 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
-        let placements = showsNotes ? placements + [notePlace] : placements
+        let placements = showsAlerts ? placements + [alertPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
             let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selected
@@ -318,7 +317,7 @@ public final class SpotsModel {
     @ObservationIgnored var pendingAsk: UUID?
     public internal(set) var arranging: ArrangeMode? {
         didSet {
-            takeNoteRoom()
+            takeAlertRoom()
             guard isArranging != (oldValue != nil) else { return }
             takeMode()
             takePlacements()
@@ -413,7 +412,7 @@ public final class SpotsModel {
         self.runs = runs
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
-        notes = Notes(clock: runs.clock)
+        alerts = Alerts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
         self.runs.secrets = files.secrets
@@ -425,7 +424,7 @@ public final class SpotsModel {
             bringParts(of: id, bring)
         }
         settingsBook.model = self
-        notes.surface = self
+        alerts.surface = self
     }
 
     public var config: Config {
@@ -667,7 +666,7 @@ public final class SpotsModel {
             finishPick()
             resumePark()
             selection = firstCard
-            notes.rewind()
+            alerts.rewind()
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
