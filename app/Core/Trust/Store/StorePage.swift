@@ -1,6 +1,6 @@
 import Foundation
 
-public struct StorePage: Equatable, Sendable {
+public struct StorePage: Identifiable, Equatable, Sendable {
     public let id: String
     public let spot: Spot
     public let from: String
