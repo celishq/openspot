@@ -69,4 +69,27 @@ final class ZipFileTests: XCTestCase {
         XCTAssertEqual(zip.size, 1)
         XCTAssertThrowsError(try zip.contents(of: zip.entries[0]))
     }
+
+    func testTheSystemsToolsOpenWhatItWritesWithEachByteMarkAndName() async throws {
+        let files = [
+            SpotPackage.File(path: "a.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            SpotPackage.File(path: "deep/крапка.txt", isExecutable: false, contents: Data()),
+            SpotPackage.File(path: "deep/zeros", isExecutable: false, contents: Data(count: 400_000))
+        ]
+        let url = folder.appendingPathComponent("made.zip")
+        try ZipFile.data(of: files).write(to: url)
+        let unzip = folder.appendingPathComponent("unzip", isDirectory: true), ditto = folder.appendingPathComponent("ditto", isDirectory: true)
+
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/unzip"), arguments: ["-q", url.path, "-d", unzip.path])
+        _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-x", "-k", url.path, ditto.path])
+
+        for place in [unzip, ditto] {
+            for file in files {
+                let made = place.appendingPathComponent(file.path)
+                XCTAssertEqual(try Data(contentsOf: made), file.contents, made.path)
+                XCTAssertEqual(FileManager.default.isProgram(atPath: made.path), file.isExecutable, made.path)
+            }
+        }
+        XCTAssertLessThan(try Data(contentsOf: url).count, 5000)
+    }
 }

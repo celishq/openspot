@@ -19,8 +19,7 @@ public enum StoreSource: Hashable, Sendable {
         if !package.files.allSatisfy({ FileManager.default.fileExists(atPath: staged.appendingPathComponent($0.path).path) }) {
             try? FileManager.default.removeItem(at: staged)
             let work = staged.deletingLastPathComponent().appendingPathComponent("\(hash)-\(UUID().uuidString)", isDirectory: true)
-            try package.add(to: work)
-            if let proof = package.proof { Proofs(url: work.appendingPathComponent(Self.chopsName, isDirectory: true)).keepChops(of: proof) { package.blobs[$0] } }
+            try package.stage(in: work)
             do {
                 try FileManager.default.moveItem(at: work, to: staged)
             } catch {
