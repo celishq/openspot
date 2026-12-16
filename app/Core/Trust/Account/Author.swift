@@ -52,8 +52,11 @@ public struct Author: Equatable, Sendable {
         return "✓ \(domain)"
     }
 
-    var stamp: [(String, String)] {
-        [("account", account), ("title", shown ?? "Unnamed"), ("detail", confirmedMark ?? suffix)] + chop.fields
+    func stamp(of owner: AccountStatus?) -> [(String, String)] {
+        let name = [("account", account), ("title", shown ?? "Unnamed")]
+        guard let owner, owner.id == account, let key = owner.shortNpub else { return name + [("detail", confirmedMark ?? suffix)] + chop.fields }
+        let facts = [("mark", confirmedMark), ("since", owner.sinceLine)].compactMap { key, value in value.map { (key, $0) } }
+        return name + [("detail", key)] + facts + chop.fields
     }
 
     private var shown: String? {

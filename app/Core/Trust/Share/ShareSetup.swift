@@ -10,6 +10,7 @@ public actor ShareSetup {
     private let account: Account
     private let draft: AccountDraft
     private let id: String
+    private let owner: AccountStatus
     private let chop: Chop
     private let resume: @Sendable (AccountKey?) async -> Void
     private let signedHandle: @Sendable (AccountKey) async -> String?
@@ -24,6 +25,7 @@ public actor ShareSetup {
         self.account = account
         self.draft = draft
         id = key.account ?? ""
+        owner = AccountStatus(id: id, npub: key.npub, handle: nil, since: AccountRecord.day(of: Date()))
         self.chop = chop
         self.handle = handle
         self.resume = resume
@@ -125,7 +127,7 @@ public actor ShareSetup {
             Self.step("sign", in: "sign-step", icon: "checkmark.seal", "Your stamp", "It shows that the spot comes from you.", lines: 1),
             TextBlock(SharedSpot.stampKind, "stamp", [
                 ("parent", "sign-step"), ("class", "h-24"), ("preview", "true")
-            ] + Author(account: id, handle: handle.isEmpty ? "yourname" : handle, chop: chop).stamp)
+            ] + Author(account: id, handle: handle.isEmpty ? "yourname" : handle, chop: chop).stamp(of: owner))
         ] + problemBlocks + [
             TextBlock("box", "end", [("class", "gap-inner pt-6")]),
             TextBlock("button", "create", [("parent", "end"), ("title", "Create Account and Share"), ("shortcut", "cmd+return"), ("class", "bg-accent"), ("close", "false")]),

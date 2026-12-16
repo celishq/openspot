@@ -52,7 +52,7 @@ final class ShareFlowTests: PanelCase {
         XCTAssertEqual(part("sign")?.detail, "It shows that the spot comes from you.")
         XCTAssertEqual(part("claim")?.title, "Your handle")
         XCTAssertEqual(part("own")?.title, "I Already Have an Account")
-        XCTAssertEqual(part("stamp")?.detail?.count, 6)
+        XCTAssertEqual(part("stamp")?.detail?.hasPrefix("npub1"), true)
         XCTAssertEqual(part("create")?.title, "Create Account and Share")
         XCTAssertTrue(host.toasts.isEmpty)
     }
@@ -75,7 +75,7 @@ final class ShareFlowTests: PanelCase {
         defer { dropSharedFile() }
 
         let record = try XCTUnwrap(try store.record())
-        XCTAssertEqual(AccountChain.suffix(of: record.account ?? ""), shown)
+        XCTAssertEqual(AccountKey.short(record.key.npub), shown)
         XCTAssertEqual(record.handle, "kolom")
         XCTAssertEqual(host.asked, ["sign your spot"])
         XCTAssertEqual(host.dismissals, 0)

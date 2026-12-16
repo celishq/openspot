@@ -482,6 +482,7 @@ extension SpotTokens {
     public static let chopHalfTurn = 180.0
     public static let chopFlipSwitch = 0.5
     public static let chopLineGap: CGFloat = 4
+    public static let chopMarkGap: CGFloat = 6
     public static let chopShadow: CGFloat = 12
     public static let chopShadowDrop: CGFloat = 6
     public static let chopSealShare: CGFloat = 0.3

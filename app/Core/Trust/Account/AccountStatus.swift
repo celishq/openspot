@@ -39,4 +39,8 @@ extension AccountStatus {
     public init(id: String?, npub: String, handle: String?, since: String?) {
         self.init(signedIn: true, id: id, npub: npub, handle: handle, since: since, claimed: nil, backedUp: nil, sync: nil)
     }
+
+    init(_ record: AccountRecord) {
+        self.init(id: record.account, npub: record.key.npub, handle: record.handle, since: record.since)
+    }
 }

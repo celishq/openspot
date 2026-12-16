@@ -6,6 +6,8 @@ struct ShareStampLook: View {
     let handle: String
     let short: String
     let chop: Chop
+    var mark: String?
+    var since: String?
     var isPreview = false
     var label: String?
     @Environment(\.spotSurfaceEdge) private var surface
@@ -14,8 +16,12 @@ struct ShareStampLook: View {
         HStack(spacing: SpotTokens.chopRowGap) {
             ChopTile(key: key, chop: chop, flipsAlone: isPreview, showsMark: false)
             VStack(alignment: .leading, spacing: SpotTokens.chopLineGap) {
-                Text(handle).font(SpotType.title).modifier(SpotInk()).lineLimit(1).minimumScaleFactor(SpotType.leastValueScale)
+                HStack(alignment: .firstTextBaseline, spacing: SpotTokens.chopMarkGap) {
+                    Text(handle).font(SpotType.title).modifier(SpotInk()).lineLimit(1).minimumScaleFactor(SpotType.leastValueScale)
+                    if let mark { Text(mark).font(SpotType.detail).foregroundStyle(SpotTheme.glassInk).lineLimit(1) }
+                }
                 ChopKeyText(short: short)
+                if let since { Text(since).font(SpotType.detail).foregroundStyle(SpotTheme.glassInk).lineLimit(1) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -38,7 +44,7 @@ struct ShareStampLook: View {
     static func make(_ values: [String: [String]], _ card: [String: Any], _ send: @escaping (String) -> Void) -> AnyView {
         AnyView(ShareStampLook(
             key: values["account"]?.last ?? "", handle: values["title"]?.last ?? "", short: values["detail"]?.last ?? "",
-            chop: Chop(values: values), isPreview: values["preview"]?.last == "true", label: values["label"]?.last
+            chop: Chop(values: values), mark: values["mark"]?.last, since: values["since"]?.last, isPreview: values["preview"]?.last == "true", label: values["label"]?.last
         ))
     }
 }

@@ -22,15 +22,16 @@ extension SpotsModel {
         let spot = entry.spot
         do {
             let owner = await accountRecord()
+            let own = owner.map(AccountStatus.init)
             let file = try await Self.sharedPlace(named: spot.name).get()
             var page: SharedSpot?
             if let account = owner?.account, openSheetID != ShareSetup.id {
-                page = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: account, handle: owner?.handle))
+                page = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: account, handle: owner?.handle), owner: own)
                 if let page { await showShared(page) }
             }
             let release = try await NextRelease(spot, in: folder, owner: owner?.account, places: files)
             if let base = release.unchanged {
-                let unchanged = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: base.last.account, handle: base.last.handle))
+                let unchanged = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: base.last.account, handle: base.last.handle), owner: own)
                 if unchanged != page { await showShared(unchanged) }
                 page = unchanged
             }
@@ -38,7 +39,7 @@ extension SpotsModel {
             let id = entry.id
             let symbol = spot.symbol
             guard case let (package, proof)? = try await release.signed(by: { try await self.signer(of: id, symbol: symbol, owner: owner, unlocked: unlocked, file: file, page: shown) }) else { return }
-            let signed = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: proof.last.account, handle: proof.last.handle))
+            let signed = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: proof.last.account, handle: proof.last.handle), owner: own)
             try await send(package, in: signed, of: spot)
         } catch {
             if sharedSpot?.isReady == false { closeSheet(moving: true) }
@@ -59,7 +60,7 @@ extension SpotsModel {
             return nil
         }
         let chain = try owner.chain(known: files.knownChains)
-        let signing = SharedSpot(file: file, symbol: symbol, author: await author(account: chain.id, handle: owner.handle))
+        let signing = SharedSpot(file: file, symbol: symbol, author: await author(account: chain.id, handle: owner.handle), owner: AccountStatus(owner))
         if signing != page { await showShared(signing) }
         return (owner, key)
     }
