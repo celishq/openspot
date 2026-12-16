@@ -1,7 +1,6 @@
 import Foundation
 
 public struct StoreFacts: Equatable, Sendable {
-    public let signers: [Author]
     public let version: String
     public let date: String?
     public let size: String
@@ -9,10 +8,9 @@ public struct StoreFacts: Equatable, Sendable {
     public let runs: String
     public let runsLine: String
 
-    init(signers: [Author], version: String?, updated: String?, bytes: [Int64], runs: [String]) {
-        self.signers = signers
-        self.version = version ?? "None"
-        date = updated.map { $0.hasPrefix(Self.updatedWord) ? String($0.dropFirst(Self.updatedWord.count)) : $0 }
+    init(version: Int?, date: String?, bytes: [Int64], runs: [String]) {
+        self.version = version.map { String($0) } ?? "None"
+        self.date = date
         size = ByteCountFormatter.string(fromByteCount: bytes.reduce(0, +), countStyle: .file)
         files = bytes.count == 1 ? "1 file" : "\(bytes.count) files"
         let isQuiet = runs.isEmpty || runs == [ReviewSpot.quiet]
@@ -20,19 +18,7 @@ public struct StoreFacts: Equatable, Sendable {
         runsLine = isQuiet ? "No background work" : runs[0]
     }
 
-    public var isSigned: Bool {
-        !signers.isEmpty
-    }
-
-    public var author: String {
-        signers.first?.name ?? "Unsigned"
-    }
-
-    private static let updatedWord = "Updated "
-}
-
-extension StorePage {
-    public var storeFacts: StoreFacts {
-        StoreFacts(signers: authors, version: version, updated: updated, bytes: files.map(\.bytes), runs: trust.first { $0.title == ReviewSpot.runsTitle }?.words ?? [])
+    init(history: SignedHistory, date: String?, files: [StoreFile], trust: [ReviewLine]) {
+        self.init(version: history.version, date: date, bytes: files.map(\.bytes), runs: trust.first { $0.title == ReviewSpot.runsTitle }?.words ?? [])
     }
 }

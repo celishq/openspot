@@ -258,7 +258,7 @@ public final class Store {
         if next?.isCard == true { fetch(id) }
         if next != page { page = next }
         show(choice)
-        for author in next?.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
+        for author in next?.history.authors ?? [] { Task.detached(priority: .utility) { [places] in await places.refreshHandle(of: author.account, handle: author.handle) } }
     }
 
     public func fetch(_ id: String) {

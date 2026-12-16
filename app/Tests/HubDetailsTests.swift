@@ -27,7 +27,7 @@ final class HubDetailsTests: PanelCase {
 
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
         try await wait("the about of beta", until: { model.hubStore?.about?.id == "beta" })
-        XCTAssertEqual(model.hubStore?.about?.storeFacts.author, "Unsigned")
+        XCTAssertEqual(model.hubStore?.about?.history.author, "Unsigned")
         XCTAssertNotEqual(model.hubStore?.page?.id, "beta")
     }
 

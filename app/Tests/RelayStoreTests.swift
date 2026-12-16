@@ -612,7 +612,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(SpotProof(installedIn: card), release.proof)
         XCTAssertFalse(FileManager.default.fileExists(atPath: blobs.path))
         XCTAssertEqual(shown?.isCard, true)
-        XCTAssertEqual(shown?.releases.count, 1)
+        XCTAssertEqual(shown?.history.releases.count, 1)
         try await places.getStoreSpot("cups")
         let fetched = server.fetched.count
         try await places.getStoreSpot("cups")

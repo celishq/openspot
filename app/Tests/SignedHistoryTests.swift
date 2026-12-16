@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class SignedRunTests: XCTestCase {
+final class SignedHistoryTests: XCTestCase {
     private let aliceWords = DemoAccount.alice.phrase
     private let bobWords = "legal winner thank year wave sausage worth useful legal winner thank yellow"
     private let carolWords = "letter advice cage absurd amount doctor acoustic avoid letter advice cage above"
@@ -24,37 +24,29 @@ final class SignedRunTests: XCTestCase {
         Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: .current, timeZone: Calendar.current.timeZone).day().month(.abbreviated).format(start + offset * 86_400)
     }
 
-    func testEachRunOfOneAccountIsOneRunWithItsVersionsItsSourceAndItsDay() throws {
+    func testEachRunOfOneAccountIsOneRunWithItsVersionsAndItsDay() throws {
         var proof = try release(nil, aliceWords, "alice", day: 0)
         proof = try release(proof, aliceWords, "alice", day: 1)
         proof = try release(proof, bobWords, "bob", day: 2)
         proof = try release(proof, aliceWords, "alice", day: 3)
         proof = try release(proof, carolWords, "carol", day: 4)
 
-        let runs = proof.runs(of: proof.authors(), now: start)
+        let runs = proof.history(of: proof.authors(), now: start).runs
 
         XCTAssertEqual(runs.map(\.author.handle), ["alice", "bob", "alice", "carol"])
         XCTAssertEqual(runs.map(\.isOwner), [false, false, false, true])
-        let alice = runs[0].author.name
         XCTAssertEqual(runs.map(\.line), ["Versions 1–2 · \(day(1))", "Version 3 · \(day(2))", "Version 4 · \(day(3))", "Version 5 · \(day(4))"])
-        XCTAssertEqual(runs.map(\.origin), [
-            nil,
-            "A change on \(alice) Version 2",
-            "A change on \(runs[1].author.name) Version 3",
-            "Forked from \(alice) Version 4"
-        ])
     }
 
     func testOneAuthorGivesOneRunThatOwnsTheSpot() throws {
         var proof = try release(nil, aliceWords, "alice", day: 0)
         proof = try release(proof, aliceWords, "alice", day: 1)
 
-        let runs = proof.runs(of: proof.authors(), now: start)
+        let runs = proof.history(of: proof.authors(), now: start).runs
 
         XCTAssertEqual(runs.count, 1)
         XCTAssertTrue(runs[0].isOwner)
         XCTAssertEqual(runs[0].line, "Versions 1–2 · \(day(1))")
-        XCTAssertNil(runs[0].origin)
     }
 
     func testTheReleasesListEachVersionNewestFirstWithWhatItIsAndMarkTheFork() throws {
@@ -65,10 +57,12 @@ final class SignedRunTests: XCTestCase {
         proof = try release(proof, aliceWords, "alice", day: 4, readme: "Counts cups and mugs.\n")
         proof = try release(proof, carolWords, "carol", day: 5, readme: "Counts cups and mugs.\n")
 
-        let releases = proof.releases(of: proof.authors(), now: start)
+        let history = proof.history(of: proof.authors(), now: start)
+        let releases = history.releases
         let alice = releases.first { $0.author.handle == "alice" }?.author.name ?? ""
         let bob = releases.first { $0.author.handle == "bob" }?.author.name ?? ""
 
+        XCTAssertEqual(history.version, 6)
         XCTAssertEqual(releases.map(\.version), [6, 5, 4, 3, 2, 1])
         XCTAssertEqual(releases.map(\.line), (0..<6).reversed().map { "Version \($0 + 1) · \(day(Double($0)))" })
         XCTAssertEqual(releases.map(\.note), [
@@ -81,5 +75,16 @@ final class SignedRunTests: XCTestCase {
         ])
         XCTAssertEqual(releases.map(\.isFork), [true, false, false, false, false, false])
         XCTAssertEqual(releases.map(\.isOwner), [true, false, false, false, false, false])
+    }
+
+    func testAHistoryNamesItsOwnerAndAnEmptyOneSaysUnsigned() throws {
+        let proof = try release(nil, aliceWords, "alice", day: 0)
+        let history = proof.history(of: proof.authors(), now: start)
+
+        XCTAssertTrue(history.isSigned)
+        XCTAssertEqual(history.author, history.authors[0].name)
+        XCTAssertFalse(SignedHistory.unsigned.isSigned)
+        XCTAssertEqual(SignedHistory.unsigned.author, "Unsigned")
+        XCTAssertNil(SignedHistory.unsigned.version)
     }
 }

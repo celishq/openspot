@@ -50,8 +50,8 @@ struct HubView: View {
         }
         .onDrop(of: [.fileURL], delegate: HubSpotDrop(model: model))
         .overlay(alignment: .topLeading) { HubLayers(model: model) }
-        .sheet(isPresented: Binding(get: { hub.session.signers != nil }, set: { [model] in if !$0 { model.closeSigners() } })) {
-            HubSigners(model: model)
+        .sheet(item: Binding(get: { [model] in model.hub.session.signedPage }, set: { [model] in if $0 == nil { model.closeSignedHistory() } })) { page in
+            SignedHistorySheet(model: model, history: page.history)
         }
         .id(SpotLoadedTheme.shared.layout)
     }
