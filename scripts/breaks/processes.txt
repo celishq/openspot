@@ -1,4 +1,4 @@
-app/Core/Trust/Package/SpotPackage.swift	Process()
+app/Core/Sharing/Package/SpotPackage.swift	Process()
 app/Core/Runtime/Script/Capability.swift	Process()
 app/Shell/App/AppCommandLink.swift	Process()
 app/Shell/Panel/SpotGlyphShelf.swift	Process()
