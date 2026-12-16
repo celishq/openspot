@@ -28,8 +28,8 @@ enum Look {
     static let head: CGFloat = 36
     static let pill: CGFloat = 22
     static let margin: CGFloat = 40
-    static let row: CGFloat = 22
-    static let rowGap: CGFloat = 6
+    static let row: CGFloat = 16
+    static let rowGap: CGFloat = 8
     static let cellGap: CGFloat = 4
     static let cellCorner: CGFloat = 10
     static let move = Animation.easeOut(duration: 0.14)
@@ -43,7 +43,6 @@ enum Look {
 struct FaceView: View {
     @ObservedObject var face: Face
     let close: () -> Void
-    let size: (WritableKeyPath<Block, Span>, CGFloat?) -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -53,10 +52,7 @@ struct FaceView: View {
                 CellsView(cells: face.cells)
                     .frame(width: face.room.width, height: face.room.height)
                     .background { Dots(block: face.block, columns: Board.columns, rows: Board.rows) }
-                VStack(spacing: Look.rowGap) {
-                    Steps(name: "Width", key: "⇧↔", span: face.block?.x) { size(\.x, $0) }
-                    Steps(name: "Height", key: "⇧↕", span: face.block?.y) { size(\.y, $0) }
-                }
+                keys
             }
             .padding(Look.padding)
             .frame(width: Look.width)
@@ -89,6 +85,21 @@ struct FaceView: View {
             .accessibilityLabel("Close")
         }
         .frame(height: Look.head)
+    }
+
+    private var keys: some View {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: Look.rowGap) {
+            GridRow {
+                key("Arrows", "Position")
+                key("⇧ Arrows", "Size")
+            }
+            GridRow {
+                key("Drag", "Select a zone")
+                key("⌥ Arrows", "Keep size")
+            }
+        }
+        .font(.system(size: 11))
+        .frame(maxWidth: .infinity)
     }
 
     private var hint: some View {
@@ -140,48 +151,6 @@ private struct Dots: View {
                     .position(x: x * whole.width - Look.cellGap / 2, y: y * whole.height - Look.cellGap / 2)
             }
         }
-    }
-}
-
-/// The steps of one side of the block, with the one it has lit. `Keep` is the window's own length.
-private struct Steps: View {
-    let name: String
-    let key: String
-    let span: Span?
-    let choose: (CGFloat?) -> Void
-    @Environment(\.colorScheme) private var scheme
-
-    private static let parts = Array(zip(["¼", "⅓", "½", "⅔", "¾", "Full"], Span.lengths))
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Text(name)
-            Spacer(minLength: 4)
-            Text(key).foregroundStyle(.primary.opacity(0.5)).padding(.trailing, 6)
-            HStack(spacing: 0) {
-                step("Keep", width: 34, isLit: span?.isOwn == true) { choose(nil) }
-                ForEach(Self.parts, id: \.0) { part in
-                    step(part.0, width: part.0.count > 1 ? 30 : 23, isLit: span?.isStep(part.1) == true) { choose(part.1) }
-                }
-            }
-            .background(Look.track(scheme), in: Capsule())
-        }
-        .font(.system(size: 11))
-        .frame(height: Look.row)
-    }
-
-    private func step(_ words: String, width: CGFloat, isLit: Bool, press: @escaping () -> Void) -> some View {
-        Button(action: press) {
-            Text(words)
-                .foregroundStyle(isLit ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .frame(width: width, height: Look.row)
-                .background(isLit ? Color(nsColor: .controlAccentColor) : .clear, in: Capsule())
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusable(false)
-        .accessibilityLabel("\(name) \(words)")
-        .accessibilityAddTraits(isLit ? .isSelected : [])
     }
 }
 

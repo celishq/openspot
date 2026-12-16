@@ -157,7 +157,7 @@ final class BoardPanel: NSPanel {
 final class Board: NSObject, NSWindowDelegate {
     static let columns = 6
     static let rows = 6
-    private static let start = "Drag, or press an arrow key"
+    private static let start = "Choose where it goes"
     private static let ways: [UInt16: Desk.Way] = [123: .left, 124: .right, 125: .down, 126: .up]
     private var desk = Desk(areas: [.zero], window: .zero)
     private var before: CGRect?
@@ -222,10 +222,7 @@ final class Board: NSObject, NSWindowDelegate {
         self.face = face
         draw()
 
-        let content = NSHostingView(rootView: FaceView(face: face) { [unowned self] in finish(nil) } size: { [unowned self] side, length in
-            desk.size(side, length)
-            draw()
-        })
+        let content = NSHostingView(rootView: FaceView(face: face) { [unowned self] in finish(nil) })
         content.sizingOptions = []
         let sheet = Look.sheet(room)
         let size = CGSize(width: Look.width + Look.margin * 2, height: sheet + Look.gap + Look.pill + Look.margin * 2)

@@ -89,8 +89,7 @@ func openspot(_ words: [String], input: Data = Data()) -> (status: Int32, output
 }
 
 /// Answers `keys` with what each key makes of the block and quits, so a test reaches the board's rules with no window.
-/// A key is an arrow, such as `left`, `shift+left` or `option+left`, a size, such as `width=1/3` or `height=keep`, a cell
-/// under the pointer, such as `0,0`, or a drag of cells, such as `0,0-2,5`.
+/// A key is an arrow, such as `left`, `shift+left` or `option+left`, a cell under the pointer, such as `0,0`, or a drag of cells, such as `0,0-2,5`.
 let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.first == "keys" {
     func rect(_ text: String) -> CGRect? {
@@ -104,12 +103,9 @@ if arguments.first == "keys" {
     }
     var desk = Desk(areas: rects[1], window: window)
     for key in arguments.dropFirst(3) {
-        let parts = key.split(separator: "+").map(String.init), size = key.split(separator: "=").map(String.init)
+        let parts = key.split(separator: "+").map(String.init)
         if let way = parts.last.flatMap(Desk.Way.init) {
             desk.press(parts.count == 1 ? .place : parts[0] == "shift" ? .size : .slide, way)
-        } else if size.count == 2 {
-            let part = size[1].split(separator: "/").compactMap { Double($0) }
-            desk.size(size[0] == "width" ? \.x : \.y, part.isEmpty ? nil : part[0] / (part.count == 2 ? part[1] : 1))
         } else {
             let corners = key.split(separator: "-").map { $0.split(separator: ",").compactMap { Int($0) } }
             desk.point(from: (corners[0][0], corners[0][1]), to: (corners.last![0], corners.last![1]), columns: Board.columns, rows: Board.rows)

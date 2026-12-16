@@ -10,7 +10,7 @@ struct Desk {
     private(set) var display: Int
     /// The block that shows, which follows the pointer.
     private(set) var block: Block?
-    /// The block of the last key or size, which shows again when the pointer leaves.
+    /// The block of the last key, which shows again when the pointer leaves.
     private var chosen: Block?
 
     init(areas: [CGRect], window: CGRect) {
@@ -43,14 +43,6 @@ struct Desk {
             next[keyPath: side] = next[keyPath: side].entering(forward: forward)
             display = beside
         }
-        take(next)
-    }
-
-    /// Gives one side of the block a length, or the window's own when there is none.
-    mutating func size(_ side: WritableKeyPath<Block, Span>, _ length: CGFloat?) {
-        let own = Block(window: window, in: area)
-        var next = chosen ?? own
-        next[keyPath: side] = next[keyPath: side].with(length: length ?? own[keyPath: side].length, isOwn: length == nil)
         take(next)
     }
 

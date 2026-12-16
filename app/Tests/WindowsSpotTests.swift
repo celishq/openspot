@@ -100,22 +100,8 @@ final class WindowsSpotTests: RepoSpotsCase {
         XCTAssertEqual(center.last, "240 25 960 875|Center, 2/3 wide, full height")
     }
 
-    func testAChosenWidthAndHeightKeepTheirPlaceAndAnArrowMovesThem() async throws {
-        let chosen = try await press("width=1/3", "height=1/2", "right", "height=1", "width=keep")
-        let side = try await press("right", "width=1/4")
-
-        XCTAssertEqual(chosen, [
-            "100 120 480 600|1/3 wide, same height",
-            "100 120 480 438|1/3 wide, 1/2 high",
-            "480 120 480 438|Center, 1/3 wide, 1/2 high",
-            "480 25 480 875|Center, 1/3 wide, full height",
-            "320 25 800 875|Center, same width, full height"
-        ])
-        XCTAssertEqual(side.last, "1080 25 360 875|Right, 1/4 wide, full height")
-    }
-
     func testAPointedDotTakesTheChosenSizeAroundItAndOneDotWithNoSize() async throws {
-        let sized = try await press("width=1/2", "height=1/2", "3,3", "0,0", "5,5")
+        let sized = try await press("left", "up", "3,3", "0,0", "5,5")
         let none = try await press("0,0")
 
         XCTAssertEqual(sized[2], "480 317 720 437|1/2 wide, 1/2 high")

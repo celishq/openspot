@@ -62,9 +62,6 @@ struct Span: Equatable {
     /// Whether a point of the side, in parts of it, lies in the span.
     func holds(_ point: CGFloat) -> Bool { point > start && point < start + length }
 
-    /// Whether the span has this step of `lengths`.
-    func isStep(_ step: CGFloat) -> Bool { !isOwn && abs(length - step) <= Self.near }
-
     /// The next of start, middle and end in a direction, or nil at the edge. A full span becomes the half on that side.
     func moved(forward: Bool) -> Span? {
         if isFull && !isOwn { return Span(forward ? .end : .start, length: 1 / 2, start: 0, isOwn: false) }
