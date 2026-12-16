@@ -9,12 +9,12 @@ public struct SettingRows: Equatable, Sendable {
 
     init(_ rows: [SettingRow], system: [TakenKey] = []) {
         all = rows
-        keyMap = KeyMap(rows)
         let taken = TakenKeys(rows, system: system)
         for key in taken.all {
             guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
             uses[item] = use
         }
+        keyMap = KeyMap(rows, system: system, clashes: Set(uses.filter(\.value.isTaken).keys))
     }
 
     public func clash(of item: String) -> String? {

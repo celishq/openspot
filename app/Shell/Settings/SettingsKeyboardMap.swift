@@ -1,88 +1,70 @@
+import AppKit
 import OpenspotCore
 import SwiftUI
 
 struct SettingsKeyboardMap: View {
     let map: KeyMap
     let book: SettingsBook
-    @State private var picked: String?
 
-    private static let lines: [[String]] = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map { $0.map(String.init) }
-    private static let faces = ["Shift": "⇧", "Ctrl": "⌃", "Option": "⌥", "Cmd": "⌘"]
+    private static let keyboard = Keyboard.mac
 
     var body: some View {
-        let marks = picked.flatMap { map.marks.contains($0) ? $0 : nil } ?? map.marks.first ?? ""
-        VStack(alignment: .leading, spacing: SpotTokens.pageKeyGap) {
-            if map.marks.count > 1 {
-                SpotSegments("Modifiers", selection: Binding(get: { marks }, set: { picked = $0 }), options: map.marks.map { ($0.isEmpty ? "Tap" : $0, $0) })
-                    .padding(.bottom, SpotTokens.pageKeyGap)
-            }
-            ForEach(Self.lines.indices, id: \.self) { index in
-                HStack(spacing: SpotTokens.pageKeyGap) {
-                    if index == Self.lines.count - 1 {
-                        key("Shift", with: marks, width: SpotTokens.pageShiftWidth)
-                    }
-                    ForEach(Self.lines[index], id: \.self) { key($0, with: marks) }
+        let layer = book.keyboard.layer(in: map)
+        VStack(alignment: .leading, spacing: SpotTokens.pageKeyLineGap) {
+            Color.clear
+                .aspectRatio(Self.keyboard.size, contentMode: .fit)
+                .overlay {
+                    GeometryReader { space in keys(in: layer, unit: space.size.width / Self.keyboard.size.width) }
                 }
-                .padding(.leading, index == Self.lines.count - 1 ? 0 : CGFloat(index) * SpotTokens.pageKeyStagger)
-            }
-            HStack(spacing: SpotTokens.pageKeyGap) {
-                ForEach(["Ctrl", "Option", "Cmd"], id: \.self) { key($0, with: marks, width: SpotTokens.pageModifierWidth) }
-                key("Space", with: marks, width: SpotTokens.pageSpaceWidth)
-            }
-            legend(with: marks)
-                .padding(.top, SpotTokens.pageKeyGap)
+            SettingsKeyLine(map: map, layer: layer, book: book)
         }
         .padding(.vertical, SpotTokens.pageRowGap)
     }
 
-    private func legend(with marks: String) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.pageKeyGap) {
-            ForEach(map.keys(with: marks), id: \.row.item) { key, row in
-                Button { book.point(at: row) } label: {
-                    HStack(spacing: SpotTokens.pageLookWords) {
-                        Text("\(marks)\(key)")
-                            .font(SpotType.pageLine.monospaced())
-                            .foregroundStyle(.secondary)
-                        icon(of: row)
-                        Text("\(row.name) · \(row.title)")
-                            .font(SpotType.pageLine)
-                            .lineLimit(1)
-                    }
-                }
-                .buttonStyle(.plain)
-                .help("Show its row")
+    private func keys(in layer: Shortcut.Modifiers, unit: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Self.keyboard.keys) { key in
+                let state = map.state(of: key, in: layer)
+                SettingsKeyFace(
+                    label: key.label, state: state,
+                    isOn: key.modifier.map(layer.contains) ?? false,
+                    hasDot: key.modifier.map { map.uses($0) > 0 } ?? false,
+                    spot: state.owner.flatMap { book.spots.standing($0.spot)?.spot },
+                    unit: unit
+                )
+                .overlay { SettingsKeyRing(key: key, map: map, keyboard: book.keyboard) }
+                .padding(unit * SpotTokens.pageKeyGapShare / 2)
+                .frame(width: key.frame.width * unit, height: key.frame.height * unit)
+                .offset(x: key.frame.minX * unit, y: key.frame.minY * unit)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(words(for: key, in: layer))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { press(key, in: layer) }
             }
         }
-    }
-
-    @ViewBuilder
-    private func icon(of row: SettingRow, side: CGFloat = SpotTokens.pageKeyIcon) -> some View {
-        if row.isOfApp {
-            AppIconTile(side: side)
-        } else if let spot = book.spots.standing(row.spot)?.spot {
-            SettingsSpotIcon(spot: spot, side: side)
-        } else {
-            SettingsTile(symbol: row.icon, color: SpotTheme.settings(.keyboard), side: side)
+        .contentShape(Rectangle())
+        .onContinuousHover { phase in
+            if case .active(let point) = phase { book.keyboard.point(at: key(at: point, unit: unit)) } else { book.keyboard.point(at: nil) }
         }
+        .gesture(SpatialTapGesture().onEnded { tap in key(at: tap.location, unit: unit).map { press($0, in: layer) } })
     }
 
-    private func key(_ name: String, with marks: String, width: CGFloat = SpotTokens.pageKeySide) -> some View {
-        let owners = map.owners(of: name, with: marks)
-        let fill: Color = owners.contains { book.rows.clash(of: $0.item) != nil } ? SpotTheme.settingsClash : owners.isEmpty ? Color.primary.opacity(SpotTheme.settingsQuietFill) : .accentColor
-        return Text(Self.faces[name] ?? name)
-            .font(SpotType.pageLine)
-            .foregroundStyle(owners.isEmpty ? Color.secondary : SpotTheme.settingsKeyInk)
-            .frame(width: width, height: SpotTokens.pageKeySide)
-            .background(fill, in: SpotRoundShape(radius: SpotTokens.pageKeyRadius))
-            .overlay(alignment: .topTrailing) {
-                if let owner = owners.first {
-                    icon(of: owner)
-                        .offset(x: SpotTokens.pageKeyIconShift, y: -SpotTokens.pageKeyIconShift)
-                }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture { if let owner = owners.first { book.point(at: owner) } }
-            .help(owners.isEmpty ? "\(marks)\(name) is free" : "\(marks)\(name) · " + owners.map { "\($0.name) · \($0.title)" }.joined(separator: ", "))
-            .accessibilityLabel(owners.isEmpty ? "\(marks)\(name), free" : "\(marks)\(name), " + owners.map(\.name).joined(separator: " and "))
+    private func words(for key: KeyboardKey, in layer: Shortcut.Modifiers) -> String {
+        let line = map.line(for: key, in: layer)
+        return "\(line.label) \(line.words)"
+    }
+
+    private func key(at point: CGPoint, unit: CGFloat) -> KeyboardKey? {
+        Self.keyboard.key(at: CGPoint(x: point.x / unit, y: point.y / unit))
+    }
+
+    private func press(_ key: KeyboardKey, in layer: Shortcut.Modifiers) {
+        if let modifier = key.modifier { return book.keyboard.toggle(modifier, in: map) }
+        if let owner = map.state(of: key, in: layer).owner { return book.point(at: owner) }
+        guard !map.unset.isEmpty, let shortcut = map.shortcut(of: key, in: layer) else { return }
+        let picked = SettingsKeyMenu.pick(of: map.unset, for: layer.marks + key.label)
+        book.keyboard.hold([])
+        guard let picked else { return }
+        Task { await book.set(picked, to: shortcut) }
     }
 }

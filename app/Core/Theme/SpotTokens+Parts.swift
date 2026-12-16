@@ -339,16 +339,26 @@ extension SpotTokens {
     public static let pageEmptyPadding: CGFloat = 24
     public static let pageDisclosure: CGFloat = 12
     public static let pageFormHeight: CGFloat = 360
-    public static let pageKeySide: CGFloat = 30
     public static let pageNotePadding: CGFloat = 12
     public static let pageKeyGap: CGFloat = 5
+    public static let pageKeyGapShare: CGFloat = 0.12
     public static let pageKeyRadius: CGFloat = 6
     public static let pageKeyIcon: CGFloat = 14
-    public static var pageKeyIconShift: CGFloat { pageKeyIcon / 3 }
-    public static let pageKeyStagger: CGFloat = 12
-    public static let pageSpaceWidth: CGFloat = 180
-    public static var pageShiftWidth: CGFloat { pageKeySide + pageKeyStagger * 3 - pageKeyGap }
-    public static let pageModifierWidth: CGFloat = 44
+    public static let pageKeyIconShare: CGFloat = 0.42
+    public static let pageKeyDot: CGFloat = 4
+    public static let pageKeyDotShare: CGFloat = 0.12
+    public static let pageKeyRing: CGFloat = 2
+    public static let pageKeyLineGap: CGFloat = 12
+    public static let pageKeyLineHeight: CGFloat = 32
+
+    public static func pageKeyIcon(unit: CGFloat) -> CGFloat {
+        min(pageKeyIcon, unit * pageKeyIconShare)
+    }
+
+    public static func pageKeyDot(unit: CGFloat) -> CGFloat {
+        min(pageKeyDot, unit * pageKeyDotShare)
+    }
+
     public static let pageTileCorner: CGFloat = 0.26
     public static let pageTileRim: CGFloat = 0.5
     public static let pageTileShadowRadius: CGFloat = 0.5

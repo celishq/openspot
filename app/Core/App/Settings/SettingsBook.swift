@@ -25,6 +25,7 @@ public final class SettingsBook {
     private var clashCounts: [String: Int] = [:]
     var pending: [String: String] = [:]
     public private(set) var isOpen = false
+    @ObservationIgnored public let keyboard = KeyboardFocus(clock: RunClock())
     @ObservationIgnored weak var model: SpotsModel?
     @ObservationIgnored public let undo = UndoManager()
     @ObservationIgnored public internal(set) var searchRows = ItemList()
@@ -63,6 +64,7 @@ public final class SettingsBook {
         isOpen = false
         if !shown.isEmpty { shown = [:] }
         recording = nil
+        keyboard.end()
         landing = nil
         if reading != nil || building != nil { isAhead = false }
         reading?.cancel()
@@ -187,6 +189,7 @@ public final class SettingsBook {
         guard next != page else { return }
         recording = nil
         target = nil
+        keyboard.end()
         page = next
     }
 

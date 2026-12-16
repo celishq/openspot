@@ -726,10 +726,10 @@ final class SettingsBookTests: PanelCase {
         await book.set(try row("jars/open"), to: "cmd+shift+j")
 
         let map = book.rows.keyMap
-        XCTAssertTrue(Set(map.marks).isSuperset(of: ["⌃⌥", "⇧⌘"]))
-        XCTAssertEqual(map.owners(of: "K", with: "⌃⌥").map(\.name).sorted(), ["Cups", "Mugs"])
-        XCTAssertEqual(map.owners(of: "J", with: "⇧⌘").map(\.name), ["Jars"])
-        XCTAssertEqual(map.owners(of: "J", with: "⌃⌥"), [])
+        XCTAssertTrue(Set(map.layers).isSuperset(of: [[.control, .option], [.shift, .command]]))
+        XCTAssertEqual(map.owners(of: "k", in: [.control, .option]).map(\.name).sorted(), ["Cups", "Mugs"])
+        XCTAssertEqual(map.owners(of: "j", in: [.shift, .command]).map(\.name), ["Jars"])
+        XCTAssertEqual(map.owners(of: "j", in: [.control, .option]), [])
     }
 
     func testAUseSaysTheAccessItNeedsAndMayAskFor() {
