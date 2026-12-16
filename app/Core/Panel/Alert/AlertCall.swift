@@ -50,7 +50,7 @@ enum AlertCall: NounCall {
             source.lasts = try Timeout.seconds(timeout)
             alert = try PanelAlert(source, at: now)
         } catch {
-            return CommandAnswer(errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 2)
+            return CommandAnswer(failure: error, code: 2)
         }
         return switch await app.answer(to: alert) {
         case .answered(let answer): CommandAnswer(output: answer)

@@ -44,7 +44,7 @@ enum ToastCall: NounCall {
                 _ = try spot.action(action)
             }
         } catch {
-            return { CommandAnswer(errors: "\((error as? SpotError)?.reason ?? error.localizedDescription)\n", code: 2) }
+            return { CommandAnswer(failure: error, code: 2) }
         }
         return SpotEffect.toast(note).work(in: context, name: "notify")
     }
