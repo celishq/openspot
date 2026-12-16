@@ -356,7 +356,7 @@ final class RequestsTests: PanelCase {
         XCTAssertEqual(shown.tree.node("openspot.label.note")?.block.value("value"), "Note")
         XCTAssertNil(shown.tree.node("openspot.label.answer"))
         XCTAssertEqual(shown.tree.faults, [])
-        XCTAssertGreaterThanOrEqual(list.style.resolved(for: [.sheet]).height?.points(of: 0) ?? 0, 4 * SpotTokens.listRow + 3 * SpotTokens.listRowGap)
+        XCTAssertEqual(list.naturalSize.height, 4 * SpotTokens.listRow + 3 * SpotTokens.listRowGap)
     }
 
     func testEscapeGoesFromTheSheetBackToTheRequest() async throws {

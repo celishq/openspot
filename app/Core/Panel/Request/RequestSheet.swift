@@ -26,14 +26,6 @@ public final class RequestSheet: Sendable {
         isList(field) || (field.value(BlockKind.typeKey) ?? "text") == "text"
     }
 
-    private static func height(of field: TextBlock) -> String? {
-        guard isList(field) else { return nil }
-        let rows = CGFloat(field.children.count)
-        let needed = (rows * SpotTokens.listRow + (rows - 1) * SpotTokens.listRowGap) / 4
-        let steps = [12, 14, 16] + stride(from: 20, through: 64, by: 4) + [72, 80, 96]
-        return "h-\(steps.first { CGFloat($0) >= needed } ?? 96)"
-    }
-
     private static func firstOption(of field: TextBlock) -> String? {
         guard field.value(BlockKind.typeKey) == "choice" else { return nil }
         return SpotPart.options(of: field).first?.id
@@ -75,8 +67,7 @@ public final class RequestSheet: Sendable {
         ].compactMap { $0 }
         let fields = request.fields.flatMap { field -> [TextBlock] in
             let name = PanelRequest.name(of: field)
-            let added = [values[name].map { TextBlock.Field(key: "value", value: $0) }, Self.height(of: field).map { .init(key: ViewNode.classKey, value: $0) }].compactMap { $0 }
-            let kept = field.dropping(["value"], children: []).fields + added
+            let kept = field.dropping(["value"], children: []).fields + (values[name].map { [.init(key: "value", value: $0)] } ?? [])
             guard Self.isLabelled(field), let title = field.value("title") else { return [TextBlock(fields: kept)] + field.children }
             let box = own + "field." + name
             return [
