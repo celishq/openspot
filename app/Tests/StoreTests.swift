@@ -129,7 +129,7 @@ final class StoreTests: XCTestCase {
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.id, "clock")
         XCTAssertEqual(page.from, "From \(relayStore.name)")
-        XCTAssertEqual(page.updated, "Updated 3 Nov 2031")
+        XCTAssertEqual(page.facts.date, "3 Nov 2031")
         XCTAssertEqual(page.readme.text, "# Clock\n\nTells the time.\n")
         XCTAssertEqual(page.button, .install)
         XCTAssertEqual(page.trust.map(\.title), ["Uses", "Runs by itself", "Files"])
@@ -522,7 +522,7 @@ final class StoreTests: XCTestCase {
         let name = Author(account: chain.id, handle: "mira", chop: .plain).name
         XCTAssertEqual(store.cards.first { $0.id == "cups" }?.author, name)
         XCTAssertEqual(store.page?.signer, name)
-        XCTAssertEqual(store.page?.authors.map(\.account), [chain.id, account.id])
+        XCTAssertEqual(store.page?.history.authors.map(\.account), [chain.id, account.id])
     }
 
     func testAnOpenedSpotFileNamesTheKeyThatSignedItAndAnUnsignedOneNamesNone() async throws {
@@ -541,7 +541,7 @@ final class StoreTests: XCTestCase {
         ]).zip(to: plain)
 
         _ = await store.show(source: file.path)
-        XCTAssertEqual(store.page?.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1])])
+        XCTAssertEqual(store.page?.history.authors, [Author(account: account.id, handle: "kolom", chop: .plain, versions: [1])])
         XCTAssertEqual(store.page?.isFile, true)
 
         let chop = places.chop(of: account.id).url
@@ -549,11 +549,11 @@ final class StoreTests: XCTestCase {
         try "symbol = \"star\"\n".write(to: chop.appendingPathComponent("chop.toml"), atomically: true, encoding: .utf8)
         _ = await store.show(source: plain.path)
         _ = await store.show(source: file.path)
-        XCTAssertEqual(store.page?.authors.first?.chop.symbol, "star")
+        XCTAssertEqual(store.page?.history.authors.first?.chop.symbol, "star")
 
         _ = await store.show(source: plain.path)
         XCTAssertEqual(store.page?.id, "mugs")
-        XCTAssertEqual(store.page?.authors, [])
+        XCTAssertEqual(store.page?.history.authors, [])
     }
 
     private func chopped(_ symbol: String, by words: [String], over base: SpotProof?, script: String, swapping isSwapped: Bool = false) throws -> SpotPackage {
@@ -580,7 +580,7 @@ final class StoreTests: XCTestCase {
 
         _ = await store.show(source: file.path)
 
-        let authors = try XCTUnwrap(store.page?.authors)
+        let authors = try XCTUnwrap(store.page?.history.authors)
         XCTAssertEqual(authors.map(\.handle), ["leaf", "star"])
         XCTAssertEqual(authors.map(\.signed), ["Version 2", "Version 1"])
         XCTAssertEqual(authors.map(\.isForkSource), [false, true])
@@ -593,7 +593,7 @@ final class StoreTests: XCTestCase {
 
         _ = await store.show(source: file.path)
 
-        XCTAssertEqual(store.page?.authors.map(\.chop), [.plain])
+        XCTAssertEqual(store.page?.history.authors.map(\.chop), [.plain])
     }
 
     func testInstallOfAnOpenedFileAddsTheFileItRead() async throws {

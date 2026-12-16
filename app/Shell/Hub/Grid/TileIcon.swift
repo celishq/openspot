@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct HubTileIcon: View {
+struct TileIcon: View {
     let spot: Spot
 
     var body: some View {

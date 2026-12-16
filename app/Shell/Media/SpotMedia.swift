@@ -45,7 +45,7 @@ struct SpotMedia: View {
         } else {
             Color.clear
                 .frame(height: 0)
-                .task(id: source) { await load() }
+                .spotLoad(id: source) { await load() }
         }
     }
 

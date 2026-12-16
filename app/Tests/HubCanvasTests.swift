@@ -43,9 +43,11 @@ final class HubCanvasTests: PanelCase {
         let rect = cell.rect
         let inWindow = CGPoint(x: origin.x + (panel.x + rect.midX) * 0.6, y: origin.y + (panel.y + rect.midY) * 0.6)
 
+        model.dragRest = .zero
         model.dragItem("wide", to: model.hub.panelPoint(of: inWindow))
 
-        XCTAssertEqual(Set(model.hub.session.light.cells), [cell, PanelCell(row: 1, column: 6)])
+        XCTAssertEqual(model.drag?.placement?.cell, cell)
+        XCTAssertEqual(model.drag?.placement?.size, .wide)
     }
 
     func testAZoomPastTheFitScrollsContentOfThePanelSizeTimesTheZoom() {

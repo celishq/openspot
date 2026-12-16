@@ -13,8 +13,8 @@ The Hub window shows every spot you have beside the panel, so you can choose wha
 2. To find a spot, type in the search field at the top of the window.
 3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. You can also drag a row,
    or a tile's card, onto the slot you want. To fill a free slot, click its +, type to narrow the spots that are off
-   the panel, and press Return. To take a spot off, press Space again, choose Remove from Panel, or drag its card off
-   the panel. To move a card, drag it.
+   the panel, and press Return. To take a spot off, press Space again, choose Remove from Panel, or drag its card onto
+   the list. To move a card, drag it.
 4. To finish, close the window or press `⌘W`. The panel goes back to its place.
 
 - The list holds your spots under On the Panel and Off the Panel. Click a section's title to fold it.

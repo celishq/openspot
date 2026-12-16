@@ -41,14 +41,9 @@ final class SpotPageTests: XCTestCase {
         XCTAssertEqual(HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "").parts, [.stage, .title, .facts, .about])
     }
 
-    func testTheFactsNameEachSignerTheVersionWithItsDateTheSizeWithItsFilesAndWhenItRuns() {
-        let owner = Author(account: "a1", handle: "mira", chop: .plain, isConfirmed: true)
-        let other = Author(account: "b2", handle: "tom", chop: .plain, isConfirmed: true)
+    func testTheFactsNameTheVersionWithItsDateTheSizeWithItsFilesAndWhenItRuns() {
+        let facts = StoreFacts(version: 3, date: "8 Dec", bytes: [1000, 2000], runs: ["Every 60 seconds"])
 
-        let facts = StoreFacts(signers: [owner, other], version: "3", updated: "Updated 8 Dec", bytes: [1000, 2000], runs: ["Every 60 seconds"])
-
-        XCTAssertEqual(facts.author, "@mira")
-        XCTAssertEqual(facts.signers.map(\.account), ["a1", "b2"])
         XCTAssertEqual(facts.version, "3")
         XCTAssertEqual(facts.date, "8 Dec")
         XCTAssertEqual(facts.size, ByteCountFormatter.string(fromByteCount: 3000, countStyle: .file))
@@ -57,11 +52,10 @@ final class SpotPageTests: XCTestCase {
         XCTAssertEqual(facts.runsLine, "Every 60 seconds")
     }
 
-    func testAnUnsignedSpotSaysUnsignedAndAQuietOneRunsOnUse() {
-        let facts = StoreFacts(signers: [], version: nil, updated: nil, bytes: [10], runs: [ReviewSpot.quiet])
+    func testASpotWithNoVersionSaysNoneAndAQuietOneRunsOnUse() {
+        let facts = StoreFacts(version: nil, date: nil, bytes: [10], runs: [ReviewSpot.quiet])
 
-        XCTAssertFalse(facts.isSigned)
-        XCTAssertEqual(facts.author, "Unsigned")
+        XCTAssertEqual(facts.version, "None")
         XCTAssertEqual(facts.files, "1 file")
         XCTAssertEqual(facts.runs, "On Use")
     }

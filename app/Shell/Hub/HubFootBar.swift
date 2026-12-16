@@ -5,8 +5,10 @@ struct HubFootBar<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        HStack {
-            content
+        GlassEffectContainer(spacing: 0) {
+            HStack {
+                content
+            }
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)

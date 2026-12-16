@@ -5,12 +5,15 @@ public struct SpotSamples: Equatable, Sendable {
     public let face: ViewTree
     public let size: SpotSize
     public let drawsCard: Bool
+    public let card: SampleCard
 
     init(_ all: [SpotSample], spot: Spot) {
         self.all = all
         face = all.first?.frame.face ?? .empty
         size = ([spot.size] + SpotSize.all).first(where: face.draws) ?? .strip
         drawsCard = SpotSize.all.contains(where: face.draws)
+        let header = SpotState(title: spot.name, subtitle: spot.subtitle, face: face)
+        card = SampleCard(size: drawsCard ? size : spot.size, state: all.first.map { SpotState(output: $0.frame, header: header) } ?? header)
     }
 
     public var first: SampleChoice? {
@@ -32,10 +35,6 @@ public struct SpotSamples: Equatable, Sendable {
     public func card(of id: String, for spot: Spot) -> SpotState {
         let header = SpotState(title: spot.name, subtitle: spot.subtitle)
         return sample(id).map { SpotState(output: $0.frame, header: header) } ?? SpotState(title: spot.name, subtitle: spot.subtitle, face: face)
-    }
-
-    public func card(for spot: Spot) -> SampleCard {
-        SampleCard(size: drawsCard ? size : spot.size, state: first.map { card(of: $0.sample, for: spot) } ?? SpotState(title: spot.name, subtitle: spot.subtitle, face: face))
     }
 
     func choice(of sample: SpotSample, keeping size: SampleSize) -> SampleChoice {

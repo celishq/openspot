@@ -2,7 +2,24 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-struct SpotMovingPicture: NSViewRepresentable {
+struct SpotMovingPicture: View {
+    let frames: PictureFrames
+    let gravity: CALayerContentsGravity
+    let isPlaying: Bool
+    @Environment(\.spotLoads) private var loads
+
+    var body: some View {
+        if loads == nil {
+            SpotFrameStage(frames: frames, gravity: gravity, isPlaying: isPlaying)
+        } else if let still = frames.images.first {
+            Image(decorative: still, scale: 1).resizable().aspectRatio(contentMode: gravity == .resizeAspect ? .fit : .fill)
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .clipped()
+        }
+    }
+}
+
+private struct SpotFrameStage: NSViewRepresentable {
     let frames: PictureFrames
     let gravity: CALayerContentsGravity
     let isPlaying: Bool
@@ -22,7 +39,7 @@ struct SpotMovingPicture: NSViewRepresentable {
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-        func take(_ moving: SpotMovingPicture) {
+        func take(_ moving: SpotFrameStage) {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             picture.contentsGravity = moving.gravity

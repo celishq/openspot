@@ -40,6 +40,12 @@ public struct HubGroup: Identifiable, Equatable, Sendable {
         return group
     }
 
+    var head: HubGroup {
+        var head = self
+        head.items = []
+        return head
+    }
+
     public var note: String? {
         title == Self.inSearch ? "These spots have no card for the panel" : nil
     }

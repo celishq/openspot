@@ -3,11 +3,11 @@ import SwiftUI
 
 struct HubFactStrip: View {
     let model: SpotsModel
-    let id: String
-    let facts: StoreFacts
+    let page: StorePage
     let showsRuns: Bool
 
     var body: some View {
+        let facts = page.facts
         HStack(alignment: .top, spacing: 0) {
             author
             Divider()
@@ -30,22 +30,22 @@ struct HubFactStrip: View {
                 .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
             HStack(spacing: SpotTokens.hubRowPadding) {
-                ForEach(facts.signers, id: \.account) { signer in
+                ForEach(page.history.authors, id: \.account) { signer in
                     ChopFace(key: signer.account, chop: signer.chop, side: SpotTokens.chopFactSide, showsSeal: false, tilts: false)
                 }
-                Text(facts.author)
+                Text(page.history.author)
                     .font(SpotType.pageGroup)
                     .lineLimit(1)
             }
-            Text(facts.isSigned ? "Signed" : "")
+            Text(page.history.isSigned ? "Signed" : "")
                 .font(SpotType.pageLine)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
         .padding(.horizontal, SpotTokens.pageGroupGap)
         .frame(maxWidth: .infinity)
-        if facts.isSigned {
-            Button { model.showSigners(of: id) } label: { cell.contentShape(Rectangle()) }
+        if page.history.isSigned {
+            Button { model.showSignedHistory(of: page) } label: { cell.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .help("Show who signed each version")
         } else {

@@ -5,7 +5,7 @@ struct PlaygroundSheet: View {
     let output: Frame
     let title: String
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.spotDrawsGlass) private var drawsGlass
+    @Environment(\.spotMaterial) private var material
     @State private var look: ColorScheme?
     @State private var sample: (panel: SheetParts, list: ItemList)?
 
@@ -14,7 +14,7 @@ struct PlaygroundSheet: View {
     var body: some View {
         let list = sample?.list ?? ItemList()
         ZStack {
-            if drawsGlass {
+            if material == .glass {
                 SpotWallpaper(seed: Self.seed)
                 sheet(list: list)
             } else {

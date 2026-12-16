@@ -6,6 +6,13 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         case spot(Spot)
         case store(Spot)
         case row(SettingRow)
+
+        public var spot: Spot? {
+            switch self {
+            case .page, .row: nil
+            case .spot(let spot), .store(let spot): spot
+            }
+        }
     }
 
     public let id: String
@@ -30,9 +37,14 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var search: SearchText?
 
     public var spot: Spot? {
+        kind.spot
+    }
+
+    func cardSize(with card: SampleCard?) -> SpotSize? {
         switch kind {
+        case .spot(let spot): size ?? spot.size
+        case .store(let spot): card?.size ?? spot.size
         case .page, .row: nil
-        case .spot(let spot), .store(let spot): spot
         }
     }
 

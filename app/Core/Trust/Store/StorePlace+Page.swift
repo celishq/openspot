@@ -14,11 +14,13 @@ extension StorePlace {
             let entry = own.origin == .core ? nil : (try? places.lock.entries())?.first { $0.holds(id) }
             let from = own.origin == .core ? "" : entry.map { "From \(Self.name(ofSource: $0, in: places, config: config))" } ?? "Yours"
             let text = Self.readme(beside: own.spot)
-            let proof = Self.signed(places.readProof(of: own.spot), beside: own.spot, in: places, now: now)
+            let history = Self.history(of: places.readProof(of: own.spot), beside: own.spot, in: places, now: now)
+            let date = own.revision?.day(now: now)
+            let files = Self.files(review?.lines, beside: own.spot)
             return StorePage(
-                id: id, spot: own.spot, from: from, updated: own.revision?.updatedLine(now: now), readme: text, shown: text.blocks(under: own.spot.name),
+                id: id, spot: own.spot, from: from, readme: text, shown: text.blocks(under: own.spot.name),
                 trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: button, samples: SpotSamples.read(of: own.spot),
-                files: Self.files(review?.lines, beside: own.spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, signer: places.readSigner(of: own.spot), isFile: false, link: nil
+                files: files, history: history, facts: StoreFacts(history: history, date: date, files: files, trust: review?.lines ?? []), signer: places.readSigner(of: own.spot), isFile: false, link: nil
             )
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),
@@ -32,12 +34,14 @@ extension StorePlace {
             )
             let text = Self.readme(beside: spot)
             let signedProof = SpotProof(installedIn: spotFolder)
-            let proof = Self.signed(signedProof, beside: spot, in: places, now: now)
+            let history = Self.history(of: signedProof, beside: spot, in: places, now: now)
+            let date = (try? SpotRevisions.kept.revision(of: spotFolder))?.day(now: now)
+            let files = Self.files(review?.lines, beside: spot)
             var page = StorePage(
-                id: id, spot: spot, from: "From \(source.from)", updated: (try? SpotRevisions.kept.revision(of: spotFolder))?.updatedLine(now: now),
+                id: id, spot: spot, from: "From \(source.from)",
                 readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: button == .locked ? .installed : button,
                 samples: SpotSamples.read(of: spot),
-                files: Self.files(review?.lines, beside: spot), authors: proof.authors, runs: proof.runs, releases: proof.releases, signer: signedProof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, isFile: source.isFile,
+                files: files, history: history, facts: StoreFacts(history: history, date: date, files: files, trust: review?.lines ?? []), signer: signedProof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, isFile: source.isFile,
                 link: source.link(of: spotFolder)
             )
             page.isCard = isCard
@@ -45,11 +49,9 @@ extension StorePlace {
         }
     }
 
-    private static func signed(_ proof: SpotProof?, beside spot: Spot, in places: AppPlaces, now: Date) -> (authors: [Author], runs: [SignedRun], releases: [SignedRelease]) {
-        let folder = spot.url.deletingLastPathComponent()
-        guard let proof else { return ([], [], []) }
-        let authors = places.readAuthors(of: proof, staged: StoreSource.chops(beside: folder))
-        return (authors, proof.runs(of: authors, now: now), proof.releases(of: authors, now: now))
+    private static func history(of proof: SpotProof?, beside spot: Spot, in places: AppPlaces, now: Date) -> SignedHistory {
+        guard let proof else { return .unsigned }
+        return proof.history(of: places.readAuthors(of: proof, staged: StoreSource.chops(beside: spot.url.deletingLastPathComponent())), now: now)
     }
 
     private static func files(_ lines: [ReviewLine]?, beside spot: Spot) -> [StoreFile] {

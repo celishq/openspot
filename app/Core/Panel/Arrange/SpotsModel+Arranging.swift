@@ -33,6 +33,7 @@ extension SpotsModel {
             leaveMenu()
             missedSearch.drop()
             if mode == .hub { openHubStore() }
+            letGo = nil
             change(mode == .hub ? nil : .move) {
                 arranging = mode
                 query = ""
@@ -137,6 +138,7 @@ extension SpotsModel {
             pointerMove = nil
             selected = 0
             forgetArrangements()
+            hubStore?.dismissAsk()
             hubStore = nil
             if settingsBook.isOpen { settingsBook.closed() }
             updateVisible()
@@ -152,21 +154,25 @@ extension SpotsModel {
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {
-        guard let selected, placements.indices.contains(selected), let entry = selectedEntry else { return }
-        let here = placements[selected]
+        guard let entry = selectedEntry, let here = placement(of: entry.id) else { return }
         moveSpot(entry.id, to: PanelCell(row: here.row + dy, column: here.column + dx))
     }
 
+    func placement(of id: String) -> SpotPlacement? {
+        guard let index = visible.firstIndex(where: { $0.id == id }) else { return nil }
+        return placements.first { $0.index == index }
+    }
+
     public func moveSpot(_ id: String, to cell: PanelCell) {
-        guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
-              let layout = panel.moved(index, to: cell, size: placements[index].size, in: placements),
+        guard let here = placement(of: id),
+              let layout = panel.moved(here.index, to: cell, size: here.size, in: placements),
               layout != placements else { return }
         saveLayout(layout, as: .move, selecting: id)
     }
 
     public func prefer(_ size: SpotSize, for id: String) {
-        guard let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index),
-              let layout = panel.moved(index, to: placements[index].cell, size: size, in: placements) else { return }
+        guard let here = placement(of: id),
+              let layout = panel.moved(here.index, to: here.cell, size: size, in: placements) else { return }
         saveLayout(layout, as: .resize, selecting: id, also: { $0.set(size: size, of: id) })
     }
 

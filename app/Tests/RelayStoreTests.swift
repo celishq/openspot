@@ -612,7 +612,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(SpotProof(installedIn: card), release.proof)
         XCTAssertFalse(FileManager.default.fileExists(atPath: blobs.path))
         XCTAssertEqual(shown?.isCard, true)
-        XCTAssertEqual(shown?.releases.count, 1)
+        XCTAssertEqual(shown?.history.releases.count, 1)
         try await places.getStoreSpot("cups")
         let fetched = server.fetched.count
         try await places.getStoreSpot("cups")
@@ -635,6 +635,19 @@ final class RelayStoreTests: XCTestCase {
         try await wait("the page shows the fetched spot") { store.page?.isCard == false && !store.isFetchingPage }
         XCTAssertFalse(store.page?.files.isEmpty ?? true)
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
+    }
+
+    func testADroppedCardFetchesItsFilesThenInstallsWithNoPageOpen() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        store.fetch("cups")
+
+        await store.install("cups", at: PanelCell(row: 0, column: 0))
+
+        XCTAssertEqual(try places("reader").lock.entries().count, 1)
+        XCTAssertNil(store.page)
     }
 
     func testTheStorePageOfAFetchedSpotShowsNoLoaderWhileAHoverChecksIt() async throws {

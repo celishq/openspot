@@ -52,6 +52,7 @@ enum SpotTheme {
     static let hover = 0.08
     @MainActor static var menuDim: Double { current.menuDim }
     static let shineDim = 0.45
+    static let hideDropDim = 0.5
     static let maskInk = Color.black
     static let liftShadow: CGFloat = 14
     static let chosenRow = 0.1

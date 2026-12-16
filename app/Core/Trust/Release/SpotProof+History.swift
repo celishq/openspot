@@ -1,7 +1,11 @@
 import Foundation
 
 extension SpotProof {
-    public func runs(of authors: [Author], now: Date) -> [SignedRun] {
+    public func history(of authors: [Author], now: Date) -> SignedHistory {
+        SignedHistory(authors: authors, runs: runs(of: authors, now: now), releases: releases(of: authors, now: now))
+    }
+
+    private func runs(of authors: [Author], now: Date) -> [SignedRun] {
         var groups: [[Release]] = []
         for release in releases {
             if groups.last?.last?.account == release.account {
@@ -10,20 +14,15 @@ extension SpotProof {
                 groups.append([release])
             }
         }
-        let firstOwned = groups.firstIndex { $0[0].account == owner.id }
-        return groups.enumerated().map { index, group in
+        return groups.map { group in
             let account = group[0].account
             let author = authors.first { $0.account == account } ?? Author(account: account, handle: group.last?.handle, chop: .plain)
-            let origin = index == 0 ? nil : groups[index - 1].last.map { before in
-                let source = authors.first { $0.account == before.account }?.name ?? Author(account: before.account, handle: before.handle, chop: .plain).name
-                return "\(index == firstOwned ? "Forked from" : "A change on") \(source) Version \(before.version)"
-            }
             let line = "\(Author.signed(group.map(\.version))) · \(Self.day(of: group[group.count - 1], now: now))"
-            return SignedRun(author: author, versions: group.map(\.version), line: line, origin: origin, isOwner: account == owner.id)
+            return SignedRun(author: author, line: line, isOwner: account == owner.id)
         }
     }
 
-    public func releases(of authors: [Author], now: Date) -> [SignedRelease] {
+    private func releases(of authors: [Author], now: Date) -> [SignedRelease] {
         let firstOwned = releases.firstIndex { $0.account == owner.id }
         let listed = releases.enumerated().map { index, release in
             let before = index == 0 ? nil : releases[index - 1]

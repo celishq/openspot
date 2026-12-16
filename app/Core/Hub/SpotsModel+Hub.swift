@@ -41,15 +41,33 @@ extension SpotsModel {
         }
     }
 
-    public func get(_ id: String, at cell: PanelCell? = nil) {
+    public func get(_ id: String) {
         asOnePress {
             hub.pick(id)
             guard hub.picked == id, let store = hubStore else { return }
             let session = hub.session
             Task {
                 guard await store.show(id, search: nil), hub.session === session, hub.picked == id else { return }
-                getPicked(at: cell)
+                getPicked()
             }
+        }
+    }
+
+    func install(_ id: String, at cell: PanelCell) {
+        guard let store = hubStore else { return endArrival(of: id) }
+        hub.install(id, true)
+        Task {
+            let isDone = await store.install(id, at: cell)
+            hub.install(id, false)
+            if isDone { endArrival(of: id) } else { sendHome(arrival: id) }
+        }
+    }
+
+    public func reviewAsked() {
+        asOnePress {
+            guard let store = hubStore, case .install(let review)? = store.ask else { return }
+            store.dismissAsk()
+            openStorePage(review.id)
         }
     }
 
@@ -128,14 +146,16 @@ extension SpotsModel {
         }
     }
 
-    func getPicked(at cell: PanelCell? = nil) {
+    @discardableResult
+    func getPicked() -> Bool {
         asOnePress {
-            guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, !item.isOfferRunning, let store = hubStore, store.page?.id == item.id else { return }
+            guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, !item.isOfferRunning, let store = hubStore, store.page?.id == item.id else { return false }
             hub.install(item.id, true)
             Task {
-                await store.installPage(at: cell)
+                await store.installPage()
                 hub.install(item.id, false)
             }
+            return true
         }
     }
 
@@ -248,25 +268,17 @@ extension SpotsModel {
         }
     }
 
-    public func showSigners(of id: String) {
+    public func showSignedHistory(of page: StorePage) {
         asOnePress {
-            guard let page = storePage(id), page.storeFacts.isSigned else { return }
-            hub.session.showSigners(id)
+            guard page.history.isSigned else { return }
+            hub.session.showSignedHistory(of: page)
         }
     }
 
-    public func closeSigners() {
+    public func closeSignedHistory() {
         asOnePress {
-            hub.session.showSigners(nil)
+            hub.session.showSignedHistory(of: nil)
         }
-    }
-
-    public var signersPage: StorePage? {
-        hub.session.signers.flatMap(storePage)
-    }
-
-    private func storePage(_ id: String) -> StorePage? {
-        [hubStore?.about, hubStore?.page].compactMap(\.self).first { $0.id == id }
     }
 
     public func showList(_ isShown: Bool) {
@@ -374,7 +386,7 @@ extension SpotsModel {
             return item
         }
         let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }
-        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [])
+        hub.take(installed: yours, store: offered, pages: settings, stores: hubStore?.stores ?? [], cards: (hubStore?.samples ?? [:]).mapValues(\.card))
         if pressDepth == 0 { takePick() }
     }
 
@@ -417,7 +429,7 @@ extension SpotsModel {
     }
 
     public func hubRow(atWindow point: CGPoint) -> String? {
-        hub.items.first { hub.rows[$0.id]?.contains(point) == true }?.id
+        hub.row(atWindow: point)
     }
 
     public func fetchStoreSpot(_ id: String) {

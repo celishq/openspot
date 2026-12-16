@@ -4,10 +4,11 @@ import SwiftUI
 struct NodeFace: View {
     let node: ViewNode
     let tree: ViewTree
-    let isSelected: Bool
+    var isSelected = false
+    var isHovered = false
+    var isPressed = false
+    var touch: NodeTouch?
     @Environment(\.spotNode) private var context
-    @State private var isHovered = false
-    @GestureState private var isPressed = false
 
     var body: some View {
         let variants = context.variants
@@ -15,13 +16,19 @@ struct NodeFace: View {
         let style = node.style.resolved(for: given)
         let colour = tree.color(of: node.id)?.colour
         if style.isHidden != true {
-            content(style, colour: colour)
+            touched(content(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)
-                .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour))
-                .modifier(NodeHover(isFollowed: tree.tracksHover(node), isHovered: $isHovered))
-                .modifier(NodePress(isFollowed: !isOnCard && tree.follows([.pressed], at: node), isPressed: $isPressed))
-                .modifier(NodeSelectable(node: node, isOnCard: isOnCard))
+                .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour)))
                 .layoutValue(key: NodeSlot.self, value: style)
+        }
+    }
+
+    @ViewBuilder
+    private func touched(_ drawn: some View) -> some View {
+        if let touch {
+            drawn.modifier(touch)
+        } else {
+            drawn
         }
     }
 

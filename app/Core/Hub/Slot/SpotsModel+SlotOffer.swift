@@ -53,6 +53,10 @@ extension SpotsModel {
         }
     }
 
+    public var showsSlots: Bool {
+        drag != nil || hub.session.isPanelPointed || hub.session.slotOffer != nil
+    }
+
     func pointedSlot(at point: CGPoint?) -> PanelCell? {
         guard isHubOpen, let point else { return nil }
         return freeCells.first { $0.rect.contains(point) }
