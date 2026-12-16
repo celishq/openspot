@@ -438,6 +438,32 @@ final class SpotsModelTests: PanelCase {
         try await wait("the minutes") { (try? String(contentsOfFile: given, encoding: .utf8)) == "45\n" }
     }
 
+    func testASubmitRunsTheItemWhileTheRunThatShowedTheFormIsStillGoing() async throws {
+        let given = folder.appendingPathComponent("given").path
+        try script("list", toml: "", """
+        input=$(cat)
+        case "$1 $input" in
+          'press '*input.minutes=*) printf '%s\\n' "$input" | sed -n 's/^input.minutes=//p' > '\(given)' ;;
+          'press '*) printf 'form=\\ntitle=Minutes\\n\\nfield=minutes\\ntitle=Minutes\\n---\\n'; \(releaseWait(steps: 1500)) ;;
+          *) printf 'item=custom\\ntitle=Custom…\\nclose=false\\n' ;;
+        esac
+        """)
+        try await model.reloadOnPanel()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("list")
+        try await wait("the open list") { model.openItems?.shown.count == 1 }
+        model.runItem(try XCTUnwrap(model.openItems?.shown.first))
+        try await wait("the form") { model.form?.action.id == "press" }
+
+        model.setFormValue("45", for: "minutes")
+        model.submitForm()
+        try await wait("the end of the submit") { model.formSaving == nil }
+
+        XCTAssertEqual(try? String(contentsOfFile: given, encoding: .utf8), "45\n")
+        openGate()
+    }
+
     func testReturnOnASearchThatFindsNothingOpensTheFormOfTheActionThatTakesTextWithTheWordsInIt() async throws {
         let given = folder.appendingPathComponent("given").path
         try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n\(TestSpot.sheet)", """
