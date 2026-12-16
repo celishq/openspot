@@ -7,6 +7,7 @@ extension ZipFile {
     private static let firstYear = 1980
 
     static func data(of files: [SpotPackage.File], at date: Date = Date()) throws -> Data {
+        guard files.count < Int(UInt16.max) else { throw SpotError.fault("This spot holds too many files for one file.") }
         var data = Data(), list = Data()
         let (day, time) = stamp(date)
         for file in files {

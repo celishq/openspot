@@ -18,11 +18,7 @@ extension SpotPackage {
             try self.init(items.map { ([root] + $0.names, $0.entry, $0.contents) })
             return
         }
-        let spots = items.reduce(into: [[String]]()) { spots, item in
-            guard let depth = Self.spotDepth(of: item.names) else { return }
-            let spot = Array(item.names[...depth])
-            if !spots.contains(spot) { spots.append(spot) }
-        }
+        let spots = Set(items.compactMap { item in Self.spotDepth(of: item.names).map { Array(item.names[...$0]) } })
         guard spots.count < 2 else { throw SpotError.fault("This file holds \(spots.count) spots. Openspot opens one spot at a time.") }
         guard let spot = spots.first else { throw SpotError.fault("This file holds no spot.") }
         if let file = items.first(where: { $0.names == spot && !$0.entry.isFolder }) {
