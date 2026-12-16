@@ -119,10 +119,6 @@ public final class SpotsModel {
             takeShade()
         }
     }
-    public var selected: Int? {
-        get { selection.card }
-        set { selection = newValue.map(PanelSelection.card) ?? .nothing }
-    }
     @ObservationIgnored var trashing: Set<URL> = []
     public private(set) var openSheetID: String? {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
@@ -272,7 +268,7 @@ public final class SpotsModel {
         let placements = showsAlerts ? placements + [alertPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
-            let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selected
+            let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selection.card
             next = PanelShade(over: placements, leaving: leaving, isOn: menuSession.isGrown)
         } else if let menuDemo {
             next = PanelShade(over: placements, under: MenuDemo.place.rect, isOn: menuDemo.isGrown)
@@ -500,7 +496,7 @@ public final class SpotsModel {
             self.allowed = allowed
             let id = selectedEntry?.id
             reload(patching: nil, to: kept == start ? next : kept)
-            if let position = visible.firstIndex(where: { $0.id == id }) { selected = position }
+            if let position = visible.firstIndex(where: { $0.id == id }) { selection = .card(position) }
         }
         loading = task
         await task.value
@@ -574,7 +570,7 @@ public final class SpotsModel {
         if openSheetID != nil { closeSheet(moving: false) }
         showWindow()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)
-        selected = visible.firstIndex { $0.id == id } ?? 0
+        selection = .card(visible.firstIndex { $0.id == id } ?? 0)
         return true
     }
 
@@ -584,7 +580,7 @@ public final class SpotsModel {
         if case .spots(let ids) = change {
             let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)
-            if let position = visible.firstIndex(where: { $0.id == id }) { selected = position }
+            if let position = visible.firstIndex(where: { $0.id == id }) { selection = .card(position) }
             return
         }
         if take(next, changing: change.sections) {

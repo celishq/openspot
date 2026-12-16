@@ -83,7 +83,7 @@ extension SpotsModel {
 
     var selectedGlyphTitle: String? {
         guard openSheetID == nil, let entry = selectedEntry,
-              placements.first(where: { $0.index == selected })?.size == .small
+              placements.first(where: { $0.index == selection.card })?.size == .small
         else { return nil }
         return entry.state.title
     }

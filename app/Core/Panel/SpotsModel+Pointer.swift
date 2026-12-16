@@ -24,7 +24,7 @@ extension SpotsModel {
                 if hub.session.pointedSlot != slot { hub.session.pointedSlot = slot }
                 if point != nil { arrangeByKey() }
                 guard let index, !menuOwnsPointer, !isArranging || isHubOpen else { return }
-                selected = index
+                selection = .card(index)
             case .field:
                 arrangeByKey()
             case .alerts:

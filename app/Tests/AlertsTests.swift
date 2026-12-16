@@ -363,7 +363,7 @@ final class AlertsTests: PanelCase {
     func testReturnAnswersNothingWhenNothingIsSelected() async throws {
         try await openPanel()
         let task = try await raise(push)
-        model.selected = nil
+        model.selection = .nothing
         rest()
 
         XCTAssertFalse(model.isOnAlerts)

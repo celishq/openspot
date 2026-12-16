@@ -207,7 +207,7 @@ final class ActionOrderTests: AttachmentCase {
 
         try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
 
-        XCTAssertEqual(model.focus(ofCard: try XCTUnwrap(model.selected)), .none)
+        XCTAssertEqual(model.focus(ofCard: try XCTUnwrap(model.selection.card)), .none)
         XCTAssertTrue(model.isChipMenu && model.panelShade.isOn)
         XCTAssertTrue(model.placements.allSatisfy { model.panelShade.dims($0.index) })
         XCTAssertFalse(model.panelShade.coversField)

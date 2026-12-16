@@ -215,12 +215,12 @@ private struct PanelSelectionFollow: ViewModifier {
     @Binding var scroll: ScrollPosition
 
     func body(content: Content) -> some View {
-        content.onChange(of: model.selected) { show() }
+        content.onChange(of: model.selection.card) { show() }
     }
 
     private func show() {
         let placements = model.placements
-        guard model.openSheetID == nil, model.drag == nil, let spot = placements.first(where: { $0.index == model.selected }) else { return }
+        guard model.openSheetID == nil, model.drag == nil, let spot = placements.first(where: { $0.index == model.selection.card }) else { return }
         let top = model.panelTop + spot.rect.minY
         let window = ScrollWindow(
             top: model.fieldRect.maxY + SpotTokens.scrollFadeLength,

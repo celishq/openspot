@@ -54,7 +54,7 @@ extension SpotsModel {
                 reload(patching: nil, to: next)
                 let layout = PanelLayout(columns: snapshot.columns)
                 if layout != panel { panel = layout }
-                if selectedEntry == nil { selected = 0 }
+                if selectedEntry == nil { selection = .card(0) }
             }
         }
     }

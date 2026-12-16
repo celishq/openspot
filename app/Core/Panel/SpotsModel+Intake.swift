@@ -97,7 +97,7 @@ extension SpotsModel {
         if place == .panel, let entry = entry(id), entry.spot.dropActions(value).count > 1, let index = visible.firstIndex(where: { $0.id == id }) {
             asOnePress {
                 endIncomingDrop()
-                selected = index
+                selection = .card(index)
                 openMenu(on: Target(entry: entry, files: value))
             }
             return true

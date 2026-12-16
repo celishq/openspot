@@ -96,7 +96,7 @@ extension SpotsModel {
         if dx != 0 {
             stepAlert(by: dx)
         } else if dy > 0, let card = panel.first(in: placements) {
-            selected = card
+            selection = .card(card)
         }
     }
 

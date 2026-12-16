@@ -177,7 +177,7 @@ private struct CardRing: ViewModifier {
     let shape: SpotRoundShape
 
     func body(content: Content) -> some View {
-        content.modifier(SpotSelectionRing(isSelected: model.selected == index, shape: shape))
+        content.modifier(SpotSelectionRing(isSelected: model.selection.card == index, shape: shape))
     }
 }
 

@@ -7,7 +7,7 @@ extension SpotsModel {
             guard let start = visible.firstIndex(where: { $0.id == id }) else { return }
             let entry = visible[start]
             let lifted = SpotDrag(id: id, index: start, placements: placements, panel: panel, choices: sizes(of: entry))
-            pickUp(lifted, as: SpotCarry(entry: entry, size: lifted.start, scale: isHubOpen ? hub.scale : 1)) { selected = start }
+            pickUp(lifted, as: SpotCarry(entry: entry, size: lifted.start, scale: isHubOpen ? hub.scale : 1)) { selection = .card(start) }
         }
         pointerMove = translation
         guard let drag else { return }
@@ -131,7 +131,7 @@ extension SpotsModel {
             gesture = nil
             landing = drag.id
             updateVisible()
-            if !drag.isGuest { selected = drag.index }
+            if !drag.isGuest { selection = .card(drag.index) }
             if var held = carry, drag.origin != .panel, !onPanel {
                 held.goHome(to: held.source.flatMap { place(of: $0, id: drag.id) })
                 lift.origin = held.home

@@ -24,7 +24,7 @@ final class SoleCommandTests: PanelCase {
         model.panelWillShow()
 
         model.query = "dictate"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" }))
         XCTAssertEqual(model.hint, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         model.run(try entry("dictate"))
 
@@ -40,7 +40,7 @@ final class SoleCommandTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "arrange"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "arrange" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "arrange" }))
 
         XCTAssertEqual(model.hint, "⏎ Arrange   ⌘, Settings   ⌘K Actions")
         model.runSelected()
@@ -65,7 +65,7 @@ final class SoleCommandTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "water"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "water" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "water" }))
 
         model.runSelected()
 
@@ -89,7 +89,7 @@ final class SoleCommandTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "water"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "water" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "water" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let reset = try XCTUnwrap(model.menu?.rows.first { $0.title == "Reset water" }?.action)
 
@@ -164,7 +164,7 @@ final class SoleCommandTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "dictate"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" }))
 
         XCTAssertEqual(try entry("dictate").spot.soleCommand, "dictate")
         XCTAssertFalse(try entry("dictate").spot.opensOnReturn)
@@ -267,7 +267,7 @@ final class SoleCommandTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "wipe"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" }))
 
         model.run(try entry("wipe"))
 
@@ -319,7 +319,7 @@ final class SoleCommandTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "wipe"
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "wipe" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
         model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Wipe" }))

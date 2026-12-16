@@ -20,8 +20,8 @@ extension SpotsModel {
 
     public var selectedEntry: Entry? {
         let list = visible
-        guard let selected, list.indices.contains(selected) else { return nil }
-        return list[selected]
+        guard let index = selection.card, list.indices.contains(index) else { return nil }
+        return list[index]
     }
 
     public var showsSearch: Bool {

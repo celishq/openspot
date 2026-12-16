@@ -233,7 +233,7 @@ final class HubBookTests: PanelCase {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "beta" }))
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 

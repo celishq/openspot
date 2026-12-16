@@ -136,7 +136,7 @@ extension SpotsModel {
             landing = nil
             carry = nil
             pointerMove = nil
-            selected = 0
+            selection = .card(0)
             forgetArrangements()
             hubStore?.dismissAsk()
             hubStore = nil
@@ -187,7 +187,7 @@ extension SpotsModel {
                 return toast(.failure("Openspot could not save the columns. \(Self.reason(error))"))
             }
             panel = next
-            if selectedEntry == nil { selected = 0 }
+            if selectedEntry == nil { selection = .card(0) }
             keepUndo(of: before, as: .columns)
         }
     }
@@ -223,7 +223,7 @@ extension SpotsModel {
         change(.move, {
             ending()
             rebuildEntries()
-            if let place = visible.firstIndex(where: { $0.id == id }) { selected = place }
+            if let place = visible.firstIndex(where: { $0.id == id }) { selection = .card(place) }
             carryHome()
         }, completion: landed)
     }

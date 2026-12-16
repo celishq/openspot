@@ -129,7 +129,7 @@ final class SpotVerbTests: PanelCase {
         try await model.reloadOnPanel()
         model.isShown = true
         let entry = try XCTUnwrap(model.entries.first { $0.id == id })
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == id })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == id }))
         return SpotsModel.Target(entry: entry, item: nil)
     }
 
@@ -226,7 +226,7 @@ final class SpotVerbTests: PanelCase {
 
         let change = try XCTUnwrap(model.entries.first { $0.spot.editsSpots })
         XCTAssertFalse(model.openEdit(of: change))
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == change.id })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == change.id }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertFalse(model.menu?.rows.contains { $0.title == "Edit" } ?? false)
     }
@@ -278,7 +278,7 @@ final class SpotVerbTests: PanelCase {
         model.takeOffPanel("weather")
         model.search("Weather")
         try await wait("the search to find weather") { self.model.visible.contains { $0.id == "weather" } }
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
         XCTAssertFalse(onPanel.contains("Add to panel"), "\(onPanel)")
@@ -322,7 +322,7 @@ final class SpotVerbTests: PanelCase {
         model.takeOffPanel("weather")
         model.search("Weather")
         try await wait("the search to find weather") { self.model.visible.contains { $0.id == "weather" } }
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
 
         XCTAssertTrue(onPanel.contains("Remove from Panel"), "\(onPanel)")
@@ -770,7 +770,7 @@ final class SpotVerbTests: PanelCase {
         try await model.reloadOnPanel()
 
         let weather = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
-        XCTAssertEqual(model.selected, weather)
+        XCTAssertEqual(model.selection.card, weather)
         XCTAssertNotEqual(model.panelShade, before)
         XCTAssertTrue(model.panelShade.isOn)
         let others = model.placements.map(\.index).filter { $0 != weather }

@@ -45,7 +45,7 @@ final class PanelBackdropTests: PanelCase {
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }
         await model.reload()
         model.isShown = true
-        model.selected = try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "weather" }))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let frame = ActionMenuFrame(item: CGRect(x: 16, y: 80, width: 80, height: 80), menu: try XCTUnwrap(model.menu), bounds: ActionMenuFrame.bounds(under: SpotTokens.panelTop))
         model.placeMenu(frame)

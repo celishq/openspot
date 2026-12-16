@@ -401,8 +401,8 @@ extension SpotsModel {
         guard isHubOpen else { return }
         guard let item = hub.pickedItem else { return }
         let card = placements.first { visible.indices.contains($0.index) && visible[$0.index].id == item.id }
-        let next = card?.index ?? (item.panel == .off ? nil : selected)
-        if next != selected { selected = next }
+        let next = card.map { PanelSelection.card($0.index) } ?? (item.panel == .off ? .nothing : selection)
+        if next != selection { selection = next }
         let page = hub.settingsPage
         switch item.kind {
         case .page(let section): settingsBook.show(page ?? .top(section))
