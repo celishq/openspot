@@ -34,7 +34,7 @@ extension SpotsModel {
 
     public func nextGrantStep() {
         guard let step = grant?.step else { return }
-        guard step.needsRestart, grantAsked.contains(step) else {
+        guard step.ask == .restart, grantAsked.contains(step) else {
             grantDrag = step.takesDrop ? step : nil
             showGrantDrag()
             return askStep()
@@ -135,7 +135,7 @@ extension SpotsModel {
     }
 
     private func keepGrant() {
-        if let grant, grant.step?.needsRestart == true {
+        if let grant, grant.step?.ask == .restart {
             files.defaults.set(grant.kept, forKey: Self.grantKey)
         } else {
             files.defaults.removeObject(forKey: Self.grantKey)
@@ -181,7 +181,7 @@ extension SpotsModel {
 
     private func askStep() {
         guard let step = grant?.step, let api = runs.api, let read = grantRead else { return }
-        if step.needsRestart {
+        if step.ask == .restart {
             grantAsked.insert(step)
             rememberTries()
         }

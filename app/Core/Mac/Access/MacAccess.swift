@@ -38,12 +38,12 @@ public enum MacAccess: String, CaseIterable, Sendable {
         }
     }
 
-    public var needsRestart: Bool {
-        self == .screen
-    }
-
-    public var opensSettings: Bool {
-        self == .accessibility || self == .screen || self == .helper
+    public var ask: AccessAsk {
+        switch self {
+        case .screen: .restart
+        case .accessibility, .helper: .settings
+        default: .question
+        }
     }
 
     public var takesDrop: Bool {

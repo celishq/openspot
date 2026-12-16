@@ -38,6 +38,11 @@ confirmed reads `@alice·k3j9ab`, with the first six characters of the account's
 
 To use another registry than `openspot.sh`, add it in Settings › Developer › Handle registries.
 
+## Change your chop
+
+Your chop is the picture on your stamp. To change it, choose Edit Your Chop in Settings › Account. Choose or drop a file
+for each layer, and set how the relief and the finish look. The next time you share a spot, it carries the new chop.
+
 ## What spots can see
 
 Any spot can read the public facts of your account, such as its id and handle, with
