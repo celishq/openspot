@@ -26,6 +26,7 @@ final class HubSearchFollowTests: PanelCase {
         let meter = HubMeter()
         try await HubMeter.$meter.withValue(meter) {
             try await arrange()
+            try await wait("the Store to list the spots of the person") { self.model.hubStore?.mine.count == 4 }
             let loads = meter.pageLoads
 
             for typed in ["a", "al", "alp", "alps"] {

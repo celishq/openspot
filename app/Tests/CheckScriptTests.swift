@@ -55,7 +55,7 @@ final class CheckScriptTests: XCTestCase {
 
     private func cleanTree() throws -> URL {
         let root = try temporaryFolder()
-        for folder in ["app/Core", "app/Shell", "app/Client", "app/Shared", "app/Tests", "scripts/breaks"] + Repo.spotFolders {
+        for folder in ["app/Core", "app/Shell", "app/QuickLook", "app/Client", "app/Shared", "app/Tests", "scripts/breaks"] + Repo.spotFolders {
             try FileManager.default.createDirectory(at: root.appendingPathComponent(folder), withIntermediateDirectories: true)
         }
         for list in Self.lists {
