@@ -383,7 +383,7 @@ public final class SpotsModel {
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
     @ObservationIgnored public let settingsBook = SettingsBook()
-    @ObservationIgnored private(set) var assignedKeys: [GlobalKey] = []
+    @ObservationIgnored private(set) var assignedKeys = SharedKeys()
 
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host
@@ -719,10 +719,11 @@ public final class SpotsModel {
     }
 
     private func holdAssignedKeys(_ config: Config) {
-        assignedKeys = lastScan.offered(config.keys)
-        host.hold(assignedKeys.enumerated().filter { index, key in
-            !turns(of: key).contains { turn in assignedKeys[..<index].contains { $0.spot == key.spot && $0.trigger == key.trigger && $0.act == .command(turn.id) } }
-        }.map(\.element))
+        let turning = lastScan.scripts.map { spot in
+            spot.commands.filter(\.takesTurns).map { SettingRow.item(GlobalKey.Act.command($0.id).setting, of: spot.id) }
+        }
+        assignedKeys = SharedKeys(lastScan.offered(config.keys), turning: turning)
+        host.hold(assignedKeys.held)
     }
 
     private func take(_ report: SpotRun.Report, of id: String) {

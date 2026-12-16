@@ -11,12 +11,11 @@ extension SpotsModel {
         }
     }
 
-    func turns(of key: GlobalKey) -> [Manifest.Action] {
-        let ids = assignedKeys.compactMap { other in
-            if case .command(let id) = other.act, other.spot == key.spot, other.trigger == key.trigger { id } else { nil }
+    private func turns(of key: GlobalKey) -> [Manifest.Action] {
+        guard let spot = runsByID[key.spot]?.spot else { return [] }
+        return assignedKeys.turns(of: key.item, at: key.trigger).compactMap { turn in
+            spot.commands.first { turn.act == .command($0.id) }
         }
-        let actions = runsByID[key.spot]?.spot.commands.filter { $0.takesTurns && ids.contains($0.id) } ?? []
-        return actions.contains { key.act == .command($0.id) } ? actions : []
     }
 
     private func run(_ turns: [Manifest.Action], of id: String) {
@@ -225,7 +224,7 @@ extension SpotsModel {
     }
 
     private func runSole(_ command: String, of entry: Entry) {
-        let key = assignedKeys.first { $0.spot == entry.id && $0.act == .command(command) }
+        let key = assignedKeys.all.first { $0.spot == entry.id && $0.act == .command(command) }
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
         if let words = confirmWords(of: key) {
             hidePanel(after: .close)

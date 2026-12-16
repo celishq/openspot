@@ -3,25 +3,22 @@ import Foundation
 public struct TakenKeys: Equatable, Sendable {
     public let all: [TakenKey]
     private let byTrigger: [Trigger: [TakenKey]]
-    private let turns: [String: String]
+    private let shared: SharedKeys
 
     init(_ rows: [SettingRow] = [], system: [TakenKey] = []) {
         all = rows.compactMap(TakenKey.init) + system
         byTrigger = Dictionary(grouping: all, by: \.trigger)
-        turns = Dictionary(rows.filter { $0.turns == true }.map { ($0.item, $0.spot) }) { first, _ in first }
+        let turning = Dictionary(grouping: rows.filter { $0.turns == true }, by: \.spot).values.map { $0.map(\.item) }
+        shared = SharedKeys(rows.compactMap(GlobalKey.init), turning: turning)
     }
 
-    func use(of trigger: Trigger, by item: String?) -> KeyUse? {
+    func status(of trigger: Trigger, by item: String?) -> KeyStatus? {
         let others = (byTrigger[trigger] ?? []).filter { $0.item == nil || $0.item != item }
         guard !others.isEmpty else { return nil }
-        let clashes = others.filter { !takesTurns($0, with: item) }
+        let turns = item.map { shared.turns(of: $0, at: trigger).map(\.item) } ?? []
+        let clashes = others.filter { other in !turns.contains { $0 == other.item } }
         return clashes.isEmpty
-            ? KeyUse(words: "takes turns with \(others.map(\.title).joined(separator: ", "))", isClash: false)
-            : KeyUse(words: clashes.map(\.use).joined(separator: ", "), isClash: true)
-    }
-
-    private func takesTurns(_ key: TakenKey, with item: String?) -> Bool {
-        guard let item, let spot = turns[item], let other = key.item else { return false }
-        return turns[other] == spot
+            ? KeyStatus(words: "takes turns with \(others.map(\.title).joined(separator: ", "))")
+            : KeyStatus(words: clashes.map(\.use).joined(separator: ", "), isTaken: true)
     }
 }

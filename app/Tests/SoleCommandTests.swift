@@ -319,7 +319,7 @@ final class SoleCommandTests: PanelCase {
         try script("wipe", toml: wiping)
         _ = try model.files.config.change { $0.assign(.tap(.option), to: "wipe", act: .command("wipe")) }
         await model.reload()
-        let key = try XCTUnwrap(model.assignedKeys.first { $0.spot == "wipe" })
+        let key = try XCTUnwrap(model.assignedKeys.all.first { $0.spot == "wipe" })
 
         let open = GlobalKey(spot: "wipe", act: .open, trigger: .key(try XCTUnwrap(Shortcut(text: "ctrl+option+w"))))
 
