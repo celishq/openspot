@@ -3,7 +3,6 @@ import SwiftUI
 
 struct NodeArrangement: Layout {
     let style: Style
-    var outset: CGFloat = 0
 
     func makeCache(subviews: Subviews) -> BoxPlacements {
         BoxPlacements()
@@ -29,7 +28,7 @@ struct NodeArrangement: Layout {
                     subview.sizeThatFits(ProposedViewSize(width: width, height: height))
                 }
             }
-            return BoxLayout(style: style, outset: outset).place(children, width: width, height: height)
+            return BoxLayout(style: style).place(children, width: width, height: height)
         }
     }
 
