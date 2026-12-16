@@ -376,7 +376,7 @@ extension SpotsModel {
             item.location = .store
             item.size = card.samples.size
             item.isInstalled = card.mark != nil
-            if let mine = had[card.id] { item.standing = mine.standing }
+            if item.isInstalled, let mine = had[card.id] { item.standing = mine.standing }
             item.author = card.author
             item.version = card.version
             item.updated = card.updated

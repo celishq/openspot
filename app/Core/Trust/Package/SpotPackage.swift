@@ -98,7 +98,15 @@ public struct SpotPackage: Equatable, Sendable {
         var total = 0
         guard let files = try? Self.files(at: folder, path: folder.lastPathComponent, total: &total, limit: shareLimit),
               let package = try? SpotPackage(files: files) else { return nil }
-        return SpotDigest(package.releaseFiles).written
+        let signed = SpotProof(installedIn: folder).flatMap { try? package.naming(id: $0.last.spot) } ?? package
+        return SpotDigest(signed.releaseFiles).written
+    }
+
+    func naming(id: String) throws -> SpotPackage {
+        try SpotPackage(files: files.map { file in
+            guard let root = Self.root(of: file.path), file.path == "\(root)/\(Manifest.fileName)", let text = file.text, let old = Manifest(text: text, folder: root).id, old != id else { return file }
+            return File(path: file.path, isExecutable: file.isExecutable, contents: Data(Manifest.text(text, naming: id).utf8))
+        })
     }
 
     public init(sharing spot: Spot, from scan: ScanResult) throws {
@@ -245,7 +253,7 @@ public struct SpotPackage: Equatable, Sendable {
         guard roots.count == 1, let root = roots.first, let proof else { return }
         let place = folder.appendingPathComponent(root).appendingPathComponent(SpotProof.folder, isDirectory: true)
         try FileManager.default.createDirectory(at: place.appendingPathComponent(SpotProof.blobsName), withIntermediateDirectories: true)
-        try Data(proof.text.utf8).write(to: place.appendingPathComponent(SpotProof.fileName), options: .atomic)
+        try proof.write(beside: folder.appendingPathComponent(root))
         for (name, data) in blobs { try data.write(to: place.appendingPathComponent(SpotProof.blobsName).appendingPathComponent(FileHash.blobName(of: name)), options: .atomic) }
     }
 

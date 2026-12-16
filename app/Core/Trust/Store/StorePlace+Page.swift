@@ -33,13 +33,14 @@ extension StorePlace {
                 lacksTools: lacksTools, chains: places.knownChains
             )
             let text = Self.readme(beside: spot)
+            let isInstalled = own.map { places.readsInstalled(spot, of: source, as: $0) } ?? false
             let signedProof = SpotProof(installedIn: spotFolder)
             let history = Self.history(of: signedProof, beside: spot, in: places, now: now)
             let date = (try? SpotRevisions.kept.revision(of: spotFolder))?.day(now: now)
             let files = Self.files(review?.lines, beside: spot)
             var page = StorePage(
                 id: id, spot: spot, from: "From \(source.from)",
-                readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: button == .locked ? .installed : button,
+                readme: text, shown: text.blocks(under: spot.name), trust: review?.lines ?? [], sentences: review?.sentences ?? [], button: !isInstalled ? .install : button == .locked ? .installed : button,
                 samples: SpotSamples.read(of: spot),
                 files: files, history: history, facts: StoreFacts(history: history, date: date, files: files, trust: review?.lines ?? []), signer: signedProof.map { places.readAuthor(account: $0.author.account, handle: $0.author.handle).name }, isFile: source.isFile,
                 link: source.link(of: spotFolder)

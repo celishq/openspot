@@ -139,7 +139,7 @@ public struct SpotLock: Equatable, Sendable {
             let old = try entries().first { $0.source == (succeeding ?? source.text) && (naming == nil || $0.folders == [naming]) }
             var facts: Facts?
             let command = updating ?? "openspot spot add \(source.text) --yes"
-            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, naming: naming, replacing: (old?.paths ?? []) + replaces, discard: discard) { work, paths in
+            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, naming: naming, replacing: (old?.paths ?? []) + replaces, clearing: replaces, discard: discard) { work, paths in
                 if let expecting, try SpotPackage(paths: paths, in: work) != expecting { throw Self.changed }
                 if let reviewed, try paths.first.map({ try SpotRevision.hash(of: work.appendingPathComponent($0)) }) != reviewed { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))

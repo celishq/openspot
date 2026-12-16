@@ -65,20 +65,21 @@ extension Store {
         let config = places.config.read()
         let sources = sources(in: places, config: config, opened: opened)
         let account = (try? places.account.record())?.account
-        let mine = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded).map { item in
+        let own = SpotCatalog(places: places, config: config, stores: []).read().filter(\.isAdded)
+        let mine = own.map { item in
             let proof = places.readProof(of: item.spot)
             var card = card(id: item.id, spot: item.spot, mark: StoreMark(of: item), proof: proof, updated: item.revision?.day(now: now), in: places)
             card.ownership = SpotOwnership.read(item.spot, proof: proof, account: account, in: places.spots)
             return card
         }
-        let had = Set(mine.map(\.id))
+        let had = Dictionary(own.map { ($0.id, $0) }) { first, _ in first }
         var cards: [StorePlace: [StoreCard]] = [.mine: mine]
         for source in sources {
             cards[.source(source)] = ordered(source.spots().compactMap { file in
                 file.spots.first.map { spot in
                     let proof = places.readProof(of: spot)
                     let published = proof.map { Date(timeIntervalSince1970: TimeInterval($0.last.event.createdAt)) }
-                    return card(id: file.id, spot: spot, mark: had.contains(file.id) ? .installed : nil, proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, in: places)
+                    return card(id: file.id, spot: spot, mark: had[file.id].map { places.readsInstalled(spot, of: source, as: $0) } == true ? .installed : nil, proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, in: places)
                 }
             }, kept: orders[.source(source)])
         }

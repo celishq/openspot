@@ -29,6 +29,7 @@ public final class Store {
     public private(set) var proposal: StoreProposalPage?
     public internal(set) var running: Set<String> = []
     @ObservationIgnored var shelves: [StorePlace: SearchList<StoreCard>] = [:]
+    @ObservationIgnored private var winners: [String: (place: StorePlace, card: StoreCard)] = [:]
     @ObservationIgnored var orders: [StorePlace: [String]] = [:]
     @ObservationIgnored var opening: String?
     @ObservationIgnored private var wanted: String?
@@ -116,7 +117,7 @@ public final class Store {
             if text == nil { openHome() }
             return true
         }
-        guard let found = placesInOrder.first(where: { place in shelves[place]?.all.contains { $0.id == id } == true }) else { return false }
+        guard let found = home(of: id)?.place else { return false }
         if page?.id == id, place == found { return true }
         move(to: found)
         await load(id)
@@ -227,6 +228,7 @@ public final class Store {
     }
 
     func home(of id: String) -> (place: StorePlace, card: StoreCard)? {
+        if let winner = winners[id], winner.card.mark == nil { return winner }
         for place in placesInOrder {
             if let card = shelves[place]?.all.first(where: { $0.id == id }) { return (place, card) }
         }
@@ -469,8 +471,11 @@ public final class Store {
     }
 
     func list() {
+        let offering = sources.filter { $0 == opened } + sources.filter { $0 != opened }
+        winners = Dictionary(offering.map(StorePlace.source).flatMap { place in (shelves[place]?.all ?? []).map { ($0.id, (place, $0)) } }) { first, _ in first }
         var seen = Set<String>()
-        let nextOffered = placesInOrder.dropFirst().flatMap { shelves[$0]?.all ?? [] }.filter { seen.insert($0.id).inserted }
+        let offers = sources.map { source in (source, (shelves[.source(source)]?.all ?? []).filter { winners[$0.id]?.place == .source(source) && seen.insert($0.id).inserted }) }
+        let nextOffered = offers.flatMap(\.1)
         let nextUpdates = shelves[.mine]?.all.filter { $0.mark == .update } ?? []
         if nextOffered != offered { offered = nextOffered }
         if nextUpdates != updates { updates = nextUpdates }
@@ -478,11 +483,10 @@ public final class Store {
         if nextMine != mine { mine = nextMine }
         let nextSamples = Dictionary(nextOffered.map { ($0.id, $0.samples) }) { first, _ in first }
         if nextSamples != samples { samples = nextSamples }
-        var taken = Set<String>()
-        let nextStores = sources.map { source in
+        let nextStores = offers.map { source, cards in
             StoreShelf(
                 id: source.address, name: source.name, isRelay: source.relay != nil, state: state(of: source),
-                spots: (shelves[.source(source)]?.all ?? []).map(\.id).filter { taken.insert($0).inserted }
+                spots: cards.map(\.id)
             )
         }
         if nextStores != stores { stores = nextStores }
@@ -523,7 +527,8 @@ public final class Store {
                 name: install.name, from: "From \(source?.name ?? install.source.deletingLastPathComponent().lastPathComponent)",
                 updated: (try? SpotRevision(of: install.source))?.updatedLine(now: now), lines: reviewed.lines, author: author,
                 warnings: reviewed.warnings, isRisky: author == nil || reviewed.uses.contains(.fullAccess), install: install,
-                clashes: install.clashes()
+                clashes: install.clashes(),
+                isByAnother: SpotCatalog(places: places, config: config, stores: []).readItem(id).map { !places.readsSameSigner($0.spot, as: reviewed.shared.proof) } ?? false
             )
         }
     }
