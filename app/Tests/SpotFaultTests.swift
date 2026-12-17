@@ -3,19 +3,6 @@ import XCTest
 
 @MainActor
 final class SpotFaultTests: PanelCase {
-    override var runEnvironment: [String: String] {
-        super.runEnvironment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
-    }
-
-    override func setUp() async throws {
-        try await super.setUp()
-        let tools = folder.appendingPathComponent("tools")
-        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
-        for (name, body) in [("pbcopy", "cat > '\(folder.path)/clipboard'"), ("open", "echo \"$@\" > '\(folder.path)/opened'")] {
-            try "#!/bin/sh\n\(body)\n".writeScript(to: tools.appendingPathComponent(name))
-        }
-    }
-
     override func script(_ name: String, toml: String = "", _ body: String) throws {
         try TestSpot(toml: toml, body: "\(body)").write(to: spots.spotFile(name))
     }
@@ -24,21 +11,16 @@ final class SpotFaultTests: PanelCase {
         model.entries.first { $0.id == id }
     }
 
-    private func saved(_ name: String) -> String? {
-        try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
-    }
-
-    private func openFault() async throws -> SheetParts {
-        try script("weather", toml: "state = 'huge'", "echo")
+    private func breakWeather() async throws {
+        try script("weather", toml: "size = 'huge'", "echo")
+        let app = core.appendingPathComponent("openspot.spot")
+        try "#!/bin/sh\nprintf 'frame=\\nclass=gap-inner\\n\\ntext=why\\nvalue=%s\\n\\nbutton=copy\\ntitle=Copy\\n' \"$OPENSPOT_EDIT|$OPENSPOT_EDIT_FILE|$OPENSPOT_EDIT_FAILURE\"".writeScript(to: app.appendingPathComponent("change.sh"), toml: "title = 'Change'\nedits = 'spots'")
         try await model.reloadOnPanel()
         model.isShown = true
-        model.press("weather")
-        try await wait("the fault sheet") { model.openParts != nil }
-        return try XCTUnwrap(model.openParts)
     }
 
     func testAFileThatDoesNotLoadKeepsAWideCardThatSaysHowToFixIt() async throws {
-        try script("weather", toml: "state = 'huge'", "echo")
+        try script("weather", toml: "size = 'huge'", "echo")
 
         try await model.reloadOnPanel()
 
@@ -51,7 +33,7 @@ final class SpotFaultTests: PanelCase {
     }
 
     func testAFaultCardStaysWideWhenThePersonChoseTheSmallSize() async throws {
-        try script("weather", toml: "state = 'huge'", "echo")
+        try script("weather", toml: "size = 'huge'", "echo")
         try await model.reloadOnPanel()
 
         model.prefer(.small, for: "weather")
@@ -59,40 +41,31 @@ final class SpotFaultTests: PanelCase {
         XCTAssertEqual(entry("weather")?.size, .wide)
     }
 
-    func testTheFaultSheetShowsTheFileAndEachFaultWithItsFixes() async throws {
-        let sheet = try await openFault()
+    func testTheCardOfASpotThatDoesNotLoadOpensItsEditSheetWithTheReason() async throws {
+        try await breakWeather()
 
-        let text = sheet.parts.compactMap { if case .text(let value, _, _) = $0.control { value } else { nil } }.joined()
-        XCTAssertTrue(text.contains(spots.spotFile("weather").path))
-        XCTAssertTrue(text.contains("Weather has an unknown state: huge. Use state = \"draft\" while it is built, or remove it."))
-        XCTAssertEqual(Set(sheet.parts.map(\.id)).intersection(["fix", "edit"]), ["fix", "edit"])
+        model.press("weather")
+        try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") && model.openParts != nil }
+
+        XCTAssertEqual(model.openEntry?.spot.name, "Edit Weather")
+        let why = try XCTUnwrap(model.openParts?.parts.first?.title)
+        XCTAssertTrue(why.hasPrefix("weather|\(spots.spotFile("weather").path)|Weather has size = \"huge\"."), why)
     }
 
-    func testCopyPromptForAICopiesAPromptThatNamesTheFileTheFaultAndTheCheck() async throws {
-        let sheet = try await openFault()
-        let fix = try XCTUnwrap(sheet.parts.first { $0.id == "fix" })
-        XCTAssertEqual(fix.title, "Copy prompt for AI")
+    func testEditAndAnOpenByItsIDOpenTheSameSheet() async throws {
+        try await breakWeather()
+        let sheet = OwnedSheet.edit.id(of: "weather")
 
-        model.pressPart(fix)
-        try await wait("the whole prompt") { saved("clipboard")?.hasSuffix("</request>") == true }
+        XCTAssertTrue(model.act(.edit, on: "weather"))
+        try await wait("the sheet of Edit") { model.openSheetID == sheet }
+        model.closeSheet(moving: false)
 
-        let prompt = try XCTUnwrap(saved("clipboard"))
-        XCTAssertTrue(prompt.contains(spots.spotFile("weather").path))
-        XCTAssertTrue(prompt.contains("Weather has an unknown state: huge. Use state = \"draft\" while it is built, or remove it."))
-        XCTAssertTrue(prompt.contains("check"))
-    }
-
-    func testEditOpensTheFileInTheTextEditor() async throws {
-        let sheet = try await openFault()
-
-        model.pressPart(try XCTUnwrap(sheet.parts.first { $0.id == "edit" }))
-        try await wait("the editor") { saved("opened")?.hasSuffix("\n") == true }
-
-        XCTAssertEqual(saved("opened"), "-t \(spots.spotFile("weather").path)\n")
+        XCTAssertTrue(model.open(FlowSheet(spot: "weather")))
+        try await wait("the sheet of the open") { model.openSheetID == sheet }
     }
 
     func testAFileThatLoadsAgainTakesBackItsCard() async throws {
-        try script("weather", toml: "state = 'huge'", "echo")
+        try script("weather", toml: "size = 'huge'", "echo")
         try await model.reloadOnPanel()
 
         try script("weather", toml: "", "echo")
@@ -139,5 +112,30 @@ final class SpotFaultTests: PanelCase {
         await model.spotsChanged()
 
         try await wait("the read of the changed script") { entry("cups")?.state.title == "Two cups" }
+    }
+
+    func testAnEditThatBreaksAShownSpotMarksItsCardAndRaisesNoToast() async throws {
+        try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=One cup\\n'")
+        try await model.reloadOnPanel()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the first read") { entry("cups")?.state.title == "One cup" }
+
+        try script("cups", toml: "[on]\n\"openspot.panel.open\" = true", "echo 'No cups.' >&2; exit 1")
+        await model.spotsChanged()
+
+        try await wait("the mark") { entry("cups")?.failure != nil }
+        XCTAssertEqual(host.notes, [])
+    }
+
+    func testAnEditThatGivesTwoSpotsOneIDRaisesNoToast() async throws {
+        try script("cups", "echo")
+        try await model.reloadOnPanel()
+
+        try script("mugs", toml: "id = 'cups'", "echo")
+        await model.spotsChanged()
+
+        XCTAssertFalse(model.lastScan.refused.isEmpty)
+        XCTAssertEqual(host.notes, [])
     }
 }

@@ -89,7 +89,7 @@ public struct SpotLoad: Sendable {
         return own + (stamp[toml] ?? FileStamp([]))
     }
 
-    public func faultSpots(of scan: ScanResult, prompt: SpotPrompt) -> [Spot] {
+    public func faultSpots(of scan: ScanResult) -> [Spot] {
         let loaded = Set(scan.files.filter { !$0.spots.isEmpty }.map(\.id))
         let faults = Dictionary(grouping: scan.refused.filter { !loaded.contains($0.file) }, by: \.file)
         return faults.keys.sorted().compactMap { id in
@@ -103,7 +103,7 @@ public struct SpotLoad: Sendable {
                 symbol: "exclamationmark.triangle",
                 subtitle: name,
                 triggers: .sheet,
-                host: .fault(FaultSpot(file: entry.file, name: name, faults: faults[id]?.map(\.reason) ?? [], prompt: prompt))
+                host: .fault(FaultSpot(file: entry.file, name: name, faults: faults[id]?.map(\.reason) ?? []))
             )
             return entry.added.map(spot.added(at:)) ?? spot
         }

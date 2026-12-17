@@ -216,7 +216,7 @@ public struct Spot: Equatable, Sendable {
         guard self.editsSpots, self.isBuiltIn else { return nil }
         var spot = Spot(
             id: OwnedSheet.edit.id(of: owner.id),
-            name: "Edit \(owner.name)",
+            name: "Edit \(owner.fault?.name ?? owner.name)",
             url: self.url,
             kind: .list,
             size: owner.size,
@@ -231,6 +231,8 @@ public struct Spot: Equatable, Sendable {
         )
         spot.isBuiltIn = true
         spot.editedFile = owner.url
+        spot.events = self.events
+        spot.bindings = self.bindings
         return spot
     }
 
@@ -314,7 +316,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public func offers(_ place: SpotPlace) -> Bool {
-        guard self.host == nil, !self.isDraft else { return false }
+        guard self.host == nil else { return false }
         switch place.source {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .items: return self.showsRowsInSearch

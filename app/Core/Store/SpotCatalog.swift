@@ -57,7 +57,7 @@ public struct SpotCatalog: Sendable {
             item(spot, id: SpotsFolder.coreID(of: spot), copy: .core)
         }
         let mine = own.files.filter { wanted($0.id) }.compactMap { file in
-            file.spots.first.flatMap { $0.isDraft ? nil : $0 }.map { spot in
+            file.spots.first.map { spot in
                 let copy = lock.flatMap { lock in entries.first { $0.holds(file.id) }.flatMap { InstalledSpots.state(of: $0, in: folder.url, lock: lock) } }
                 return item(spot, id: file.id, copy: copy?.state ?? .same, revision: copy?.revision)
             }

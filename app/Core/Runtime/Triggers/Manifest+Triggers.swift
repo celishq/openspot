@@ -237,7 +237,7 @@ extension Manifest {
         }
 
         var showing: Triggers {
-            Triggers(events: events, every: every, filters: filters, days: days, skipWhileHidden: skipWhileHidden)
+            Triggers(events: events, every: every, filters: filters, bindings: bindings, days: days, skipWhileHidden: skipWhileHidden)
         }
 
         func check(_ manifest: Manifest, name: String) throws {

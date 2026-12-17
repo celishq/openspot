@@ -216,7 +216,7 @@ public final class SpotRuns {
         editor != nil
     }
 
-    private var editor: Spot? {
+    var editor: Spot? {
         byID.values.lazy.map(\.spot).first { $0.editsSpots && $0.isBuiltIn }
     }
 
@@ -452,7 +452,7 @@ public final class SpotRuns {
         guard let owner = OwnedSheet.owner(of: spot.id), owner.sheet == .edit else { return [:] }
         var variables = ["OPENSPOT_EDIT": owner.spot]
         variables["OPENSPOT_EDIT_FILE"] = spot.editedFile?.path
-        variables["OPENSPOT_EDIT_FAILURE"] = byID[owner.spot]?.failure
+        variables["OPENSPOT_EDIT_FAILURE"] = byID[owner.spot].flatMap { $0.spot.fault?.faults.joined(separator: "\n") ?? $0.failure }
         return variables
     }
 

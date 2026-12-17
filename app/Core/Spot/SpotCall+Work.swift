@@ -112,9 +112,6 @@ extension SpotCall {
             return CommandAnswer.work {
                 if let spotCaller, spotCaller.install == .keep { return "" }
                 if let spotCaller, !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
-                if await runs?.byID[id]?.spot.isDraft == true {
-                    throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
-                }
                 guard await app.open(FlowSheet(spot: id, query: query)) else { throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.") }
                 await spotCaller?.markPage()
                 return ""

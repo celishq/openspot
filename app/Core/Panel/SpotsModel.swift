@@ -229,7 +229,6 @@ public final class SpotsModel {
         let next = isShown && mode == .panel
         if next != cardsPlay { cardsPlay = next }
     }
-    @ObservationIgnored private var problems: [String] = []
     public internal(set) var menuSession: ActionMenuSession? {
         didSet {
             let isOpen = menuSession != nil && menuSession?.phase != .closing
@@ -517,11 +516,9 @@ public final class SpotsModel {
         let hosted = hostedSpots
         guard loaded.map({ $0.stamp != load.stamp || $0.hosted != hosted || $0.allowed != allowed }) ?? true || !isSameConfig else { return holdAssignedKeys(config) }
         var scan = ((try? load.result(hosted: hosted)) ?? ScanResult(files: [SpotFile(id: "openspot", spots: hosted)], refused: [])).allowing(allowed)
-        let faults = load.faultSpots(of: scan, prompt: SpotPrompt(places: files))
+        let faults = load.faultSpots(of: scan)
         if !faults.isEmpty { scan.files.append(SpotFile(id: FaultSpot.fileID, spots: faults)) }
         scan.addSettings(in: files.config, read: config, defaults: defaultArrangement)
-        let carded = Set(faults.map(\.id))
-        let problems = scan.refused.filter { !carded.contains($0.file) }.map { "\($0.file) was not loaded: \($0.reason)" }
         var stamps: [String: FileStamp] = [:]
         for script in scan.scripts where script.host == nil { stamps[script.id] = load.stamp(of: script) }
         let unreviewed = scan.spots.filter { spot in
@@ -540,10 +537,6 @@ public final class SpotsModel {
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
-        if problems != self.problems, !problems.isEmpty {
-            toast(.failure(problems.joined(separator: " ")))
-        }
-        self.problems = problems
         settingsBook.refresh()
     }
 
@@ -552,7 +545,7 @@ public final class SpotsModel {
         await reload()
         guard isShown else { return }
         for entry in entries where entry.spot.triggers.showsOnPanel && fileStamps[entry.id] != stamps[entry.id] {
-            runsByID[entry.id]?.show(need: .change)
+            runsByID[entry.id]?.show(need: .change, tells: false)
         }
     }
 
@@ -647,7 +640,7 @@ public final class SpotsModel {
 
     private func ordered() -> [Spot] {
         let sorted = scanned.stablySorted(by: \.order)
-        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft && !trashing.contains($0.url) }
+        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !trashing.contains($0.url) }
     }
 
     public func panelWillShow(forDrag: Bool = false) {

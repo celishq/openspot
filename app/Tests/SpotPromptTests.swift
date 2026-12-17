@@ -40,7 +40,7 @@ final class SpotPromptTests: XCTestCase {
 
         XCTAssertTrue(text.contains("\"\(app)\" guide build-and-check-a-spot"))
         XCTAssertTrue(text.contains("\"\(app)\" check spots --json"))
-        XCTAssertTrue(text.contains("\"\(app)\" spot open"))
+        XCTAssertTrue(text.contains("\"\(app)\" panel top <id> --select"))
         XCTAssertFalse(text.contains(" \(app) "))
     }
 
@@ -55,7 +55,7 @@ final class SpotPromptTests: XCTestCase {
         let texts = [
             prompt().building("Show the weather"),
             prompt().changing(weather, wish: "Show the weather"),
-            prompt().fixing(weather, faults: ["Weather has an unknown key."])
+            prompt().changing(weather, faults: ["Weather has an unknown key."])
         ]
 
         for text in texts {
@@ -82,7 +82,7 @@ final class SpotPromptTests: XCTestCase {
         let texts = [
             prompt().building("Show the weather"),
             prompt().changing(weather),
-            prompt().fixing(weather, faults: ["Weather has an unknown key."])
+            prompt().changing(weather, faults: ["Weather has an unknown key."])
         ]
 
         for text in texts {
@@ -96,12 +96,13 @@ final class SpotPromptTests: XCTestCase {
 
         XCTAssertTrue(text.contains(weather.path))
         XCTAssertTrue(text.contains("spot log weather"))
+        XCTAssertTrue(text.contains("spot open weather --select"))
         XCTAssertTrue(text.contains("The server did not answer."))
         XCTAssertTrue(text.hasSuffix("<request>\nAdd a refresh button\n</request>"))
     }
 
     func testAFixGivesTheFaultsAndAsksToLoadTheSpotAgain() {
-        let text = prompt().fixing(weather, faults: ["Weather has an unknown key."])
+        let text = prompt().changing(weather, faults: ["Weather has an unknown key."])
 
         XCTAssertTrue(text.contains("Weather has an unknown key."))
         XCTAssertTrue(text.hasSuffix("<request>\n\(SpotPrompt.loadAgain)\n</request>"))
