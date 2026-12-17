@@ -11,7 +11,7 @@ struct UseCommand: Sendable {
 
     static func all(for uses: Set<SpotUse>, nouns: [CommandNoun] = CommandNoun.all) -> [UseCommand] {
         nouns.filter { !envNouns.contains($0.name) }.flatMap { noun in
-            noun.shown.filter { $0.rule.onlyPerson == nil && $0.rule.use.map(uses.contains) != false }.map { verb in
+            noun.shown.filter { $0.rule.onlyPerson == nil && ($0.rule.use.map(uses.contains) != false || $0.otherUse.map(uses.contains) == true) }.map { verb in
                 UseCommand(
                     noun: noun.name, method: verb.words.isEmpty ? "" : CommandSlot.identifier(verb.words), words: [noun.name] + verb.words,
                     slots: verb.slots, use: verb.rule.use

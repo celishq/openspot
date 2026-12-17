@@ -12,6 +12,11 @@ extension AppCall {
                 await app.quit()
                 return CommandAnswer()
             }
+        case .quitOther(let id):
+            return CommandAnswer.work { [quit = context.mac.quitApp] in
+                try await Mac.part(quit, "apps to quit")(id)
+                return ""
+            }
         case .restart:
             guard let app else { return CommandAnswer.notRunning("app restart") }
             return CommandAnswer.work {

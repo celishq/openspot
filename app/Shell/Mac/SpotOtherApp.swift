@@ -1,4 +1,5 @@
 import AppKit
+import OpenspotCore
 
 struct SpotOtherApp: Equatable, Sendable {
     let pid: pid_t
@@ -16,5 +17,12 @@ struct SpotOtherApp: Equatable, Sendable {
 
     static func all() -> [SpotOtherApp] {
         NSWorkspace.shared.runningApplications.compactMap(SpotOtherApp.init)
+    }
+
+    static func quit(_ id: String) throws {
+        let refused = all().filter { $0.id == id }.first { app in
+            NSRunningApplication(processIdentifier: app.pid).map { !$0.terminate() && !$0.isTerminated } ?? false
+        }
+        if let refused { throw SpotError.fault("Openspot cannot ask \(refused.name) to quit.") }
     }
 }

@@ -4,7 +4,7 @@ extension SpotUse {
     var isAboutYourData: Bool {
         switch self {
         case .fullAccess, .screen, .windows, .color, .clipboard, .calendar, .reminders, .context, .browser, .network, .account: true
-        case .app, .spots, .paste, .power, .bluetooth, .display, .timer, .attachment, .timeline: false
+        case .app, .spots, .paste, .power, .bluetooth, .display, .apps, .timer, .attachment, .timeline: false
         }
     }
 
@@ -22,6 +22,7 @@ extension SpotUse {
         case .power: "Keeps your Mac awake"
         case .bluetooth: "Reads and changes your Bluetooth devices"
         case .display: "Turns your displays off and on"
+        case .apps: "Quits your other apps"
         case .timer: "Keeps its own timers"
         case .attachment: "Fills the panel’s search field"
         case .context: "Reads what you’re working on"

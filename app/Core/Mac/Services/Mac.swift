@@ -22,6 +22,7 @@ public struct Mac: Sendable {
     public var guide: URL?
     public var frames: URL?
     public var theme: URL?
+    public var quitApp: (@Sendable (String) async throws -> Void)?
     public var openText: (@MainActor @Sendable (URL) async -> Void)?
     public var openFiles: (@MainActor @Sendable ([URL]) async -> Void)?
     public var revealFiles: (@MainActor @Sendable ([URL]) async -> Void)?
@@ -49,6 +50,7 @@ public struct Mac: Sendable {
         guide: URL? = Bundle.main.url(forResource: "DOCS", withExtension: "md"),
         frames: URL? = Bundle.main.url(forResource: "Frames", withExtension: nil),
         theme: URL? = ThemeFolder.builtInURL,
+        quitApp: (@Sendable (String) async throws -> Void)? = nil,
         openText: (@MainActor @Sendable (URL) async -> Void)? = nil,
         openFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
         revealFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
@@ -76,6 +78,7 @@ public struct Mac: Sendable {
         self.guide = guide
         self.frames = frames
         self.theme = theme
+        self.quitApp = quitApp
         self.openText = openText
         self.openFiles = openFiles
         self.revealFiles = revealFiles
