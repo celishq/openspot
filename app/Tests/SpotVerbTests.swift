@@ -3,6 +3,12 @@ import XCTest
 
 @MainActor
 final class SpotVerbTests: PanelCase {
+    private var clock: FakeClock?
+
+    override var runClock: RunClock {
+        clock?.value ?? super.runClock
+    }
+
     override var runEnvironment: [String: String] {
         super.runEnvironment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin"]) { _, new in new }
     }
@@ -872,7 +878,24 @@ final class SpotVerbTests: PanelCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: spots.appendingPathComponent("clock.spot").path))
     }
 
+    func testARunFromTheCommandEndsAtTheLimitOfTheRunsClock() async throws {
+        let clock = FakeClock()
+        self.clock = clock
+        try "#!/bin/sh\nexec sleep 30\n".writeScript(to: spots.spotFile("slow"), toml: "title = 'Slow'")
+        relaunch()
+        takeCalls()
+        let run = Task { try await call(["spot", "run", "slow"]) }
+        try await wait("the limit of the run") { clock.hasTimer(dueIn: 10) }
+
+        clock.advance(by: 10)
+
+        let answer = try await run.value
+        XCTAssertEqual(answer.code, 124)
+        XCTAssertEqual(answer.errors, "Slow took too long, so Openspot stopped it.\n")
+    }
+
     func testRemoveMovesAnInstalledSpotToTheTrashAndAReinstallGetsItsDataBack() async throws {
+        clock = FakeClock()
         let body = "#!/bin/sh\nif [ -f \"$OPENSPOT_DATA/kept\" ]; then t=kept; else : > \"$OPENSPOT_DATA/kept\"; t=new; fi\nprintf 'item=a\\ntitle=%s\\n' \"$t\"\n"
         try body.writeScript(to: storeCopy.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try keepStore()
@@ -881,6 +904,7 @@ final class SpotVerbTests: PanelCase {
         let installed = try await call(["store", "get", "clock"])
         XCTAssertEqual(installed.code, 0, installed.errors)
         let first = try await call(["spot", "run", "clock"])
+        XCTAssertEqual(first.code, 0, first.errors)
         XCTAssertTrue(first.output.contains("title=new"), first.output)
         try await model.reloadOnPanel()
 
@@ -892,6 +916,7 @@ final class SpotVerbTests: PanelCase {
         let again = try await call(["store", "get", "clock"])
         XCTAssertEqual(again.code, 0, again.errors)
         let second = try await call(["spot", "run", "clock"])
+        XCTAssertEqual(second.code, 0, second.errors)
         XCTAssertTrue(second.output.contains("title=kept"), second.output)
     }
 

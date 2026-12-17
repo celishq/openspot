@@ -21,12 +21,14 @@ public struct TerminalRun {
     let folder: URL?
     let usage: StatsLog?
     let isDryRun: Bool
+    let clock: RunClock
 
     public init(spot: Spot, handler: String?, input: String?) {
         self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock()) {
+        self.clock = clock
         self.usage = usage
         self.isDryRun = isDryRun
         self.spot = spot
@@ -64,7 +66,7 @@ public struct TerminalRun {
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
-            settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder
+            settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder, clock: clock
         )
         usage?.track(process, of: spot.id)
         if let callers, let caller { callers.attach(process, to: caller) }
@@ -94,7 +96,7 @@ public struct TerminalRun {
         let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil)
         script.send(call)
         let outcome = await withTaskCancellationHandler {
-            await call.outcome(limit: isInShow ? Self.showLimit : nil)
+            await call.outcome(limit: isInShow ? Self.showLimit : nil, clock: clock)
         } onCancel: {
             call.stop()
         }

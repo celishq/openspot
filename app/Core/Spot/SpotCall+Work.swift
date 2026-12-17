@@ -219,7 +219,8 @@ extension SpotCall {
             let settings = FieldValues(of: spot, in: chosen, secrets: places.secrets.values(of: spot.id)).settings
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
-                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun
+                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun,
+                clock: runs?.clock ?? RunClock()
             )
             let begin = Date()
             var first = true
