@@ -1,5 +1,4 @@
-# The agent of New spot: it runs one with no window and shows each step, or hands the words to one in a terminal or an
-# app, where the person sees it work. new.sh sources it.
+# A run of New spot: an agent at work in Openspot with no window, its step, its Stop and its row. new.sh sources it.
 
 # Reads the agent's stream on stdin with the definition $1 of agent-stream.jq, and prints a line for each line that has one.
 stream() {
@@ -103,54 +102,34 @@ stop_run() {
   fi
 }
 
-# Opens a new tab of the terminal $2 that runs the agent $1 in the person's shell in the spots folder, with the prompt
-# $3 as its first message.
-terminal() {
-  line=$(way_of "$1" '' word) || { echo "Openspot cannot find $1." >&2; exit 1; }
-  mkdir -p "$OPENSPOT_DATA/terminal"
-  stamp=$(date +%s)
-  printf '%s' "$3" > "$OPENSPOT_DATA/terminal/$stamp.prompt"
-  [ "$(way_of "$1" '' kind)" != codex ] || line="$line -c sandbox_workspace_write.network_access=true"
-  {
-    printf '#!/bin/sh\ncd %s || exit 1\n' "$(quote "$folder")"
-    printf '%s -ic %s %s\n' "$(person_shell)" "$(quote "$line \"\$(cat \"\$0\")\"")" "$(quote "$OPENSPOT_DATA/terminal/$stamp.prompt")"
-  } > "$OPENSPOT_DATA/terminal/$stamp.command"
-  chmod +x "$OPENSPOT_DATA/terminal/$stamp.command"
-  case $2 in
-    Ghostty) open -na Ghostty --args -e "$OPENSPOT_DATA/terminal/$stamp.command" ;;
-    Rex) "$(rex_command)" run --cwd "$folder" -- "$OPENSPOT_DATA/terminal/$stamp.command" > /dev/null ;;
-    *) open -a "$2" "$OPENSPOT_DATA/terminal/$stamp.command" ;;
-  esac || { echo "Openspot cannot open $2." >&2; exit 1; }
+# Says whether the process $1 is still a call of New spot, and not another that took its number since.
+is_live() {
+  case $(ps -o command= -p "$1" 2>/dev/null) in *new.sh*) return 0 ;; esac
+  return 1
 }
 
-# Prints the rex command: the one on the PATH, or else the one that Rex.app installs.
-rex_command() {
-  command -v rex || printf '%s' "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+# Prints the id of each run for this sheet, the newest first: each of them on New spot, and those
+# that change the spot on its Edit sheet. A run is an agent at work in Openspot, with no window: a folder in `runs`,
+# named by the process of its call, which holds the words it was asked with and its step, and goes with it.
+live_runs() {
+  ls -1t "$runs" 2>/dev/null | while IFS= read -r id; do
+    is_live "$id" || { rm -rf "${runs:?}/$id"; continue; }
+    [ -z "$spot" ] || [ "$(cat "$runs/$id/spot" 2>/dev/null)" = "$spot" ] || continue
+    printf '%s\n' "$id"
+  done
 }
 
-# Prints $1 with each byte as %XX, for a link.
-encoded() {
-  printf '%s' "$1" | LC_ALL=C od -An -tx1 -v | tr -d ' \n' | sed 's/../%&/g'
-}
-
-# Starts a new session of the agent in the app at $2, the place $1, in the spots folder, and sends it the words $3. The
-# Claude, Codex and an editor with Claude Code open the session by a link.
-in_app() {
-  name=$(basename "$2" .app)
-  # Each app takes the prompt in a link, so nothing is pasted and no Accessibility is asked. A link only fills the box,
-  # and the person presses Return. The link names no folder, as a launcher does: Claude and ChatGPT ask to trust the
-  # folder of every link that names one, so the session opens in the folder the person last chose, and the prompt
-  # names the spots folder by its whole path.
-  prompt=$(encoded "$3")
-  case $1 in
-    app-claude) open "claude://code/new?q=$prompt" ;;
-    app-codex) open "codex://new?prompt=$prompt" ;;
-    app-*) open -a "$2" "$folder" && open "${1#app-}://anthropic.claude-code/open?prompt=$prompt" ;;
-  esac || { echo "Openspot cannot open $name." >&2; exit 1; }
-  openspot notify "Press Return in $name to start."
-}
-
-# Prints a word between single quotes for a shell script.
-quote() {
-  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+# Prints the section of the runs in $live, a row for each: sparkles that grow star by star, its title over its step,
+# and Stop. It gives up its height before the field does, and then its rows scroll under its head.
+runs_section() {
+  printf '\nbox=runs\nparent=form\nclass=flex-col gap-0\n'
+  printf '\ntext=runs-head\nparent=runs\nclass=font-detail font-medium text-secondary shrink-0 pt-2 pb-1\nvalue=Building\n'
+  printf '\nbox=runs-list\nparent=runs\nclass=flex-col gap-0 overflow-y-auto\n'
+  printf '%s\n' "$live" | while IFS= read -r id; do
+    printf '\nbox=run-%s\nparent=runs-list\nclass=flex-row items-center gap-2 py-1\n' "$id"
+    printf '\npicture=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$id" "$id"
+    printf '\nbox=run-%s-words\nparent=run-%s\nclass=grow\n' "$id" "$id"
+    openspot_words "run-$id-title" "$(cut -c 1-60 "$runs/$id/asked")" "$(cat "$runs/$id/step")" "run-$id-words"
+    printf '\nbutton=stop-%s\nparent=run-%s\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\nclose=false\n' "$id" "$id"
+  done
 }
