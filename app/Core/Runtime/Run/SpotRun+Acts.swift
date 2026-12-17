@@ -250,8 +250,8 @@ extension SpotRun {
         guard let key = freeKey(call, onCard: onCard) else { return .stopped }
         answered = nil
         let typed = try? spot.action(action.callName)
-        if let typed, let input = typed.textInput {
-            let values = search.text.isEmpty ? [:] : [input.name: search.text]
+        if let typed {
+            let values = search.text.isEmpty ? [:] : typed.textInput.map { [$0.name: search.text] } ?? [:]
             let lacks = typed.inputs.contains { $0.isRequired && $0.defaultValue == nil && values[$0.name] == nil }
             if lacks { return .form(typed.itemForm(values: values, title: action.title)) }
         }
