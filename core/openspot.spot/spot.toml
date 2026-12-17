@@ -202,13 +202,13 @@ edits = "spots"
 
 [scripts.new.on]
 "openspot.sheet.open" = true
-"new.build" = true
+"new.run" = true
 
 [scripts.new.bindings]
 new = { spot = "openspot/new" }
 
-[scripts.new.events.build]
-run = { type = "text", required = true, description = "The agent whose step changed" }
+[scripts.new.events.run]
+id = { type = "text", required = true, description = "The run whose step changed" }
 
 [scripts.new.settings]
 agent = { type = "text", title = "Agent", icon = "sparkles", description = "The agent that Build sends the prompt to" }

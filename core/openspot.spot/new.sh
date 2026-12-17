@@ -211,7 +211,7 @@ way_of() {
 # Prints the id of the button that starts the next run: a new one for each run, so that runs go on side by side.
 next_key() {
   count=$(cat "$OPENSPOT_DATA/count" 2>/dev/null || echo 0)
-  if [ -n "$spot" ]; then printf 'change-%s' "$count"; else printf 'make-%s' "$count"; fi
+  printf 'build-%s' "$count"
 }
 
 # Prints an option of the agent choice for each agent on this Mac, with its mark, or else the mark of the agent it runs
@@ -263,7 +263,7 @@ form() {
     printf '\nbox=go\nparent=form\nclass=flex-col gap-2 shrink-0\n'
     # A build in Openspot keeps the panel, which shows its progress. One in an app or a terminal hides it, since the work
     # goes on there.
-    printf '\nbutton=%s\nparent=go\naction=make\ntitle=Build\nclass=bg-accent%s\nshortcut=cmd+return\n' "$(next_key)" "$dim"
+    printf '\nbutton=%s\nparent=go\naction=build\ntitle=Build\nclass=bg-accent%s\nshortcut=cmd+return\n' "$(next_key)" "$dim"
     [ "$at" != openspot ] && [ -z "$looking" ] || printf 'close=false\n'
     printf '\nbutton=copy\nparent=go\ntitle=%s\nshortcut=cmd+shift+return\nclose=false\n' "${2:-Copy prompt}"
     [ -z "$dim" ] || printf 'class=%s\n' "${dim# }"
@@ -282,10 +282,10 @@ is_live() {
   return 1
 }
 
-# Prints the id of each agent that Openspot runs for this sheet, the newest first: each of them on New spot, and those
-# that change the spot on its Edit sheet. An agent is a folder in `runs`, named by the process of its call, which holds
-# the words it was asked with and its step, and goes with it.
-running() {
+# Prints the id of each run for this sheet, the newest first: each of them on New spot, and those
+# that change the spot on its Edit sheet. A run is an agent at work in Openspot, with no window: a folder in `runs`,
+# named by the process of its call, which holds the words it was asked with and its step, and goes with it.
+live_runs() {
   ls -1t "$runs" 2>/dev/null | while IFS= read -r id; do
     is_live "$id" || { rm -rf "${runs:?}/$id"; continue; }
     [ -z "$spot" ] || [ "$(cat "$runs/$id/spot" 2>/dev/null)" = "$spot" ] || continue
@@ -293,7 +293,7 @@ running() {
   done
 }
 
-# Prints the section of the agents in $live, a row for each: sparkles that grow star by star, its title over its step,
+# Prints the section of the runs in $live, a row for each: sparkles that grow star by star, its title over its step,
 # and Stop. It gives up its height before the field does, and then its rows scroll under its head.
 runs_section() {
   printf '\nbox=runs\nparent=form\nclass=flex-col gap-0\n'
@@ -308,7 +308,7 @@ runs_section() {
   done
 }
 
-# Says whether an agent that runs was asked with the words of the field, which are then done.
+# Says whether a run was asked with the words of the field, which are then done.
 is_asked() {
   asked=$(trimmed | tr '\n' ' ')
   [ -n "$asked" ] || return 1
@@ -321,7 +321,7 @@ is_asked() {
 # Prints the sheet: the form with the words $1, and Copy prompt with the words $2.
 sheet() {
   printf 'frame=\nclass=gap-section animate-layout\n'
-  live=$(running)
+  live=$(live_runs)
   if is_asked; then form '' "$2"; else form "$1" "$2"; fi
   [ -n "$spot" ] || printf '\nbutton=folder\ntitle=Open spots folder\nscope=spot\n'
 }
@@ -357,7 +357,7 @@ keep_prompt() {
 }
 
 # Hands the words to the chosen agent where it works, and is done with them.
-go() {
+send() {
   text=$(trimmed)
   if [ -z "$text" ]; then
     openspot notify 'Describe it first.'
@@ -381,7 +381,7 @@ go() {
   [ "$at" = openspot ] && [ -z "$spot" ] || sheet ''
 }
 
-[ "$1" != make ] || [ -n "$all_ways" ] || look
+[ "$1" != build ] || [ -n "$all_ways" ] || look
 
 case "$1" in
   show)
@@ -392,7 +392,7 @@ case "$1" in
     look
     [ "$all_ways" = "$shown" ] || sheet "$typed"
     ;;
-  describe | new.build) sheet "$typed" ;;
+  describe | new.run) sheet "$typed" ;;
   agent | place)
     chose=$(value openspot.value)
     [ -n "$chose" ] || exit 0
@@ -411,16 +411,16 @@ case "$1" in
     sleep 1.5
     sheet "$typed"
     ;;
-  make) go ;;
+  build) send ;;
   stop-*)
-    # The row goes at once, and the agent stops after the sheet shows without it, so that Stop never waits.
+    # The row goes at once, and the run stops after the sheet shows without it, so that Stop never waits.
     id=${1#stop-}
     case $id in '' | *[!0-9]*) exit 1 ;; esac
     [ -d "$runs/$id" ] || exit 0
     rm -rf "${runs:?}/$id"
     sheet "$typed"
     printf -- '---\n'
-    stop "$id"
+    stop_run "$id"
     ;;
   clear)
     typed=

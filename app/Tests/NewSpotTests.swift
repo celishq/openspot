@@ -43,10 +43,10 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(SpotChoices().spot(openedBy: ActionKey(name: "n", isCommand: true), over: defaults.arrangement), spot.id)
     }
 
-    func testTheSheetIsOnlyAFieldToDescribeTheSpotThenTheAgentWhereItWorksCopyPromptAndMake() async throws {
+    func testTheSheetIsOnlyAFieldToDescribeTheSpotThenTheAgentWhereItWorksCopyPromptAndBuild() async throws {
         let output = try await newSpot().items(timeout: 60)
 
-        XCTAssertEqual(output.parts.map(\.id), ["describe", "agent", "place", "make-0", "copy"])
+        XCTAssertEqual(output.parts.map(\.id), ["describe", "agent", "place", "build-0", "copy"])
         XCTAssertNotNil(output.tree.height(in: SpotTokens.partsWidth), "the sheet takes the height of its form")
         XCTAssertEqual(output.items, [])
         let field = try XCTUnwrap(output.parts.first)
@@ -55,11 +55,11 @@ final class NewSpotTests: BuiltInCase {
         let copy = try XCTUnwrap(output.parts.first { $0.id == "copy" })
         XCTAssertEqual(copy.title, "Copy prompt")
         XCTAssertEqual(copy.key, ActionKey(name: "return", isCommand: true, isShift: true))
-        let make = try XCTUnwrap(output.parts.first { $0.id == "make-0" })
-        XCTAssertEqual(make.title, "Build")
-        XCTAssertEqual(make.after, .stay)
-        XCTAssertEqual(output.tree.look(of: make.id), .strong)
-        XCTAssertEqual(make.key, ActionKey(name: "return", isCommand: true))
+        let build = try XCTUnwrap(output.parts.first { $0.id == "build-0" })
+        XCTAssertEqual(build.title, "Build")
+        XCTAssertEqual(build.after, .stay)
+        XCTAssertEqual(output.tree.look(of: build.id), .strong)
+        XCTAssertEqual(build.key, ActionKey(name: "return", isCommand: true))
         XCTAssertEqual(output.actions.map(\.title), ["Clear", "Read the guide", "Open spots folder"])
     }
 
@@ -117,7 +117,7 @@ final class NewSpotTests: BuiltInCase {
         let rest = places.dropFirst(2)
         XCTAssertFalse(zip(rest, rest.dropFirst()).contains { !$0.hasPrefix("term-") && $1.hasPrefix("term-") }, "\(places)")
 
-        let output = try await newSpot().answer("make", input: "input.describe=A timer\nsetting.place=app-claude\n", timeout: 60)
+        let output = try await newSpot().answer("build", input: "input.describe=A timer\nsetting.place=app-claude\n", timeout: 60)
 
         XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
         let opened = try XCTUnwrap(URLComponents(string: try saved("opened").trimmingCharacters(in: .whitespacesAndNewlines)))
@@ -133,7 +133,7 @@ final class NewSpotTests: BuiltInCase {
         try fake("claude", "printf '%s' \"$1\" > '\(root.path)/asked'\npwd > '\(root.path)/place'")
         try forgetWays()
 
-        let output = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-terminal\n", timeout: 60)
+        let output = try await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-terminal\n", timeout: 60)
 
         XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
         XCTAssertTrue(try saved("asked").hasSuffix("<request>\nLog my run distance\n</request>"))
@@ -151,7 +151,7 @@ final class NewSpotTests: BuiltInCase {
         let places = options(of: "place", in: try await newSpot().answer("describe", timeout: 60).parts)
         XCTAssertEqual(places.first { $0.id == "term-rex" }?.title, "Rex", "\(places)")
 
-        let output = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-rex\n", timeout: 60)
+        let output = try await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-rex\n", timeout: 60)
 
         XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
         let args = try saved("rex")
@@ -163,7 +163,7 @@ final class NewSpotTests: BuiltInCase {
         let app = try fakeApp("Claude", id: "com.anthropic.claudefordesktop")
         try fake("mdfind", "echo '\(app.path)'")
         try await lookForAgents()
-        let build = { (place: String) in try await self.newSpot().answer("describe", input: "setting.place=\(place)\n", timeout: 60).parts.first { $0.id.hasPrefix("make-") } }
+        let build = { (place: String) in try await self.newSpot().answer("describe", input: "setting.place=\(place)\n", timeout: 60).parts.first { $0.id.hasPrefix("build-") } }
 
         let inApp = try await build("app-claude")
         let here = try await build("openspot")
@@ -178,7 +178,7 @@ final class NewSpotTests: BuiltInCase {
         try fake("mdfind", "echo '\(app.path)'")
         try forgetWays()
 
-        let output = try await newSpot().answer("make", input: "input.describe=A timer\nsetting.agent=codex\nsetting.place=app-codex\n", timeout: 60)
+        let output = try await newSpot().answer("build", input: "input.describe=A timer\nsetting.agent=codex\nsetting.place=app-codex\n", timeout: 60)
 
         XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
         let opened = try XCTUnwrap(URLComponents(string: try saved("opened").trimmingCharacters(in: .whitespacesAndNewlines)))
@@ -192,7 +192,7 @@ final class NewSpotTests: BuiltInCase {
         try fake("claude", "cat > '\(root.path)/asked'\nls \"$PWD\" > '\(root.path)/seen'")
         try forgetWays()
 
-        _ = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        _ = try await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
 
         XCTAssertTrue(try saved("asked").hasSuffix("<request>\nLog my run distance\n</request>\n") || saved("asked").hasSuffix("<request>\nLog my run distance\n</request>"))
         XCTAssertFalse(try saved("seen").contains(".spot"))
@@ -204,7 +204,7 @@ final class NewSpotTests: BuiltInCase {
         try forgetWays()
         let spot = try newSpot()
         let build = { (words: String) in
-            Task { _ = try? await spot.answer("make", input: "input.describe=\(words)\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) }
+            Task { _ = try? await spot.answer("build", input: "input.describe=\(words)\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) }
         }
         let (tea, cup) = (build("A tea timer"), build("A cup counter"))
         let rows = { try await spot.answer("describe", timeout: 60).parts.map(\.id).filter { $0.hasPrefix("stop-") } }
@@ -236,7 +236,7 @@ final class NewSpotTests: BuiltInCase {
         cp "$OPENSPOT_DATA/runs"/*/step '\(root.path)/step'
         """)
         try forgetWays()
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=\(name)\nsetting.place=openspot\n", timeout: 60)
+        _ = try? await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=\(name)\nsetting.place=openspot\n", timeout: 60)
         return (try saved("step"), try saved("asked"))
     }
 
@@ -260,7 +260,7 @@ final class NewSpotTests: BuiltInCase {
     private func failureOfABuild() async throws -> String {
         try forgetWays()
         do {
-            _ = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+            _ = try await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
             return ""
         } catch {
             return (error as? SpotError)?.reason ?? "\(error)"
@@ -287,7 +287,7 @@ final class NewSpotTests: BuiltInCase {
         try fake("codex", "echo \"$@\" > '\(root.path)/args'\ncat > '\(root.path)/asked'")
         try forgetWays()
 
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=codex\nsetting.place=openspot\n", timeout: 60)
+        _ = try? await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=codex\nsetting.place=openspot\n", timeout: 60)
 
         let args = try saved("args")
         XCTAssertTrue(args.hasPrefix("exec --json --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true"), args)
@@ -301,7 +301,7 @@ final class NewSpotTests: BuiltInCase {
         try await lookForAgents()
 
         let output = try await newSpot().answer("describe", timeout: 60)
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude-personal\nsetting.place=openspot\n", timeout: 60)
+        _ = try? await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=claude-personal\nsetting.place=openspot\n", timeout: 60)
 
         XCTAssertTrue(options(of: "agent", in: output.parts).map(\.id).contains("claude-personal"), "\(options(of: "agent", in: output.parts))")
         XCTAssertEqual(try saved("account"), "personal\n")
@@ -321,7 +321,7 @@ final class NewSpotTests: BuiltInCase {
             let parts = { run.panel?.parts ?? [] }
 
             try await wait("the form while it looks") { parts().contains { $0.id == "agent" } }
-            XCTAssertEqual(parts().map(\.id), ["describe", "agent", "place", "make-0", "copy"])
+            XCTAssertEqual(parts().map(\.id), ["describe", "agent", "place", "build-0", "copy"])
             XCTAssertEqual(options(of: "agent", in: parts()), [])
             XCTAssertEqual(options(of: "place", in: parts()), [])
 
@@ -351,7 +351,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertFalse(options(of: "place", in: own.parts).contains { $0.id == "openspot" }, "\(options(of: "place", in: own.parts))")
 
         try fake("claude", "echo \"$@\" > '\(root.path)/args'")
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.custom=claude --model opus\nsetting.agent=custom\nsetting.place=openspot\n", timeout: 60)
+        _ = try? await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.custom=claude --model opus\nsetting.agent=custom\nsetting.place=openspot\n", timeout: 60)
 
         let args = try saved("args")
         XCTAssertTrue(args.hasPrefix("--model opus -p"), args)
@@ -459,12 +459,12 @@ final class NewSpotTests: BuiltInCase {
         try fake("mdfind", "echo look >> '\(looks.path)'")
 
         _ = try await newSpot().answer("describe", input: "input.describe=A timer\n", timeout: 60)
-        _ = try await newSpot().answer("new.build", input: "input.describe=A timer\n", timeout: 60)
+        _ = try await newSpot().answer("new.run", input: "input.describe=A timer\n", timeout: 60)
         try forgetWays()
         let typed = try await newSpot().answer("describe", input: "input.describe=A timer\n", timeout: 60)
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: looks.path))
-        XCTAssertEqual(typed.parts.map(\.id), ["describe", "agent", "place", "make-0", "copy"])
+        XCTAssertEqual(typed.parts.map(\.id), ["describe", "agent", "place", "build-0", "copy"])
         XCTAssertEqual(typed.parts.first?.value, "A timer")
         XCTAssertEqual(options(of: "agent", in: typed.parts), [])
 
@@ -487,11 +487,11 @@ final class NewSpotTests: BuiltInCase {
 
     func testTheWordsOfABuildThatRunsLeaveTheForm() async throws {
         try fake("claude", "while [ ! -e '\(root.path)/go' ]; do sleep 0.05; done; exit 1")
-        let build = Task { try? await newSpot().answer("make", input: "input.describe=Log my\\nrun distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) }
+        let build = Task { try? await newSpot().answer("build", input: "input.describe=Log my\\nrun distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) }
         try await wait("the agent runs", seconds: 60) { try self.paths().contains { $0.contains("/runs/") && $0.hasSuffix("/asked") } }
 
-        let sent = try await newSpot().answer("new.build", input: "input.describe=Log my\\nrun distance\n", timeout: 60)
-        let other = try await newSpot().answer("new.build", input: "input.describe=Log my run\n", timeout: 60)
+        let sent = try await newSpot().answer("new.run", input: "input.describe=Log my\\nrun distance\n", timeout: 60)
+        let other = try await newSpot().answer("new.run", input: "input.describe=Log my run\n", timeout: 60)
         FileManager.default.createFile(atPath: root.appendingPathComponent("go").path, contents: Data())
         _ = await build.value
 
@@ -519,7 +519,7 @@ final class NewSpotTests: BuiltInCase {
         try forgetWays()
 
         try await newSpot().perform("copy", input: "input.describe=Show the weather\\nin Kyiv\n", timeout: 60)
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        _ = try? await newSpot().answer("build", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
         _ = try await edit(try editSheet(of: "weather"), "copy", input: "input.describe=Add a refresh button\n")
         _ = try await edit(try editSheet(of: "weather"), "copy", input: "input.describe=\n")
 
@@ -532,7 +532,7 @@ final class NewSpotTests: BuiltInCase {
         let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
         for path in paths where path.hasSuffix("/ways") { try "x|X\n".write(to: root.appendingPathComponent(path), atomically: true, encoding: .utf8) }
 
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\n", timeout: 60)
+        _ = try? await newSpot().answer("build", input: "input.describe=Log my run distance\n", timeout: 60)
 
         XCTAssertEqual(runs.timeline.list(Timeline.Query(), at: Date())?.map(\.value) ?? [], [])
     }
@@ -593,7 +593,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(output.fields.first?.block.value("variant"), "multiline")
         XCTAssertEqual(output.parts.first?.control, .text("", placeholder: "Describe a change to weather", isReadOnly: false))
         XCTAssertEqual(output.parts.first { $0.id == "copy" }?.title, "Copy prompt")
-        let change = try XCTUnwrap(output.parts.first { $0.id.hasPrefix("change-") })
+        let change = try XCTUnwrap(output.parts.first { $0.id.hasPrefix("build-") })
         XCTAssertEqual(change.title, "Build")
         XCTAssertEqual(output.tree.look(of: change.id), .strong)
         XCTAssertEqual(change.key, ActionKey(name: "return", isCommand: true))
@@ -608,7 +608,7 @@ final class NewSpotTests: BuiltInCase {
         try fake("codex", "cat > /dev/null")
         try forgetWays()
 
-        let output = Frame(text: try await edit(try editSheet(of: "weather"), "make", input: "input.describe=Add a refresh button\nsetting.agent=codex\nsetting.place=openspot\n"))
+        let output = Frame(text: try await edit(try editSheet(of: "weather"), "build", input: "input.describe=Add a refresh button\nsetting.agent=codex\nsetting.place=openspot\n"))
 
         XCTAssertEqual(output.parts.first { $0.id == "agent" }?.value, "codex")
     }
