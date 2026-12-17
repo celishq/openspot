@@ -17,7 +17,7 @@ struct LinkCache: Sendable {
     func answer(for url: URL) -> TextBlock? {
         guard let text = try? String(contentsOf: pageFile(of: url), encoding: .utf8),
               let page = TextBlock.blocks(in: text).first.flatMap(LinkPage.init(block:)) else { return nil }
-        return page.block(icon: icon(of: url))
+        return block(of: page, for: url)
     }
 
     func hint(for url: URL) -> TextBlock {
@@ -27,7 +27,11 @@ struct LinkCache: Sendable {
     func keep(_ page: LinkPage, of url: URL) throws -> TextBlock {
         if let bytes = page.icon, !bytes.isEmpty { try folder.write(bytes, to: siteIcon(of: url).file) }
         try folder.write(Data(page.block(icon: nil).text.utf8), to: pageFile(of: url))
-        return page.block(icon: icon(of: url))
+        return block(of: page, for: url)
+    }
+
+    private func block(of page: LinkPage, for url: URL) -> TextBlock {
+        LinkPage(url: url.absoluteString, title: page.title).block(icon: icon(of: url))
     }
 
     private func siteIcon(of url: URL) -> SiteIcon {

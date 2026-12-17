@@ -6,13 +6,14 @@ final class LinkReadTests: XCTestCase {
         private let lock = NSLock()
         private var kept: [String] = []
         var failure: Error?
+        var landing: String?
 
         var asked: [String] { lock.withLock { kept } }
 
         func read(_ url: URL, wait: TimeInterval, icon: Bool) async throws -> LinkPage {
             lock.withLock { kept.append("\(url.absoluteString) \(Int(wait))\(icon ? " icon" : "")") }
             if let failure { throw failure }
-            return LinkPage(url: url.absoluteString, title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
+            return LinkPage(url: landing ?? url.absoluteString, title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
         }
     }
 
@@ -121,6 +122,27 @@ final class LinkReadTests: XCTestCase {
         XCTAssertEqual(answer.block?.value("title"), "Every way to cook")
         XCTAssertEqual(answer.block?.value("icon"), "logo:github")
         XCTAssertEqual(links.asked, ["https://github.com/a/b 10"])
+    }
+
+    func testALinkThatRedirectsAnswersWithTheLinkAskedFor() throws {
+        let link = "https://docs.google.com/spreadsheets/d/1"
+        links.landing = "https://accounts.google.com/signin"
+        let fresh = try read([link])
+        let cached = try read(["--cached", link])
+
+        XCTAssertEqual(fresh.block?.value("url"), link)
+        XCTAssertEqual(cached.block, fresh.block)
+        XCTAssertEqual(cached.block?.value("icon"), "logo:google-sheets")
+    }
+
+    func testAPageKeptUnderItsLandingLinkAnswersWithTheLinkAskedFor() throws {
+        let link = try XCTUnwrap(URL(string: "https://docs.google.com/spreadsheets/d/1"))
+        let cache = LinkCache(folder: CappedFolder(url: client.config.appendingPathComponent("kept"), limit: LinkCache.byteLimit))
+        let kept = LinkPage(url: "https://accounts.google.com/signin", title: "Google Sheets").block(icon: nil)
+        try cache.folder.write(Data(kept.text.utf8), to: cache.folder.file(of: link.absoluteString, kind: "page"))
+
+        XCTAssertEqual(cache.answer(for: link)?.value("url"), link.absoluteString)
+        XCTAssertEqual(cache.answer(for: link)?.value("title"), "Google Sheets")
     }
 
     func testReadTakesOnlyAWebLink() throws {
