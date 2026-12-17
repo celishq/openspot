@@ -6,6 +6,7 @@ struct PageForm<Content: View>: View {
     let page: String
     let visit: Int
     let target: String?
+    var width = SpotTokens.pageFormWidth
     @ViewBuilder let content: () -> Content
     @State private var position = ScrollPosition()
     @Environment(\.spotPageMargin) private var margin
@@ -18,7 +19,8 @@ struct PageForm<Content: View>: View {
                     content()
                 }
                 .formStyle(.grouped)
-                .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (space.size.width - SpotTokens.pageFormWidth) / 2), for: .scrollContent)
+                .environment(\.pageHeight, space.size.height)
+                .contentMargins(.horizontal, max(margin - SpotTokens.pageFormInset, (space.size.width - width) / 2), for: .scrollContent)
                 .scrollPosition($position)
                 .id(showsBar ? shown : "")
                 .onAppear { show(target, in: proxy, at: .center) }
@@ -49,4 +51,8 @@ struct PageForm<Content: View>: View {
         proxy.scrollTo(target, anchor: anchor)
         DispatchQueue.main.async { proxy.scrollTo(target, anchor: anchor) }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var pageHeight: CGFloat = 0
 }

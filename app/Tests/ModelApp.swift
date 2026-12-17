@@ -19,6 +19,8 @@ struct ModelApp: RunningApp {
     func installUpdate() async -> Bool { false }
     func quit() async {}
     func forget() async {}
+    func wear(_ skin: Skin?) async { await model.wear(skin) }
+    func openSkins(_ picture: URL?) async -> Bool { true }
     func apply(_ theme: Theme) async {}
     func open(_ page: FlowSheet) async -> Bool { await model.open(page) }
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool { await model.present(FlowSheet(spot: id, title: title), from: caller) }

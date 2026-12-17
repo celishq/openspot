@@ -27,10 +27,14 @@ public enum MotionTokens {
     public static var pressBounce: Double { SpotTokens.layout.motion.pressBounce }
     public static var shake: Double { 0.25 * slow }
     public static var flash: Double { 0.5 * slow }
+    public static var lookHold: Double { 1.2 * slow }
     public static let shakeReach = 6.0
     public static let noteHold: TimeInterval = 2
     public static let refusalWindow: TimeInterval = 0.5
     public static let videoStill: TimeInterval = 0.7
+    public static let skinSweep: TimeInterval = 0.9
+    public static let skinSweepSteps = 45
+    public static let skinSweepSway = 0.25
     public static let keycapArrivalScale = 0.85
     public static let keycapLeastScale = 0.6
     public static let keycapLegendScale = 0.7
@@ -46,6 +50,11 @@ public enum MotionTokens {
     public static let answerPause = 0.15
     public static let searchPause: TimeInterval = 0.2
     public static var hoverIntent: TimeInterval { 0.12 * slow }
+    public static let skinFlowStep = 1.0 / 30
+    public static let skinFlowWrap = 3600.0
+    public static let skinStickerLeastDelay = 0.02
+    public static let skinStickerDelay = 0.1
+    public static let skinsTrashGrow = 1.2
 
     public static let cardShare = 0.5
 

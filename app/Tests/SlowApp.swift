@@ -12,6 +12,8 @@ struct SlowApp: RunningApp {
     func allows(_ reason: String) async -> Bool { false }
     func quit() async {}
     func forget() async {}
+    func wear(_ skin: Skin?) async {}
+    func openSkins(_ picture: URL?) async -> Bool { true }
     func apply(_ theme: Theme) async {}
     func open(_ page: FlowSheet) async -> Bool { true }
     func push(_ id: String, route: String?, title: String?, replace: Bool) async -> Bool { true }

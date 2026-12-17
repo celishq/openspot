@@ -50,7 +50,7 @@ struct SettingsView: PageView {
     }
 
     private var window: some View {
-        PageForm(scroll: scroll, page: book.page.place, visit: 0, target: book.target) {
+        PageForm(scroll: scroll, page: book.page.place, visit: 0, target: book.target, width: book.lookEdit != nil || model.lookCard != nil ? SpotTokens.pageLookFormWidth : SpotTokens.pageFormWidth) {
             content
         }
     }

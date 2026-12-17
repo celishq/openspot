@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func dragSpot(_ id: String, by translation: CGSize) {
-        guard isArranging, query.isEmpty, resize == nil else { return }
+        guard isArranging, query.isEmpty, resize == nil, !isLookShown else { return }
         if drag?.id != id {
             guard let start = visible.firstIndex(where: { $0.id == id }) else { return }
             let entry = visible[start]

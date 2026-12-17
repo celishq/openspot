@@ -5,10 +5,12 @@ enum ThemeCall: NounCall, Equatable {
     case use(String)
     case new
     case duplicate(String?)
+    case copy(String)
     case rename(String, String)
     case delete(String)
     case open(String?)
     case reload
+    case set([String])
 
     private static let changes = CallRule.InShow.changes("changes the theme")
 
@@ -25,6 +27,9 @@ enum ThemeCall: NounCall, Equatable {
         CommandVerb("delete", "<name>", "Moves a theme to the Trash. Deleting the one in use switches to the built-in one.", rule: CallRule(use: .app, used: "deleted a theme", inShow: changes)) { $0.one.map(Self.delete) },
         CommandVerb("open", "[name]", "Opens the file of the theme in use, or the named one, in the text editor. A built-in theme can't change, so it opens a copy, which it uses.", rule: CallRule(use: .app, used: "opened the theme", inShow: .changes("opens a window"))) { words in
             words.rest.count < 2 ? Self.open(words.rest.first) : nil
+        },
+        CommandVerb("set", "<key> <value> [<key> <value>]...", "Sets keys of the theme in use, such as dark.ink #FFFFFF or look.corner 20, and draws with them. A built-in theme can't change, so it sets a copy, which it uses.", rule: CallRule(use: .app, used: "changed the theme", inShow: changes)) { words in
+            !words.rest.isEmpty && words.rest.count.isMultiple(of: 2) ? Self.set(words.rest) : nil
         },
         CommandVerb("reload", "", "Reads the theme in use again from its file, and draws with it.", rule: CallRule(use: .app, used: "reloaded the theme", inShow: .changes("redraws Openspot"))) { $0.none ? Self.reload : nil }
     ])
@@ -55,17 +60,29 @@ enum ThemeCall: NounCall, Equatable {
         let used = themes.readInUse()
         return themes.scan().items.map { item in
             let theme = ThemeFolder.read(builtIn: themes.builtIn, copy: item.file)
-            return ListedTheme(name: item.name, isBuiltIn: item.isBuiltIn, isUsed: item.name == used, colours: theme.colours, layout: theme.layout)
+            return ListedTheme(name: item.name, isBuiltIn: item.isBuiltIn, isUsed: item.name == used, theme: theme, isDraft: !item.isBuiltIn && themes.readIsDraft(item.name), isEdited: !item.isBuiltIn && themes.stash(of: item.name).readIsEdited())
         }
+    }
+
+    static func values(of words: [String]) throws -> [ThemeKey: ConfigDocument.Value] {
+        var values: [ThemeKey: ConfigDocument.Value] = [:]
+        for index in stride(from: 0, to: words.count - 1, by: 2) {
+            let parts = words[index].split(separator: ".", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { throw SpotError.failed(1, "\(words[index]) is not a key of a theme. Name one as dark.ink or look.corner.") }
+            let key = ThemeKey(section: parts[0], key: parts[1])
+            values[key] = try Theme.value(of: words[index + 1], for: key)
+        }
+        return values
     }
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         let themes = ThemeFolder(config: context.places.config, builtIn: context.mac.theme)
         let app = context.app
+        let (config, looks) = (context.places.config, context.places.looks)
         let draw = { @Sendable (line: String) async throws -> String in
             let theme = themes.read()
             guard theme.faults.isEmpty else { throw SpotError.failed(1, ([line] + theme.faults).filter { !$0.isEmpty }.joined(separator: "\n")) }
-            await app?.apply(theme)
+            await app?.wear(theme.readLook(config: config, looks: looks))
             return line.isEmpty ? "" : line + "\n"
         }
         return switch self {
@@ -79,6 +96,8 @@ enum ThemeCall: NounCall, Equatable {
             CommandAnswer.work { try await draw("Switched to the theme \(try themes.use(name)).") }
         case .new:
             CommandAnswer.work { try await draw("Made the theme \(try themes.make()), and switched to it.") }
+        case .copy(let name):
+            CommandAnswer.work { "Made the theme \(try themes.duplicate(name, uses: false)).\n" }
         case .duplicate(let name):
             CommandAnswer.work { try await draw("Made the theme \(try themes.duplicate(name)), and switched to it.") }
         case .rename(let old, let new):
@@ -91,6 +110,14 @@ enum ThemeCall: NounCall, Equatable {
             }
         case .reload:
             CommandAnswer.work { try await draw("") }
+        case .set(let words):
+            CommandAnswer.work {
+                let values = try Self.values(of: words)
+                let set = try themes.set(values)
+                let names = stride(from: 0, to: words.count, by: 2).map { "\(words[$0]) to \(words[$0 + 1])" }.joined(separator: ", ")
+                let line = set.isCopy ? "Made the theme \(set.theme), and set \(names)." : "Set \(names)."
+                return try await draw(line)
+            }
         case .open(let name):
             CommandAnswer.work { [openText = context.mac.openText] in
                 guard let openText else { throw SpotError.fault("This Mac has no text editor.") }

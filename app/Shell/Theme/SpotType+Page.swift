@@ -12,6 +12,7 @@ extension SpotType {
     static let pageTitle = Font.system(size: scaleTitle, weight: .bold)
     static let pageGroup = Font.system(size: scaleBody, weight: .bold)
     static let pageHero = Font.system(size: scaleTitle, weight: .bold)
+    static let lookTitle = Font.title3.weight(.semibold)
     static let pageCompactTitle = Font.title3
     static let pageLead = Font.system(size: scaleBody)
     static let pageToolbarTitle = Font.system(size: scaleBody, weight: .semibold)

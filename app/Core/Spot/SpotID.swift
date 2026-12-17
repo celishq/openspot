@@ -25,7 +25,7 @@ public struct SpotID: Hashable, Sendable, CustomStringConvertible {
     }
 
     static func free(after base: String, isTaken: (String) -> Bool) -> String {
-        (2...).lazy.map { "\(base)-\($0)" }.first { !isTaken($0) } ?? base
+        FreeName(base, from: 2, joined: "-").first(isTaken: isTaken)
     }
 
     public var folderName: String {

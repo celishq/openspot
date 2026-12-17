@@ -17,6 +17,7 @@ Each card on the panel is a spot, such as Clipboard or Links.
 - [Change Settings](docs/use/change-settings.md): change a shortcut, a setting or a permission.
 - [Change the look of Openspot](docs/use/themes.md): choose a theme, or make your own.
 - [Back up Openspot and move it to another Mac](docs/use/back-up.md): keep a copy, and restore it.
+- [Dress Openspot in a skin](docs/use/skins.md): lay a picture, a material and stickers on your spots.
 
 ## Trust a spot
 

@@ -79,6 +79,7 @@ openspot theme use "Openspot copy"
 | `openspot theme rename <name> <new name>` | Renames a theme.                                                       |
 | `openspot theme delete <name>`            | Moves a theme to the Trash.                                            |
 | `openspot theme open [name]`              | Opens the file of the theme in use, or the named one.                  |
+| `openspot theme set <key> <value>`        | Sets one key of the theme in use, such as `dark.ink "#FFFFFF"`.        |
 
 You can't change a built-in theme. To change one, duplicate it.
 

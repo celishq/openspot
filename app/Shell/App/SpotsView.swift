@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 struct SpotsView: View {
     let model: SpotsModel
     var drawsMenu = true
+    var isLibrary = false
+    @Environment(\.spotMoves) private var moves
     @State private var fade = SpotScrollFade()
     @State private var scroll = ScrollPosition()
     @State private var dropTarget: String?
@@ -25,6 +27,8 @@ struct SpotsView: View {
         let frame = card?.frame(scrollOffset: model.cardScroll)
         let motion = SheetMotion(morph: morph(of: card, at: frame), progress: sheetOpen ? 1 : 0)
         ZStack(alignment: .topLeading) {
+            SpotSkinPanelStickers(depth: .behind, isHidden: coversPanel)
+                .modifier(SpotShownFade(isShown: model.isShown))
             ScrollView(showsIndicators: false) {
                 SpotPanelView(
                     model: model,
@@ -54,6 +58,8 @@ struct SpotsView: View {
                 .modifier(SpotShownFade(isShown: model.isShown))
                 .id(model.panel.columns)
             field(card: card, motion: motion, isGlass: true)
+            SpotSkinPanelStickers(depth: .front, isHidden: coversPanel)
+                .modifier(SpotShownFade(isShown: model.isShown))
             SpotFlowEdges(model: model, rect: sheetRect, isOn: sheetOpen && sheetID != nil)
             if let entry = model.sheetEntry(sheetID) {
                 SpotSheetLayer(
@@ -91,7 +97,8 @@ struct SpotsView: View {
             SpotPeekLayer(model: model, item: item)
         }
         .background(alignment: .topLeading) { SpotBackdrop(model: model, motion: motion) }
-        .environment(\.spotIsShown, model.isShown)
+        .environment(\.spotIsShown, isLibrary ? model.isShown || model.isPaneLive : model.isShown && !model.hubDock.showsCopy)
+        .environment(\.spotMoves, moves && (!isLibrary || model.isPaneLive))
         .environment(\.spotViewPlace, SpotViewPlace(model: model))
         .environment(\.spotPanel, model.panel)
         .onChange(of: model.isShown) { _, isShown in

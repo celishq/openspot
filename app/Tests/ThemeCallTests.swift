@@ -48,6 +48,28 @@ final class ThemeCallTests: XCTestCase {
         XCTAssertEqual(themes.map(\.faults), [[], [], [], []])
     }
 
+    func testASetChangesOneValueOfTheThemeInUseAndABuiltInOneGetsACopyFirst() async throws {
+        let config = try temporaryFolder()
+        let app = FakeRunningApp()
+        let api = api(config, app: app)
+
+        let first = try await answer(api, ["theme", "set", "dark.ink", "#FF0000"])
+        let second = try await answer(api, ["theme", "set", "look.corner", "12"])
+        let wrong = try await answer(api, ["theme", "set", "look.glass", "wood"])
+
+        XCTAssertEqual(first.output, "Made the theme Openspot copy, and set dark.ink to #FF0000.\n")
+        XCTAssertEqual(second.output, "Set look.corner to 12.\n")
+        XCTAssertEqual(wrong.code, 1)
+        XCTAssertTrue(wrong.errors.contains("look.glass is clear or regular"), wrong.errors)
+        let text = try String(contentsOf: config.appendingPathComponent("themes/Openspot copy.theme/theme.toml"), encoding: .utf8)
+        let theme = Theme(text: text)
+        XCTAssertEqual(theme.faults, [])
+        XCTAssertEqual(theme.colours.dark.ink, ThemeColor(text: "#FF0000"))
+        XCTAssertEqual(theme.choice(ThemeKey(section: "look", key: "corner")), .integer(12))
+        let themes = await app.themes
+        XCTAssertEqual(themes.last?.colours.dark.ink, ThemeColor(text: "#FF0000"))
+    }
+
     func testAReloadDrawsWithTheFileOfTheThemeInUse() async throws {
         let config = try temporaryFolder()
         let app = FakeRunningApp()
@@ -61,6 +83,21 @@ final class ThemeCallTests: XCTestCase {
         let themes = await app.themes
         XCTAssertEqual(themes.last?.layout.backdrop.blur, 8)
         XCTAssertEqual(themes.last?.colours.glass, .regular)
+    }
+
+    func testASetOfABuiltInThemeWritesACopyAndTheAppDrawsWithEachKey() async throws {
+        let config = try temporaryFolder()
+        let app = FakeRunningApp()
+        let api = api(config, app: app)
+
+        let set = try await answer(api, ["theme", "set", "dark.accent", "#FF2D92", "look.corner", "8"])
+        let wrong = try await answer(api, ["theme", "set", "look.corner", "round"])
+
+        XCTAssertEqual(set.output, "Made the theme Openspot copy, and set dark.accent to #FF2D92, look.corner to 8.\n")
+        XCTAssertNotEqual(wrong.code, 0)
+        let themes = await app.themes
+        XCTAssertEqual(themes.last?.colours.dark.accent.text, "#FF2D92")
+        XCTAssertEqual(themes.last?.layout.radius.card, 8)
     }
 
     func testTheListMarksEachBuiltInThemeAndPutsThemFirst() async throws {
@@ -82,6 +119,31 @@ final class ThemeCallTests: XCTestCase {
         XCTAssertEqual(used.output, "Switched to the theme Paper.\n")
         let themes = await app.themes
         XCTAssertEqual(themes.last?.colours.dark.accent, ThemeColor(text: "#FF9F0A"))
+    }
+
+    func testANewThemeHasTheValuesOfTheBuiltInOne() async throws {
+        let config = try temporaryFolder()
+        let app = FakeRunningApp()
+        let api = api(config, app: app)
+
+        _ = try await answer(api, ["theme", "new"])
+
+        let themes = await app.themes
+        XCTAssertEqual(themes.last?.colours, ThemeFolder.read(builtIn: Repo.theme).colours)
+    }
+
+    func testAThemeInUseReachesTheAppWholeInOneDress() async throws {
+        let config = try temporaryFolder()
+        let app = FakeRunningApp()
+        let api = api(config, app: app)
+        _ = try await answer(api, ["theme", "new"])
+        _ = try await answer(api, ["theme", "new"])
+        let before = await app.looksWorn
+
+        _ = try await answer(api, ["theme", "use", "Theme 2"])
+
+        let looksWorn = await app.looksWorn
+        XCTAssertEqual(looksWorn, before + 1)
     }
 
     func testTheListGivesTheBackgroundInkAndAccentOfEachThemeInDarkAndLight() async throws {
@@ -119,6 +181,8 @@ final class ThemeCallTests: XCTestCase {
         XCTAssertEqual(parse(["rename", "Dusk", "Night"]), .rename("Dusk", "Night"))
         XCTAssertEqual(parse(["delete", "Dusk"]), .delete("Dusk"))
         XCTAssertNil(parse(["rename", "Dusk"]))
+        XCTAssertEqual(parse(["set", "dark.ink", "#FFFFFF", "look.corner", "20"]), .set(["dark.ink", "#FFFFFF", "look.corner", "20"]))
+        XCTAssertNil(parse(["set", "dark.ink"]))
         XCTAssertNil(CommandLineCall(arguments: ["app", "theme"], environment: [:])?.value as? AppCall)
     }
 }

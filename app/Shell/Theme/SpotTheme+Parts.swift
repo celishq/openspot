@@ -3,6 +3,19 @@ import SwiftUI
 
 extension SpotTheme {
     static let mask = Color.black
+    static let skinInk = Color.white
+    static let skinWordsShadow = Color.black.opacity(0.55)
+    static let skinDetail = 0.85
+    static let skinVeil = Color.black
+    static let skinVeilIdle = 0.45
+    static let skinVeilHeld = 0.62
+    static let skinGuide = 0.35
+    static let skinChoice = 0.1
+    static let skinsLayerHidden = 0.4
+    static let skinsTrash = Color.red
+    static let skinUnderLiquid = 0.85
+    static let skinUnderSoft = 0.7
+    static let skinUnderHard = 0.85
     static let foilBase = ThemeColor(text: "#FFFFFF")!.color
     static let stale = 0.5
     static let oldBar = 0.55

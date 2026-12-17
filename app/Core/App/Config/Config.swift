@@ -18,6 +18,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var settings: [KeptSetting] = []
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
+    public private(set) var skin: String?
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
@@ -53,7 +54,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "skin", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -73,6 +74,11 @@ public struct Config: Equatable, Sendable {
         case .string(let name)?: theme = name
         case nil: break
         default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
+        }
+        switch document.values["skin"] {
+        case .string(let folder)?: skin = folder
+        case nil: break
+        default: faults.append("config.toml: skin is the path of a folder, such as \"~/Skins/Fur.skin\".")
         }
         for table in document.sections where table.name == "browsers" {
             for key in table.keys {
@@ -132,6 +138,7 @@ public struct Config: Equatable, Sendable {
         same.settings = settings
         same.theme = theme
         same.panel = panel
+        same.skin = skin
         same.search = search
         same.kept = kept
         same.kept.tables = other.kept.tables
@@ -162,6 +169,11 @@ public struct Config: Equatable, Sendable {
     public mutating func set(theme: String) {
         self.theme = theme
         kept.set(AppSetting.theme.rawValue, to: .string(theme))
+    }
+
+    public mutating func set(skin folder: String?) {
+        skin = folder
+        if let folder { kept.set("skin", to: .string(folder)) } else { kept.remove("skin") }
     }
 
     public static let restoreTimes: [(name: String, seconds: TimeInterval)] = [("30 seconds", 30), ("90 seconds", Park.restoreTime), ("5 minutes", 300), ("1 hour", 3600)]

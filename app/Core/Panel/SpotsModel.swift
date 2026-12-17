@@ -94,6 +94,7 @@ public final class SpotsModel {
     @ObservationIgnored var isPanelHidden = true
     @ObservationIgnored var heldLayout: Theme.Layout?
     @ObservationIgnored var laidOut: Theme.Layout?
+    @ObservationIgnored var lookBase: LookBase?
     @ObservationIgnored var takenTheme = Theme()
     public internal(set) var panel = PanelLayout() {
         didSet {
@@ -178,6 +179,8 @@ public final class SpotsModel {
         }
     }
     @ObservationIgnored let showMotion = Delay()
+    @ObservationIgnored let lookMotion = Delay()
+    @ObservationIgnored var isPlayingLook = false
     @ObservationIgnored var showLength: TimeInterval?
     @ObservationIgnored var heldArrivals: [(value: Thing, id: String, until: Date?)] = []
     @ObservationIgnored let attachmentEnd: Delay
@@ -222,8 +225,8 @@ public final class SpotsModel {
     @ObservationIgnored var panelSeen: Date?
     @ObservationIgnored var usedCards: Set<String> = []
 
-    private func takeCardsPlay() {
-        let next = isShown && mode == .panel
+    func takeCardsPlay() {
+        let next = isShown && mode == .panel || isPaneLive
         if next != cardsPlay { cardsPlay = next }
     }
     @ObservationIgnored private var problems: [String] = []
@@ -308,6 +311,7 @@ public final class SpotsModel {
     @ObservationIgnored var pendingAsk: UUID?
     public internal(set) var arranging: ArrangeMode? {
         didSet {
+            takeCardsPlay()
             guard isArranging != (oldValue != nil) else { return }
             takeMode()
             takePlacements()
@@ -341,6 +345,12 @@ public final class SpotsModel {
         didSet { if carry?.entry.id != carried { carried = carry?.entry.id } }
     }
     public private(set) var carried: String?
+    public internal(set) var lookCard: String?
+    public internal(set) var lookSticker: String?
+    public internal(set) var lookFrame: LookFrame?
+    public internal(set) var lookFrames: [LookFrame] = []
+    public internal(set) var lookMenu: ActionMenu?
+    @ObservationIgnored var lookSheet: String?
     @ObservationIgnored public var dragRest: Duration = .milliseconds(100)
     @ObservationIgnored var dragLanding: (cell: PanelCell, delay: Delay)?
     @ObservationIgnored public internal(set) var panelScroll: CGFloat = 0
@@ -380,6 +390,11 @@ public final class SpotsModel {
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
     @ObservationIgnored public let settingsBook = SettingsBook()
+    @ObservationIgnored public private(set) lazy var lookStudio: LookStudio = {
+        let studio = LookStudio(model: self)
+        settingsBook.flushLook = { [weak studio] in await studio?.close() }
+        return studio
+    }()
     @ObservationIgnored private(set) var assignedKeys: [GlobalKey] = []
 
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {

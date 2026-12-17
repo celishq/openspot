@@ -22,7 +22,7 @@ public struct ThemeScan: Sendable {
         }
         let first = builtIn[0].name
         items = [builtIn[0]] + builtIn.dropFirst().sorted { Self.order($0.name, $1.name, after: first) }
-            + sorted.filter { !Self.isTaken($0.name, in: names) }.map { Item(name: $0.name, file: $0.file, isBuiltIn: false) }
+            + own.filter { !Self.isTaken($0.name, in: names) }.map { Item(name: $0.name, file: $0.file, isBuiltIn: false) }
     }
 
     public var names: [String] {

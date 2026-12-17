@@ -1,0 +1,17 @@
+main = "skins.sh"
+title = "Skins"
+icon = "paintbrush"
+detail = "Dress Openspot in a photo"
+keywords = ["skin", "theme", "look", "fur", "texture", "scin"]
+
+[uses]
+app = "Dresses Openspot in your skin."
+
+[actions.open]
+title = "Open Skins"
+
+[actions.wear]
+title = "Wear as Skin"
+takes = ["image"]
+offers = ["attachments"]
+inputs.photo = { type = "[file]", required = true }

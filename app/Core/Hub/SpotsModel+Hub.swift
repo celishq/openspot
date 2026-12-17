@@ -243,6 +243,7 @@ extension SpotsModel {
             change(.move, {
                 motion = hub.showPane(isShown)
             }, completion: { [hub] in hub.settlePane(motion) })
+            takeCardsPlay()
             if !isShown, hubDock == .movingIn || hubDock == .landed { settleDock() }
             if !isShown, tip != nil { tip = nil }
         }

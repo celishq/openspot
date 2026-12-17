@@ -10,9 +10,13 @@ extension SpotTheme {
     static let settingsQuieterFill = 0.04
     static let settingsCapRim = 0.3
     static let settingsStepFill = 0.12
+    static let settingsLookThumbShade = 0.08
     static let settingsTarget = 0.15
     static let settingsBadge = Color.red
     static let settingsRemove = Color.red
+    static let settingsToolCard = Color(nsColor: .controlBackgroundColor)
+    static let settingsToolIconFill = 0.12
+    static let settingsChosenFill = 0.07
     static let settingsBadgeInk = Color.white
     static let settingsTileInk = Color.white
     static let settingsTileLight = Color.white.opacity(0.16)
@@ -29,6 +33,9 @@ extension SpotTheme {
     static let settingsBarFade = [Color.black, Color.clear]
     static let settingsSelection = Color(nsColor: .controlAccentColor)
     static let settingsLookWall = 0.35
+    static let settingsWheelWhite = [Color.white, Color.white.opacity(0)]
+    static let settingsWheelKnob = Color.white
+    static let settingsWheelShade = Color.black
 
     static let settingsSpotColours: [Color] = [.blue, .indigo, .purple, .pink, .red, .orange, .yellow, .green, .mint, .teal, .cyan, .brown, .gray]
 

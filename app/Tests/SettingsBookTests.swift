@@ -596,6 +596,17 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.looks.first { $0.isUsed }?.id, "Dracula")
     }
 
+    func testAThemeThatIsChosenIsMarkedBeforeItsCallEnds() async throws {
+        await read()
+
+        let using = Task { await book.use(theme: "Dracula") }
+        try await wait("the choice to be marked") { book.chosenLook == "Dracula" }
+        await using.value
+
+        XCTAssertEqual(book.chosenLook, "Dracula")
+        XCTAssertEqual(book.looks.first { $0.isUsed }?.id, "Dracula")
+    }
+
     func testADuplicateOfAThemeIsYoursAndInUseAndAMoveToTheTrashTakesItAway() async throws {
         await read()
 
@@ -607,6 +618,147 @@ final class SettingsBookTests: PanelCase {
 
         XCTAssertFalse(book.looks.contains { $0.id == copy.id })
         XCTAssertEqual(model.toasts.queue.last?.note.words, "Moved the theme \(copy.id) to the Trash, and switched to the theme Openspot.")
+    }
+
+    func testALookMovedToTheTrashLeavesTheGridWithAMove() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        let copy = try XCTUnwrap(book.looks.first { $0.isUsed })
+        host.motions = []
+
+        await book.delete(theme: copy.id)
+
+        XCTAssertFalse(book.looks.contains { $0.id == copy.id })
+        XCTAssertTrue(host.motions.contains(.move))
+    }
+
+    func testANewLookJoinsTheGridWithAMove() async throws {
+        await read()
+        host.motions = []
+
+        await book.makeLook()
+
+        XCTAssertTrue(host.motions.contains(.move))
+    }
+
+    func testDuplicateInTheEditorOpensTheCopyAndKeepsItInUseAfterLeaving() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        await book.edit(look: "Dracula copy")
+
+        await book.duplicateLook()
+
+        XCTAssertEqual(book.lookEdit?.name, "Dracula copy 2")
+        XCTAssertEqual(config.theme, "Dracula copy 2")
+        await book.leaveLook()
+        XCTAssertEqual(book.looks.filter { !$0.isBuiltIn }.map(\.id).sorted(), ["Dracula copy", "Dracula copy 2"])
+        XCTAssertEqual(config.theme, "Dracula copy 2")
+    }
+
+    func testANewLookStartsBareWithANameOfItsKindAndStaysADraftAfterLeaving() async throws {
+        await read()
+        await book.use(theme: "Dracula")
+
+        await book.makeLook()
+        let made = try XCTUnwrap(book.looks.first { $0.isUsed })
+        XCTAssertEqual(made.id, "New Look")
+        XCTAssertEqual(made.colours, book.looks.first { $0.id == "Openspot" }?.colours)
+        XCTAssertTrue(made.isDraft)
+        await book.leaveLook()
+
+        XCTAssertEqual(config.theme, "Dracula")
+        XCTAssertEqual(book.looks.first { $0.id == "New Look" }?.isDraft, true)
+        await book.makeLook()
+        XCTAssertEqual(book.lookEdit?.name, "New Look 2")
+    }
+
+    func testAChangeMakesANewLookNoLongerADraftAfterLeaving() async throws {
+        await read()
+
+        await book.makeLook()
+        book.changeLook { $0.set(.selection, isDark: true, hex: "#FF0000") }
+        await book.leaveLook()
+
+        XCTAssertEqual(book.looks.first { $0.id == "New Look" }?.isDraft, false)
+        XCTAssertEqual(config.theme, "New Look")
+    }
+
+    func testALookOpenedToEditIsUsedAndStaysInUseAfterLeaving() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        await book.use(theme: "Openspot")
+
+        await book.edit(look: "Dracula copy")
+        XCTAssertEqual(config.theme, "Dracula copy")
+        await book.leaveLook()
+
+        XCTAssertEqual(config.theme, "Dracula copy")
+    }
+
+    func testEachChangeIsSavedWhileTheEditStaysOpen() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        await book.edit(look: "Dracula copy")
+
+        book.changeLook { $0.set(.selection, isDark: true, hex: "#FF0000") }
+
+        try await wait("the change to reach the saved look") { book.looks.first { $0.id == "Dracula copy" }?.colours.dark.accent == ThemeColor(text: "#FF0000") }
+        XCTAssertEqual(book.lookEdit?.name, "Dracula copy")
+        XCTAssertEqual(book.lookEdit?.changed.isEmpty, true)
+    }
+
+    func testAChangeLeftByTheBackStepIsKeptAndShownOnTheLook() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        await book.edit(look: "Dracula copy")
+
+        book.changeLook { $0.set(.selection, isDark: true, hex: "#FF0000") }
+        await book.leaveLook()
+
+        let left = try XCTUnwrap(book.looks.first { $0.id == "Dracula copy" })
+        XCTAssertEqual(left.colours.dark.accent, ThemeColor(text: "#FF0000"))
+        XCTAssertFalse(left.isEdited)
+        await book.edit(look: "Dracula copy")
+        XCTAssertEqual(book.lookEdit?.hasChanges, false)
+    }
+
+    func testACopyOfALookJoinsYourLooksAndTheLookInUseStaysInUse() async throws {
+        await read()
+        await book.use(theme: "Dracula")
+        await book.copyLook("Catppuccin")
+
+        XCTAssertEqual(book.looks.filter(\.isUsed).map(\.id), ["Dracula"])
+        XCTAssertEqual(book.looks.filter { !$0.isBuiltIn }.map(\.id), ["Catppuccin copy"])
+    }
+
+    func testYourLooksListTheNewestFirstWhateverTheirNames() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        await book.duplicate(theme: "Catppuccin")
+        await book.makeLook()
+        await book.leaveLook()
+
+        XCTAssertEqual(book.looks.filter { !$0.isBuiltIn }.map(\.id), ["New Look", "Catppuccin copy", "Dracula copy"])
+    }
+
+    func testABuiltInLookIsNotOpenedToEdit() async throws {
+        await read()
+
+        await book.edit(look: "Dracula")
+
+        XCTAssertNil(book.lookEdit)
+        XCTAssertFalse(book.looks.contains { !$0.isBuiltIn })
+    }
+
+    func testACopyFromTheGalleryStaysBesideTheLookInUse() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+
+        await book.copyLook("Dracula copy")
+
+        XCTAssertNil(book.lookEdit)
+        XCTAssertEqual(config.theme, "Dracula copy")
+        XCTAssertTrue(book.looks.contains { $0.id == "Dracula copy 2" })
     }
 
     func testAThemePromptAsksForTheWordsOverTheThemeInUse() async throws {

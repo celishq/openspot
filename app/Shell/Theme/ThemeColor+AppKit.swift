@@ -23,4 +23,11 @@ extension ThemeColor {
         case .red: .red
         }
     }
+
+    static func text(of color: Color) -> String {
+        let rgb = NSColor(color).usingColorSpace(.sRGB) ?? .black
+        let parts = [rgb.redComponent, rgb.greenComponent, rgb.blueComponent].map { String(format: "%02X", Int(($0 * 255).rounded())) }
+        let alpha = rgb.alphaComponent < 1 ? String(format: "%02X", Int((rgb.alphaComponent * 255).rounded())) : ""
+        return "#" + parts.joined() + alpha
+    }
 }

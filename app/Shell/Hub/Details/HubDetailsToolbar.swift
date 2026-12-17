@@ -7,8 +7,10 @@ struct HubDetailsToolbar: ToolbarContent {
     var body: some ToolbarContent {
         if model.hub.isFilled {
             ToolbarSpacer(.flexible)
-            ToolbarItem {
-                HubPickedActions(model: model)
+            if !model.isLookShown, model.hub.pickedItem?.isYours == true {
+                ToolbarItem {
+                    HubPickedActions(model: model)
+                }
             }
         }
     }

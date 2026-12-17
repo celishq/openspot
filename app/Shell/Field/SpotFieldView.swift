@@ -56,6 +56,9 @@ struct SpotFieldView: View {
 
     private var glass: some View {
         SpotSurface(rect: place, radius: fieldRadius, glass: isInstall ? 0 : 1)
+            .environment(\.spotSkinRole, .card)
+            .environment(\.spotSkinPart, .field)
+            .environment(\.spotSkinSpot, LookTarget.fieldID)
             .morph(progress, opacity: glassLook)
     }
 

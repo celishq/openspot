@@ -159,6 +159,30 @@ public struct AppPlaces: Sendable {
         configFolder.appendingPathComponent("Clipboard", isDirectory: true)
     }
 
+    public var themes: URL {
+        Self.themes(in: configFolder)
+    }
+
+    public var skins: URL {
+        Self.skins(in: configFolder)
+    }
+
+    public var looks: URL {
+        Self.looks(in: configFolder)
+    }
+
+    static func themes(in configFolder: URL) -> URL {
+        configFolder.appendingPathComponent("themes", isDirectory: true)
+    }
+
+    static func skins(in configFolder: URL) -> URL {
+        configFolder.appendingPathComponent("skins", isDirectory: true)
+    }
+
+    static func looks(in configFolder: URL) -> URL {
+        configFolder.appendingPathComponent("looks", isDirectory: true)
+    }
+
     public var playground: URL {
         configFolder.appendingPathComponent("playground", isDirectory: true)
     }

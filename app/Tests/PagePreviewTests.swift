@@ -21,10 +21,9 @@ final class PagePreviewTests: PanelCase {
     }
 
     private func look(_ name: String, corner: Double? = nil) -> ListedTheme {
-        var choices = ThemeValues()
-        choices[ThemeKey(section: "look", key: "glass")] = .string("clear")
-        if let corner { choices[ThemeKey(section: "look", key: "corner")] = .number(corner) }
-        return ListedTheme(name: name, isBuiltIn: true, isUsed: false, colours: Theme.Colours(choices: choices, exact: ThemeValues()), layout: Theme.Layout(choices: choices, exact: ThemeValues()))
+        var theme = Theme().setting(ThemeKey(section: "look", key: "glass"), to: .string("clear"))
+        if let corner { theme = theme.setting(ThemeKey(section: "look", key: "corner"), to: .number(corner)) }
+        return ListedTheme(name: name, isBuiltIn: true, isUsed: false, theme: theme)
     }
 
     func testTheContextMenuPageShowsADemoCardWithTheMenuInItsOrderAndLeavingItPutsThePanelBack() async throws {
@@ -109,5 +108,51 @@ final class PagePreviewTests: PanelCase {
         show(.general)
         XCTAssertEqual(SpotTokens.layout.radius, taken)
         XCTAssertEqual(host.corners.last, taken)
+    }
+
+    func testAThemeTakenWhileTheLibraryShowsTheLooksShapesThePanelAtOnceAndStaysAfterThePointerLeaves() async throws {
+        try await arrange()
+        let square = look("Square", corner: 2)
+        let round = look("Round", corner: 30)
+        show(.look)
+
+        model.take(square.theme)
+        XCTAssertEqual(SpotTokens.layout.radius, square.layout.radius)
+
+        model.preview(round)
+        model.take(round.theme)
+        model.preview(nil)
+        XCTAssertEqual(SpotTokens.layout.radius, round.layout.radius)
+        XCTAssertEqual(host.corners.last, round.layout.radius)
+    }
+
+    func testALookShapesThePanelWithItsSpacingTextAndSpeedAndLeavingGivesTheTakenLayoutBack() async throws {
+        try await arrange()
+        let taken = SpotTokens.layout
+        var theme = Theme()
+        for (key, value) in [("density", 1.4), ("type", 16.0), ("speed", 1.8)] { theme = theme.setting(ThemeKey(section: "look", key: key), to: .number(value)) }
+        let roomy = ListedTheme(name: "Roomy", isBuiltIn: false, isUsed: false, theme: theme)
+        show(.look)
+
+        model.preview(roomy)
+        XCTAssertEqual(SpotTokens.layout.space, roomy.layout.space)
+        XCTAssertEqual(SpotTokens.layout.type, roomy.layout.type)
+        XCTAssertEqual(SpotTokens.layout.motion, roomy.layout.motion)
+        XCTAssertEqual(host.layOuts.last?.space, roomy.layout.space)
+
+        model.preview(nil)
+        XCTAssertEqual(SpotTokens.layout, taken)
+        XCTAssertEqual(host.layOuts.last, taken)
+    }
+
+    func testPlayOnTheLookPageGrowsTheMenuOnThePanelAndClosesItAgain() async throws {
+        try await arrange()
+        model.playLookMotion()
+        XCTAssertNil(model.menuDemo)
+
+        show(.look)
+        model.playLookMotion()
+        try await wait("the menu demo grows") { model.menuDemo?.isGrown == true }
+        try await wait("the menu demo ends") { model.menuDemo == nil }
     }
 }

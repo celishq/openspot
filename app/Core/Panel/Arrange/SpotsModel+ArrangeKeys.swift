@@ -22,6 +22,10 @@ extension SpotsModel {
             },
         ] + hubRows + [
             .any { [self] key in openSheet(on: key) ? true : nil },
+            .any { [self] key in
+                guard key.name == "escape" else { return nil }
+                return stepOutOfLook() ? true : nil
+            },
         ] + moves + [
             KeyRow("z", command: true, shift: false, act: { [self] _ in
                 guard !isHubOpen else { return nil }

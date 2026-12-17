@@ -8,6 +8,14 @@ public final class SettingsBook {
     public private(set) var spots = SpotStandings()
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
+    public private(set) var chosen: String?
+
+    public var chosenLook: String? {
+        chosen ?? looks.first(where: \.isUsed)?.id
+    }
+    public internal(set) var lookEdit: LookEdit?
+    @ObservationIgnored public var flushLook: (@MainActor () async -> Void)?
+    @ObservationIgnored var lookWrite: Task<Void, Never>?
     public private(set) var account: AccountStatus?
     private(set) var listDefaults: [String: [String]] = [:]
     public private(set) var author: Author?
@@ -61,6 +69,12 @@ public final class SettingsBook {
 
     public func closed() {
         isOpen = false
+        if lookEdit != nil {
+            Task { [self] in
+                await flushLook?()
+                await leaveLook()
+            }
+        }
         if !shown.isEmpty { shown = [:] }
         recording = nil
         landing = nil
@@ -164,6 +178,12 @@ public final class SettingsBook {
         }
     }
 
+    private func take(looks next: [ListedTheme]) {
+        let isMoving = !looks.isEmpty && Set(next.map(\.id)) != Set(looks.map(\.id))
+        guard isMoving, let model else { return looks = next }
+        model.change(.move) { looks = next }
+    }
+
     private func take(_ next: SettingsFacts, index nextIndex: SettingsIndex) {
         let isIndexed = next.access == access && next.spots == spots && next.rows == rows
         if next.access != access { access = next.access }
@@ -173,7 +193,7 @@ public final class SettingsBook {
         }
         if next.rows != rows { rows = next.rows }
         hideChangedSecrets()
-        if next.looks != looks { looks = next.looks }
+        if next.looks != looks { take(looks: next.looks) }
         if next.account != account {
             account = next.account
             model?.storeWatch?.wake()
@@ -300,7 +320,9 @@ public final class SettingsBook {
 
     public func use(theme name: String) async {
         remember(theme: looks.first(where: \.isUsed)?.name)
+        chosen = name
         await run(ThemeCall.use(name), as: "theme use")
+        if chosen == name { chosen = nil }
     }
 
     public func duplicate(theme name: String) async {

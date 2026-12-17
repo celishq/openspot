@@ -52,6 +52,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.openspot.core
         DEFINES_MODULE: YES
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: -O
   Openspot:
     type: application
     platform: macOS
@@ -157,6 +160,8 @@ targets:
           cp -R "$SRCROOT/Frames" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Frames"
           rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes"
           cp -R "$SRCROOT/Themes" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes"
+          rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Stickers"
+          cp -R "$SRCROOT/Stickers" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Stickers"
       - name: Build the programs of the spots
         basedOnDependencyAnalysis: false
         script: |

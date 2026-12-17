@@ -342,7 +342,7 @@ final class SpotsPanel: NSPanel {
         panel.level = .floating
         panel.isReleasedWhenClosed = false
         panel.isMovableByWindowBackground = false
-        let hosting = NSHostingView(rootView: SpotsWindowView(model: model, place: panel.place))
+        let hosting = NSHostingView(rootView: SpotsWindowView(model: model, place: panel.place).environment(\.spotWearsSkin, true))
         hosting.sizingOptions = []
         hosting.wantsLayer = true
         hosting.autoresizingMask = [.width, .height]

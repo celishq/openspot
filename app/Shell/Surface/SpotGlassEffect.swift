@@ -7,10 +7,35 @@ struct SpotGlassEffect<Edge: Shape>: ViewModifier {
     var glass: Glass?
     @Environment(\.spotDrawsGlass) private var drawsGlass
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.spotWearsSkin) private var wearsSkin
+    @Environment(\.spotSkinSpot) private var spot
+    @Environment(\.spotSkinPart) private var part
+    @Environment(\.spotSkinSize) private var size
+    @Environment(\.spotOwnColours) private var own
+    @Environment(\.spotStickerModel) private var stickerModel
+    @Environment(\.spotSkinTry) private var tried
 
     func body(content: Content) -> some View {
+        let coat = wearsSkin && shape is any SpotSkinEdge ? tried?.worn ?? SpotSkinCoat.shared.worn(of: spot) : nil
         if drawsGlass {
-            content.glassEffect(isOn ? glass ?? SpotTheme.glassVariant.tint(SpotTheme.glassTint.color(in: scheme)) : .identity, in: shape)
+            content
+                .background {
+                    if isOn, let coat, let edge = shape as? any SpotSkinEdge {
+                        ZStack {
+                            if let part { SpotSkinStickers(stickers: coat.skin.on(size).stickers.filter { $0.part == part }, depth: .behind) }
+                            SpotSkinSurface(coat: coat, edge: edge)
+                            if part == .cards, spot != nil { SpotSkinPanelPeek(shape: shape) }
+                            if let part {
+                                SpotSkinStickers(stickers: coat.skin.on(size).stickers.filter { $0.part == part }, depth: .inside)
+                                    .modifier(SpotSkinUnder(skin: coat.skin))
+                                    .clipShape(shape)
+                            }
+                        }
+                    }
+                }
+                .overlay { if isOn, let coat, let part { SpotSkinStickers(stickers: coat.skin.on(size).stickers.filter { $0.part == part }, depth: .front) } }
+                .overlay { if isOn, let stickerModel, part == .cards, let spot { CardStickerHandles(model: stickerModel, id: spot, card: size) } }
+                .glassEffect(isOn && coat?.hasSurface != true ? glass ?? SpotTheme.glassVariant.tint(SpotTheme.glassTint.color(in: scheme, own: own)) : .identity, in: shape)
         } else {
             content.overlay { shape.stroke(isOn ? SpotTheme.pictureRim : .clear, lineWidth: SpotTokens.pictureRimLine) }
         }

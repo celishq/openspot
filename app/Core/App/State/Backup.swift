@@ -15,14 +15,7 @@ public struct Backup: Equatable, Sendable {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm"
         let name = "Openspot \(formatter.string(from: made))"
-        let taken = { (url: URL) in FileManager.default.fileExists(atPath: url.path) }
-        var url = folder.appendingPathComponent(name).appendingPathExtension(pathExtension)
-        var count = 2
-        while taken(url) {
-            url = folder.appendingPathComponent("\(name) \(count)").appendingPathExtension(pathExtension)
-            count += 1
-        }
-        return url
+        return FreeName(name).first(in: folder, kind: pathExtension)
     }
 
     func write(_ facts: BackupFacts) throws {

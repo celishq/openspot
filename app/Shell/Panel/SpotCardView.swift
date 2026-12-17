@@ -32,6 +32,7 @@ struct SpotCardView: View, @MainActor Equatable {
             .modifier(CardPress(shape: shape(of: .press), isSolid: isSolid, showsPress: showsPress))
             .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape(of: .ring))).allowsHitTesting(false))
             .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isSolid))
+            .modifier(SpotSkinCard(id: entry.id, size: size, isPressed: showsPress))
             .overlay(alignment: .topTrailing) { FailureMark(model: model, entry: entry, size: size) }
             .overlay(alignment: .topTrailing) { WaitingMark(model: model, entry: entry, size: size) }
             .overlay(alignment: .topTrailing) { NewMark(model: model, entry: entry, size: size) }
@@ -40,6 +41,7 @@ struct SpotCardView: View, @MainActor Equatable {
             .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
             .scaleEffect(showsPress ? MotionTokens.pressedScale : 1)
             .animation(SpotMotion.press, value: showsPress)
+            .modifier(SpotCardColours(id: entry.id))
             .modifier(SpotShake(count: { [model, entry] in model.refusals(of: entry.item?.run, in: entry.spot.id) }))
     }
 

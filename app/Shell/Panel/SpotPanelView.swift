@@ -83,7 +83,7 @@ struct SpotPanelView: View {
         }
         .frame(width: frame.width, height: height, alignment: .topLeading)
         .contentShape(Rectangle())
-        .modifier(SpotPointerMove(at: { model.point(at: .panel($0)) }))
+        .modifier(SpotPointerMove(at: { model.point(at: .panel($0)) }, hover: { SpotSkinHands.shared.move(to: $0, in: model) }))
         .onDrop(of: [.fileURL], delegate: SpotPanelDrop(model: model, target: $dropTarget))
     }
 

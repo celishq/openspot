@@ -27,6 +27,11 @@ public struct SpotSize: Hashable, Sendable {
         return (sizes.contains { $0.columns * $0.rows > area }, sizes.contains { $0.columns * $0.rows < area })
     }
 
+    public static func commonest(in placements: [SpotPlacement]) -> SpotSize? {
+        let counts = Dictionary(placements.map { ($0.size, 1) }, uniquingKeysWith: +)
+        return counts.max { ($0.value, $0.key.columns * $0.key.rows) < ($1.value, $1.key.columns * $1.key.rows) }?.key
+    }
+
     public var name: String {
         Self.named.first { $0.size == self }?.name ?? "\(columns)x\(rows)"
     }

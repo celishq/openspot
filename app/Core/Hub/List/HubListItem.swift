@@ -10,6 +10,13 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
 
     public let id: String
     public let kind: Kind
+
+    public var isSpot: Bool {
+        switch kind {
+        case .spot, .store: true
+        case .page, .row: false
+        }
+    }
     public let title: String
     public let line: String
     public var location = HubLocation.openspot

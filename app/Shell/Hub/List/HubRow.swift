@@ -25,7 +25,7 @@ struct HubRow: View {
             }
         }
         .frame(height: isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
-        .modifier(HubItemDrag(model: model, id: item.id))
+        .modifier(HubItemDrag(model: model, id: item.id, isOn: item.isSpot))
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
             model.hub.keep(row: item.id, at: rect)
         }

@@ -7,7 +7,7 @@ final class SpotLoadedTheme {
     static let shared = SpotLoadedTheme()
     private static let viewThemeLimit = 32
 
-    @ObservationIgnored private var painted = Theme.Colours()
+    @ObservationIgnored private(set) var painted = Theme.Colours()
     @ObservationIgnored private var paintedCorners = SpotTokens.layout.radius
     @ObservationIgnored private var viewThemes: [ViewThemeKey: [String: Any]] = [:]
     private(set) var palette = SpotPalette(Theme.Colours())

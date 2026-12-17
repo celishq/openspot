@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotsModel {
     public func resizeSpot(_ id: String, by translation: CGSize, grip: CGPoint = CGPoint(x: SpotTokens.resizeHandle, y: SpotTokens.resizeHandle)) {
-        guard isArranging, query.isEmpty, drag == nil else { return }
+        guard isArranging, query.isEmpty, drag == nil, !isLookShown else { return }
         if resize?.id != id {
             guard let index = visible.firstIndex(where: { $0.id == id }) else { return }
             gesture = .size(SpotResize(id: id, index: index, placements: placements, choices: sizes(of: visible[index]), panel: panel))

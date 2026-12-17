@@ -95,7 +95,7 @@ final class ToastPanel: NSPanel, ToastWindow {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.toasts = toasts
         toasts.window = panel
-        let view = NSHostingView(rootView: ToastsView(toasts: toasts))
+        let view = NSHostingView(rootView: ToastsView(toasts: toasts).environment(\.spotWearsSkin, true))
         view.sizingOptions = []
         panel.contentView = view
         return panel

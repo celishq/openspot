@@ -111,6 +111,12 @@ final class FakeHost: SpotsHost {
         corners.append(radius)
     }
 
+    var skins: [Skin?] = []
+
+    func wear(_ skin: Skin?) {
+        skins.append(skin)
+    }
+
     func layOut(_ layout: Theme.Layout) {
         layOuts.append(layout)
     }

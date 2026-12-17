@@ -40,6 +40,10 @@ Openspot
 | backup      | A copy of your settings, your spots and what they keep, which you can restore on another Mac. |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
 | theme       | The colours, glass, sizes, type and motion of Openspot.                                     |
+| look        | How Openspot looks: its colours, shape, surface and stickers. You edit it in Appearance. |
+| skin        | The picture, material and stickers of a look, kept in a `skin.toml`. One you haven't saved is a draft. |
+| card look   | A picture and stickers for one card. Any spot can wear any card look.                       |
+| sticker     | A picture or a GIF that lies on the panel or on a card.                                     |
 | menu bar, float | Other places a spot can show: in the menu bar, or in a small window at the pointer. |
 
 ## What a spot is made of

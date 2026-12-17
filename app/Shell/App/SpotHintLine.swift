@@ -19,7 +19,9 @@ struct SpotHintLine: View {
     @ViewBuilder private var hints: some View {
         ZStack(alignment: .top) {
             hint(model.waitLine.footWords ?? model.panelHint, isWorking: model.waitLine.footWords != nil, isShown: !surfaceIsOut)
+                .environment(\.spotSkinSpot, LookTarget.hintID)
             hint(model.waitLine.footWords ?? sheetWords, isWorking: model.waitLine.footWords != nil, isShown: surfaceIsOut)
+                .environment(\.spotSkinSpot, sheetSkin)
         }
     }
 
@@ -38,6 +40,11 @@ struct SpotHintLine: View {
         .frame(width: SpotTokens.windowWidth)
         .allowsHitTesting(isShown)
         .morph(isShown ? 1 : 0, opacity: { SheetMorph.sheetOpacity(at: $0) })
+    }
+
+    private var sheetSkin: String {
+        guard let open = model.openSheetID, SpotSkinCoat.shared.own(of: open) != nil else { return LookTarget.hintID }
+        return open
     }
 
     private var sheetWords: HintWords {

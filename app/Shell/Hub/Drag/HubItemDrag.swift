@@ -5,6 +5,7 @@ struct HubItemDrag: ViewModifier {
     let model: SpotsModel
     let id: String
     var holdsWhereGrabbed = false
+    var isOn = true
 
     func body(content: Content) -> some View {
         content.highPriorityGesture(
@@ -17,6 +18,7 @@ struct HubItemDrag: ViewModifier {
                 }
                 .onEnded { [model] value in
                     model.dropItem(at: model.hub.panelPoint(of: value.location))
-                }
+                },
+            including: isOn ? .all : .subviews
         )
     }}

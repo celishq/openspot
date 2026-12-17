@@ -571,6 +571,49 @@ Reads the theme in use again from its file, and draws with it.
 <details>
 <summary><code>account show</code> — Prints the public facts of the account.</summary>
 
+### theme set
+
+`openspot theme set <key> <value>`
+
+Sets one key of the theme in use, such as `dark.ink "#FFFFFF"` or `look.corner 20`. Needs `app`. Fails in a read.
+
+### skin use
+
+`openspot skin use <folder> [--spot <id>]`
+
+Draws Openspot with the [skin](../use/skins.md) of a folder. With `--spot`, only that spot wears it. Needs `app`. Fails in
+a read.
+
+### skin off
+
+`openspot skin off [--spot <id>]`
+
+Draws Openspot with its glass again, or only that spot. Needs `app`. Fails in a read.
+
+### skin follow
+
+`openspot skin follow <id>`
+
+Gives a spot the look of all spots again. Needs `app`. Fails in a read.
+
+### skin edit
+
+`openspot skin edit <id>`
+
+Opens Settings › Appearance at the look of that spot. Needs `app`. Fails in a read.
+
+### skin show
+
+`openspot skin show`
+
+Prints the folder of the skin in use, or nothing.
+
+### skin open
+
+`openspot skin open [<picture>]`
+
+Opens Settings › Appearance, and makes a look of a picture. Needs `app`. Fails in a read.
+
 ### account show
 
 `openspot account show [--json]`
