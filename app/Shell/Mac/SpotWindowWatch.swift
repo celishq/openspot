@@ -32,6 +32,7 @@ final class SpotWindowWatch: @unchecked Sendable {
         thread.add { [self] in
             apps.values.forEach { $0.stop(tells: false) }
             apps = [:]
+            Self.past.withLock { $0 = WindowPast() }
             thread.cancel()
         }
     }
