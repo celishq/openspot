@@ -11,7 +11,6 @@ extension SpotTheme {
     static let fadeNear = 0.6
     static let fadeFar = 0.2
     static let fadeSteps = 3.0
-    static let markFill = 0.3
     static let liftShadowColor = ThemeColor(text: "#000000")!.color
     static let liftShadowDrop: CGFloat = 4
     static let arrangeCover = ThemeColor(text: "#00000059")!.color

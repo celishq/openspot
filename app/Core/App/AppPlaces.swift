@@ -102,10 +102,6 @@ public struct AppPlaces: Sendable {
         }
     }
 
-    func readSigner(of spot: Spot) -> String? {
-        readProof(of: spot).map { readAuthor(account: $0.author.account, handle: $0.author.handle).name }
-    }
-
     func readProof(of spot: Spot) -> SpotProof? {
         SpotLineage(of: spot.folder, in: proofs).readSigned()
     }

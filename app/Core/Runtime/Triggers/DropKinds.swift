@@ -25,10 +25,6 @@ public struct DropKinds: Equatable, Sendable {
         folders || anyFile
     }
 
-    var takesAny: Bool {
-        files || takesFolders
-    }
-
     func takes(_ value: Thing) -> Bool {
         guard case .files(let files) = value.payload else { return false }
         return !files.paths.isEmpty && files.paths.allSatisfy { takes(path: $0, kind: files.kind(of: $0)) }

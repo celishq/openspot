@@ -100,7 +100,6 @@ extension SpotTokens {
     public static let attachmentShrink: CGFloat = 0.1
     public static let attachmentQuietIcon: CGFloat = 20
     public static var attachmentQuietScale: CGFloat { attachmentQuietIcon / attachmentIcon }
-    public static var attachmentQuietRadius: CGFloat { attachmentIconRadius * attachmentQuietScale }
     public static var attachmentEdge: CGFloat { (cell - attachmentCard) / 2 }
     public static let attachmentCardFade = 0.3
     public static var attachmentSpreadGap: CGFloat { attachmentCard * 0.42 }
@@ -158,15 +157,9 @@ extension SpotTokens {
 
     public static var peekTextWidth: CGFloat { peekWidth - 4 * padding }
     public static var peekTextFrame: CGFloat { 5 * padding }
-    public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
 
     static func lines(of text: String, size: Double, room: CGFloat) -> Int {
         max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
-    }
-
-    public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
-        guard !text.isEmpty else { return besidePicture ? 1 : 0 }
-        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: detailsWidth - glyph - fieldTextGap))
     }
 
     public static func detailsCaptionLines(of text: String) -> Int {
@@ -317,7 +310,6 @@ extension SpotTokens {
     public static let pageCompactGap: CGFloat = 12
     public static let pageCompactPadding: CGFloat = 4
     public static let pageHeadingGap: CGFloat = 20
-    public static let pageAccountTile: CGFloat = 28
     public static let pageAccountInset: CGFloat = 10
     public static let pageFormWidth: CGFloat = 640
     public static let pageMargin: CGFloat = 20
@@ -350,10 +342,8 @@ extension SpotTokens {
     public static let pageInfoPadding: CGFloat = 12
     public static let pageHeroGap: CGFloat = 8
     public static let pageEmptyPadding: CGFloat = 24
-    public static let pageDisclosure: CGFloat = 12
     public static let pageFormHeight: CGFloat = 360
     public static let pageNotePadding: CGFloat = 12
-    public static let pageKeyGap: CGFloat = 5
     public static let pageKeyGapShare: CGFloat = 0.12
     public static let pageKeyRadius: CGFloat = 6
     public static let pageKeyIcon: CGFloat = 14
@@ -402,7 +392,6 @@ extension SpotTokens {
     public static let pageLookChipPadding: CGFloat = 12
     public static let pageLookSwatch: CGFloat = 16
     public static var pageLookSwatchRim: CGFloat { pageLookSwatch / 4 }
-    public static let pageLookPictureScale: CGFloat = 2
     public static let pageLookWords: CGFloat = 6
     public static let pageLookRing: CGFloat = 2
     public static let pageLookColumns = 4
@@ -428,7 +417,6 @@ extension SpotTokens {
     public static let windowRowPadding: CGFloat = 10
 
     public static let emblemSide: CGFloat = 26
-    public static let publisherPillGap: CGFloat = 5
 
     public static let storeMarkerWidth: CGFloat = 18
 
@@ -446,7 +434,6 @@ extension SpotTokens {
 
     public static let storeTilePadding: CGFloat = 12
     public static let pageTileRadius: CGFloat = 14
-    public static let storeTileLineGap: CGFloat = 4
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
     public static let pageTypeSegments = 5
@@ -511,7 +498,6 @@ extension SpotTokens {
     public static let chopSymbolCanvas: CGFloat = 256
     public static let chopSymbolShare: CGFloat = 0.65
     public static let chopReleaseSide: CGFloat = 28
-    public static let chopFactSide: CGFloat = 18
     public static let chopTimelinePad: CGFloat = 6
     public static let chopTimelineDash: CGFloat = 3
     public static let sharedFileGap: CGFloat = 6
