@@ -100,6 +100,7 @@ final class SpotIconStore {
         case .file(let path): "file:\(path)" as NSString
         case .type(let suffix): "type:\(suffix)" as NSString
         case .image(let path): "image:\(path)" as NSString
+        case .logo(let logo): "logo:\(logo.name)" as NSString
         }
     }
 
@@ -108,11 +109,23 @@ final class SpotIconStore {
         case .file(let path): bodied(NSWorkspace.shared.icon(forFile: path))
         case .type(let suffix): bodied(NSWorkspace.shared.icon(for: UTType(filenameExtension: suffix) ?? .data))
         case .image(let path): picture(path, pixels: pixels)
+        case .logo(let logo): tile(of: logo)
         }
     }
 
     private nonisolated static func picture(_ path: String, pixels: Int) -> CGImage? {
         NSImage(contentsOfFile: path).flatMap { square($0, in: fitted($0.size, side: CGFloat(pixels)), side: pixels)?.makeImage() }
+    }
+
+    private nonisolated static func tile(of logo: Logo) -> CGImage? {
+        guard let mark = picture(logo.art, pixels: pixels), let context = canvas(side: pixels) else { return nil }
+        let whole = CGFloat(pixels)
+        let body = CGRect(x: 0, y: 0, width: whole, height: whole).insetBy(dx: whole * (1 - IconBody.share) / 2, dy: whole * (1 - IconBody.share) / 2)
+        context.addPath(SpotRoundShape(radius: body.width * SpotTokens.pageTileCorner).path(in: body).cgPath)
+        context.setFillColor(logo.paint)
+        context.fillPath()
+        context.draw(mark, in: body)
+        return context.makeImage()
     }
 
     private nonisolated static func fitted(_ size: NSSize, side: CGFloat) -> NSRect {

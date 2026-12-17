@@ -16,8 +16,8 @@ public struct LinkPage: Codable, Equatable, Sendable {
         self.init(url: url, title: block.value("title"))
     }
 
-    func block(icon: URL?) -> TextBlock {
-        let fields: [(String, String?)] = [("url", url), ("title", title), ("icon", icon?.path)]
+    func block(icon: String?) -> TextBlock {
+        let fields: [(String, String?)] = [("url", url), ("title", title), ("icon", icon)]
         return TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } })
     }
 }

@@ -92,7 +92,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | -------------------------------- | ------------ | ----------------- | -------------------------------------------------------------------------------- |
 | <a id="main"></a>`main`          | Text         | Required          | The program that runs, such as `"ports.sh"`. See [The program](#the-program).    |
 | <a id="title"></a>`title`        | Text         | The folder's name | The spot's name, on its card and in the search.                                  |
-| <a id="icon"></a>`icon`          | Text         | None              | An SF Symbol, an emoji, an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square. |
+| <a id="icon"></a>`icon`          | Text         | None              | An SF Symbol, an emoji, a [logo](logos.md), an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square. |
 | <a id="detail"></a>`detail`      | Text         | None              | The line under the title.                                                        |
 | <a id="size"></a>`size`          | Text         | `"wide"`          | The card's first size: `"small"` is one cell, `"wide"` two side by side, `"square"` two by two, `"strip"` four in a row and `"large"` four by two. People change it in Arrange. |
 | <a id="keywords"></a>`keywords`  | List of text | None              | More words that find the spot in the panel's search.                             |

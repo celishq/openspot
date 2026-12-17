@@ -133,7 +133,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var fileIcon: FileIcon? {
-        image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
+        icon?.fileIcon
     }
 
     public var reachesAccountKey: Bool {

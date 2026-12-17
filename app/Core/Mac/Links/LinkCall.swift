@@ -33,7 +33,7 @@ enum LinkCall: NounCall {
                 } else {
                     do {
                         guard let mac else { throw SpotError.fault("This Mac cannot read links.") }
-                        blocks.append(try cache.keep(try await mac.read(url, wait: wait, icon: cache.icon(of: url).kept() == nil), of: url).text)
+                        blocks.append(try cache.keep(try await mac.read(url, wait: wait, icon: cache.icon(of: url) == nil), of: url).text)
                     } catch {
                         blocks.append(cache.hint(for: url).text)
                         failures.append((error as? SpotError)?.reason ?? error.localizedDescription)

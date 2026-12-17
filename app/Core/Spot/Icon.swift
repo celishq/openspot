@@ -6,6 +6,7 @@ public enum Icon: Equatable, Sendable {
     case image(String)
     case glyph(String)
     case color(String)
+    case logo(Logo)
 
     private static let pictures: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "tif", "tiff", "webp", "bmp", "pdf", "icns", "svg"]
 
@@ -13,6 +14,9 @@ public enum Icon: Equatable, Sendable {
         guard let text, !text.isEmpty else { return nil }
         if let hex = Self.hex(of: text) {
             self = .color(hex)
+        } else if text.hasPrefix(Logo.prefix) {
+            guard let logo = Logo(name: String(text.dropFirst(Logo.prefix.count))) else { return nil }
+            self = .logo(logo)
         } else if WebPictures.isWeb(text) || Self.pictures.union(Thing.ContentType.video.endings).contains((text as NSString).pathExtension.lowercased()) {
             self = .image(text)
         } else if text.contains("/") || text.hasPrefix("~") {
@@ -27,6 +31,7 @@ public enum Icon: Equatable, Sendable {
     var text: String {
         switch self {
         case .symbol(let text), .file(let text), .image(let text), .glyph(let text), .color(let text): text
+        case .logo(let logo): logo.text
         }
     }
 
@@ -50,7 +55,7 @@ public enum Icon: Equatable, Sendable {
         switch self {
         case .file(let path): .file(SpotFile.path(path, beside: url))
         case .image(let path): .image(SpotFile.path(path, beside: url))
-        case .symbol, .glyph, .color: self
+        case .symbol, .glyph, .color, .logo: self
         }
     }
 
@@ -67,7 +72,11 @@ public enum Icon: Equatable, Sendable {
         if case .color(let hex) = self { hex } else { nil }
     }
 
+    public var logo: Logo? {
+        if case .logo(let logo) = self { logo } else { nil }
+    }
+
     public var fileIcon: FileIcon? {
-        image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
+        logo.map(FileIcon.logo) ?? image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
     }
 }

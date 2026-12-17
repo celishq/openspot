@@ -8,6 +8,8 @@ struct SpotIcon: View {
     var body: some View {
         if case .file(let path)? = spot.fileIcon, path.hasSuffix(".app") {
             AppIcon(path: path, side: side)
+        } else if case .logo(let logo)? = spot.fileIcon {
+            LogoTile(logo: logo, side: side)
         } else if let icon = spot.fileIcon {
             SpotItemIcon(icon: icon, glyph: nil, symbol: nil, size: side)
                 .frame(width: side, height: side)

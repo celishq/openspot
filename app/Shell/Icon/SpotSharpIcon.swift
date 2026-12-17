@@ -8,7 +8,7 @@ struct SpotSharpIcon: View {
     @State private var loaded: CGImage?
 
     var body: some View {
-        if let path = picture.image {
+        if let path = picture.logo?.art ?? picture.image {
             let pixels = Int((size * scale).rounded())
             let cached = SpotIconStore.shared.cachedSharp(path, pixels: pixels)
             Group {

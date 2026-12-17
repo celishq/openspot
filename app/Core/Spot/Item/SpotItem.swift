@@ -88,7 +88,7 @@ public struct SpotItem: Equatable, Sendable {
     public var cardLook: AttachmentChip.Look? {
         guard let picture else { return nil }
         switch picture {
-        case .image: return AttachmentChip.Look(picture)
+        case .image, .logo: return AttachmentChip.Look(picture)
         case .file(let path) where (path as NSString).pathExtension.lowercased() == "app": return AttachmentChip.Look(picture)
         default: return badge == nil ? nil : AttachmentChip.Look(picture)
         }

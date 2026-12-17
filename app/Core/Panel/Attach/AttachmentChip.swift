@@ -14,6 +14,7 @@ public struct AttachmentChip: Equatable, Sendable {
             case .file(let path): self = .file(FileIcon(path: path))
             case .glyph(let text): self = .glyph(text)
             case .color(let hex): self = .color(hex)
+            case .logo(let logo): self = .file(.logo(logo))
             }
         }
 

@@ -1,0 +1,32 @@
+extension Logo {
+    public static let all = [
+        Logo("claude", "Claude", ground: 0xD97757, sites: ["claude.ai", "claude.com"]),
+        Logo("discord", "Discord", ground: 0x5865F2, sites: ["discord.com", "discord.gg"]),
+        Logo("figma", "Figma", sites: ["figma.com"]),
+        Logo("github", "GitHub", ground: 0x181717, sites: ["*.github.com"]),
+        Logo("gmail", "Gmail", sites: ["mail.google.com", "gmail.com"]),
+        Logo("google", "Google", sites: ["*.google.com"]),
+        Logo("google-calendar", "Google Calendar", sites: ["calendar.google.com"]),
+        Logo("google-docs", "Google Docs", sites: ["docs.google.com"]),
+        Logo("google-drive", "Google Drive", sites: ["drive.google.com"]),
+        Logo("google-forms", "Google Forms", sites: ["docs.google.com/forms", "forms.google.com", "forms.gle"]),
+        Logo("google-meet", "Google Meet", sites: ["meet.google.com"]),
+        Logo("google-search-console", "Google Search Console", sites: ["search.google.com"]),
+        Logo("google-sheets", "Google Sheets", sites: ["docs.google.com/spreadsheets", "sheets.google.com"]),
+        Logo("google-slides", "Google Slides", sites: ["docs.google.com/presentation", "slides.google.com"]),
+        Logo("jira", "Jira", ground: 0x0052CC, sites: ["*.atlassian.net/browse", "*.atlassian.net/jira"]),
+        Logo("linear", "Linear", ground: 0x111213, sites: ["linear.app"]),
+        Logo("linkedin", "LinkedIn", ground: 0x0A66C2, sites: ["*.linkedin.com", "lnkd.in"]),
+        Logo("microsoft", "Microsoft", sites: ["microsoft.com", "learn.microsoft.com", "support.microsoft.com"]),
+        Logo("miro", "Miro", ground: 0xFFDD33, sites: ["miro.com"]),
+        Logo("notion", "Notion", sites: ["*.notion.so", "*.notion.com", "*.notion.site"]),
+        Logo("openai", "OpenAI", sites: ["openai.com", "platform.openai.com", "chatgpt.com"]),
+        Logo("reddit", "Reddit", sites: ["*.reddit.com", "redd.it"]),
+        Logo("slack", "Slack", sites: ["*.slack.com"]),
+        Logo("spotify", "Spotify", ground: 0x1ED760, sites: ["spotify.com", "open.spotify.com"]),
+        Logo("stripe", "Stripe", ground: 0x533AFD, sites: ["*.stripe.com"]),
+        Logo("telegram", "Telegram", sites: ["telegram.org", "web.telegram.org", "t.me"]),
+        Logo("x", "X", ground: 0x000000, sites: ["x.com", "twitter.com"]),
+        Logo("youtube", "YouTube", sites: ["youtube.com", "m.youtube.com", "youtu.be"])
+    ]
+}

@@ -21,10 +21,14 @@ struct SpotAttachmentCard: View, Equatable {
             shape.fill(SpotTheme.attachmentFace)
                 .shadow(color: SpotTheme.attachmentFarShadow.color, radius: SpotTokens.attachmentFarShadowRadius, y: SpotTokens.attachmentFarShadowDrop)
                 .shadow(color: SpotTheme.attachmentNearShadow.color, radius: SpotTokens.attachmentNearShadowRadius, y: SpotTokens.attachmentNearShadowDrop)
-                .spotShown(!isQuiet)
+                .spotShown(!isQuiet && !isLogo)
         }
-        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder / scale).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder / scale).padding(-SpotTokens.attachmentBorder / scale).spotShown(!isQuiet))
+        .overlay(SpotRoundShape(radius: SpotTokens.attachmentCardRadius + SpotTokens.attachmentBorder / scale).strokeBorder(SpotTheme.attachmentRim, lineWidth: SpotTokens.attachmentBorder / scale).padding(-SpotTokens.attachmentBorder / scale).spotShown(!isQuiet && !isLogo))
         .overlay(alignment: .bottomTrailing) { kindMark }
+    }
+
+    private var isLogo: Bool {
+        if case .file(.logo) = look { true } else { false }
     }
 
     @ViewBuilder
@@ -34,6 +38,10 @@ struct SpotAttachmentCard: View, Equatable {
             SpotNativeIcon(path: path, size: SpotTokens.attachmentIcon / IconBody.share)
                 .frame(width: SpotTokens.attachmentIcon, height: SpotTokens.attachmentIcon)
                 .clipShape(SpotRoundShape(radius: SpotTokens.attachmentIconRadius))
+                .grayscale(isQuiet ? 1 : 0)
+                .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
+        case .file(.logo(let logo)):
+            LogoTile(logo: logo, side: SpotTokens.attachmentCard)
                 .grayscale(isQuiet ? 1 : 0)
                 .opacity(isQuiet ? SpotTheme.attachmentQuietPicture : 1)
         case .file(let file):

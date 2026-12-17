@@ -27,6 +27,7 @@ enum SpotChoiceMenu {
             case .file(let path): await SpotIconStore.shared.native(path, pixels: SpotTokens.choiceMenuPixels).map(bodied)
             case .image(let path): await SpotIconStore.shared.image(.image(path)).map(bodied)
             case .symbol(let name): NSImage(systemSymbolName: name, accessibilityDescription: nil)
+            case .logo(let logo): await SpotIconStore.shared.image(.logo(logo)).map(bodied)
             default: nil
             }
         }

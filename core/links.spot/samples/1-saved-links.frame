@@ -29,27 +29,27 @@ close=false
 
 item=calendar
 title=Team calendar
-detail=calendar.example.com
+detail=calendar.google.com
 hides=reveal
-icon=link
+icon=logo:google-calendar
 
 item=docs
 title=Project docs
-detail=docs.example.com
+detail=docs.google.com
 hides=reveal
-icon=link
+icon=logo:google-docs
 
 item=mail
 title=Mail
-detail=mail.example.com
+detail=mail.google.com
 hides=reveal
-icon=link
+icon=logo:gmail
 
 item=tracker
 title=Issue tracker
-detail=tracker.example.com
+detail=github.com
 hides=reveal
-icon=link
+icon=logo:github
 
 item=weather
 title=Weather

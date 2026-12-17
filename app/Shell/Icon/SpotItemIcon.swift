@@ -47,6 +47,9 @@ struct SpotItemIcon: View {
                 .fill(PartColor(text: color)?.colour ?? SpotTheme.ink)
                 .frame(width: side, height: side)
                 .frame(width: size, height: size)
+        } else if case .logo(let logo)? = icon {
+            LogoTile(logo: logo, side: size * IconBody.share)
+                .frame(width: size, height: size)
         } else if let icon {
             SpotFileIconView(icon: icon, size: size)
         } else if let glyph, let picture = SpotGlyphPicture.image(glyph, side: size, fontSize: size * SpotType.itemGlyphShare) {

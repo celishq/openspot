@@ -22,6 +22,7 @@ struct NodeIcon: View {
         case .file(let path): SpotItemIcon(icon: FileIcon(path: path), glyph: nil, symbol: nil, size: side)
         case .image(let path): SpotItemIcon(icon: .image(path), glyph: nil, symbol: nil, size: side)
         case .color(let hex): SpotItemIcon(color: hex, size: side)
+        case .logo(let logo): SpotItemIcon(icon: .logo(logo), glyph: nil, symbol: nil, size: side)
         case nil: EmptyView()
         }
     }
