@@ -7,7 +7,7 @@ enum SpotOpenWindows {
             throw SpotError.failed(1, "Openspot cannot read your windows. Allow it in Accessibility.", fix: URL(string: SpotClipboard.accessibility)!)
         }
         guard SpotSession.readIsOpen() else { throw SpotError.fault("Openspot cannot read your windows while the screen is locked.") }
-        let running = SpotOtherApp.all().filter { app == nil || $0.id == app }
+        let running = SpotDockApp.all().filter { app == nil || $0.id == app }
         let system = Dictionary(grouping: SpotSystemWindow.readAll(), by: \.pid)
         guard let shown = SpotSpaces.readShown() else { throw spaceless }
         let past = SpotWindowWatch.past.withLock { $0 }
@@ -24,7 +24,7 @@ enum SpotOpenWindows {
 
     private static let spaceless = SpotError.fault("Openspot cannot tell which windows are on another Space.")
 
-    private static func seen(of app: SpotOtherApp) throws -> [WindowSight.Seen] {
+    private static func seen(of app: SpotDockApp) throws -> [WindowSight.Seen] {
         let (windows, error) = SpotWindowElement.windows(of: SpotWindowElement.app(app.pid))
         guard error == .success || kill(app.pid, 0) != 0 else { throw SpotError.fault("Openspot cannot read the windows of \(app.name).") }
         return windows.compactMap { window in

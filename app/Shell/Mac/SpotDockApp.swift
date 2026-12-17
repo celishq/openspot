@@ -1,7 +1,7 @@
 import AppKit
 import OpenspotCore
 
-struct SpotOtherApp: Equatable, Sendable {
+struct SpotDockApp: Equatable, Sendable {
     let pid: pid_t
     let id: String
     let name: String
@@ -15,8 +15,8 @@ struct SpotOtherApp: Equatable, Sendable {
         isHidden = app.isHidden
     }
 
-    static func all() -> [SpotOtherApp] {
-        NSWorkspace.shared.runningApplications.compactMap(SpotOtherApp.init)
+    static func all() -> [SpotDockApp] {
+        NSWorkspace.shared.runningApplications.compactMap(SpotDockApp.init)
     }
 
     static func quit(_ id: String) throws {

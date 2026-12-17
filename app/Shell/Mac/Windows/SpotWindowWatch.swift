@@ -48,7 +48,7 @@ final class SpotWindowWatch: @unchecked Sendable {
 
     @MainActor
     private func launched(_ app: NSRunningApplication?) {
-        guard let app = app.flatMap(SpotOtherApp.init) else { return }
+        guard let app = app.flatMap(SpotDockApp.init) else { return }
         thread.add { [self] in follow(app, isNew: true) }
     }
 
@@ -60,7 +60,7 @@ final class SpotWindowWatch: @unchecked Sendable {
 
     @MainActor
     private func look() {
-        let running = SpotOtherApp.all()
+        let running = SpotDockApp.all()
         thread.add { [self] in
             for app in running {
                 if let kept = apps[app.pid] { kept.look() } else { follow(app, isNew: false) }
@@ -70,7 +70,7 @@ final class SpotWindowWatch: @unchecked Sendable {
         }
     }
 
-    private func follow(_ app: SpotOtherApp, isNew: Bool) {
+    private func follow(_ app: SpotDockApp, isNew: Bool) {
         guard apps[app.pid] == nil else { return }
         let windows = SpotAppWindows(pid: app.pid, app: app.id) { [weak self] in self?.take($0) }
         apps[app.pid] = windows

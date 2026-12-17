@@ -32,7 +32,7 @@ final class SpotMac: MacEvents {
             link: { AppCommandLink.item },
             pickColor: { await SpotColorPick.pick() },
             pickFolder: { await SpotFolderPick.pick() },
-            quitApp: { try SpotOtherApp.quit($0) },
+            quitApp: { try SpotDockApp.quit($0) },
             openText: { SpotTextEditor.open($0) },
             openFiles: { $0.forEach { NSWorkspace.shared.open($0) } },
             revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) }
