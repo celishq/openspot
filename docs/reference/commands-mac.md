@@ -14,7 +14,7 @@ openspot screen shot
 | `calendar`  | Reads and adds events.                        |
 | `reminders` | Reads, adds and ticks reminders.              |
 | `screen`    | Takes pictures and recordings of the screen.  |
-| `window`    | Reads and moves the front window.             |
+| `window`    | Lists windows, and moves the front one.       |
 | `color`     | Asks people for a colour.                     |
 | `power`     | Keeps the Mac awake and reads its power.      |
 | `bluetooth` | Finds, reads and writes Bluetooth LE devices. |
@@ -336,6 +336,28 @@ Moves the front window to a frame, `x y width height`.
 
 - `50%`, `1/2` or a number from 0 to 1 is a part of the area, and any other number is points.
 - With more frames, it moves to the frame after the one it holds now.
+
+</details>
+
+<details>
+<summary><code>window list</code> — Lists the open windows of your apps.</summary>
+
+## window list
+
+`openspot window list [bundle-id]`
+
+Needs `windows`. Works in a read. Any spot can run it.
+
+Prints each open window of the app, or of every app, as a block: `item=` its id, `app=` the app's bundle ID, `title=`
+and `state=`.
+
+- `state` is `shown`, `minimized`, `hidden` with its app, or `elsewhere`, on another Space.
+- A window `elsewhere` has no `title=`. A few of these are leftovers of a window that closed, which macOS drops later.
+- It prints nothing when the app has no open window, or isn't open.
+- It fails while the screen is locked, or when it can't read an app's windows. So nothing printed, with code 0, means
+  that no window is open.
+- It leaves out menus, tooltips, sheets and floating panels, and the windows of Openspot and of apps with no icon in the
+  Dock.
 
 </details>
 

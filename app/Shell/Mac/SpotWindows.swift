@@ -9,4 +9,8 @@ struct SpotWindows: MacWindows {
     func move(_ move: WindowMove) async throws {
         try await SpotBlocking.run { try SpotWindow.front().move(move) }
     }
+
+    func list(of app: String?) async throws -> [MacWindow] {
+        try await SpotBlocking.run { try SpotOpenWindows.read(of: app) }
+    }
 }
