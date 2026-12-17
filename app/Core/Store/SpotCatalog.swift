@@ -86,12 +86,16 @@ public struct SpotCatalog: Sendable {
         )
     }
 
+    private static func readOffer(of id: String, in stores: [StoreSource]) -> (name: String, folder: URL, source: StoreSource)? {
+        for source in stores {
+            if let spot = source.spots().first(where: { $0.id == id })?.spots.first, let folder = source.find(id) { return (spot.name, folder, source) }
+        }
+        return nil
+    }
+
     public func install(_ id: String, in places: AppPlaces, from source: StoreSource? = nil, command: String? = nil) throws -> SpotInstall? {
         if readItem(id)?.isCore == true { return nil }
-        let found = (source.map { [$0] } ?? stores).lazy.compactMap { source in
-            source.spots().first { $0.id == id }?.spots.first.flatMap { spot in source.find(id).map { (name: spot.name, folder: $0, source: source) } }
-        }.first
-        guard let found else {
+        guard let found = Self.readOffer(of: id, in: source.map { [$0] } ?? stores) else {
             guard readItem(id) != nil else {
                 throw SpotError.failed(1, "`\(id)` is not a spot of the store. Run `openspot store list` to see each one.")
             }

@@ -164,6 +164,7 @@ A share ships the built program, so a Mac with no developer tools runs it.
 - The program must be a universal binary, for Apple silicon and Intel, or the share fails.
 - A share also holds the source of the program and of each view. `openspot check spots` fails without it.
 - A fork runs the same `build`.
+- A program that only another compiler changed makes no new version. Your next share or publish sends the program you signed.
 - Openspot builds each view itself.
 
 ### Tests

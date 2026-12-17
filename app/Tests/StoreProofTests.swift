@@ -17,7 +17,9 @@ final class StoreProofTests: XCTestCase {
         if signed.isEmpty { throw XCTSkip("No spot of \(name)/ is signed yet. Run `make store-sign` with the project's account and commit the result.") }
 
         for spot in spots {
-            XCTAssertNoThrow(try SpotPackage(contentsOf: store.appendingPathComponent(spot)).checkedProof(), "\(spot) does not verify")
+            let package = try SpotPackage(contentsOf: store.appendingPathComponent(spot))
+            let proof = try XCTUnwrap(package.proof, "\(spot) is not signed")
+            XCTAssertEqual(package.changedSources(since: proof.last), [], "\(spot) changed after it was signed")
         }
     }
 }

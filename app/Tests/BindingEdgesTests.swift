@@ -72,10 +72,18 @@ final class BindingEdgesTests: SpotRunsCase {
 
         try XCTUnwrap(runs.byID["s1"]).pressCard()
 
-        try await wait("the end of the chain") { self.log("codes").count == 5 }
+        try await wait("the end of the chain. \(chainTrace)") { self.log("codes").count == 5 }
         XCTAssertEqual(log("codes"), ["s5 2", "s4 0", "s3 0", "s2 0", "s1 0"])
         XCTAssertEqual(log("errors"), ["next.go would make the chain s1 → s2 → s3 → s4 → s5 → s6 deeper than 4 runs, so Openspot did not run it."])
         XCTAssertEqual(log("s6-log"), [])
+    }
+
+    private var chainTrace: String {
+        let spots = (1...6).map { index in
+            let calls = runs.byID["s\(index)"]?.calls ?? []
+            return "s\(index): started \(log("s\(index)-log").count), calls \(calls.map { $0.isStopped ? "stopped" : "going" })"
+        }
+        return (spots + ["pids \(log("pids"))", "codes \(log("codes"))", "errors \(log("errors"))"]).joined(separator: "; ")
     }
 
     func testAStayingSpotThatWaitsInARunKeepsItsLastAnswerAndAnswersTheNewTextOnceTheWaitEnds() async throws {

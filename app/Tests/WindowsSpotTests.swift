@@ -4,20 +4,29 @@ import XCTest
 final class WindowsSpotTests: RepoSpotsCase {
     private static let link = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 
-    private static let program = Task { () throws -> URL in
+    private static let program = Task { try await build() }
+    private static let standInProgram = Task { try await build(standIns: standIns) }
+    private static let moved = "-0.01 25 720 875"
+
+    private static func build(standIns: [String: String] = [:]) async throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-windows-\(UUID().uuidString)/windows.spot", isDirectory: true)
         try FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Repo.spot("windows"), to: folder)
+        for (file, text) in standIns { try text.write(to: folder.appendingPathComponent("sources/\(file)"), atomically: true, encoding: .utf8) }
         guard let build = SpotBuild(folder: folder) else { throw SpotError.fault("Windows names no build.") }
         try await build.run()
         return build.program
     }
-    private static let moved = "-0.01 25 720 875"
 
-    private func standIn(_ folder: URL) -> [String: String] {
-        ["board.swift": """
+    private static let standIns = [
+        "board.swift": """
         import Foundation
-        \(Self.note(to: folder))
+        let folder = ProcessInfo.processInfo.environment["OPENSPOT_DATA"] ?? ""
+        func note(_ word: String) {
+            let file = folder + "/notes"
+            let old = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+            try? (old + word + "\\n").write(toFile: file, atomically: true, encoding: .utf8)
+        }
         enum Choice {
             case place(CGRect)
             case save(Zone)
@@ -57,19 +66,18 @@ final class WindowsSpotTests: RepoSpotsCase {
             let window: Held?
             let displays = [CGRect(x: 0, y: 25, width: 1440, height: 875)]
             static func read() -> Front {
-                let text = (try? String(contentsOfFile: "\(folder.path)/frame", encoding: .utf8)) ?? "100 120 800 600"
+                let text = (try? String(contentsOfFile: folder + "/frame", encoding: .utf8)) ?? "100 120 800 600"
                 let side = text.split(separator: " ").compactMap { Double($0) }
                 return Front(window: Held(id: "7-42", frame: CGRect(x: side[0], y: side[1], width: side[2], height: side[3])))
             }
         }
-        """]
-    }
+        """
+    ]
 
-    private func windows(in folder: URL, board: String = "", openspot: String = "echo \"$*\" >> '%@/calls'", program built: URL? = nil) async throws -> (ScriptProcess, SpotFrames) {
+    private func windows(in folder: URL, board: String = "", openspot: String = "echo \"$*\" >> '%@/calls'") async throws -> (ScriptProcess, SpotFrames) {
         try "#!/bin/sh\n[ \"$1\" = notify ] && { shift; echo \"$*\" >> '\(folder.path)/toasts'; exit 0; }\n\(openspot.replacingOccurrences(of: "%@", with: folder.path))\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
         try "#!/bin/sh\necho \"$*\" >> '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
-        let program = if let built { built } else { try await swiftSpot("windows", in: folder, standIns: standIn(folder)) }
-        let script = staying(program, as: "windows", home: folder, variables: ["BOARD": board, "OPENSPOT_DATA": folder.path])
+        let script = staying(try await Self.standInProgram.value, as: "windows", home: folder, variables: ["BOARD": board, "OPENSPOT_DATA": folder.path])
         return (script, SpotFrames(script.start()))
     }
 
@@ -223,9 +231,8 @@ final class WindowsSpotTests: RepoSpotsCase {
     func testAWindowThatCannotGetAsSmallAsItsZoneStillTakesTheNextOneAfterTheSpotStartsAgain() async throws {
         let folder = try temporaryFolder()
         let stuck = "echo \"$*\" >> '%@/calls'\nprintf '0 25 720 875' > '%@/frame'"
-        let program = try await swiftSpot("windows", in: folder, standIns: standIn(folder))
         for call in 0..<4 {
-            let (script, frames) = try await windows(in: folder, openspot: stuck, program: program)
+            let (script, frames) = try await windows(in: folder, openspot: stuck)
             pressSides(call, of: script)
             try await wait("the end of press \(call)") { frames.ends.count == 1 }
             script.stop()

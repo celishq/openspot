@@ -34,7 +34,7 @@ public final class SettingsBook {
     @ObservationIgnored private var landing: SettingsPlace?
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var readID = 0
-    @ObservationIgnored private var building: Task<Void, Never>?
+    @ObservationIgnored private(set) var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
     @ObservationIgnored var copiedSecret: ClipboardLoan?

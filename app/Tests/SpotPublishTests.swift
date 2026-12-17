@@ -102,6 +102,37 @@ final class SpotPublishTests: XCTestCase {
         XCTAssertEqual(answer.code, 0, answer.errors)
     }
 
+    func testPublishAfterAnotherToolchainBuiltTheSameSourceKeepsTheVersionAndShipsTheSignedProgram() async throws {
+        try signIn()
+        try await buildCups(source: "Cups", toolchain: 1)
+        let first = try await call(["spot", "publish", "cups", store.path])
+        try await buildCups(source: "Cups", toolchain: 2)
+        let again = try await call(["spot", "publish", "cups", store.path])
+        let package = try SpotPackage(contentsOf: store.appendingPathComponent("cups.spot"))
+        try await buildCups(source: "More cups", toolchain: 2)
+        let changed = try await call(["spot", "publish", "cups", store.path])
+
+        XCTAssertTrue(first.output.hasPrefix("Published Cups Version 1"), first.output + first.errors)
+        XCTAssertTrue(again.output.hasPrefix("Published Cups Version 1"), again.output + again.errors)
+        XCTAssertEqual(try package.checkedProof().version, 1)
+        XCTAssertEqual(package.text(of: "cups", in: "cups.spot"), "#!/bin/sh\necho 'title=Cups'\n# toolchain 1")
+        XCTAssertEqual(try String(contentsOf: spots.appendingPathComponent("cups.spot/cups"), encoding: .utf8), "#!/bin/sh\necho 'title=More cups'\n# toolchain 2")
+        XCTAssertTrue(changed.output.hasPrefix("Published Cups Version 2"), changed.output + changed.errors)
+    }
+
+    private func buildCups(source: String, toolchain: Int) async throws {
+        let folder = spots.appendingPathComponent("cups.spot")
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let compiler = root.appendingPathComponent("toolchain")
+        try "# toolchain \(toolchain)".write(to: compiler, atomically: true, encoding: .utf8)
+        try "main = 'cups'\nbuild = \"cat cups.src '\(compiler.path)' > cups; chmod +x cups\"\ntitle = 'Cups'\n"
+            .write(to: folder.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\necho 'title=\(source)'\n".write(to: folder.appendingPathComponent("cups.src"), atomically: true, encoding: .utf8)
+        let build = try await call(["spot", "build", "cups"])
+        XCTAssertEqual(build.code, 0, build.errors)
+    }
+
     func testPublishNeedsAnAccountAndTheApp() async throws {
         let none = try await call(["spot", "publish", "cups", store.path])
         let api = CommandAPI(mac: Mac(), places: places)

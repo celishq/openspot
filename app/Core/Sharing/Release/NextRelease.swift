@@ -20,12 +20,14 @@ public struct NextRelease: Sendable {
         _ = try await SpotTest(folder: place).run()
         if let fault = MachProgram.fault(of: spot.url, name: spot.name, manifest: Manifest(folder: place)) { throw SpotError.failed(1, fault) }
         let named = try Manifest.spotID(in: place)
-        lineage = SpotLineage(of: place, in: places.proofs)
+        let lineage = SpotLineage(of: place, in: places.proofs)
+        self.lineage = lineage
         id = lineage.spot ?? named
-        package = try SpotPackage(sharing: spot, from: folder.scan()).naming(id: id)
+        let package = try SpotPackage(sharing: spot, from: folder.scan()).naming(id: id)
         let base = lineage.readBase(of: owner, for: package)
         let ownRelease = base.flatMap { $0.last.account == owner ? $0.last : nil }
         self.base = base
+        self.package = try ownRelease.map { try package.holdingProgram(of: $0, blob: lineage.readBlob) } ?? package
         isSignerChopNew = ownRelease.map { release in
             let chop = places.chop(of: release.account)
             return chop.isFound() && ChopFiles.read(chop)?.hash != release.chop

@@ -275,7 +275,7 @@ extension SpotRun {
     public func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft) async throws -> CallAnswer {
         let word: String? = if case .word(let name) = action.kind, draft.form.action == nil { name } else { nil }
         let call = draft.form.action ?? (word == nil ? action.callName : ScriptEntry.command.name)
-        guard let key = freeKey(call, item: word == nil ? item?.run : nil) else { return .stopped }
+        guard let key = freeKey(call, item: word == nil ? item?.run : nil, pastAnswered: true) else { return .stopped }
         let message = word.map { ScriptEntry.command.message([$0], then: draft.inputs) }
             ?? Message(call, inputs: draft.inputs + (item.map { [TextBlock.Field(key: Self.itemInput, value: $0.run)] } ?? []))
         let pipe = subjectPipe.flatMap { word == nil && $0.action == call ? $0.pipe : nil }
@@ -294,9 +294,9 @@ extension SpotRun {
         return .done
     }
 
-    private func freeKey(_ call: String, item: String? = nil, onCard: Bool = false) -> String? {
+    private func freeKey(_ call: String, item: String? = nil, onCard: Bool = false, pastAnswered: Bool = false) -> String? {
         let key = onCard ? Self.cardKey : Self.key(call: call, item: item)
-        guard let running = running(key) else { return key }
+        guard let running = calls.first(where: { $0.key == key && !(pastAnswered && $0.heard > 0) }) else { return key }
         stopPressed(running)
         return nil
     }
