@@ -199,6 +199,7 @@ public final class SpotsModel {
     public let keys = KeyRecording()
     @ObservationIgnored var entryKeyIsOff = false
     @ObservationIgnored var askedAnswer: String?
+    @ObservationIgnored var askedRecording: String?
 
     public func hold(_ modifiers: Shortcut.Modifiers) {
         holdCommand(modifiers.contains(.command))

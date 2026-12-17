@@ -15,6 +15,7 @@ extension SpotsModel {
         guard askedAnswer != answer else { return }
         askedAnswer = answer
         toggleRecording(id: part.id)
+        askedRecording = part.id
     }
 
     func takeKeyField() {
@@ -70,6 +71,7 @@ extension SpotsModel {
         asOnePress {
             guard recording != nil else { return }
             recording = nil
+            askedRecording = nil
             takeEntryKey()
         }
     }

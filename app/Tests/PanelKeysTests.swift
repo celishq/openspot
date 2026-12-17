@@ -462,6 +462,22 @@ final class PanelKeysTests: PanelCase {
         XCTAssertEqual(pickCalls, ["record"])
     }
 
+    func testEscOfAnAskedRecordingGoesBackAlsoAfterAReadThatNoLongerAsks() async throws {
+        try await openChoice()
+        model.push(FlowSheet(spot: "choice", route: "second"))
+        let run = try XCTUnwrap(model.runsByID["choice"])
+        try await wait("the second page") { run.route == "second" && self.keyField != nil && run.calls.isEmpty }
+        XCTAssertTrue(model.handleKey(escape))
+        try await wait("the recording") { self.model.recording == "key" && run.calls.isEmpty }
+        run.show(need: .change)
+        try await wait("the read that does not ask") { self.keyField?.asksToRecord == false && run.calls.isEmpty }
+
+        XCTAssertTrue(model.handleKey(escape))
+
+        XCTAssertNil(model.recording)
+        XCTAssertEqual(model.flow.index, 0)
+    }
+
     func testAKeyRecordedThroughTheButtonIsSentAndTheFocusGoesToUse() async throws {
         try await openChoice()
         XCTAssertTrue(model.handleKey(escape))
