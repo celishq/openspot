@@ -12,6 +12,7 @@ final class FakeHost: SpotsHost {
     var isMouseDown = false
     var pastedPaths: [String] = []
     var motions: [PanelMotion?] = []
+    var lockMotions: [PanelMotion?] = []
     var floats: [String] = []
     var landings: [String] = []
     var arranged: [Bool] = []
@@ -279,10 +280,12 @@ final class FakeHost: SpotsHost {
         let hint = model.map { ($0.panelHint, $0.sheetHint) }
         let hidden = model?.isAttachmentHidden
         let query = model?.query
+        let locks = model?.locks.keys.sorted()
         let menuFoot = model?.menuContentHeight
         let showsDrop = model?.incomingDrop.showsField
         changeDepth += 1
         body()
+        if model?.locks.keys.sorted() != locks { lockMotions.append(motion) }
         changeDepth -= 1
         if let hidden, hidden != model?.isAttachmentHidden { hiddenWrites.append((motion, changeDepth, query)) }
         if let model, menuFoot != model.menuContentHeight { menuFootWrites.append((motion, changeDepth)) }

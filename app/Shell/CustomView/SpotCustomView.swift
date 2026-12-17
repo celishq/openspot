@@ -31,7 +31,7 @@ struct SpotCustomView: View, @MainActor Equatable {
     }
 
     private var corner: CGFloat {
-        room == nil ? SurfaceEdge(card: card, mark: .view).radius : surface.inner().radius
+        room == nil ? SurfaceEdge(card: card).radius : surface.inner().radius
     }
 
     var body: some View {

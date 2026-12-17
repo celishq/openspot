@@ -77,13 +77,9 @@ extension SpotsModel {
 
     public func fix(_ id: String) {
         asOnePress {
-            guard let standing = settingsBook.spots.standing(id), standing.fix != nil else { return }
+            guard let standing = settingsBook.spots.standing(id) else { return }
             let book = settingsBook
-            if standing.readiness == .review, let use = standing.lock.refused.first {
-                Task { await book.review(id, use: use) }
-            } else {
-                Task { await book.allow(id) }
-            }
+            Task { await book.fix(standing) }
         }
     }
 

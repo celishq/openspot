@@ -102,7 +102,7 @@ extension SpotsModel {
         endGrant()
         toast(ToastNote(words: done.name.map { "\($0) is ready" } ?? "Openspot can use \(MacAccess.names(done.steps))"), of: done.spot ?? "")
         guard let press else { return }
-        if let id = done.spot, locks[id] != nil { locks[id] = nil }
+        if let id = done.spot { unlock(id) }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
         guard let entry = entry(press) else { return }
         guard entry.kind.opensSheet, !entry.spot.opensToKeys else { return }

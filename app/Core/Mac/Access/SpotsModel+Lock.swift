@@ -17,14 +17,17 @@ extension SpotsModel {
     private nonisolated static func locks(of spots: [Spot], api: CommandAPI?) async -> [String: AccessLock] {
         guard let api else { return [:] }
         let needed = Set(spots.flatMap(\.needs).map(\.access))
-        let read = MacAccess.allCases.filter { ![.automation, .accessibility].contains($0) && (!$0.mayStartProcess || needed.contains($0)) }
+        let read = MacAccess.allCases.filter { $0 != .automation && (!$0.mayStartProcess || needed.contains($0)) }
         await api.system.read(read, from: api.mac, browsers: [])
         await api.system.readRefused(in: api)
         let facts = api.system.facts
-        var statuses = facts.statuses
-        if let accesses = api.mac.accesses { statuses[.accessibility] = await accesses.status(of: .accessibility) }
-        let locks = spots.map { ($0.id, AccessLock($0, statuses: statuses, refused: facts.refused?[$0.id] ?? [:])) }
+        let locks = spots.map { spot in (spot.id, AccessLock(spot, statuses: facts.statuses, refused: facts.refused.map { $0[spot.id] ?? [:] })) }
         return Dictionary(locks.filter { !$0.1.isEmpty }) { first, _ in first }
+    }
+
+    func unlock(_ id: String) {
+        guard locks[id] != nil else { return }
+        take(locks.filter { $0.key != id })
     }
 
     private func take(_ found: [String: AccessLock]) {
