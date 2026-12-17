@@ -79,7 +79,7 @@ extension Store {
                 file.spots.first.map { spot in
                     let proof = places.readProof(of: spot)
                     let published = proof.map { Date(timeIntervalSince1970: TimeInterval($0.last.event.createdAt)) }
-                    return card(id: file.id, spot: spot, copy: places.readCopy(of: spot, in: source, as: had[file.id]), proof: proof, updated: published.map { SpotRevision(date: $0, hash: "").day(now: now) }, published: published, drawsViews: false, in: places)
+                    return card(id: file.id, spot: spot, copy: places.readCopy(of: spot, in: source, as: had[file.id]), proof: proof, updated: published?.day(now: now), published: published, drawsViews: false, in: places)
                 }
             }, kept: orders[.source(source)])
         }

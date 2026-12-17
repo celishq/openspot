@@ -40,9 +40,7 @@ public struct SpotRevision: Comparable, Hashable, Sendable {
     }
 
     public func day(now: Date) -> String {
-        let calendar = Calendar.current
-        let style = Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone).day().month(.abbreviated)
-        return calendar.component(.year, from: date) == calendar.component(.year, from: now) ? date.formatted(style) : date.formatted(style.year())
+        date.day(now: now)
     }
 
     public func updatedLine(now: Date) -> String {
