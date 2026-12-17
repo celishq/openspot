@@ -608,8 +608,14 @@ final class NewSpotTests: BuiltInCase {
         try fake("codex", "cat > /dev/null")
         try forgetWays()
 
-        let output = Frame(text: try await edit(try editSheet(of: "weather"), "build", input: "input.describe=Add a refresh button\nsetting.agent=codex\nsetting.place=openspot\n"))
+        let sheet = try editSheet(of: "weather")
+        let input = "input.describe=Add a refresh button\nsetting.agent=codex\nsetting.place=openspot\n"
 
+        let built = try await edit(sheet, "build", input: input)
+        let output = Frame(text: try await edit(sheet, "new.run", input: input))
+
+        XCTAssertTrue(built.contains("title=Changing weather…"), built)
+        XCTAssertEqual(Frame(text: built).parts, [])
         XCTAssertEqual(output.parts.first { $0.id == "agent" }?.value, "codex")
     }
 

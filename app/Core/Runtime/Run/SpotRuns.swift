@@ -216,7 +216,7 @@ public final class SpotRuns {
         editor != nil
     }
 
-    private var editor: Spot? {
+    var editor: Spot? {
         byID.values.lazy.map(\.spot).first { $0.editsSpots && $0.isBuiltIn }
     }
 

@@ -19,18 +19,14 @@ in_shell() {
   "$(person_shell)" -ic "set +m; $line \"\$@\"" "$line" "$@"
 }
 
-# Shows the step $1 of the run: on the card of New spot, with sparkles in place of its icon, and in each sheet that
-# lists the run. The Edit sheet of a spot hears no event of New spot, so its own run draws it again.
+# Shows the step $1 of the run: on the card of New spot, with sparkles in place of its icon, and by an event in
+# each sheet that lists the run.
 show_step() {
   openspot_keep "$runs/$$/step" "$1"
-  if [ -n "$spot" ]; then
-    sheet ''
-  else
-    printf 'frame=\nicon=sparkles\n'
-    openspot_kv title "$title"
-    openspot_kv detail "$1"
-    printf '\n'
-  fi
+  printf 'frame=\nicon=sparkles\n'
+  openspot_kv title "$title"
+  openspot_kv detail "$1"
+  printf '\n'
   printf -- '---\n'
   openspot emit run id="$$" > /dev/null 2>&1 || true
 }
@@ -58,7 +54,7 @@ run() {
     codex) set -- exec --json --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true -C "$folder" - ;;
     *) echo "Openspot cannot run $1 with no window." >&2; exit 1 ;;
   esac
-  if [ -n "$spot" ]; then title="Changing $spot…"; else title='Building a spot…'; fi
+  if [ -n "$spot" ]; then title="Changing ${spot}…"; else title='Building a spot…'; fi
   openspot_keep "$runs/$$/asked" "$(printf '%s' "$text" | tr '\n' ' ')"
   openspot_keep "$runs/$$/spot" "$spot"
   agent_pid=

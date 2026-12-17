@@ -98,8 +98,9 @@ extension SpotRuns {
         let request = caller?.request
         let isByPerson = request?.isByPerson ?? false
         let chain = (request?.chain ?? []) + [spot.id]
-        for run in byID.values {
-            for binding in run.spot.bindings where binding.spot == spot.id {
+        let source = OwnedSheet.owner(of: spot.id) == nil ? spot.id : editor?.id
+        for run in byID.values where OwnedSheet.owner(of: run.spot.id) == nil || run.isInView {
+            for binding in run.spot.bindings where binding.spot == source {
                 let heard = Manifest.BoundEvent(binding: binding.name, event: event)
                 if run.spot.triggers.bindings.contains(heard) { run.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
             }

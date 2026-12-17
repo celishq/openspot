@@ -497,7 +497,7 @@ evening = { type = "choice", title = "Start the evening at", description = "Toda
 
 [scripts.forget.actions.keep]
 
-[scripts.new.actions.builds]
+[scripts.new.actions.build]
 
 [scripts.new.actions.clear]
 
@@ -508,8 +508,6 @@ evening = { type = "choice", title = "Start the evening at", description = "Toda
 [scripts.new.actions.folder]
 
 [scripts.new.actions.guide]
-
-[scripts.new.actions.make]
 
 [scripts.themes.actions.delete]
 

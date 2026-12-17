@@ -150,8 +150,8 @@ send() {
     term-*) terminal "$me" "$(way_of "$me" "$at" opens)" "$words" ;;
     app-*) in_app "$at" "$(way_of "$me" "$at" opens)" "$words" ;;
   esac
-  # The sheet of New spot draws itself again at the event that ends a run, with the words typed since.
-  [ "$at" = openspot ] && [ -z "$spot" ] || sheet ''
+  # Each sheet that lists a run draws itself again at the event that ends it, with the words typed since.
+  [ "$at" = openspot ] || sheet ''
 }
 
 [ "$1" != build ] || [ -n "$all_ways" ] || look

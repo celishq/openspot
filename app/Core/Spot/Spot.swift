@@ -231,6 +231,8 @@ public struct Spot: Equatable, Sendable {
         )
         spot.isBuiltIn = true
         spot.editedFile = owner.url
+        spot.events = self.events
+        spot.bindings = self.bindings
         return spot
     }
 
