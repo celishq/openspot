@@ -11,7 +11,7 @@ extension SpotsModel {
         Set(runsByID.filter(\.value.isNew).keys)
     }
 
-    public func isNew(_ entry: Entry) -> Bool {
+    func isNew(_ entry: Entry) -> Bool {
         entry.item == nil && runsByID[entry.id]?.isNew == true
     }
 

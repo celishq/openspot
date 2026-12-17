@@ -14,7 +14,7 @@ struct SpotResizeHandle: View {
     }
 
     private static func rim(of size: SpotSize) -> Path {
-        let shape = SurfaceEdge(card: size, mark: .resize)
+        let shape = SurfaceEdge(card: size)
         let radius = shape.radius
         let card = CGRect(x: 0, y: 0, width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
         let name = Rim(size: card.size, radius: radius)

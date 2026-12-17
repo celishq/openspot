@@ -680,6 +680,21 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(host.lockMotions, [.fade])
     }
 
+    func testTheCornerOfACardShowsItsLockBeforeNewAndNewOnceTheLockGoes() async throws {
+        try await wait("the marks") { self.waiting == ["standup", "agenda"] }
+        let agenda = try XCTUnwrap(model.entry("agenda"))
+        XCTAssertEqual(model.cornerMark(of: agenda), .locked)
+        XCTAssertTrue(model.isNew(agenda))
+
+        accesses.set(.calendars, to: .allowed)
+        model.readLocks()
+
+        try await wait("the lock goes") { !self.waiting.contains("agenda") }
+        XCTAssertEqual(model.cornerMark(of: agenda), .new)
+        model.settleNewCards()
+        XCTAssertNil(model.cornerMark(of: agenda))
+    }
+
     func testALockThatChangesWhileThePanelIsHiddenCuts() async throws {
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         model.isShown = false
