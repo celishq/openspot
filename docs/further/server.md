@@ -19,10 +19,6 @@ icon = "globe"
 [uses]
 network = "Runs on a server."
 
-[actions.plan]
-title = "Plan a call"
-inputs.hour = { type = "number", required = true }
-
 [on]
 "openspot.panel.open" = true
 search = true
@@ -46,6 +42,10 @@ setting.zone=UTC
 
 The server answers with the lines of the frame, as a script prints them. A [secret](../remember/settings.md#keep-a-secret)
 setting stays on your Mac.
+
+When a word needs a value, such as the hour of Plan a call in Cities, the server answers with a form; see
+[Ask from an item](../act/forms.md#ask-from-an-item). So the spot on your Mac declares no action, and the server alone
+decides what each word asks.
 
 When the server answers anything but 200, the card shows the `error` of its JSON answer, such as
 `{ "error": "This server has no spot cities." }`. When the server can't be reached, the card says so, and the next word

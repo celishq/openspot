@@ -40,11 +40,23 @@ function page(city, at) {
   ]
 }
 
+function form(title, hour, city) {
+  return [
+    { form: "plan", title },
+    { field: "hour", title: "Hour", type: "number", value: hour, placeholder: "0 to 23", required: "true" },
+    { field: "city", title: "City", type: "choice", value: city },
+    ...cities.map((one) => ({ option: one.id, parent: "city", title: one.name })),
+  ]
+}
+
 export default {
   show(input) {
     const at = Date.now()
-    const city = cities.find((one) => one.id === input["openspot.route"])
-    return city ? page(city, at) : cities.map((one) => row(one, at))
+    const route = input["openspot.route"]
+    if (route === "plan") return form("Plan a call", "", "berlin")
+    const city = cities.find((one) => one.id === route)
+    if (city) return page(city, at)
+    return [...cities.map((one) => row(one, at)), { item: "plan", title: "Plan a call", icon: "phone", action: "route push plan" }]
   },
   search(input) {
     const query = (input["openspot.query"] || "").trim().toLowerCase()
@@ -52,14 +64,13 @@ export default {
     const at = Date.now()
     return cities.filter((city) => city.name.toLowerCase().startsWith(query)).map((city) => row(city, at))
   },
-  plan({ hour, city }) {
-    if (!Number.isInteger(hour) || hour < 0 || hour > 23) throw new Error("Type an hour from 0 to 23.")
+  plan(input) {
+    const hour = Number(input.hour)
+    if (input.hour === "" || !Number.isInteger(hour) || hour < 0 || hour > 23) throw new Error("Type an hour from 0 to 23.")
     const at = Date.now()
-    const home = cities.find((one) => one.id === (city || "berlin"))
+    const home = cities.find((one) => one.id === input.city) || cities[0]
     const call = hour * 60 - shift(home.zone, at)
-    return [
-      { frame: "", title: `A call at ${clock(hour * 60)} in ${home.name}` },
-      ...cities.map((one) => ({ item: one.id, title: one.name, detail: clock(call + shift(one.zone, at)), icon: "globe", action: `route push ${one.id}` })),
-    ]
+    const others = cities.filter((one) => one !== home).map((one) => `${clock(call + shift(one.zone, at))} in ${one.name}`)
+    return form(`${clock(hour * 60)} in ${home.name} is ${others.join(", ")}`, String(hour), home.id)
   },
 }
