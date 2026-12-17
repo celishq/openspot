@@ -247,6 +247,9 @@ extension Manifest {
             if aloneEvents.contains(EventName.macSleep), !manifest.uses.contains(SpotUse.power.rawValue) {
                 throw SpotError.fault("\(name) has [on] \(EventName.macSleep), which holds the sleep of the Mac, so it needs power in uses. Add \"power\" to uses")
             }
+            if let event = aloneEvents.first(where: { [EventName.windowOpen, EventName.windowClose].contains($0) }), !manifest.uses.contains(SpotUse.windows.rawValue) {
+                throw SpotError.fault("\(name) has [on] \(event), which reads the windows of other apps, so it needs windows in uses. Add \"windows\" to uses")
+            }
             let names = Set(handlers.map(\.name) + events)
             if let action = manifest.actions.first(where: { names.contains($0.id) }) {
                 throw SpotError.fault("\(name) has \(action.section), which takes the name of a handler that its [on] calls. Give the action another ID")

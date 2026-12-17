@@ -138,6 +138,8 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.device.connect`   | act  | When a USB device connects. |
 | `openspot.calendar.change`  | act  | When a calendar entry from yesterday through your days changes. |
 | `openspot.reminders.change` | act  | When a reminder due through your days, or done since yesterday, changes. |
+| `openspot.window.open`      | act  | When a window of an app opens. |
+| `openspot.window.close`     | act  | When a window of an app closes, also when the app quits. |
 | `openspot.mac.sleep`        | act  | Before the Mac sleeps. The sleep waits for the run, 6 seconds at most. |
 | `openspot.mac.wake`         | act  | When the Mac wakes in full. |
 | `openspot.display.sleep`    | act  | When a display goes dark: asleep, unplugged or turned off. |
@@ -151,6 +153,8 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 - `openspot.calendar.change` and `openspot.reminders.change` come once after a burst of changes, such as a sync. They
   come only once people allow Openspot to read Calendar or Reminders.
 - A Mac you just signed in on gets no `openspot.store.verdict` for an older verdict.
+- `openspot.window.open` and `openspot.window.close` come once for each window, and each starts a run of its own, also
+  while an earlier one goes on.
 - A cron line of `schedule` missed while the Mac slept runs once when it wakes.
 
 ### How often search comes
@@ -199,6 +203,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `openspot.device.connect` | `value`, its name.                                               |
 | `openspot.display.sleep`  | `value`, the display's name.                                     |
 | `openspot.display.wake`   | `value`, the display's name.                                     |
+| `openspot.window.open`    | `value`, the app's bundle ID.                                    |
+| `openspot.window.close`   | `value`, the app's bundle ID.                                    |
 | `openspot.system.load`    | `cpu` and `memory`, each a percent.                              |
 | `<binding>.<event>`       | The event's values, as the sender declares them in [`[events]`](spot-toml.md#eventsname). |
 | Any other word or event   | None.                                                            |
@@ -236,7 +242,7 @@ can skip them while it is hidden. Name such events in `skip-while-hidden`:
 skip-while-hidden = ["openspot.system.load", "openspot.power.change"]
 ```
 
-`openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep` and `openspot.display.wake` always come, and
+`openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep`, `openspot.display.wake`, `openspot.window.open` and `openspot.window.close` always come, and
 `skip-while-hidden` can't skip them. Their first run waits until you allow it, as a `schedule` does.
 
 ### What a reaction may do

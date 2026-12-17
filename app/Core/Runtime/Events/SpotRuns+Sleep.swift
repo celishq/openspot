@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRuns {
-    private static let sleepNames = SpotEvent.all.filter(\.runsAlone).map(\.name)
+    private static let sleepNames = [EventName.macSleep, EventName.macWake, EventName.displaySleep, EventName.displayWake]
 
     var watchesSleep: Bool {
         sleepWatch != nil
@@ -97,7 +97,7 @@ extension SpotRuns {
         heldAsks = []
     }
 
-    private func tell(_ name: String, _ value: String?, holds: Bool = false) {
+    func tell(_ name: String, _ value: String?, holds: Bool = false) {
         if !schedule.isRead { schedule.read() }
         for sheet in byID.values where sheet.spot.triggers.runs(name, value: value) {
             let id = sheet.spot.id

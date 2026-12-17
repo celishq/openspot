@@ -3,11 +3,10 @@ import OpenspotCore
 
 @MainActor
 final class SpotMac: MacEvents {
-    private static let locked = Notification.Name("com.apple.screenIsLocked")
-    private static let unlocked = Notification.Name("com.apple.screenIsUnlocked")
     private var observers: [NSObjectProtocol] = []
     private var lockObservers: [NSObjectProtocol] = []
     private var frontObserver: NSObjectProtocol?
+    private var windowWatch: SpotWindowWatch?
     private var heard: (@MainActor (AppSignal) -> Void)?
     private var isLocked = false
     private let system = SpotSystemEvents()
@@ -74,13 +73,13 @@ final class SpotMac: MacEvents {
         observers.forEach(center.removeObserver)
         lockObservers.forEach(screens.removeObserver)
         lockObservers = [
-            screens.addObserver(forName: Self.locked, object: nil, queue: .main) { [weak self] _ in
+            screens.addObserver(forName: SpotSession.locked, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.isLocked = true
                     heard(.away)
                 }
             },
-            screens.addObserver(forName: Self.unlocked, object: nil, queue: .main) { [weak self] _ in
+            screens.addObserver(forName: SpotSession.unlocked, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.isLocked = false
                     heard(.back)
@@ -117,6 +116,7 @@ final class SpotMac: MacEvents {
         system.watch(watch, heard)
         calendars.watch(watch, heard)
         MacSource(names: [EventName.frontApp, EventName.clipboard], isRunning: { self.frontObserver != nil }, start: { self.watchFront(heard) }, stop: stopFront).follow(watch)
+        MacSource(names: [EventName.windowOpen, EventName.windowClose], isRunning: { self.windowWatch != nil }, start: { self.watchWindows(heard) }, stop: stopWindows).follow(watch)
     }
 
     private func watchFront(_ heard: @escaping @MainActor (AppSignal) -> Void) {
@@ -126,6 +126,18 @@ final class SpotMac: MacEvents {
             let value = app.bundleIdentifier ?? app.localizedName
             MainActor.assumeIsolated { heard(.named(EventName.frontApp, value: value)) }
         }
+    }
+
+    private func watchWindows(_ heard: @escaping @MainActor (AppSignal) -> Void) {
+        guard AXIsProcessTrusted() else { return }
+        let watch = SpotWindowWatch(heard: heard)
+        watch.start()
+        windowWatch = watch
+    }
+
+    private func stopWindows() {
+        windowWatch?.stop()
+        windowWatch = nil
     }
 
     private func stopFront() {
