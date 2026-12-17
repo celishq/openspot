@@ -213,7 +213,7 @@ Ends the program that a spot left running in the background, as Stop in its ⌘K
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
-Opens the Edit sheet of a spot, as Edit in its ⌘K menu does, or a file that doesn't load in the text editor.
+Opens the Edit sheet of a spot, as Edit in its ⌘K menu does. It shows why a spot doesn't load, or its last failure.
 
 </details>
 

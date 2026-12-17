@@ -55,7 +55,7 @@ final class SpotPromptTests: XCTestCase {
         let texts = [
             prompt().building("Show the weather"),
             prompt().changing(weather, wish: "Show the weather"),
-            prompt().fixing(weather, faults: ["Weather has an unknown key."])
+            prompt().changing(weather, faults: ["Weather has an unknown key."])
         ]
 
         for text in texts {
@@ -82,7 +82,7 @@ final class SpotPromptTests: XCTestCase {
         let texts = [
             prompt().building("Show the weather"),
             prompt().changing(weather),
-            prompt().fixing(weather, faults: ["Weather has an unknown key."])
+            prompt().changing(weather, faults: ["Weather has an unknown key."])
         ]
 
         for text in texts {
@@ -102,7 +102,7 @@ final class SpotPromptTests: XCTestCase {
     }
 
     func testAFixGivesTheFaultsAndAsksToLoadTheSpotAgain() {
-        let text = prompt().fixing(weather, faults: ["Weather has an unknown key."])
+        let text = prompt().changing(weather, faults: ["Weather has an unknown key."])
 
         XCTAssertTrue(text.contains("Weather has an unknown key."))
         XCTAssertTrue(text.hasSuffix("<request>\n\(SpotPrompt.loadAgain)\n</request>"))

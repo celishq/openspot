@@ -216,7 +216,7 @@ public struct Spot: Equatable, Sendable {
         guard self.editsSpots, self.isBuiltIn else { return nil }
         var spot = Spot(
             id: OwnedSheet.edit.id(of: owner.id),
-            name: "Edit \(owner.name)",
+            name: "Edit \(owner.fault?.name ?? owner.name)",
             url: self.url,
             kind: .list,
             size: owner.size,

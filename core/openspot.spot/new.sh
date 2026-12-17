@@ -48,12 +48,16 @@ place_options() {
   done
 }
 
-# Prints the field with the words $1, then the agent and where it works, then Copy prompt with the words $2 and the
+# Prints what is wrong with the spot of an Edit sheet, then the field with the words $1, then the agent and where it works, then Copy prompt with the words $2 and the
 # button that sends. While it looks for the agents, the choices hold no option, so they spin, and the buttons are dimmed.
 form() {
   me=$(chosen_agent)
   at=$(chosen_place "$me")
   printf '\nbox=form\nclass=flex-col gap-4\n'
+  if [ -n "${OPENSPOT_EDIT_FAILURE-}" ]; then
+    printf '\ntext=failure\nparent=form\nclass=font-detail text-bad line-clamp-4 shrink-0\n'
+    openspot_kv value "$OPENSPOT_EDIT_FAILURE"
+  fi
   printf '\nbox=top\nparent=form\nclass=flex-col gap-1\n'
   printf '\nfield=describe\nparent=top\nvariant=multiline\nclass=h-32\n'
   openspot_kv placeholder "$placeholder"

@@ -516,7 +516,7 @@ public final class SpotsModel {
         let hosted = hostedSpots
         guard loaded.map({ $0.stamp != load.stamp || $0.hosted != hosted || $0.allowed != allowed }) ?? true || !isSameConfig else { return holdAssignedKeys(config) }
         var scan = ((try? load.result(hosted: hosted)) ?? ScanResult(files: [SpotFile(id: "openspot", spots: hosted)], refused: [])).allowing(allowed)
-        let faults = load.faultSpots(of: scan, prompt: SpotPrompt(places: files))
+        let faults = load.faultSpots(of: scan)
         if !faults.isEmpty { scan.files.append(SpotFile(id: FaultSpot.fileID, spots: faults)) }
         scan.addSettings(in: files.config, read: config, defaults: defaultArrangement)
         var stamps: [String: FileStamp] = [:]

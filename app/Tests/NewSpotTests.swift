@@ -603,6 +603,15 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(try saved("opened"), "-t \(spots.spotFile("weather").path)\n")
     }
 
+    func testTheEditSheetShowsWhatIsWrongWithItsSpotOverTheField() async throws {
+        try "#!/bin/sh\necho\n".writeScript(to: spots.spotFile("weather"), toml: "title = 'Weather'")
+
+        let output = Frame(text: try await edit(try editSheet(of: "weather"), ScriptEntry.show.name, variables: ["OPENSPOT_EDIT_FAILURE": "Weather has size = \"huge\".\nIt has no title."]))
+
+        XCTAssertEqual(output.parts.prefix(2).map(\.id), ["failure", "describe"])
+        XCTAssertEqual(output.parts.first?.title, "Weather has size = \"huge\".\nIt has no title.")
+    }
+
     func testAChangeOnTheEditSheetKeepsTheChosenAgentWhenItsSheetDrawsAgain() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: spots.spotFile("weather"), toml: "title = 'Weather'")
         try fake("codex", "cat > /dev/null")

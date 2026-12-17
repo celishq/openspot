@@ -101,6 +101,23 @@ final class SpotAPITests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: core.appendingPathComponent("apps.spot/apps.sh").path))
     }
 
+    func testThePromptToChangeASpotThatDoesNotLoadGivesTheReasonAndAsksToLoadIt() async throws {
+        try "#!/bin/sh\n".writeScript(to: spots.spotFile("weather"), toml: "size = 'huge'")
+
+        let empty = try await answer(["prompt", "change", "weather", "--failure", "It broke"])
+        let asked = try await answer(["prompt", "change", "weather", "Show the rain"])
+
+        for prompt in [empty, asked] {
+            XCTAssertEqual(prompt.code, 0, prompt.errors)
+            XCTAssertTrue(prompt.output.contains(spots.spotFile("weather").path), prompt.output)
+            XCTAssertTrue(prompt.output.contains("Weather has size = \"huge\"."), prompt.output)
+            XCTAssertTrue(prompt.output.contains(SpotPrompt.loadAgain), prompt.output)
+            XCTAssertFalse(prompt.output.contains("It broke"), prompt.output)
+        }
+        XCTAssertTrue(empty.output.contains("<request>\n\(SpotPrompt.loadAgain)\n</request>"), empty.output)
+        XCTAssertTrue(asked.output.contains("<request>\nShow the rain\n</request>"), asked.output)
+    }
+
     func testAFileOfTheFolderThatSharesTheIdOfACoreSpotIsNotLocked() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"))
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("apps"))

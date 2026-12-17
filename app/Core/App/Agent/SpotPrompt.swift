@@ -41,17 +41,14 @@ public struct SpotPrompt: Equatable, Sendable {
         ).text
     }
 
-    public func fixing(_ file: URL, faults: [String]) -> String {
-        brief(of: file, task: "Openspot does not load this spot. Fix it.", facts: ["Openspot says:\n" + faults.joined(separator: "\n")], request: Self.loadAgain)
+    public func changing(_ file: URL, wish: String? = nil, failure: String? = nil, faults: [String] = [], evidence: SpotEvidence? = nil) -> String {
+        let fault = faults.isEmpty ? nil : "Openspot does not load this spot, and says:\n" + faults.joined(separator: "\n") + "\n" + Self.loadAgain
+        let facts = [fault, failure.map { "Its last call failed, and said: \($0)" }, evidence?.text].compactMap { $0 }
+        return brief(of: file, task: "Change this spot as my request says.", facts: facts, request: wish ?? (fault == nil ? evidence?.goal ?? Self.review : Self.loadAgain))
     }
 
-    public func changing(_ file: URL, wish: String? = nil, failure: String? = nil, evidence: SpotEvidence? = nil) -> String {
-        let facts = [failure.map { "Its last call failed, and said: \($0)" }, evidence?.text].compactMap { $0 }
-        return brief(of: file, task: "Change this spot as my request says.", facts: facts, request: wish ?? evidence?.goal ?? Self.review)
-    }
-
-    func readChange(of file: URL, id: String, wish: String?, failure: String?, runs: SpotRuns?, stats: URL) async -> String {
-        changing(file, wish: wish, failure: failure, evidence: await SpotEvidence.read(of: id, runs: runs, stats: stats, app: app))
+    func readChange(of file: URL, id: String, wish: String?, failure: String?, faults: [String] = [], runs: SpotRuns?, stats: URL) async -> String {
+        changing(file, wish: wish, failure: failure, faults: faults, evidence: await SpotEvidence.read(of: id, runs: runs, stats: stats, app: app))
     }
 
     private func brief(of file: URL, task: String, facts: [String], request: String) -> String {

@@ -46,7 +46,7 @@ extension SpotsModel {
         let prompt = SpotPrompt(places: files)
         let file = file(of: entry)
         Task {
-            let text = await prompt.readChange(of: file, id: entry.id, wish: nil, failure: entry.failure, runs: runs, stats: files.stats)
+            let text = await prompt.readChange(of: file, id: entry.id, wish: nil, failure: entry.failure, faults: entry.spot.fault?.faults ?? [], runs: runs, stats: files.stats)
             do {
                 toast(ToastNote(words: try await prompt.copy(text, base: runs.environment)))
             } catch {

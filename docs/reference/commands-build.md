@@ -397,6 +397,7 @@ Prints a prompt that asks a coding agent to change a spot as the words say, with
 days.
 
 - With no words, its goal follows those counts, or else a review of the spot.
+- For a spot that doesn't load, it gives the reasons, and asks to make it load again.
 
 </details>
 
