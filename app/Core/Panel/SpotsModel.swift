@@ -232,7 +232,6 @@ public final class SpotsModel {
         let next = isShown && mode == .panel
         if next != cardsPlay { cardsPlay = next }
     }
-    @ObservationIgnored private var problems: [String] = []
     public internal(set) var menuSession: ActionMenuSession? {
         didSet {
             let isOpen = menuSession != nil && menuSession?.phase != .closing
@@ -523,8 +522,6 @@ public final class SpotsModel {
         let faults = load.faultSpots(of: scan, prompt: SpotPrompt(places: files))
         if !faults.isEmpty { scan.files.append(SpotFile(id: FaultSpot.fileID, spots: faults)) }
         scan.addSettings(in: files.config, read: config, defaults: defaultArrangement)
-        let carded = Set(faults.map(\.id))
-        let problems = scan.refused.filter { !carded.contains($0.file) }.map { "\($0.file) was not loaded: \($0.reason)" }
         var stamps: [String: FileStamp] = [:]
         for script in scan.scripts where script.host == nil { stamps[script.id] = load.stamp(of: script) }
         let unreviewed = scan.spots.filter { spot in
@@ -543,10 +540,6 @@ public final class SpotsModel {
         scanned = scan.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
-        if problems != self.problems, !problems.isEmpty {
-            toast(.failure(problems.joined(separator: " ")))
-        }
-        self.problems = problems
         settingsBook.refresh()
     }
 
@@ -650,7 +643,7 @@ public final class SpotsModel {
 
     private func ordered() -> [Spot] {
         let sorted = scanned.stablySorted(by: \.order)
-        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !$0.isDraft && !trashing.contains($0.url) }
+        return arrangement.ordered(defaultArrangement.ordered(sorted)).filter { !trashing.contains($0.url) }
     }
 
     public func panelWillShow(forDrag: Bool = false) {

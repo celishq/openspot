@@ -101,7 +101,6 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="files"></a>`files`        | List of text | None              | The only folders the spot writes to outside its data folder, each starting with `/` or `~`. Your spot gets each one as a `setting.files=` line. See [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
 | <a id="build"></a>`build`        | Text         | None              | The command line that makes `main`, such as `"make"`. See [The program](#the-program). |
 | <a id="views"></a>`views`        | List of text | None              | The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See [Draw your own view](../further/views.md). |
-| <a id="state"></a>`state`        | Text         | None              | `"draft"` while you build the spot.                                              |
 | <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share. It stays the same when you rename the folder; see [The .spot file](spot-file.md). |
 | <a id="protocol"></a>`protocol`  | Number       | `1`               | The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update. |
 
@@ -127,11 +126,6 @@ A spot also has no card, whatever `places` says, when all of these are true:
 
 - Openspot builds a view with Apple's Command Line Tools the first time it shows, and again when it changes.
 - A view that fails to build shows its block's title and detail. The fault goes to `openspot check` and the spot's log.
-
-#### `state`: what a draft does
-
-A draft loads for `openspot check`, `openspot render` and `openspot spot run`, but it shows nowhere and runs nothing on
-its own. `openspot spot open` refuses it. Remove the key when the spot works.
 
 ### Names
 

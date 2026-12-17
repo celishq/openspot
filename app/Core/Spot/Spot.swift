@@ -314,7 +314,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public func offers(_ place: SpotPlace) -> Bool {
-        guard self.host == nil, !self.isDraft else { return false }
+        guard self.host == nil else { return false }
         switch place.source {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .items: return self.showsRowsInSearch

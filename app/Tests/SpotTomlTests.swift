@@ -84,13 +84,4 @@ final class SpotTomlTests: XCTestCase {
         XCTAssertEqual(scan.spots, [])
         XCTAssertEqual(scan.refused, [ScanResult.Refusal(file: "cups", reason: "spot.toml names no main. Add main = \"cups.sh\" at its top, the program that runs.")])
     }
-
-    func testADraftThatNamesNoMainYetIsNoFault() throws {
-        let spots = try folder("cups", toml: "state = \"draft\"\n", scripts: [:])
-
-        let scan = try SpotsFolder(url: spots).scan()
-
-        XCTAssertEqual(scan.spots, [])
-        XCTAssertEqual(scan.refused, [])
-    }
 }

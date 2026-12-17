@@ -9,7 +9,7 @@ extension Spot {
 
     func taking(actions kept: [KeptAction]) -> Spot {
         let own = kept.filter { $0.spot == self.id }
-        guard !own.isEmpty, self.host == nil, !self.isDraft else { return self }
+        guard !own.isEmpty, self.host == nil else { return self }
         let changed = { (actions: [Manifest.Action]) in
             actions.compactMap { action in
                 guard let kept = own.first(where: { $0.id == action.id }) else { return action }
