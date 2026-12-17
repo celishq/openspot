@@ -210,7 +210,7 @@ new = { spot = "openspot/new" }
 make = { spot = "openspot/make" }
 
 [scripts.new.events.build]
-build = { type = "text", required = true, description = "The build that changed" }
+run = { type = "text", required = true, description = "The agent whose step changed" }
 
 [scripts.new.settings]
 agent = { type = "text", title = "Agent", icon = "sparkles", description = "The agent that Make sends the prompt to" }

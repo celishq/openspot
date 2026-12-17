@@ -1,7 +1,7 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 folder="${OPENSPOT_SPOTS:-$OPENSPOT_CONFIG/spots}"
-builds="$OPENSPOT_DATA/builds"
+runs="$OPENSPOT_DATA/runs"
 nl='
 '
 
@@ -12,79 +12,11 @@ if [ "$1" = make.draft ]; then
   exec openspot spot open "$OPENSPOT_ID"
 fi
 
-# Each build is a folder in `builds`, with the words last sent, the spot it made, its state (running, ready, failed or
-# stopped), when it began, the step it is on, the agent's last words and its session. Builds run side by side, each in its own call, and
-# each shows on its own page, build/<id>. The first sheet starts a new one. The Edit sheet of a spot shows its last build.
-route=$(value openspot.route)
-build=
-case $route in build/*) build=${route#build/} ;; esac
-case $build in */* | .*) build= ;; esac
-
-# Prints the file $2 of the build $1, or nothing.
-get() {
-  cat "${builds:?}/$1/$2" 2>/dev/null
-}
-
-# Keeps $3 as the file $2 of the build $1.
-put() {
-  openspot_keep "${builds:?}/$1/$2" "$3"
-}
-
-# The line of a spot.toml that marks a draft: a spot that a build began and has not made yet.
-draft_line="^state *= *[\"']draft[\"']"
-
-# Says whether the spot $1 is a draft: its folder is there and its spot.toml holds the draft line.
-is_draft() {
-  grep -qE "$draft_line" "$folder/$1.spot/spot.toml" 2>/dev/null
-}
-
-# Prints the name a build goes by: the title of its spot once the agent has chosen it, so that people meet the spot by
-# its name while it is built, or else the words sent, or else its id, cut to 40 letters.
-title_of() {
-  made=$(get "$1" spot)
-  words=$(short "$(get "$1" asked)")
-  title=$(sed -n 's/^title *= *"\(.*\)" *$/\1/p' "$folder/$made.spot/spot.toml" 2>/dev/null | head -n 1)
-  printf '%s' "${title:-${words:-${made:-New spot}}}" | cut -c 1-40
-}
-
-# Prints a short name of the words $1: their first three words that say what, such as Log run distance for "spot to log
-# run distance and show the week". Openspot shows it at once, and the agent is asked to give the spot that title.
-short() {
-  printf '%s\n' "$1" | /usr/bin/perl -CS -Mutf8 -ne '
-    BEGIN { %stop = map { $_ => 1 } qw(a an the to that which who and or but for of with in on at by from my me i we you
-      it its this these spot spots app widget please want would like make build create write new add show shows how much
-      many is are be спот спота споти для на і й та що в у з із за до мені мене хочу треба зроби зробити створи створити
-      додай як який яка яке скільки щоб) }
-    for (split /[^\p{L}\p{N}\x27-]+/) { next if $_ eq ""; my $word = lc; push @words, $word unless $stop{$word}; last if @words == 3 }
-    last if @words == 3;
-    END { print ucfirst(join " ", @words) if @words }'
-}
-
-# Prints the last build of the spot $1.
-build_of() {
-  for id in $(ls -1t "${builds:?}" 2>/dev/null); do
-    [ "$(get "$id" spot)" = "$1" ] && { printf '%s' "$id"; return; }
-  done
-}
-
-if [ -n "${OPENSPOT_EDIT-}" ]; then
-  build=$(build_of "$OPENSPOT_EDIT")
-  if [ -z "$build" ]; then
-    build="e$(date +%s)$$"
-    put "$build" spot "$OPENSPOT_EDIT"
-    put "$build" state ready
-  fi
-fi
-spot=
-[ -z "$build" ] || spot=$(get "$build" spot)
-# A spot is made once its folder is there and it is no draft.
-if [ -n "$spot" ] && [ -z "${OPENSPOT_EDIT-}" ]; then
-  if [ ! -d "$folder/$spot.spot" ] || is_draft "$spot"; then spot=; fi
-fi
-
-if [ -n "$build" ]; then
-  draft="$builds/$build/draft"
-  placeholder="Describe a change to ${spot:-this spot}"
+# The spot whose Edit sheet this is, or nothing for New spot, and the file that keeps the words typed for it.
+spot=${OPENSPOT_EDIT-}
+if [ -n "$spot" ]; then
+  draft="$OPENSPOT_DATA/drafts/$(printf '%s' "$spot" | tr / +)"
+  placeholder="Describe a change to $spot"
 else
   draft="$OPENSPOT_DATA/draft"
   placeholder='Describe what you want to build'
@@ -199,20 +131,6 @@ agent_word() {
   return 1
 }
 
-# Prints a free id for a new spot from the words $1, such as log-run-distance, with a number after it when a spot or
-# another build has it.
-free_id() {
-  base=$(printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' ' ' | tr -s ' ' | sed 's/^ //; s/ $//' | tr ' ' '-')
-  [ -n "$base" ] || base=spot
-  id=$base
-  n=2
-  while [ -e "$folder/$id.spot" ] || grep -qxF "$id" "${builds:?}"/*/spot 2>/dev/null; do
-    id="$base-$n"
-    n=$((n + 1))
-  done
-  printf '%s' "$id"
-}
-
 slug() {
   printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9'
 }
@@ -291,8 +209,8 @@ way_of() {
 
 # Prints the id of the button that starts the next run: a new one for each run, so that runs go on side by side.
 next_key() {
-  count=$(cat "$OPENSPOT_DATA/runs.count" 2>/dev/null || echo 0)
-  if [ -n "$build" ]; then printf 'change-%s-%s' "$build" "$count"; else printf 'make-%s' "$count"; fi
+  count=$(cat "$OPENSPOT_DATA/count" 2>/dev/null || echo 0)
+  if [ -n "$spot" ]; then printf 'change-%s' "$count"; else printf 'make-%s' "$count"; fi
 }
 
 # Prints an option of the agent choice for each agent on this Mac, with its mark, or else the mark of the agent it runs
@@ -340,7 +258,8 @@ form() {
     [ -n "${looking-}" ] || agent_options
     printf '\nfield=place\ntype=choice\nparent=with\nclass=h-8\ntitle=App\nvalue=%s\n' "$at"
     [ -n "${looking-}" ] || place_options "$me"
-    [ -z "${live-}" ] || builds_section
+    live=$(running)
+    [ -z "$live" ] || runs_section
     printf '\nbox=go\nparent=form\nclass=flex-col gap-2 shrink-0\n'
     # A build in Openspot keeps the panel, which shows its progress. One in an app or a terminal hides it, since the work
     # goes on there.
@@ -357,123 +276,46 @@ form() {
   printf '\nbutton=guide\ntitle=Read the guide\nscope=spot\n'
 }
 
-# Marks a running build whose call is gone, such as one that Stop or a quit ended, as stopped.
-settle() {
-  [ "$(get "$1" state)" = running ] || return 0
-  pid=$(get "$1" pid)
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && return 0
-  put "$1" state stopped
+# Says whether the process $1 is still a call of New spot, and not another that took its number since.
+is_live() {
+  case $(ps -o command= -p "$1" 2>/dev/null) in *new.sh*) return 0 ;; esac
+  return 1
 }
 
-# Prints the row of the running build $1 in the box $2: sparkles that grow star by star, its name over its step, and
-# Stop, with the key $3 if any.
-working() {
-  printf '\nbox=run-%s\nparent=%s\nclass=flex-row items-center gap-2 py-1\n' "$1" "$2"
-  printf '\npicture=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$1" "$1"
-  printf '\nbox=run-%s-words\nparent=run-%s\nclass=grow\n' "$1" "$1"
-  openspot_words "run-$1-title" "$(title_of "$1")" "$(step_line "$1")" "run-$1-words"
-  printf '\nbutton=stop-%s\nparent=run-%s\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\nclose=false\n' "$1" "$1"
-  [ -z "$3" ] || printf 'shortcut=%s\n' "$3"
+# Prints the id of each agent that Openspot runs for this sheet, the newest first: each of them on New spot, and those
+# that change the spot on its Edit sheet. An agent is a folder in `runs`, named by the process of its call, which holds
+# the title and the step it shows and goes with it.
+running() {
+  ls -1t "$runs" 2>/dev/null | while IFS= read -r id; do
+    is_live "$id" || { rm -rf "${runs:?}/$id"; continue; }
+    [ -z "$spot" ] || [ "$(cat "$runs/$id/spot" 2>/dev/null)" = "$spot" ] || continue
+    printf '%s\n' "$id"
+  done
 }
 
-# Prints the Building section: a row for each running build, newest first. It gives up its height before the field
-# does, and then its rows scroll under its head.
-builds_section() {
+# Prints the section of the agents in $live, a row for each: sparkles that grow star by star, its title over its step,
+# and Stop. It gives up its height before the field does, and then its rows scroll under its head.
+runs_section() {
   printf '\nbox=runs\nparent=form\nclass=flex-col gap-0\n'
   printf '\ntext=runs-head\nparent=runs\nclass=font-detail font-medium text-secondary shrink-0 pt-2 pb-1\nvalue=Building\n'
   printf '\nbox=runs-list\nparent=runs\nclass=flex-col gap-0 overflow-y-auto\n'
-  printf '%s\n' "$live" | while IFS= read -r id; do working "$id" runs-list; done
-}
-
-# Prints the builds that run now, the newest first.
-running() {
-  ls -1r "${builds:?}" 2>/dev/null | while IFS= read -r id; do
-    settle "$id"
-    [ "$(get "$id" state)" = running ] && printf '%s\n' "$id"
+  printf '%s\n' "$live" | while IFS= read -r id; do
+    printf '\nbox=run-%s\nparent=runs-list\nclass=flex-row items-center gap-2 py-1\n' "$id"
+    printf '\npicture=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$id" "$id"
+    printf '\nbox=run-%s-words\nparent=run-%s\nclass=grow\n' "$id" "$id"
+    openspot_words "run-$id-title" "$(cat "$runs/$id/title")" "$(cat "$runs/$id/step")" "run-$id-words"
+    printf '\nbutton=stop-%s\nparent=run-%s\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\nclose=false\n' "$id" "$id"
   done
 }
 
-# Prints the first sheet: the form of a new build, with the builds that run over its buttons. Each build shows on the
-# Builds page.
-first_sheet() {
-  printf 'frame=\nclass=gap-section animate-layout\n'
-  live=$(running)
-  form "$1" "$2"
-  printf '\nbutton=builds\ntitle=Builds\nscope=spot\nshortcut=cmd+y\nclose=false\n'
-  printf '\nbutton=folder\ntitle=Open spots folder\nscope=spot\n'
-}
-
-# Prints the button that deletes a build, after its toast's time to undo.
-delete_button() {
-  printf '\nbutton=delete\ntitle=Delete\n%s\nshortcut=cmd+backspace\nconfirm=Deleting the build.\nclose=false\n' "$1"
-}
-
-# Prints the page of the build $build: its step while it runs, then the spot it made and the form of the next change.
-build_sheet() {
-  settle "$build"
-  state=$(get "$build" state)
-  printf 'frame=%s\nclass=gap-section\n' "$route"
-  if [ "$state" = running ]; then
-    printf '\nbox=now\nclass=flex-col gap-0\n'
-    working "$build" now cmd+return
-    return
-  fi
-  edit=${OPENSPOT_EDIT-}
-  if [ "$state" = failed ]; then
-    printf '\nbox=made\nclass=flex-row items-center gap-2\n'
-    printf '\npicture=made-icon\nparent=made\nvalue=exclamationmark.triangle.fill\nclass=text-bad\n'
-    printf '\ntext=made-name\nparent=made\nclass=grow line-clamp-2\n'
-    openspot_kv value "$(get "$build" said)"
-    [ -n "$edit" ] || delete_button 'parent=made
-class=rounded-full'
-  elif [ -n "$spot" ] && [ -z "$edit" ] && [ "$state" != stopped ]; then
-    printf '\nbox=made\nclass=flex-row items-center gap-2\n'
-    printf '\npicture=made-icon\nparent=made\nvalue=checkmark.circle.fill\nclass=text-good\n'
-    printf '\ntext=made-name\nparent=made\nclass=grow truncate\n'
-    openspot_kv value "$spot"
-    printf '\nbutton=open\nparent=made\ntitle=Open\nclass=rounded-full\nshortcut=cmd+o\nclose=false\n'
-  fi
-  form "$1" "$2"
-  [ -n "$edit" ] || [ "$state" = failed ] || delete_button 'scope=spot'
-}
-
-# Prints the Builds page: a row for each build, the running ones first, then the newest first. A row opens the
-# build's page, and its menu opens the spot it made or deletes it.
-builds_page() {
-  printf 'frame=builds\n\nbox=list\nrole=list\nrecents=false\n'
-  list=$(ls -1t "${builds:?}" 2>/dev/null | while IFS= read -r id; do
-    settle "$id"
-    [ -s "$builds/$id/asked" ] || continue
-    if [ "$(get "$id" state)" = running ]; then printf '0 %s\n' "$id"; else printf '1 %s\n' "$id"; fi
-  done | sort -s -k 1,1 | cut -d ' ' -f 2)
-  [ -n "$list" ] || { printf '\ntext=empty\nvalue=No builds yet\n'; return; }
-  printf '%s\n' "$list" | while IFS= read -r id; do
-    state=$(get "$id" state)
-    case $state in
-      running) icon=sparkles words=$(step_line "$id") tone= ;;
-      failed) icon=exclamationmark.triangle words=Failed tone=bad ;;
-      stopped) icon=stop.circle words=Stopped tone= ;;
-      *) icon=checkmark.circle words=Ready tone=good ;;
-    esac
-    printf '\nitem=%s\nicon=%s\naction=route push build/%s\n' "$id" "$icon" "$id"
-    openspot_kv title "$(title_of "$id")"
-    openspot_kv detail "$words"
-    [ -z "$tone" ] || printf 'color=%s\n' "$tone"
-    [ -n "$(get "$id" spot)" ] && [ "$state" = ready ] || printf 'hides=open-spot\n'
-    [ "$state" != running ] || printf 'hides=delete\n'
-  done
-  printf '\nbutton=open-spot\ntitle=Open\nscope=item\nshortcut=cmd+o\n'
-  delete_button 'scope=item'
-}
-
+# Prints the sheet: the form with the words $1, and Copy prompt with the words $2.
 sheet() {
-  case $route in
-    builds | history) builds_page ;;
-    *) if [ -n "$build" ]; then build_sheet "$@"; else first_sheet "$@"; fi ;;
-  esac
+  printf 'frame=\nclass=gap-section animate-layout\n'
+  form "$@"
+  [ -n "$spot" ] || printf '\nbutton=folder\ntitle=Open spots folder\nscope=spot\n'
 }
 
-# Prints the prompt for the agent: to change the spot of this build, or to build a new one, as the words say.
+# Prints the prompt for the agent: to change the spot of this sheet, or to build a new one, as the words say.
 prompt() {
   if [ -n "$spot" ]; then
     set -- "$spot" ${OPENSPOT_EDIT_FAILURE:+--failure "$OPENSPOT_EDIT_FAILURE"} ${1:+"$1"}
@@ -489,7 +331,7 @@ case "$nl$(openspot_input)" in
   *"${nl}input.describe="*)
     typed=$(value input.describe; printf x)
     typed=${typed%x}
-    # The words of a build that started are done, though the field still sends them until it draws again.
+    # The words that went to an agent are done, though the field still sends them until it draws again.
     if [ -f "$draft.sent" ] && [ "$typed" = "$(cat "$draft.sent")" ]; then
       typed=
     else
@@ -520,8 +362,7 @@ keep_prompt() {
   openspot timeline add text="$1" ${spot:+"tag=$spot"} > /dev/null
 }
 
-# Hands the words to the chosen agent where it works. Openspot starts a build: a new one from the first sheet, or the
-# next change of the build whose page shows.
+# Hands the words to the chosen agent where it works, and is done with them.
 go() {
   text=$(trimmed)
   if [ -z "$text" ]; then
@@ -530,50 +371,21 @@ go() {
     return
   fi
   words=$(prompt "$text") || exit 1
-  if [ -z "$spot" ] && name=$(short "$text") && [ -n "$name" ]; then
-    words="$words
-
-Title the spot \"$name\" unless the words above name it."
-  fi
   me=$(chosen_agent)
   at=$(chosen_place "$me")
-  count=$(cat "$OPENSPOT_DATA/runs.count" 2>/dev/null || echo 0)
-  openspot_keep "$OPENSPOT_DATA/runs.count" "$((count + 1))"
+  [ -n "$at" ] || { echo 'This Mac has no agent that New spot knows.' >&2; exit 1; }
+  count=$(cat "$OPENSPOT_DATA/count" 2>/dev/null || echo 0)
+  openspot_keep "$OPENSPOT_DATA/count" "$((count + 1))"
   rm -f "$draft" "$copied"
-  [ -z "$at" ] || keep_prompt "$text"
+  openspot_keep "$draft.sent" "$typed"
+  keep_prompt "$text"
+  mkdir -p "$folder"
   case $at in
-    openspot | term-*)
-      [ -n "$build" ] || build="b$(date +%s)$$"
-      if [ -z "$spot" ]; then
-        made=$(get "$build" spot)
-        if [ -z "$made" ]; then
-          made=$(free_id "$name")
-          put "$build" spot "$made"
-        fi
-        if [ ! -e "$folder/$made.spot/spot.toml" ]; then
-          mkdir -p "$folder/$made.spot"
-          printf 'state = "draft"\n' > "$folder/$made.spot/spot.toml"
-        fi
-        words="$words
-
-$(draft_words "$folder/$made.spot")"
-      fi
-      openspot_keep "$draft.sent" "$typed"
-      put "$build" asked "$(printf '%s' "$text" | tr '\n' ' ')"
-      case $at in
-        openspot) run "$build" "$me" "$words" ;;
-        *) hand_off "$build" "$me" "$(way_of "$me" "$at" opens)" "$words" ;;
-      esac
-      ;;
-    app-*)
-      in_app "$at" "$(way_of "$me" "$at" opens)" "$words"
-      sheet ""
-      ;;
-    *)
-      echo 'This Mac has no agent that New spot knows.' >&2
-      exit 1
-      ;;
+    openspot) run "$me" "$words" ;;
+    term-*) terminal "$me" "$(way_of "$me" "$at" opens)" "$words" ;;
+    app-*) in_app "$at" "$(way_of "$me" "$at" opens)" "$words" ;;
   esac
+  sheet "$(cat "$draft" 2>/dev/null)"
 }
 
 [ -n "$all_ways" ] || [ "$1" = show ] || { all_ways=$(ways) && openspot_keep "$kept_ways" "$all_ways"; }
@@ -614,34 +426,15 @@ case "$1" in
     sheet "$typed"
     ;;
   make) go ;;
-  builds | history) openspot route push builds --title Builds > /dev/null ;;
   stop-*)
-    # The row goes at once, and the run stops after the sheet shows without it, so that Stop never waits.
+    # The row goes at once, and the agent stops after the sheet shows without it, so that Stop never waits.
     id=${1#stop-}
-    case $id in '' | */* | .*) exit 1 ;; esac
-    put "$id" state stopped
+    case $id in '' | *[!0-9]*) exit 1 ;; esac
+    [ -d "$runs/$id" ] || exit 0
+    rm -rf "${runs:?}/$id"
     sheet "$typed"
     printf -- '---\n'
     stop "$id"
-    ;;
-  open) [ -z "$spot" ] || openspot spot push "$spot" > /dev/null ;;
-  open-spot)
-    made=$(get "$(value openspot.item)" spot)
-    [ -z "$made" ] || openspot spot push "$made" > /dev/null
-    ;;
-  delete)
-    # Delete drops a build, and the spot it began, while it is still a draft, goes to the Trash, where ⌘Z brings it back.
-    id=$(value openspot.item)
-    [ -n "$id" ] || id=$build
-    case $id in '' | */* | .*) exit 1 ;; esac
-    settle "$id"
-    [ "$(get "$id" state)" != running ] || { echo 'Stop this build first.' >&2; exit 1; }
-    made=$(get "$id" spot)
-    if [ -n "$made" ] && is_draft "$made"; then
-      openspot spot delete "$made" > /dev/null 2>&1 || true
-    fi
-    rm -rf "${builds:?}/$id"
-    if [ "$build" = "$id" ]; then openspot route back > /dev/null 2>&1 || true; else sheet "$typed"; fi
     ;;
   clear)
     rm -f "$draft" "$copied"

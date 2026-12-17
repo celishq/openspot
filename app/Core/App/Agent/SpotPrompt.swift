@@ -36,7 +36,7 @@ public struct SpotPrompt: Equatable, Sendable {
             place: place + ["Make the spot in a new folder of the spots folder."],
             reading: reading,
             finish: Self.finishNew,
-            rules: rules(for: "<id>"),
+            rules: rules(for: "<id>", opening: "panel top <id> --select"),
             request: description
         ).text
     }
@@ -62,7 +62,7 @@ public struct SpotPrompt: Equatable, Sendable {
             place: place + ["The spot \(id) is in \(file.deletingLastPathComponent().path), and its main file is \(file.path)."],
             reading: ["Read each file of the spot.", "Run \(quoted) spot log \(id). It prints the last calls that Openspot made to it."] + facts + reading,
             finish: Self.finishChange,
-            rules: rules(for: id),
+            rules: rules(for: id, opening: "spot open \(id) --select"),
             request: request
         ).text
     }
@@ -83,12 +83,12 @@ public struct SpotPrompt: Equatable, Sendable {
         ] + close
     }
 
-    private func rules(for id: String) -> [String] {
+    private func rules(for id: String, opening: String) -> [String] {
         [
             Self.simplest,
             "Give it 2 to 4 samples of made-up data, as the guide's Show it in the Store says.",
             "It's done when \(quoted) check spots --json \"\(folder.path)\" prints [], its card looks right in \(quoted) render spot \(id) --card wide card.png, and each of its samples looks right in \(quoted) render spot \(id) --sample <name> sample.png, and with --card <size> at each size that its card draws.",
-            "At the end, run \(quoted) spot open \(id) --select, and tell me what the spot runs on my Mac."
+            "At the end, run \(quoted) \(opening), and tell me what the spot runs on my Mac."
         ]
     }
 

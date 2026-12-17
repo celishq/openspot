@@ -40,7 +40,7 @@ final class SpotPromptTests: XCTestCase {
 
         XCTAssertTrue(text.contains("\"\(app)\" guide build-and-check-a-spot"))
         XCTAssertTrue(text.contains("\"\(app)\" check spots --json"))
-        XCTAssertTrue(text.contains("\"\(app)\" spot open"))
+        XCTAssertTrue(text.contains("\"\(app)\" panel top <id> --select"))
         XCTAssertFalse(text.contains(" \(app) "))
     }
 
@@ -96,6 +96,7 @@ final class SpotPromptTests: XCTestCase {
 
         XCTAssertTrue(text.contains(weather.path))
         XCTAssertTrue(text.contains("spot log weather"))
+        XCTAssertTrue(text.contains("spot open weather --select"))
         XCTAssertTrue(text.contains("The server did not answer."))
         XCTAssertTrue(text.hasSuffix("<request>\nAdd a refresh button\n</request>"))
     }

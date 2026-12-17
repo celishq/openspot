@@ -25,6 +25,10 @@ final class NewSpotTests: BuiltInCase {
         try spot("new")
     }
 
+    private func paths() throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: root.path)
+    }
+
     private func saved(_ name: String) throws -> String {
         try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
     }
@@ -56,7 +60,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(make.after, .stay)
         XCTAssertEqual(output.tree.look(of: make.id), .strong)
         XCTAssertEqual(make.key, ActionKey(name: "return", isCommand: true))
-        XCTAssertEqual(output.actions.map(\.title), ["Clear", "Read the guide", "Builds", "Open spots folder"])
+        XCTAssertEqual(output.actions.map(\.title), ["Clear", "Read the guide", "Open spots folder"])
     }
 
     func testAnAgentWhoseAppHasAnotherNameAndShipsItsCommandInsideWorksInOpenspotAndInItsApp() async throws {
@@ -124,35 +128,24 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("clipboard").path))
     }
 
-    func testABuildInATerminalWorksUntilItsSessionEndsAndThenIsReady() async throws {
+    func testABuildInATerminalHandsThePromptOverAndEnds() async throws {
         try fake("open", "[ \"$1\" = -a ] && sh \"$3\" > /dev/null 2>&1\nexit 0")
-        try fake("claude", """
-        grep -rh . "$OPENSPOT_DATA/builds"/*/step > '\(root.path)/step'
-        printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
-        chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"
-        """)
+        try fake("claude", "printf '%s' \"$1\" > '\(root.path)/asked'\npwd > '\(root.path)/place'")
         try forgetWays()
 
         let output = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-terminal\n", timeout: 60)
 
         XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
-        XCTAssertEqual(try saved("step"), "Working in Terminal\n")
-        let toml = try String(contentsOf: spots.appendingPathComponent("log-run-distance.spot/spot.toml"), encoding: .utf8)
-        XCTAssertFalse(toml.contains("state"), toml)
-        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
-        let state = try XCTUnwrap(paths.first { $0.contains("/builds/b") && $0.hasSuffix("/state") })
-        XCTAssertEqual(try saved(state), "ready")
+        XCTAssertTrue(try saved("asked").hasSuffix("<request>\nLog my run distance\n</request>"))
+        XCTAssertTrue(try saved("place").hasSuffix("\(spots.lastPathComponent)\n"))
+        XCTAssertFalse(output.parts.contains { $0.id.hasPrefix("stop-") })
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: spots.path).filter { $0.hasSuffix(".spot") }, [])
     }
 
     func testABuildInRexRunsTheAgentInANewRexWindowInTheSpotsFolder() async throws {
         let home = root.appendingPathComponent("home")
         try FileManager.default.createDirectory(at: home.appendingPathComponent("Applications/Rex.app"), withIntermediateDirectories: true)
         try fake("rex", "echo \"$@\" > '\(root.path)/rex'\n[ \"$1\" = run ] && eval \"cmd=\\${$#}\" && sh \"$cmd\" > /dev/null 2>&1\nexit 0")
-        try fake("claude", """
-        grep -rh . "$OPENSPOT_DATA/builds"/*/step > '\(root.path)/step'
-        printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
-        chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"
-        """)
         try forgetWays()
 
         let places = options(of: "place", in: try await newSpot().answer("describe", timeout: 60).parts)
@@ -161,7 +154,6 @@ final class NewSpotTests: BuiltInCase {
         let output = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=term-rex\n", timeout: 60)
 
         XCTAssertTrue(output.errors.isEmpty, "\(output.errors)")
-        XCTAssertEqual(try saved("step"), "Working in Rex\n")
         let args = try saved("rex")
         XCTAssertTrue(args.hasPrefix("run --cwd \(spots.path) -- "), args)
         XCTAssertTrue(args.hasSuffix(".command\n"), args)
@@ -196,71 +188,39 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(opened.queryItems?.first { $0.name == "prompt" }?.value?.contains("<request>\nA timer\n</request>"), true, "\(opened)")
     }
 
-    func testABuildInOpenspotStartsItsSpotAsADraft() async throws {
-        try fake("claude", "cat \"$PWD/log-run-distance.spot/spot.toml\" > '\(root.path)/seen'")
+    func testABuildInOpenspotGivesTheAgentOnlyThePromptAndWritesNoSpotItself() async throws {
+        try fake("claude", "cat > '\(root.path)/asked'\nls \"$PWD\" > '\(root.path)/seen'")
         try forgetWays()
 
-        var failure = ""
-        do { _ = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) } catch { failure = "\(error)" }
+        _ = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
 
-        let seen = try XCTUnwrap(try? saved("seen"), failure)
-        XCTAssertTrue(seen.contains("state = \"draft\""), seen)
+        XCTAssertTrue(try saved("asked").hasSuffix("<request>\nLog my run distance\n</request>\n") || saved("asked").hasSuffix("<request>\nLog my run distance\n</request>"))
+        XCTAssertFalse(try saved("seen").contains(".spot"))
+        XCTAssertFalse(try paths().contains { $0.contains("/runs/") }, "nothing of the agent stays")
     }
 
-    func testADoneBuildTakesTheDraftOffItsSpotPushesItToTheTopOfThePanelAndAQuickBuildShowsNoToast() async throws {
-        try fake("claude", """
-        printf '#!/bin/sh\\necho hi\\n' > "$PWD/log-run-distance.spot/log-run-distance.sh"
-        chmod +x "$PWD/log-run-distance.spot/log-run-distance.sh"
-        echo Done
-        """)
-        let real = tools.appendingPathComponent("openspot-real")
-        try fake("openspot", """
-        echo "$@" >> '\(root.path)/calls'
-        case "$1 $2" in
-          'panel top' | 'notify '*) exit 0 ;;
-        esac
-        exec '\(real.path)' "$@"
-        """)
+    func testTwoAgentsShowInTheSheetAndStopEndsOnlyItsOwn() async throws {
+        try fake("claude", "cat > /dev/null\nwhile [ ! -e '\(root.path)/go' ]; do sleep 0.05; done")
         try forgetWays()
+        let spot = try newSpot()
+        let build = { (words: String) in
+            Task { _ = try? await spot.answer("make", input: "input.describe=\(words)\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60) }
+        }
+        let (tea, cup) = (build("A tea timer"), build("A cup counter"))
+        let rows = { try await spot.answer("describe", timeout: 60).parts.map(\.id).filter { $0.hasPrefix("stop-") } }
+        var both: [String] = []
+        for _ in 0..<200 where both.count < 2 { both = try await rows() }
+        XCTAssertEqual(both.count, 2)
 
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        _ = try await spot.answer(try XCTUnwrap(both.first), timeout: 60)
 
-        let toml = try String(contentsOf: spots.appendingPathComponent("log-run-distance.spot/spot.toml"), encoding: .utf8)
-        XCTAssertFalse(toml.contains("state"), toml)
-        let calls = try saved("calls")
-        XCTAssertTrue(calls.contains("panel top log-run-distance"), calls)
-        XCTAssertFalse(calls.contains("notify --id build-"), calls)
-        XCTAssertTrue(calls.contains("notify --remove build-"), calls)
-    }
-
-    func testBuildingAgainFromAFailedNewBuildNamesTheSameFolder() async throws {
-        try fake("claude", "cat > '\(root.path)/asked'")
-        try forgetWays()
-        let settings = "setting.agent=claude\nsetting.place=openspot\n"
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\n" + settings, timeout: 60)
-        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
-        let builds = root.appendingPathComponent(try XCTUnwrap(paths.first { $0.hasSuffix("/builds") }))
-        let job = try XCTUnwrap(try FileManager.default.contentsOfDirectory(atPath: builds.path).first)
-
-        _ = try? await newSpot().answer("make", input: "input.openspot.route=build/\(job)\ninput.describe=Try again\n" + settings, timeout: 60)
-
-        let asked = try saved("asked")
-        XCTAssertTrue(asked.contains("<request>\nTry again\n</request>"), asked)
-        XCTAssertTrue(asked.contains("Build the spot in the folder \(spots.path)/log-run-distance.spot."), asked)
-    }
-
-    func testTheFolderOfANewSpotIsNamedByTheLatinWordsOfItsNameOrElseSpot() async throws {
-        try fake("claude", "cat > '\(root.path)/asked'")
-        try forgetWays()
-        let settings = "setting.agent=claude\nsetting.place=openspot\n"
-
-        _ = try? await newSpot().answer("make", input: "input.describe=Кава timer\n" + settings, timeout: 60)
-        let mixed = try saved("asked")
-        _ = try? await newSpot().answer("make", input: "input.describe=Кава тиждень\n" + settings, timeout: 60)
-        let cyrillic = try saved("asked")
-
-        XCTAssertTrue(mixed.contains("Build the spot in the folder \(spots.path)/timer.spot."), mixed)
-        XCTAssertTrue(cyrillic.contains("Build the spot in the folder \(spots.path)/spot.spot."), cyrillic)
+        let left = try await rows()
+        XCTAssertEqual(left, [both[1]])
+        FileManager.default.createFile(atPath: root.appendingPathComponent("go").path, contents: nil)
+        await tea.value
+        await cup.value
+        let none = try await rows()
+        XCTAssertEqual(none, [])
     }
 
     private func stepOfAnAgent(_ name: String, printing line: String, until words: String) async throws -> (step: String, asked: String) {
@@ -268,17 +228,16 @@ final class NewSpotTests: BuiltInCase {
         cat > '\(root.path)/asked'
         printf '%s\\n' '\(line)'
         tries=0
-        until grep -rqs '\(words)' "$OPENSPOT_DATA/builds"; do
+        until grep -qs '\(words)' "$OPENSPOT_DATA/runs"/*/step; do
           [ $tries -lt 300 ] || exit 1
           sleep 0.1
           tries=$((tries + 1))
         done
+        cp "$OPENSPOT_DATA/runs"/*/step '\(root.path)/step'
         """)
         try forgetWays()
         _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=\(name)\nsetting.place=openspot\n", timeout: 60)
-        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
-        let step = try XCTUnwrap(paths.first { $0.contains("/builds/b") && $0.hasSuffix("/step") })
-        return (try saved(step), try saved("asked"))
+        return (try saved("step"), try saved("asked"))
     }
 
     func testTheStepOfAClaudeBuildIsTheLastActionInItsStreamAndThePromptAsksForNoReport() async throws {
@@ -298,27 +257,30 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(seen.step, "Checking the spot")
     }
 
+    private func failureOfABuild() async throws -> String {
+        try forgetWays()
+        do {
+            _ = try await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+            return ""
+        } catch {
+            return (error as? SpotError)?.reason ?? "\(error)"
+        }
+    }
+
     func testAFailedClaudeBuildShowsTheErrorOfItsStream() async throws {
         try fake("claude", #"echo '{"type":"result","subtype":"error_during_execution","is_error":true,"result":"Credit balance is too low"}'; exit 1"#)
-        try forgetWays()
 
-        _ = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        let failure = try await failureOfABuild()
 
-        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
-        let said = try XCTUnwrap(paths.first { $0.hasSuffix("/said") })
-        XCTAssertEqual(try saved(said), "Credit balance is too low")
+        XCTAssertEqual(failure, "The agent stopped: Credit balance is too low.")
     }
 
     func testAFailedAgentShowsItsLastLine() async throws {
         try fake("claude", "echo 'Starting'\necho 'Not signed in. Run claude auth login.' >&2\nexit 1")
-        try forgetWays()
 
-        let failed = try? await newSpot().answer("make", input: "input.describe=Log my run distance\nsetting.agent=claude\nsetting.place=openspot\n", timeout: 60)
+        let failure = try await failureOfABuild()
 
-        XCTAssertNil(failed)
-        let paths = FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []
-        let said = try XCTUnwrap(paths.first { $0.hasSuffix("/said") })
-        XCTAssertEqual(try saved(said), "Not signed in. Run claude auth login.")
+        XCTAssertEqual(failure, "The agent stopped: Not signed in. Run claude auth login.")
     }
 
     func testABuildWithCodexGivesItThePromptOnStdinAndASandboxThatReachesOpenspot() async throws {
@@ -470,7 +432,7 @@ final class NewSpotTests: BuiltInCase {
         XCTAssertEqual(cleared.parts.first?.value ?? "", "")
         let again = try await spot.answer(ScriptEntry.show.name, timeout: 60)
         XCTAssertEqual(again.parts.first?.value ?? "", "")
-        XCTAssertEqual(again.actions.map(\.title), ["Clear", "Read the guide", "Builds", "Open spots folder"])
+        XCTAssertEqual(again.actions.map(\.title), ["Clear", "Read the guide", "Open spots folder"])
     }
 
     func testCopyPromptWithWordsCopiesThePromptThatBuildsTheSpotToTheEnd() async throws {
