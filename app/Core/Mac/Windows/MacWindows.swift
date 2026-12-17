@@ -5,7 +5,3 @@ public protocol MacWindows: Sendable {
     func move(_ move: WindowMove) async throws
     func list(of app: String?) async throws -> [MacWindow]
 }
-
-extension MacWindows {
-    public func list(of app: String?) async throws -> [MacWindow] { [] }
-}

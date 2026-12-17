@@ -11,6 +11,8 @@ final class FailureFixTests: SpotRunsCase {
         func move(_ move: WindowMove) async throws {
             throw SpotError.failed(1, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.", fix: URL(string: "x-apple.systempreferences:accessibility")!)
         }
+
+        func list(of app: String?) async throws -> [MacWindow] { throw SpotError.failed(1, "No window.") }
     }
 
     private var config: URL!
