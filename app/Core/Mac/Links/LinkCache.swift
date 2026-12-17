@@ -27,7 +27,7 @@ struct LinkCache: Sendable {
     }
 
     private func iconFile(of url: URL) -> URL {
-        folder.file(named: "\(url.host()?.lowercased() ?? "").icon.png")
+        folder.file(named: "\(Site(of: url)?.host ?? "").icon.png")
     }
 
     private func pageFile(of url: URL) -> URL {
