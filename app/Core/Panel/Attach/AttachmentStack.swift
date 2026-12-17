@@ -32,7 +32,7 @@ public struct AttachmentStack: Equatable, Sendable {
         selected != nil
     }
 
-    mutating func open(over front: FrontApp?, sources: [(source: String, look: AttachmentChip.Look?, picks: Bool)], at now: Date) {
+    mutating func open(over front: FrontApp?, sources: [(source: String, icon: Icon?, picks: Bool)], at now: Date) {
         self.front = front
         sourceOrder = sources.map(\.source)
         selected = nil
@@ -40,7 +40,7 @@ public struct AttachmentStack: Equatable, Sendable {
         spreads = false
         isMoving = false
         let kept = chips.filter { chip in chip.until.map { $0 > now } == true && sourceOrder.contains(chip.spot) }
-        chips = sources.filter { source in source.picks && !kept.contains { $0.spot == source.source } }.map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: $0.look), state: .unread) }
+        chips = sources.filter { source in source.picks && !kept.contains { $0.spot == source.source } }.map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, icon: icon(of: front?.bundleID, value: nil, own: $0.icon), state: .unread) }
         kept.reversed().forEach { insert($0) }
         settle()
         place()
@@ -55,11 +55,11 @@ public struct AttachmentStack: Equatable, Sendable {
         settle()
     }
 
-    mutating func fill(_ source: String, with value: Thing, look own: AttachmentChip.Look?, until: Date? = nil) {
+    mutating func fill(_ source: String, with value: Thing, icon own: Icon?, until: Date? = nil) {
         let held = chips.first { $0.source == source } ?? chips.first { $0.source == AttachmentChip.spot(of: source) && $0.value == nil }
         let app = value.app ?? held?.app
         let name = app == held?.app ? held?.appName : app == front?.bundleID ? front?.name : nil
-        var chip = AttachmentChip(source: source, app: app, appName: name, look: look(of: app, value: value, own: own), state: .ready(value))
+        var chip = AttachmentChip(source: source, app: app, appName: name, icon: icon(of: app, value: value, own: own), state: .ready(value))
         chip.until = until
         if let index = chips.firstIndex(where: { $0.source == source }) {
             chips[index] = chip
@@ -73,9 +73,9 @@ public struct AttachmentStack: Equatable, Sendable {
         settle()
     }
 
-    mutating func fail(_ source: String, _ failure: Failure, look own: AttachmentChip.Look?) {
+    mutating func fail(_ source: String, _ failure: Failure, icon own: Icon?) {
         guard !chips.contains(where: { $0.source == source }) else { return mark(source, .failed(failure)) }
-        insert(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, look: look(of: front?.bundleID, value: nil, own: own), state: .failed(failure)))
+        insert(AttachmentChip(source: source, app: front?.bundleID, appName: front?.name, icon: icon(of: front?.bundleID, value: nil, own: own), state: .failed(failure)))
         settle()
     }
 
@@ -129,10 +129,10 @@ public struct AttachmentStack: Equatable, Sendable {
         layout = AttachmentLayout(chips: chips, selection: selected, lead: lead, spreads: spreads, fit: fit)
     }
 
-    private func look(of app: String?, value: Thing?, own: AttachmentChip.Look?) -> AttachmentChip.Look {
-        if let icon = value?.icon { return AttachmentChip.Look(icon) }
-        if let own, !own.isSymbol { return own }
-        if app != nil, app == front?.bundleID, let path = front?.path { return .file(FileIcon(path: path)) }
+    private func icon(of app: String?, value: Thing?, own: Icon?) -> Icon {
+        if let icon = value?.icon { return icon }
+        if let own, own.symbol == nil { return own }
+        if app != nil, app == front?.bundleID, let path = front?.path { return .file(path) }
         return own ?? .symbol(value?.kind.symbol ?? AttachmentChip.loadingSymbol)
     }
 

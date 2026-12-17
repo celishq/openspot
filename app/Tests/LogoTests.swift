@@ -23,6 +23,8 @@ final class LogoTests: XCTestCase {
             "https://earth.google.com": "google",
             "https://team.atlassian.net/wiki/a": "confluence",
             "https://teams.microsoft.com/l/a": "microsoft-teams",
+            "https://music.youtube.com/watch?v=1": "youtube",
+            "https://www.x.com/a": "x",
             "https://team.slack.com/archives/1": "slack",
             "https://team.atlassian.net/browse/AB-1": "jira"
         ]
@@ -30,7 +32,7 @@ final class LogoTests: XCTestCase {
     }
 
     func testALinkOfAnotherSiteFindsNone() throws {
-        for link in ["https://example.com", "https://notgithub.com", "https://github.com.example.com", "https://team.atlassian.net/admin", "https://docs.example.com/spreadsheets", "https://music.youtube.com"] {
+        for link in ["https://example.com", "https://notgithub.com", "https://github.com.example.com", "https://team.atlassian.net/admin", "https://docs.example.com/spreadsheets", "https://netflix.com.example.com"] {
             XCTAssertNil(try name(link), link)
         }
     }
@@ -41,11 +43,11 @@ final class LogoTests: XCTestCase {
         XCTAssertEqual(files.filter { $0.hasSuffix(".png") }.sorted(), Logo.all.map { "\($0.name).png" }.sorted())
     }
 
-    func testTheDocsNameEachLogo() throws {
+    func testTheDocsNameEachLogoAndItsSites() throws {
         let page = try String(contentsOf: Repo.root.appendingPathComponent("docs/reference/logos.md"), encoding: .utf8)
-        let rows = page.split(separator: "\n").filter { $0.hasPrefix("| `logo:") }.map { $0.split(separator: "`")[1] }
+        let rows = page.split(separator: "\n").filter { $0.hasPrefix("| `logo:") }.map(String.init)
 
-        XCTAssertEqual(rows.map(String.init), Logo.all.map(\.text))
+        XCTAssertEqual(rows, Logo.all.map { logo in "| `\(logo.text)` | \(logo.title) | \(logo.sites.map { "`\($0)`" }.joined(separator: ", ")) |" }, "run make logos")
     }
 
     func testAnIconNamesALogo() throws {
@@ -53,8 +55,8 @@ final class LogoTests: XCTestCase {
 
         XCTAssertEqual(Icon(text: "logo:github"), .logo(logo))
         XCTAssertEqual(Icon(text: "logo:github")?.text, "logo:github")
-        XCTAssertEqual(Icon(text: "logo:github")?.fileIcon, .logo(logo))
+        XCTAssertEqual(Icon(text: "logo:github")?.isPicture, true)
         XCTAssertNil(Icon(text: "logo:nobody"))
-        XCTAssertEqual(SpotItem(title: "a", run: "a", picture: .logo(logo)).cardLook, .file(.logo(logo)))
+        XCTAssertEqual(SpotItem(title: "a", run: "a", picture: .logo(logo)).cardIcon, .logo(logo))
     }
 }

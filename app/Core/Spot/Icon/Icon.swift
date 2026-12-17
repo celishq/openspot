@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Icon: Equatable, Sendable {
+public enum Icon: Hashable, Sendable {
     case symbol(String)
     case file(String)
     case image(String)
@@ -77,6 +77,17 @@ public enum Icon: Equatable, Sendable {
     }
 
     public var fileIcon: FileIcon? {
-        logo.map(FileIcon.logo) ?? image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
+        file.map(FileIcon.init(path:))
+    }
+
+    public var isPicture: Bool {
+        switch self {
+        case .file, .image, .logo: true
+        case .symbol, .glyph, .color: false
+        }
+    }
+
+    public var pictureID: String {
+        if case .type(let suffix)? = fileIcon { "type:\(suffix)" } else { text }
     }
 }

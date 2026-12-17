@@ -18,7 +18,7 @@ final class SpotIconStore {
     }
 
     private let bitmaps = NSCache<NSString, Bitmap>()
-    private var loads: [FileIcon: Task<CGImage?, Never>] = [:]
+    private var loads: [String: Task<CGImage?, Never>] = [:]
     private let drawing = OperationQueue()
 
     private init() {
@@ -57,76 +57,59 @@ final class SpotIconStore {
         return image
     }
 
-    func cached(_ icon: FileIcon) -> CGImage? {
-        bitmaps.object(forKey: Self.name(of: icon))?.image
+    func cached(_ icon: Icon) -> CGImage? {
+        bitmaps.object(forKey: icon.pictureID as NSString)?.image
     }
 
-    func image(_ icon: FileIcon) async -> CGImage? {
+    func image(_ icon: Icon) async -> CGImage? {
         if let image = cached(icon) { return image }
-        if let load = loads[icon] { return await load.value }
+        let name = icon.pictureID
+        if let load = loads[name] { return await load.value }
         let load = Task { await draw(icon) }
-        loads[icon] = load
+        loads[name] = load
         let image = await load.value
-        loads[icon] = nil
-        if let image { bitmaps.setObject(Bitmap(image), forKey: Self.name(of: icon), cost: image.bytesPerRow * image.height) }
+        loads[name] = nil
+        if let image { bitmaps.setObject(Bitmap(image), forKey: name as NSString, cost: image.bytesPerRow * image.height) }
         return image
     }
 
     func prepare(_ items: [SpotItem]) async {
-        let icons = Set(items.compactMap(\.icon))
+        let icons = Set(items.compactMap(\.picture).filter(\.isPicture))
         await withTaskGroup(of: Void.self) { group in
-            for icon in icons where cached(icon) == nil {
-                group.addTask { _ = await self.image(icon) }
+            for icon in icons {
+                group.addTask { await self.prepare(icon) }
             }
         }
     }
 
-    private func draw(_ icon: FileIcon) async -> CGImage? {
-        var file = icon
-        if case .image(let path) = icon {
+    private func prepare(_ icon: Icon) async {
+        if let logo = icon.logo {
+            _ = await sharp(logo.art, pixels: Int(SpotTokens.attachmentCard * SpotTokens.pictureScale))
+        } else {
+            _ = await image(icon)
+        }
+    }
+
+    private func draw(_ icon: Icon) async -> CGImage? {
+        if let path = icon.image {
             guard let kept = await WebPictures.shared.path(of: path) else { return nil }
-            file = .image(kept)
+            return await drawn { Self.picture(kept, pixels: Self.pixels) }
         }
-        let drawn = file
-        return await withCheckedContinuation { continuation in
-            drawing.addOperation {
-                continuation.resume(returning: Self.bitmap(of: drawn))
-            }
-        }
-    }
-
-    private static func name(of icon: FileIcon) -> NSString {
-        switch icon {
-        case .file(let path): "file:\(path)" as NSString
-        case .type(let suffix): "type:\(suffix)" as NSString
-        case .image(let path): "image:\(path)" as NSString
-        case .logo(let logo): "logo:\(logo.name)" as NSString
+        switch icon.fileIcon {
+        case .file(let path): return await drawn { Self.bodied(NSWorkspace.shared.icon(forFile: path)) }
+        case .type(let suffix): return await drawn { Self.bodied(NSWorkspace.shared.icon(for: UTType(filenameExtension: suffix) ?? .data)) }
+        case nil: return nil
         }
     }
 
-    private nonisolated static func bitmap(of icon: FileIcon) -> CGImage? {
-        switch icon {
-        case .file(let path): bodied(NSWorkspace.shared.icon(forFile: path))
-        case .type(let suffix): bodied(NSWorkspace.shared.icon(for: UTType(filenameExtension: suffix) ?? .data))
-        case .image(let path): picture(path, pixels: pixels)
-        case .logo(let logo): tile(of: logo)
+    private func drawn(_ picture: @escaping @Sendable () -> CGImage?) async -> CGImage? {
+        await withCheckedContinuation { continuation in
+            drawing.addOperation { continuation.resume(returning: picture()) }
         }
     }
 
     private nonisolated static func picture(_ path: String, pixels: Int) -> CGImage? {
         NSImage(contentsOfFile: path).flatMap { square($0, in: fitted($0.size, side: CGFloat(pixels)), side: pixels)?.makeImage() }
-    }
-
-    private nonisolated static func tile(of logo: Logo) -> CGImage? {
-        guard let mark = picture(logo.art, pixels: pixels), let context = canvas(side: pixels) else { return nil }
-        let whole = CGFloat(pixels)
-        let body = CGRect(x: 0, y: 0, width: whole, height: whole).insetBy(dx: whole * (1 - IconBody.share) / 2, dy: whole * (1 - IconBody.share) / 2)
-        context.addPath(SpotRoundShape(radius: body.width * SpotTokens.pageTileCorner).path(in: body).cgPath)
-        context.clip()
-        context.setFillColor(logo.paint)
-        context.fill(body)
-        context.draw(mark, in: body)
-        return context.makeImage()
     }
 
     private nonisolated static func fitted(_ size: NSSize, side: CGFloat) -> NSRect {

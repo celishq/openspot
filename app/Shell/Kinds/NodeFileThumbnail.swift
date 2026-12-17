@@ -14,7 +14,7 @@ struct NodeFileThumbnail: View {
                 if let image {
                     Image(nsImage: image).resizable().scaledToFill()
                 } else {
-                    SpotItemIcon(icon: FileIcon(path: path), glyph: nil, symbol: nil, size: SpotTokens.pictureSide(in: room.size))
+                    SpotItemIcon(icon: .file(path), size: SpotTokens.pictureSide(in: room.size))
                 }
             }
             .frame(width: room.size.width, height: room.size.height)

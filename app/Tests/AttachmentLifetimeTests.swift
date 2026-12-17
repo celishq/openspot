@@ -101,7 +101,7 @@ final class AttachmentLifetimeTests: AttachmentCase {
         var stack = AttachmentStack()
         let start = Date(timeIntervalSince1970: 1000)
         stack.open(over: nil, sources: [("tab", .symbol("globe"), true)], at: start)
-        stack.fill("tab#a", with: Thing(url: "https://example.com/a"), look: nil, until: start.addingTimeInterval(60))
+        stack.fill("tab#a", with: Thing(url: "https://example.com/a"), icon: nil, until: start.addingTimeInterval(60))
 
         stack.open(over: nil, sources: [("tab", .symbol("globe"), true)], at: start.addingTimeInterval(20))
 

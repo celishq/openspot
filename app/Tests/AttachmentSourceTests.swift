@@ -132,14 +132,14 @@ final class AttachmentSourceTests: AttachmentCase {
 
         await open()
 
-        XCTAssertEqual(chips.map(\.look), [.file(FileIcon(path: "/Applications/Safari.app"))])
+        XCTAssertEqual(chips.map(\.icon), [.file("/Applications/Safari.app")])
         try await wait("the copy") { self.chips.count == 2 }
         let symbol = try XCTUnwrap(model.entry("copy")?.spot.symbol)
-        XCTAssertEqual(chips.first { $0.spot == "copy" }?.look, .symbol(symbol))
+        XCTAssertEqual(chips.first { $0.spot == "copy" }?.icon, .symbol(symbol))
         XCTAssertTrue(model.handleKey(ActionKey(name: "tab")))
         FileManager.default.createFile(atPath: path("release"), contents: Data())
         try await wait("the tab") { self.chips.allSatisfy { $0.value != nil } }
-        XCTAssertEqual(chips.first { $0.spot == "tab" }?.look, .file(FileIcon(path: "/Applications/Safari.app")))
+        XCTAssertEqual(chips.first { $0.spot == "tab" }?.icon, .file("/Applications/Safari.app"))
     }
 
     func testASourceIsOffThePanelAndOutOfTheSearch() async throws {

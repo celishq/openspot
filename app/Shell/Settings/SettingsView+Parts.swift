@@ -30,7 +30,19 @@ extension SettingsView {
         } else if let spot = book.spots.standing(row.spot)?.spot, row.icon == spot.picture {
             SpotIcon(spot: spot, side: SpotTokens.pageRowTile)
         } else {
-            IconTile(symbol: row.icon, color: row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: book.spots.standing(row.spot)?.spot.symbol), side: SpotTokens.pageRowTile, picture: Icon(text: row.icon))
+            let side = SpotTokens.pageRowTile
+            let color = row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(row.spot, symbol: book.spots.standing(row.spot)?.spot.symbol)
+            if let logo = Icon(text: row.icon)?.logo {
+                LogoTile(logo: logo, side: side)
+            } else if let icon = Icon(text: row.icon), icon.symbol == nil {
+                IconTile(color: color, side: side) {
+                    PictureMark(icon: icon, size: (side * SpotType.pageTileBox).rounded())
+                        .foregroundStyle(SpotTheme.settingsTileInk)
+                        .tileMarkShadow()
+                }
+            } else {
+                IconTile(symbol: row.icon, color: color, side: side)
+            }
         }
     }
 

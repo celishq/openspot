@@ -21,16 +21,22 @@ next_key() {
   printf 'build-%s' "$count"
 }
 
-# Prints an option of the agent choice for each agent on this Mac, with its mark, or else the mark of the agent it runs
-# as, in the ink of the appearance of macOS, since a menu draws a picture as it is.
+# Prints the name of the logo of the agent $1, or fails when the app has none.
+logo_of() {
+  case $1 in
+    agy) echo antigravity ;;
+    copilot) echo github-copilot ;;
+    amp | claude | codex | cursor | droid | gemini | goose | kimi | opencode | pi | qwen) echo "$1" ;;
+    *) return 1 ;;
+  esac
+}
+
+# Prints an option of the agent choice for each agent on this Mac, with its logo, or else the logo of the agent it runs as.
 agent_options() {
-  case $(defaults read -g AppleInterfaceStyle 2>/dev/null) in Dark) ink=dark ;; *) ink=light ;; esac
   ways_here | awk -F '|' '!seen[$1]++ { print $1 "|" $2 }' | while IFS='|' read -r key name; do
     printf '\noption=%s\nparent=agent\n' "$key"
     openspot_kv title "$name"
-    for mark in "$key" "$(way_of "$key" '' kind)"; do
-      [ -f "${0%/*}/logos/$ink/$mark.png" ] && { openspot_kv icon "${0%/*}/logos/$ink/$mark.png"; break; }
-    done
+    logo=$(logo_of "$key" || logo_of "$(way_of "$key" '' kind)") && openspot_kv icon "logo:$logo"
   done
 }
 

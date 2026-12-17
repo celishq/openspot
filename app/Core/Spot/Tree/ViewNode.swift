@@ -37,7 +37,7 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
 
     public var isMark: Bool {
         guard kind == .picture, let icon else { return false }
-        return icon.image == nil && icon.file == nil
+        return !icon.isPicture
     }
 
     private var isBareRound: Bool {

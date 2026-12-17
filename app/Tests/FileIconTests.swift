@@ -18,9 +18,23 @@ final class FileIconTests: XCTestCase {
         XCTAssertEqual(FileIcon(path: "/a/report.PDF"), FileIcon(path: "/b/notes.pdf"))
     }
 
-    func testAnItemTakesTheIconOfItsImageOrItsFileOrNone() {
-        XCTAssertEqual(SpotItem(title: "A", run: "a", picture: .image("/icons/a.icon")).icon, .image("/icons/a.icon"), "an image")
-        XCTAssertEqual(SpotItem(title: "A", run: "a", picture: .file("/a/report.pdf")).icon, .type("pdf"), "a file")
-        XCTAssertNil(SpotItem(title: "A", run: "a").icon, "neither")
+    func testOnlyAFileAnImageAndALogoAreAPicture() throws {
+        let logo = try XCTUnwrap(Logo(name: "github"))
+
+        XCTAssertEqual([Icon.file("/a/report.pdf"), .image("/icons/a.png"), .logo(logo)].map(\.isPicture), [true, true, true])
+        XCTAssertEqual([Icon.symbol("star"), .glyph("★"), .color("#ff3b30")].map(\.isPicture), [false, false, false])
+    }
+
+    func testFilesOfOneTypeShareAPictureAndAppsDoNot() {
+        XCTAssertEqual(Icon.file("/a/report.PDF").pictureID, Icon.file("/b/notes.pdf").pictureID)
+        XCTAssertNotEqual(Icon.file("/Applications/Safari.app").pictureID, Icon.file("/Applications/Notes.app").pictureID)
+        XCTAssertNotEqual(Icon.image("/a/one.png").pictureID, Icon.image("/a/two.png").pictureID)
+    }
+
+    func testAnAttachmentOfASpotWithAnEmojiShowsItsSymbol() throws {
+        let spot = { (icon: Icon) in Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/a"), icon: icon) }
+
+        XCTAssertEqual(spot(.glyph("🔥")).attachmentIcon, .symbol("app"))
+        XCTAssertEqual(spot(.image("/icons/a.png")).attachmentIcon, .image("/icons/a.png"))
     }
 }

@@ -67,13 +67,12 @@ final class NewSpotTests: BuiltInCase {
         let app = try fakeApp("ChatGPT", id: "com.openai.codex")
         try "#!/bin/sh\nexit 0\n".writeScript(to: app.appendingPathComponent("Contents/Resources/codex-cli/bin/codex"))
         try fake("mdfind", "echo '\(app.path)'")
-        try fake("defaults", "echo Dark")
         try await lookForAgents()
 
         let output = try await newSpot().answer("describe", input: "setting.agent=codex\n", timeout: 60)
 
         XCTAssertEqual(options(of: "agent", in: output.parts).map(\.title), ["Claude Code", "Codex"])
-        XCTAssertEqual(options(of: "agent", in: output.parts).map { $0.icon?.image.map { URL(fileURLWithPath: $0).pathComponents.suffix(2).joined(separator: "/") } }, ["dark/claude.png", "dark/codex.png"])
+        XCTAssertEqual(options(of: "agent", in: output.parts).map { $0.icon?.logo?.name }, ["claude", "codex"])
         let places = options(of: "place", in: output.parts)
         XCTAssertEqual(places.first?.title, "Openspot")
         XCTAssertEqual(places.first { $0.id == "app-codex" }?.title, "ChatGPT", "\(places)")
@@ -332,14 +331,13 @@ final class NewSpotTests: BuiltInCase {
 
     func testAnAgentBeyondClaudeAndCodexShowsWithItsMarkWhenTheShellRunsIt() async throws {
         try fake("pi", "exit 0")
-        try fake("defaults", "exit 1")
         try await lookForAgents()
 
         let output = try await newSpot().answer("describe", timeout: 60)
 
         let pi = options(of: "agent", in: output.parts).first { $0.id == "pi" }
         XCTAssertEqual(pi?.title, "Pi", "\(options(of: "agent", in: output.parts))")
-        XCTAssertEqual(pi?.icon?.image.map { URL(fileURLWithPath: $0).pathComponents.suffix(2).joined(separator: "/") }, "light/pi.png")
+        XCTAssertEqual(pi?.icon?.logo?.name, "pi")
     }
 
     func testACommandOfThePersonsOwnIsAnAgentThatWorksOnlyInATerminalUnlessItRunsClaude() async throws {

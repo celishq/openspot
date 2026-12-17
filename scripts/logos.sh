@@ -13,3 +13,7 @@ for file in "$art"/*.svg "$art"/full/*.svg; do
   rsvg-convert -w 1024 -h 1024 --keep-aspect-ratio "$file" -o "$stage/${name%.svg}.png"
 done
 swift "$root/scripts/logos.swift" "$root/app/Logos" "$stage"/*.png "$stage"/full/*.png
+page=$root/docs/reference/logos.md
+table=$(sed -n 's/^        Logo("\([^"]*\)", "\([^"]*\)",.* sites: \[\(.*\)\]),*$/| `logo:\1` | \2 | \3 |/p' "$root/app/Core/Spot/Icon/Logo+All.swift" | tr '"' '`')
+sed -i '' '/^| `logo:/d' "$page"
+printf '%s\n' "$table" >>"$page"

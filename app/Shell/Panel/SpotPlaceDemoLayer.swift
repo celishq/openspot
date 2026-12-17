@@ -17,7 +17,7 @@ struct SpotPlaceDemoLayer: View {
                     .frame(height: SpotTokens.cell)
                     .offset(x: SpotFieldView.panelTextLeft, y: SpotTokens.halo)
                 if let chip = demo.chip {
-                    SpotAttachmentCard(look: chip)
+                    SpotAttachmentCard(icon: chip)
                         .frame(width: SpotTokens.attachmentStack(count: AttachmentStack.pile), height: SpotTokens.cell, alignment: .trailing)
                         .offset(x: SpotFieldView.attachmentLeft, y: SpotTokens.halo)
                 }
