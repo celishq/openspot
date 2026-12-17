@@ -32,7 +32,7 @@ final class OnTableTests: XCTestCase {
 
     func testEachEventOfTheEventsTableIsAKeyOfItsOwn() throws {
         for event in SpotEvent.all.map(\.name) {
-            let loaded = try self.loaded(toml: "uses = { power = 'Holds the sleep.' }\n[on]\n\"\(event)\" = true")
+            let loaded = try self.loaded(toml: "uses = { power = 'Holds the sleep.', windows = 'Reads your windows.' }\n[on]\n\"\(event)\" = true")
 
             let spot = try XCTUnwrap(loaded.spot, "\(event): \(loaded.refused.joined())")
             XCTAssertEqual(spot.triggers.events + spot.triggers.aloneEvents, [event])

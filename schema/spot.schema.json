@@ -347,6 +347,9 @@
         "app" : {
           "type" : "string"
         },
+        "apps" : {
+          "type" : "string"
+        },
         "attachment" : {
           "type" : "string"
         },

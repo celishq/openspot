@@ -351,15 +351,19 @@ Opens the Hub at General under Installed, or at a place when one is given.
 </details>
 
 <details>
-<summary><code>app quit</code> — Ends the running app.</summary>
+<summary><code>app quit</code> — Ends Openspot, or asks another app to quit.</summary>
 
 ### app quit
 
-`openspot app quit`
+`openspot app quit [app]`
 
 Needs `app`. Fails in a read. Any spot can run it.
 
-Ends the running app.
+Ends Openspot.
+
+- With another app, it asks that app to quit instead, and needs `apps`, not `app`. The app can still ask
+  people to save, or stay open.
+- It doesn't wait for the app to end, and does nothing when the app isn't open.
 
 </details>
 

@@ -9,11 +9,9 @@ struct SpotScreen: MacScreen {
     func devices() async -> [ScreenDevice] {
         var devices = await Self.displays()
         for window in SpotScreenTarget.windows() {
-            let owner = window[kCGWindowOwnerName as String] as? String ?? ""
-            let title = (window[kCGWindowName as String] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? owner
-            let id = window[kCGWindowNumber as String] as? UInt32 ?? 0
-            let app = (window[kCGWindowOwnerPID as String] as? pid_t).flatMap { NSRunningApplication(processIdentifier: $0)?.bundleURL?.path }
-            devices.append(ScreenDevice(kind: .window, id: String(id), name: title, detail: owner, app: app))
+            let title = window.title.flatMap { $0.isEmpty ? nil : $0 } ?? window.owner
+            let app = NSRunningApplication(processIdentifier: window.pid)?.bundleURL?.path
+            devices.append(ScreenDevice(kind: .window, id: String(window.number), name: title, detail: window.owner, app: app))
         }
         let microphones = AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified).devices
         devices += microphones.map { ScreenDevice(kind: .mic, id: $0.uniqueID, name: $0.localizedName) }

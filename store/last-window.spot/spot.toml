@@ -1,0 +1,16 @@
+id = "last-window"
+main = "last-window.sh"
+title = "Last Window"
+icon = "xmark.app"
+detail = "Quit apps with no window left"
+
+[uses]
+windows = "Sees when an app has no window left."
+apps = "Quits that app."
+
+[on]
+"openspot.spot.install" = true
+"openspot.window.close" = true
+
+[settings]
+keep = { type = "[text]", title = "Apps to keep open", description = "An app’s name, such as Music, or its bundle ID", icon = "macwindow" }

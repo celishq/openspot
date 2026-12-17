@@ -244,8 +244,9 @@ extension Manifest {
             if let bound = bindings.first(where: { bound in !manifest.bindings.contains { $0.name == bound.binding } }) {
                 throw SpotError.fault("\(name) has [on] \(bound.key), which names no binding \(bound.binding). Add it to [bindings], such as \(bound.binding) = { spot = \"<id>\" }")
             }
-            if aloneEvents.contains(EventName.macSleep), !manifest.uses.contains(SpotUse.power.rawValue) {
-                throw SpotError.fault("\(name) has [on] \(EventName.macSleep), which holds the sleep of the Mac, so it needs power in uses. Add \"power\" to uses")
+            for event in events + aloneEvents {
+                guard let use = SpotEvent.named(event)?.needs, !manifest.uses.contains(use.rawValue) else { continue }
+                throw SpotError.fault("\(name) has [on] \(event), which needs \(use.rawValue) in uses. Add \"\(use.rawValue)\" to uses")
             }
             let names = Set(handlers.map(\.name) + events)
             if let action = manifest.actions.first(where: { names.contains($0.id) }) {

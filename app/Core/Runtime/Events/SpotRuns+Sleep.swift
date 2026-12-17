@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotRuns {
-    private static let sleepNames = SpotEvent.all.filter(\.runsAlone).map(\.name)
+    private static let sleepNames = [EventName.macSleep, EventName.macWake, EventName.displaySleep, EventName.displayWake]
 
     var watchesSleep: Bool {
         sleepWatch != nil
@@ -65,7 +65,7 @@ extension SpotRuns {
         sleepLook.wait(until: watch.nextLook(at: clock.now())) { [weak self] in self?.look() }
     }
 
-    private func release(_ hold: SleepHold) {
+    func release(_ hold: SleepHold) {
         hold.waiting -= 1
         if hold.waiting == 0, sleepHold === hold { allowSleep() }
     }
@@ -88,30 +88,6 @@ extension SpotRuns {
             case .lit(let name):
                 tell(EventName.displayWake, name)
                 askHeld()
-            }
-        }
-    }
-
-    private func askHeld() {
-        heldAsks.sorted().forEach(onHeldRun)
-        heldAsks = []
-    }
-
-    private func tell(_ name: String, _ value: String?, holds: Bool = false) {
-        if !schedule.isRead { schedule.read() }
-        for sheet in byID.values where sheet.spot.triggers.runs(name, value: value) {
-            let id = sheet.spot.id
-            guard mayRunAlone(id) else {
-                heldAsks.insert(id)
-                if name != EventName.macSleep, name != EventName.displaySleep { askHeld() }
-                continue
-            }
-            let message = ScriptEntry.event(name).message(value.map { [$0] } ?? [])
-            let hold = holds ? sleepHold : nil
-            hold?.waiting += 1
-            sheet.trigger(message, key: name) { [weak self, weak sheet] _ in
-                if let hold { self?.release(hold) }
-                if sheet?.isWanted == true { sheet?.showOnce() }
             }
         }
     }

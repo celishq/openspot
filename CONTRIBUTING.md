@@ -48,7 +48,8 @@ make store-publish TO=local
 It quits the Debug app, builds it for that store, then signs and publishes each spot with `openspot spot publish --store`.
 It prints one line for each spot, keeps each spot's output in `.temp/publish-store`, and fails if any spot fails. The
 Debug app asks for Touch ID to sign. `TO=production` publishes to the production store with the installed app, as its
-account, with no build.
+account, with no build, and publishes nothing when the signature of a spot in `store/` is missing or out of date. Sign
+them first with `make store-sign TO=production`, and commit the result.
 
 Write a failing test first, then the code that passes it. Before you open a pull request, make sure this passes:
 

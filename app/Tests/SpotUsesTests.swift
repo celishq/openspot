@@ -198,7 +198,7 @@ final class SpotUsesTests: SpotRunsCase {
 
     func testEachPowerCallNamesItsUse() {
         let cases: [([String], String?)] = [
-            (["app", "quit"], "app"), (["setting", "set", "--spot", "openspot", "login", "true"], "app"), (["setting", "set", "--spot", "openspot", "panel-key", "cmd+k"], "app"),
+            (["app", "quit"], "app"), (["app", "quit", "com.apple.Safari"], "apps"), (["app", "quit", "$app"], "apps"), (["setting", "set", "--spot", "openspot", "login", "true"], "app"), (["setting", "set", "--spot", "openspot", "panel-key", "cmd+k"], "app"),
             (["setting", "set", "--spot", "a", "menubar", "true"], "app"), (["update", "check"], "app"), (["spot", "add", "x"], "spots"),
             (["setting", "set", "--spot", "a", "enabled", "true"], "spots"), (["spot", "run", "a"], "spots"), (["spot", "log", "a"], "spots"),
             (["setting", "list"], "spots"), (["setting", "get", "--spot", "other", "k"], "spots"),

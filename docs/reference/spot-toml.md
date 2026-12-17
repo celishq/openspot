@@ -202,7 +202,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `app`         | Quit or update Openspot, and change its theme, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, and `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot` | Nothing | |
 | `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, `action add`, `remove` or `list` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
 | `screen`      | Take a screenshot or a recording. | `screen sources`, `screen shot`, `screen record start`, `screen record stop`, `screen record status` | Screen Recording for `screen shot` and `screen record start`; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
-| `windows`     | Read and move the windows of other apps. | `window frame`, `window move` | Accessibility | |
+| `windows`     | Read and move the windows of other apps. | `window frame`, `window move`, `window list` | Accessibility | Your spot may list `openspot.window.open` and `openspot.window.close` in `[on]`. |
 | `color`       | Pick a colour on the screen. | `color pick` | Nothing | |
 | `clipboard`   | Copy to and read the clipboard. | `clipboard copy`, `clipboard read` | Nothing | |
 | `paste`       | Type the clipboard into the front app. | `clipboard paste` | Accessibility | |
@@ -211,6 +211,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `power`       | Keep the Mac awake with its lid closed, and run before the Mac sleeps. | `power lid-closed` | Keep-awake helper | Your spot may list `openspot.mac.sleep` in `[on]`, which holds the sleep for 6 seconds at most. |
 | `bluetooth`   | Find Bluetooth LE devices, and read and write their values, such as a lamp's. | `bluetooth devices`, `bluetooth read`, `bluetooth write` | Bluetooth | Only a spot with it reaches Bluetooth from its own process. |
 | `display`     | List the displays, and turn one off and on. | `display list`, `display off`, `display on` | Nothing | |
+| `apps`        | Ask another app to quit. | `app quit` with a bundle ID | Nothing | |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, and `timeline keep`, `timeline pause` and `timeline resume`, which only people make | Nothing | |
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
@@ -508,6 +509,8 @@ Openspot sends these events. [The words](protocol.md#the-words) says when each w
 | `openspot.device.connect`   |
 | `openspot.calendar.change`  |
 | `openspot.reminders.change` |
+| `openspot.window.open`      |
+| `openspot.window.close`     |
 | `openspot.mac.sleep`        |
 | `openspot.mac.wake`         |
 | `openspot.display.sleep`    |
