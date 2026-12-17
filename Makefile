@@ -147,7 +147,7 @@ store-sign:
 store-publish:
 	$(if $(SERVERS),,$(error Give the store: make store-publish TO=production or TO=local))
 	$(if $(filter local,$(SERVERS)),$(MAKE) quit build TO=local)
-	$(if $(filter production,$(SERVERS)),OPENSPOT_CLI=/Applications/Openspot.app/Contents/Helpers/openspot) sh scripts/publish-store.sh
+	$(if $(filter production,$(SERVERS)),OPENSPOT_CLI=/Applications/Openspot.app/Contents/Helpers/openspot) sh scripts/publish-store.sh store $(if $(filter production,$(SERVERS)),signed)
 
 release:
 	sh scripts/release.sh publish "$(V)"
