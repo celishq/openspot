@@ -1,0 +1,65 @@
+# Run your spot on a server
+
+A spot can run on a server, and Openspot draws what the server answers as it draws any spot. The spot on your Mac is
+one `spot.toml` whose `main` is the server's address. It holds no program, so nothing starts on your Mac.
+
+The examples on this page come from Cities, a spot that shows the time in four cities. Its `cities.js`, in
+`examples/cities.spot`, runs on your Mac and on a server unchanged.
+
+## Point main at the server
+
+Use this when the server runs your spot. Copy its `spot.toml`, and put the address of the spot on the server in
+`main`:
+
+```toml
+main = "http://localhost:8792/spots/cities"
+title = "Cities"
+icon = "globe"
+
+[uses]
+network = "Runs on a server."
+
+[actions.plan]
+title = "Plan a call"
+inputs.hour = { type = "number", required = true }
+
+[on]
+"openspot.panel.open" = true
+search = true
+```
+
+`main` takes an `https` address of any host, or `http` on `localhost`. The spot needs `network` in
+[`[uses]`](../reference/spot-toml.md#uses), or it sends nothing.
+
+Before you add the spot, its review says Runs on localhost:8792, so you know where each word goes.
+
+## Know what each word sends
+
+For each word, Openspot sends one `POST` to the address. Its body holds the lines that a script reads on stdin, after
+the word as `arg=`:
+
+```ini
+arg=show
+input.openspot.route=tokyo
+setting.zone=UTC
+```
+
+The server answers with the lines of the frame, as a script prints them. A [secret](../remember/settings.md#keep-a-secret)
+setting stays on your Mac.
+
+When the server answers anything but 200, the card shows the `error` of its JSON answer, such as
+`{ "error": "This server has no spot cities." }`. When the server can't be reached, the card says so, and the next word
+tries again.
+
+A spot on a server answers the search once typing pauses, as a script does; see
+[How often search comes](../reference/protocol.md#how-often-search-comes).
+
+## Leave out what only your Mac can run
+
+The server runs the program, so `views`, `build`, `test`, `stay`, `files` and `[bindings]` mean nothing beside an
+address. Openspot leaves each of them out, and `openspot check` names each one, so you can remove it.
+
+## See also
+
+- [Write it in JavaScript](javascript.md) writes the kind of spot a server runs.
+- [`main`](../reference/spot-toml.md#main) says what each kind of program is.

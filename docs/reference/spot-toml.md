@@ -90,7 +90,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 
 | Key                              | Type         | Default           | What it does                                                                     |
 | -------------------------------- | ------------ | ----------------- | -------------------------------------------------------------------------------- |
-| <a id="main"></a>`main`          | Text         | Required          | The program that runs, such as `"ports.sh"`. See [The program](#the-program).    |
+| <a id="main"></a>`main`          | Text         | Required          | The program that runs, such as `"ports.sh"`, or the address of a server that runs it. See [The program](#the-program). |
 | <a id="title"></a>`title`        | Text         | The folder's name | The spot's name, on its card and in the search.                                  |
 | <a id="icon"></a>`icon`          | Text         | None              | An SF Symbol, an emoji, a [logo](logos.md), an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square. |
 | <a id="detail"></a>`detail`      | Text         | None              | The line under the title.                                                        |
@@ -134,9 +134,11 @@ be a [reserved word](#reserved-words). Otherwise `openspot check spots` fails.
 
 ## The program
 
-`main` names the program, and Openspot runs it in one of two ways:
+`main` names the program, and Openspot runs it in one of three ways:
 
 - A `.js` file runs inside Openspot; see [Write it in JavaScript](../further/javascript.md).
+- An address, such as `"https://example.com/spots/cities"`, sends each word to a server; see
+  [Run your spot on a server](../further/server.md).
 - Any other program runs as the Mac runs it: a script with `#!`, or a binary.
 
 Openspot compiles no language. A compiled spot names the command that makes its program in `build`:

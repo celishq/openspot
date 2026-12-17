@@ -50,7 +50,7 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | Word        | Means                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `spot.toml` | The file that names a spot's program, title, icon, uses, actions and events.               |
-| program     | The script or binary that Openspot runs, or a `.js` file that runs inside the app.         |
+| program     | The script or binary that Openspot runs, a `.js` file that runs inside the app, or a server that `main` names by its address. |
 | word        | The argument Openspot runs the program with, such as `show` or `press`. Each action has one. |
 | use         | A permission as a spot declares it, in `[uses]`, such as `clipboard`.                       |
 | event       | News that a spot sends or hears, such as `openspot.panel.open`. No one answers it.          |

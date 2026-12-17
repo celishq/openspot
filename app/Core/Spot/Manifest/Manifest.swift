@@ -18,6 +18,7 @@ public struct Manifest: Equatable, Sendable {
     static let protocolMajor = 1
     private static let stayKey = "stay"
     static let filesKey = "files"
+    private static let localKeys = ["views", "build", "test", stayKey, filesKey]
 
     private struct Script {
         var values: [String: [String]] = [:]
@@ -90,6 +91,8 @@ public struct Manifest: Equatable, Sendable {
     public let reasons: [String: String]
     public let signInHosts: [SignInHost: String]
     public let main: String?
+    public let address: SpotAddress?
+    let localKeys: [String]
     public let protocolVersion: String?
     private let written: [String]
     let hasScripts: Bool
@@ -106,6 +109,9 @@ public struct Manifest: Equatable, Sendable {
             }
             var scripts = try text.map(Self.scripts) ?? [:]
             let top = scripts.removeValue(forKey: "") ?? Script()
+            if let main = top.values[Self.mainKey]?.first, SpotAddress.isWritten(main), SpotAddress(text: main) == nil {
+                throw SpotError.fault("\(Self.fileName): \(Self.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/spots/cities\", and got \(main).")
+            }
             let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, folderStem: nil, fault: nil) }
             self.init(top, scripts: others, isWritten: text != nil, folderStem: folderStem, fault: nil)
         } catch {
@@ -127,6 +133,9 @@ public struct Manifest: Equatable, Sendable {
     private init(_ script: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
         let text = { (key: String) in script.values[key]?.first }
         let list = { (key: String) in script.values[key] ?? [] }
+        let address = text(Self.mainKey).flatMap(SpotAddress.init(text:))
+        self.address = address
+        localKeys = address == nil ? [] : Self.localKeys.filter(script.written.contains) + (script.bindings.isEmpty ? [] : [Binding.table])
         self.isWritten = isWritten
         title = text("title")
         icon = text("icon")
@@ -135,17 +144,17 @@ public struct Manifest: Equatable, Sendable {
         size = text("size")
         edits = text("edits")
         starts = text("starts")
-        views = list("views")
+        views = address == nil ? list("views") : []
         uses = list(Self.usesKey)
         places = script.written.contains("places") ? list("places") : nil
         id = text("id")
-        build = text("build")
-        test = text("test")
-        settings = script.settings + (script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
+        build = address == nil ? text("build") : nil
+        test = address == nil ? text("test") : nil
+        settings = script.settings + (address == nil && script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
         actions = script.actions
-        bindings = script.bindings
+        bindings = address == nil ? script.bindings : []
         events = script.events
-        stay = text(Self.stayKey).flatMap(Bool.init)
+        stay = address == nil ? text(Self.stayKey).flatMap(Bool.init) : nil
         triggers = script.triggers
         reasons = script.reasons
         signInHosts = script.signInHosts
@@ -188,6 +197,10 @@ public struct Manifest: Equatable, Sendable {
         return key.isEmpty ? id ?? folderStem : key
     }
 
+    var failure: String? {
+        fault
+    }
+
     var namesNoMain: Bool {
         fault == nil && main == nil && !hasScripts
     }
@@ -195,7 +208,7 @@ public struct Manifest: Equatable, Sendable {
     private func key(of script: String) -> String? {
         let file = (script as NSString).lastPathComponent
         let stem = (file as NSString).deletingPathExtension
-        if file == main { return "" }
+        if file == (address == nil ? main : Self.fileName) { return "" }
         if let named = scripts.first(where: { $0.value.main == file })?.key { return named }
         return scripts[stem]?.main == nil && scripts[stem] != nil ? stem : nil
     }

@@ -20,7 +20,7 @@ public struct SpotFile: Equatable, Sendable {
     }
 
     public init(script url: URL, manifest: Manifest, id: String, isApp: Bool = false) throws {
-        let name = manifest.title ?? Self.name(of: url)
+        let name = manifest.title ?? Self.name(of: manifest.address == nil ? url : url.deletingLastPathComponent())
         if let version = manifest.protocolVersion {
             guard let number = Double(version), number >= 1 else {
                 throw SpotError.fault("\(name) has protocol = \(version). Write the number of the protocol, such as protocol = \(Manifest.protocolMajor).")
@@ -30,7 +30,7 @@ public struct SpotFile: Equatable, Sendable {
             }
         }
         let unknownKeys = manifest.unknownKeys(isApp: isApp)
-        UnknownKeyLog.shared.tell(unknownKeys, of: id)
+        UnknownKeyLog.shared.tell(unknownKeys + manifest.localKeys, of: id)
         let actions = isApp ? manifest.actions : manifest.actions.map(\.withoutAppKeys)
         for action in actions {
             if let key = action.shortcut.flatMap(ActionKey.init(text:)), let act = KeyMeaning.act(keeping: key, from: action.title) {
@@ -59,7 +59,7 @@ public struct SpotFile: Equatable, Sendable {
         if isInline, manifest.stay == true {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
         }
-        let mode = isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
+        let mode = manifest.address != nil ? SpotMode.remote : isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
         let places = Set((manifest.places ?? [SpotPlace.panel.word]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.listing(places)
         if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
@@ -117,6 +117,8 @@ public struct SpotFile: Equatable, Sendable {
         command.places = commands.isEmpty && triggers.showsNothing && (triggers.search || !offeredActions.isEmpty) ? places.subtracting([.panel]) : places
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
+        command.localKeys = manifest.localKeys
+        command.address = manifest.address
         self.init(id: id, spots: [command])
     }
 
@@ -130,6 +132,7 @@ public struct SpotFile: Equatable, Sendable {
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
         if !manifest.describes(url.lastPathComponent) { return false }
+        if manifest.address != nil { return manifest.isTop(url.lastPathComponent) }
         if FileManager.default.isProgram(atPath: url.path) { return true }
         return url.pathExtension == inlineExtension && manifest.isWritten
     }

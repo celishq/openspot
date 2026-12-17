@@ -109,6 +109,9 @@ public struct SpotCheck: Sendable {
             for key in script.unknownKeys {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) has an unknown key in its \(Manifest.fileName): \(key)"))
             }
+            for key in script.localKeys {
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) runs on a server, so its \(Manifest.fileName) takes no \(key). Remove it"))
+            }
         }
         for script in scan.scripts {
             for command in script.commands where FrameCheck.calls.contains(command.id) {

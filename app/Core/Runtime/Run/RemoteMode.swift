@@ -1,0 +1,14 @@
+import Foundation
+
+@MainActor
+final class RemoteMode: OnceMode {
+    override class func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?, in runs: SpotRuns) -> Frames {
+        let limit = runs.limit(of: message.handler, given: limit)
+        let remote = RemoteCall(spot: spot, message: message)
+        if let refusal = remote?.refusal { runs.refused(refusal) } else if let use = Fetch.use { runs.used(use, by: spot) }
+        let (stream, halt) = runs.answered { [fetch = runs.fetch, session = runs.remoteSession] in
+            try await remote?.frame(through: fetch, in: session, limit: limit) ?? ""
+        }
+        return (stream, halt, nil)
+    }
+}

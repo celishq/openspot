@@ -1,0 +1,65 @@
+const cities = [
+  { id: "berlin", name: "Berlin", zone: "Europe/Berlin" },
+  { id: "new-york", name: "New York", zone: "America/New_York" },
+  { id: "tokyo", name: "Tokyo", zone: "Asia/Tokyo" },
+  { id: "sydney", name: "Sydney", zone: "Australia/Sydney" },
+]
+
+const minute = 60000
+const day = 24 * 60
+
+function shift(zone, at) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
+  }).formatToParts(new Date(at))
+  const part = (type) => Number(parts.find((one) => one.type === type).value)
+  const local = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"))
+  return local / minute - Math.floor(at / minute)
+}
+
+function clock(minutes) {
+  const two = (number) => String(number).padStart(2, "0")
+  const left = ((minutes % day) + day) % day
+  return `${two(Math.floor(left / 60))}:${two(left % 60)}`
+}
+
+function time(city, at) {
+  return clock(Math.floor(at / minute) + shift(city.zone, at))
+}
+
+function row(city, at) {
+  return { item: city.id, title: city.name, detail: time(city, at), icon: "globe", action: `route push ${city.id}` }
+}
+
+function page(city, at) {
+  const ahead = shift(city.zone, at)
+  return [
+    { frame: "", title: city.name, class: "gap-inner" },
+    { text: "time", class: "font-title", value: time(city, at) },
+    { text: "ahead", class: "font-detail text-secondary", value: `${ahead < 0 ? "-" : "+"}${clock(Math.abs(ahead))} from UTC` },
+  ]
+}
+
+export default {
+  show(input) {
+    const at = Date.now()
+    const city = cities.find((one) => one.id === input["openspot.route"])
+    return city ? page(city, at) : cities.map((one) => row(one, at))
+  },
+  search(input) {
+    const query = (input["openspot.query"] || "").trim().toLowerCase()
+    if (query.length < 2) return
+    const at = Date.now()
+    return cities.filter((city) => city.name.toLowerCase().startsWith(query)).map((city) => row(city, at))
+  },
+  plan({ hour, city }) {
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) throw new Error("Type an hour from 0 to 23.")
+    const at = Date.now()
+    const home = cities.find((one) => one.id === (city || "berlin"))
+    const call = hour * 60 - shift(home.zone, at)
+    return [
+      { frame: "", title: `A call at ${clock(hour * 60)} in ${home.name}` },
+      ...cities.map((one) => ({ item: one.id, title: one.name, detail: clock(call + shift(one.zone, at)), icon: "globe", action: `route push ${one.id}` })),
+    ]
+  },
+}

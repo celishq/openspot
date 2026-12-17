@@ -49,6 +49,7 @@ and the program prints what to show.
 
 - [Keep your spot running](docs/further/staying.md): one process that keeps its values in memory.
 - [Write it in JavaScript](docs/further/javascript.md): a spot that runs inside Openspot.
+- [Run your spot on a server](docs/further/server.md): a spot whose program a server runs.
 - [Build a compiled spot](docs/further/swift.md): a program in Swift or Rust, built from its source.
 - [Draw your own view](docs/further/views.md): a block drawn in SwiftUI.
 - [Share your spot](docs/further/share.md): a signed file, or a store.

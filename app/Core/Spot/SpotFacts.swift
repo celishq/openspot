@@ -19,6 +19,7 @@ public struct SpotFacts: Equatable, Sendable {
     public let growsFromField: Bool
     public internal(set) var mode: SpotMode
     public let dataName: String?
+    public internal(set) var address: SpotAddress?
     public internal(set) var isOnPanel: Bool
     public let views: [String: String]
     public let viewDates: [String: Date]
@@ -38,6 +39,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var isBuiltIn = false
     public internal(set) var manifestNotes: [String] = []
     public internal(set) var unknownKeys: [String] = []
+    public internal(set) var localKeys: [String] = []
     public internal(set) var places: Set<SpotPlace> = [.panel]
     public let keywords: [String]
     public let editsSpots: Bool

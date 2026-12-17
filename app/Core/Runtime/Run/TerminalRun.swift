@@ -7,6 +7,7 @@ public struct TerminalRun {
     }
 
     private static let showLimit: TimeInterval = 10
+    private static let remoteLimit: TimeInterval = 60
     static let errorLimit = 1 << 20
     private static let callID = 1
 
@@ -22,13 +23,15 @@ public struct TerminalRun {
     let usage: StatsLog?
     let isDryRun: Bool
     let clock: RunClock
+    let fetch: Fetch
 
     public init(spot: Spot, handler: String?, input: String?) {
         self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock()) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch()) {
         self.clock = clock
+        self.fetch = fetch
         self.usage = usage
         self.isDryRun = isDryRun
         self.spot = spot
@@ -63,6 +66,7 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
+        if let remote = RemoteCall(spot: spot, message: message(isInShow: isInShow)) { return await self.remote(remote, limit: isInShow ? Self.showLimit : Self.remoteLimit, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
@@ -108,6 +112,18 @@ public struct TerminalRun {
             return end(of: error, errors: "")
         case .dropped:
             return End(code: 1, errors: "\(spot.name) ended before it answered.\n")
+        }
+    }
+
+    private func remote(isolation: isolated (any Actor)? = #isolation, _ call: RemoteCall, limit: TimeInterval, frame: (String) -> Void) async -> End {
+        let session = fetch.session()
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let text = try await call.frame(through: fetch, in: session, limit: limit)
+            if !text.isEmpty { frame(text) }
+            return End(code: 0, errors: "")
+        } catch {
+            return end(of: error, errors: "")
         }
     }
 
