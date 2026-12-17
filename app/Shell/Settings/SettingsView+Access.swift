@@ -54,11 +54,7 @@ extension SettingsView {
     @ViewBuilder
     func fix(_ standing: SpotStanding) -> some View {
         if let fix = standing.fix {
-            if standing.readiness == .review, let use = standing.lock.refused.first {
-                Button(fix) { act { await $0.review(standing.id, use: use) } }
-            } else {
-                Button(fix) { act { await $0.allow(standing.id) } }
-            }
+            Button(fix) { act { await $0.fix(standing) } }
         }
     }
 
