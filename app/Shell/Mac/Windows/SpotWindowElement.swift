@@ -30,7 +30,11 @@ struct SpotWindowElement {
     }
 
     func read<Value>(_ name: String) -> Value? {
+        readRaw(name) as? Value
+    }
+
+    func readRaw(_ name: String) -> CFTypeRef? {
         var value: CFTypeRef?
-        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value as? Value : nil
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 }

@@ -2,25 +2,22 @@ import AppKit
 import ApplicationServices
 import OpenspotCore
 
-@_silgen_name("_AXUIElementGetWindow")
-private func windowNumber(_ element: AXUIElement, _ number: UnsafeMutablePointer<CGWindowID>) -> AXError
-
 struct SpotWindow {
-    private let element: AXUIElement
+    private let window: SpotWindowElement
 
     static func front() throws -> SpotWindow {
         guard let app = NSWorkspace.shared.frontmostApplication,
               app.executableURL?.resolvingSymlinksInPath() != Bundle.main.executableURL?.resolvingSymlinksInPath() else {
             throw SpotError.fault("Openspot cannot find a window in front.")
         }
-        let owner = AXUIElementCreateApplication(app.processIdentifier)
-        guard let window = attribute(owner, kAXFocusedWindowAttribute) ?? attribute(owner, kAXMainWindowAttribute) else {
+        let owner = SpotWindowElement(element: AXUIElementCreateApplication(app.processIdentifier))
+        guard let window = owner.readRaw(kAXFocusedWindowAttribute) ?? owner.readRaw(kAXMainWindowAttribute) else {
             guard AXIsProcessTrusted() else {
                 throw SpotError.failed(1, "Openspot cannot move the window. Allow it in Accessibility, then press the key again.", fix: URL(string: SpotClipboard.accessibility)!)
             }
             throw SpotError.fault("Openspot cannot find a window of \(app.localizedName ?? "the front app").")
         }
-        return SpotWindow(element: window as! AXUIElement)
+        return SpotWindow(window: SpotWindowElement(element: window as! AXUIElement))
     }
 
     var frame: CGRect {
@@ -69,8 +66,7 @@ struct SpotWindow {
     }
 
     private func settle(at size: CGSize) {
-        var id: CGWindowID = 0
-        guard windowNumber(element, &id) == .success else { return }
+        guard let id = window.readNumber() else { return }
         let end = Date().addingTimeInterval(1)
         while Date() < end {
             if let shown = SpotSystemWindow.readOne(id)?.bounds,
@@ -93,21 +89,16 @@ struct SpotWindow {
         return areas.first { $0.contains(point) } ?? areas.first ?? .zero
     }
 
-    private static func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
-        var value: CFTypeRef?
-        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
-    }
-
     private func value<T: BitwiseCopyable>(_ name: String, _ type: AXValueType, _ empty: T) -> T {
         var result = empty
-        guard let raw = Self.attribute(element, name), CFGetTypeID(raw) == AXValueGetTypeID() else { return empty }
+        guard let raw = window.readRaw(name), CFGetTypeID(raw) == AXValueGetTypeID() else { return empty }
         AXValueGetValue(raw as! AXValue, type, &result)
         return result
     }
 
     private func set<T: BitwiseCopyable>(_ name: String, _ type: AXValueType, _ value: T) throws {
         var value = value
-        guard let raw = AXValueCreate(type, &value), AXUIElementSetAttributeValue(element, name as CFString, raw) == .success else {
+        guard let raw = AXValueCreate(type, &value), AXUIElementSetAttributeValue(window.element, name as CFString, raw) == .success else {
             throw SpotError.fault("Openspot cannot move this window.")
         }
     }
