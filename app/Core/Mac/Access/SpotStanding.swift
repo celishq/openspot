@@ -14,7 +14,6 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
 
     public let id: String
     public let spot: Spot
-    public let readiness: SpotReadiness
     public let uses: [UseNeeds]
     public let accesses: [MacAccess]
     public let lock: AccessLock
@@ -25,22 +24,23 @@ public struct SpotStanding: Identifiable, Equatable, Sendable {
     init(_ spot: Spot, id: String? = nil, statuses: [MacAccess: AccessStatus], last: [String: Date], refused: [SpotUse: Date]?) {
         let ordered = { (set: Set<MacAccess>) in MacAccess.allCases.filter(set.contains) }
         needs = Set(spot.needs.filter { $0.action == nil }.map(\.access))
-        let lock = AccessLock(spot, statuses: statuses, refused: refused ?? [:])
-        self.lock = lock
+        lock = AccessLock(spot, statuses: statuses, refused: refused)
         let every = spot.uses.reduce(Set<MacAccess>()) { $0.union($1.needs).union($1.mayNeed) }
         maybe = every.subtracting(needs)
         self.id = id ?? spot.id
         self.spot = spot
         uses = spot.uses.sorted { $0.rawValue < $1.rawValue }.map { UseNeeds(id: $0, needs: ordered($0.needs), maybe: ordered($0.mayNeed)) }
         accesses = MacAccess.allCases.filter(every.contains)
-        let isRead = spot.needs.allSatisfy { statuses[$0.access] != nil }
-        readiness = !isRead ? .unread : !lock.refused.isEmpty ? .review : !lock.own.isEmpty ? .access : refused == nil ? .unread : .ready
         var times: [SpotUse: Date] = [:]
         for (call, date) in last {
             guard let use = CommandLineCall.looseRule(of: call.split(separator: " ").map(String.init), spot: spot.id)?.rule.use else { continue }
             times[use] = max(times[use] ?? date, date)
         }
         self.last = times
+    }
+
+    public var readiness: SpotReadiness {
+        lock.readiness
     }
 
     public var fix: String? {

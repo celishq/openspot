@@ -86,6 +86,15 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(SpotStanding(spot, statuses: [.accessibility: .allowed], last: [:], refused: [:]).readiness, .ready)
     }
 
+    func testAKnownMissingAccessNeedsAccessWhileAnotherIsUnread() throws {
+        let script = spots.spotFile("film")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '', screen = '' }")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "film" })
+
+        XCTAssertEqual(SpotStanding(spot, statuses: [.screen: .denied], last: [:], refused: [:]).readiness, .access)
+        XCTAssertEqual(SpotStanding(spot, statuses: [.screen: .allowed], last: [:], refused: [:]).readiness, .unread)
+    }
+
     func testTheBannerOfASpotThatLacksAnAccessSpeaksInTheWordsOfTheAsk() throws {
         let script = spots.spotFile("typist")
         try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { paste = '' }")
@@ -99,6 +108,7 @@ final class AccessListTests: XCTestCase {
 
     func testAccessListPrintsEachOfTheTenAccessesWithTheSpotsThatNeedItAndNeverAsks() async throws {
         reads.set(trust: .unasked)
+        accesses.set(.accessibility, to: .unasked)
         accesses.set(.helper, to: .denied)
         accesses.set(.camera, to: .unasked)
 
@@ -170,7 +180,6 @@ final class AccessListTests: XCTestCase {
         let script = core.appendingPathComponent("frame.spot/frame.sh")
         try "#!/bin/sh\nopenspot window frame\n".writeScript(to: script, toml: "title = 'Frame'\nuses = { windows = '' }")
         accesses.set(.helper, to: .denied)
-        reads.set(trust: .unasked)
         let runs = SpotRuns(clock: clock.value, stats: root.appendingPathComponent("stats", isDirectory: true))
         let api = api(runs: runs)
         let frame = Spot(id: "frame", name: "Frame", url: script, dataName: "frame", uses: [.windows])
@@ -187,7 +196,6 @@ final class AccessListTests: XCTestCase {
     func testTheLastUseOfAnAdmittedCallShowsInTheListAndSurvivesARestart() async throws {
         let stats = root.appendingPathComponent("stats", isDirectory: true)
         accesses.set(.screen, to: .denied)
-        reads.set(trust: .unasked)
         let runs = SpotRuns(clock: clock.value, stats: stats)
         let api = api(runs: runs)
         let shot = Spot(id: "shot", name: "Shot", url: spots.spotFile("shot"), dataName: "shot", uses: [.screen, .windows, .clipboard])
