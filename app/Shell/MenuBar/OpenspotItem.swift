@@ -6,7 +6,7 @@ import SwiftUI
 final class OpenspotItem {
     private static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Openspot"
 
-    private let item = NSStatusBar.system.statusItem(withLength: SpotTokens.menuBarPill.width)
+    private let item = NSStatusBar.system.statusItem(withLength: SpotTokens.menuBarItemWidth)
     private var icon: MenuBarHost<OpenspotItemView>?
     private var drag: SpotMenuBarDrag?
 
