@@ -28,6 +28,18 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
         self.isCard = isCard
     }
 
+    public var isCore: Bool {
+        copy == .core
+    }
+
+    public var author: String {
+        isCore ? AppSetting.name : history.author
+    }
+
+    public var origin: String {
+        isCore ? "Comes with the app" : ""
+    }
+
     public var signer: String? {
         history.authors.first?.name
     }

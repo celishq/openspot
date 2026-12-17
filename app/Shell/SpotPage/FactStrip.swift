@@ -8,11 +8,13 @@ struct FactStrip: View {
         let facts = page.facts
         HStack(alignment: .top, spacing: 0) {
             if !page.history.isSigned {
-                cell("Author", page.history.author, "")
+                cell("Author", page.author, page.origin, wraps: true)
                 Divider()
             }
-            cell("Version", facts.version, facts.date ?? "")
-            Divider()
+            if !page.isCore {
+                cell("Version", facts.version, facts.date ?? "")
+                Divider()
+            }
             cell("Size", facts.size, facts.files)
             Divider()
             cell("Runs", facts.runs, facts.runsLine, wraps: true)

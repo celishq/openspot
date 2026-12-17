@@ -12,25 +12,22 @@ if [ -n "$into" ]; then
   rm -rf "$into"
   source=$into/source
   mkdir -p "$source"
-  cp -R "$root/store" "$root/core" "$source/"
+  cp -R "$root/store" "$source/"
 fi
 failed=0
-for spot in "$source"/store/*.spot "$source"/core/*.spot; do
-  [ "$spot" = "$source/core/openspot.spot" ] && continue
+for spot in "$source"/store/*.spot; do
   name=$(basename "$spot" .spot)
-  group=$(basename "$(dirname "$spot")")
-  dest=$root/$group
-  [ -z "$into" ] || dest=$into/$group
+  dest=${into:-$root}/store
   mkdir -p "$dest"
-  log=$logs/$group-$name.log
+  log=$logs/$name.log
   if "$cli" spot verify "$dest/$name.spot" >"$log" 2>&1; then
-    echo "same $group/$name: $(tail -n 1 "$log")"
+    echo "same $name: $(tail -n 1 "$log")"
     continue
   fi
   if sh "$root/scripts/spot-build.sh" "$spot" >"$log" 2>&1 && "$cli" spot publish "$spot" "$dest" >>"$log" 2>&1 && "$cli" spot verify "$dest/$name.spot" >>"$log" 2>&1; then
-    echo "ok   $group/$name: $(tail -n 1 "$log")"
+    echo "ok   $name: $(tail -n 1 "$log")"
   else
-    echo "FAIL $group/$name: $(tail -n 1 "$log")"
+    echo "FAIL $name: $(tail -n 1 "$log")"
     failed=1
   fi
 done

@@ -79,6 +79,7 @@ Once a spot is yours, you look after it in the Spots tab. Choose it in the list 
 - Its settings, then Open It, where the Panel switch puts it on the panel or takes it off.
 - About, which says what it does and what it can do, and shows its author with the author's chop, its version and date,
   and its size. To see who signed each version, click the author.
+  A spot that comes with Openspot names Openspot as its author, and has no version of its own.
 
 The toolbar holds Back, Forward and ⋯, and names the spot once you scroll past its card. ⋯ holds Show in Store and Reset
 to Defaults.
