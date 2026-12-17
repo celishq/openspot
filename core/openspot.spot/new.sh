@@ -3,11 +3,6 @@
 folder="${OPENSPOT_SPOTS:-$OPENSPOT_CONFIG/spots}"
 runs="$OPENSPOT_DATA/runs"
 
-# Make a spot, the row that ends a search, hands its words here, and the sheet opens with them in its field.
-if [ "$1" = make.draft ]; then
-  exec openspot spot open "$OPENSPOT_ID" --query "$(value words)"
-fi
-
 # The spot whose Edit sheet this is, or nothing for New spot.
 spot=${OPENSPOT_EDIT-}
 if [ -n "$spot" ]; then
@@ -206,10 +201,10 @@ chosen_place() {
   ways_here | awk -F '|' -v a="$1" -v want="$place" '$1 != a { next } first == "" { first = $3 } $3 == want { print $3; found = 1; exit } END { if (!found && first != "") print first }'
 }
 
-# Prints the fact $3 of the way of the agent $1 at the place $2, or at any place that has it when $2 is empty: name,
-# place-name, opens, kind (claude, codex or nothing) or word, the word that runs the agent in the person's shell.
+# Prints the fact $3 of the way of the agent $1 at the place $2, or at any place that has it when $2 is empty: opens,
+# kind (claude, codex or nothing) or word, the word that runs the agent in the person's shell.
 way_of() {
-  case $3 in name) c=2 ;; place-name) c=4 ;; opens) c=5 ;; kind) c=6 ;; word) c=7 ;; *) return 1 ;; esac
+  case $3 in opens) c=5 ;; kind) c=6 ;; word) c=7 ;; *) return 1 ;; esac
   ways_here | awk -F '|' -v a="$1" -v p="$2" -v c="$c" '$1 == a && (p == "" ? $c != "" : $3 == p) { print $c; found = 1; exit } END { exit !found }'
 }
 

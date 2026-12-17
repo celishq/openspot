@@ -133,24 +133,6 @@ encoded() {
   printf '%s' "$1" | LC_ALL=C od -An -tx1 -v | tr -d ' \n' | sed 's/../%&/g'
 }
 
-# Prints the bundle id of the app in front.
-front() {
-  lsappinfo info -only bundleid "$(lsappinfo front)" 2>/dev/null | sed -n 's/.*="\(.*\)"/\1/p'
-}
-
-# Waits until the app at $1 is in front, for ten seconds at most, then a moment more for its new session to show. Fails
-# when another app is in front by then, so that no key lands in it.
-await_front() {
-  id=$(plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist" 2>/dev/null)
-  tries=0
-  while [ "$(front)" != "$id" ] && [ $tries -lt 50 ]; do
-    sleep 0.2
-    tries=$((tries + 1))
-  done
-  sleep 1.5
-  [ "$(front)" = "$id" ]
-}
-
 # Starts a new session of the agent in the app at $2, the place $1, in the spots folder, and sends it the words $3. The
 # Claude, Codex and an editor with Claude Code open the session by a link.
 in_app() {
