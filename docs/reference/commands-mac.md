@@ -344,7 +344,7 @@ Moves the front window to a frame, `x y width height`.
 
 ## window list
 
-`openspot window list [bundle-id]`
+`openspot window list [--json] [app]`
 
 Needs `windows`. Works in a read. Any spot can run it.
 

@@ -35,6 +35,18 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(none, CommandAnswer())
     }
 
+    func testTheListPrintsAsJSONForOneAppOrForEachInAnyOrderOfItsWords() async throws {
+        let one = try await answer(["window", "list", "--json", "a.one"])
+        let last = try await answer(["window", "list", "a.two", "--json"])
+        let each = try await answer(["window", "list", "--json"])
+        let none = try await answer(["window", "list", "--json", "a.closed"])
+
+        XCTAssertEqual(one.output, #"[{"app":"a.one","id":48,"state":"shown","title":"Apple"}]"# + "\n")
+        XCTAssertEqual(last.output, #"[{"app":"a.two","id":61,"state":"elsewhere"}]"# + "\n")
+        XCTAssertEqual(each.output.contains("a.one") && each.output.contains("a.two"), true)
+        XCTAssertEqual(none.output, "[]\n")
+    }
+
     func testAListThatCannotBeReadFailsAndPrintsNoWindow() async throws {
         let answer = try await answer(["window", "list", "locked"])
 

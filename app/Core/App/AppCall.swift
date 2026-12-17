@@ -12,7 +12,7 @@ enum AppCall: NounCall {
             words.form.map(Self.status)
         },
         CommandVerb(
-            "quit", "[bundle-id]",
+            "quit", "[app]",
             rule: CallRule(use: .app, used: "quit Openspot", inShow: .changes("ends Openspot")),
             valued: CallRule(use: .apps, used: "asked an app to quit", inShow: .changes("asks an app to quit"))
         ) { words in

@@ -1,7 +1,7 @@
 import Foundation
 
-public struct MacWindow: Equatable, Sendable {
-    public enum State: String, Sendable {
+public struct MacWindow: Equatable, Sendable, PrintedRecord {
+    public enum State: String, Encodable, Sendable {
         case shown, minimized, hidden, elsewhere
     }
 
@@ -17,8 +17,7 @@ public struct MacWindow: Equatable, Sendable {
         self.state = state
     }
 
-    var block: String {
-        let fields = [("item", String(id)), ("app", app), ("title", title), ("state", state.rawValue)]
-        return TextBlock(fields: fields.compactMap { key, value in value.map { TextBlock.Field(key: key, value: $0) } }).text + "\n"
+    var blocks: [[(String, String?)]] {
+        [[("item", String(id)), ("app", app), ("title", title), ("state", state.rawValue)]]
     }
 }

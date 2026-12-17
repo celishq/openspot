@@ -355,14 +355,14 @@ Opens the Hub at General under Installed, or at a place when one is given.
 
 ### app quit
 
-`openspot app quit [bundle-id]`
+`openspot app quit [app]`
 
 Needs `app`. Fails in a read. Any spot can run it.
 
 Ends Openspot.
 
-- With the bundle ID of another app, it asks that app to quit instead, and needs `apps`, not `app`. The app can still
-  ask people to save, or stay open.
+- With another app, it asks that app to quit instead, and needs `apps`, not `app`. The app can still ask
+  people to save, or stay open.
 - It doesn't wait for the app to end, and does nothing when the app isn't open.
 
 </details>
