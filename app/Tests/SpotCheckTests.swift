@@ -11,13 +11,13 @@ final class SpotCheckTests: XCTestCase {
 
     func testAFindingNamesItsSpotItsFileAndItsFault() async throws {
         let file = folder.spotFile("weather")
-        try "#!/bin/sh\necho\n".writeScript(to: file, toml: "state = 'huge'")
+        try "#!/bin/sh\necho\n".writeScript(to: file, toml: "size = 'huge'")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
-        XCTAssertEqual(findings, [SpotCheck.Finding(spot: "weather", file: file.path, fault: "Weather has an unknown state: huge. Use state = \"draft\" while it is built, or remove it.")])
+        XCTAssertEqual(findings, [SpotCheck.Finding(spot: "weather", file: file.path, fault: "Weather has size = \"huge\". Write one of \(SpotSize.names).")])
         let json = try JSONSerialization.jsonObject(with: Data(SpotCheck.json(findings).utf8)) as? [[String: String]]
-        XCTAssertEqual(json, [["spot": "weather", "file": file.path, "fault": "Weather has an unknown state: huge. Use state = \"draft\" while it is built, or remove it."]])
+        XCTAssertEqual(json, [["spot": "weather", "file": file.path, "fault": "Weather has size = \"huge\". Write one of \(SpotSize.names)."]])
     }
 
     func testACallWhoseUseTheSpotDoesNotListIsAFaultInShellAndInJavaScript() async throws {
@@ -73,7 +73,7 @@ final class SpotCheckTests: XCTestCase {
 
     func testTheTestsOfASpotAreNotCheckedAsASpot() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("notes"), toml: "")
-        try "#!/bin/sh\nexit 1\n".writeScript(to: folder.appendingPathComponent("notes.spot/tests/run.sh"), toml: "state = 'huge'")
+        try "#!/bin/sh\nexit 1\n".writeScript(to: folder.appendingPathComponent("notes.spot/tests/run.sh"), toml: "size = 'huge'")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 

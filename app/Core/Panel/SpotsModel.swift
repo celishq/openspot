@@ -545,7 +545,7 @@ public final class SpotsModel {
         await reload()
         guard isShown else { return }
         for entry in entries where entry.spot.triggers.showsOnPanel && fileStamps[entry.id] != stamps[entry.id] {
-            runsByID[entry.id]?.show(need: .change)
+            runsByID[entry.id]?.show(need: .change, tells: false)
         }
     }
 

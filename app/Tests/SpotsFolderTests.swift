@@ -392,11 +392,11 @@ final class SpotsFolderTests: XCTestCase {
     }
 
     func testRefusesAHeaderWithAFault() throws {
-        try write("b.sh", toml: "state = 'huge'")
+        try write("b.sh", toml: "size = 'huge'")
 
         XCTAssertEqual(try scan.files, [])
         XCTAssertEqual(try scan.refused, [
-            ScanResult.Refusal(file: "b", reason: "B has an unknown state: huge. Use state = \"draft\" while it is built, or remove it.")
+            ScanResult.Refusal(file: "b", reason: "B has size = \"huge\". Write one of \(SpotSize.names).")
         ])
     }
 
