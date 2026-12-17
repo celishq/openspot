@@ -602,7 +602,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try await wait("the end of caffeinate") { self.running().isEmpty }
         try await wait("the end of the job") { !self.runs.hasJob(sheet.spot.id) && !sheet.isOn }
         try await wait("the rows without Turn off") { sheet.list.all.first?.run == "1800" }
-        XCTAssertEqual(lines("toasts").last, "Caffeinate is off")
+        try await wait("the toast") { self.lines("toasts").last == "Caffeinate is off" }
         XCTAssertEqual(sheet.shownState.subtitle, "Keep your Mac awake")
     }
 
