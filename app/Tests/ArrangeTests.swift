@@ -525,6 +525,7 @@ final class ArrangeTests: PanelCase {
         model.panelWillShow()
         let book = model.settingsBook
         try await wait("the book reads its facts ahead", until: { book.spots.standing("a") != nil && !book.isReading })
+        await book.building?.value
         let builds = book.builds
         host.heldEnds = []
 

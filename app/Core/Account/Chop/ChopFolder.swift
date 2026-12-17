@@ -21,11 +21,18 @@ public struct ChopFolder: Sendable {
 
     public func read() -> Chop {
         let files = ChopLayer.allCases.compactMap { layer in
-            layer.names.lazy.compactMap { ChopFile(foundAt: url.appendingPathComponent($0).path) }.first.map { (layer, $0) }
+            readFile(named: layer.names).map { (layer, $0) }
         }
         let text = (try? String(contentsOf: url.appendingPathComponent(Self.settingsName), encoding: .utf8)) ?? ""
         let levels = ((try? ConfigDocument(text: text))?.values ?? [:]).compactMapValues(Self.word).mapValues { [$0] }
         return Chop(files: Dictionary(uniqueKeysWithValues: files), levels: levels)
+    }
+
+    private func readFile(named names: [String]) -> ChopFile? {
+        for name in names {
+            if let file = ChopFile(foundAt: url.appendingPathComponent(name).path) { return file }
+        }
+        return nil
     }
 
     private var travelList: URL {

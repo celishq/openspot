@@ -171,4 +171,20 @@ final class ChopFolderTests: XCTestCase {
         }
         XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("chop.toml"), encoding: .utf8), "relief = = \"raised\"\n")
     }
+
+    func testAReadWhileALayerIsReplacedFindsTheFileOrNone() async throws {
+        let folder = ChopFolder(url: try temporaryFolder())
+        let file = folder.url.appendingPathComponent(try XCTUnwrap(ChopLayer.allCases.first?.names.first))
+        let writes = Task.detached {
+            while !Task.isCancelled {
+                try Data("<svg/>".utf8).write(to: file)
+                try FileManager.default.removeItem(at: file)
+            }
+        }
+
+        for _ in 0..<5000 { XCTAssertLessThanOrEqual(folder.read().files.count, 1) }
+
+        writes.cancel()
+        _ = await writes.result
+    }
 }
