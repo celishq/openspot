@@ -20,17 +20,30 @@ struct RemoteCall: Sendable {
         Fetch.use.flatMap { spot.uses.contains(.network) ? nil : UseRefusal(spot: spot, call: $0) }
     }
 
+    struct Exchange: Sendable {
+        let line: String?
+        let frame: Result<String, SpotError>
+    }
+
     func frame(through fetch: Fetch, in session: URLSession, limit: TimeInterval) async throws -> String {
-        if let refusal { throw SpotError.failed(1, refusal.lines.trimmingCharacters(in: .newlines)) }
+        try await exchange(through: fetch, in: session, limit: limit).frame.get()
+    }
+
+    func exchange(through fetch: Fetch, in session: URLSession, limit: TimeInterval) async -> Exchange {
+        if let refusal { return Exchange(line: nil, frame: .failure(.failed(1, refusal.lines.trimmingCharacters(in: .newlines)))) }
         let timed = Fetch(configuration: fetch.configuration, wait: limit)
-        switch await timed.answer(address.url.absoluteString, method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, in: session, limit: Fetch.mostLimit) {
+        let start = ContinuousClock.now
+        let answer = await timed.answer(address.url.absoluteString, method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, in: session, limit: Fetch.mostLimit)
+        let took = (ContinuousClock.now - start) / .seconds(1)
+        let line = { (outcome: String) in "POST \(address.url.absoluteString) · \(outcome) · \(String(format: "%.2f", took)) s" }
+        switch answer {
         case .answered(200, _, _, let body):
-            return body
+            return Exchange(line: line("200"), frame: .success(body))
         case .answered(let status, _, _, let body):
             let why = (try? JSONDecoder().decode(Refusal.self, from: Data(body.utf8)))?.error ?? ""
-            throw SpotError.failed(1, why.isEmpty ? "\(address.host) answered \(status)." : why)
+            return Exchange(line: line("\(status)"), frame: .failure(.failed(1, why.isEmpty ? "\(address.host) answered \(status)." : why)))
         case .failed(_, let why):
-            throw SpotError.failed(1, why)
+            return Exchange(line: line(why), frame: .failure(.failed(1, why)))
         }
     }
 }

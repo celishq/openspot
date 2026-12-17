@@ -10,6 +10,7 @@ public final class CallLog: Sendable {
         public let end: ScriptCall.End
         public let started: Date
         public let seconds: Double
+        public var server: String?
 
         public init(spot: String, arguments: [String], input: String?, frames: [String], errors: Data, end: ScriptCall.End, started: Date, seconds: Double) {
             self.spot = spot
@@ -35,7 +36,7 @@ public final class CallLog: Sendable {
             let head = "\(CallLog.recordMark)\(started.formatted(.iso8601)) · \(arguments.joined(separator: " ")) · \(ending) · \(String(format: "%.2f", seconds)) s\n"
             let share = limit / 4
             let printed = frames[CallLog.firstShown(of: frames, within: share)...].joined(separator: CallLog.frameSeparator)
-            let parts = [("stdin", Data((input ?? "").utf8)), ("stdout", Data(printed.utf8)), ("stderr", errors)]
+            let parts = [("server", Data((server.map { $0 + "\n" } ?? "").utf8)), ("stdin", Data((input ?? "").utf8)), ("stdout", Data(printed.utf8)), ("stderr", errors)]
                 .filter { !$0.1.isEmpty }
                 .map { "\($0.0):\n\(String(validating: $0.1, as: UTF8.self).map { Self.tail(of: $0, within: share) } ?? "binary, \($0.1.count) bytes")" }
             return head + parts.map { $0.hasSuffix("\n") ? $0 : $0 + "\n" }.joined() + "\n"

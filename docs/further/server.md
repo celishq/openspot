@@ -51,6 +51,9 @@ When the server answers anything but 200, the card shows the `error` of its JSON
 `{ "error": "This server has no spot cities." }`. When the server can't be reached, the card says so, and the next word
 tries again.
 
+To see each call, run `openspot spot log <id>`. A call to a server shows the address, the status and the time the server
+took, such as `POST http://localhost:8792/spots/cities · 200 · 0.11 s`.
+
 A spot on a server answers the search once typing pauses, as a script does; see
 [How often search comes](../reference/protocol.md#how-often-search-comes).
 

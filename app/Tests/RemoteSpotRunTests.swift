@@ -72,6 +72,38 @@ final class RemoteSpotRunTests: SpotRunsCase {
         XCTAssertFalse(sent.contains("token"), sent)
     }
 
+    func testACallThatTheAppRefusesIsLoggedAndKeptAsAFailure() async throws {
+        let url = address()
+        _ = try remote(url, Self.uses + "[actions.plan]\ninputs.hour = { type = 'number', required = true }\n[on]\n'openspot.sheet.open' = true\n")
+        let run = try sheet("cities")
+        var records: [CallLog.Record] = []
+        runs.onCall = { records.append($0) }
+
+        run.pressKey("plan")
+
+        try await wait("the record") { records.contains { $0.arguments == ["plan"] } }
+        XCTAssertEqual(records.first { $0.arguments == ["plan"] }?.ending, "plan needs hour, which is a number.")
+        let query = try TimelineSearch(text: "tag:failure").query(from: Timeline.Query(spots: ["cities"]), at: clock.time)
+        try await wait("the failure") { self.runs.timeline.list(query, at: self.clock.time)?.isEmpty == false }
+        XCTAssertNil(FakeWeb.asked.withLock { $0.last { $0.url?.absoluteString == url } })
+    }
+
+    func testTheLogOfACallNamesTheServerItsStatusAndItsTime() async throws {
+        let url = address()
+        serve(url, 404, body: #"{ "error": "No spot is called cities." }"#)
+        _ = try remote(url, Self.uses + "[on]\n'openspot.sheet.open' = true\n")
+        let run = try sheet("cities")
+        var records: [CallLog.Record] = []
+        runs.onCall = { records.append($0) }
+
+        run.open {}
+
+        try await wait("the record") { !records.isEmpty }
+        let text = records[0].text(within: 10_000)
+        XCTAssertTrue(text.contains("server:\nPOST \(url) · 404 · "), text)
+        XCTAssertTrue(text.contains(" s\n"), text)
+    }
+
     func testARefusalSaysItsWhyAndOneWithNoWordsNamesTheHost() async throws {
         let url = address()
         let spot = try remote(url)
