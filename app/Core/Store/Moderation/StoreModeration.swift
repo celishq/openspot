@@ -46,8 +46,7 @@ struct StoreModeration: Sendable {
 
     func fetch(_ event: String, into folder: URL) async throws -> URL {
         guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
-        let found = try await network.relay(store.relay).events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
-        guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else { throw notShown(event) }
+        let release = try await release(event, signedIn: signIn)
         let package = try await RelayCopy.package(of: release.proof, named: SpotID(release.last.spot).folderName, title: release.title, from: network.blobs(store.blossom))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("\(event).spot")
@@ -61,8 +60,7 @@ struct StoreModeration: Sendable {
         guard let key = try await account.signing(to: act) else { throw Self.noAccount }
         let relay = network.relay(store.relay)
         let signIn = RelaySignIn(key: key)
-        let found = try await relay.events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
-        guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else { throw notShown(event) }
+        let release = try await release(event, signedIn: signIn)
         let labels = StoreLabels(try await relay.events(RelayFilter(kinds: [StoreLabel.kind]), signedIn: signIn))
         let after = labels.newestVerdict(of: release.id).map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt + 1)) } ?? .distantPast
         do {
@@ -95,8 +93,12 @@ struct StoreModeration: Sendable {
         return "Removed \(release.title) from \(store.name).\n"
     }
 
-    private func notShown(_ event: String) -> SpotError {
-        SpotError.failed(1, "`\(event)` is not a release that \(store.name) shows you. Run `openspot store proposed` to see each one.")
+    private func release(_ event: String, signedIn signIn: RelaySignIn) async throws -> StoreRelease {
+        let found = try await network.relay(store.relay).events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
+        guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else {
+            throw SpotError.failed(1, "`\(event)` is not a release that \(store.name) shows you. Run `openspot store proposed` to see each one.")
+        }
+        return release
     }
 
     private static let noAccount = SpotError.failed(1, "This Mac has no account. Share a spot once in the panel to make one.")

@@ -51,14 +51,10 @@ enum AttachmentCall: NounCall {
         }
         let words = form.rest
         guard words.isEmpty else {
-            var fields: [TextBlock.Field] = []
-            for word in words {
-                guard let split = word.firstIndex(of: "="), Self.keys.contains(String(word[..<split])) else {
-                    return { CommandAnswer(errors: "`openspot attachment add` does not take \(word). Write file=, url= or text=, and title=, app= or icon=.\n", code: 2) }
-                }
-                fields.append(TextBlock.Field(key: String(word[..<split]), value: String(word[word.index(after: split)...])))
+            if let word = words.first(where: { TextBlock.Field(word: $0, keys: Self.keys) == nil }) {
+                return { CommandAnswer(errors: "`openspot attachment add` does not take \(word). Write file=, url= or text=, and title=, app= or icon=.\n", code: 2) }
             }
-            return Self.add(fields, id: id, lasts: lasts ?? nil, to: runs, from: caller)
+            return Self.add(words.compactMap { TextBlock.Field(word: $0, keys: Self.keys) }, id: id, lasts: lasts ?? nil, to: runs, from: caller)
         }
         return {
             let blocks = TextBlock.blocks(in: await stdin.text())
