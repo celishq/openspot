@@ -10,7 +10,7 @@ extension StorePlace {
         case .mine:
             guard let own else { return nil }
             let review = (try? folder.scan()).flatMap { try? ReviewSpot(spot: SpotPackage(sharing: own.spot, from: $0), folder: folder.url, core: folder.core) }
-            let history = Self.history(of: places.readProof(of: own.spot), beside: own.spot, in: places, now: now)
+            let history = Self.history(of: own.isCore ? nil : places.readProof(of: own.spot), beside: own.spot, in: places, now: now)
             return SpotPage(id: id, spot: own.spot, review: review, copy: own.copy, history: history, revision: own.revision, drawsViews: true, now: now)
         case .source(let chosen):
             guard let source = Store.sources(in: places, config: config, opened: opened).first(where: { $0 == chosen }),

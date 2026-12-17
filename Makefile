@@ -26,7 +26,7 @@ help:
 	@echo "make spots                          lists the spots of store, examples and admin by their ids"
 	@echo "make spots-install [S=<id>]         adds one of them to the Debug build, or every store spot"
 	@echo "make demo D=attachment|toast|signing  sets up a demo"
-	@echo "make store-sign TO=production|local signs each store and core spot, in place as the installed app's account, or into .temp/store-sign as the Debug build's"
+	@echo "make store-sign TO=production|local signs each store spot, in place as the installed app's account, or into .temp/store-sign as the Debug build's"
 	@echo "make store-publish TO=production|local  publishes each store spot"
 	@echo "make release V=1.2.3 | release-build V=1.2.3  publishes a release, or only builds its DMG"
 
