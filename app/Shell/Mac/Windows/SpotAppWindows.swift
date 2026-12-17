@@ -7,12 +7,12 @@ final class SpotAppWindows {
     let pid: pid_t
     private let app: String
     private let element: AXUIElement
-    private let told: (SpotWindowChange) -> Void
+    private let told: (WindowChange) -> Void
     private var observer: AXObserver?
     private var windows: [(element: AXUIElement, number: CGWindowID, kind: WindowKind)] = []
     private var retry: CFRunLoopTimer?
 
-    init(pid: pid_t, app: String, told: @escaping (SpotWindowChange) -> Void) {
+    init(pid: pid_t, app: String, told: @escaping (WindowChange) -> Void) {
         self.pid = pid
         self.app = app
         self.told = told
@@ -46,7 +46,7 @@ final class SpotAppWindows {
         let left = windows
         windows = []
         guard tells else { return }
-        left.forEach { told(.closed($0.number, $0.kind, app)) }
+        left.forEach { told(.closed($0.number, $0.kind, app: app)) }
     }
 
     private func made() -> AXObserver? {
@@ -67,13 +67,13 @@ final class SpotAppWindows {
         let kind = read.readKind()
         guard AXObserverAddNotification(observer, window, kAXUIElementDestroyedNotification as CFString, Unmanaged.passUnretained(self).toOpaque()) == .success else { return }
         windows.append((window, number, kind))
-        told(.opened(number, kind, app, isNew: tells))
+        told(.opened(number, kind, app: app, isNew: tells))
     }
 
     private func drop(_ window: AXUIElement) {
         guard let index = windows.firstIndex(where: { CFEqual($0.element, window) }) else { return }
         let gone = windows.remove(at: index)
         guard SpotSession.readIsOpen() else { return }
-        told(.closed(gone.number, gone.kind, app))
+        told(.closed(gone.number, gone.kind, app: app))
     }
 }

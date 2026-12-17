@@ -6,11 +6,11 @@ final class SpotMac: MacEvents {
     private var observers: [NSObjectProtocol] = []
     private var lockObservers: [NSObjectProtocol] = []
     private var frontObserver: NSObjectProtocol?
-    private var windowWatch: SpotWindowWatch?
     private var heard: (@MainActor (AppSignal) -> Void)?
     private var isLocked = false
     private let system = SpotSystemEvents()
     private let calendars = SpotCalendarEvents()
+    private let windows = SpotWindows()
     let front = SpotFrontApp()
 
     nonisolated var mac: Mac {
@@ -18,7 +18,7 @@ final class SpotMac: MacEvents {
             calendar: SpotCalendarApp(),
             reminders: SpotRemindersApp(),
             clipboard: SpotClipboard(front: front),
-            windows: SpotWindows(),
+            windows: windows,
             screen: SpotScreen(),
             translation: SpotTranslation(),
             images: SpotImages(),
@@ -117,7 +117,7 @@ final class SpotMac: MacEvents {
         system.watch(watch, heard)
         calendars.watch(watch, heard)
         MacSource(names: [EventName.frontApp, EventName.clipboard], isRunning: { self.frontObserver != nil }, start: { self.watchFront(heard) }, stop: stopFront).follow(watch)
-        MacSource(names: [EventName.windowOpen, EventName.windowClose], isRunning: { self.windowWatch != nil }, start: { self.watchWindows(heard) }, stop: stopWindows).follow(watch)
+        MacSource(names: [EventName.windowOpen, EventName.windowClose], isRunning: { self.windows.isWatched }, start: { self.windows.watch(heard) }, stop: windows.stopWatch).follow(watch)
     }
 
     private func watchFront(_ heard: @escaping @MainActor (AppSignal) -> Void) {
@@ -127,18 +127,6 @@ final class SpotMac: MacEvents {
             let value = app.bundleIdentifier ?? app.localizedName
             MainActor.assumeIsolated { heard(.named(EventName.frontApp, value: value)) }
         }
-    }
-
-    private func watchWindows(_ heard: @escaping @MainActor (AppSignal) -> Void) {
-        guard AXIsProcessTrusted() else { return }
-        let watch = SpotWindowWatch(heard: heard)
-        watch.start()
-        windowWatch = watch
-    }
-
-    private func stopWindows() {
-        windowWatch?.stop()
-        windowWatch = nil
     }
 
     private func stopFront() {

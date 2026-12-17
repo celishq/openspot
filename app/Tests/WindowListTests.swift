@@ -17,12 +17,12 @@ final class WindowListTests: XCTestCase {
         try await XCTUnwrap(CommandAPI(mac: Mac(windows: Windows()), places: .test([:])).work(for: .test(arguments)))()
     }
 
-    private func open(_ seen: [WindowSight.Seen], elsewhere: [UInt32] = [], isHidden: Bool = false, after past: WindowPast = WindowPast()) -> [MacWindow] {
-        WindowSight(app: "a.one", isHidden: isHidden, seen: seen, elsewhere: elsewhere).open(after: past)
+    private func open(_ seen: [OpenWindows.Seen], elsewhere: [UInt32] = [], isHidden: Bool = false, after windows: OpenWindows = OpenWindows()) -> [MacWindow] {
+        windows.list(of: "a.one", isHidden: isHidden, seen: seen, elsewhere: elsewhere)
     }
 
-    private func seen(_ id: UInt32, minimized: Bool = false, kind: WindowKind = .window) -> WindowSight.Seen {
-        WindowSight.Seen(id: id, title: "W\(id)", isMinimized: minimized, kind: kind)
+    private func seen(_ id: UInt32, minimized: Bool = false, kind: WindowKind = .window) -> OpenWindows.Seen {
+        OpenWindows.Seen(id: id, title: "W\(id)", isMinimized: minimized, kind: kind)
     }
 
     func testTheListPrintsABlockForEachWindowOfTheAppOrOfEachApp() async throws {
@@ -60,29 +60,29 @@ final class WindowListTests: XCTestCase {
     }
 
     func testAWindowOfAnotherSpaceThatClosedIsGoneUntilItOpensAgain() {
-        var past = WindowPast()
-        past.closed(7)
-        XCTAssertEqual(open([], elsewhere: [7], after: past), [])
+        var windows = OpenWindows()
+        _ = windows.take(.closed(7, .window, app: "a.one"))
+        XCTAssertEqual(open([], elsewhere: [7], after: windows), [])
 
-        past.opened(7, kind: .window)
-        XCTAssertEqual(open([], elsewhere: [7], after: past).map(\.id), [7])
+        _ = windows.take(.opened(7, .window, app: "a.one", isNew: true))
+        XCTAssertEqual(open([], elsewhere: [7], after: windows).map(\.id), [7])
     }
 
     func testAPanelOfAnotherSpaceThatWasSeenIsNoWindow() {
-        var past = WindowPast()
-        past.opened(7, kind: .other)
+        var windows = OpenWindows()
+        _ = windows.take(.opened(7, .other, app: "a.one", isNew: true))
 
-        XCTAssertEqual(open([], elsewhere: [7, 8], after: past).map(\.id), [8])
+        XCTAssertEqual(open([], elsewhere: [7, 8], after: windows).map(\.id), [8])
     }
 
-    func testThePastForgetsAWindowThatTheSystemDropped() {
-        var past = WindowPast()
-        past.closed(7)
-        past.closed(8)
+    func testTheWindowsForgetAWindowThatTheSystemDropped() {
+        var windows = OpenWindows()
+        _ = windows.take(.closed(7, .window, app: "a.one"))
+        _ = windows.take(.closed(8, .window, app: "a.one"))
 
-        past.keep(only: [8])
+        windows.keep(only: [8])
 
-        XCTAssertEqual(open([], elsewhere: [7, 8], after: past).map(\.id), [7])
+        XCTAssertEqual(open([], elsewhere: [7, 8], after: windows).map(\.id), [7])
     }
 
     func testTheKindOfAWindowComesFromItsRoleAndSubrole() {

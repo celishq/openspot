@@ -3,7 +3,7 @@ import OpenspotCore
 import Synchronization
 
 final class SpotWindowWatch: @unchecked Sendable {
-    static let past = Mutex(WindowPast())
+    let open = Mutex(OpenWindows())
     private let heard: @MainActor @Sendable (AppSignal) -> Void
     private let thread = SpotLoopThread(name: "openspot.windows")
     private var apps: [pid_t: SpotAppWindows] = [:]
@@ -32,7 +32,6 @@ final class SpotWindowWatch: @unchecked Sendable {
         thread.add { [self] in
             apps.values.forEach { $0.stop(tells: false) }
             apps = [:]
-            Self.past.withLock { $0 = WindowPast() }
             thread.cancel()
         }
     }
@@ -66,7 +65,7 @@ final class SpotWindowWatch: @unchecked Sendable {
                 if let kept = apps[app.pid] { kept.look() } else { follow(app, isNew: false) }
             }
             let present = Set(SpotSystemWindow.readAll().map(\.number))
-            Self.past.withLock { $0.keep(only: present) }
+            open.withLock { $0.keep(only: present) }
         }
     }
 
@@ -77,18 +76,8 @@ final class SpotWindowWatch: @unchecked Sendable {
         windows.start(isNew: isNew)
     }
 
-    private func take(_ change: SpotWindowChange) {
-        switch change {
-        case .opened(let number, let kind, let app, let isNew):
-            Self.past.withLock { $0.opened(number, kind: kind) }
-            if isNew, kind == .window { tell(EventName.windowOpen, app) }
-        case .closed(let number, let kind, let app):
-            Self.past.withLock { $0.closed(number) }
-            if kind == .window { tell(EventName.windowClose, app) }
-        }
-    }
-
-    private func tell(_ name: String, _ app: String) {
-        Task { @MainActor [heard] in heard(.named(name, value: app)) }
+    private func take(_ change: WindowChange) {
+        guard let signal = open.withLock({ $0.take(change) }) else { return }
+        Task { @MainActor [heard] in heard(signal) }
     }
 }
