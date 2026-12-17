@@ -40,20 +40,39 @@ function page(city, at) {
   ]
 }
 
-function form(title, hour, city) {
+function hours(home, at) {
+  return Array.from({ length: 24 }, (_, hour) => {
+    const call = hour * 60 - shift(home.zone, at)
+    const others = cities.filter((one) => one !== home).map((one) => `${clock(call + shift(one.zone, at))} ${one.name}`)
+    return { item: `plan/${home.id}/${hour}`, title: clock(hour * 60), detail: others.join(" · "), icon: "phone", action: `route push plan/${home.id}/${hour}` }
+  })
+}
+
+function call(home, hour, at) {
+  const start = hour * 60 - shift(home.zone, at)
   return [
-    { form: "plan", title },
-    { field: "hour", title: "Hour", type: "number", value: hour, placeholder: "0 to 23", required: "true" },
-    { field: "city", title: "City", type: "choice", value: city },
-    ...cities.map((one) => ({ option: one.id, parent: "city", title: one.name })),
+    { frame: "", title: `A call at ${clock(hour * 60)} in ${home.name}`, class: "gap-inner" },
+    ...cities.flatMap((one) => [
+      { text: `${one.id}-time`, class: "font-title", value: clock(start + shift(one.zone, at)) },
+      { text: `${one.id}-name`, class: "font-detail text-secondary", value: one.name },
+    ]),
   ]
+}
+
+function plan(route, at) {
+  const [, id, hour] = route.split("/")
+  const home = cities.find((one) => one.id === id)
+  if (!home) return cities.map((one) => ({ item: `plan/${one.id}`, title: `From ${one.name}`, icon: "phone", action: `route push plan/${one.id}` }))
+  const number = Number(hour)
+  if (hour === undefined || !Number.isInteger(number) || number < 0 || number > 23) return hours(home, at)
+  return call(home, number, at)
 }
 
 export default {
   show(input) {
     const at = Date.now()
-    const route = input["openspot.route"]
-    if (route === "plan") return form("Plan a call", "", "berlin")
+    const route = input["openspot.route"] || ""
+    if (route === "plan" || route.startsWith("plan/")) return plan(route, at)
     const city = cities.find((one) => one.id === route)
     if (city) return page(city, at)
     return [...cities.map((one) => row(one, at)), { item: "plan", title: "Plan a call", icon: "phone", action: "route push plan" }]
@@ -63,14 +82,5 @@ export default {
     if (query.length < 2) return
     const at = Date.now()
     return cities.filter((city) => city.name.toLowerCase().startsWith(query)).map((city) => row(city, at))
-  },
-  plan(input) {
-    const hour = Number(input.hour)
-    if (input.hour === "" || !Number.isInteger(hour) || hour < 0 || hour > 23) throw new Error("Type an hour from 0 to 23.")
-    const at = Date.now()
-    const home = cities.find((one) => one.id === input.city) || cities[0]
-    const call = hour * 60 - shift(home.zone, at)
-    const others = cities.filter((one) => one !== home).map((one) => `${clock(call + shift(one.zone, at))} in ${one.name}`)
-    return form(`${clock(hour * 60)} in ${home.name} is ${others.join(", ")}`, String(hour), home.id)
   },
 }
