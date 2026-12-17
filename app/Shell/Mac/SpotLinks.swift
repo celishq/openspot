@@ -24,7 +24,7 @@ struct SpotLinks: MacLinks {
             try JSONDecoder().decode(Answer.self, from: try Self.capability.call(request))
         }
         if let failure = answer.failure { throw SpotError.fault(failure) }
-        return answer.page ?? LinkPage(url: url.absoluteString)
+        return answer.page ?? LinkPage()
     }
 
     static func serve() -> Never {
@@ -41,7 +41,7 @@ struct SpotLinks: MacLinks {
     }
 
     private static func answer(to request: Request) async -> Answer {
-        var page = (try? await preview(of: request.url, wait: request.wait)) ?? LinkPage(url: request.url.absoluteString)
+        var page = (try? await preview(of: request.url, wait: request.wait)) ?? LinkPage()
         guard request.icon else {
             page.icon = nil
             return Answer(page: page)
@@ -69,7 +69,7 @@ struct SpotLinks: MacLinks {
         provider.timeout = wait
         let metadata = try await provider.startFetchingMetadata(for: url)
         let icon = await picture(from: metadata.iconProvider)
-        return LinkPage(url: (metadata.url ?? url).absoluteString, title: metadata.title, icon: icon)
+        return LinkPage(title: metadata.title, icon: icon)
     }
 
     private static func favicon(of url: URL, wait: TimeInterval) async throws -> Data? {
