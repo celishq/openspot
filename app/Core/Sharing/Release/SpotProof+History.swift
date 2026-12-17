@@ -42,9 +42,6 @@ extension SpotProof {
     }
 
     private static func day(of release: Release, now: Date) -> String {
-        let calendar = Calendar.current
-        let date = Date(timeIntervalSince1970: TimeInterval(release.event.createdAt))
-        let style = Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone).day().month(.abbreviated)
-        return calendar.component(.year, from: date) == calendar.component(.year, from: now) ? date.formatted(style) : date.formatted(style.year())
+        Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)).day(now: now)
     }
 }

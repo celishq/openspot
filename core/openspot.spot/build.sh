@@ -25,7 +25,7 @@ in_shell() {
 show_step() {
   openspot_keep "$runs/$$/step" "$1"
   if [ -n "$spot" ]; then
-    sheet "$(cat "$draft" 2>/dev/null)"
+    sheet ''
   else
     printf 'frame=\nicon=sparkles\n'
     openspot_kv title "$work"
@@ -60,7 +60,7 @@ run() {
     *) echo "Openspot cannot run $1 with no window." >&2; exit 1 ;;
   esac
   if [ -n "$spot" ]; then work="Changing $spot…"; else work='Building a spot…'; fi
-  openspot_keep "$runs/$$/title" "$(printf '%s' "$text" | tr '\n' ' ' | cut -c 1-60)"
+  openspot_keep "$runs/$$/asked" "$(printf '%s' "$text" | tr '\n' ' ')"
   openspot_keep "$runs/$$/spot" "$spot"
   agent_pid=
   trap '[ -z "$agent_pid" ] || { pkill -TERM -P "$agent_pid"; kill -TERM "$agent_pid"; } 2>/dev/null; ended; exit 0' TERM INT

@@ -89,7 +89,6 @@ public struct SpotLock: Equatable, Sendable {
 
     private static let name = "spots.lock"
     private static let changed = SpotError.fault("The file changed after you looked at it, so Openspot added nothing. Open it again to see it.")
-    private static let lockPause: Duration = .milliseconds(20)
 
     static let formerStore = "openspot:"
 
@@ -130,7 +129,7 @@ public struct SpotLock: Equatable, Sendable {
         asking: String? = nil,
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) async throws -> String {
-        try await locked {
+        try await FileLock(beside: url).hold {
             let old = try entries().first { $0.source == (landing.predecessor ?? source.text) && (landing.folder == nil || $0.folders == [landing.folder]) }
             var facts: Facts?
             let command = landing.command ?? "openspot spot add \(source.text) --yes"
@@ -178,7 +177,7 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     public func allow(_ use: SpotUse, for id: String) async throws -> String {
-        try await locked {
+        try await FileLock(beside: url).hold {
             guard let entry = try entries().first(where: { $0.holds(id) }) else {
                 throw SpotError.fault("`openspot spot add` did not add \(id), so spots.lock holds no record of it. Add `\(use.rawValue)` to `uses` in its spot.toml.")
             }
@@ -193,7 +192,7 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     public func restore(to folder: URL, isConfirmed: Bool = false) async throws -> CommandAnswer {
-        try await locked { try await restoring(to: folder, isConfirmed: isConfirmed) }
+        try await FileLock(beside: url).hold { try await restoring(to: folder, isConfirmed: isConfirmed) }
     }
 
     private func restoring(to folder: URL, isConfirmed: Bool) async throws -> CommandAnswer {
@@ -273,20 +272,19 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     public func remove(_ id: String, from folder: URL, discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws -> Entry {
-        let lock = try lockFile()
-        defer { close(lock) }
-        flock(lock, LOCK_EX)
-        var entries = try entries()
-        guard let index = entries.firstIndex(where: { $0.holds(id) }) else {
-            throw SpotError.fault("`openspot spot add` did not add \(id), so Openspot leaves it. Move its file to the Trash to remove it.")
+        try FileLock(beside: url).hold {
+            var entries = try entries()
+            guard let index = entries.firstIndex(where: { $0.holds(id) }) else {
+                throw SpotError.fault("`openspot spot add` did not add \(id), so Openspot leaves it. Move its file to the Trash to remove it.")
+            }
+            let entry = entries.remove(at: index)
+            for path in entry.paths {
+                let file = folder.appendingPathComponent(path)
+                if FileManager.default.fileExists(atPath: file.path) { try discard(file) }
+            }
+            try write(entries)
+            return entry
         }
-        let entry = entries.remove(at: index)
-        for path in entry.paths {
-            let file = folder.appendingPathComponent(path)
-            if FileManager.default.fileExists(atPath: file.path) { try discard(file) }
-        }
-        try write(entries)
-        return entry
     }
 
     func relayStore(for source: SpotSource) -> RelayStore? {
@@ -332,27 +330,11 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     public func drop(_ id: String) throws {
-        let lock = try lockFile()
-        defer { close(lock) }
-        flock(lock, LOCK_EX)
-        let entries = try entries()
-        let kept = entries.filter { !$0.holds(id) }
-        if kept.count != entries.count { try write(kept) }
-    }
-
-    private func locked<T>(_ work: () async throws -> T) async throws -> T {
-        let lock = try lockFile()
-        defer { close(lock) }
-        while flock(lock, LOCK_EX | LOCK_NB) != 0 { try await Task.sleep(for: Self.lockPause) }
-        return try await work()
-    }
-
-    private func lockFile() throws -> Int32 {
-        let folder = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let lock = open(folder.appendingPathComponent(".\(url.lastPathComponent).lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
-        guard lock >= 0 else { throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: folder.path]) }
-        return lock
+        try FileLock(beside: url).hold {
+            let entries = try entries()
+            let kept = entries.filter { !$0.holds(id) }
+            if kept.count != entries.count { try write(kept) }
+        }
     }
 
     private func write(_ entries: [Entry]) throws {

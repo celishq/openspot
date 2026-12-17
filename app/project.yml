@@ -29,6 +29,7 @@ settings:
     UPDATE_PUBLIC_KEY: ""
     OPENSPOT_DEV_STATE: ""
     OPENSPOT_SERVERS: ""
+    OPENSPOT_APP_CONDITIONS: ""
     OPENSPOT_URL_SCHEME: openspot
   configs:
     Release:
@@ -216,6 +217,8 @@ targets:
         INFOPLIST_OUTPUT_FORMAT: XML
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
+        Release:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(OPENSPOT_APP_CONDITIONS)
         Debug:
           PRODUCT_NAME: Openspot Nightly
           EXECUTABLE_NAME: OpenspotNightly

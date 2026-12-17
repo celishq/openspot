@@ -19,6 +19,10 @@ These rules hold for the core spots in `core/`, the spots the project publishes 
 - A spot asks another app to act through an `openspot` command, or names `full-access` in its uses. macOS refuses each
   Apple event from the spot sandbox, so `osascript` can only script locally there. `scripts/check-spots.sh` fails on a
   new one.
+- A spot is signed and shared alone, so it keeps its own copy of the Swift files that staying spots share:
+  `sources/link.swift`, its calls and frames, and `sources/openspot.swift`, which runs a command. Change them in
+  `examples/shot.spot`, then copy each into the others; put what one spot adds in a file of its own.
+  `scripts/check-spots.sh` fails on a copy that differs.
 - A spot keeps its state in `OPENSPOT_DATA`. A folder from `mktemp` that the spot removes is not state.
 - A core or store spot does no work all day: it reads on an event, never on a clock. An example may poll, and its readme
   says so. The one exception is a [job](../docs/reference/protocol.md#how-a-run-ends) that a person's act started: it may
@@ -63,7 +67,7 @@ file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top 
 
 `make verify` runs `scripts/check-spots.sh`. It fails on a core spot with `every` in its `[on]`, and on a spot that names
 `TMPDIR` or `/tmp` outside `mktemp`. `scripts/breaks/spot-clocks.txt` and `scripts/breaks/spot-state.txt` list
-today's breaks. The comment and motion checks scan only `app/` and `scripts/`.
+today's breaks, and `scripts/breaks/spot-parts.txt` those of Confetti and Windows, which go when each is next signed. The comment and motion checks scan only `app/` and `scripts/`.
 
 A spot's tests of its own code live in its `tests` folder, and its `test` names the command that runs them, such as
 `sh tests/run.sh`. `make verify` runs each one through `scripts/spot-tests.sh`. A test that drives a spot through Openspot

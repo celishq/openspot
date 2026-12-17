@@ -2,26 +2,19 @@
 . "$OPENSPOT_SH"
 folder="${OPENSPOT_SPOTS:-$OPENSPOT_CONFIG/spots}"
 runs="$OPENSPOT_DATA/runs"
-nl='
-'
 
 # Make a spot, the row that ends a search, hands its words here, and the sheet opens with them in its field.
 if [ "$1" = make.draft ]; then
-  rm -f "$OPENSPOT_DATA/draft.copied" "$OPENSPOT_DATA/draft.sent"
-  openspot_keep "$OPENSPOT_DATA/draft" "$(value words)"
-  exec openspot spot open "$OPENSPOT_ID"
+  exec openspot spot open "$OPENSPOT_ID" --query "$(value words)"
 fi
 
-# The spot whose Edit sheet this is, or nothing for New spot, and the file that keeps the words typed for it.
+# The spot whose Edit sheet this is, or nothing for New spot.
 spot=${OPENSPOT_EDIT-}
 if [ -n "$spot" ]; then
-  draft="$OPENSPOT_DATA/drafts/$(printf '%s' "$spot" | tr / +)"
   placeholder="Describe a change to $spot"
 else
-  draft="$OPENSPOT_DATA/draft"
   placeholder='Describe what you want to build'
 fi
-copied="$draft.copied"
 
 # The apps that New spot knows, each a bundle id, a name, and for an editor where Claude Code works through its
 # extension, its link scheme and its folder of extensions; a link opens a new Claude Code session there with the prompt.
@@ -164,10 +157,21 @@ ways() {
   done
 }
 
-# The ways of this Mac, kept from the last look, since finding them takes a second. The first open looks at once, and
-# each open after it looks again after the sheet shows.
+# The ways of this Mac, kept from the last look, since finding them takes a second. Only an open of the sheet looks, after
+# the sheet shows. Until the first look ends, the choices show that it goes on.
 kept_ways="$OPENSPOT_DATA/ways"
 all_ways=$(cat "$kept_ways" 2>/dev/null)
+looking=
+[ -f "$kept_ways" ] || looking=1
+
+# Looks for the ways of this Mac and keeps them. A look that finds none leaves the last ones.
+look() {
+  found=$(ways)
+  [ -n "$found" ] || found=$all_ways
+  all_ways=$found
+  looking=
+  openspot_keep "$kept_ways" "$found"
+}
 
 # Prints the ways of the command of the person's own from Settings, in the form of ways: each terminal, and Openspot
 # when the command runs Claude Code or Codex. No look keeps them, so a change in Settings shows at once.
@@ -186,9 +190,11 @@ ways_here() {
   [ -z "$own" ] || printf '%s\n' "$own"
 }
 
-# The chosen agent and place, from the settings.
-agent=$(value setting.agent)
-place=$(value setting.place)
+# The chosen agent and place: the ones in the form, or else, before it shows any, those of the settings.
+agent=$(value input.agent)
+[ -n "$agent" ] || agent=$(value setting.agent)
+place=$(value input.place)
+[ -n "$place" ] || place=$(value setting.place)
 
 # Prints the chosen agent: the setting when this Mac still has it, or else the first.
 chosen_agent() {
@@ -250,21 +256,20 @@ form() {
   printf '\nfield=describe\nparent=top\nvariant=multiline\nclass=h-32\n'
   openspot_kv placeholder "$placeholder"
   openspot_kv value "$1"
-  if [ -n "${looking-}" ] || [ -n "$at" ]; then
+  if [ -n "$looking" ] || [ -n "$at" ]; then
     dim=
-    [ -z "${looking-}" ] || dim=' opacity-40'
+    [ -z "$looking" ] || dim=' opacity-40'
     printf '\nbox=with\nparent=top\nclass=flex-col gap-0\n'
     printf '\nfield=agent\ntype=choice\nparent=with\nclass=h-8\ntitle=Agent\nvalue=%s\n' "$me"
-    [ -n "${looking-}" ] || agent_options
+    [ -n "$looking" ] || agent_options
     printf '\nfield=place\ntype=choice\nparent=with\nclass=h-8\ntitle=App\nvalue=%s\n' "$at"
-    [ -n "${looking-}" ] || place_options "$me"
-    live=$(running)
+    [ -n "$looking" ] || place_options "$me"
     [ -z "$live" ] || runs_section
     printf '\nbox=go\nparent=form\nclass=flex-col gap-2 shrink-0\n'
     # A build in Openspot keeps the panel, which shows its progress. One in an app or a terminal hides it, since the work
     # goes on there.
     printf '\nbutton=%s\nparent=go\naction=make\ntitle=Build\nclass=bg-accent%s\nshortcut=cmd+return\n' "$(next_key)" "$dim"
-    [ "$at" != openspot ] && [ -z "${looking-}" ] || printf 'close=false\n'
+    [ "$at" != openspot ] && [ -z "$looking" ] || printf 'close=false\n'
     printf '\nbutton=copy\nparent=go\ntitle=%s\nshortcut=cmd+shift+return\nclose=false\n' "${2:-Copy prompt}"
     [ -z "$dim" ] || printf 'class=%s\n' "${dim# }"
   else
@@ -284,7 +289,7 @@ is_live() {
 
 # Prints the id of each agent that Openspot runs for this sheet, the newest first: each of them on New spot, and those
 # that change the spot on its Edit sheet. An agent is a folder in `runs`, named by the process of its call, which holds
-# the title and the step it shows and goes with it.
+# the words it was asked with and its step, and goes with it.
 running() {
   ls -1t "$runs" 2>/dev/null | while IFS= read -r id; do
     is_live "$id" || { rm -rf "${runs:?}/$id"; continue; }
@@ -303,15 +308,26 @@ runs_section() {
     printf '\nbox=run-%s\nparent=runs-list\nclass=flex-row items-center gap-2 py-1\n' "$id"
     printf '\npicture=run-%s-icon\nparent=run-%s\nvalue=sparkles\nclass=text-accent animate-pulse\n' "$id" "$id"
     printf '\nbox=run-%s-words\nparent=run-%s\nclass=grow\n' "$id" "$id"
-    openspot_words "run-$id-title" "$(cat "$runs/$id/title")" "$(cat "$runs/$id/step")" "run-$id-words"
+    openspot_words "run-$id-title" "$(cut -c 1-60 "$runs/$id/asked")" "$(cat "$runs/$id/step")" "run-$id-words"
     printf '\nbutton=stop-%s\nparent=run-%s\ntitle=Stop\nicon=stop.fill\nclass=rounded-full sr-only\nclose=false\n' "$id" "$id"
   done
+}
+
+# Says whether an agent that runs was asked with the words of the field, which are then done.
+is_asked() {
+  asked=$(trimmed | tr '\n' ' ')
+  [ -n "$asked" ] || return 1
+  for live_id in $live; do
+    [ "$(cat "$runs/$live_id/asked" 2>/dev/null)" = "$asked" ] && return 0
+  done
+  return 1
 }
 
 # Prints the sheet: the form with the words $1, and Copy prompt with the words $2.
 sheet() {
   printf 'frame=\nclass=gap-section animate-layout\n'
-  form "$@"
+  live=$(running)
+  if is_asked; then form '' "$2"; else form "$1" "$2"; fi
   [ -n "$spot" ] || printf '\nbutton=folder\ntitle=Open spots folder\nscope=spot\n'
 }
 
@@ -325,29 +341,12 @@ prompt() {
   fi
 }
 
-# The words of the field: the ones on stdin when the sheet sends them, or else the draft that a last call kept. A draft
-# that was copied or handed off is done, so the sheet opens empty.
-case "$nl$(openspot_input)" in
-  *"${nl}input.describe="*)
-    typed=$(value input.describe; printf x)
-    typed=${typed%x}
-    # The words that went to an agent are done, though the field still sends them until it draws again.
-    if [ -f "$draft.sent" ] && [ "$typed" = "$(cat "$draft.sent")" ]; then
-      typed=
-    else
-      rm -f "$draft.sent"
-      openspot_keep "$draft" "$typed"
-    fi
-    ;;
-  *)
-    typed=$(cat "$draft" 2>/dev/null; printf x)
-    typed=${typed%x}
-    if [ -f "$copied" ] && [ "$typed" = "$(cat "$copied")" ]; then
-      rm -f "$draft" "$copied"
-      typed=
-    fi
-    ;;
-esac
+# The words of the field: the ones that an open of the sheet brings, or else those in the form.
+event=$(value openspot.event)
+typed=
+[ "$event" != openspot.sheet.open ] || typed=$(value openspot.query; printf x)
+typed=${typed%x}
+[ -n "$typed" ] || { typed=$(value input.describe; printf x) && typed=${typed%x}; }
 
 # Prints the words of the field with no blank lines around them.
 trimmed() {
@@ -376,8 +375,6 @@ go() {
   [ -n "$at" ] || { echo 'This Mac has no agent that New spot knows.' >&2; exit 1; }
   count=$(cat "$OPENSPOT_DATA/count" 2>/dev/null || echo 0)
   openspot_keep "$OPENSPOT_DATA/count" "$((count + 1))"
-  rm -f "$draft" "$copied"
-  openspot_keep "$draft.sent" "$typed"
   keep_prompt "$text"
   mkdir -p "$folder"
   case $at in
@@ -385,25 +382,20 @@ go() {
     term-*) terminal "$me" "$(way_of "$me" "$at" opens)" "$words" ;;
     app-*) in_app "$at" "$(way_of "$me" "$at" opens)" "$words" ;;
   esac
-  sheet "$(cat "$draft" 2>/dev/null)"
+  # The sheet of New spot draws itself again at the event that ends a run, with the words typed since.
+  [ "$at" = openspot ] && [ -z "$spot" ] || sheet ''
 }
 
-[ -n "$all_ways" ] || [ "$1" = show ] || { all_ways=$(ways) && openspot_keep "$kept_ways" "$all_ways"; }
+[ "$1" != make ] || [ -n "$all_ways" ] || look
 
 case "$1" in
   show)
-    if [ -z "$all_ways" ]; then
-      looking=1 sheet "$typed"
-      looking=
-    else
-      sheet "$typed"
-    fi
-    printf -- '---\n'
-    found=$(ways)
-    [ "$found" != "$all_ways" ] || exit 0
-    openspot_keep "$kept_ways" "$found"
-    all_ways=$found
     sheet "$typed"
+    case $event in '' | openspot.sheet.open) ;; *) exit 0 ;; esac
+    printf -- '---\n'
+    shown="$looking$all_ways"
+    look
+    [ "$all_ways" = "$shown" ] || sheet "$typed"
     ;;
   describe | new.build) sheet "$typed" ;;
   agent | place)
@@ -417,7 +409,6 @@ case "$1" in
     text=$(trimmed)
     words=$(prompt "$text") || exit 1
     printf '%s' "$words" | openspot clipboard copy || exit 1
-    openspot_keep "$copied" "$typed"
     keep_prompt "$text"
     openspot notify 'Prompt copied. Paste it into your agent.'
     sheet "$typed" '✓ Copied'
@@ -437,7 +428,6 @@ case "$1" in
     stop "$id"
     ;;
   clear)
-    rm -f "$draft" "$copied"
     typed=
     sheet ""
     ;;

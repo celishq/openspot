@@ -82,14 +82,10 @@ enum TimelineCall: NounCall {
             }
             let spot = caller.id
             if !words.isEmpty {
-                var fields: [TextBlock.Field] = []
-                for word in words {
-                    guard let split = word.firstIndex(of: "="), Self.keys.contains(String(word[..<split])) else {
-                        return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key=, at= or tag=.\n", code: 2) }
-                    }
-                    fields.append(TextBlock.Field(key: String(word[..<split]), value: String(word[word.index(after: split)...])))
+                if let word = words.first(where: { TextBlock.Field(word: $0, keys: Self.keys) == nil }) {
+                    return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key=, at= or tag=.\n", code: 2) }
                 }
-                return Self.add(fields, of: spot, to: runs)
+                return Self.add(words.compactMap { TextBlock.Field(word: $0, keys: Self.keys) }, of: spot, to: runs)
             }
             return {
                 let blocks = TextBlock.blocks(in: await context.stdin.text())

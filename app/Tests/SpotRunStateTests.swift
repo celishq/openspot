@@ -103,6 +103,28 @@ final class SpotRunStateTests: XCTestCase {
         XCTAssertEqual(sheet.panel?.parts.first?.value, "new")
     }
 
+    func testALaterFrameOfTheOpenReadFromBeforeAChangeIsDroppedAndTheSheetIsReadAgain() async throws {
+        let (sheet, link) = sheet(triggers: Manifest.Triggers(events: [EventName.sheetOpen]))
+        let form = { (title: String, value: String) in "frame=\nclass=gap-inner\n\nfield=a\ntype=bool\ntitle=\(title)\nvalue=\(value)\n" }
+        sheet.open {}
+        await link.frame(form("first", "false"), of: link.sent[0])
+        sheet.set(try XCTUnwrap(sheet.panel?.parts.first), to: "true")
+        await link.frame(form("changed", "true"), of: link.sent[1])
+        await link.end(link.sent[1])
+
+        await link.frame(form("late", "false"), of: link.sent[0])
+
+        XCTAssertEqual(sheet.panel?.parts.first?.title, "changed")
+        XCTAssertEqual(sheet.panel?.parts.first?.value, "true")
+        XCTAssertEqual(link.sent.count, 2)
+
+        await link.end(link.sent[0])
+
+        XCTAssertEqual(link.sent.count, 3)
+        XCTAssertEqual(link.sent.last?.request.handler, ScriptEntry.show.name)
+        XCTAssertEqual(link.sent.last?.request.message.inputs.first { $0.key == "a" }?.value, "true")
+    }
+
     func testAReadAskedDuringAReadRunsAfterIt() async throws {
         let (sheet, link) = sheet()
         sheet.show(need: .change)

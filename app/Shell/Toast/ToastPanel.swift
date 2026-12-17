@@ -84,20 +84,12 @@ final class ToastPanel: NSPanel, ToastWindow {
             backing: .buffered,
             defer: false
         )
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.hidesOnDeactivate = false
-        panel.level = .statusBar
         panel.ignoresMouseEvents = true
         panel.acceptsMouseMovedEvents = true
-        panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.toasts = toasts
         toasts.window = panel
-        let view = NSHostingView(rootView: ToastsView(toasts: toasts))
-        view.sizingOptions = []
-        panel.contentView = view
+        panel.take(clear: ToastsView(toasts: toasts), level: .statusBar)
         return panel
     }
 }

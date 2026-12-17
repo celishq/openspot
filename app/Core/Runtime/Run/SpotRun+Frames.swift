@@ -277,7 +277,10 @@ extension SpotRun {
             var took = false
             let bring = { took = self.panel?.take(lines, answering: generation ?? current, keeping: keeping) == true }
             if lines.tree.style.animatesLayout, panel?.tree.order != lines.tree.order { partsArrival(true, bring) } else { bring() }
-            guard took else { return }
+            guard took else {
+                if generation != nil { showsAgain = true }
+                return
+            }
             partsAnswers += 1
             onReport(.parts)
         } else {

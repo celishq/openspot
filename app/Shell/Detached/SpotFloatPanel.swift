@@ -51,17 +51,9 @@ final class SpotFloatPanel: NSPanel {
         panel.model = model
         panel.id = id
         panel.item = item
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.hidesOnDeactivate = false
-        panel.level = .floating
-        panel.isReleasedWhenClosed = false
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        let view = NSHostingView(rootView: SpotFloatView(model: model, id: id, isHung: item != nil) { [weak panel] in panel?.fit($0) })
-        view.sizingOptions = []
-        panel.contentView = view
+        panel.take(clear: SpotFloatView(model: model, id: id, isHung: item != nil) { [weak panel] in panel?.fit($0) }, hasShadow: true)
         return panel
     }
 }

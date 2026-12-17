@@ -9,6 +9,11 @@ public struct TextBlock: Equatable, Sendable {
             self.key = key
             self.value = value
         }
+
+        init?(word: String, keys: [String]) {
+            guard let split = word.firstIndex(of: "="), keys.contains(String(word[..<split])) else { return nil }
+            self.init(key: String(word[..<split]), value: String(word[word.index(after: split)...]))
+        }
     }
 
     private static let newLine = UInt8(ascii: "\n")

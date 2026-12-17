@@ -11,17 +11,9 @@ final class SpotScreenGuides: NSPanel {
 
     static func make() -> SpotScreenGuides {
         let window = SpotScreenGuides(contentRect: NSScreen.main?.visibleFrame ?? .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.level = .floating
         window.ignoresMouseEvents = true
-        window.hidesOnDeactivate = false
-        window.isReleasedWhenClosed = false
-        let hosting = NSHostingView(rootView: ScreenGuidesView(look: window.look))
-        hosting.sizingOptions = []
-        window.contentView = hosting
-        hosting.layoutSubtreeIfNeeded()
+        window.take(clear: ScreenGuidesView(look: window.look))
+        window.contentView?.layoutSubtreeIfNeeded()
         return window
     }
 

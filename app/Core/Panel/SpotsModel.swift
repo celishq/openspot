@@ -124,12 +124,9 @@ public final class SpotsModel {
         didSet { if openSheetID != oldValue { hoveredItem = nil } }
     }
     public internal(set) var locks: [String: AccessLock] = [:]
-    @ObservationIgnored public internal(set) var grant: AccessGrant?
+    @ObservationIgnored var walk = AccessWalk()
     @ObservationIgnored var grantWatch: Task<Void, Never>?
-    @ObservationIgnored var grantAsked: Set<MacAccess> = []
-    @ObservationIgnored var grantRestarted: Set<MacAccess> = []
     @ObservationIgnored var frontApp: String?
-    @ObservationIgnored var grantDrag: MacAccess?
     @ObservationIgnored var lockRead: Task<Void, Never>?
     public internal(set) var flow = Flow() {
         didSet {

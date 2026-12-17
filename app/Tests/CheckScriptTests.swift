@@ -2,7 +2,7 @@ import XCTest
 
 final class CheckScriptTests: XCTestCase {
     private static let checks = ["core", "tests", "comments", "motion", "names", "files", "getters", "spots", "processes", "glass", "shapes", "tools"]
-    private static let lists = ["names", "files", "getters", "test-pauses", "spot-clocks", "spot-state", "spot-apple-events", "processes", "shapes", "test-clocks", "core-timers"]
+    private static let lists = ["names", "files", "getters", "test-pauses", "spot-clocks", "spot-state", "spot-apple-events", "spot-parts", "processes", "shapes", "test-clocks", "core-timers"]
 
     private static let breaches: [(check: String, file: String, text: String)] = [
         ("core", "app/Core/Panel.swift", "@preconcurrency import AppKit\n"),
@@ -46,7 +46,9 @@ final class CheckScriptTests: XCTestCase {
         ("spots", "store/weather.spot/spot.toml", "title = \"Weather\"\n\n[on]\nevery = 5\n"),
         ("spots", "examples/weather.spot/weather.sh", "#!/bin/sh\necho 1 > \"${TMPDIR:-/tmp}/weather\"\n"),
         ("spots", "core/music.spot/music.sh", "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n"),
-        ("spots", "store/weather.spot/main.swift", "let process = Process()\nprocess.arguments = [\"openspot\", \"notify\", \"Rain\"]\n")
+        ("spots", "store/weather.spot/main.swift", "let process = Process()\nprocess.arguments = [\"openspot\", \"notify\", \"Rain\"]\n"),
+        ("spots", "store/pen.spot/sources/link.swift", "enum Link { case own }\n"),
+        ("spots", "store/pen.spot/main.swift", "func openspot(_ words: [String], input: Data = Data()) -> Int32 { posix_spawn() }\n")
     ]
 
     private var scripts: URL {
@@ -63,6 +65,11 @@ final class CheckScriptTests: XCTestCase {
         }
         try "verify:\n\tsh scripts/check-core.sh\n".write(to: root.appendingPathComponent("Makefile"), atomically: true, encoding: .utf8)
         try "struct Clean {}\n".write(to: root.appendingPathComponent("app/Core/Clean.swift"), atomically: true, encoding: .utf8)
+        let origin = root.appendingPathComponent("examples/shot.spot/sources")
+        try FileManager.default.createDirectory(at: origin, withIntermediateDirectories: true)
+        for part in ["link", "openspot"] {
+            try "enum Shared {}\n".write(to: origin.appendingPathComponent("\(part).swift"), atomically: true, encoding: .utf8)
+        }
         return root
     }
 

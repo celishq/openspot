@@ -55,7 +55,6 @@ enum SpotTheme {
     static let hideDropDim = 0.5
     static let maskInk = Color.black
     static let liftShadow: CGFloat = 14
-    static let chosenRow = 0.1
     static let liftShadowStrength = 0.25
     static let unfocusedCardStrength = 0.35
     static let attachmentQuietPicture = 0.45
@@ -96,7 +95,6 @@ enum SpotTheme {
     @MainActor static var confirm: SpotColor { loaded.confirm }
     static let onAccent = color(dark: .white, light: .white)
     static let capGlow = 0.28
-    static let capBlank = 0.55
     static let capFace = color(dark: .white.withAlphaComponent(0.08), light: .white.withAlphaComponent(0.6))
     static let capRim = color(dark: .white.withAlphaComponent(0.14), light: .black.withAlphaComponent(0.1))
     static let capEdge = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.14))
