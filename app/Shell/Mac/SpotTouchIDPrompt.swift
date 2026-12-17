@@ -16,7 +16,6 @@ enum SpotTouchIDPrompt {
         let owners = Set(NSRunningApplication.runningApplications(withBundleIdentifier: agent).map(\.processIdentifier))
         guard !owners.isEmpty else { return false }
         if let front = NSWorkspace.shared.frontmostApplication?.processIdentifier, owners.contains(front) { return true }
-        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        return windows.contains { ($0[kCGWindowOwnerPID as String] as? pid_t).map(owners.contains) == true }
+        return SpotSystemWindow.readOnScreen().contains { owners.contains($0.pid) }
     }
 }

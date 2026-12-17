@@ -73,9 +73,7 @@ struct SpotWindow {
         guard windowNumber(element, &id) == .success else { return }
         let end = Date().addingTimeInterval(1)
         while Date() < end {
-            let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]]
-            if let bounds = rows?.first?[kCGWindowBounds as String] as! CFDictionary?,
-               let shown = CGRect(dictionaryRepresentation: bounds),
+            if let shown = SpotSystemWindow.readOne(id)?.bounds,
                abs(shown.width - size.width) < 1, abs(shown.height - size.height) < 1 {
                 return
             }

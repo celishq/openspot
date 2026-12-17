@@ -22,10 +22,8 @@ final class SpotScreenPick {
             guard let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value else { return nil }
             return ScreenPick.Item(id: id, frame: CGRect(x: screen.frame.minX, y: mainHeight - screen.frame.maxY, width: screen.frame.width, height: screen.frame.height))
         }
-        let windows = SpotScreenTarget.windows().compactMap { window -> ScreenPick.Item? in
-            guard let id = window[kCGWindowNumber as String] as? UInt32,
-                  let bounds = (window[kCGWindowBounds as String] as? NSDictionary).flatMap({ CGRect(dictionaryRepresentation: $0) }) else { return nil }
-            return ScreenPick.Item(id: id, frame: bounds)
+        let windows = SpotScreenTarget.windows().compactMap { window in
+            window.bounds.map { ScreenPick.Item(id: window.number, frame: $0) }
         }
         guard let pick = ScreenPick(source: source, displays: displays, windows: windows) else { return nil }
         let overlay = SpotScreenPick(pick: pick, mainHeight: mainHeight)
