@@ -88,7 +88,7 @@ public struct Capability: Sendable {
     }
 
     private func reach() throws -> Connection {
-        guard Connection.address(of: socketPath) != nil else {
+        guard SocketPath.address(of: socketPath) != nil else {
             throw Failure.notStarted(name: name, cause: "the path \(socketPath) is too long for a socket", fix: "Use a shorter folder.")
         }
         let deadline = Date().addingTimeInterval(Self.startLimit)
@@ -145,7 +145,7 @@ public struct Capability: Sendable {
         }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { exit(0) }
         unlink(socketPath)
-        guard let address = Connection.address(of: socketPath) else { quit("the path \(socketPath) is too long for a socket") }
+        guard let address = SocketPath.address(of: socketPath) else { quit("the path \(socketPath) is too long for a socket") }
         let listener = socket(AF_UNIX, SOCK_STREAM, 0)
         let bound = withUnsafePointer(to: address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listener, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
@@ -194,17 +194,8 @@ private struct Connection: Sendable {
 
     private let descriptor: Int32
 
-    static func address(of path: String) -> sockaddr_un? {
-        var address = sockaddr_un()
-        address.sun_family = sa_family_t(AF_UNIX)
-        let bytes = Array(path.utf8)
-        guard bytes.count < MemoryLayout.size(ofValue: address.sun_path) else { return nil }
-        withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: bytes) }
-        return address
-    }
-
     init?(path: String, limit: TimeInterval) {
-        guard let address = Self.address(of: path) else { return nil }
+        guard let address = SocketPath.address(of: path) else { return nil }
         let descriptor = socket(AF_UNIX, SOCK_STREAM, 0)
         guard descriptor >= 0 else { return nil }
         let result = withUnsafePointer(to: address) {

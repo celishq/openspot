@@ -16,18 +16,10 @@ final class AccessDragPanel: NSPanel {
             defer: false
         )
         panel.access = access
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.hidesOnDeactivate = false
-        panel.level = .floating
-        panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let app = Bundle.main.bundleURL
         let name = FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: "")
-        let view = NSHostingView(rootView: AccessDragView(app: app, name: name, icon: NSWorkspace.shared.icon(forFile: app.path), place: access.title))
-        view.sizingOptions = []
-        panel.contentView = view
+        panel.take(clear: AccessDragView(app: app, name: name, icon: NSWorkspace.shared.icon(forFile: app.path), place: access.title), hasShadow: true)
         panel.take(SurfaceEdge(toast: SpotTokens.accessDragSize).inner(by: SpotTokens.accessDragPadding))
         return panel
     }

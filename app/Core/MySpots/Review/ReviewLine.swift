@@ -9,10 +9,6 @@ public struct ReviewLine: Equatable, Sendable {
     static let asksTitle = "Permissions"
     static let needsTitle = "Needs"
 
-    public var isFiles: Bool {
-        title == Self.filesTitle
-    }
-
     public var symbol: String {
         switch title {
         case Self.needsTitle: "shippingbox"

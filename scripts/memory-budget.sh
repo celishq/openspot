@@ -5,11 +5,7 @@ out=.temp/memory
 rm -rf "$out/runs"
 mkdir -p "$out/runs"
 [ -d .temp/openspot/spots ] || make dev-state >/dev/null
-(cd app && xcodegen generate >/dev/null)
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project app/Openspot.xcodeproj -scheme Openspot \
-  -configuration Release SWIFT_ACTIVE_COMPILATION_CONDITIONS=OPENSPOT_TOOLS -derivedDataPath "$out/build" build -quiet >"$out/build.log" 2>&1 || { grep error: "$out/build.log"; exit 1; }
-app="$out/build/Build/Products/Release/Openspot.app"
-codesign --force --deep -s - "$app" 2>/dev/null
+app=$(sh scripts/probe-build.sh "$out/build" "$out/build.log")
 config="$PWD/.temp/openspot"
 for run in $(seq "${1:-1}"); do
   "$app/Contents/MacOS/Openspot" --config "$config" --probe "$PWD/$out/runs/$run.txt" --probe-action memory >/dev/null 2>&1

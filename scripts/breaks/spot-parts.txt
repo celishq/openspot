@@ -1,0 +1,4 @@
+store/confetti.spot/main.swift
+store/confetti.spot/sources/link.swift
+store/windows.spot/sources/command.swift
+store/windows.spot/sources/link.swift

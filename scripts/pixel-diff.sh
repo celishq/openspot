@@ -74,12 +74,7 @@ shoot() {
   trap stop EXIT
   rm -rf "$out"
   mkdir -p "$out"
-  (cd app && xcodegen generate >/dev/null)
-  DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project app/Openspot.xcodeproj -scheme Openspot \
-    -configuration Release SWIFT_ACTIVE_COMPILATION_CONDITIONS=OPENSPOT_TOOLS -derivedDataPath "$work/build" build -quiet >"$out/build.log" 2>&1 \
-    || { grep error: "$out/build.log"; exit 1; }
-  app=$work/build/Build/Products/Release/Openspot.app
-  codesign --force --deep -s - "$app" 2>/dev/null
+  app=$(sh scripts/probe-build.sh "$work/build" "$out/build.log")
   fixtures
   run() {
     "$app/Contents/MacOS/Openspot" --spots "$work/state/spots" --config "$work/state/config" --core "$work/state/core" "$@"

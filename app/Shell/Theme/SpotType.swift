@@ -46,9 +46,7 @@ enum SpotType {
         Font.system(size: side * SpotTokens.toastSymbolScale, weight: .medium)
     }
 
-    static var titleSize: CGFloat { faces.sizes.title }
     static var bodySize: CGFloat { faces.sizes.body }
-    static var detailSize: CGFloat { faces.sizes.detail }
     static var title: Font { faces.title }
     static var body: Font { faces.body }
     static var detail: Font { faces.detail }
@@ -65,7 +63,6 @@ enum SpotType {
     static let metric = Font.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit()
     static let heading = Font.system(size: SpotTokens.headingFace, weight: .bold)
     static let lead = Font.system(size: SpotTokens.leadFace)
-    static let accountHandle = Font.system(size: 18, weight: .bold)
     static let accountKey = Font.system(size: 15)
     static let sharedDocument = Font.system(size: 64, weight: .ultraLight)
     static let sharedGlyph = Font.system(size: 22, weight: .medium)
@@ -75,7 +72,6 @@ enum SpotType {
     static let small = Font.system(size: 10, weight: .medium)
     static let smallLine: CGFloat = 13
     static let strong = Font.system(size: 13, weight: .semibold)
-    static let rowIcon = Font.system(size: 14)
     static let glyph = Font.system(size: 17, weight: .semibold)
     static let mark = Font.system(size: 9, weight: .semibold)
     static let attachmentBadge = Font.system(size: SpotTokens.badgeGlyph(on: SpotTokens.attachmentCard), weight: .medium)

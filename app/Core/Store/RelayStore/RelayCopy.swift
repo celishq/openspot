@@ -9,7 +9,6 @@ public struct RelayCopy: Sendable {
 
     public static let checkEvery: TimeInterval = 600
     public static let checkOnOpen: TimeInterval = 30
-    static let lockPause: Duration = .milliseconds(20)
 
     let relay: URL
     let blossom: URL
@@ -17,10 +16,6 @@ public struct RelayCopy: Sendable {
 
     private var recordURL: URL {
         folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json")
-    }
-
-    private var lockURL: URL {
-        folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).lock")
     }
 
     func readRecord() -> Record? {
@@ -53,11 +48,10 @@ public struct RelayCopy: Sendable {
     }
 
     func refresh(network: StoreNetwork, now: Date, within limit: TimeInterval = checkEvery) async throws {
-        try FileManager.default.createDirectory(at: lockURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let lock = open(lockURL.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
-        guard lock >= 0 else { throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: lockURL.path]) }
-        defer { close(lock) }
-        while flock(lock, LOCK_EX | LOCK_NB) != 0 { try await Task.sleep(for: Self.lockPause) }
+        try await FileLock(beside: folder, namesItself: true).hold { try await renew(network: network, now: now, within: limit) }
+    }
+
+    private func renew(network: StoreNetwork, now: Date, within limit: TimeInterval) async throws {
         let record = readRecord()
         if let record, holdsFolder(), abs(now.timeIntervalSince(record.checked)) < limit { return }
         let events = try await network.relay(relay).events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: nil)
