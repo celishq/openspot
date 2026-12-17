@@ -33,6 +33,17 @@ final class QuitAppCallTests: XCTestCase {
         )
     }
 
+    func testTheCheckTakesACallWhoseBundleIDIsAVariableWithAppsAndRefusesItWithNeitherUse() throws {
+        let file = try temporaryFolder().appendingPathComponent("a.sh")
+        try "#!/bin/sh\nopenspot app quit \"$1\"\n".write(to: file, atomically: true, encoding: .utf8)
+        func faults(_ uses: Set<SpotUse>) -> Int {
+            SpotCheck.useFaults(of: Spot(id: "a", name: "A", url: file, uses: uses), files: [file]).count
+        }
+
+        XCTAssertEqual(faults([.apps]), 0)
+        XCTAssertEqual(faults([.windows]), 1)
+    }
+
     func testASpotWithAppsHasTheCommandInItsListAndOneWithNeitherUseHasNot() {
         func names(_ uses: Set<SpotUse>) -> Bool {
             UseCommand.all(for: uses).contains { $0.words == ["app", "quit"] }

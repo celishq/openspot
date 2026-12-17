@@ -61,6 +61,10 @@ public struct CommandLineCall: Equatable, Sendable {
         return (([noun.name] + verb.words).joined(separator: " "), rule)
     }
 
+    static func otherUse(of arguments: [String]) -> SpotUse? {
+        CommandNoun.all.first { $0.name == arguments.first }?.verb(of: Array(arguments.dropFirst()))?.otherUse
+    }
+
     var use: SpotUseCall? {
         SpotUseCall(name: name, rule: rule)
     }

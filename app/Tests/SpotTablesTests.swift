@@ -150,7 +150,7 @@ final class SpotTablesTests: XCTestCase {
 
     func testFilesAndAgentAreNoUse() {
         for use in ["files", "agent"] {
-            XCTAssertEqual(fault(of: "title = 'T'\nuses = { \(use) = '' }"), "T has an unknown use in its uses: \(use). Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display or full-access", use)
+            XCTAssertEqual(fault(of: "title = 'T'\nuses = { \(use) = '' }"), "T has an unknown use in its uses: \(use). Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display, apps or full-access", use)
         }
     }
 
