@@ -567,6 +567,7 @@ Prints a block for each link, in the order you give them: its `url=`, its `title
 openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 ```
 
+- `url=` is the link you gave, also when its site redirects.
 - Openspot keeps what it reads. A link it has read answers at once, and each page of a site shares the site's icon.
 - A link of a known service has its [logo](logos.md), such as `icon=logo:github`, in place of a file.
 - With `--cached` it answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's

@@ -12,7 +12,7 @@ final class LinkReadTests: XCTestCase {
         func read(_ url: URL, wait: TimeInterval, icon: Bool) async throws -> LinkPage {
             lock.withLock { kept.append("\(url.absoluteString) \(Int(wait))\(icon ? " icon" : "")") }
             if let failure { throw failure }
-            return LinkPage(url: url.absoluteString, title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
+            return LinkPage(title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
         }
     }
 
@@ -121,6 +121,17 @@ final class LinkReadTests: XCTestCase {
         XCTAssertEqual(answer.block?.value("title"), "Every way to cook")
         XCTAssertEqual(answer.block?.value("icon"), "logo:github")
         XCTAssertEqual(links.asked, ["https://github.com/a/b 10"])
+    }
+
+    func testAPageKeptUnderItsLandingLinkAnswersWithTheLinkAskedFor() throws {
+        let link = try XCTUnwrap(URL(string: "https://docs.google.com/spreadsheets/d/1"))
+        let cache = LinkCache.standard(.test(["OPENSPOT_CONFIG": client.config.path]))
+        try cache.folder.write(Data("url=https://accounts.google.com/signin\ntitle=Google Sheets\n".utf8), to: cache.folder.file(of: link.absoluteString, kind: "page"))
+        let answer = try read(["--cached", link.absoluteString])
+
+        XCTAssertEqual(answer.block?.value("url"), link.absoluteString)
+        XCTAssertEqual(answer.block?.value("title"), "Google Sheets")
+        XCTAssertEqual(answer.block?.value("icon"), "logo:google-sheets")
     }
 
     func testReadTakesOnlyAWebLink() throws {

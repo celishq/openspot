@@ -21,7 +21,7 @@ public struct Logo: Hashable, Sendable {
     }
 
     init?(of url: URL) {
-        guard let host = url.host()?.lowercased() else { return nil }
+        guard let host = Site(of: url)?.host else { return nil }
         let path = url.path()
         let sites = Self.all.flatMap { logo in logo.sites.map { (logo: logo, site: $0) } }
         guard let nearest = sites.filter({ Self.covers($0.site, host: host, path: path) }).max(by: { $0.site.count < $1.site.count }) else { return nil }
