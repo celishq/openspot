@@ -51,6 +51,8 @@ The protocol has these parts:
 - A later frame that starts with `frame=` replaces what shows too.
 - A later frame without it changes only the blocks it prints.
 - A known id changes only the keys it prints. A new id joins the end.
+- When people change a field while `show` runs, Openspot drops the frames it still prints, then runs `show` again with the
+  new values.
 
 ## The answer
 

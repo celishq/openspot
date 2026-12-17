@@ -14,8 +14,10 @@ public struct SheetParts: Equatable, Sendable {
         public let serial: Int
     }
 
+    static let firstGeneration = 0
+
     private var shown: [String]
-    public private(set) var generation = 0
+    public private(set) var generation = Self.firstGeneration
     public private(set) var answered = 0
     public private(set) var showsRows: Bool
     public private(set) var holdsParts: Bool
