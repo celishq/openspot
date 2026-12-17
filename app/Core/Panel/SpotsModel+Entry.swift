@@ -102,7 +102,7 @@ extension SpotsModel {
 
         @MainActor public var glyph: Glyph {
             if let icon = act?.status?.icon { return .working(icon) }
-            if item?.symbol == nil, spot.fileIcon != nil || spot.glyph != nil { return .picture }
+            if item?.symbol == nil, spot.pictureIcon != nil || spot.glyph != nil { return .picture }
             return .symbol(symbol)
         }
 

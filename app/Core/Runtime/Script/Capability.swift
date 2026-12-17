@@ -28,11 +28,16 @@ public struct Capability: Sendable {
     private let idle: TimeInterval
     private let limit: TimeInterval
 
-    public init(name: String, folder: URL = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true), idle: TimeInterval = 30, limit: TimeInterval = 30) {
+    public init(name: String, folder: URL = folder(of: Bundle.main.executableURL ?? Bundle.main.bundleURL), idle: TimeInterval = 30, limit: TimeInterval = 30) {
         self.name = name
         self.folder = folder
         self.idle = idle
         self.limit = limit
+    }
+
+    public static func folder(of program: URL) -> URL {
+        URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent(SocketPath.folderName(of: program.resolvingSymlinksInPath().path), isDirectory: true)
     }
 
     private var socketPath: String { folder.appendingPathComponent("openspot-\(name).socket").path }

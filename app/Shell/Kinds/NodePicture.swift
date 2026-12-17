@@ -15,7 +15,7 @@ struct NodePicture: View {
                 NodeFileThumbnail(path: path)
             } else if let icon {
                 GeometryReader { room in
-                    SpotItemIcon(icon: icon.file.map(FileIcon.init(path:)), glyph: icon.glyph, symbol: icon.symbol, size: SpotTokens.pictureSide(in: room.size))
+                    SpotItemIcon(icon: icon, size: SpotTokens.pictureSide(in: room.size))
                         .frame(width: room.size.width, height: room.size.height)
                 }
             }

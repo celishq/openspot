@@ -152,7 +152,7 @@ Shows a notification of the words, or of your `--view`. [`raise`](#raise) takes 
 | `--work`           | A spinner in place of the icon, and no time limit.                                    |
 | `--action <name>`  | The action of your spot that a click runs, in place of opening your spot.             |
 | `--detail <words>` | A second, quieter line.                                                               |
-| `--icon <icon>`    | An SF Symbol, an emoji or an image file of your spot, in place of your spot's icon.   |
+| `--icon <icon>`    | An SF Symbol, an emoji, a [logo](logos.md) or an image file of your spot, in place of your spot's icon.   |
 | `--title <words>`  | The title, in place of the words at the end.                                          |
 | `--view <blocks>`  | [Blocks](blocks.md) to draw in place of the words.                                    |
 | `--timeout <time>` | How long it stays, such as `90s` or `10m`, and 24 hours at most. It's 5 seconds by default. |
@@ -230,7 +230,7 @@ openspot raise --from CI --title "Nightly build passed" --detail "412 tests in 6
 | --------------------- | ---------------------------------------------------------------------------------- |
 | `--title <words>`     | What it asks or tells. It's always needed. One quoted title with no flag does the same. |
 | `--detail <words>`    | A second, quieter text.                                                            |
-| `--icon <icon>`       | An SF Symbol, an emoji or an image file, beside the words of the default view.     |
+| `--icon <icon>`       | An SF Symbol, an emoji, a [logo](logos.md) or an image file, beside the words of the default view.     |
 | `--approve <words>`   | The title of the main button, which Return presses. It answers `button=approve`.   |
 | `--reject <words>`    | The title of the other button, which `⌫` presses. It answers `button=reject`, and needs `--approve`. |
 | `--form <blocks>`     | The [fields](blocks.md#fields) to fill in, with their options. They open in a sheet. |

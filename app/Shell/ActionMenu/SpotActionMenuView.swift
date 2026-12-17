@@ -87,7 +87,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
         } label: {
             HStack(spacing: SpotTokens.padding) {
                 if hasIcons {
-                    SpotItemIcon(picture: row.icon, size: SpotTokens.menuRowIcon)
+                    SpotItemIcon(icon: row.icon, size: SpotTokens.menuRowIcon)
                         .frame(width: SpotTokens.menuRowIcon, height: SpotTokens.menuRowIcon)
                 }
                 title(of: row, isRunning: call != nil)

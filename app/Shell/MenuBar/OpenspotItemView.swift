@@ -64,10 +64,10 @@ struct OpenspotItemView: View {
         HStack(spacing: SpotTokens.menuBarCountGap) {
             if let symbol = picture?.symbol {
                 Image(systemName: symbol)
+            } else if let logo = picture?.logo {
+                LogoTile(logo: logo, side: SpotTokens.menuBarPicture)
             } else if let picture {
-                Rectangle()
-                    .frame(width: SpotTokens.menuBarPicture, height: SpotTokens.menuBarPicture)
-                    .mask { SpotSharpIcon(picture: picture, size: SpotTokens.menuBarPicture) }
+                PictureMark(icon: picture, size: SpotTokens.menuBarPicture)
             } else {
                 Image(nsImage: image).renderingMode(.template)
             }

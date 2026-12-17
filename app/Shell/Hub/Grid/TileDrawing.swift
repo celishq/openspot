@@ -53,7 +53,7 @@ struct TileDrawing: @MainActor Equatable {
 
     private func drawStage() {
         guard let spot = tile.spot else { return }
-        let tint = NSColor(spot.fileIcon == nil ? SpotTheme.settingsSpot(spot.id, symbol: spot.symbol) : SpotTheme.ink.color)
+        let tint = NSColor(spot.pictureIcon == nil ? SpotTheme.settingsSpot(spot.id, symbol: spot.symbol) : SpotTheme.ink.color)
         NSGradient(starting: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageTop), ending: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageBottom))?.draw(in: stage, angle: 90)
     }
 

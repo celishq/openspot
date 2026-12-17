@@ -11,7 +11,7 @@ extension SpotsModel {
         let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.stablySorted { $0.spot.order } : []
         endSpread()
         var next = attachments
-        next.open(over: front, sources: sources.map { ($0.id, $0.spot.attachmentLook, $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers)) }, at: runs.clock.now())
+        next.open(over: front, sources: sources.map { ($0.id, $0.spot.attachmentIcon, $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers)) }, at: runs.clock.now())
         if next != attachments { attachments = next }
         hideAttachments()
         if wasOn { updateVisible() }
@@ -57,14 +57,14 @@ extension SpotsModel {
         let spot = entry(AttachmentChip.spot(of: id))?.spot
         guard spot?.isAttachmentHidden != true else { return }
         var next = attachments
-        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(AttachmentChip.spot(of: id)))), look: spot?.attachmentLook)
+        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(AttachmentChip.spot(of: id)))), icon: spot?.attachmentIcon)
         settle(next, motion: .fade)
     }
 
     private func filled(_ stack: AttachmentStack, with value: Thing, of id: String, until: Date? = nil) -> AttachmentStack {
         var next = stack
         let spot = entry(AttachmentChip.spot(of: id))?.spot
-        if spot?.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: spot?.attachmentLook, until: until) } else { next.remove(id) }
+        if spot?.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, icon: spot?.attachmentIcon, until: until) } else { next.remove(id) }
         return next
     }
 
@@ -217,7 +217,7 @@ extension SpotsModel {
 
     private func attach(_ value: Thing, of id: String) {
         var next = attachments
-        next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
+        next.fill(id, with: value, icon: entry(id)?.spot.attachmentIcon)
         next.select(id)
         next.spread()
         settle(next, motion: .grow(isOpen: true))

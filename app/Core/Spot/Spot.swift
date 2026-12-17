@@ -132,8 +132,8 @@ public struct Spot: Equatable, Sendable {
         icon?.glyph
     }
 
-    public var fileIcon: FileIcon? {
-        image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
+    public var pictureIcon: Icon? {
+        icon.flatMap { $0.isPicture ? $0 : nil }
     }
 
     public var reachesAccountKey: Bool {
@@ -362,8 +362,8 @@ public struct Spot: Equatable, Sendable {
         self.isMenuHidden ? [] : header.thingActions
     }
 
-    public var attachmentLook: AttachmentChip.Look? {
-        fileIcon.map(AttachmentChip.Look.file) ?? (symbol.isEmpty ? nil : .symbol(symbol))
+    public var attachmentIcon: Icon? {
+        pictureIcon ?? (symbol.isEmpty ? nil : .symbol(symbol))
     }
 
     func offers(_ value: Thing) -> Bool {

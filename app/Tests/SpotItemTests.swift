@@ -9,6 +9,6 @@ final class SpotItemTests: XCTestCase {
         let plain = SpotItem(title: "Star", run: "d", picture: .symbol("star"))
         let file = SpotItem(title: "Notes", run: "e", picture: .file("/tmp/notes.txt"))
 
-        XCTAssertEqual([safari, shot, visit, plain, file].map(\.cardLook), [.file(.file("/Applications/Safari.app")), .file(.image("/tmp/shot.png")), .symbol("note.text"), nil, nil])
+        XCTAssertEqual([safari, shot, visit, plain, file].map(\.cardIcon), [.file("/Applications/Safari.app"), .image("/tmp/shot.png"), .symbol("note.text"), nil, nil])
     }
 }

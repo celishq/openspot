@@ -256,7 +256,7 @@ final class SpotsFolderTests: XCTestCase {
 
         XCTAssertEqual(cup.icon, .image(cup.url.deletingLastPathComponent().appendingPathComponent("icons/cup.png").path))
         XCTAssertEqual(safari.icon, .file("/Applications/Safari.app"))
-        XCTAssertNil(tea.fileIcon)
+        XCTAssertNil(tea.pictureIcon)
         XCTAssertEqual(tea.glyph, "🍵")
     }
 

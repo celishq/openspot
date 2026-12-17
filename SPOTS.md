@@ -60,6 +60,7 @@ and the program prints what to show.
 - [JavaScript](docs/reference/javascript-api.md)
 - [Blocks](docs/reference/blocks.md)
 - [Classes](docs/reference/classes.md)
+- [Logos](docs/reference/logos.md)
 - [The openspot command](docs/reference/commands.md)
   - [What your spot shows](docs/reference/commands-show.md)
   - [What your spot keeps](docs/reference/commands-keep.md)

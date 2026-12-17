@@ -6,11 +6,12 @@ struct TileIcon: View {
 
     var body: some View {
         let side = SpotTokens.hubStageIcon
-        if let icon = spot.fileIcon {
-            SpotItemIcon(icon: icon, glyph: nil, symbol: nil, size: side / IconBody.share)
+        switch spot.icon {
+        case .file, .image:
+            SpotItemIcon(icon: spot.icon, size: side / IconBody.share)
                 .frame(width: side, height: side)
                 .clipShape(SpotRoundShape(radius: side * IconBody.corner))
-        } else {
+        default:
             SpotIcon(spot: spot, side: side)
         }
     }

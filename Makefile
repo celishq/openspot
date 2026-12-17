@@ -1,4 +1,4 @@
-.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-sign store-publish release release-build
+.PHONY: help build run quit preview verify test perf memory film shots eval-agent eval-compare docs-images settings-fit logos demo samples dev-state dev-sign dev-revoke account examples admin spots spots-install store-sign store-publish release release-build
 
 TEST_LIMITS := -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 300
 GENERATE := cd app && xcodegen generate >/dev/null
@@ -16,6 +16,7 @@ help:
 	@echo "make verify                         runs every check and test"
 	@echo "make test T=<class>                 runs one test class"
 	@echo "make perf | memory | film | shots   measure and picture motions, memory and the menu"
+	@echo "make logos                          draws the logos of services from their art, and a sheet of them all"
 	@echo "make settings-fit | docs-images     check Settings at its smallest width, take the images of the docs"
 	@echo "make eval-agent | eval-compare      grade an agent on the tasks of scripts/agent-eval"
 	@echo "make dev-state                      quits the Debug app and resets its state, so its next run opens the Welcome"
@@ -91,6 +92,11 @@ eval-agent:
 
 eval-compare:
 	python3 -I scripts/agent-eval/summary.py $(foreach l,$(LABELS),.temp/agent-eval/$(l)/runs.tsv)
+
+logos:
+	sh scripts/logos.sh
+	$(MAKE) build
+	sh scripts/logos-sheet.sh
 
 settings-fit: build
 	sh scripts/settings-fit.sh

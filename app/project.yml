@@ -58,6 +58,9 @@ targets:
     platform: macOS
     sources:
       - path: Shell
+      - path: Logos
+        type: folder
+        buildPhase: resources
       - path: Core/Runtime/Run/InlineScript.js
         buildPhase: resources
       - path: Power/PowerService.swift
@@ -241,6 +244,9 @@ targets:
     platform: macOS
     sources:
       - path: QuickLook
+      - path: Logos
+        type: folder
+        buildPhase: resources
       - path: Shell/Attach
       - path: Shell/Card
       - path: Shell/Chop

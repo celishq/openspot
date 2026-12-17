@@ -8,7 +8,7 @@ struct SpotTileWords: View, Equatable {
     var body: some View {
         let circle = side * SpotTokens.wordsTileCircleShare
         VStack(spacing: SpotTokens.wordsTileGap) {
-            SpotItemIcon(item: item, size: circle * SpotTokens.wordsTileIconShare)
+            SpotItemIcon(icon: item.picture, size: circle * SpotTokens.wordsTileIconShare)
                 .frame(width: circle, height: circle)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Circle())
             Text(item.title)
