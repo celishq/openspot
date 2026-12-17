@@ -10,25 +10,28 @@ struct LinkCache: Sendable {
         return LinkCache(folder: CappedFolder(url: url, limit: byteLimit))
     }
 
-    func icon(of url: URL) -> SiteIcon {
-        SiteIcon(of: url, in: folder)
+    func icon(of url: URL) -> String? {
+        Logo(of: url)?.text ?? siteIcon(of: url).kept()?.path
     }
 
     func answer(for url: URL) -> TextBlock? {
         guard let text = try? String(contentsOf: pageFile(of: url), encoding: .utf8),
               let page = TextBlock.blocks(in: text).first.flatMap(LinkPage.init(block:)) else { return nil }
-        return page.block(icon: icon(of: url).kept())
+        return page.block(icon: icon(of: url))
     }
 
     func hint(for url: URL) -> TextBlock {
-        LinkPage(url: url.absoluteString).block(icon: icon(of: url).kept())
+        LinkPage(url: url.absoluteString).block(icon: icon(of: url))
     }
 
     func keep(_ page: LinkPage, of url: URL) throws -> TextBlock {
-        let icon = icon(of: url)
-        if let bytes = page.icon, !bytes.isEmpty { try folder.write(bytes, to: icon.file) }
+        if let bytes = page.icon, !bytes.isEmpty { try folder.write(bytes, to: siteIcon(of: url).file) }
         try folder.write(Data(page.block(icon: nil).text.utf8), to: pageFile(of: url))
-        return page.block(icon: icon.kept())
+        return page.block(icon: icon(of: url))
+    }
+
+    private func siteIcon(of url: URL) -> SiteIcon {
+        SiteIcon(of: url, in: folder)
     }
 
     private func pageFile(of url: URL) -> URL {

@@ -12,7 +12,7 @@ struct SpotPeekThumbnail: View {
             if let image = SpotPeekThumbnails.shared.cached(path) ?? (loaded?.path == path ? loaded?.image : nil) {
                 Image(nsImage: image).resizable().scaledToFit()
             } else {
-                SpotItemIcon(icon: FileIcon(path: path), glyph: nil, symbol: nil, size: SpotTokens.listIconSize)
+                SpotItemIcon(icon: .file(path), size: SpotTokens.listIconSize)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

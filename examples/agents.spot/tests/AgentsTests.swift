@@ -111,11 +111,11 @@ final class AgentsTests: XCTestCase {
             Session(agent: .codex, id: "c1", pid: 7, folder: "/Users/me/Code/site", task: "Fix a flaky test", waits: true, context: 0.25, pane: nil),
         ]
 
-        let frame = Board(sessions: sessions, limits: [Limit(agent: .claude, used: 0.62)], logos: URL(fileURLWithPath: "/logos")).frame
+        let frame = Board(sessions: sessions, limits: [Limit(agent: .claude, used: 0.62)]).frame
 
         XCTAssertTrue(frame.hasPrefix("frame=\nclass=gap-inner wide:px-3 square:px-3 strip:px-2 large:px-2\n\ncard=card\nclass=hidden card:flex card:grow\nlimit1=claude|0.62|working\ntask1=waiting|Fix a flaky test|openai|site\ntask2=working|Add a cart page|claude|shop\n\nnumber=count\nclass=hidden menubar:flex\nvalue=2\ntitle=Sessions\n\nbox=items\nrole=list\nclass=card:hidden\n\n"), frame)
-        XCTAssertTrue(frame.contains("item=codex/7\nparent=items\ntitle=Fix a flaky test\ndetail=site · waits for you · 25% context\nicon=/logos/openai.png\n"), frame)
-        XCTAssertTrue(frame.contains("item=claude/41\nparent=items\ntitle=Add a cart page\ndetail=shop · working · 50% context\nicon=/logos/claude.png\n"), frame)
+        XCTAssertTrue(frame.contains("item=codex/7\nparent=items\ntitle=Fix a flaky test\ndetail=site · waits for you · 25% context\nicon=logo:openai\n"), frame)
+        XCTAssertTrue(frame.contains("item=claude/41\nparent=items\ntitle=Add a cart page\ndetail=shop · working · 50% context\nicon=logo:claude\n"), frame)
     }
 
     func testTheBoardOrdersTheLimitsAndTheWorkingSessionsByTheirLastActivity() {
@@ -125,7 +125,7 @@ final class AgentsTests: XCTestCase {
             Session(agent: .claude, id: "s2", pid: 42, folder: "/c", task: "Waits", waits: true, context: nil, pane: nil, active: Date(timeIntervalSince1970: 50)),
         ]
 
-        let frame = Board(sessions: sessions, limits: [Limit(agent: .claude, used: 0.1), Limit(agent: .codex, used: 0.2)], logos: URL(fileURLWithPath: "/l")).frame
+        let frame = Board(sessions: sessions, limits: [Limit(agent: .claude, used: 0.1), Limit(agent: .codex, used: 0.2)]).frame
 
         XCTAssertTrue(frame.contains("limit1=openai|0.2|working\nlimit2=claude|0.1|waiting\ntask1=waiting|Waits|claude|c\ntask2=working|New|openai|b\ntask3=working|Old|claude|a\n"), frame)
     }

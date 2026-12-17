@@ -6,7 +6,6 @@ import Foundation
 struct Board {
     let sessions: [Session]
     let limits: [Limit]
-    let logos: URL
 
     var frame: String {
         let ordered = sessions.sorted { ($0.waits ? 0 : 1, -$0.active.timeIntervalSince1970) < ($1.waits ? 0 : 1, -$1.active.timeIntervalSince1970) }
@@ -29,7 +28,7 @@ struct Board {
                 parent=items
                 title=\(clean(title(session)))
                 detail=\(clean(detail.joined(separator: " · ")))
-                icon=\(logos.appendingPathComponent("\(session.agent.logo).png").path)
+                icon=logo:\(session.agent.logo)
                 """)
         }
         return blocks.joined(separator: "\n\n") + "\n"

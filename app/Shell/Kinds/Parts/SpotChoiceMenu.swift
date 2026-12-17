@@ -1,5 +1,6 @@
 import AppKit
 import OpenspotCore
+import SwiftUI
 
 @MainActor
 enum SpotChoiceMenu {
@@ -27,10 +28,19 @@ enum SpotChoiceMenu {
             case .file(let path): await SpotIconStore.shared.native(path, pixels: SpotTokens.choiceMenuPixels).map(bodied)
             case .image(let path): await SpotIconStore.shared.image(.image(path)).map(bodied)
             case .symbol(let name): NSImage(systemSymbolName: name, accessibilityDescription: nil)
+            case .logo(let logo): await tile(of: logo)
             default: nil
             }
         }
         return icons
+    }
+
+    private static func tile(of logo: Logo) async -> NSImage? {
+        let side = SpotTokens.choiceMenuIcon
+        _ = await SpotIconStore.shared.sharp(logo.art, pixels: Int(side * SpotTokens.pictureScale))
+        let renderer = ImageRenderer(content: LogoTile(logo: logo, side: side))
+        renderer.scale = SpotTokens.pictureScale
+        return renderer.nsImage
     }
 
     private static func bodied(_ picture: CGImage) -> NSImage {

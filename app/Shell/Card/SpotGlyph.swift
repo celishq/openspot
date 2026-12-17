@@ -18,7 +18,7 @@ struct SpotGlyph: View {
         } else {
             switch entry.glyph {
             case .picture:
-                SpotItemIcon(icon: entry.spot.fileIcon, glyph: entry.spot.glyph, symbol: nil, size: SpotTokens.glyph)
+                SpotItemIcon(icon: entry.spot.icon, size: SpotTokens.glyph)
             case .working(let icon):
                 symbol(icon, pulses: true)
             case .symbol(let name):

@@ -21,8 +21,8 @@ struct SettingsPlacePicture: View {
         if place == .attachment { field } else { search }
     }
 
-    private var look: AttachmentChip.Look {
-        spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)
+    private var icon: Icon {
+        spot.attachmentIcon ?? .symbol(AttachmentChip.loadingSymbol)
     }
 
     private func fieldStrip(typed: String = "", @ViewBuilder _ end: () -> some View) -> some View {
@@ -40,7 +40,7 @@ struct SettingsPlacePicture: View {
 
     private var field: some View {
         fieldStrip {
-            SpotAttachmentCard(look: look)
+            SpotAttachmentCard(icon: icon)
         }
         .scaleEffect(SpotTokens.pagePlaceScale)
     }
