@@ -17,7 +17,12 @@ final class LogoTests: XCTestCase {
             "https://docs.google.com/forms/d/1": "google-forms",
             "https://search.google.com/search-console?resource_id=a": "google-search-console",
             "https://MAIL.google.com/mail/u/0": "gmail",
-            "https://maps.google.com": "google",
+            "https://maps.google.com": "google-maps",
+            "https://www.google.com/maps/place/a": "google-maps",
+            "https://www.google.com/search?q=a": "google",
+            "https://earth.google.com": "google",
+            "https://team.atlassian.net/wiki/a": "confluence",
+            "https://teams.microsoft.com/l/a": "microsoft-teams",
             "https://team.slack.com/archives/1": "slack",
             "https://team.atlassian.net/browse/AB-1": "jira"
         ]
@@ -25,7 +30,7 @@ final class LogoTests: XCTestCase {
     }
 
     func testALinkOfAnotherSiteFindsNone() throws {
-        for link in ["https://example.com", "https://notgithub.com", "https://github.com.example.com", "https://team.atlassian.net/wiki/a", "https://docs.example.com/spreadsheets", "https://music.youtube.com"] {
+        for link in ["https://example.com", "https://notgithub.com", "https://github.com.example.com", "https://team.atlassian.net/admin", "https://docs.example.com/spreadsheets", "https://music.youtube.com"] {
             XCTAssertNil(try name(link), link)
         }
     }

@@ -1,9 +1,9 @@
 The pictures in this folder and their sources in app/Icon/logos are the logos of the services they name. Each logo is a
 trademark of its owner. Openspot shows it only to name that service, and no owner endorses Openspot.
 
-GitHub, Jira, Discord, Claude, Spotify, X, Miro, Notion and Linear come from Simple Icons (https://simpleicons.org),
-released under CC0 1.0. The marks for Google Docs, Sheets, Slides, Forms and Search Console come from Google's server, and
-Stripe's is drawn after the icon of stripe.com. The others come from svgl (https://github.com/pheralb/svgl), under this
+The one-colour marks come from Simple Icons (https://simpleicons.org), released under CC0 1.0. Some marks come from the
+service's own server: Google's products, Hugging Face, Stack Overflow, Cloudflare, Canva and Hacker News. Stripe, Trello and
+monday.com are drawn after the icons of their sites. The others come from svgl (https://github.com/pheralb/svgl), under this
 license:
 
 MIT License

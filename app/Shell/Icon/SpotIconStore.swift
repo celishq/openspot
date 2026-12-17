@@ -122,8 +122,9 @@ final class SpotIconStore {
         let whole = CGFloat(pixels)
         let body = CGRect(x: 0, y: 0, width: whole, height: whole).insetBy(dx: whole * (1 - IconBody.share) / 2, dy: whole * (1 - IconBody.share) / 2)
         context.addPath(SpotRoundShape(radius: body.width * SpotTokens.pageTileCorner).path(in: body).cgPath)
+        context.clip()
         context.setFillColor(logo.paint)
-        context.fillPath()
+        context.fill(body)
         context.draw(mark, in: body)
         return context.makeImage()
     }
