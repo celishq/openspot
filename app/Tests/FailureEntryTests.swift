@@ -69,6 +69,7 @@ final class FailureEntryTests: PanelCase {
         try await show("quiet")
 
         XCTAssertEqual(model.failure(of: try XCTUnwrap(model.entry("quiet"))), "no token in config")
+        XCTAssertEqual(model.cornerMark(of: try XCTUnwrap(model.entry("quiet"))), .failed("no token in config"))
         try await wait("the failure entry") { self.failures().first?.detail == "no token in config" }
     }
 

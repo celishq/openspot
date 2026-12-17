@@ -15,6 +15,7 @@ struct SettingsView: PageView {
     @FocusState var field: String?
     @State var step: SettingsAccountSheet.Step?
     @State var isUnsetFolded = true
+    @State var editsChop = false
     @State var wallpaper: CGImage?
     @State private var shakeWatch: SpotShakeWatch?
     @State private var scroll = PageScroll()
@@ -50,9 +51,22 @@ struct SettingsView: PageView {
     }
 
     private var window: some View {
-        PageForm(scroll: scroll, page: book.page.place, visit: 0, target: book.target, width: book.lookEdit != nil || model.lookCard != nil ? SpotTokens.pageLookFormWidth : SpotTokens.pageFormWidth) {
-            content
+        PageForm(scroll: scroll, page: isStorePage ? inspected.id : book.page.place, visit: 0, target: isStorePage ? nil : book.target, width: book.lookEdit != nil || model.lookCard != nil ? SpotTokens.pageLookFormWidth : SpotTokens.pageFormWidth) {
+            if isStorePage {
+                HubStorePage(model: model, item: inspected)
+            } else {
+                content
+            }
         }
+        .overlay {
+            if isStorePage, let store = model.hubStore, store.isFetchingPage, store.page?.id == inspected.id {
+                ProgressView()
+            }
+        }
+    }
+
+    private var isStorePage: Bool {
+        if case .store = inspected.kind { true } else { false }
     }
 
     @ViewBuilder

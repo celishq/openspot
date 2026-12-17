@@ -4,11 +4,11 @@ import SwiftUI
 struct SpotBackdrop: View {
     let model: SpotsModel
     let motion: SheetMotion
-    @Environment(\.spotDrawsGlass) private var drawsGlass
+    @Environment(\.spotMaterial) private var material
     @Environment(\.spotIsShown) private var isShown
 
     var body: some View {
-        if drawsGlass, SpotTokens.backdrop.reach == .tiles, model.showsBackdrop {
+        if material == .glass, SpotTokens.backdrop.reach == .tiles, model.showsBackdrop {
             BackdropShape(rect: model.backdrop, foot: model.windowFoot, motion: motion, rest: (model.backdrop, model.windowFoot), style: SpotTokens.backdrop.style)
                 .modifier(WindowSpan(panel: model.panel))
                 .modifier(SpotShownFade(isShown: isShown))

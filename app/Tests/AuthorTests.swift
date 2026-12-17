@@ -22,6 +22,21 @@ final class AuthorTests: XCTestCase {
         XCTAssertEqual(stamp(Author(account: account, handle: "alice", chop: .plain))["account"], account)
     }
 
+    func testTheStampOfYourOwnAccountShowsItsKeyAndItsStartAndAnotherDoesNot() {
+        let npub = "npub1xk85abcdefghijklmnopqrstuvlqwscnwr"
+        let owner = { (id: String) in AccountStatus(id: id, npub: npub, handle: "alice", since: "2026-12-04") }
+        let author = Author(account: account, handle: "alice@openspot.sh", chop: .plain, isConfirmed: true)
+        let stamp = { (owner: AccountStatus) in Dictionary(author.known(to: owner).stamp, uniquingKeysWith: { _, last in last }) }
+
+        XCTAssertEqual(stamp(owner(account))["title"], "@alice")
+        XCTAssertEqual(stamp(owner(account))["mark"], "✓ openspot.sh")
+        XCTAssertEqual(stamp(owner(account))["detail"], "npub1xk85a…scnwr")
+        XCTAssertEqual(stamp(owner(account))["since"], "Since December 2026")
+        XCTAssertEqual(stamp(owner("another"))["detail"], "✓ openspot.sh")
+        XCTAssertNil(stamp(owner("another"))["mark"])
+        XCTAssertNil(stamp(owner("another"))["since"])
+    }
+
     func testTheVersionsOfAnAuthorReadAsRuns() {
         let signed = { (versions: [Int]) in Author(account: self.account, handle: nil, chop: .plain, versions: versions).signed }
 

@@ -3,7 +3,6 @@ import SwiftUI
 
 struct HubCanvasView: View {
     let model: SpotsModel
-    let drawsGlass: Bool
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -20,7 +19,6 @@ struct HubCanvasView: View {
                     if model.hub.isFilled {
                         ZStack(alignment: .topLeading) {
                             SpotsView(model: model, drawsMenu: false, isLibrary: true)
-                                .environment(\.spotDrawsGlass, drawsGlass)
                                 .environment(\.spotWearsSkin, true)
                                 .environment(\.spotStickerModel, model.isLookShown ? model : nil)
                                 .animation(nil) { $0.spotShown(model.hubDock.showsCopy) }
@@ -47,7 +45,6 @@ struct HubCanvasView: View {
         .overlay {
             if let framed {
                 HubSpotFrames(model: model, entry: framed, width: canvas.pane.width)
-                    .environment(\.spotDrawsGlass, drawsGlass)
                     .environment(\.spotWearsSkin, true)
                     .environment(\.spotStickerModel, model)
                     .environment(\.colorScheme, LookScheme.shared.colorScheme(over: colorScheme))

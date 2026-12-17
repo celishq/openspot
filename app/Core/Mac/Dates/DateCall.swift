@@ -3,10 +3,9 @@ import Foundation
 enum DateCall: NounCall, Equatable {
     case read(String?, TimeChoices)
 
-    static let noun = CommandNoun("date", group: .mac, verbs: [
+    static let noun = CommandNoun("date", verbs: [
         CommandVerb(
             "read", "[--morning h:mm] [--evening h:mm] [--later hours] [--weekend saturday|sunday] [words...]",
-            "With no words, it reads each line of stdin and prints a block for each, words= and what it names, so one call reads many. Prints the date that the words name, such as tomorrow 3pm, 2h, 251226, next christmas, later, the weekend or a date in a language of the Mac, as item=yyyy-MM-dd, with HH:mm in the zone of the Mac when they name a time, time=true or false, and at= in ISO 8601, at the morning for a day with no time. --morning (8:00) and --evening (19:00) set those times, --later (3) the hours that later waits, and --weekend (saturday) the day the weekend starts. It prints nothing when the words are more than a date.",
             rule: CallRule(flags: [.pure, .readsInput])
         ) { words in
             guard let fit = words.fit,

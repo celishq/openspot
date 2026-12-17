@@ -3,7 +3,7 @@ import SwiftUI
 
 struct StoreAbout: PageView {
     let store: Store
-    let page: StorePage
+    let page: SpotPage
 
     var body: some View {
         bare {
@@ -16,7 +16,7 @@ struct StoreAbout: PageView {
             }
         }
         canDoGroup(page)
-        if page.button == .edited {
+        if page.copy == .edited {
             Section {
                 HStack {
                     Text("Edited by you, so updates wait")

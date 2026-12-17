@@ -12,7 +12,7 @@ The Store holds the spots that people publish to the relay store, relay.openspot
 then the spots of each folder you added.
 
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
-   Update.
+   Update. A spot whose files differ from yours shows Get, even when its id is the same.
 2. Click a spot. Its details show its card in each size and sample, with its name and Get under it, then a strip of
    its author, version, size and when it runs, then what it does and what it can do. To see who signed each version,
    click the author.
@@ -22,10 +22,21 @@ Openspot copies the spot at once, because its page is the review. Get turns into
 the Spots tab.
 [The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
 
+### Look at a spot file in Finder
+
+To see what a `.spot` file holds before you open it, select it in Finder and press Space. Quick Look shows its card, who
+signed it, what it can do and its readme, and runs none of its code. It works for a spot folder too.
+
+Quick Look doesn't know which spots you have. To see that, and to install the spot, double-click the file.
+
 ### Install by a drag
 
 To install a spot and place it at once, drag the spot, or its card, onto the panel. It lands on the slot under the
-pointer.
+pointer, and the page you were on stays open.
+
+If the spot has a warning, such as that it runs by itself, Openspot
+[asks first](../../TRUST.md#an-install-from-a-store): Add installs it, Review opens its page, and Cancel sends the card
+back.
 
 ### Install a spot whose id you already have
 
@@ -34,6 +45,11 @@ When you install a spot whose id you already have, Openspot asks, as Finder does
 - Replace moves yours to the Trash.
 - Keep Both installs the new one under a new id, such as `ports-2`.
 - Stop leaves both as they are.
+
+Return replaces yours when the same account signed both, and keeps both when another account signed the new one.
+
+To go back to an earlier version of a spot, or to add a fork of it, open its `.spot` file and click Get. A file shows Open
+in Spots only when its files are the same as yours.
 
 Your spot's data stays either way.
 
@@ -50,7 +66,7 @@ icon if it draws no card.
 - To see a spot at another size, use the size switch under its card. It shows each size the spot draws, from 1×1 to
   4×2, and its open sheet. Clicking the card also opens the sheet.
 - To see other samples, use the sample menu, or ‹ and ›. Samples hold made-up data, and showing them runs none of the
-  spot's code.
+  spot's code. If a spot draws its card with its own code, you see a plain card until you install the spot.
 - The size under Size counts each file of the spot.
 
 ## Manage a spot you have
@@ -63,6 +79,7 @@ Once a spot is yours, you look after it in the Spots tab. Choose it in the list 
 - Its settings, then Open It, where the Panel switch puts it on the panel or takes it off.
 - About, which says what it does and what it can do, and shows its author with the author's chop, its version and date,
   and its size. To see who signed each version, click the author.
+  A spot that comes with Openspot names Openspot as its author, and has no version of its own.
 
 The toolbar holds Back, Forward and ⋯, and names the spot once you scroll past its card. ⋯ holds Show in Store and Reset
 to Defaults.

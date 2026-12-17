@@ -15,11 +15,12 @@ final class SpotViews {
 
     private(set) var phases: [String: Phase] = [:]
     @ObservationIgnored private var loaded: [URL: Make] = [:]
-    @ObservationIgnored private var libraries: [String: URL] = [:]
+    private(set) var libraries: [String: URL] = [:]
     @ObservationIgnored private let builds: ViewBuilds
     @ObservationIgnored private var reads: [String: ViewReads] = [:]
 
-    static let shared = SpotViews()
+    static var ownFile: URL?
+    static let shared = SpotViews(folder: .standard())
 
     private static var own: [String: Make] {
         [
@@ -29,8 +30,8 @@ final class SpotViews {
         ]
     }
 
-    init(library: ViewLibrary = .standard()) {
-        builds = ViewBuilds(library: library)
+    init(folder: SpotsFolder) {
+        builds = ViewBuilds(places: [folder.url, folder.core, Self.ownFile].compactMap(\.self))
         for (source, make) in Self.own { phases[source] = .ready(make) }
     }
 

@@ -92,6 +92,7 @@ final class SettingListTests: XCTestCase {
             Row(item: "openspot/undo-within", key: "undo-within", title: "Time to undo", value: "5 seconds", kind: "choice", section: "general"),
             Row(item: "openspot/slow", key: "slow", title: "Slow motion", value: "false", kind: "toggle", section: "developer"),
             Row(item: "openspot/login", key: "login", title: "Open at login", value: "true", kind: "toggle", section: "general"),
+            Row(item: "openspot/auto-update", key: "auto-update", title: "Update automatically", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
             Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "list", section: "developer"),
             Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer")

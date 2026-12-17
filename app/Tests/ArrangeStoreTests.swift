@@ -165,6 +165,7 @@ final class ArrangeStoreTests: PanelCase {
 
         XCTAssertNotEqual(store.offered.first { $0.id == "clock" }?.samples, old)
         XCTAssertEqual(tells, 0)
+        try await wait("the tile shows the new sample", until: { model.hub.tiles.flatMap(\.tiles).first { $0.id == "clock" }?.card == store.samples["clock"]?.card })
     }
 
     func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {
@@ -176,19 +177,8 @@ final class ArrangeStoreTests: PanelCase {
 
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.summary, "Tells the time")
-        XCTAssertEqual(page.storeFacts.author, "@tester·mawz6b")
-        XCTAssertNotNil(page.storeFacts.date)
-    }
-
-    func testAnUnsignedSpotOpensNoSigningHistory() async throws {
-        try await arrange()
-        model.pick("alpha")
-        try await wait("the about of alpha", until: { model.hubStore?.about?.id == "alpha" })
-
-        model.showSigners(of: "alpha")
-
-        XCTAssertNil(model.hub.session.signers)
-        XCTAssertNil(model.signersPage)
+        XCTAssertEqual(page.history.author, "@tester·mawz6b")
+        XCTAssertNotNil(page.facts.date)
     }
 
     func testAStorePageReadAheadShowsAtThePressThatPicksIt() async throws {

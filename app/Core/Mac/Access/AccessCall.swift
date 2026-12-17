@@ -6,17 +6,17 @@ enum AccessCall: NounCall {
     case grant(String?, end: Bool)
     case next
 
-    static let noun = CommandNoun("access", group: .mac, verbs: [
+    static let noun = CommandNoun("access", verbs: [
         CommandVerb(
-            "list", "", "Prints an item=<id> record for each macOS permission that a spot can need, with title=, access=, the spots= that are on and need it for a call they make, and maybe= those that need it only for some forms of a call. Then it prints app=, path= and access= for each app that Openspot reads. A permission is allowed, denied, unasked, or unknown, as for an app that is closed. The record of the selected text has app=accessibility.",
+            "list", "",
             rule: ReadSources.rule
         ) { $0.none ? Self.list : nil },
         CommandVerb(
-            "ask", "<app|accessibility>", "Asks macOS for Openspot's permission to the app, or to Accessibility, when the person has not chosen yet, and prints its record.",
+            "ask", "<app|accessibility>",
             rule: CallRule(use: .context, used: "asked for permission to read", inShow: .waits, flags: .needsApp)
         ) { $0.one.map(Self.ask) },
         CommandVerb(
-            "grant", "[id] [--next] [--end]", "With a spot, opens the panel's ask, which walks you through each macOS permission that it lacks, one at a time. With a permission, such as screen, it walks you through that one. --next takes the step it waits on: it asks macOS, which shows its own question or its switch in System Settings, or restarts Openspot for a step that needs it. With none, it prints the guided grant that runs: an item=grant block with the spot=, its title=, the ask= title that says what the step it waits on does for you, the message= line under it that says what to allow or turn on, the step= it waits on and the allow= words of its main button. It prints nothing when none runs. --end ends it.",
+            "grant", "[id] [--next] [--end]",
             rule: CallRule(use: .spots, used: "used the guided grant", flags: .needsApp)
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || !fit.has("--end") && !fit.has("--next") else { return nil }

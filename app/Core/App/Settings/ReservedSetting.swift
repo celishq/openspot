@@ -3,9 +3,10 @@ import Foundation
 enum ReservedSetting {
     static let appSpot = "openspot"
     static let icon = "icon"
+    static let panelShortcut = "panel-shortcut"
     static let hiddenAttachment = "false"
     static let choiceKeys = Set(SpotChoices.switches.map(\.key))
-    private static let spotKeys: Set<String> = choiceKeys.union(SpotPlace.allCases.map(\.key) + [icon])
+    private static let spotKeys: Set<String> = choiceKeys.union(SpotPlace.allCases.map(\.key) + [icon, panelShortcut])
     static let appKeys = Set(AppSetting.allCases.filter(\.isReserved).map(\.rawValue))
 
     static func isReserved(_ key: String) -> Bool {

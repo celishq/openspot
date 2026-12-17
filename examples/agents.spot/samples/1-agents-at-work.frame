@@ -1,5 +1,5 @@
 frame=
-class=gap-inner
+class=gap-inner wide:px-3 square:px-3 strip:px-2 large:px-2
 
 card=card
 class=hidden card:flex card:grow

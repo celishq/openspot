@@ -8,7 +8,16 @@ extension SpotType {
     static let pageChevron = Font.system(size: scaleCaption, weight: .semibold)
     static let pageCap = Font.system(size: scaleCaption, weight: .medium)
     static let groupHead = Font.system(size: scaleCaption, weight: .bold)
+    static func pageOwnedKey(unit: CGFloat) -> Font {
+        .system(size: min(scaleCaption - 2, unit * pageOwnedKeyShare), weight: .medium)
+    }
+
+    static let pageOwnedKeyShare: CGFloat = 0.32
     static let pageLine = Font.system(size: scaleCaption)
+    @MainActor static let tileTitle = NSFont.systemFont(ofSize: scaleBody, weight: .semibold)
+    @MainActor static let tileLine = NSFont.systemFont(ofSize: scaleCaption)
+    @MainActor static let tileMark = NSFont.systemFont(ofSize: scaleCaption, weight: .medium)
+    @MainActor static let tileBadge = NSFont.systemFont(ofSize: scaleCaption, weight: .semibold)
     static let pageTitle = Font.system(size: scaleTitle, weight: .bold)
     static let pageGroup = Font.system(size: scaleBody, weight: .bold)
     static let pageHero = Font.system(size: scaleTitle, weight: .bold)

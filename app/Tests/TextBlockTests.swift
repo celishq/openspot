@@ -148,4 +148,11 @@ final class TextBlockTests: XCTestCase {
         XCTAssertEqual(volume.path(in: spot), "System Settings › Sound")
         XCTAssertEqual(SpotItem(title: "Sound", subtitle: "Loud", run: "s").path(in: spot), "System Settings")
     }
+
+    func testAWordIsAFieldOnlyWithAKnownKeyAndKeepsEachLaterEqualsSign() {
+        XCTAssertEqual(TextBlock.Field(word: "url=https://a.b/?q=1", keys: ["url"]), TextBlock.Field(key: "url", value: "https://a.b/?q=1"))
+        XCTAssertEqual(TextBlock.Field(word: "url=", keys: ["url"]), TextBlock.Field(key: "url", value: ""))
+        XCTAssertNil(TextBlock.Field(word: "link=a", keys: ["url"]))
+        XCTAssertNil(TextBlock.Field(word: "url", keys: ["url"]))
+    }
 }

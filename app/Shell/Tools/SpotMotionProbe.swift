@@ -94,7 +94,7 @@ final class SpotMotionProbe: NSObject {
         if action == "searchask" {
             model.search(searchText)
             return DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                if let index = self.model.visible.firstIndex(where: { $0.item?.run == self.row }) { self.model.selected = index }
+                if let index = self.model.visible.firstIndex(where: { $0.item?.run == self.row }) { self.model.selection = .card(index) }
                 self.start = CACurrentMediaTime()
                 if !self.model.handleSearchKey(ActionKey(name: "return")) { _ = self.model.handleKey(ActionKey(name: "return")) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + self.pause * 2) { _ = self.model.handleKey(ActionKey(name: "escape")) }
@@ -102,7 +102,7 @@ final class SpotMotionProbe: NSObject {
             }
         }
         if action == "keys" {
-            if let placement = model.placements.first(where: { model.visible[$0.index].id == target.id }) { model.selected = placement.index } else { model.open(target.id) }
+            if let placement = model.placements.first(where: { model.visible[$0.index].id == target.id }) { model.selection = .card(placement.index) } else { model.open(target.id) }
             return DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 self.start = CACurrentMediaTime()
                 self.play(self.keys)
@@ -152,7 +152,7 @@ final class SpotMotionProbe: NSObject {
         let link = view.displayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)
         self.link = link
-        model.selected = model.placements.first { $0.size == .small }?.index ?? 0
+        model.selection = .card(model.placements.first { $0.size == .small }?.index ?? 0)
         start = CACurrentMediaTime()
         toggleMenu(left: presses)
     }
@@ -198,7 +198,7 @@ final class SpotMotionProbe: NSObject {
 
     private func shootMenu(_ shots: [(String, Int)], into folder: String) {
         guard let (name, index) = shots.first else { return shootSubmenu(into: folder) }
-        model.selected = index
+        model.selection = .card(index)
         _ = model.handleKey(ActionKey(name: "k", isCommand: true))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             self.save(to: "\(folder)/\(name).png")
@@ -208,7 +208,7 @@ final class SpotMotionProbe: NSObject {
     }
 
     private func shootSubmenu(into folder: String) {
-        model.selected = model.placements.first { $0.size == .small && $0.column == 0 }?.index ?? 0
+        model.selection = .card(model.placements.first { $0.size == .small && $0.column == 0 }?.index ?? 0)
         _ = model.handleKey(ActionKey(name: "k", isCommand: true))
         if let action = model.menu?.shown.first(where: { !$0.children.isEmpty })?.action { model.menu?.select(action) }
         _ = model.handleKey(ActionKey(name: "right"))
@@ -239,7 +239,7 @@ final class SpotMotionProbe: NSObject {
 
     private func shootSearch(into folder: String) {
         for placement in model.placements {
-            model.selected = placement.index
+            model.selection = .card(placement.index)
             _ = model.handleKey(ActionKey(name: "k", isCommand: true))
             if model.menu?.isSearchable == true { break }
             model.closeMenu()
@@ -278,7 +278,7 @@ final class SpotMotionProbe: NSObject {
         let steps: [(name: String?, wait: Double, act: () -> Void)] = [
             ("panel", 1, {}),
             ("menu", 1, {
-                self.model.selected = small
+                self.model.selection = .card(small)
                 _ = self.model.handleKey(ActionKey(name: "k", isCommand: true))
             }),
             (nil, 1, { self.model.closeMenu() }),
@@ -661,7 +661,7 @@ final class SpotMotionProbe: NSObject {
         let steps = [{ post(.leftMouseDown, 0) }] + (1...20).map { step in { post(.leftMouseDragged, CGFloat(step) / 20) } } + rest + [{ post(.leftMouseUp, 1) }]
         var log: [String] = []
         func note() {
-            log.append("drag \(model.drag.map { "\($0.id) at \($0.cell.row) \($0.cell.column)" } ?? "none") landing \(model.landing ?? "none") lift \(model.lift.origin)")
+            log.append("drag \(model.drag.map { "\($0.id) at \($0.cell.map { "\($0.row) \($0.column)" } ?? "none")" } ?? "none") landing \(model.landing ?? "none") lift \(model.lift.origin)")
         }
         func run(_ left: ArraySlice<() -> Void>) {
             guard let next = left.first else {

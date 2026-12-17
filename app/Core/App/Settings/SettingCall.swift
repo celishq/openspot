@@ -8,41 +8,36 @@ public enum SettingCall: NounCall {
     case change(spot: String, key: String)
     case place(spot: String, place: SpotPlace, isOn: Bool)
     case key(spot: String, act: GlobalKey.Act, key: String?)
+    case panelShortcut(spot: String, key: String?)
     case appKey(name: String, key: String?)
-    case login(Bool)
-    case link(Bool)
-    case slow(Bool)
+    case turn(AppSwitch, isOn: Bool)
     case theme(String)
     case restore(String)
     case undo(String)
     case registries([String])
     case stores([StoreAddress])
 
-    static let noun = CommandNoun("setting", group: .app, verbs: [
-        CommandVerb("get", "[--spot id] <key>", "Prints the value the person chose for the spot, or nothing. A secret prints as •••, except to a run of its own spot.") { words in
+    static let noun = CommandNoun("setting", verbs: [
+        CommandVerb("get", "[--spot id] <key>") { words in
             pair(words, sets: false) { spot, key, _ in Self.get(spot: spot, key: key) }
         },
         CommandVerb(
-            "set", "[--spot id] <key> [value]",
-            "Keeps a value for the spot, or removes it with no value. The person's choices of a spot: menubar (true or false), attachment (true or false, which hides the attachment of a source), menu (true or false, which hides the actions it adds to context menus), open, float and key.<command> (a key such as ctrl+option+k, or shake; none takes it away). Of the spot openspot: login, link, slow (true or false), panel-key, fix-key, theme (the name of a theme) registries (domains, such as openspot.sh, split by commas) and stores (each a relay and a Blossom server split by a space, such as wss://relay.example.com https://blossom.example.com, split by commas)."
-        ) { words in
+            "set", "[--spot id] <key> [value]") { words in
             pair(words, sets: true) { spot, key, value in reserved(spot, key, value, isInShow: words.isInShow) ?? Self.set(spot: spot, key: key, value: value) }
         },
         CommandVerb(
             "remove", "[--spot id] <key>",
-            "Removes the value the person chose for the spot, a secret too. Only you can, in Settings or in Terminal; a spot cannot.",
             rule: CallRule(use: .spots, used: "removed a setting", inShow: .changes("removes a setting"), onlyPerson: "cannot remove a setting. Only you can, in Settings or with `openspot setting remove` in Terminal.")
         ) { words in
             pair(words, sets: false) { spot, key, _ in removedKey(spot, key) ?? Self.remove(spot: spot, key: key) }
         },
         CommandVerb(
             "list", "[--spot id] [--json]",
-            "Prints each row of Settings, of the app and of each spot, or of one spot (openspot for the app): item, spot, key (what setting set takes), title, value (a secret prints set), kind (key, field, toggle, choice, secret, text, files, list or form), section (general, keyboard, look or spot), icon and detail. --json prints them as JSON.",
             rule: CallRule(use: .spots, used: "read the settings of each spot")
         ) { words in
             words.form.map { Self.list(spot: words.fit?.value(CallWords.spotWord), form: $0) }
         },
-        CommandVerb("change", "[--spot id] <key>", "Runs the action of the setting in the panel, which can ask with a form.", rule: CallRule(inShow: .changes("opens a form"), flags: .needsApp)) { words in
+        CommandVerb("change", "[--spot id] <key>", rule: CallRule(inShow: .changes("opens a form"), flags: .needsApp)) { words in
             pair(words, sets: false) { spot, key, _ in Self.change(spot: spot, key: key) }
         }
     ], loose: { verb, rest, caller in
@@ -74,6 +69,7 @@ public enum SettingCall: NounCall {
 
     private static func removedKey(_ spot: String, _ key: String) -> SettingCall? {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
+        if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
 
@@ -119,11 +115,9 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`stores` takes stores split by commas, each a relay and a Blossom server, such as `openspot setting set --spot openspot stores \"wss://relay.example.com https://blossom.example.com\"`.")
             }
             return changing(.stores(stores), "changes where the Store finds spots")
-        case .login: return on("changes your Mac", Self.login)
-        case .link: return on("changes your Mac", Self.link)
-        case .slow: return on("changes how fast the panel moves", Self.slow)
-        case nil: break
+        case .login, .autoUpdate, .link, .slow, nil: break
         }
+        if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
         if let place = SpotPlace(rawValue: key), place.hasTile, [.manifest, .items].contains(place.source) {
             return on("changes \(place.change)") { .place(spot: spot, place: place, isOn: $0) }
         }
@@ -131,6 +125,8 @@ public enum SettingCall: NounCall {
         case SpotPlace.attachment.key where value != nil, SpotPlace.menu.key where value != nil:
             guard let flag else { return CallFault.refused("`\(key)` takes `true` or `false`, such as `openspot setting set --spot \(spot) \(key) false`.") }
             return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
+        case ReservedSetting.panelShortcut:
+            return changing(.panelShortcut(spot: spot, key: value), "sets a key of the panel")
         case let key where GlobalKey.Act(setting: key) != nil:
             return changing(.key(spot: spot, act: GlobalKey.Act(setting: key) ?? .float, key: value), "sets a key of your Mac")
         default: return nil
@@ -146,10 +142,8 @@ public enum SettingCall: NounCall {
         case .list(let spot?, _) where !other(spot): CallRule()
         case .set(let spot, _, _) where other(spot), .change(let spot, _) where other(spot): CallRule(use: .spots, used: "changed a setting of another spot", inShow: rule.inShow)
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
-        case .key, .appKey: CallRule(use: .app, used: "changed a key")
-        case .login: CallRule(use: .app, used: "changed whether Openspot opens at login")
-        case .link: CallRule(use: .app, used: "changed the openspot command in Terminal")
-        case .slow: CallRule(use: .app, used: "changed slow motion")
+        case .key, .panelShortcut, .appKey: CallRule(use: .app, used: "changed a key")
+        case .turn(let toggle, _): CallRule(use: .app, used: toggle.used)
         case .theme: CallRule(use: .app, used: "switched the theme")
         case .registries: CallRule(use: .app, used: "changed the handle registries")
         case .stores: CallRule(use: .app, used: "changed the stores")

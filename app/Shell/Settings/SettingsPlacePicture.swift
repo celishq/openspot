@@ -49,7 +49,7 @@ struct SettingsPlacePicture: View {
         VStack(spacing: SpotTokens.pagePlaceSymbol) {
             fieldStrip(typed: String(spot.name.prefix(SpotTokens.pagePlaceTyped))) { EmptyView() }
             HStack(spacing: SpotTokens.attachmentReach) {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.pagePlaceWindowIcon)
+                SpotIcon(spot: spot, side: SpotTokens.pagePlaceWindowIcon)
                 Text(spot.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)

@@ -10,7 +10,6 @@ public struct PanelScene: Equatable, Sendable {
     public let grouping: HubGrouping?
     public let hidesPane: Bool
     public let hidesList: Bool
-    public let showsSigners: Bool
     public let menuAt: CGPoint?
     public let actionsAt: CGPoint?
     public let isSmallest: Bool
@@ -22,7 +21,7 @@ public struct PanelScene: Equatable, Sendable {
     public let point: PanelCell?
     public let zoom: HubZoom?
 
-    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, tab: HubTab? = nil, view: HubLayout? = nil, grouping: HubGrouping? = nil, hidesPane: Bool = false, hidesList: Bool = false, showsSigners: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil, place: SpotPlace? = nil, folded: [String] = [], dragFrom: CGPoint? = nil, point: PanelCell? = nil, zoom: HubZoom? = nil) {
+    public init(arranging: ArrangeMode? = nil, search: String? = nil, isLight: Bool = false, at: String? = nil, tab: HubTab? = nil, view: HubLayout? = nil, grouping: HubGrouping? = nil, hidesPane: Bool = false, hidesList: Bool = false, menuAt: CGPoint? = nil, actionsAt: CGPoint? = nil, isSmallest: Bool = false, dragged: String? = nil, dragAt: CGPoint? = nil, place: SpotPlace? = nil, folded: [String] = [], dragFrom: CGPoint? = nil, point: PanelCell? = nil, zoom: HubZoom? = nil) {
         self.arranging = arranging
         self.search = search
         self.isLight = isLight
@@ -32,7 +31,6 @@ public struct PanelScene: Equatable, Sendable {
         self.grouping = grouping
         self.hidesPane = hidesPane
         self.hidesList = hidesList
-        self.showsSigners = showsSigners
         self.menuAt = menuAt
         self.actionsAt = actionsAt
         self.isSmallest = isSmallest

@@ -78,6 +78,14 @@ openspot store reject <event> "It reads your clipboard without saying so."
 Then the Store tab lists Ports. Openspot tells you when an admin approves or rejects your spot, and
 `openspot store releases` shows the state of each of your releases.
 
+To take Ports out of the Store, choose Remove from Store in its menu, or run:
+
+```sh norun
+openspot store remove ports
+```
+
+Copies already installed stay. To list it again, publish a new version, which waits for an admin's approval.
+
 The Store keeps a copy of its list, so it shows while your Mac is offline. To add a store of your own, type its relay
 and its Blossom server in Settings › Developer › Stores, and the Store shows it in its own section. To replace the
 default store, add `default = true` to its `[[stores]]` table in `config.toml`, or run Openspot with `OPENSPOT_RELAY`
@@ -86,8 +94,7 @@ and `OPENSPOT_BLOSSOM`.
 ## Add a shared spot
 
 To add a shared spot, your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store opens at its page. It shows your readme, the
-trust lines, and your chop beside your name as its author. A click on your name shows Signed By, with your versions
-and each other signer below.
+trust lines and Last Signed By, with your chop, your name, your short key and your versions. Show More lists each version and its signer.
 
 The page is [the review](../../TRUST.md#the-review-before-an-add). Install adds the file as they saw it. A `.zip` of
 the spot, as a messenger may send it, opens the same way; see [The layout](../reference/spot-file.md#the-layout).

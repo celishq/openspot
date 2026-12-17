@@ -9,7 +9,7 @@ uses these keys for anything else.
 | Return     | Runs the spot's main action and closes the panel, or opens its sheet.        |
 | `⌘,`       | Opens the spot's page in Settings: its settings, its shortcuts, where it shows and what it uses. |
 | `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. On the Clipboard card, it opens Clipboard History. |
-| `⇧⌘Y`      | Opens the Timeline, whatever card is selected. It's the Timeline's own shortcut, set in its Settings. |
+| `⇧⌘Y`      | Opens the Timeline, whatever card is selected. To change it, open Settings › Keyboard, and click it under In the Panel. |
 | `⌘P`       | Shows the whole text, picture, file or link of the selected item of a sheet. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll long text. |
 | `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them. It's also the first item of the sheet. |
 | `⌘K`       | Opens the menu of all actions.                                                |
@@ -27,7 +27,16 @@ command do the same.
 
 To see every action of a card or an item, press `⌘K`, right-click it, or force click it.
 
-A card's menu starts with the spot's own actions. Settings, Edit and Change Icon come next, and Move to Trash is last.
+A card's menu has three groups, with a line between them:
+
+1. Use it: Open, the spot's first four actions, Stop while it runs, and Timeline.
+2. Change or share it: Settings, Edit and Share.
+3. Take it away: Add to Panel or Remove from Panel, then Move to Trash.
+
+Other spots can add up to three actions each, under their own names, above the last group, while the menu has room. To take a spot's actions out,
+turn off [Context Menu](the-panel.md#choose-where-a-spot-shows) on its page.
+
+To find the rest, such as Change Icon and Remove from Store, type in the menu.
 
 ## Change or remove a spot
 

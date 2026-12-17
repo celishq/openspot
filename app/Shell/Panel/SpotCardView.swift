@@ -17,8 +17,8 @@ struct SpotCardView: View, @MainActor Equatable {
             && lhs.model === rhs.model
     }
 
-    private func shape(of mark: CardMark) -> SpotRoundShape {
-        SpotRoundShape(SurfaceEdge(card: size, mark: mark))
+    private var shape: SpotRoundShape {
+        SpotRoundShape(SurfaceEdge(card: size))
     }
 
     var body: some View {
@@ -26,17 +26,14 @@ struct SpotCardView: View, @MainActor Equatable {
             .environment(\.spotIsOnSolid, isSolid)
             .environment(\.spotViewPlace, SpotViewPlace(model: model))
             .environment(\.spotViewDates, entry.spot.viewDates)
-            .padding(SpotTokens.cardPadding(for: size, isDrawn: isDrawn))
             .frame(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
-            .background(shape(of: .dropFill).fill(SpotTheme.accent).opacity(dropFill))
-            .modifier(CardPress(shape: shape(of: .press), isSolid: isSolid, showsPress: showsPress))
-            .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape(of: .ring))).allowsHitTesting(false))
-            .modifier(SpotGlass(shape: shape(of: .glass), isSolid: isSolid))
+            .background(shape.fill(SpotTheme.accent).opacity(dropFill))
+            .modifier(CardPress(shape: shape, isSolid: isSolid, showsPress: showsPress))
+            .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape)).allowsHitTesting(false))
+            .modifier(SpotGlass(shape: shape, isSolid: isSolid))
             .modifier(SpotSkinCard(id: entry.id, size: size, isPressed: showsPress))
-            .overlay(alignment: .topTrailing) { FailureMark(model: model, entry: entry, size: size) }
-            .overlay(alignment: .topTrailing) { WaitingMark(model: model, entry: entry, size: size) }
-            .overlay(alignment: .topTrailing) { NewMark(model: model, entry: entry, size: size) }
-            .contentShape(shape(of: .hit))
+            .overlay { SpotCardMark(model: model, entry: entry, size: size) }
+            .contentShape(shape)
             .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
             .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
             .scaleEffect(showsPress ? MotionTokens.pressedScale : 1)
@@ -50,7 +47,7 @@ struct SpotCardView: View, @MainActor Equatable {
         if drawsOwnCard, entry.state.face.draws(on: size) {
             CardTreeView(face: entry.state.face, size: size, isPressed: showsPress, model: model, index: index, spot: entry.id)
         } else {
-            words
+            words.padding(SpotTokens.padding)
         }
     }
 
@@ -63,10 +60,6 @@ struct SpotCardView: View, @MainActor Equatable {
         } else {
             row
         }
-    }
-
-    private var isDrawn: Bool {
-        drawsOwnCard && entry.state.face.draws(on: size)
     }
 
     private var drawsOwnCard: Bool {
@@ -179,7 +172,7 @@ private struct CardRing: ViewModifier {
     let shape: SpotRoundShape
 
     func body(content: Content) -> some View {
-        content.modifier(SpotSelectionRing(isSelected: model.selected == index, shape: shape))
+        content.modifier(SpotSelectionRing(isSelected: model.selection.card == index, shape: shape))
     }
 }
 
@@ -192,51 +185,5 @@ private struct CardPress: ViewModifier {
         content
             .overlay(shape.fill((isSolid ? SpotTheme.onSolid : SpotTheme.ink).opacity(showsPress ? SpotTheme.pressFill : 0)).allowsHitTesting(false))
             .contentShape(shape)
-    }
-}
-
-private struct FailureMark: View {
-    let model: SpotsModel
-    let entry: SpotsModel.Entry
-    let size: SpotSize
-
-    var body: some View {
-        if let failure = model.failure(of: entry) {
-            SpotCornerMark(label: .symbol("exclamationmark.triangle.fill"), size: size)
-                .accessibilityLabel("Last run failed")
-                .accessibilityAddTraits(.isButton)
-                .modifier(SpotFailureTip(model: model, id: entry.id, text: failure))
-                .onTapGesture { model.run(.failures(entry.spot.id)) }
-        }
-    }
-}
-
-private struct WaitingMark: View {
-    let model: SpotsModel
-    let entry: SpotsModel.Entry
-    let size: SpotSize
-
-    var body: some View {
-        if entry.item == nil, model.waits(entry.spot.id), model.failure(of: entry) == nil {
-            SpotCornerMark(label: .symbol("lock.fill"), size: size)
-                .transition(.opacity)
-                .allowsHitTesting(false)
-                .accessibilityLabel(SpotReadiness.access.word)
-        }
-    }
-}
-
-private struct NewMark: View {
-    let model: SpotsModel
-    let entry: SpotsModel.Entry
-    let size: SpotSize
-
-    var body: some View {
-        if model.isNew(entry), !model.waits(entry.spot.id), model.failure(of: entry) == nil {
-            SpotCornerMark(label: .word("New"), size: size)
-                .transition(.opacity)
-                .allowsHitTesting(false)
-                .accessibilityLabel("New")
-        }
     }
 }

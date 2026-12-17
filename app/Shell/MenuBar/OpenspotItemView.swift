@@ -12,8 +12,8 @@ struct OpenspotItemView: View {
         ZStack {
             Capsule()
                 .frame(height: SpotTokens.menuBarPill.height)
-                .opacity(isToasting ? SpotTokens.menuBarTint : MotionTokens.hiddenOpacity)
-                .animation(SpotMotion.fade(isShown: isToasting), value: isToasting)
+                .opacity(model.isMenuBarLit ? SpotTokens.menuBarTint : MotionTokens.hiddenOpacity)
+                .animation(SpotMotion.fade(isShown: model.isMenuBarLit), value: model.isMenuBarLit)
             swap.spotShown(!isRunning)
             ZStack {
                 Capsule().frame(height: SpotTokens.menuBarPill.height)
@@ -44,7 +44,7 @@ struct OpenspotItemView: View {
     }
 
     private var face: String {
-        "\(symbol ?? "") \(count ?? 0)"
+        "\(picture.map { String(describing: $0) } ?? "") \(count ?? 0)"
     }
 
     private var isToasting: Bool {
@@ -55,15 +55,19 @@ struct OpenspotItemView: View {
         model.runningSummary != nil
     }
 
-    private var symbol: String? {
-        model.menuBarSymbol(during: model.toasts.leadKind)
+    private var picture: Icon? {
+        model.menuBarIcon(during: model.toasts.leadKind)
     }
 
     @ViewBuilder
     private var icon: some View {
         HStack(spacing: SpotTokens.menuBarCountGap) {
-            if let symbol {
+            if let symbol = picture?.symbol {
                 Image(systemName: symbol)
+            } else if let picture {
+                Rectangle()
+                    .frame(width: SpotTokens.menuBarPicture, height: SpotTokens.menuBarPicture)
+                    .mask { SpotSharpIcon(picture: picture, size: SpotTokens.menuBarPicture) }
             } else {
                 Image(nsImage: image).renderingMode(.template)
             }

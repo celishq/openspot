@@ -25,7 +25,7 @@ struct SpotSegments<Value: Hashable>: NSViewRepresentable {
     func makeNSView(context: Context) -> NSSegmentedControl {
         let control = SpotSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator, action: #selector(Pick.pick(_:)))
         control.borderShape = .capsule
-        if #available(macOS 27.0, *), SpotPicture.holdsGlass {
+        if #available(macOS 27.0, *), SpotMaterial.isSystemGlassDrawn {
             control.role = .tabs
         }
         for axis in [NSLayoutConstraint.Orientation.horizontal, .vertical] {

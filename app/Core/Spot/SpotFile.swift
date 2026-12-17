@@ -30,9 +30,6 @@ public struct SpotFile: Equatable, Sendable {
                 throw SpotError.fault("\(name) is written for protocol \(version), and this Openspot runs protocol \(Manifest.protocolMajor). Update Openspot.")
             }
         }
-        if let action = manifest.actions.first(where: { !isApp && $0.appKey == "offers" }) {
-            throw SpotError.fault("\(name) has offers = [\"\(action.offers.first ?? "")\"] in \(action.section). A spot offers only offers = [\"\(Manifest.Action.attachments)\"]")
-        }
         let unknownKeys = manifest.unknownKeys(isApp: isApp)
         UnknownKeyLog.shared.tell(unknownKeys, of: id)
         let actions = isApp ? manifest.actions : manifest.actions.map(\.withoutAppKeys)
@@ -59,7 +56,7 @@ public struct SpotFile: Equatable, Sendable {
                 throw SpotError.fault("\(name) has files = [...] and stay = true, so a folder that people remove would stay open to it. Remove one.")
             }
         }
-        let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isExecutableFile(atPath: url.path)
+        let isInline = url.pathExtension == Self.inlineExtension && !FileManager.default.isProgram(atPath: url.path)
         if isInline, manifest.stay == true {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
         }
@@ -70,7 +67,7 @@ public struct SpotFile: Equatable, Sendable {
             throw SpotError.fault("\(name) has \(setting.section), a key that Openspot keeps for the person. Give the setting another name.")
         }
         let titled = actions.filter { $0.title != nil && !$0.isChipOnly }
-        let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline)
+        let offeredActions = try OfferedAction.read(titled, owner: id, of: name, isInline: mode == .inline, isApp: isApp)
         let offeredIDs = Set(offeredActions.map(\.action.id))
         let commands = titled.filter { !offeredIDs.contains($0.id) }
         if manifest.views.contains(where: { URL(fileURLWithPath: $0).pathExtension != ViewLibrary.sourceExtension }) {
@@ -81,7 +78,7 @@ public struct SpotFile: Equatable, Sendable {
         let startsWord = isApp ? manifest.starts : nil
         let starts = startsWord.flatMap(SpotStart.init(rawValue:))
         guard startsWord == nil || starts != nil else {
-            throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\" or starts = \"access\".")
+            throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\", starts = \"access\" or starts = \"shortcut\".")
         }
         guard manifest.state == nil || manifest.state == Self.draft else {
             throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
@@ -91,7 +88,7 @@ public struct SpotFile: Equatable, Sendable {
             return size
         }
         let isDraft = manifest.state == Self.draft
-        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (offeredActions.isEmpty || places.contains(.search)) && (places.contains(.panel) || !commands.isEmpty)
+        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (!isApp || offeredActions.isEmpty || places.contains(.search)) && (places.contains(.panel) || !commands.isEmpty)
         var command = Spot(
             id: id,
             name: name,
@@ -139,7 +136,7 @@ public struct SpotFile: Equatable, Sendable {
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
         if !manifest.describes(url.lastPathComponent) { return false }
-        if FileManager.default.isExecutableFile(atPath: url.path) { return true }
+        if FileManager.default.isProgram(atPath: url.path) { return true }
         return url.pathExtension == inlineExtension && manifest.isWritten
     }
 

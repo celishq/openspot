@@ -141,7 +141,7 @@ final class RowThingActionTests: AttachmentCase {
         await open()
         model.query = "apple"
         try await wait("the row") { self.model.visible.contains { $0.id == "links\na" } }
-        model.selected = model.visible.firstIndex { $0.id == "links\na" } ?? 0
+        model.selection = .card(model.visible.firstIndex { $0.id == "links\na" } ?? 0)
     }
 
     func testTabOnASearchRowHandsItsValueAndEmptiesTheField() async throws {
@@ -161,6 +161,6 @@ final class RowThingActionTests: AttachmentCase {
 
         model.openMenu(on: entry)
 
-        XCTAssertEqual(model.menu?.shown.last?.title, "keep")
+        XCTAssertEqual(model.menu?.shown.suffix(2).map(\.title), ["keep", "Hide from Search"])
     }
 }

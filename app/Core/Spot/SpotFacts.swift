@@ -27,9 +27,10 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var actionUses: [String: Set<SpotUse>] = [:]
     public internal(set) var reasons: [SpotUse: String] = [:]
     public internal(set) var signInHosts: [SignInHost: String] = [:]
-    public let commands: [Manifest.Action]
-    public internal(set) var offeredActions: [OfferedAction]
+    public internal(set) var commands: [Manifest.Action]
+    public let offeredActions: [OfferedAction]
     public internal(set) var actions: [Manifest.Action] = []
+    public internal(set) var addedActions: Set<String> = []
     public let triggers: Manifest.Triggers
     public internal(set) var bindings: [Manifest.Binding] = []
     public internal(set) var events: [Manifest.Event] = []

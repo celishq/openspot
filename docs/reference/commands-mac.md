@@ -8,6 +8,23 @@ openspot reminders due
 openspot screen shot
 ```
 
+| Noun        | Does                                          |
+| ----------- | --------------------------------------------- |
+| `access`    | Lists and asks for permissions.               |
+| `calendar`  | Reads and adds events.                        |
+| `reminders` | Reads, adds and ticks reminders.              |
+| `screen`    | Takes pictures and recordings of the screen.  |
+| `window`    | Reads and moves the front window.             |
+| `color`     | Asks people for a colour.                     |
+| `power`     | Keeps the Mac awake and reads its power.      |
+| `bluetooth` | Finds, reads and writes Bluetooth LE devices. |
+| `display`   | Lists displays and turns them off and on.     |
+| `emoji`     | Lists each emoji.                             |
+| `symbols`   | Lists each symbol.                            |
+| `translate` | Translates text.                              |
+| `image`     | Reads text and codes in a picture.            |
+| `link`      | Reads the title and icon of a link.           |
+
 <details>
 <summary><code>access list</code> — Lists each permission and its state.</summary>
 
@@ -56,7 +73,7 @@ Opens the ask in the panel, which walks people through each macOS permission tha
 
 - With a permission, such as `screen`, it walks them through that one.
 - `--next` takes the step the ask waits on: it asks macOS, which shows its own question or its switch in System
-  Settings, or restarts Openspot for a step that needs it.
+  Settings. A step that needs a restart, such as `screen`, restarts Openspot on the next `--next`.
 - With no id, it prints the guided grant that runs, or nothing when none runs. `--end` ends it.
 - That print is an `item=grant` block with `spot=`, `title=`, the `ask=` title that says what the step it waits on does for
   people, the `message=` line under it that says what to allow or turn on, the `step=` it waits on and the `allow=` words of its main button.

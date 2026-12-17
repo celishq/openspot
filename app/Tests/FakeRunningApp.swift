@@ -4,14 +4,18 @@ import Foundation
 actor FakeRunningApp: RunningApp {
     private(set) var changes = 0
     private(set) var spotChanges = 0
-    private(set) var checks = 0
-    private(set) var installs = 0
+    nonisolated let feed = FakeUpdateFeed()
+    private(set) var update: AppUpdate?
+
+    init() {
+        update = AppUpdate(feed: feed) { _ in }
+    }
+
     private(set) var quits = 0
     private(set) var ends: [StateChange] = []
     private(set) var opened: [String] = []
     private(set) var grants: [String] = []
     private var running: AccessGrant?
-    private var update: String?
     private var calls = 0
     private var isFirstLaunch = false
     private var slow: Bool?
@@ -32,6 +36,10 @@ actor FakeRunningApp: RunningApp {
         return slow
     }
 
+    func dropUpdate() {
+        update = nil
+    }
+
     func grant(_ id: String, needs: [MacAccess]) -> Bool {
         grants.append(([id] + needs.map(\.rawValue)).joined(separator: " "))
         running = AccessGrant(spot: id, steps: needs)
@@ -50,18 +58,8 @@ actor FakeRunningApp: RunningApp {
         spotChanges += 1
     }
 
-    func status() -> (update: String?, calls: Int, isFirstLaunch: Bool) {
-        (update, calls, isFirstLaunch)
-    }
-
-    func checkUpdate() -> Bool {
-        checks += 1
-        return true
-    }
-
-    func installUpdate() -> Bool {
-        installs += 1
-        return update != nil
+    func status() -> (calls: Int, isFirstLaunch: Bool) {
+        (calls, isFirstLaunch)
     }
 
     func quit() {
@@ -221,8 +219,12 @@ actor FakeRunningApp: RunningApp {
         allowsActs = allows
     }
 
-    func set(update: String?, calls: Int, isFirstLaunch: Bool = false) {
-        self.update = update
+    func find(update version: String) {
+        update = AppUpdate(feed: feed, kept: FoundUpdate(version: version, build: "1")) { _ in }
+    }
+
+    func set(update version: String, calls: Int, isFirstLaunch: Bool = false) async {
+        await update?.downloaded(FoundUpdate(version: version, build: "1")) { [feed] in feed.installs += 1 }
         self.calls = calls
         self.isFirstLaunch = isFirstLaunch
     }

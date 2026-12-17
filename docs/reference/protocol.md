@@ -51,6 +51,8 @@ The protocol has these parts:
 - A later frame that starts with `frame=` replaces what shows too.
 - A later frame without it changes only the blocks it prints.
 - A known id changes only the keys it prints. A new id joins the end.
+- When people change a field while `show` runs, Openspot drops the frames it still prints, then runs `show` again with the
+  new values.
 
 ## The answer
 
@@ -122,7 +124,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.setting.change`   | act  | At `openspot setting change <name>`, for a setting not `secret` and with no `options`. |
 | `openspot.clipboard.change` | act  | When the clipboard changes. |
 | `openspot.app.front`        | act  | When another app comes to the front. |
-| `openspot.app.update`       | act  | When Openspot has downloaded an update. |
+| `openspot.app.update`       | act  | When Openspot has an update ready, or has found one while Update automatically is off. |
 | `openspot.app.launch`       | act  | Once when Openspot starts. |
 | `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
 | `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
@@ -184,7 +186,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `drag`                    | `item`, once for each item.                                      |
 | `command`                 | `name`, the word; `text`, the rest of the line.                  |
 | `schedule`                | `cron`, the line; `late`, the seconds since it was due.          |
-| `<action>`                | Its own inputs; `item`; `value`; `dry-run`.                      |
+| `<action>`                | Its own inputs; `item`; `item.data.<key>`; `value`; `dry-run`.   |
 | `openspot.setting.change` | `name`, the setting.                                             |
 | `openspot.app.front`      | `value`, the app's bundle ID.                                    |
 | `openspot.attachment.pick` | `value`, the front app's bundle ID.                             |
@@ -205,9 +207,10 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 
 - `alt` comes once for each query people may have meant, such as in another keyboard layout.
 - `openspot.sheet.more` prints the next items, or nothing at the end.
-- `item` of `press` is the id of the selected block of any kind. `item.data.<key>` comes for each `data.*` key of an
-  item.
+- `item` of `press` is the id of the selected block of any kind. `item.data.<key>` comes for each `data.*` key of the
+  block, and for those of a [button](blocks.md#buttons).
 - `item` of an action comes from a selected block, and `value`, the new value, from a field.
+- `value` comes once for each action that [shares the pressed shortcut](../act/actions.md#let-people-add-actions).
 - `dry-run=true` comes only in a [dry-run](spot-toml.md#dry-run).
 - Files that people drop, pick or hand on with Tab come to an action's input of type `[file]`; see
   [How it takes it](../connect/attachments.md#how-it-takes-it).

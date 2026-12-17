@@ -121,6 +121,39 @@ Water with only Drink a glass has no sheet, so when people press its card, it co
 
 To give each action a shortcut, people press `⌘,` on the card and record one in the spot's Settings.
 
+## Let people add actions
+
+The actions of `spot.toml` are the ones your spot starts with. While it runs, your spot adds more with
+[`openspot action add`](../reference/commands-keep.md#action-add), such as one for each size of glass. People then give
+each one its own shortcut.
+
+To let people manage them in your spot's Settings, name one action that changes the others:
+
+```toml
+[actions.small]
+title = "Drink a small glass"
+icon = "cup.and.saucer"
+value = "200"
+
+[actions.size]
+title = "New Glass…"
+changes = true
+```
+
+In Settings, people rename or remove each action that has a `value` and each action your spot adds. A click on its icon
+runs `water.sh size` with the action's id as `input.openspot.item=` and its value as `input.openspot.value=`, and
+New Glass… runs it with neither. Your script asks for the size and keeps it as the action's value:
+
+```sh norun
+openspot action add "$id" --title "$title" --icon drop --value "$size"
+```
+
+Then Openspot runs `water.sh <id>` for each press, with the value as `input.openspot.value=`. `openspot setting change "key.$id"` asks people for its shortcut.
+
+People can give one shortcut to several actions of your spot that have a `value`, such as each size of glass. These actions
+take turns. A press runs `water.sh` once, with the id of the first one and each value as its own `input.openspot.value=`
+line, in the order of Settings. Your script picks the next value. An action with `confirm` never takes turns.
+
 ## The whole spots
 
 <details>

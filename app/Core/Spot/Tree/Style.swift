@@ -19,6 +19,7 @@ public struct Style: Equatable, Sendable {
 
     public enum Length: Equatable, Sendable {
         case steps(Double)
+        case points(CGFloat)
         case part
         case group
         case line
@@ -28,6 +29,7 @@ public struct Style: Equatable, Sendable {
         public func points(of whole: CGFloat) -> CGFloat {
             switch self {
             case .steps(let count): CGFloat(count) * SpotTokens.spaceUnit
+            case .points(let points): points
             case .part: SpotTokens.partGap
             case .group: SpotTokens.partGroupGap
             case .line: SpotTokens.dividerHeight

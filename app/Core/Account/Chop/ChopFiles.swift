@@ -1,0 +1,47 @@
+import Foundation
+
+public struct ChopFiles: Equatable, Sendable {
+    public static let fileName = "chop.json"
+    static let names = [ChopFolder.settingsName] + ChopLayer.allCases.flatMap(\.names)
+
+    public let hashes: [String: String]
+
+    init?(json: Data) {
+        guard let hashes = (try? JSONSerialization.jsonObject(with: json)) as? [String: String], !hashes.isEmpty,
+              hashes.allSatisfy({ Self.names.contains($0.key) && FileHash.isName($0.value) }) else { return nil }
+        self.hashes = hashes
+    }
+
+    public static func read(_ folder: ChopFolder) -> (files: ChopFiles, hash: String, blobs: [Data])? {
+        let found = names.compactMap { name in
+            (try? Data(contentsOf: folder.url.appendingPathComponent(name))).flatMap { ChopLayer.travelling($0, named: name) }.map { (name, $0) }
+        }
+        let hashes = Dictionary(found.map { ($0.0, FileHash.name(of: $0.1)) }, uniquingKeysWith: { first, _ in first })
+        guard let json = try? JSONSerialization.data(withJSONObject: hashes, options: [.sortedKeys]), let files = ChopFiles(json: json) else { return nil }
+        return (files, FileHash.name(of: json), [json] + found.map(\.1))
+    }
+
+    public static func write(_ hash: String, blob: (String) -> Data?, to folder: URL) -> Bool {
+        guard let json = blob(hash), FileHash.name(of: json) == hash, let files = ChopFiles(json: json) else { return false }
+        var contents: [(String, Data)] = []
+        for (name, fileHash) in files.hashes {
+            guard let data = blob(fileHash), FileHash.name(of: data) == fileHash else { return false }
+            contents.append((name, data))
+        }
+        let draft = folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent)-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: draft, withIntermediateDirectories: true)
+            for (name, data) in contents + [(fileName, json)] { try data.write(to: draft.appendingPathComponent(name)) }
+            if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+            try FileManager.default.moveItem(at: draft, to: folder)
+            return true
+        } catch {
+            try? FileManager.default.removeItem(at: draft)
+            return false
+        }
+    }
+
+    public var blobHashes: [String] {
+        Array(hashes.values)
+    }
+}

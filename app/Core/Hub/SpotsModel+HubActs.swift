@@ -77,13 +77,9 @@ extension SpotsModel {
 
     public func fix(_ id: String) {
         asOnePress {
-            guard let standing = settingsBook.spots.standing(id), standing.fix != nil else { return }
+            guard let standing = settingsBook.spots.standing(id) else { return }
             let book = settingsBook
-            if standing.readiness == .review, let use = standing.lock.refused.first {
-                Task { await book.review(id, use: use) }
-            } else {
-                Task { await book.allow(id) }
-            }
+            Task { await book.fix(standing) }
         }
     }
 
@@ -108,7 +104,7 @@ extension SpotsModel {
         guard isHubOpen, hub.session.menuRow != nil else { return ActionMenuFrame(item: item, menu: menu, bounds: bounds) }
         let shown = hub.bounds ?? bounds
         guard let pointer = hub.session.menuPointer else { return ActionMenuFrame(item: item, menu: menu, bounds: shown) }
-        return ActionMenuFrame(row: item, pointer: pointer, height: SpotTokens.menuHeight(rows: menu.fullLines) + menu.headRoom, bounds: shown)
+        return ActionMenuFrame(row: item, pointer: pointer, height: menu.fullHeight, bounds: shown)
     }
 
     var hubPageRow: KeyRow {
@@ -139,7 +135,7 @@ extension SpotsModel {
     }
 
     private func showLayout(_ layout: HubLayout) -> Bool {
-        show(layout: layout)
+        if hub.tab != .settings { show(layout: layout) }
         return true
     }
 

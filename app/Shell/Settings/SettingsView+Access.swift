@@ -24,7 +24,7 @@ extension SettingsView {
         let needers = access.spots.compactMap(book.spots.standing)
         let maybes = access.maybe.compactMap(book.spots.standing)
         return Group {
-            title(.card, SettingsTile(access: access.id, side: SpotTokens.pageCompactTile), access.id.title, "\(access.id.purpose) \(access.status.sentence)") {
+            title(.card, IconTile(access: access.id, side: SpotTokens.pageCompactTile), access.id.title, "\(access.id.purpose) \(access.status.sentence)") {
                 if !access.isAllowed {
                     Button("Allow…") { act { await $0.allow(access: access.id) } }
                         .buttonStyle(.borderedProminent)
@@ -54,11 +54,7 @@ extension SettingsView {
     @ViewBuilder
     func fix(_ standing: SpotStanding) -> some View {
         if let fix = standing.fix {
-            if standing.readiness == .review, let use = standing.lock.refused.first {
-                Button(fix) { act { await $0.review(standing.id, use: use) } }
-            } else {
-                Button(fix) { act { await $0.allow(standing.id) } }
-            }
+            Button(fix) { act { await $0.fix(standing) } }
         }
     }
 
@@ -74,7 +70,7 @@ extension SettingsView {
 
     func accessLine(_ access: AccessList.Entry, @ViewBuilder state: () -> some View) -> some View {
         row(open: .accessOf(access.id)) {
-            SettingsTile(access: access.id, side: SpotTokens.pageRowTile)
+            IconTile(access: access.id, side: SpotTokens.pageRowTile)
             Text(access.id.title)
                 .lineLimit(1)
             Spacer(minLength: SpotTokens.pageTrailingGap)

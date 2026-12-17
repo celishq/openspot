@@ -5,11 +5,11 @@ private enum BellCall: NounCall {
     case ring(String)
     case count
 
-    static let noun = CommandNoun("bell", group: .app, guide: "screen", verbs: [
-        CommandVerb("ring", "<words>...", "Rings the bell with the words.", rule: CallRule(use: .network, used: "rang a bell", inShow: .changes("rings a bell"))) { words in
+    static let noun = CommandNoun("bell", guide: "screen", verbs: [
+        CommandVerb("ring", "<words>...", rule: CallRule(use: .network, used: "rang a bell", inShow: .changes("rings a bell"))) { words in
             words.none ? nil : Self.ring(words.rest.joined(separator: " "))
         },
-        CommandVerb("count", "", "Counts the lines on stdin.", rule: CallRule(flags: .readsInput)) { $0.none ? Self.count : nil }
+        CommandVerb("count", "", rule: CallRule(flags: .readsInput)) { $0.none ? Self.count : nil }
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
@@ -46,7 +46,7 @@ final class CommandNounTests: XCTestCase {
         XCTAssertEqual(CommandLineCall(arguments: ["bell", "ring", "a", "b"], nouns: nouns)?.value as? BellCall, .ring("a b"))
         XCTAssertEqual(CommandLineCall(arguments: ["bell", "ring"], nouns: nouns)?.value as? CallFault, .unknown(["bell", "ring"]))
         XCTAssertEqual(CommandLineCall(arguments: ["bell", "ring", "a"])?.value as? CallFault, .unknown(["bell", "ring", "a"]))
-        XCTAssertTrue(CommandLineCall.usage(of: nouns).contains("openspot bell ring <words>...                Rings the bell with the words.\n"))
+        XCTAssertTrue(CommandLineCall.usage(of: nouns).contains("openspot bell ring <words>...\n"))
         XCTAssertFalse(CommandLineCall.usage.contains("openspot bell"))
 
         let answer = try await ask(["bell", "ring", "hi"])
@@ -119,7 +119,7 @@ final class CommandNounTests: XCTestCase {
 
     func testEachVerbOfTheTableIsInTheUsageAndParsesItsOwnForm() {
         for noun in CommandNoun.all {
-            for verb in noun.verbs where !verb.about.isEmpty {
+            for verb in noun.shown {
                 let form = verb.form.replacingOccurrences(of: "<size>", with: "wide").replacingOccurrences(of: "<mark>", with: "new").replacingOccurrences(of: #"\[[^\]]*\]"#, with: "", options: .regularExpression)
                     .replacingOccurrences(of: #"<[^>]*>"#, with: "x", options: .regularExpression)
                     .replacingOccurrences(of: "...", with: "")

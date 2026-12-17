@@ -2,57 +2,65 @@ import Foundation
 
 extension SpotsModel {
     public func dragSpot(_ id: String, by translation: CGSize) {
-        guard isArranging, query.isEmpty, resize == nil, !isLookShown else { return }
+        guard isArranging, query.isEmpty, resize == nil, letGo != id, !isLookShown else { return }
         if drag?.id != id {
             guard let start = visible.firstIndex(where: { $0.id == id }) else { return }
             let entry = visible[start]
             let lifted = SpotDrag(id: id, index: start, placements: placements, panel: panel, choices: sizes(of: entry))
-            stopDragWait()
-            tip = nil
-            change(.move) {
-                gesture = .move(lifted)
-                if landing == id { landing = nil }
-                carry = SpotCarry(entry: entry, size: lifted.start)
-                if isHubOpen {
-                    carry?.scale = hub.scale
-                    carry?.grab = CGPoint(x: 0.5, y: 0.5)
-                }
-                selected = start
-            }
+            pickUp(lifted, as: SpotCarry(entry: entry, size: lifted.start, scale: isHubOpen ? hub.scale : 1)) { selection = .card(start) }
         }
         pointerMove = translation
         guard let drag else { return }
         let moved = drag.capped(translation, within: isHubOpen ? .infinite : windowInPanel)
-        let corner = inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin)
-        if lift.origin != corner { lift.origin = corner }
+        let card = CGRect(origin: inWindow(drag.homeRect.offsetBy(dx: moved.width, dy: moved.height).origin), size: drag.homeRect.size)
         let isOver = drag.holds(movedBy: translation)
-        if carry?.isOverPanel != isOver { carry?.isOverPanel = isOver }
-        if isHubOpen { scaleCarry(at: CGRect(origin: corner, size: drag.homeRect.size)) }
+        let centre = CGPoint(x: card.midX, y: card.midY)
+        bring(to: card.origin, isOverPanel: isOver, isScaled: isHubOpen && hub.paneHolds(centre))
+        let isOverHideDrop = isHubOpen && !isOver && hub.dropHolds(centre)
+        if carry?.isOverHideDrop != isOverHideDrop { carry?.isOverHideDrop = isOverHideDrop }
         if isHubOpen, !hub.session.showsHideDrop { change(.fade) { hub.session.showsHideDrop = true } }
-        let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: moved) : drag.home
-        follow(target, of: drag)
+        follow(isOver ? drag.cell(movedBy: moved) : drag.home, of: drag)
     }
 
-    private func scaleCarry(at card: CGRect) {
-        let scale = hub.paneHolds(CGPoint(x: card.midX, y: card.midY)) ? hub.scale : 1
-        guard carry?.scale != scale else { return }
-        change(.move) { carry?.scale = scale }
-    }
-
-    private func follow(_ target: PanelCell, of drag: SpotDrag) {
-        guard target != drag.cell else { return stopDragWait() }
-        afterRest(at: target) { self.land(at: target) }
-    }
-
-    func afterRest(at cell: PanelCell, _ land: @escaping @MainActor () -> Void) {
-        guard cell != dragLanding?.cell else { return }
+    func pickUp(_ drag: SpotDrag, as next: SpotCarry, at corner: CGPoint? = nil, also: () -> Void = {}) {
         stopDragWait()
-        guard dragRest > .zero else { return land() }
+        letGo = nil
+        tip = nil
+        if let corner { lift.origin = corner }
+        change(.move) {
+            gesture = .move(drag)
+            if landing == drag.id { landing = nil }
+            carry = next
+            hub.session.lift(drag.origin == .panel ? nil : drag.id)
+            also()
+        }
+    }
+
+    func bring(to corner: CGPoint, isOverPanel isOver: Bool, isScaled: Bool) {
+        guard let held = carry else { return }
+        if lift.origin != corner { lift.origin = corner }
+        let scale = isScaled ? hub.scale : held.awayScale
+        guard held.isOverPanel != isOver || held.scale != scale else { return }
+        change(.move) {
+            carry?.isOverPanel = isOver
+            carry?.scale = scale
+        }
+    }
+
+    func follow(_ target: PanelCell?, of drag: SpotDrag) {
+        guard target != drag.cell else { return stopDragWait() }
+        guard let target else {
+            stopDragWait()
+            return land(at: nil)
+        }
+        guard target != dragLanding?.cell else { return }
+        stopDragWait()
+        guard dragRest > .zero else { return land(at: target) }
         let delay = Delay()
-        dragLanding = (cell, delay)
+        dragLanding = (target, delay)
         delay.after(dragRest, leeway: .zero) { [weak self] in
             self?.dragLanding = nil
-            land()
+            self?.land(at: target)
         }
     }
 
@@ -62,54 +70,126 @@ extension SpotsModel {
     }
 
     public var isOverHideDrop: Bool {
-        hub.session.showsHideDrop && carry?.isOverPanel == false
+        hub.session.showsHideDrop && carry?.isOverHideDrop == true
     }
 
     public func dropSpot(by translation: CGSize) {
         asOnePress {
+            letGo = nil
             guard let drag else { return }
-            endHideDrop()
-            let isOut = isHubOpen && !drag.holds(movedBy: translation)
-            if isOut, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) {
-                stopDragWait()
-                pointerMove = nil
-                gesture = nil
-                if landing != nil { landing = nil }
-                return takeOffPanel(entry.id)
-            }
-            let target = drag.holds(movedBy: translation) ? drag.cell(movedBy: drag.capped(translation, within: windowInPanel)) : drag.home
-            guard let landed = drag.moved(to: target), target != drag.home else { return cancelDrag() }
-            stopDragWait()
+            drop(drag, at: drag.holds(movedBy: translation) ? drag.cell(movedBy: drag.capped(translation, within: windowInPanel)) : nil)
+        }
+    }
+
+    func drop(_ drag: SpotDrag, at cell: PanelCell?) {
+        endHideDrop()
+        stopDragWait()
+        guard let cell else {
+            guard drag.origin == .panel, carry?.isOverHideDrop == true, let entry = visible.first(where: { $0.id == drag.id }), takesOffPanel(entry) else { return putBack(drag) }
             pointerMove = nil
-            saveLayout(landed.layout, as: .move, selecting: drag.id, ending: {
-                gesture = nil
-                landing = drag.id
-            }, landed: { self.endLanding(of: drag.id) })
+            gesture = nil
+            if landing != nil { landing = nil }
+            return takeOffPanel(entry.id)
+        }
+        guard let landed = drag.moved(to: cell), let placement = landed.placement else { return putBack(drag) }
+        let settle: () -> Void = { [self] in
+            gesture = nil
+            landing = drag.id
+            hub.session.lift(nil)
+            rest(overPanelAt: placement)
+        }
+        let ended: @MainActor () -> Void = { self.endLanding(of: drag.id) }
+        pointerMove = nil
+        switch drag.origin {
+        case .store:
+            guard let card = carry else { return }
+            change(.move, {
+                hub.session.arrivals.append(SpotArrival(card: card, placement: placement))
+                settle()
+                updateVisible()
+            }, completion: ended)
+            install(drag.id, at: cell)
+        case _ where drag.isGuest:
+            guard case .placed = place(drag.id, at: cell, ending: settle, landed: ended) else { return putBack(drag) }
+        case .panel, .list:
+            guard cell != drag.home else { return putBack(drag, onPanel: true) }
+            saveLayout(landed.layout, as: .move, selecting: drag.id, ending: settle, landed: ended)
         }
     }
 
     public func cancelDrag() {
         guard let drag else { return }
+        letGo = drag.id
         endHideDrop()
         stopDragWait()
+        putBack(drag)
+    }
+
+    private func putBack(_ drag: SpotDrag, onPanel: Bool = false) {
         pointerMove = nil
         change(.move, {
             gesture = nil
             landing = drag.id
             updateVisible()
-            selected = drag.index
-            carryHome()
+            if !drag.isGuest { selection = .card(drag.index) }
+            if var held = carry, drag.origin != .panel, !onPanel {
+                held.goHome(to: held.source.flatMap { place(of: $0, id: drag.id) })
+                lift.origin = held.home
+                carry = held
+            } else {
+                carryHome()
+            }
         }, completion: { self.endLanding(of: drag.id) })
     }
 
     func carryHome() {
-        guard let id = carry?.entry.id, let index = visible.firstIndex(where: { $0.id == id }), placements.indices.contains(index) else { return }
-        lift.origin = inWindow(placements[index].rect.origin)
+        guard let id = carry?.entry.id, let home = placement(of: id) else { return }
+        rest(overPanelAt: home)
+    }
+
+    private func rest(overPanelAt placement: SpotPlacement) {
+        lift.origin = inWindow(placement.rect.origin)
+        guard isHubOpen, let held = carry else { return }
+        if !held.isOverPanel { carry?.isOverPanel = true }
+        if held.scale != hub.scale { carry?.scale = hub.scale }
+    }
+
+    func endArrival(of id: String) {
+        guard hub.session.arrivals.contains(where: { $0.id == id }) else { return }
+        change(.move) {
+            hub.session.arrivals.removeAll { $0.id == id }
+            updateVisible()
+        }
+    }
+
+    func sendHome(arrival id: String) {
+        guard isHubOpen, gesture == nil, carry == nil, let arrival = hub.session.arrivals.first(where: { $0.id == id }) else { return endArrival(of: id) }
+        var held = arrival.card
+        held.isOverPanel = true
+        held.scale = hub.scale
+        lift.origin = inWindow(arrival.placement.rect.origin)
+        host.snap {
+            carry = held
+            landing = id
+            hub.session.lift(id)
+        }
+        host.nextFrame { [weak self] in
+            guard let self else { return }
+            guard gesture == nil, carry?.entry.id == id else { return endArrival(of: id) }
+            held.goHome(to: held.source.flatMap { self.place(of: $0, id: id) })
+            change(.move, {
+                hub.session.arrivals.removeAll { $0.id == id }
+                lift.origin = held.home
+                carry = held
+                updateVisible()
+            }, completion: { self.endLanding(of: id) })
+        }
     }
 
     func endLanding(of id: String) {
         if landing == id { landing = nil }
         if gesture == nil, carry?.entry.id == id { carry = nil }
+        if gesture == nil, hub.session.lifted == id { hub.session.lift(nil) }
         endQuickArranging()
     }
 
@@ -127,7 +207,7 @@ extension SpotsModel {
         return CGPoint(x: point.x + origin.x, y: point.y + origin.y)
     }
 
-    private func land(at target: PanelCell) {
+    private func land(at target: PanelCell?) {
         guard let next = drag?.moved(to: target) else { return }
         change(.move) {
             gesture = .move(next)
@@ -149,6 +229,7 @@ extension SpotsModel {
         if gesture != nil { gesture = nil }
         if carry != nil { carry = nil }
         if landing != nil { landing = nil }
+        hub.session.lift(nil)
     }
 
     func stopDragWait() {

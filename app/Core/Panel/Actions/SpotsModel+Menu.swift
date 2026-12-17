@@ -72,7 +72,7 @@ extension SpotsModel {
     public var menuCard: CGRect? {
         if isChipMenu { return AttachmentLayout.anchor }
         if isHubOpen, let row = hub.session.menuRow { return row }
-        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selected }) else { return nil }
+        guard openSheetID == nil, let placement = placements.first(where: { $0.index == selection.card }) else { return nil }
         let origin = panelOrigin(scrollOffset: menuScroll)
         let card = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
         let width = SpotTokens.width(columns: placement.size.columns) * MotionTokens.focusedScale
@@ -100,7 +100,7 @@ extension SpotsModel {
             }
             let origin = panelOrigin()
             guard !isArranging, let id = card(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y)), let index = visible.firstIndex(where: { $0.id == id }) else { return }
-            selected = index
+            selection = .card(index)
             if let target { openMenu(on: target) }
         }
     }
@@ -150,7 +150,7 @@ extension SpotsModel {
             showsOpen: !isOpenList || target.item != nil,
             extras: extras(on: target),
             offered: offered(on: target, answers: &answers, asks: asks),
-            trailing: hubActions(on: target),
+            searchOnly: hubActions(on: target),
             locked: Set(locks[target.entry.spot.id]?.actions.keys.map(\.self) ?? [])
         )
     }
@@ -172,7 +172,7 @@ extension SpotsModel {
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
-        let commands = spot.opensToKeys || spot.soleCommand != nil ? [] : spot.commands.map(CommandAction.command)
+        let commands = spot.commands.filter { $0.id != spot.mainCommand }.map(CommandAction.command)
         return opens + history + commands + hides
     }
 
@@ -205,16 +205,24 @@ extension SpotsModel {
         let word = OfferedAction.originWords.first { $0.value == origin }?.key ?? ""
         var shown: [OfferedAction] = []
         let deadline = DispatchTime.now() + runs.frameWait
-        for spot in runsByID.values.lazy.map(\.spot).filter({ !$0.offeredActions.isEmpty }).sorted(by: { $0.id < $1.id }) {
+        for spot in runsByID.values.lazy.map(\.spot).filter({ !$0.offeredActions.isEmpty && !$0.isMenuHidden }).sorted(by: { $0.id < $1.id }) {
             var hidden: [String] = []
             for offer in spot.offeredActions {
                 let id = offer.action.id
-                let shows = offer.fits(origin) && (!offer.isOffPanelOnly || isOffPanel(target.entry)) && (!offer.isOnPanelOnly || isOnPanel(target.entry)) && (!offer.isRunningOnly || runs.hasJob(target.entry.id)) && !hidden.contains { id.hasPrefix($0 + ".") }
+                let shows = offer.fits(origin) && offer.conditions.allSatisfy { meets($0, target.entry) } && !hidden.contains { id.hasPrefix($0 + ".") }
                     && (offer.when == nil || answer(of: offer, by: spot, on: target, origin: word, until: deadline, answers: &answers, asks: asks)?.isEmpty == false)
                 if shows { shown.append(offer) } else { hidden.append(id) }
             }
         }
         return shown
+    }
+
+    private func meets(_ condition: CardCondition, _ entry: Entry) -> Bool {
+        switch condition {
+        case .offPanel: isOffPanel(entry)
+        case .onPanel: isOnPanel(entry)
+        case .running: runs.hasJob(entry.id)
+        }
     }
 
     private func answer(
@@ -281,7 +289,9 @@ extension SpotsModel {
                 menuSession?.submenuRow = nil
                 host.hideSubmenu()
             }
+            let home = menuHome
             change(.grow(isOpen: false), {
+                menuSession?.closingHome = home
                 menuSession?.phase = .closing
                 if !keepsFoot, menuContentHeight != 0 { menuContentHeight = 0 }
             }, completion: { [weak self] in
@@ -322,7 +332,7 @@ extension SpotsModel {
         if let action = row.action, let owner = row.owner {
             return isRunning ? start(action, offeredBy: owner, on: target) : run(action, offeredBy: owner, on: target)
         }
-        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.soleCommand : nil), isLocked(own, of: target.entry.spot.id) {
+        if let own = row.action?.ownID ?? (row.action == nil && target.item == nil ? target.entry.spot.mainCommand : nil), isLocked(own, of: target.entry.spot.id) {
             closeMenu()
             return grant(target.entry, for: own)
         }

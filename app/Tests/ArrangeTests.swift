@@ -525,6 +525,7 @@ final class ArrangeTests: PanelCase {
         model.panelWillShow()
         let book = model.settingsBook
         try await wait("the book reads its facts ahead", until: { book.spots.standing("a") != nil && !book.isReading })
+        await book.building?.value
         let builds = book.builds
         host.heldEnds = []
 
@@ -597,12 +598,12 @@ final class ArrangeTests: PanelCase {
         model.arrange()
         let start = try XCTUnwrap(model.placements.firstIndex { $0.column == 0 })
 
-        model.selected = start
+        model.selection = .card(start)
         XCTAssertTrue(model.handleKey(ActionKey(name: "right")))
-        let next = model.selected
+        let next = model.selection.card
         XCTAssertNotEqual(next, start)
         XCTAssertTrue(model.handleKey(ActionKey(name: "left")))
-        XCTAssertEqual(model.selected, start)
+        XCTAssertEqual(model.selection.card, start)
     }
 
     func testInArrangeCommandAndAnArrowJumpAsFarAsTheArrowsGoThatWay() async throws {
@@ -618,10 +619,10 @@ final class ArrangeTests: PanelCase {
                 let (dx, dy) = ways[name]!
                 var far = start
                 while let next = model.panel.neighbour(of: far, in: model.placements, dx: dx, dy: dy) { far = next }
-                model.selected = start
+                model.selection = .card(start)
 
                 XCTAssertTrue(model.handleKey(ActionKey(name: name, isCommand: true)))
-                XCTAssertEqual(model.selected, far, "\(name) from \(start)")
+                XCTAssertEqual(model.selection.card, far, "\(name) from \(start)")
             }
         }
     }
@@ -665,29 +666,31 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isOverHideDrop)
     }
 
-    func testACardPickedUpFromThePaneMakesTheListAndTheDetailsOneDropThatHidesItAndLightsWhileThePointerIsOverIt() async throws {
+    func testACardPickedUpFromThePaneMakesTheListTheDropThatHidesItAndLightsOnlyWhileTheCardIsOverIt() async throws {
         try await arrangeWithOff(["c"], on: ["a", "b"])
         model.hub.keep(panelCorner: CGPoint(x: 690, y: 90))
         let home = try XCTUnwrap(place(of: "a")).rect
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)
-        let onDetails = CGSize(width: 500 - (600 + panel.x + home.midX), height: 0)
+        let area = model.hub.dropArea(in: CGSize(width: model.hub.place.width, height: 700))
+        let onDetails = CGSize(width: area.maxX + 40 - (600 + panel.x + home.midX), height: 0)
         XCTAssertFalse(model.hub.session.showsHideDrop)
 
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
         XCTAssertTrue(model.hub.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
-        let area = model.hub.dropArea(in: CGSize(width: 1200, height: 700))
-        XCTAssertEqual(area.maxX, 1200 - model.hub.shownColumns.pane - SpotTokens.hubRowPadding)
-        XCTAssertEqual(area.minY, SpotTokens.hubRowPadding)
+        XCTAssertEqual(area.width, model.hub.split.list - 2 * area.minX)
         model.dragSpot("a", by: onList)
         XCTAssertTrue(model.isOverHideDrop)
         model.dragSpot("a", by: .zero)
         XCTAssertTrue(model.hub.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
         model.dragSpot("a", by: onDetails)
-        XCTAssertTrue(model.isOverHideDrop)
+        XCTAssertFalse(model.isOverHideDrop)
         model.dropSpot(by: onDetails)
+        XCTAssertFalse(offPanel.contains("a"))
+        model.dragSpot("a", by: onList)
+        model.dropSpot(by: onList)
 
         XCTAssertFalse(model.hub.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)

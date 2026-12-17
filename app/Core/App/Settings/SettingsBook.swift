@@ -18,7 +18,7 @@ public final class SettingsBook {
     @ObservationIgnored var lookWrite: Task<Void, Never>?
     public private(set) var account: AccountStatus?
     private(set) var listDefaults: [String: [String]] = [:]
-    public private(set) var author: Author?
+    public internal(set) var author: Author?
     private var settledAuthor: String?
 
     public var isAuthorSettled: Bool {
@@ -33,19 +33,23 @@ public final class SettingsBook {
     private var clashCounts: [String: Int] = [:]
     var pending: [String: String] = [:]
     public private(set) var isOpen = false
+    @ObservationIgnored public let keyboard = KeyboardFocus(clock: RunClock())
     @ObservationIgnored weak var model: SpotsModel?
+    @ObservationIgnored public let chop = OwnChop()
     @ObservationIgnored public let undo = UndoManager()
     @ObservationIgnored public internal(set) var searchRows = ItemList()
     @ObservationIgnored var rowsRead: Task<Void, Never>?
     @ObservationIgnored private var landing: SettingsPlace?
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var readID = 0
-    @ObservationIgnored private var building: Task<Void, Never>?
+    @ObservationIgnored private(set) var building: Task<Void, Never>?
     @ObservationIgnored private(set) var builds = 0
     @ObservationIgnored private var isAhead = false
     @ObservationIgnored var copiedSecret: ClipboardLoan?
 
-    public init() {}
+    public init() {
+        chop.book = self
+    }
 
     public func value(of row: SettingRow) -> SettingValue {
         if pending[row.item] == nil, row.spot == ReservedSetting.appSpot, row.value == SettingRow.unreadValue { return .unread }
@@ -77,6 +81,7 @@ public final class SettingsBook {
         }
         if !shown.isEmpty { shown = [:] }
         recording = nil
+        keyboard.end()
         landing = nil
         if reading != nil || building != nil { isAhead = false }
         reading?.cancel()
@@ -145,15 +150,17 @@ public final class SettingsBook {
             take(built.facts, index: built.index)
             if let account = built.facts.account, let id = account.id {
                 let places = model.files
+                let edition = chop.edition
                 let read = await Task.detached(priority: .userInitiated) { places.readAuthor(account: id, handle: account.handle) }.value
                 guard !Task.isCancelled else { return }
-                if read != author { author = read }
+                take(read, since: edition)
                 if read.isConfirmed || read.handle == nil, settledAuthor != id { settledAuthor = id }
                 Task { [weak self] in
                     await Task.detached(priority: .utility) { await places.refreshHandle(of: id, handle: account.handle) }.value
+                    guard let edition = self?.chop.edition else { return }
                     let checked = await Task.detached(priority: .utility) { places.readAuthor(account: id, handle: account.handle) }.value
                     guard let self else { return }
-                    if checked != author { author = checked }
+                    take(checked, since: edition)
                     if settledAuthor != id { settledAuthor = id }
                 }
             }
@@ -184,6 +191,12 @@ public final class SettingsBook {
         model.change(.move) { looks = next }
     }
 
+    private func take(_ read: Author, since edition: Int) {
+        var next = read
+        if let author, author.account == read.account, !chop.isSettled(since: edition) { next = read.with(author.chop, isConfirmed: read.isConfirmed) }
+        if next != author { author = next }
+    }
+
     private func take(_ next: SettingsFacts, index nextIndex: SettingsIndex) {
         let isIndexed = next.access == access && next.spots == spots && next.rows == rows
         if next.access != access { access = next.access }
@@ -207,6 +220,7 @@ public final class SettingsBook {
         guard next != page else { return }
         recording = nil
         target = nil
+        keyboard.end()
         page = next
     }
 
@@ -239,14 +253,20 @@ public final class SettingsBook {
             Task { await remove(row) }
             return true
         }
-        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else {
-            note = SettingsNote(words: "Add ⌘, ⌥ or ⌃ to the key")
+        let value = (modifiers + [name]).joined(separator: "+")
+        if let refusal = row.isPanelShortcut ? KeyMeaning.refusal(of: value, for: row.name) : Self.refusal(of: value, modifiers) {
+            note = SettingsNote(words: refusal)
             return true
         }
         recording = nil
-        let value = (modifiers + [name]).joined(separator: "+")
         Task { await set(row, to: value) }
         return true
+    }
+
+    private static func refusal(of value: String, _ modifiers: [String]) -> String? {
+        guard modifiers.contains(where: { ["cmd", "ctrl", "option"].contains($0) }) else { return "Add ⌥ or ⌃ to the key" }
+        guard let shortcut = Shortcut(text: value), shortcut.isAppKey else { return nil }
+        return "\(shortcut.label) \(Shortcut.appUse). Add ⌥, ⌃ or ⇧ to it"
     }
 
     @discardableResult
@@ -270,7 +290,7 @@ public final class SettingsBook {
     public func set(_ row: SettingRow, to value: String) async {
         remember([row], named: row.title)
         await write(row, to: value)
-        if row.kind == .key, rows.clashing.contains(row.item) { clashCounts[row.item, default: 0] += 1 }
+        if row.kind == .key, rows.clash(of: row.item) != nil { clashCounts[row.item, default: 0] += 1 }
     }
 
     public func clashes(of item: String) -> Int {
@@ -319,7 +339,7 @@ public final class SettingsBook {
     }
 
     public func use(theme name: String) async {
-        remember(theme: looks.first(where: \.isUsed)?.name)
+        rememberTheme()
         chosen = name
         await run(ThemeCall.use(name), as: "theme use")
         if chosen == name { chosen = nil }
@@ -343,11 +363,20 @@ public final class SettingsBook {
         return answer.output
     }
 
-    public func allow(_ spot: String) async {
+    public func fix(_ standing: SpotStanding) async {
+        guard standing.fix != nil else { return }
+        if standing.readiness == .review, let use = standing.lock.refused.first {
+            await review(standing.id, use: use)
+        } else {
+            await allow(standing.id)
+        }
+    }
+
+    func allow(_ spot: String) async {
         await run(AccessCall.grant(spot, end: false), as: "access grant")
     }
 
-    public func review(_ spot: String, use: SpotUse) async {
+    private func review(_ spot: String, use: SpotUse) async {
         await run(SpotCall.allow(spot, use: use.rawValue), as: "spot allow")
     }
 

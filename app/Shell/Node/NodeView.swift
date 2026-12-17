@@ -8,12 +8,15 @@ extension EnvironmentValues {
 struct NodeView: View {
     let node: ViewNode
     let tree: ViewTree
+    @Environment(\.spotNode.isStill) private var isStill
 
     var body: some View {
-        if tree.follows([.selected, .focus], at: node) {
+        if isStill {
+            NodeFace(node: node, tree: tree)
+        } else if tree.follows([.selected, .focus], at: node) {
             NodeSelection(node: node, tree: tree)
         } else {
-            NodeFace(node: node, tree: tree, isSelected: false)
+            NodeLive(node: node, tree: tree)
         }
     }
 }

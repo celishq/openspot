@@ -5,13 +5,14 @@ export LC_ALL=en_US.UTF-8
 # Makes a jq value safe for one line of a text block.
 defs='def esc: gsub("\\\\"; "\\\\") | gsub("\n"; "\\n");'
 
-# Tells you of the verdict on your spot that the event names: approved, or rejected with the admin's reason.
+# Tells you of the verdict on your spot that the event names: approved, rejected with the admin's reason, or removed by an admin.
 tell() {
   printf '%s' "$1" | jq -r --arg spot "$2" '.[] | select(.spot == $spot) | [.state, .title, .version, (.reason // "")] | join("\t")' |
     while IFS="$(printf '\t')" read -r state title version reason; do
       case $state in
         approved) openspot notify --icon checkmark.seal --detail "Version $version is in the Store" "$title is approved" > /dev/null ;;
         rejected) openspot notify --icon xmark.seal --detail "$reason" "$title was rejected" > /dev/null ;;
+        removed) [ -z "$reason" ] || openspot notify --icon minus.circle --detail "$reason" "$title was removed from the Store" > /dev/null ;;
       esac
     done
 }

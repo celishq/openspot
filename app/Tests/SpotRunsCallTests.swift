@@ -17,6 +17,40 @@ final class SpotRunsCallTests: SpotRunsCase {
         XCTAssertEqual(failures, [])
     }
 
+    func testAnActThatTakesTooLongWhileThePanelIsOpenMarksItsCardAndTellsNoOne() async throws {
+        let failures = try await failuresOfAnActThatTakesTooLong(isPanelOpen: true)
+
+        XCTAssertEqual(failures, [])
+    }
+
+    func testAnActThatTakesTooLongWhileThePanelIsClosedTellsItInAToast() async throws {
+        let failures = try await failuresOfAnActThatTakesTooLong(isPanelOpen: false)
+
+        XCTAssertEqual(failures, ["Script took too long, so Openspot stopped it."])
+    }
+
+    private func failuresOfAnActThatTakesTooLong(isPanelOpen: Bool) async throws -> [String] {
+        runs = SpotRuns(runLimit: 0.3)
+        runs.isPanelOpen = isPanelOpen
+        try script(toml: "", """
+        case "$1" in
+          show) printf 'frame=\\ntitle=1\\n\\nitem=a\\ntitle=A\\n' ;;
+          press) sleep 30 ;;
+        esac
+        """)
+        let sheet = try sheet()
+        var failures: [String] = []
+        sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure { failures.append(note.words) } }
+        sheet.show()
+        try await wait("the row") { sheet.list.shown.count == 1 }
+
+        sheet.pick(try XCTUnwrap(sheet.list.selectedItem))
+
+        try await wait("the time limit") { sheet.failure != nil }
+        XCTAssertEqual(sheet.failure, "Script took too long, so Openspot stopped it.")
+        return failures
+    }
+
     func testAnActPastItsLimitEndsThoughItPrintedABlock() async throws {
         runs = SpotRuns(runLimit: 0.5)
         try script(toml: "", """

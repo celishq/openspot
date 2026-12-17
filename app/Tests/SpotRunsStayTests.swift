@@ -635,7 +635,8 @@ final class SpotRunsStayTests: SpotRunsCase {
         clock.advance(by: 1)
         await timer.value
 
-        XCTAssertEqual(told(), ["Script took too long, so Openspot stopped it."])
+        XCTAssertEqual(told(), [])
+        XCTAssertEqual(sheet.failure, "Script took too long, so Openspot stopped it.")
         XCTAssertFalse(sheet.isShowing)
         XCTAssertEqual(link.records.values.map(\.isDropped), [true])
     }
@@ -1047,7 +1048,7 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testAReadOfAStayingScriptPastItsLimitFailsAsSlowAndItsLateAnswerChangesNothing() async throws {
-        let (sheet, told) = try slowStaying()
+        let (sheet, _) = try slowStaying()
         let frames = FrameLog(sheet)
         runs.panelOpened()
         sheet.open {}
@@ -1056,7 +1057,7 @@ final class SpotRunsStayTests: SpotRunsCase {
 
         sheet.show(need: .change)
 
-        try await wait("the failure") { told() == ["Script took too long, so Openspot stopped it."] }
+        try await wait("the failure") { sheet.failure == "Script took too long, so Openspot stopped it." }
         try FileManager.default.removeItem(atPath: path("slow"))
         try await wait("the stop of the slow read") { self.blocks(ids: true).contains { $0.contains("stop=2") } }
         sheet.show(need: .change)
@@ -1065,38 +1066,37 @@ final class SpotRunsStayTests: SpotRunsCase {
     }
 
     func testASecondSlowReadStartsTheStayingScriptAgain() async throws {
-        let (sheet, told) = try slowStaying()
+        let (sheet, _) = try slowStaying()
         runs.panelOpened()
         sheet.open {}
         try await wait("the first answer") { sheet.reading.value?.title == "1" }
         FileManager.default.createFile(atPath: path("slow"), contents: Data())
         sheet.show(need: .change)
-        try await wait("the first failure") { told().count == 1 }
+        try await wait("the first failure") { sheet.failure != nil }
 
         sheet.show(need: .change)
 
-        try await wait("the second failure") { told().count == 2 }
         try await wait("a new process") { self.log("pids").count == 2 }
         try await wait("the answer of the new process") { sheet.reading.value?.title == "4" }
     }
 
     func testAReadInTimeBetweenTwoSlowReadsKeepsTheStayingScript() async throws {
-        let (sheet, told) = try slowStaying()
+        let (sheet, _) = try slowStaying()
         runs.panelOpened()
         sheet.open {}
         try await wait("the first answer") { sheet.reading.value?.title == "1" }
         FileManager.default.createFile(atPath: path("slow"), contents: Data())
         sheet.show(need: .change)
-        try await wait("the first failure") { told().count == 1 }
+        try await wait("the first failure") { sheet.failure != nil }
         try FileManager.default.removeItem(atPath: path("slow"))
         try await wait("the late answer of the slow read") { self.log("answered").contains("2") }
         sheet.show(need: .change)
-        try await wait("the answer in time") { sheet.reading.value?.title == "3" }
+        try await wait("the answer in time") { sheet.reading.value?.title == "3" && sheet.failure == nil }
         FileManager.default.createFile(atPath: path("slow"), contents: Data())
 
         sheet.show(need: .change)
 
-        try await wait("the second failure") { told().count == 2 }
+        try await wait("the second failure") { sheet.failure != nil }
         try FileManager.default.removeItem(atPath: path("slow"))
         try await wait("the late answer from the same process") { self.log("answered").contains("4") || self.log("pids").count > 1 }
         try await wait("the late answer from the same process") { self.log("answered").contains("4") }

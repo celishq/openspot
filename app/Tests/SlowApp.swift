@@ -6,9 +6,7 @@ struct SlowApp: RunningApp {
 
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async {}
     func spotsChanged() async {}
-    func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool) { (nil, 0, false) }
-    func checkUpdate() async -> Bool { true }
-    func installUpdate() async -> Bool { true }
+    func status() async -> (calls: Int, isFirstLaunch: Bool) { (0, false) }
     func allows(_ reason: String) async -> Bool { false }
     func quit() async {}
     func forget() async {}

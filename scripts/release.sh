@@ -68,8 +68,7 @@ if [ "$stage" = publish ]; then
   echo "Apple is checking the DMG. This takes some minutes, so keep this terminal open."
   echo "Then the script staples the result and publishes v$version."
   echo "If you stop it, run this to start again: make release V=$version"
-  xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait
-  xcrun stapler staple "$dmg"
+  sh scripts/notarize.sh "$dmg" "$profile" "$out/notary.log"
   url=https://openspot.sh/download/v$version/$(basename "$dmg")
   sh scripts/appcast.sh "$version" "$build" "$url" "$("$tools/sign_update" --account "$account" "$dmg")" >"$out/appcast.xml"
   gh release create "v$version" "$dmg" "$out/appcast.xml" --draft --target "$(git rev-parse HEAD)" --title "$version" --generate-notes

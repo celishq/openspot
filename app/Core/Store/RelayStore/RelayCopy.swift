@@ -1,0 +1,87 @@
+import Foundation
+
+public struct RelayCopy: Sendable {
+    struct Record: Codable, Equatable {
+        let blossom: String
+        let listings: [StoreListing]
+        let checked: Date
+    }
+
+    public static let checkEvery: TimeInterval = 600
+    public static let checkOnOpen: TimeInterval = 30
+
+    let relay: URL
+    let blossom: URL
+    let folder: URL
+
+    private var recordURL: URL {
+        folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).json")
+    }
+
+    func readRecord() -> Record? {
+        (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
+    }
+
+    func read() -> Record? {
+        holdsFolder() ? readRecord() : nil
+    }
+
+    private func holdsFolder() -> Bool {
+        var isFolder: ObjCBool = false
+        return FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) && isFolder.boolValue
+    }
+
+    func holds() -> Bool {
+        read() != nil
+    }
+
+    func listing(named name: String) -> StoreListing? {
+        readRecord()?.listings.first { $0.folder == name }
+    }
+
+    func listing(event: String) -> StoreListing? {
+        readRecord()?.listings.first { $0.event == event }
+    }
+
+    func update(of release: String, by account: String) -> StoreListing? {
+        readRecord()?.listings.first { SpotProof(installedIn: folder.appendingPathComponent($0.folder, isDirectory: true))?.isUpdate(of: release, by: account) == true }
+    }
+
+    func refresh(network: StoreNetwork, now: Date, within limit: TimeInterval = checkEvery) async throws {
+        try await FileLock(beside: folder, namesItself: true).hold { try await renew(network: network, now: now, within: limit) }
+    }
+
+    private func renew(network: StoreNetwork, now: Date, within limit: TimeInterval) async throws {
+        let record = readRecord()
+        if let record, holdsFolder(), abs(now.timeIntervalSince(record.checked)) < limit { return }
+        let events = try await network.relay(relay).events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: nil)
+        let releases = SpotListing.newest(events.compactMap { try? StoreRelease(event: $0) }).values.sorted {
+            ($0.last.spot, $0.proof.owner.id) < ($1.last.spot, $1.proof.owner.id)
+        }
+        let listings = try await keep(releases, from: network.blobs(blossom), over: record)
+        let next = Record(blossom: blossom.absoluteString, listings: listings, checked: now)
+        try JSONEncoder().encode(next).write(to: recordURL, options: .atomic)
+    }
+
+    private func keep(_ releases: [StoreRelease], from server: BlobServer, over record: Record?) async throws -> [StoreListing] {
+        try await KeptFolder(url: folder).replace { kept, _ in
+            var taken = Set<String>()
+            var listings: [StoreListing] = []
+            for release in releases {
+                if let before = record?.listings.first(where: { $0.event == release.id }), FileManager.default.fileExists(atPath: folder.appendingPathComponent(before.folder).path),
+                   taken.insert(SpotID(path: before.folder).name).inserted {
+                    try FileManager.default.copyItem(at: folder.appendingPathComponent(before.folder), to: kept.appendingPathComponent(before.folder))
+                    listings.append(before)
+                    continue
+                }
+                let stem = SpotID(release.last.spot).name
+                let free = taken.contains(stem) ? SpotID.free(after: stem, isTaken: taken.contains) : stem
+                taken.insert(free)
+                let name = SpotID(free).folderName
+                try await Self.writeCard(of: release, to: kept.appendingPathComponent(name, isDirectory: true), from: server)
+                listings.append(StoreListing(folder: name, event: release.id))
+            }
+            return listings
+        }
+    }
+}

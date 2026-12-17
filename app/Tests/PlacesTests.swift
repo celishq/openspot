@@ -139,7 +139,7 @@ final class PlacesTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         model.query = "/wipe"
-        model.selected = 0
+        model.selection = .card(0)
         model.runSelected()
 
         try await wait("the slash command") { self.log("wipe") == ["wipe", "wipe", "command"] }

@@ -15,8 +15,8 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | Account         | The account that signs what you share; see [Manage your account](account.md).         |
 | Needs You       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
-| General         | Open at login, Use openspot in Terminal, Keep your place and Time to undo.                     |
-| Keyboard        | Every shortcut of Openspot and your spots, on a map. A shortcut that two of them use shows in red. |
+| General         | Open at login, Update automatically, Use openspot in Terminal, Keep your place and Time to undo. |
+| Keyboard        | Every shortcut of Openspot and your spots, on a keyboard. To see the shortcuts of a modifier key, click it or hold it. A key with an icon belongs to that spot. A shortcut that two of them use shows in orange, unless they take turns. To see what any other key does, or why you can't use it, point at it. To give a free key an action, click it. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |
@@ -26,11 +26,24 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 ## Change a value
 
 - To change a shortcut, click it and press the new one. To keep the old one, press Esc. To remove it, press `⌫`.
-- A shortcut can be a key combination such as `⌃⌥K`, a shake, or a tap of one modifier key, such as `⌥`.
+- To switch between a few actions of one spot with one shortcut, such as the zones of Windows, give each of them that
+  shortcut. Each press takes the next one.
+- A shortcut can be a key combination such as `⌃⌥K`, a shake, or a tap of one modifier key, such as `⌥`. A key
+  with only `⌘` stays with your apps, so add `⌥`, `⌃` or `⇧` to it.
+- The shortcuts under In the Panel work only while the panel is open. You can change the ones that open a spot, such as
+  the Timeline.
 - A switch takes effect at once.
 - To choose where a spot shows, use the switches under Open It; see
   [Choose where a spot shows](the-panel.md#choose-where-a-spot-shows).
+- Some spots let you change their actions, such as the zones of Windows. Under Actions, click an icon to change what the
+  action does, or click its name to rename it. `⌘Z` brings back an action you remove.
 - A text field keeps its value when you press Return. An empty field removes the value.
+
+## Choose when Openspot updates
+
+Openspot downloads each new version by itself, and the Updates card restarts into it. To decide yourself, turn off
+Update automatically in General. Openspot then looks for a new version once a day and shows it on the Updates card, but
+downloads it only when you press the card.
 
 ## Find a setting
 
@@ -50,12 +63,13 @@ it asks for, or not at all. Needs You, near the top of the Spots tab, lists each
 about what it lacks.
 
 1. Choose the spot and click Allow… at the top of its details, or press its card in the panel. Openspot shows what the spot needs and why.
-2. Click Allow. The panel hides, and macOS shows its question or its switch.
+2. Click Allow, or Open System Settings for a permission whose switch is there. The panel hides, and macOS shows its question or its switch. Under System Settings, a small window holds Openspot: drag it into the list, or turn its switch on.
 3. Turn the permission on. The panel comes back at the next permission, which waits for you to click Allow.
 
 When the last permission is on, a spot with a view opens.
 
-- Screen Recording needs Openspot to restart, so its step offers Quit & Reopen. Openspot asks again at the same step.
+- Screen Recording needs Openspot to restart. Its first click opens its switch, then the step offers Quit & Reopen, and Openspot asks again at the same step.
+- If Screen Recording is still off after the restart, remove Openspot from the list with −, then turn it on again. A switch that an older copy of Openspot turned on doesn't count.
 - To stop asking, click Not Now or press Esc.
 - In Terminal, `openspot access grant <id>` starts the same steps.
 

@@ -25,12 +25,15 @@ struct SettingCalls {
     }
 
     func readFlags() async -> [AppSetting: String] {
-        let flags: [AppSetting: Bool?] = [.slow: await app?.slowMotion(nil) ?? nil, .login: mac.login()?.isOn(), .link: mac.link()?.isOn]
+        var flags: [AppSetting: String] = [:]
+        for setting in AppSetting.allCases {
+            flags[setting] = await setting.toggle?.isOn(mac: mac, app: app).map(String.init)
+        }
         let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
         let config = places.config.read()
         let registries = places.registries(in: config).added.joined(separator: "\n")
         let stores = places.stores(in: config).added.map(\.text).joined(separator: "\n")
-        return flags.compactMapValues { $0.map(String.init) }.merging([.theme: theme, .registries: registries, .stores: stores]) { flag, _ in flag }
+        return flags.merging([.theme: theme, .registries: registries, .stores: stores]) { flag, _ in flag }
     }
 
     func rows(of scripts: [Spot], in config: Config, flags: [AppSetting: String]?) throws -> [SettingRow] {
@@ -40,7 +43,7 @@ struct SettingCalls {
         return app + scripts.compactMap(\.rows).flatMap { $0.rows(in: config, secrets: kept[$0.spot] ?? [:]) }
     }
 
-    private static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
+    static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
         AppSetting.rows(flags.merging([
             .panelKey: (config.panelKey ?? .standard).text,
             .fixKey: (config.fixKey ?? .fix).text,

@@ -90,27 +90,20 @@ public struct AppPlaces: Sendable {
     }
 
     public func chop(of account: String) -> ChopFolder {
-        ChopFolder(url: proofs.chop(of: account))
+        ChopFolder(url: proofs.chop(of: account), trash: trash)
     }
 
     public func readAuthors(of proof: SpotProof, staged: Proofs? = nil) -> [Author] {
         proof.authors().map { author in
-            let own = chop(of: author.account)
-            let chop = FileManager.default.fileExists(atPath: own.url.path) ? own.read() : staged.map { ChopFolder(url: $0.chop(of: author.account)).read() } ?? .plain
+            let kept = chop(of: author.account)
+            let brought = staged.map { ChopFolder(url: $0.chop(of: author.account)) }.flatMap { $0.isFound() ? $0 : nil }
+            let chop = (kept.isOwn() ? kept : brought ?? kept).read()
             return author.with(chop, isConfirmed: author.handle != nil && knownHandles.read(author.account) == author.handle)
         }
     }
 
-    func readSigner(of spot: Spot) -> String? {
-        readProof(of: spot).map { readAuthor(account: $0.author.account, handle: $0.author.handle).name }
-    }
-
     func readProof(of spot: Spot) -> SpotProof? {
-        let folder = spot.url.deletingLastPathComponent()
-        let installed = SpotProof(installedIn: folder)
-        guard let id = installed?.last.spot ?? Manifest(folder: folder).id, let written = SpotPackage.written(at: folder) else { return installed }
-        return ([installed].compactMap(\.self) + proofs.read(spot: id)).filter { SpotDigest(Array($0.last.files)).written == written }
-            .max { $0.last.event.createdAt < $1.last.event.createdAt } ?? installed
+        SpotLineage(of: spot.folder, in: proofs).readSigned()
     }
 
     public func readAuthor(account: String, handle: String?) -> Author {

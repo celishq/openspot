@@ -5,6 +5,8 @@ public struct SpotRows: Equatable, Sendable {
         let act: GlobalKey.Act
         let title: String
         let icon: String
+        var isChangeable = false
+        var takesTurns = false
     }
 
     static let valueIcon = "slider.horizontal.3"
@@ -27,7 +29,12 @@ public struct SpotRows: Equatable, Sendable {
         func row(_ key: String, _ title: String, _ value: String?, _ kind: SettingRow.Kind, _ icon: String) -> SettingRow {
             SettingRow(spot: spot, name: name, key: key, title: title, value: value, kind: kind, section: nil, icon: icon)
         }
-        let keyRows = self.keys.map { key in row(key.act.setting, key.title, config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text, .key, key.icon) }
+        let keyRows = self.keys.map { key in
+            SettingRow(
+                spot: spot, name: name, key: key.act.setting, title: key.title, value: config.keys.first { $0.spot == spot && $0.act == key.act }?.trigger.text,
+                kind: .key, section: nil, icon: key.icon, isChangeable: key.isChangeable, takesTurns: key.takesTurns
+            )
+        }
         let fieldRows = self.fields.map { field in
             field.isSecret
                 ? row(field.id, field.title, secrets[field.id].map { _ in SettingRow.secretValue }, .secret, field.icon ?? Self.valueIcon)
@@ -38,7 +45,10 @@ public struct SpotRows: Equatable, Sendable {
         }
         let keptRows = kept(in: config).map { row($0.key, Manifest.Setting(id: $0.key).title, $0.value, ["true", "false"].contains($0.value) ? .toggle : .text, Self.valueIcon) }
         let placeRows = tiles.map { place in row(place.key, place.title, String(isShown(in: place, config)), .toggle, place.icon) }
-        return fieldRows + keptRows + keyRows + placeRows
+        let panelRows = config.arrangement.key(of: spot, over: defaults).map { key in
+            [SettingRow(spot: spot, name: name, key: ReservedSetting.panelShortcut, title: "Open in the panel", value: key.text, kind: .key, section: nil, icon: self.keys.first { $0.act == .open }?.icon ?? Self.valueIcon, default: defaults.key(of: spot)?.text)]
+        } ?? []
+        return fieldRows + keptRows + keyRows + panelRows + placeRows
     }
 
     private func detail(of field: Manifest.Setting) -> String? {

@@ -3,11 +3,9 @@ import Foundation
 enum TypesCall: NounCall {
     case write(spot: String?)
 
-    static let noun = CommandNoun("types", group: .build, verbs: [
+    static let noun = CommandNoun("types", verbs: [
         CommandVerb(
-            "", "[id]",
-            "Writes the types of a .js spot to openspot.d.ts beside it, with each handler, input, output, event, binding and command of its uses typed, and the types of a view to Openspot.swift beside the views of a spot, and prints each file. With no id, it writes them for the spot of the current folder."
-        ) { words in
+            "", "[id]") { words in
             words.rest.count > 1 ? nil : Self.write(spot: words.rest.first)
         }
     ])

@@ -25,6 +25,7 @@ extension SettingsView {
             }
         case .openIt:
             openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), item)
+            actionsGroup(of: standing)
         case .hidden:
             hiddenGroup(of: standing)
         case .permissions:
@@ -60,7 +61,7 @@ extension SettingsView {
 
     func spotLine(_ standing: SpotStanding) -> some View {
         row(open: .spotOf(standing.id)) {
-            SettingsSpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
+            SpotIcon(spot: standing.spot, side: SpotTokens.pageRowTile)
             titled(standing.title, "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
             SettingsSpotMark(readiness: standing.readiness)
@@ -71,11 +72,11 @@ extension SettingsView {
     func keyLine(_ row: SettingRow, isOutOfSpot: Bool = false) -> some View {
         HStack(spacing: SpotTokens.pageValueGap) {
             if isOutOfSpot, let spot = book.spots.standing(row.spot)?.spot {
-                SettingsSpotIcon(spot: spot, side: SpotTokens.pageRowTile)
+                SpotIcon(spot: spot, side: SpotTokens.pageRowTile)
             } else {
                 rowTile(row)
             }
-            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.clash(of: row.item) ?? "")
+            titled(isOutOfSpot ? "\(row.name) · \(row.title)" : row.title, book.rows.keyNote(of: row.item) ?? "")
             Spacer(minLength: SpotTokens.pageTrailingGap)
             keycaps(row)
         }
@@ -84,7 +85,7 @@ extension SettingsView {
 
     func keycaps(_ row: SettingRow) -> some View {
         let caps = book.value(of: row).caps
-        let clash = book.rows.clashing.contains(row.item)
+        let clash = book.rows.clash(of: row.item) != nil
         let isRecording = book.recording == row.item
         let field = SpotRoundShape(radius: SpotTokens.pageRecordCorner)
         let ink: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : caps.isEmpty ? .secondary : .primary

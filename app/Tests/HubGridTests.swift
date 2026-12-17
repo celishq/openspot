@@ -35,6 +35,22 @@ final class HubGridTests: PanelCase {
         XCTAssertEqual(hub.grouping, .location)
     }
 
+    func testSettingsIsAlwaysAListAndLeavesTheViewOfTheOtherTabs() async throws {
+        try await arrange()
+        model.show(layout: .icon)
+
+        model.show(tab: .settings)
+
+        XCTAssertEqual(hub.shownLayout, .list)
+        XCTAssertFalse(hub.offersLayouts)
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "1", isCommand: true)))
+        model.show(tab: .spots)
+
+        XCTAssertEqual(hub.shownLayout, .icon)
+        XCTAssertTrue(hub.offersLayouts)
+    }
+
     func testTheNarrowestListColumnHoldsTwoTilesOfTheGrid() {
         let room = HubColumns.listWidths.lowerBound - 2 * SpotTokens.hubMargin
         XCTAssertGreaterThanOrEqual(room, 2 * SpotTokens.hubTileLeast + SpotTokens.hubTileGap)

@@ -118,7 +118,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { probe.run(show: panel.show) }
         }
         #endif
-        let update = AppUpdate { [model] in model.updateIsReady($0) }
+        let update = SparkleFeed.update { [model] in model.updateFound($0) }
         self.update = update
         var parts = mac.mac
         parts.reads = SpotReads(frontApp: { [weak self] in self?.frontApp })

@@ -6,15 +6,20 @@ extension SpotsModel {
     static let grantPause: Duration = .seconds(1)
     static let grantTolerance: Duration = .milliseconds(250)
 
+    public var grant: AccessGrant? {
+        walk.grant
+    }
+
     public func grant(_ spot: String?, needs: [MacAccess]) -> Bool {
         !needs.isEmpty && start(spot.flatMap(found).map { AccessGrant($0, id: spot ?? "", steps: needs, opens: nil) } ?? AccessGrant(spot: spot, steps: needs))
     }
 
     public func endGrant() {
         guard grant != nil else { return }
-        grant = nil
+        walk.end()
         grantWatch?.cancel()
         grantWatch = nil
+        showGrantDrag()
         keepGrant()
         if let ask = runs.accessSheet, runs.floating.contains(ask) { land(ask) }
         readLocks()
@@ -25,15 +30,23 @@ extension SpotsModel {
         guard let kept = files.defaults.stringArray(forKey: Self.grantKey), let api = runs.api else { return }
         files.defaults.removeObject(forKey: Self.grantKey)
         guard var next = AccessGrant(kept: kept, spot: found) else { return }
+        walk.recall(next)
         next.take(await api.system.read(next.steps, from: api.mac, browsers: config.browsers))
         _ = start(next)
     }
 
     public func nextGrantStep() {
-        guard let step = grant?.step else { return }
-        guard step.needsRestart else { return askStep() }
-        let app = runs.api?.app
-        Task { _ = await app?.restart() }
+        switch walk.allow() {
+        case .ask(let step):
+            showGrantDrag()
+            ask(step)
+        case .restart:
+            showTries()
+            keepGrant()
+            let app = runs.api?.app
+            Task { _ = await app?.restart() }
+        case nil: break
+        }
     }
 
     func grant(_ entry: Entry, for action: String? = nil, inWindow: Bool = false) {
@@ -65,12 +78,10 @@ extension SpotsModel {
     private func start(_ next: AccessGrant, from source: String? = nil, isNew: Bool = true) -> Bool {
         grantWatch?.cancel()
         let ask = runs.accessSheet
-        var next = next
-        next.inWindow = next.inWindow || grant?.inWindow == true
-            || ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || isHubOpen)
-        grant = next.step == nil ? nil : next
+        let inWindow = ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || isHubOpen)
+        walk.begin(next, inWindow: inWindow)
         keepGrant()
-        guard grant != nil else { return true }
+        guard let next = grant else { return true }
         if let ask {
             switch grantPlace {
             case .alert: host.alert(next)
@@ -91,23 +102,25 @@ extension SpotsModel {
         endGrant()
         toast(ToastNote(words: done.name.map { "\($0) is ready" } ?? "Openspot can use \(MacAccess.names(done.steps))"), of: done.spot ?? "")
         guard let press else { return }
-        if let id = done.spot, locks[id] != nil { locks[id] = nil }
+        if let id = done.spot { unlock(id) }
         if openSheetID == runs.accessSheet { closeSheet(moving: false) }
         guard let entry = entry(press) else { return }
-        guard entry.kind.opensSheet else { return }
+        guard entry.kind.opensSheet, !entry.spot.opensToKeys else { return }
         runsByID[press]?.forgetAnswer()
         self.press(press)
     }
 
     func take(_ statuses: [MacAccess: AccessStatus]) {
-        guard var next = grant else { return }
-        next.take(statuses)
-        guard next != grant else { return }
-        grant = next
+        guard walk.take(statuses), let next = grant else { return }
+        showGrantDrag()
         guard next.step != nil else { return finish(next) }
         keepGrant()
         showStep(next)
         settingsBook.refresh()
+    }
+
+    private func showGrantDrag() {
+        host.showAccessDrag(into: walk.dragged(inSettings: frontApp == Self.settingsApp))
     }
 
     private func showStep(_ next: AccessGrant) {
@@ -117,8 +130,8 @@ extension SpotsModel {
     }
 
     private func keepGrant() {
-        if let grant, grant.step?.needsRestart == true {
-            files.defaults.set(grant.kept, forKey: Self.grantKey)
+        if let kept = walk.kept {
+            files.defaults.set(kept, forKey: Self.grantKey)
         } else {
             files.defaults.removeObject(forKey: Self.grantKey)
         }
@@ -127,6 +140,7 @@ extension SpotsModel {
     public func frontAppChanged(to id: String?) {
         frontApp = id
         guard grant != nil else { return }
+        showGrantDrag()
         if id == Self.settingsApp {
             if !isPanelHidden, !isHubOpen { host.dismiss() }
             if grantWatch == nil { watchGrant() }
@@ -155,8 +169,16 @@ extension SpotsModel {
         grant?.inWindow == true ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
     }
 
-    private func askStep() {
-        guard let step = grant?.step, let api = runs.api, let read = grantRead else { return }
+    private func showTries() {
+        if let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
+    }
+
+    private func ask(_ step: MacAccess) {
+        guard let api = runs.api, let read = grantRead else { return }
+        if step.ask == .restart {
+            walk.ask()
+            showTries()
+        }
         let (mac, browsers) = (api.mac, config.browsers)
         if grantPlace == .panel, !isPanelHidden { host.dismiss() }
         Task.detached { [weak self] in

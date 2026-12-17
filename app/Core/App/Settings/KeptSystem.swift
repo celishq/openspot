@@ -81,7 +81,6 @@ final class KeptSystem: @unchecked Sendable {
         for access in accesses {
             read[access] = switch access {
             case .automation: Self.joined(automation)
-            case .accessibility: mac.reads?.accessibility(asks: false) ?? .unknown
             default: answered(await mac.accesses?.status(of: access) ?? .unknown, of: access)
             }
         }

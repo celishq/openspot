@@ -24,4 +24,21 @@ final class DocCommandTests: XCTestCase {
             }
         }
     }
+
+    func testEachVerbHasAGistInTheDocs() throws {
+        let pages = try RepoDoc.all().filter { $0.path.hasPrefix("docs/reference/commands-") }.map(\.text).joined(separator: "\n")
+        let gists = Set(RepoDoc.matches(#"(?m)^<summary><code>([^<]+)</code> — .+</summary>$"#, in: pages).map { $0[1] })
+        let commands = CommandNoun.all.flatMap { noun in noun.shown.map { ([noun.name] + $0.words).joined(separator: " ") } }
+
+        XCTAssertGreaterThan(commands.count, 150)
+        XCTAssertEqual(commands.filter { !gists.contains($0) }, [])
+    }
+
+    func testEachNounHasARowInTheNounTableOfACommandPage() throws {
+        let pages = try RepoDoc.all().filter { $0.path.hasPrefix("docs/reference/commands-") }.map(\.text).joined(separator: "\n")
+        let rows = Set(RepoDoc.matches(#"(?m)^\| `([a-z]+)` +\| .+\|$"#, in: pages).map { $0[1] })
+        let nouns = CommandNoun.all.filter { !$0.shown.isEmpty }.map(\.name)
+
+        XCTAssertEqual(nouns.filter { !rows.contains($0) }, [])
+    }
 }

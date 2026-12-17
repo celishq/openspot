@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
-        let (places, app, folder, runs) = (context.places, context.app, context.folder, context.runs)
+        let (places, app, folder, runs, mac) = (context.places, context.app, context.folder, context.runs, context.mac)
         let spotCaller = context.request.caller
         switch self {
         case .new(let name, let starter):
@@ -36,11 +36,13 @@ extension SpotCall {
             }
         case .actions(let id):
             return CommandAnswer.work {
-                let spots = try places.spots.scan().scripts.filter { id == nil || $0.id == id }
+                let kept = places.config.read().actions
+                let spots = try places.spots.scan().scripts.filter { id == nil || $0.id == id }.map { $0.taking(actions: kept) }
                 if let id, spots.isEmpty {
                     throw SpotError.failed(1, "Openspot has no spot \(id). Run `openspot check spots` to see each file that does not load.")
                 }
-                return ManifestSchema.json(spots.map(CallShape.listing(of:)))
+                let gists = (try? mac.readGuide())?.gists ?? .none
+                return ManifestSchema.json(spots.map { CallShape.listing(of: $0, gists: gists) })
             }
         case .stats(let days, let spot, let format, let byVersion):
             return CommandAnswer.work {
@@ -63,7 +65,7 @@ extension SpotCall {
             return CommandAnswer.work {
                 guard StoreSource.namesOneSpot(source) else {
                     let source = SpotSource(text: source, place: folder)
-                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, naming: source.readFolderName())
+                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()))
                     await app?.spotsChanged()
                     return answer
                 }
@@ -217,7 +219,8 @@ extension SpotCall {
             let settings = FieldValues(of: spot, in: chosen, secrets: places.secrets.values(of: spot.id)).settings
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
-                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun
+                callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun,
+                clock: runs?.clock ?? RunClock()
             )
             let begin = Date()
             var first = true

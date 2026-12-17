@@ -4,6 +4,8 @@ import SwiftUI
 struct AccountCard<Name: View, Lines: View, Actions: View>: View {
     let key: String?
     var chop = Chop.plain
+    var own: OwnChop?
+    var moves = false
     var isFocused = false
     @ViewBuilder let name: () -> Name
     @ViewBuilder let lines: () -> Lines
@@ -13,8 +15,8 @@ struct AccountCard<Name: View, Lines: View, Actions: View>: View {
         let shape = SpotRoundShape(radius: SpotTokens.accountCardCorner)
         VStack(spacing: SpotTokens.accountChopGap) {
             if let key {
-                ChopTile(key: key, chop: chop, side: SpotTokens.accountChopSide, isOwn: true)
-                    .environment(\.spotMoves, false)
+                ChopTile(key: key, chop: own?.draft ?? chop, side: SpotTokens.accountChopSide, isOwn: true)
+                    .environment(\.spotMoves, moves)
             } else {
                 SettingsAvatar(side: SpotTokens.accountChopSide)
             }

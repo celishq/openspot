@@ -293,7 +293,7 @@ public final class SpotRun {
     @ObservationIgnored var editing: String?
     @ObservationIgnored var typed: String?
     @ObservationIgnored var waitingFiles: [(message: Message, pipe: CallPipe?)] = []
-    @ObservationIgnored var waitingKeys: [String] = []
+    @ObservationIgnored var waitingKeys: [Message] = []
     @ObservationIgnored var clockShown: Date?
     public internal(set) var page: FlowSheet
 

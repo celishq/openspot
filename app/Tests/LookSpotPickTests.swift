@@ -41,14 +41,17 @@ final class LookSpotPickTests: PanelCase {
         XCTAssertNil(model.lookCard)
     }
 
-    func testTheCardsPlayWhileAppearanceShowsSoTheirLookMovesAndStopOnAnotherPage() async throws {
+    func testTheCardsPlayOnEveryPageOfTheLibraryWhileItsPaneShowsSoTheirLooksMove() async throws {
         try await arrange()
-        XCTAssertFalse(model.cardsPlay)
+        XCTAssertTrue(model.cardsPlay)
 
         model.pick("openspot:\(SettingsPage.Section.look.rawValue)")
         XCTAssertTrue(model.cardsPlay)
 
         model.pick("openspot:\(SettingsPage.Section.general.rawValue)")
+        XCTAssertTrue(model.cardsPlay)
+
+        model.showPane(false)
         XCTAssertFalse(model.cardsPlay)
     }
 

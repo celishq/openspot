@@ -6,6 +6,9 @@ extension SpotRun {
         var call = call
         if case .ask = call.purpose {} else {
             if let action = try? spot.action(call.handler) {
+                if let value = action.value, !call.message.inputs.contains(where: { $0.key == Self.valueInput }) {
+                    call.message.inputs.append(.init(key: Self.valueInput, value: value))
+                }
                 do {
                     call.message.inputs = try action.check.checked(call.message.inputs, keepingUndeclared: true)
                 } catch {

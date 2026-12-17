@@ -52,7 +52,7 @@ private struct SpotSkinFill: View {
         SpotTheme.maskInk
             .visualEffect { content, proxy in
                 let size = CGSize(width: proxy.size.width - 2 * bleed, height: proxy.size.height - 2 * bleed)
-                let place = proxy.frame(in: .named(SpotsView.windowSpace))
+                let place = proxy.frame(in: .spotWindow)
                 let frame = CGRect(x: place.midX - size.width / 2 - corner, y: place.midY - size.height / 2 - corner, width: size.width, height: size.height)
                 return content.colorEffect(coat.shader(of: frame, inset: CGPoint(x: bleed, y: bleed), radius: edge.skinRadius(in: size), in: panel, role: role, seed: seed, pose: pose, picture: picture))
             }

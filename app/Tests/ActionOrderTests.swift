@@ -207,7 +207,7 @@ final class ActionOrderTests: AttachmentCase {
 
         try await wait("the grown menu") { self.model.menuSession?.isGrown == true }
 
-        XCTAssertEqual(model.focus(ofCard: model.selected), .none)
+        XCTAssertEqual(model.focus(ofCard: try XCTUnwrap(model.selection.card)), .none)
         XCTAssertTrue(model.isChipMenu && model.panelShade.isOn)
         XCTAssertTrue(model.placements.allSatisfy { model.panelShade.dims($0.index) })
         XCTAssertFalse(model.panelShade.coversField)
@@ -227,13 +227,14 @@ final class ActionOrderTests: AttachmentCase {
 
     func testASearchThatMatchesNoActionSaysSoInARowOfItsOwn() async throws {
         try await openLink()
-        let lines = try XCTUnwrap(model.menu?.lines)
+        let height = try XCTUnwrap(model.menu?.height)
 
         model.searchMenu("zzz")
 
         XCTAssertEqual(shown, [])
         XCTAssertEqual(model.menu?.miss, "No action matches “zzz”")
-        XCTAssertEqual(model.menu?.lines, lines - 2)
+        XCTAssertLessThan(try XCTUnwrap(model.menu?.height), height)
+        XCTAssertEqual(model.menu?.lines.count, 2)
         model.searchMenu("")
         XCTAssertNil(model.menu?.miss)
     }

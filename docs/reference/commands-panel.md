@@ -8,6 +8,18 @@ openspot panel state
 openspot app status
 ```
 
+| Noun      | Does                                     |
+| --------- | ---------------------------------------- |
+| `panel`   | Opens, drives and arranges the panel.    |
+| `search`  | Chooses what joins the search.           |
+| `session` | Moves between sessions.                  |
+| `app`     | Reads, quits and restarts the app.       |
+| `state`   | Backs up, restores and forgets Openspot. |
+| `update`  | Checks for and installs updates.         |
+| `theme`   | Makes, changes and uses themes.          |
+| `skin`    | Dresses Openspot in a skin or a look.    |
+| `account` | Makes and shows your account.            |
+
 ## The panel
 
 <details>
@@ -318,7 +330,7 @@ Goes to the session after, as `⇧⌘]` does, and past the newest one to the pan
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints the state of the app as one block: `version`, `panel-key`, `fix-key`, `slow`, `login`, `link`, `update`,
+Prints the state of the app as one block: `version`, `macos`, the version of macOS, `model`, the model of the Mac, `panel-key`, `fix-key`, `slow`, `login`, `link`, `update`,
 `calls` and `firstLaunch`.
 
 </details>
@@ -455,7 +467,7 @@ Asks for a new version of the app now.
 
 Needs `app`. Fails in a read. Any spot can run it.
 
-Restarts the app into the update that it downloaded.
+Restarts the app into its update, and downloads the update first when Update automatically is off.
 
 </details>
 
@@ -569,50 +581,100 @@ Reads the theme in use again from its file, and draws with it.
 </details>
 
 <details>
-<summary><code>account show</code> — Prints the public facts of the account.</summary>
+<summary><code>theme set</code> — Sets keys of the theme in use.</summary>
 
 ### theme set
 
-`openspot theme set <key> <value>`
+`openspot theme set <key> <value> [<key> <value>]...`
 
-Sets one key of the theme in use, such as `dark.ink "#FFFFFF"` or `look.corner 20`. Needs `app`. Fails in a read.
+Needs `app`. Fails in a read. Any spot can run it.
+
+Sets keys of the theme in use, such as `dark.ink "#FFFFFF"` or `look.corner 20`, and draws with them.
+
+- A built-in theme can't change, so it sets a copy, which it uses.
+
+</details>
+
+<details>
+<summary><code>skin use</code> — Draws Openspot with a skin.</summary>
 
 ### skin use
 
 `openspot skin use <folder> [--spot <id>]`
 
-Draws Openspot with the [skin](../use/skins.md) of a folder. With `--spot`, only that spot wears it. Needs `app`. Fails in
-a read.
+Needs `app`. Fails in a read. Any spot can run it.
+
+Draws Openspot with the [skin](../use/skins.md) of a folder, which holds a `skin.toml` and its picture. With `--spot` and a look of the looks folder, only the card of that spot wears the look.
+
+</details>
+
+<details>
+<summary><code>skin off</code> — Takes the skin off.</summary>
 
 ### skin off
 
 `openspot skin off [--spot <id>]`
 
-Draws Openspot with its glass again, or only that spot. Needs `app`. Fails in a read.
+Needs `app`. Fails in a read. Any spot can run it.
+
+Takes the skin off, so Openspot draws its glass. With `--spot`, the card of that spot wears no look, only the skin.
+
+</details>
+
+<details>
+<summary><code>skin follow</code> — Gives a spot the look of all spots again.</summary>
 
 ### skin follow
 
 `openspot skin follow <id>`
 
-Gives a spot the look of all spots again. Needs `app`. Fails in a read.
+Needs `app`. Fails in a read. Any spot can run it.
+
+Gives a spot the look of all spots again, after `use` or `off` with `--spot`.
+
+</details>
+
+<details>
+<summary><code>skin edit</code> — Opens the look of a spot.</summary>
 
 ### skin edit
 
 `openspot skin edit <id>`
 
-Opens Settings › Appearance at the look of that spot. Needs `app`. Fails in a read.
+Needs `app`. Fails in a read. Any spot can run it.
+
+Opens Settings › Appearance at the look of that spot.
+
+</details>
+
+<details>
+<summary><code>skin show</code> — Prints the folder of the skin in use.</summary>
 
 ### skin show
 
 `openspot skin show`
 
+Needs no use. Works in a read. Any spot can run it.
+
 Prints the folder of the skin in use, or nothing.
+
+</details>
+
+<details>
+<summary><code>skin open</code> — Opens Appearance.</summary>
 
 ### skin open
 
 `openspot skin open [<picture>]`
 
-Opens Settings › Appearance, and makes a look of a picture. Needs `app`. Fails in a read.
+Needs `app`. Fails in a read. Any spot can run it.
+
+Opens Settings › Appearance, and makes a look of a picture.
+
+</details>
+
+<details>
+<summary><code>account show</code> — Prints the public facts of the account.</summary>
 
 ### account show
 
@@ -685,8 +747,8 @@ Prints the `Authorization` header that signs one request to an `https` link as y
 - Outside a spot, such as in Terminal, it signs with no prompt to a host that an installed spot names in `[authorize]`, since you agreed to it at the install. For any other host it asks for Touch ID or your password first.
 
 ```sh norun
-curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://openspot.sh/analytics/sql)" \
-  --data-binary @q.sql https://openspot.sh/analytics/sql
+curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://api.openspot.sh/analytics/sql)" \
+  --data-binary @q.sql https://api.openspot.sh/analytics/sql
 ```
 
 </details>

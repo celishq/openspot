@@ -39,6 +39,9 @@ extension SpotTokens {
     public static var hubListMin: CGFloat { 2 * (hubTileLeast + hubMargin) + hubTileGap }
     public static let hubPaneRoom: CGFloat = 120
     public static let hubSidebarInset: CGFloat = 8
+    public static let hubHidePill: CGFloat = 36
+    public static let hubHidePillInset: CGFloat = 16
+    public static var hubHidePillFoot: CGFloat { glyph + 2 * hubMargin }
     public static let hubPinchStep: CGFloat = 0.1
     public static var hubListMax: CGFloat { 3 * hubTile + 2 * hubTileGap + 2 * hubMargin }
     public static var hubDetailsMax: CGFloat { 2 * hubListMax }
@@ -75,6 +78,10 @@ extension SpotTokens {
 
     public static let toastMargin: CGFloat = 16
     public static let toastMaxWidth: CGFloat = 560
+    public static let accessDragSize = CGSize(width: 340, height: 76)
+    public static let accessDragIcon: CGFloat = 48
+    public static let accessDragGap: CGFloat = 12
+    public static let accessDragPadding: CGFloat = 14
     public static let toastGlyphGap: CGFloat = 8
     public static let toastIconInset: CGFloat = 9
     public static let toastSymbolScale: CGFloat = 0.6
@@ -93,7 +100,6 @@ extension SpotTokens {
     public static let attachmentShrink: CGFloat = 0.1
     public static let attachmentQuietIcon: CGFloat = 20
     public static var attachmentQuietScale: CGFloat { attachmentQuietIcon / attachmentIcon }
-    public static var attachmentQuietRadius: CGFloat { attachmentIconRadius * attachmentQuietScale }
     public static var attachmentEdge: CGFloat { (cell - attachmentCard) / 2 }
     public static let attachmentCardFade = 0.3
     public static var attachmentSpreadGap: CGFloat { attachmentCard * 0.42 }
@@ -125,6 +131,7 @@ extension SpotTokens {
         width - 2 * menuHeadInset
     }
     public static let menuHeadTitleLines = 2
+    public static let menuDividerRoom: CGFloat = 9
     public static var menuHeadRoom: CGFloat { detailsHeight(lines: menuHeadTitleLines) - detailsTop - detailsFoot + 2 * menuPadding + dividerHeight }
     public static var menuHeadPicture: CGFloat { detailsHeight(lines: 1) - detailsTop - detailsFoot }
     public static let menuHeadBandShare: CGFloat = 0.625
@@ -150,15 +157,9 @@ extension SpotTokens {
 
     public static var peekTextWidth: CGFloat { peekWidth - 4 * padding }
     public static var peekTextFrame: CGFloat { 5 * padding }
-    public static var detailsContentHeight: CGFloat { detailsHeight(lines: detailsLineLimit) - detailsTop - detailsFoot }
 
     static func lines(of text: String, size: Double, room: CGFloat) -> Int {
         max(1, Int((CGFloat(text.count) * CGFloat(size) * glyphWidthShare / room).rounded(.up)))
-    }
-
-    public static func detailsLines(of text: String, besidePicture: Bool = false) -> Int {
-        guard !text.isEmpty else { return besidePicture ? 1 : 0 }
-        return min(detailsLineLimit, lines(of: text, size: layout.type.body, room: detailsWidth - glyph - fieldTextGap))
     }
 
     public static func detailsCaptionLines(of text: String) -> Int {
@@ -205,7 +206,9 @@ extension SpotTokens {
     public static let lineRingLine: CGFloat = 2
 
     public static let menuBarPill = CGSize(width: 40, height: 24)
+    public static let menuBarItemWidth: CGFloat = 48
     public static let menuBarTint = 0.2
+    public static let menuBarPicture: CGFloat = 17
     public static let menuBarGap: CGFloat = 5
     public static let menuBarCountGap: CGFloat = 3
     public static let menuBarPadding: CGFloat = 6
@@ -326,6 +329,14 @@ extension SpotTokens {
     public static let solidSwitchHeight: CGFloat = 16
     public static let solidSwitchInset: CGFloat = 2
     public static let slotButton: CGFloat = 28
+    public static let choiceListRows = 8
+    public static var alertInset: CGFloat { 2 * padding }
+    public static let alertButton: CGFloat = 32
+    public static let alertGap: CGFloat = 16
+    public static let alertKeyRoom: CGFloat = 32
+    public static let alertDot: CGFloat = 5
+    public static let alertDots: CGFloat = 10
+    public static let alertDotsGap: CGFloat = 1
     public static let slotChipPaddingX: CGFloat = 12
 
     public static let workThickLine: CGFloat = 4
@@ -355,7 +366,6 @@ extension SpotTokens {
     public static let pageCompactGap: CGFloat = 12
     public static let pageCompactPadding: CGFloat = 4
     public static let pageHeadingGap: CGFloat = 20
-    public static let pageAccountTile: CGFloat = 28
     public static let pageAccountInset: CGFloat = 10
     public static let pageFormWidth: CGFloat = 640
     public static let pageMargin: CGFloat = 20
@@ -388,18 +398,22 @@ extension SpotTokens {
     public static let pageInfoPadding: CGFloat = 12
     public static let pageHeroGap: CGFloat = 8
     public static let pageEmptyPadding: CGFloat = 24
-    public static let pageDisclosure: CGFloat = 12
     public static let pageFormHeight: CGFloat = 360
-    public static let pageKeySide: CGFloat = 30
     public static let pageNotePadding: CGFloat = 12
-    public static let pageKeyGap: CGFloat = 5
+    public static let pageKeyGapShare: CGFloat = 0.12
     public static let pageKeyRadius: CGFloat = 6
     public static let pageKeyIcon: CGFloat = 14
-    public static var pageKeyIconShift: CGFloat { pageKeyIcon / 3 }
-    public static let pageKeyStagger: CGFloat = 12
-    public static let pageSpaceWidth: CGFloat = 180
-    public static var pageShiftWidth: CGFloat { pageKeySide + pageKeyStagger * 3 - pageKeyGap }
-    public static let pageModifierWidth: CGFloat = 44
+    public static let pageKeyIconShare: CGFloat = 0.35
+    public static let pageHalfKeyIconShare: CGFloat = 0.3
+    public static let pageHalfKeyGapShare: CGFloat = 0.06
+    public static let pageKeyRing: CGFloat = 2
+    public static let pageKeyLineGap: CGFloat = 12
+    public static let pageKeyLineHeight: CGFloat = 32
+
+    public static func pageKeyIcon(unit: CGFloat, isHalf: Bool) -> CGFloat {
+        min(pageKeyIcon, unit * (isHalf ? pageHalfKeyIconShare : pageKeyIconShare))
+    }
+
     public static let pageTileCorner: CGFloat = 0.26
     public static let pageTileRim: CGFloat = 0.5
     public static let pageTileShadowRadius: CGFloat = 0.5
@@ -434,15 +448,16 @@ extension SpotTokens {
     public static let pageLookChipPadding: CGFloat = 12
     public static let pageLookSwatch: CGFloat = 16
     public static var pageLookSwatchRim: CGFloat { pageLookSwatch / 4 }
-    public static let pageLookPictureScale: CGFloat = 2
     public static let pageLookWords: CGFloat = 6
     public static let pageLookRing: CGFloat = 2
     public static let pageLookColumns = 3
     public static let pageLookDash: [CGFloat] = [5, 4]
     public static let pageWishLines = 3
+    public static let filePreviewSize = CGSize(width: 640, height: 760)
     public static let pageSheetWidth: CGFloat = 460
     public static let pageSheetPadding: CGFloat = 24
     public static let pageSheetGap: CGFloat = 14
+    public static let pageSheetIcon: CGFloat = 48
     public static let pageSheetTop: CGFloat = 6
     public static let pageWordsGapX: CGFloat = 24
     public static let pageWordsGapY: CGFloat = 8
@@ -526,7 +541,6 @@ extension SpotTokens {
     public static let windowRowPadding: CGFloat = 10
 
     public static let emblemSide: CGFloat = 26
-    public static let publisherPillGap: CGFloat = 5
 
     public static let storeMarkerWidth: CGFloat = 18
 
@@ -544,7 +558,6 @@ extension SpotTokens {
 
     public static let storeTilePadding: CGFloat = 12
     public static let pageTileRadius: CGFloat = 14
-    public static let storeTileLineGap: CGFloat = 4
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
     public static let pageTypeSegments = 5
@@ -558,6 +571,7 @@ extension SpotTokens {
     public static let hubStageIcon: CGFloat = 64
     public static let hubTile: CGFloat = 190
     public static let hubTileLeast: CGFloat = 124
+    public static let dragStart: CGFloat = 10
     public static let hubTileGap: CGFloat = 12
     public static let hubTileRing: CGFloat = 2
     public static let hubSlotRing: CGFloat = 1
@@ -586,6 +600,10 @@ extension SpotTokens {
     public static let chopLabelRoom: CGFloat = 16
     public static let accountChopSide: CGFloat = 100
     public static let accountChopGap: CGFloat = 12
+    public static let accountChopLineGap: CGFloat = 8
+    public static let accountLayerTile: CGFloat = 96
+    public static let accountLayerCorner: CGFloat = 16
+    public static let accountLayerInset: CGFloat = 12
     public static let accountCardCorner: CGFloat = 16
     public static let accountCardRing: CGFloat = 1.5
     public static let accountCardWidth: CGFloat = 320
@@ -598,33 +616,14 @@ extension SpotTokens {
     public static let chopHalfTurn = 180.0
     public static let chopFlipSwitch = 0.5
     public static let chopLineGap: CGFloat = 4
-    public static let chopShadow: CGFloat = 12
-    public static let chopShadowDrop: CGFloat = 6
-    public static let chopSealShare: CGFloat = 0.3
+    public static let chopMarkGap: CGFloat = 6
     public static let chopMarkShare: CGFloat = 0.37
-    public static let chopSealReach: CGFloat = 0.2
-    public static let chopSealRoom: CGFloat = 0.6
-    public static let chopSealRim: CGFloat = 0.04
+    public static let chopMarkReach: CGFloat = 0.2
     public static let chopSymbolCanvas: CGFloat = 256
     public static let chopSymbolShare: CGFloat = 0.65
-    public static let chopBarrelSide: CGFloat = 18
-    public static let chopBarrelLanePad: CGFloat = 8
-    public static let chopBarrelLaneGap: CGFloat = 6
-    public static let chopBarrelStepShare: CGFloat = 0.92
-    public static let chopBarrelFloorShare: CGFloat = 0.3
-    public static let chopBarrelLead: CGFloat = 10
-    public static let chopBarrelStretch = 0.35
-    public static let chopBarrelSlop: CGFloat = 3
-    public static let chopBarrelCloser = 0.75
-    public static let chopBarrelFadeStart = 5.0
-    public static let chopBarrelFadeEnd = 6.0
-    public static let chopBarrelLinesHeight: CGFloat = 56
-    public static let chopBarrelLines = 2
     public static let chopReleaseSide: CGFloat = 28
-    public static let chopFactSide: CGFloat = 18
     public static let chopTimelinePad: CGFloat = 6
     public static let chopTimelineDash: CGFloat = 3
-    public static let chopBarrelLinesFade = 0.3
     public static let sharedFileGap: CGFloat = 6
     public static let sharedPictureSide: CGFloat = 68
     public static let sharedPictureWidth: CGFloat = 54

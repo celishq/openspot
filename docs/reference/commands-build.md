@@ -10,6 +10,20 @@ openspot check spots
 
 [Build and check a spot](../build-and-check-a-spot.md) shows how these commands work together.
 
+| Noun         | Does                                         |
+| ------------ | -------------------------------------------- |
+| `guide`      | Prints the guide to building a spot.         |
+| `help`       | Prints the commands.                         |
+| `version`    | Prints the version of Openspot.              |
+| `batch`      | Runs one call for each line of stdin.        |
+| `schema`     | Prints the JSON Schema of `spot.toml`.       |
+| `types`      | Writes the types for a spot.                 |
+| `spot`       | Makes, runs, tests and measures a spot.      |
+| `check`      | Checks spots and sheets.                     |
+| `render`     | Draws sheets, cards and windows to pictures. |
+| `playground` | Opens the Playground.                        |
+| `prompt`     | Prints prompts to build and change spots.    |
+
 <details>
 <summary><code>guide</code> — Prints the docs map, or one part.</summary>
 
@@ -35,7 +49,9 @@ Prints the map of the docs, with the address and the size of each part.
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints every verb, grouped by what it's for, or the verbs of a noun and its guide when it has one.
+Prints each noun under the page that holds its commands. With a noun, it prints a line for each verb, and with a
+verb, that verb's entry of these pages. `--json` prints each verb with its form, its gist, its page, its effect and
+whether it needs the app.
 
 </details>
 
@@ -270,7 +286,7 @@ Draws the sheet of an installed spot, or its card with `--card`, dark or light.
 
 ## render panel
 
-`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--signers] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
+`openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
 
 Needs no use. Works in a read. Any spot can run it.
 
@@ -283,8 +299,8 @@ Draws the panel with each installed spot on it, dark or light.
   - `--at` chooses an item, such as `clock`, none of them with `none`, or several with a list such as `clock,notes`.
   - `--view` shows the list as `icon` or `list`, and `--group` groups it by `none`, `location` or `panel`.
   - `--tab` opens the tab of the list, `settings`, `spots` or `store`.
-  - `--hide-pane` draws it without its panel pane, `--hide-list` without its list, `--signers` with the sheet of who
-    signed the spot that `--at` names, and `--smallest` at its smallest width.
+  - `--hide-pane` draws it without its panel pane, `--hide-list` without its list, and `--smallest` at
+    its smallest width.
   - `--menu-at` opens the menu of a right click at a point of the window, and `--actions-at` the ⋯ menu of the details
     of a click at a point, with its first submenu open.
   - `--drag` picks up a spot from the pane or the list, or from a tile at the point of the window that `--from` names,

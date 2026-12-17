@@ -7,7 +7,7 @@ struct SpotSkinPanelPeek<Edge: Shape>: View {
     var body: some View {
         if let skin = SpotSkinCoat.shared.worn?.skin, skin.stickers.contains(where: { $0.part == .panel && $0.depth == .inside && !$0.hidden }) {
             GeometryReader { proxy in
-                let corner = proxy.frame(in: .named(SpotsView.windowSpace)).origin
+                let corner = proxy.frame(in: .spotWindow).origin
                 let room = SpotSkinPanel.size
                 SpotSkinStickers(stickers: skin.stickers.filter { $0.part == .panel }, depth: .inside)
                     .frame(width: room.width, height: room.height)

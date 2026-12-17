@@ -19,6 +19,10 @@ These rules hold for the core spots in `core/`, the spots the project publishes 
 - A spot asks another app to act through an `openspot` command, or names `full-access` in its uses. macOS refuses each
   Apple event from the spot sandbox, so `osascript` can only script locally there. `scripts/check-spots.sh` fails on a
   new one.
+- A spot is signed and shared alone, so it keeps its own copy of the Swift files that staying spots share:
+  `sources/link.swift`, its calls and frames, and `sources/openspot.swift`, which runs a command. Change them in
+  `examples/shot.spot`, then copy each into the others; put what one spot adds in a file of its own.
+  `scripts/check-spots.sh` fails on a copy that differs.
 - A spot keeps its state in `OPENSPOT_DATA`. A folder from `mktemp` that the spot removes is not state.
 - A core or store spot does no work all day: it reads on an event, never on a clock. An example may poll, and its readme
   says so. The one exception is a [job](../docs/reference/protocol.md#how-a-run-ends) that a person's act started: it may
@@ -33,7 +37,7 @@ These rules hold for the core spots in `core/`, the spots the project publishes 
 ## The app's own words
 
 The spots of `core/openspot.spot/` are parts of the app, such as Settings and New spot, and take a few words that no
-other spot gets. In any other spot, `edits`, `starts`, `shown` and the keys of an action below are unknown keys, except `offers = ["attachments"]`,
+other spot gets. In any other spot, `edits`, `starts`, `shown` and the keys of an action below are unknown keys, except `offers`,
 `account` is removed from its uses, and the variables are absent. `builtin` names these spots to the others.
 
 ```toml
@@ -44,8 +48,8 @@ edits = "spots"
 | Word                    | Where       | Does                                                                                           |
 | ----------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
 | `edits`                 | `spot.toml` | `edits = "spots"`: its sheet is also the Edit sheet of each spot. |
-| `starts`                | `spot.toml` | `starts = "first-launch"`: its sheet opens in place of the panel when Openspot first starts. `starts = "access"`: its sheet opens when a spot needs a permission of macOS, and draws the grant that `openspot access grant` prints. |
-| `offers`                | an action   | `offers = ["attachments"]` is open to every spot; [spot.toml](../docs/reference/spot-toml.md) says what it does. `offers = ["actions"]`: the action shows in the ⌘K menu of every card, under the spot's name, and a press calls its handler with the card's id as `item`. Origins after a space, such as `["actions mine, core"]`, fit only the cards of the person's spots (`mine`), of the spots that come with Openspot (`core`), or of the app (`builtin`), `off-panel` fits only a spot that is off the panel, such as one that search finds, and `on-panel` only a card on the panel, and `running` only a card whose spot left a program running in the background. An action `<offered id>.<name>`, such as `[actions."icon.draw"]`, shows in its submenu. |
+| `starts`                | `spot.toml` | `starts = "first-launch"`: its sheet opens in place of the panel when Openspot first starts. `starts = "access"`: its sheet opens when a spot needs a permission of macOS, and draws the grant that `openspot access grant` prints. `starts = "shortcut"`: its sheet opens at `openspot setting change key.<action>`, with the spot and the key as its route, and records the shortcut. |
+| `offers`                | an action   | [Add an action to every card](../docs/connect/other-spots.md#add-an-action-to-every-card) says what `["actions"]` does in every spot. Only an action of the app joins the menu's own groups, with no title: `use` puts it with Open, `away` with Move to Trash, and neither with Settings, such as `["actions mine, away"]`. |
 | `when`                  | an action   | In a JavaScript spot, the name of a function that gets the card's spot id and its origin, and returns whether the offered action shows. The ⌘K menu waits 2 ms for it. |
 | `shortcut`              | an action   | The standard key of an offered action, as a button's `shortcut`.                               |
 | `account`               | `uses`      | It may reach the account key; [account](../docs/reference/spot-toml.md#account) says how.                    |
@@ -63,7 +67,7 @@ file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top 
 
 `make verify` runs `scripts/check-spots.sh`. It fails on a core spot with `every` in its `[on]`, and on a spot that names
 `TMPDIR` or `/tmp` outside `mktemp`. `scripts/breaks/spot-clocks.txt` and `scripts/breaks/spot-state.txt` list
-today's breaks. The comment and motion checks scan only `app/` and `scripts/`.
+today's breaks, and `scripts/breaks/spot-parts.txt` those of Confetti and Windows, which go when each is next signed. The comment and motion checks scan only `app/` and `scripts/`.
 
 A spot's tests of its own code live in its `tests` folder, and its `test` names the command that runs them, such as
 `sh tests/run.sh`. `make verify` runs each one through `scripts/spot-tests.sh`. A test that drives a spot through Openspot

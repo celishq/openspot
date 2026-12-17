@@ -14,7 +14,7 @@ enum HubPicture {
             await model.reload()
             model.panelWillShow()
             await model.waitForShows()
-            model.selected = -1
+            model.selection = .nothing
             model.arrange()
             await model.settingsBook.read()
             if let settings { model.openSettings(at: settings) }
@@ -36,7 +36,6 @@ enum HubPicture {
             if scene.hidesList { model.showList(false) }
             if scene.isSmallest { model.keepColumns(list: HubColumns.listWidths.lowerBound) }
             model.zoomCanvas(scene.zoom ?? .fit)
-            if scene.showsSigners, let at = scene.at { model.showSigners(of: at) }
             let content = PagePicture.still(HubView(model: model).environment(\.spotIsShown, true).overlay(alignment: .topLeading) { SpotSubmenuPicture(model: model) })
             let window = SpotSheetWindow.make(hub: model, remembers: false, content: content)
             if scene.isSmallest, settings != nil {

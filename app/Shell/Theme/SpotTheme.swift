@@ -48,12 +48,13 @@ enum SpotTheme {
     @MainActor static var secondary: Double { current.secondary }
     static let glassFadeReach = 3.0
     static let dragFill = 0.4
+    static let alertDotDim = 0.4
     static let hover = 0.08
     @MainActor static var menuDim: Double { current.menuDim }
     static let shineDim = 0.45
+    static let hideDropDim = 0.5
     static let maskInk = Color.black
     static let liftShadow: CGFloat = 14
-    static let chosenRow = 0.1
     static let liftShadowStrength = 0.25
     static let unfocusedCardStrength = 0.35
     static let attachmentQuietPicture = 0.45
@@ -94,7 +95,6 @@ enum SpotTheme {
     @MainActor static var confirm: SpotColor { loaded.confirm }
     static let onAccent = color(dark: .white, light: .white)
     static let capGlow = 0.28
-    static let capBlank = 0.55
     static let capFace = color(dark: .white.withAlphaComponent(0.08), light: .white.withAlphaComponent(0.6))
     static let capRim = color(dark: .white.withAlphaComponent(0.14), light: .black.withAlphaComponent(0.1))
     static let capEdge = color(dark: .black.withAlphaComponent(0.35), light: .black.withAlphaComponent(0.14))
@@ -106,9 +106,9 @@ enum SpotTheme {
     static let chopFoilOverBody = 0.7
     static let chopFoilColor = 1.0
     static let chopSheenColor = 0.0
-    static let chopSealRing = Color.black.opacity(0.35)
-    static let chopSealDot = Color.white
+    static let chopKeyDot = Color.white
     static let chopFlat = 0.9
+    static let chopNormalLevel = Color(red: 0.5, green: 0.5, blue: 1)
     static let chopKeyPrefix = 0.3
     static let chopTileRim = Color.white.opacity(0.14)
     static let sharedGlyph = Color(red: 0.54, green: 0.31, blue: 0.69)

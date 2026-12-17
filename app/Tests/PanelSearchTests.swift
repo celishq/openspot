@@ -314,7 +314,7 @@ final class PanelSearchTests: PanelCase {
     }
 
     private func menuTitles(at id: String) throws -> [String] {
-        model.selected = try XCTUnwrap(shown.firstIndex(of: id))
+        model.selection = .card(try XCTUnwrap(shown.firstIndex(of: id)))
         guard model.handleKey(ActionKey(name: "k", isCommand: true)) else { return [] }
         let titles = model.menu?.rows.map(\.title) ?? []
         model.closeMenu()
@@ -335,7 +335,7 @@ final class PanelSearchTests: PanelCase {
         XCTAssertFalse(try menuTitles(at: "make\nope").contains(CommandAction.hide.title))
         XCTAssertTrue(try menuTitles(at: "apps\napp").contains(CommandAction.hide.title))
 
-        model.selected = try XCTUnwrap(shown.firstIndex(of: "apps\napp"))
+        model.selection = .card(try XCTUnwrap(shown.firstIndex(of: "apps\napp")))
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == CommandAction.hide.title }))
 

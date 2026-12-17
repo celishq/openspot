@@ -2,40 +2,88 @@ import OpenspotCore
 import SwiftUI
 
 struct StoreAskView: View {
+    let model: SpotsModel
     let store: Store
     let ask: StoreAsk
 
-    static func title(_ ask: StoreAsk) -> String {
+    private var title: String {
         switch ask {
+        case .install(let review): "Add \(review.name)?"
         case .clash(let review): "“\(review.name)” is already in My spots."
         case .update(let change): "Update \(change.name)?"
         case .revert(let change): "Replace your edited \(change.name)?"
         }
     }
 
-    static func message(_ ask: StoreAsk) -> String {
+    private var line: String {
         switch ask {
+        case .install(let review): review.author.map { "By \($0) · Signed" } ?? "No one signed it, so add it only if you trust where it came from."
         case .clash: "Replace moves yours to the Trash. Keep Both installs this one under a new name. Its data stays either way."
         case .update(let change): change.powers.isEmpty ? "This version asks for nothing new." : (["This version asks for more than the one you have:"] + change.powers).joined(separator: "\n")
         case .revert(let change): (["Your copy goes to the Trash, and the version of its store takes its place. Its data stays."] + change.powers).joined(separator: "\n")
         }
     }
 
+    private var warnings: [ReviewSentence] {
+        if case .install(let review) = ask { review.warnings } else { [] }
+    }
+
+    private var item: HubListItem? {
+        let id = switch ask {
+        case .install(let review), .clash(let review): review.id
+        case .update(let change), .revert(let change): change.id
+        }
+        return (model.hub.store + model.hub.installed).first { $0.id == id }
+    }
+
     var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            if let item {
+                HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageSheetIcon)
+                    .padding([.top, .leading], SpotTokens.pageSheetPadding)
+                    .accessibilityHidden(true)
+            }
+            StoreSheet(title: title, line: line) {
+                if !warnings.isEmpty {
+                    VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
+                        ForEach(warnings, id: \.words) { ReviewSentenceRow(sentence: $0) }
+                    }
+                }
+            } buttons: {
+                Spacer(minLength: 0)
+                buttons
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
         switch ask {
-        case .clash:
-            Button("Replace") { Task { await store.confirm(.replace) } }
-                .keyboardShortcut(.defaultAction)
+        case .install(let review):
+            cancel("Cancel")
+            Button("Review") { model.reviewAsked() }
+                .keyboardShortcut(review.isRisky ? .defaultAction : nil)
+            Button("Add") { Task { await store.confirm() } }
+                .keyboardShortcut(review.isRisky ? nil : .defaultAction)
+        case .clash(let review):
+            cancel("Stop")
             Button("Keep Both") { Task { await store.confirm(.keepBoth) } }
-            Button("Stop", role: .cancel) {}
+                .keyboardShortcut(review.isByAnother ? .defaultAction : nil)
+            Button("Replace") { Task { await store.confirm(.replace) } }
+                .keyboardShortcut(review.isByAnother ? nil : .defaultAction)
         case .update:
+            cancel("Cancel")
             Button("Update") { Task { await store.confirm() } }
                 .keyboardShortcut(.defaultAction)
-            Button("Cancel", role: .cancel) {}
         case .revert:
+            cancel("Cancel")
             Button("Replace") { Task { await store.confirm(.replace) } }
                 .keyboardShortcut(.defaultAction)
-            Button("Cancel", role: .cancel) {}
         }
+    }
+
+    private func cancel(_ title: String) -> some View {
+        Button(title) { store.dismissAsk() }
+            .keyboardShortcut(.cancelAction)
     }
 }

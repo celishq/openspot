@@ -8,17 +8,9 @@ final class SpotScreenBackdrop: NSPanel {
 
     static func make(model: SpotsModel) -> SpotScreenBackdrop {
         let window = SpotScreenBackdrop(contentRect: NSScreen.main?.frame ?? .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.level = .floating
         window.ignoresMouseEvents = true
-        window.hidesOnDeactivate = false
-        window.isReleasedWhenClosed = false
-        let hosting = NSHostingView(rootView: ScreenBackdropView(model: model))
-        hosting.sizingOptions = []
-        window.contentView = hosting
-        hosting.layoutSubtreeIfNeeded()
+        window.take(clear: ScreenBackdropView(model: model))
+        window.contentView?.layoutSubtreeIfNeeded()
         return window
     }
 

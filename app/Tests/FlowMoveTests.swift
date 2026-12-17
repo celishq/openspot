@@ -160,7 +160,7 @@ final class FlowMoveTests: PanelCase {
         model.panelWillShow()
         model.query = "zed"
         try await wait("the search row") { self.model.visible.contains { $0.id == "apps\nzed" } }
-        model.selected = model.visible.firstIndex { $0.id == "apps\nzed" } ?? 0
+        model.selection = .card(model.visible.firstIndex { $0.id == "apps\nzed" } ?? 0)
         model.openMenu(on: try XCTUnwrap(model.target))
         let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Uninstall" })
 

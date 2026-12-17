@@ -23,18 +23,37 @@ extension SettingsView {
     @ViewBuilder
     private func signedIn(_ account: AccountStatus) -> some View {
         bare {
-            AccountCard(key: account.id, chop: book.author?.chop ?? .plain) {
+            AccountCard(key: account.id, chop: book.author?.chop ?? .plain, own: book.chop, moves: true) {
                 Text("@\(account.handle.flatMap { AccountHandle($0)?.name } ?? "yourname")")
                     .foregroundStyle(account.handle == nil ? .secondary : .primary)
                     .lineLimit(1)
                     .minimumScaleFactor(SpotType.leastValueScale)
             } lines: {
                 mark(account)
+                if let key = account.shortNpub { Text(key).monospaced() }
                 if let since = account.sinceLine { Text(since) }
+                Group {
+                    if editsChop {
+                        Button("Save") { editsChop = false }
+                            .buttonStyle(.borderedProminent)
+                    } else {
+                        Button("Edit Your Chop") { editsChop = true }
+                    }
+                }
+                .foregroundStyle(.primary)
+                .padding(.top, SpotTokens.accountChopLineGap)
             } actions: {
                 menu(account)
             }
             .padding(.horizontal, -SpotTokens.pageTileBleed)
+        }
+        if editsChop, let key = account.id, let chop = book.author?.chop {
+            group("Layers") {
+                ForEach(ChopLayer.allCases, id: \.self) { AccountChopLayerRow(own: book.chop, key: key, chop: chop, layer: $0) }
+            }
+            group("Chop") {
+                AccountChopRows(own: book.chop, kept: chop)
+            }
         }
         group("Backup") {
             if let sync = account.sync {

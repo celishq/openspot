@@ -12,7 +12,7 @@ struct HubLayers: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.leaveMenu() }
             }
-            SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false)
+            SpotMenuLayer(model: model, item: nil, fieldIsInSheet: false, home: .hub)
                 .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight)
                 .offset(x: origin.x, y: origin.y)
             PanelOverlays(model: model, origin: origin, scale: model.hub.scale)

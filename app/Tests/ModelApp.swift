@@ -13,10 +13,8 @@ struct ModelApp: RunningApp {
     func act(_ act: CardAct, on id: String) async -> Bool { await model.act(act, on: id) }
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async { await model.configChanged(change, to: config) }
     func spotsChanged() async { await model.spotsChanged() }
-    func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool) { (nil, 0, false) }
-    func checkUpdate() async -> Bool { false }
+    func status() async -> (calls: Int, isFirstLaunch: Bool) { (0, false) }
     func slowMotion(_ isOn: Bool?) async -> Bool? { await model.slowMotion(isOn) }
-    func installUpdate() async -> Bool { false }
     func quit() async {}
     func forget() async {}
     func wear(_ skin: Skin?) async { await model.wear(skin) }
@@ -29,6 +27,8 @@ struct ModelApp: RunningApp {
     func pop(_ id: String, all: Bool) async -> Bool { await all ? model.pop(in: id, all: true) : model.pop(in: id) }
     func openSession(_ id: String) async -> Bool { await model.openSession(id) }
     func take(_ act: PanelAct) async -> Bool { await model.take(act) }
+    func answer(to alert: PanelAlert) async -> AlertEnd { await model.alerts.wait(for: alert) }
+    func removeAlert(_ key: PanelAlert.Key) async { await model.alerts.remove(key) }
     func panelState() async -> PanelState { await model.panelState }
     func stepSession(by steps: Int) async -> Bool { await model.stepSession(by: steps) }
     func review(_ id: String) async -> Bool {

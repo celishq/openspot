@@ -4,7 +4,7 @@ extension SpotsModel {
     public func toast(_ note: ToastNote, of spot: String = "", undo: (@MainActor @Sendable () -> Void)? = nil, lasts: TimeInterval = Toasts.duration, settle: (@MainActor () -> Void)? = nil) {
         toasts.add(
             note, spot: spot, mark: ToastMark(of: note, from: entry(spot)?.spot), press: undo ?? press(fixing: note, of: spot), fixKey: note.fix == nil ? nil : config.fixKey,
-            lasts: lasts, settle: settle
+            lasts: note.lasts ?? lasts, settle: settle
         )
         host.toast(note, of: spot)
     }

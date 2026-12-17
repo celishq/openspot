@@ -5,27 +5,33 @@ final class ActionsSpotTests: BuiltInCase {
     func testEachCommandFitsTheCardsOfItsOriginAndHasNoCard() throws {
         let actions = try spot("actions")
 
-        XCTAssertEqual(actions.offeredActions.map(\.action.title), ["Add to Panel", "Remove from Panel", "Share", "Settings", "Edit", "Arrange", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Stop", "Move to Trash"])
-        XCTAssertEqual(actions.offeredActions.map(\.origins), [[], [], [.mine, .core], [], [.mine], [], [], [], [], [], [], [.mine]])
-        XCTAssertEqual(actions.offeredActions.map { $0.action.key?.label ?? "" }, ["", "", "⇧⌘C", "⌘,", "⌘E", "", "", "", "", "", "", "⌘⌫"])
-        XCTAssertEqual(actions.offeredActions.map(\.when), [nil, nil, nil, nil, nil, nil, nil, nil, nil, "hasIcon", nil, nil])
-        XCTAssertEqual(actions.offeredActions.map(\.action.after), [.stay, .stay, .stay, .stay, .stay, .stay, .close, .stay, .stay, .stay, .stay, .stay])
-        XCTAssertEqual(actions.offeredActions.map(\.isOffPanelOnly), [true] + Array(repeating: false, count: 11))
-        XCTAssertEqual(actions.offeredActions.map(\.isOnPanelOnly), [false, true] + Array(repeating: false, count: 10))
-        XCTAssertEqual(actions.offeredActions.map(\.isRunningOnly), Array(repeating: false, count: 10) + [true, false])
-        XCTAssertNil(actions.offeredActions[11].action.confirm)
+        let offers = actions.offeredActions
+        let titles = { (fits: (OfferedAction) -> Bool) in offers.filter(fits).map(\.action.title) }
+
+        XCTAssertEqual(offers.map(\.action.title), ["Stop", "Settings", "Edit", "Share", "Add to Panel", "Remove from Panel", "Move to Trash", "Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
+        XCTAssertEqual(offers.map(\.origins), [[], [], [.mine], [.mine, .core], [], [], [.mine], [], [], [], [], [.mine]])
+        XCTAssertEqual(offers.map { $0.action.key?.label ?? "" }, ["", "⌘,", "⌘E", "⇧⌘C", "", "", "⌘⌫", "", "", "", "", ""])
+        XCTAssertEqual(titles { $0.when != nil }, ["Reset Icon", "Remove from Store"])
+        XCTAssertEqual(titles { $0.action.after == .close }, ["Change Icon"])
+        XCTAssertEqual(titles { $0.conditions == [.offPanel] }, ["Add to Panel"])
+        XCTAssertEqual(titles { $0.conditions == [.onPanel] }, ["Remove from Panel"])
+        XCTAssertEqual(titles { $0.conditions == [.running] }, ["Stop"])
+        XCTAssertEqual(titles { $0.isSearchOnly }, ["Change Icon", "Draw…", "Choose File…", "Reset Icon", "Remove from Store"])
+        XCTAssertEqual(titles { $0.section == .use }, ["Stop"])
+        XCTAssertEqual(titles { $0.section == .away }, ["Add to Panel", "Remove from Panel", "Move to Trash"])
+        XCTAssertEqual(offers.filter { $0.action.confirm != nil }.map(\.action.confirm), ["Removing your spot from the Store."])
         XCTAssertFalse(actions.isFound)
     }
 
     func testEachCommandAsksTheAPI() async throws {
         let actions = try spot("actions")
 
-        for act in ["settings", "edit", "share", "stop", "delete", "arrange"] {
+        for act in ["settings", "edit", "share", "stop", "delete"] {
             try await actions.perform(act, input: "input.openspot.item=weather\n", timeout: 60)
         }
 
         let opened = await app.opened
-        XCTAssertEqual(opened, ["settings at spot/weather", "edit weather", "share weather", "stop weather", "delete weather", "grid at spots"])
+        XCTAssertEqual(opened, ["settings at spot/weather", "edit weather", "share weather", "stop weather", "delete weather"])
     }
 
     func testAddToPanelPutsTheSpotOnTopSelected() async throws {

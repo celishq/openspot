@@ -41,6 +41,12 @@ public struct SpotState: Equatable, Sendable {
         self.face = face
     }
 
+    func with(face: ViewTree) -> SpotState {
+        var state = self
+        state.face = face
+        return state
+    }
+
     public init(output: Frame, header: SpotState) {
         let block = output.root
         let control = output.control

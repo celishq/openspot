@@ -5,19 +5,19 @@ public enum ClipboardCall: NounCall {
     case paste(ClipboardGiven?)
     case read(within: TimeInterval?, blocks: Bool = false)
 
-    static let noun = CommandNoun("clipboard", group: .mac, verbs: [
-        CommandVerb("copy", "[file] [--text text]", "Copies the file as Finder does, the text of --text, or stdin: a PNG, JPEG, HEIC or TIFF as a picture, other bytes as text, and nothing when stdin is empty.", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
+    static let noun = CommandNoun("clipboard", verbs: [
+        CommandVerb("copy", "[file] [--text text]", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
             guard let fit = words.fit else { return nil }
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text)) : nil }
             return fit.rest.count <= 1 ? Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input) : nil
         },
-        CommandVerb("paste", "[file] [--text text]", "Pastes the clipboard into the front app, or into the app that was in front when Openspot showed, never into Openspot. With a file or --text, it pastes that instead, marked so that no clipboard history keeps it, then puts back what the clipboard held.", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
+        CommandVerb("paste", "[file] [--text text]", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
             guard let fit = words.fit else { return nil }
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.paste(.text(text)) : nil }
             return fit.rest.count <= 1 ? Self.paste(fit.rest.first.map(ClipboardGiven.file)) : nil
         },
         CommandVerb(
-            "read", "[--within age] [--blocks]", "Prints the text on the clipboard, or nothing when it holds none. --within prints it only when Openspot first saw that copy within the age, such as 2m: seconds, or a number with s, m, h or d. --blocks prints the copy in its kind, as `openspot timeline add` takes it: `text=`, `url=`, or `file=` once for each file, with `app=` and `icon=` of the app in front when Openspot saw the copy, an image saved to a file and a colour followed by its peek, and nothing for a password, a one-time code or a text over 25 MB.",
+            "read", "[--within age] [--blocks]",
             rule: CallRule(use: .clipboard, used: "read the clipboard")
         ) { words in
             let isBlocks = words.fit?.has("--blocks") == true

@@ -10,23 +10,23 @@ enum SkinCall: NounCall, Equatable {
 
     private static let changes = CallRule.InShow.changes("changes the skin")
 
-    static let noun = CommandNoun("skin", group: .app, verbs: [
-        CommandVerb("use", "<folder> [--spot <id>]", "Draws the surfaces of Openspot with the skin of a folder, which holds a skin.toml and its picture. With --spot and a look of the looks folder, only the card of that spot wears the look.", rule: CallRule(use: .app, used: "changed the skin", inShow: changes)) { words in
+    static let noun = CommandNoun("skin", verbs: [
+        CommandVerb("use", "<folder> [--spot <id>]", rule: CallRule(use: .app, used: "changed the skin", inShow: changes)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.use(fit.rest[0], spot: fit.value("--spot"))
         },
-        CommandVerb("off", "[--spot <id>]", "Takes the skin off, so Openspot draws its glass. With --spot, the card of that spot wears no look, only the skin.", rule: CallRule(use: .app, used: "took the skin off", inShow: changes)) { words in
+        CommandVerb("off", "[--spot <id>]", rule: CallRule(use: .app, used: "took the skin off", inShow: changes)) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.off(spot: fit.value("--spot"))
         },
-        CommandVerb("follow", "<id>", "Gives a spot the look of all spots again, after use or off with --spot.", rule: CallRule(use: .app, used: "changed the skin", inShow: changes)) { words in
+        CommandVerb("follow", "<id>", rule: CallRule(use: .app, used: "changed the skin", inShow: changes)) { words in
             words.rest.count == 1 ? Self.follow(words.rest[0]) : nil
         },
-        CommandVerb("edit", "<id>", "Opens Settings › Appearance at the look of that spot.", rule: CallRule(use: .app, used: "opened Settings", inShow: .changes("opens Settings"))) { words in
+        CommandVerb("edit", "<id>", rule: CallRule(use: .app, used: "opened Settings", inShow: .changes("opens Settings"))) { words in
             words.rest.count == 1 ? Self.edit(words.rest[0]) : nil
         },
-        CommandVerb("show", "", "Prints the folder of the skin in use, or nothing.") { $0.none ? Self.show : nil },
-        CommandVerb("open", "[<picture>]", "Opens Settings › Appearance, and makes a look of a picture.", rule: CallRule(use: .app, used: "opened Settings", inShow: .changes("opens Settings"))) { words in
+        CommandVerb("show", "") { $0.none ? Self.show : nil },
+        CommandVerb("open", "[<picture>]", rule: CallRule(use: .app, used: "opened Settings", inShow: .changes("opens Settings"))) { words in
             words.rest.count <= 1 ? Self.open(words.rest.first) : nil
         }
     ])

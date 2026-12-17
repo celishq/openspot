@@ -25,6 +25,8 @@ review warns you, but it never blocks the add.
   `pbpaste`, the microphone or camera, another program it starts, another app it drives with `osascript`, and files in
   your home folder.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
+- **Draws** shows for a spot with [its own view](docs/further/views.md). Once you install the spot, the view runs inside
+  Openspot, outside the sandbox. Before that, Openspot runs none of it and shows the spot's plain card.
 
 A spot's page in the Hub says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
 your clipboard or Deletes only its own files, with the reason the spot gives for each use under it, and the mark of the macOS permission that a use needs. A spot with Full
@@ -42,11 +44,13 @@ A compiled spot runs the program in its folder, and Openspot can't prove that th
 
 ### An install from a store
 
-An install from a store shows the same review before Openspot copies the spot's folder. That includes Get on a
-spot's page and `openspot store get`.
+Get on a spot's page and `openspot store get` show the same review before Openspot copies the spot's folder.
 
 - In the app, a spot's page is the review, so its Get copies at once. If the spot changed since the page showed it,
   the page shows it again and copies nothing.
+- A spot you drag from the Store onto the panel installs at once, unless no one signed it, it has Full access or it runs
+  by itself. Then Openspot asks first, with its author and each of these warnings. Review opens its page, and Cancel adds
+  nothing.
 - If the spot's id clashes with one of yours, Openspot asks whether to replace yours or keep both.
 - In Terminal, `openspot store get` prints the same review, and copies a spot it warns of only with `--yes`; see
   [`store get`](docs/reference/commands-spots.md#store-get).
@@ -121,7 +125,7 @@ Settings.
 ## Let a spot use what it was refused
 
 When a spot lacks a macOS permission, Openspot asks you for it. The request names the spot and each permission it
-lacks, with the spot's reason for each. It appears in the panel when you press the spot's card, or in an alert over
+lacks, with the spot's reason for each. It appears in the panel when you press the spot's card, or in a dialog over
 Settings when you click Allow… in Needs Attention. Each permission waits for you to click Allow;
 [Let a spot use what it needs](docs/use/change-settings.md#let-a-spot-use-what-it-needs) shows the steps.
 

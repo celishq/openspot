@@ -5,7 +5,7 @@ struct SpotGlassEffect<Edge: Shape>: ViewModifier {
     let isOn: Bool
     let shape: Edge
     var glass: Glass?
-    @Environment(\.spotDrawsGlass) private var drawsGlass
+    @Environment(\.spotMaterial) private var material
     @Environment(\.colorScheme) private var scheme
     @Environment(\.spotWearsSkin) private var wearsSkin
     @Environment(\.spotSkinSpot) private var spot
@@ -17,7 +17,8 @@ struct SpotGlassEffect<Edge: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         let coat = wearsSkin && shape is any SpotSkinEdge ? tried?.worn ?? SpotSkinCoat.shared.worn(of: spot) : nil
-        if drawsGlass {
+        switch material {
+        case .glass:
             content
                 .background {
                     if isOn, let coat, let edge = shape as? any SpotSkinEdge {
@@ -36,7 +37,7 @@ struct SpotGlassEffect<Edge: Shape>: ViewModifier {
                 .overlay { if isOn, let coat, let part { SpotSkinStickers(stickers: coat.skin.on(size).stickers.filter { $0.part == part }, depth: .front) } }
                 .overlay { if isOn, let stickerModel, part == .cards, let spot { CardStickerHandles(model: stickerModel, id: spot, card: size) } }
                 .glassEffect(isOn && coat?.hasSurface != true ? glass ?? SpotTheme.glassVariant.tint(SpotTheme.glassTint.color(in: scheme, own: own)) : .identity, in: shape)
-        } else {
+        case .flat:
             content.overlay { shape.stroke(isOn ? SpotTheme.pictureRim : .clear, lineWidth: SpotTokens.pictureRimLine) }
         }
     }

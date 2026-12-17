@@ -5,7 +5,7 @@ import SwiftUI
 extension SpotTheme {
     static let settingsRim = 0.08
     static let settingsQuietFill = 0.06
-    static let settingsKeyClash = Color.red
+    static let settingsPointedRing = 0.3
     static let settingsKeyInk = Color.white
     static let settingsQuieterFill = 0.04
     static let settingsCapRim = 0.3
@@ -27,7 +27,7 @@ extension SpotTheme {
     static let settingsTileFarShadow = Color.black.opacity(0.08)
     static let settingsTileGlyphShadow = Color.black.opacity(0.2)
     static let settingsLate = Color.orange
-    static let settingsClash = Color.red
+    static let settingsClash = Color.orange
     static let settingsDone = Color.green
     static let settingsAccountTile = Color.gray
     static let settingsBarFade = [Color.black, Color.clear]

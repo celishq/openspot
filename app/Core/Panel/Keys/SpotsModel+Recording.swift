@@ -15,6 +15,7 @@ extension SpotsModel {
         guard askedAnswer != answer else { return }
         askedAnswer = answer
         toggleRecording(id: part.id)
+        askedRecording = part.id
     }
 
     func takeKeyField() {
@@ -50,21 +51,27 @@ extension SpotsModel {
     private func readTakenKeys() {
         let systemKeys = files.systemKeys
         let config = files.config
-        let names = Dictionary(entries.map { ($0.id, $0.spot.name) }, uniquingKeysWith: { first, _ in first })
+        let spots = entries.compactMap(\.spot.rows)
+        let item = recordedSetting
         Task.detached { [weak self] in
-            var taken = systemKeys.read()
-            for key in config.read().keys {
-                guard case .key(let shortcut) = key.trigger else { continue }
-                taken.append(TakenKey(shortcut: shortcut, use: "opens \(names[key.spot] ?? key.spot)"))
-            }
-            await self?.keys.take(taken)
+            let kept = config.read()
+            let rows = SettingCalls.appRows(kept, flags: [:]) + spots.flatMap { $0.rows(in: kept, secrets: [:]) }
+            await self?.keys.take(TakenKeys(rows, system: systemKeys.read()), recording: item)
         }
+    }
+
+    private var recordedSetting: String {
+        guard let page = flow.current, page.spot == runs.shortcutSheet, let route = page.route else {
+            return SettingRow.item(AppSetting.panelKey.rawValue, of: ReservedSetting.appSpot)
+        }
+        return route
     }
 
     public func stopRecording() {
         asOnePress {
             guard recording != nil else { return }
             recording = nil
+            askedRecording = nil
             takeEntryKey()
         }
     }
@@ -112,7 +119,7 @@ extension SpotsModel {
                 return
             }
             if item != nil {
-                if keys.use(of: shortcut) != nil { toast(.failure(keys.words(for: shortcut))) }
+                if keys.isTaken(shortcut) { toast(.failure(keys.words(for: shortcut))) }
             } else if isField {
                 keys.check(shortcut)
             }

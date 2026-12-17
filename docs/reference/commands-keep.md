@@ -1,13 +1,24 @@
 # What your spot keeps
 
-These commands keep your spot's settings, files, caches, timers and timeline:
+These commands keep your spot's settings, actions, files, caches, timers and timeline:
 
 ```sh
 openspot setting get token
+openspot action add standup --title Stand-up
 openspot file read notes.txt
 openspot timer add 2026-11-24T09:25:00+01:00 remind
 openspot timeline list
 ```
+
+| Noun       | Does                                      |
+| ---------- | ----------------------------------------- |
+| `setting`  | Reads, keeps and removes settings.        |
+| `action`   | Adds, changes and removes actions.        |
+| `file`     | Opens, reads, writes and removes files.   |
+| `folder`   | Asks people for a folder.                 |
+| `cache`    | Keeps values that expire.                 |
+| `timer`    | Runs an action at a time.                 |
+| `timeline` | Adds, finds and forgets timeline entries. |
 
 ## Paths
 
@@ -44,8 +55,11 @@ Needs no use. Works in a read. Any spot can run it.
 
 Keeps a setting, or removes it with no value.
 
-- `openspot help setting` lists the keys that Openspot keeps for people, such as `menubar` and `float`, and those of
-  the spot `openspot`.
+- Openspot keeps these keys of each spot for people: `menubar`, `attachment` and `menu`, each `true` or `false`,
+  `open`, `float`, and `key.<command>`, a key such as `ctrl+option+k`, or `shake`, where `none` takes it away.
+- The spot `openspot` keeps `login`, `auto-update`, `link`, `slow`, `panel-key`, `fix-key`, `theme`, the name of a theme,
+  `registries`, domains such as `openspot.sh` split by commas, and `stores`, each a relay and a Blossom server split by
+  a space, the stores split by commas.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it writes to in the spot's
@@ -83,6 +97,8 @@ Runs the action of the setting in the panel, which can ask with a form.
 
 - A `text` setting with the name of one of the spot's `[actions]` shows Choose… on its row, in place of a text field.
   Choose… runs this change, and its form opens as a sheet of the Hub window.
+- `key.<action>` opens a page that records the action's shortcut, such as
+  `openspot setting change key.standup`. People press the keys, so your spot needs no use for it.
 - A form whose one field is a choice sends each tick at once, and Done closes it.
 
 </details>
@@ -97,6 +113,54 @@ Runs the action of the setting in the panel, which can ask with a form.
 Needs `spots`. Fails in a read. Only you can run it.
 
 Removes a value, a secret too. You can also remove one in Settings.
+
+</details>
+
+<details>
+<summary><code>action add</code> — Adds or changes an action of your spot.</summary>
+
+## action add
+
+`openspot action add <id> [--title <words>] [--icon <icon>] [--value <text>] [--spot <spot>]`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Adds an action to your spot while it runs. People find it, give it a shortcut and press it as they do an action of
+`spot.toml`, and Openspot runs `<program> <id>`.
+
+- An `<id>` your spot has already, in `spot.toml` too, keeps what you don't name. So `--title` alone renames an action.
+- Each press gets the action's `--value` as `input.openspot.value=`.
+- A new action needs `--title`. A spot adds 100 at most.
+- `--spot` names another spot, which needs the use `spots`.
+- [Let people add actions](../act/actions.md#let-people-add-actions) shows it at work.
+
+</details>
+
+<details>
+<summary><code>action list</code> — Prints each action your spot has now.</summary>
+
+## action list
+
+`openspot action list [--spot <spot>]`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Prints an item for each titled action your spot has now: its id, its title, its icon and its value.
+`--spot` names another spot, which needs the use `spots`.
+
+</details>
+
+<details>
+<summary><code>action remove</code> — Removes an action and its shortcut.</summary>
+
+## action remove
+
+`openspot action remove <id> [--spot <spot>]`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Removes an action and its shortcut, also an action of `spot.toml`. `openspot action add <id>` brings one of `spot.toml` back.
+`--spot` names another spot, which needs the use `spots`.
 
 </details>
 

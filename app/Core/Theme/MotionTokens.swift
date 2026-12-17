@@ -49,6 +49,7 @@ public enum MotionTokens {
     public static var growSettle: Double { SpotTokens.layout.motion.settle * slow }
     public static let answerPause = 0.15
     public static let searchPause: TimeInterval = 0.2
+    public static let scrollRest: TimeInterval = 0.1
     public static var hoverIntent: TimeInterval { 0.12 * slow }
     public static let skinFlowStep = 1.0 / 30
     public static let skinFlowWrap = 3600.0
@@ -71,20 +72,16 @@ public enum MotionTokens {
     public static var pressedScale: Double { SpotTokens.layout.motion.pressedScale }
     public static var liftedScale: Double { SpotTokens.layout.motion.liftedScale }
     public static var focusedScale: Double { SpotTokens.layout.motion.focusedScale }
+    public static let targetScale = 1.15
     public static let pushedScale = 0.4
     public static let stepFadeWidth = 0.3
     public static let menuStartScale = 0.9
     public static let hiddenOpacity = 0.001
-    public static let edgeScrollSpeed = 500.0
     public static let menuBarSwapScale = 0.5
 
     public static let cardTurn = 12.0
     public static let cardLean = 9.0
     public static let cardPerspective = 0.6
-    public static let cardFollow = 0.18
-    public static let cardDrift = 0.05
-    public static let cardSwaySpeed = (x: 0.6, y: 0.45)
-    public static let cardSwayReach = (x: 0.5, y: 0.35)
     public static let chopFlipPause = 2.0
     public static let chopFlipTolerance = 0.1
     public static let chopMarkScale = 0.4

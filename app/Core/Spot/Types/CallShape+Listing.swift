@@ -1,9 +1,9 @@
 import Foundation
 
 extension CallShape {
-    static func listing(of spot: Spot) -> [String: Any] {
+    static func listing(of spot: Spot, gists: CommandGists = .none) -> [String: Any] {
         let commands = UseCommand.all(for: spot.uses).filter { $0.use != nil }.map { command -> [String: Any] in
-            ["name": command.words.joined(separator: " "), "description": command.about, "inputs": CommandSlot.schema(of: command.slots)]
+            ["name": command.words.joined(separator: " "), "description": gists.verbs[command.words.joined(separator: " ")]?.text ?? "", "inputs": CommandSlot.schema(of: command.slots)]
         }
         return ["spot": spot.id, "actions": actions(of: spot).map(\.listing), "commands": commands]
     }

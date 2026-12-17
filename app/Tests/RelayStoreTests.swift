@@ -277,6 +277,60 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(stranger.output, "[]\n", stranger.errors)
     }
 
+    func testTheOwnerRemovesTheirSpotSoTheStoreListsItNoMoreAndReleasesSaysRemoved() async throws {
+        let release = try await approved()
+        let app = FakeRunningApp()
+
+        let before = try await listed(on: "reader")
+        let removed = try await call(["store", "remove", "cups"], on: "author", app: app)
+        let asked = await app.asked
+        let after = try await listed(on: "reader")
+        let own = try await call(["store", "releases"], on: "author")
+
+        XCTAssertEqual(before, ["cups"])
+        XCTAssertEqual(removed.output, "Removed Cups from relay.openspot.sh.\n", removed.errors)
+        XCTAssertEqual(asked, ["remove a spot from the Store"])
+        XCTAssertEqual(after, [])
+        XCTAssertEqual(own.output, "spot=cups\ntitle=Cups\nversion=1\nstate=removed\nevent=\(release.id)\n\n", own.errors)
+    }
+
+    func testAnAdminRemovesASpotWithAReasonItsAuthorReadsAndANewVersionIsListedOnceApproved() async throws {
+        _ = try await approved()
+
+        let bare = try await call(["store", "remove", "cups"], on: "admin")
+        let removed = try await call(["store", "remove", "cups", "It reads the clipboard without saying so."], on: "admin")
+        let held = try await listed(on: "reader")
+        let own = try await call(["store", "releases", "--json"], on: "author")
+        try change("cups", to: "Cups 2")
+        let next = try await publish()
+        let waiting = try await listed(on: "reader")
+        _ = try await approve(next)
+        let back = try await listed(on: "reader")
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(own.output.utf8)) as? [[String: Any]], own.output + own.errors)
+
+        XCTAssertEqual(bare.code, 1)
+        XCTAssertEqual(bare.errors, "Cups isn't your spot, so give the reason its author reads: `openspot store remove cups <reason>`.\n")
+        XCTAssertEqual(removed.output, "Removed Cups from relay.openspot.sh.\n", removed.errors)
+        XCTAssertEqual(held, [])
+        XCTAssertEqual(rows.first?["state"] as? String, "removed")
+        XCTAssertEqual(rows.first?["reason"] as? String, "It reads the clipboard without saying so.")
+        XCTAssertEqual(waiting, [])
+        XCTAssertEqual(back, ["cups"])
+    }
+
+    func testRemoveOfAnotherAccountsSpotOrOfASpotTheStoreDoesNotShowSaysSo() async throws {
+        _ = try await approved()
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+
+        let stranger = try await call(["store", "remove", "cups", "Spam."], on: "reader")
+        let unknown = try await call(["store", "remove", "plates"], on: "author")
+        let still = try await listed(on: "reader")
+
+        XCTAssertEqual(stranger.errors, "relay.test refused it: restricted: only the owner of the spot or an admin removes it.\n")
+        XCTAssertEqual(unknown.errors, "relay.openspot.sh shows you no spot `plates`. Run `openspot store releases` to see yours.\n")
+        XCTAssertEqual(still, ["cups"])
+    }
+
     func testStoreOpenOfAnEventChecksTheReleaseOpensItsPageAndPrintsTheFolderOfItsFiles() async throws {
         let release = try await published()
         let app = FakeRunningApp()
@@ -558,7 +612,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(SpotProof(installedIn: card), release.proof)
         XCTAssertFalse(FileManager.default.fileExists(atPath: blobs.path))
         XCTAssertEqual(shown?.isCard, true)
-        XCTAssertEqual(shown?.releases.count, 1)
+        XCTAssertEqual(shown?.history.releases.count, 1)
         try await places.getStoreSpot("cups")
         let fetched = server.fetched.count
         try await places.getStoreSpot("cups")
@@ -579,8 +633,21 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(shown)
         XCTAssertTrue(store.isFetchingPage)
         try await wait("the page shows the fetched spot") { store.page?.isCard == false && !store.isFetchingPage }
-        XCTAssertFalse(store.page?.files.isEmpty ?? true)
+        XCTAssertFalse(store.page?.trust.isEmpty ?? true)
         XCTAssertTrue(try places("reader").lock.entries().isEmpty)
+    }
+
+    func testADroppedCardFetchesItsFilesThenInstallsWithNoPageOpen() async throws {
+        _ = try await approved()
+        _ = try await listed(on: "reader")
+        let store = Store(places: places("reader"))
+        await store.read()
+        store.fetch("cups")
+
+        await store.install("cups", at: PanelCell(row: 0, column: 0))
+
+        XCTAssertEqual(try places("reader").lock.entries().count, 1)
+        XCTAssertNil(store.page)
     }
 
     func testTheStorePageOfAFetchedSpotShowsNoLoaderWhileAHoverChecksIt() async throws {
@@ -767,6 +834,8 @@ final class RelayStoreTests: XCTestCase {
         await store.read()
         for blob in hidden { server.keep(blob.data, as: blob.hash) }
         let wasCard = RelayCopy.isCard(card)
+        XCTAssertEqual(store.updates.map(\.id), ["cups"])
+        XCTAssertEqual(store.offered.first { $0.id == "cups" }?.copy, .update)
 
         await store.update("cups")
         guard case .update? = store.ask else { return XCTFail("No ask of the update") }
@@ -847,7 +916,7 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(first.id)")
         XCTAssertEqual(store.updates.map(\.id), ["cups"])
-        XCTAssertEqual(store.page?.button, .update)
+        XCTAssertEqual(store.page?.copy, .update)
     }
 
     func testAStoreReadHashesAnInstalledSpotAgainOnlyWhenItsFolderChanges() async throws {
@@ -864,7 +933,7 @@ final class RelayStoreTests: XCTestCase {
 
         try "#!/bin/sh\necho edited\n".write(to: spots.appendingPathComponent("cups.spot/cups.sh"), atomically: true, encoding: .utf8)
         await store.read()
-        XCTAssertEqual(store.mine["cups"]?.mark, .edited)
+        XCTAssertEqual(store.mine["cups"]?.copy, .edited)
     }
 
     private func formerBuiltIn(_ id: String) throws -> URL {
@@ -887,7 +956,7 @@ final class RelayStoreTests: XCTestCase {
         await store.read()
 
         XCTAssertNotNil(store.mine["cups"])
-        XCTAssertNotEqual(store.mine["cups"]?.mark, .edited)
+        XCTAssertNotEqual(store.mine["cups"]?.copy, .edited)
     }
 
     func testASpotOfTheFormerBuiltInStoreShowsTheDayOfItsRelayRelease() async throws {
@@ -912,7 +981,7 @@ final class RelayStoreTests: XCTestCase {
         var toasts: [String] = []
         let store = Store(places: places("reader"), toast: { toasts.append($0.words) })
         await store.read()
-        let mark = store.mine["cups"]?.mark
+        let mark = store.mine["cups"]?.copy
 
         await store.revert("cups")
         guard case .revert? = store.ask else { return XCTFail("No ask of the revert: \(toasts)") }
@@ -921,7 +990,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(mark, .edited)
         XCTAssertEqual(try String(contentsOf: script, encoding: .utf8), "#!/bin/sh\necho 'title=Cups'\n", toasts.joined(separator: "\n"))
         XCTAssertEqual(try source(of: "cups"), "store:wss://relay.openspot.sh#\(release.id)")
-        XCTAssertNotEqual(store.mine["cups"]?.mark, .edited)
+        XCTAssertNotEqual(store.mine["cups"]?.copy, .edited)
     }
 
     func testAnEditedCopyIsAForkThatTakesNoUpdate() async throws {

@@ -6,19 +6,28 @@ struct HubDropCover: View {
     let size: CGSize
 
     var body: some View {
-        HubCover(shown: model.hubDrop, area: model.hub.dropArea(in: size)) { drop in
-            VStack(spacing: SpotTokens.pageHeroGap) {
-                Image(systemName: drop.symbol)
-                    .font(SpotType.pageEmptySymbol)
-                Text(drop.title)
-                    .font(SpotType.pageHero)
-                if let detail = drop.detail {
-                    Text(detail)
-                        .font(SpotType.pageLine)
-                        .foregroundStyle(.secondary)
+        let area = model.hub.dropArea(in: size)
+        ZStack {
+            if let drop = model.hubDrop {
+                VStack(spacing: SpotTokens.pageHeroGap) {
+                    Image(systemName: drop.symbol)
+                        .font(SpotType.pageEmptySymbol)
+                    Text(drop.title)
+                        .font(SpotType.pageHero)
+                    if let detail = drop.detail {
+                        Text(detail)
+                            .font(SpotType.pageLine)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .spotGlass(.regular, in: SpotRoundShape(SurfaceEdge.window.inner(by: SpotTokens.hubSidebarInset)))
+                .transition(.opacity)
             }
-            .multilineTextAlignment(.center)
         }
+        .frame(width: area.width, height: area.height)
+        .offset(x: area.minX, y: area.minY)
+        .allowsHitTesting(false)
     }
 }

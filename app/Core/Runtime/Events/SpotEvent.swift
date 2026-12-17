@@ -23,7 +23,7 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.sheetMore, takesValue: false, words: nil),
         SpotEvent(name: EventName.clipboard, takesValue: false, words: "when you copy"),
         SpotEvent(name: EventName.frontApp, takesValue: true, words: "when you switch apps"),
-        SpotEvent(name: EventName.appUpdate, takesValue: true, words: "when Openspot downloads an update"),
+        SpotEvent(name: EventName.appUpdate, takesValue: true, words: "when Openspot has an update for you"),
         SpotEvent(name: EventName.accessChange, takesValue: true, words: "when you give a permission of macOS"),
         SpotEvent(name: EventName.appLaunch, takesValue: false, words: "when Openspot starts"),
         SpotEvent(name: EventName.spotInstall, takesValue: false, words: "when you install it"),

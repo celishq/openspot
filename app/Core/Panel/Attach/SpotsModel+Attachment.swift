@@ -131,7 +131,7 @@ extension SpotsModel {
         change(motion, {
             attachments = next
             guard turns else { return }
-            selected = 0
+            selection = .card(0)
             showVisible()
             showChipMenu()
         }) { [weak self] in
@@ -236,10 +236,6 @@ extension SpotsModel {
         let isHidden = attachments.selected == nil && !query.isEmpty
         guard isAttachmentHidden != isHidden else { return }
         isAttachmentHidden = isHidden
-    }
-
-    func showsAttachment(of query: String, in stack: AttachmentStack? = nil) -> Bool {
-        (stack ?? attachments).isOn && !isArranging && !query.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/")
     }
 
     static let thingActionLimit = 5

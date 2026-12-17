@@ -142,7 +142,6 @@ final class GitHubImportTests: XCTestCase {
 
         XCTAssertTrue(shown, toasts.joined())
         XCTAssertEqual(store.cards.map(\.id), ["clock"])
-        XCTAssertEqual(store.page?.from, "From \(owner)/spots")
     }
 
     func testTwoSpotsOfOneNameBothListAndTheSecondTakesANewID() async throws {

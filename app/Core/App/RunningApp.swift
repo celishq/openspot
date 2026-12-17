@@ -3,9 +3,8 @@ import Foundation
 public protocol RunningApp: Sendable {
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async
     func spotsChanged() async
-    func status() async -> (update: String?, calls: Int, isFirstLaunch: Bool)
-    func checkUpdate() async -> Bool
-    func installUpdate() async -> Bool
+    func status() async -> (calls: Int, isFirstLaunch: Bool)
+    var update: AppUpdate? { get async }
     func quit() async
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
@@ -47,6 +46,8 @@ public protocol RunningApp: Sendable {
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
+    func answer(to alert: PanelAlert) async -> AlertEnd
+    func removeAlert(_ key: PanelAlert.Key) async
 }
 
 extension RunningApp {
@@ -54,12 +55,22 @@ extension RunningApp {
         await open(FlowSheet(spot: id))
     }
 
+    public func answer(to alert: PanelAlert) async -> AlertEnd {
+        .stopped
+    }
+
+    public func removeAlert(_ key: PanelAlert.Key) async {}
+
     public func leave(_ id: String) async -> Bool {
         await pop(id, all: false)
     }
 
     public func slowMotion(_ isOn: Bool?) async -> Bool? {
         nil
+    }
+
+    public var update: AppUpdate? {
+        get async { nil }
     }
 
     public func openStore(_ id: String?, search: String?) async -> Bool {

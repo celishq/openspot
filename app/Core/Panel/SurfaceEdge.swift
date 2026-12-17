@@ -24,10 +24,6 @@ public struct SurfaceEdge: Equatable, Sendable {
         self = kind.opensSheet ? .sheet : SurfaceEdge(card: size)
     }
 
-    public init(card size: SpotSize, mark: CardMark) {
-        self.init(card: size)
-    }
-
     public var rim: CGFloat {
         radius * SpotTokens.rimPoint
     }
@@ -38,10 +34,6 @@ public struct SurfaceEdge: Equatable, Sendable {
 
     public func inset(by amount: CGFloat) -> SurfaceEdge {
         SurfaceEdge(radius: radius, inset: inset + amount)
-    }
-
-    public func outset(by amount: CGFloat) -> SurfaceEdge {
-        SurfaceEdge(radius: radius - amount, inset: inset - amount)
     }
 
     public func place(in rect: CGRect) -> CGRect {

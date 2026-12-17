@@ -5,9 +5,14 @@
 - `app/` is the Mac app, built with XcodeGen from `app/project.yml`. Run `xcodegen generate` in `app/` after you
   add or move a file. Targets:
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
+    `Core/Store/` is what the Store offers, with an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
+    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it.
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
+  - `QuickLook/` — the Quick Look extension, which shows a `.spot` file or folder in Finder. It runs in the App Sandbox, so it
+    reads no state of the person and starts no process. It compiles the views of `Shell/` that its page needs, listed in
+    `app/project.yml`. It leaves out `SpotViews` and has a stand-in for `NodeSpotView`, so it never loads a spot's own view.
   - `StandIn/` — a small program for tests: a capability that needs no Mac feature. It does not ship.
   - `Views/` — `openspot-views`, which a Release build runs to compile each view of the core spots into a
     `.view`, beside its source, so that it draws on a Mac with no developer tools. It does not ship. Debug compiles each at
@@ -29,7 +34,7 @@
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [core/AGENTS.md](core/AGENTS.md) holds the rules of a spot and of an
   example.
 - `store/` holds the source of the spots that the project publishes to the relay store, and a test checks them. The app
-  doesn't ship them, since the relay is its only store. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign TO=production` signs each of them, and each core spot but `openspot.spot`, in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account, and `StoreProofTests` checks that each verifies. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/` or `core/`.
+  doesn't ship them, since the relay is its only store. `make spots` lists the spots of `store/`, `examples/` and `admin/` by their ids. `make spots-install S=<id>` copies one into the spots of a Debug build, and with no id it copies every store spot. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign TO=production` signs each of them in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account, and `StoreProofTests` checks that the source of each is as it was signed. A spot whose source is unchanged keeps its version and its signed program, whatever toolchain built it since. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/`. A core spot is part of the app, which signs it, so it holds no `.openspot`, and its page names Openspot as its author.
   `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.
@@ -92,14 +97,14 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
   own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and
   `⌘⌫` Remove on every key row.
-- A card's ⌘K menu holds the standard actions in one order, which `core/openspot.spot/actions.js` offers to every card.
+- A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuSection`). `core/openspot.spot/spot.toml` gives the standard actions their section, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
 - Making and changing a spot both go through one form: describe it, then Copy prompt (`⌘⏎`), which flashes `✓ Copied`
   on the same black button. The prompt tells the agent to finish alone, with no question.
 
 ## Core and Shell
 
-- `Core/` imports only Foundation, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Observation, os, P256K, Security
+- `Core/` imports only Foundation, Compression, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Observation, os, P256K, Security
   and Synchronization. `make verify` runs `scripts/check-core.sh`, which fails on any other import, also after an attribute
   such as `@preconcurrency`.
 - Logic that a window needs goes in `Core/`. Only drawing and window handling go in `Shell/`.
@@ -114,7 +119,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   on a number or a colour written for the look in `Shell/`, outside the token files, `Shell/Picture`, `Shell/Mac` and
   `Shell/Tools`.
 - Glass is system glass, drawn by `spotGlass`, which wraps `glassEffect`. Each shape draws its own glass, outside a
-  `GlassEffectContainer`, since a container drops each opacity and scale after `glassEffect`, and the panel hides an open card and
+  `GlassEffectContainer` (except the bars of `HubFootBar`), since a container drops each opacity and scale after `glassEffect`, and the panel hides an open card and
   hides itself by opacity. The panel's scroll edge is one gradient mask over the scroll view, so it cuts each card and
   its marks row by row. A fade dims the content before `glassEffect` (`spotFade`) and
   keeps the glass whole until its last third (`SpotTheme.glassStrength`), so faded glass never shows a sharp page.
@@ -122,8 +127,8 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   `Shell/`, outside `Shell/Surface/SpotBackdropBlur.swift`.
 - Each app window opens through `SpotSheetWindow.make`, so it has the same title bar, keys and Dock presence, and
   the system material, not glass, so the glass of what it shows stands out. A window whose SwiftUI content brings a toolbar has an empty one before its content, so the toolbar's arrival does not grow
-  the window and lay out its whole content again. A window with a hint ends with `SpotWindowFooter`, its hint and Done; Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
-  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, the screen pick and an off-screen picture.
+  the window and lay out its whole content again. Settings ends at its content, as System Settings does. `make verify` runs `scripts/check-windows.sh`, which fails on a window
+  that `Shell/` makes elsewhere, except the panel and its parts, the screen backdrop under it, the screen guides of its drag, the toast, a float, the app to drag into System Settings, the screen pick and an off-screen picture.
 - A surface has one shape, a `SurfaceEdge` of Core drawn by `SpotRoundShape`, and its glass, its clip, its ring and its
   other marks take that value. A part inside it takes `inner()` of the edge it reads from `spotSurfaceEdge`. A titled
   window follows the corner that macOS gives it. A borderless window gives its
@@ -134,6 +139,19 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
   (`SpotBackdropTint`), both masked by the same small picture of the fade (`SpotBackdropFade`), drawn again only when
   the backdrop's resting shape changes. While its area moves, each frame's picture is cut from slices of one drawn picture (`BackdropFade.slices`), and drawn afresh only when the area has no straight band. The backdrop hides by opacity alone. The Hub's pane shows the panel on the system's inspector background, with no backdrop. A blur that covers the screen
   samples it at `SpotTokens.backdropCoverScale`, since the system blurs it again in each frame in which anything under it changes.
+- The Hub's grid, in `Hub/Grid` of Core and Shell, builds nothing as it scrolls. Core works out each tile's value (`Tile`) and place (`TileLayout`)
+  when the list loads, and a click, a drag and a scroll to a row read that place. A cell (`TileCell`) is reused and shows
+  its tile in layers of its own, since AppKit draws a view again for each strip a scroll exposes. A scroll step touches only the
+  tiles that enter or leave (`TileBand`).
+- The grid scrolls in an AppKit scroll view of its own (`TileScroll`), so a scroll step changes no SwiftUI state. The list lies on
+  the system's sidebar glass, with nothing painted over it, and its tiles pass under the tabs, the title bar and the bars at its foot, where the system blurs them, once at each end
+  (`TileColumn`). The bars at its foot share one glass, since they never fade.
+- A tile's card is a still picture, drawn once by the card's own view off screen (`CardStudio`), and again only when what it shows changes
+  (`TileCard`), its width changes or the theme does. The tile's name and back are a second kept picture (`TileDrawing`). Both
+  are drawn ahead by `TilePictures`, nearest first, and only while the list is still (`ScrollRest`), so a scroll moves finished pictures and checks none. A view that loads
+  what it shows takes `spotLoad` in place of `task`, so the picture waits for it.
+- Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as a Store tile or the stage of
+  a spot's page, is flat: its stage sets `spotMaterial` to flat.
 - A picture drawn off screen cannot hold system glass. It goes through `SpotPicture`, which turns the glass off, and the
   glass check fails on a file of `Shell/Picture` that draws one another way.
 

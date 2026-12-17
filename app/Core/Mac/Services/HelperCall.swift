@@ -6,7 +6,7 @@ public enum HelperCall: NounCall {
     case lift(String, to: String)
     case glyphs(side: Double, fontSize: Double, path: String)
 
-    static let noun = CommandNoun("helper", group: .app, verbs: [
+    static let noun = CommandNoun("helper", isListed: false, verbs: [
         CommandVerb("", rule: CallRule(flags: .ownProcess)) { words in words.one.map(Self.capability) },
         CommandVerb("labels", rule: CallRule(flags: .ownProcess)) { words in words.one.map(Self.labels) },
         CommandVerb("lift", rule: CallRule(flags: .ownProcess)) { words in

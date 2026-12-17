@@ -29,7 +29,6 @@ public struct Spot: Equatable, Sendable {
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
     public private(set) var rows: SpotRows?
-    public private(set) var opensToKeys = false
     private var chosenIcon: Icon?
 
     public init(
@@ -98,7 +97,7 @@ public struct Spot: Equatable, Sendable {
         (left.header === right.header || left.header.facts == right.header.facts) && left.kind == right.kind && left.pick == right.pick
             && left.keepsRecent == right.keepsRecent && left.openTitle == right.openTitle
             && left.frameActions == right.frameActions && left.rows == right.rows
-            && left.opensToKeys == right.opensToKeys && left.chosenIcon == right.chosenIcon && left.isAdded == right.isAdded
+            && left.chosenIcon == right.chosenIcon && left.isAdded == right.isAdded
     }
 
     public var icon: Icon? {
@@ -160,20 +159,24 @@ public struct Spot: Equatable, Sendable {
         throw SpotError.fault("\(self.name) has no action \(id). " + (names.isEmpty ? "It declares no [actions]." : "Name one of its [actions]: \(names.joined(separator: ", "))."))
     }
 
-    public func symbol(of command: String) -> String {
-        Icon(text: self.commands.first { $0.id == command }?.icon)?.symbol ?? self.symbol
+    public func icon(of command: String) -> Icon {
+        Icon(text: self.commands.first { $0.id == command }?.icon) ?? .symbol(self.symbol)
     }
 
-    public var soleCommand: String? {
-        guard self.host == nil, self.commands.count == 1, self.commands[0].after == .close || !self.hasSheet else { return nil }
-        return self.commands.first?.id
+    public var opensToKeys: Bool {
+        self.host == nil && !self.hasSheet && !self.commands.isEmpty
+    }
+
+    public var mainCommand: String? {
+        guard self.host == nil, let first = self.commands.first else { return nil }
+        return !self.hasSheet || self.commands.count == 1 && first.after == .close ? first.id : nil
     }
 
     public var mainAct: MainAct {
         switch kind {
         case .toggle: .toggle
         case .slider: MainAct.none
-        case .launch, .list: soleCommand.map(MainAct.command) ?? .sheet
+        case .launch, .list: mainCommand.map(MainAct.command) ?? .sheet
         }
     }
 
@@ -182,12 +185,14 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var keepsHistory: Bool {
-        soleCommand != nil && self.hasSheet
+        mainCommand != nil && self.hasSheet
     }
 
     private var settingKeys: [SpotRows.Key] {
         let icon = picture
-        let commands = self.commands.map { SpotRows.Key(act: .command($0.id), title: $0.title ?? "", icon: $0.icon ?? icon) }
+        let commands = self.commands.filter { !$0.changes }.map { action in
+            SpotRows.Key(act: .command(action.id), title: action.title ?? "", icon: action.icon ?? icon, isChangeable: isChangeable(action.id), takesTurns: action.takesTurns)
+        }
         let float = offers(.float) ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
@@ -204,9 +209,6 @@ public struct Spot: Equatable, Sendable {
             name: self.name,
             chosen: Set(self.actions.map(\.id))
         )
-        if !self.hasSheet, !self.commands.isEmpty {
-            spot.opensToKeys = true
-        }
         return spot
     }
 
@@ -268,7 +270,6 @@ public struct Spot: Equatable, Sendable {
     func builtIn() -> Spot {
         var spot = self
         spot.isBuiltIn = true
-        spot.offeredActions = self.offeredActions.map { $0.ofTheApp() }
         return spot
     }
 
@@ -318,7 +319,7 @@ public struct Spot: Equatable, Sendable {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
-        case .offers: return !self.isBuiltIn && !header.thingActions.isEmpty
+        case .offers: return !self.isBuiltIn && !(header.thingActions.isEmpty && self.offeredActions.isEmpty)
         case .sheet: return self.hasSheet
         }
     }

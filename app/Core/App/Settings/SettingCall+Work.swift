@@ -10,6 +10,7 @@ extension SettingCall {
                 if let act = GlobalKey.Act(setting: key) {
                     return config.keys.first { $0.spot == spot && $0.act == act }.map { $0.trigger.text + "\n" } ?? ""
                 }
+                if key == ReservedSetting.panelShortcut { return config.arrangement.key(of: spot).map { $0.text + "\n" } ?? "" }
                 if let secret = try secrets.read()[spot]?[key] { return (own == spot ? secret : FieldValues.hidden) + "\n" }
                 return config.setting(key, of: spot).map { $0 + "\n" } ?? ""
             }
@@ -67,6 +68,16 @@ extension SettingCall {
                 await app?.configChanged(.keys, to: config)
                 return ""
             }
+        case .panelShortcut(let spot, let key):
+            CommandAnswer.work {
+                let shortcut = try key.map { key in
+                    guard let shortcut = ActionKey(text: key), shortcut.isCommand else { throw SpotError.failed(1, "Openspot cannot use `\(key)` in the panel. Hold cmd, or cmd and shift, with a letter or a digit.") }
+                    return shortcut
+                }
+                let config = try places.config.change { $0.arrangement.set(key: shortcut, of: spot) }
+                await app?.configChanged(.spots([spot]), to: config)
+                return ""
+            }
         case .appKey(let name, let key):
             CommandAnswer.work {
                 let shortcut = try key.map { key in
@@ -77,26 +88,14 @@ extension SettingCall {
                 await app?.configChanged(.keys, to: config)
                 return ""
             }
-        case .login(let isOn):
-            CommandAnswer.work { [mac = context.mac] in
-                guard let login = mac.login() else { throw SpotError.failed(1, "This copy of Openspot cannot open at login. Move it to Applications, then try again.") }
-                try login.set(isOn)
-                return ""
-            }
-        case .link(let isOn):
-            CommandAnswer.work { [mac = context.mac] in
-                guard let link = mac.link() else { throw SpotError.failed(1, "This copy of Openspot cannot put openspot in Terminal.") }
-                try link.set(isOn)
-                return ""
-            }
-        case .slow(let isOn):
-            if let app {
-                CommandAnswer.work {
-                    _ = await app.slowMotion(isOn)
+        case .turn(let toggle, let isOn):
+            if toggle.needsApp, app == nil {
+                CommandAnswer.notRunning("setting set --spot openspot \(toggle.rawValue)")
+            } else {
+                CommandAnswer.work { [mac = context.mac] in
+                    try await toggle.turn(isOn, mac: mac, app: app)
                     return ""
                 }
-            } else {
-                CommandAnswer.notRunning("setting set --spot openspot slow")
             }
         case .theme(let name): ThemeCall.use(name).work(in: context)
         case .registries(let domains): CommandAnswer.work {

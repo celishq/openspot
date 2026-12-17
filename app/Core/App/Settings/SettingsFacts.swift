@@ -18,13 +18,13 @@ public struct SettingsFacts: Sendable {
         let calls = api.settingCalls
         let rows = ((try? calls.rows(of: [], in: config, flags: flags)) ?? []) + ((try? calls.rows(of: scripts, in: config, flags: nil)) ?? [])
         let listDefaults = [AppSetting.registries.rawValue: api.places.registries(in: config).defaults, AppSetting.stores.rawValue: api.places.stores(in: config).defaults.map(\.text)]
-        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: rows, looks: system.looks, account: system.account, listDefaults: listDefaults)
+        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, system: api.places.systemKeys.read(), spots: Set(SpotStandings(loaded: loaded).all.map(\.id))), looks: system.looks, account: system.account, listDefaults: listDefaults)
     }
 
-    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: [SettingRow], looks: [ListedTheme], account: AccountStatus?, listDefaults: [String: [String]]) {
+    private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: SettingRows, looks: [ListedTheme], account: AccountStatus?, listDefaults: [String: [String]]) {
         access = AccessFacts(accesses)
         spots = SpotStandings(loaded: loaded)
-        self.rows = SettingRows(rows)
+        self.rows = rows
         self.looks = looks
         self.account = account
         self.listDefaults = listDefaults

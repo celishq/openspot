@@ -47,7 +47,7 @@ public struct ConfigFile: Equatable, Sendable {
 
     @discardableResult
     public func change(from kept: KeptConfig? = nil, _ work: (inout Config) throws -> Void) throws -> KeptConfig {
-        try locked {
+        try FileLock(beside: url).hold {
             let old = if let kept, kept.config.isReadable, kept.stamp == disk.readStamp(of: url) {
                 kept.config
             } else {
@@ -63,22 +63,11 @@ public struct ConfigFile: Equatable, Sendable {
     }
 
     public func begin(naming ids: [String]) throws {
-        try locked {
+        try FileLock(beside: url).hold {
             guard try disk.read(url) == nil else { return }
             var config = Config()
             config.arrangement.arrange(ids)
             try disk.write(config.text, to: url)
         }
-    }
-
-    private func locked<Result>(_ work: () throws -> Result) throws -> Result {
-        let folder = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let lock = open(folder.appendingPathComponent(".\(url.lastPathComponent).lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
-        guard lock >= 0 else { throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: folder.path]) }
-        defer { close(lock) }
-        flock(lock, LOCK_EX)
-        defer { flock(lock, LOCK_UN) }
-        return try work()
     }
 }

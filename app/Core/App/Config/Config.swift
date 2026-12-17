@@ -16,6 +16,7 @@ public struct Config: Equatable, Sendable {
     public var arrangement = SpotChoices()
     public var keys: [GlobalKey] = []
     public private(set) var settings: [KeptSetting] = []
+    public internal(set) var actions: [KeptAction] = []
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
     public private(set) var skin: String?
@@ -52,7 +53,7 @@ public struct Config: Equatable, Sendable {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", "stores", SearchChoices.hiddenTable]
+        let known = ["spots", "keys", "settings", KeptAction.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
         let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "skin", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
@@ -61,6 +62,9 @@ public struct Config: Equatable, Sendable {
         arrangement = SpotChoices(choices: document.tables(named: "spots").compactMap { choice(of: $0) })
         keys = document.tables(named: "keys").compactMap { key(of: $0) }
         settings = document.tables(named: "settings").compactMap { setting(of: $0) }
+        actions = document.tables(named: KeptAction.table).compactMap { table in
+            KeptAction(table) ?? unread(table, "config.toml: an action needs a spot and an id.")
+        }
         for table in document.tables(named: "stores") {
             guard let store = store(of: table) else { continue }
             if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
@@ -119,7 +123,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
         return document.text
     }
 
@@ -127,7 +131,7 @@ public struct Config: Equatable, Sendable {
         var sections = Set<Section>()
         var same = other
         if panelKey != other.panelKey || fixKey != other.fixKey || keys != other.keys { sections.insert(.keys) }
-        if arrangement != other.arrangement { sections.insert(.spots) }
+        if arrangement != other.arrangement || actions != other.actions { sections.insert(.spots) }
         if settings != other.settings { sections.insert(.settings) }
         if panel != other.panel { sections.insert(.columns) }
         if search != other.search { sections.insert(.search) }
@@ -136,6 +140,7 @@ public struct Config: Equatable, Sendable {
         same.keys = keys
         same.arrangement = arrangement
         same.settings = settings
+        same.actions = actions
         same.theme = theme
         same.panel = panel
         same.skin = skin

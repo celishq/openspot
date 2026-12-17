@@ -1,0 +1,47 @@
+import Foundation
+
+extension SpotProof {
+    public func history(of authors: [Author], now: Date) -> SignedHistory {
+        SignedHistory(authors: authors, lastRun: lastRun(of: authors, now: now), releases: releases(of: authors, now: now))
+    }
+
+    private func lastRun(of authors: [Author], now: Date) -> SignedRun {
+        let versions = releases.reversed().prefix { $0.account == last.account }.map(\.version)
+        let author = authors.first { $0.account == last.account } ?? Author(account: last.account, handle: last.handle, chop: .plain)
+        return SignedRun(author: author, line: "\(Author.signed(versions)) · \(Self.day(of: last, now: now))", isOwner: last.account == owner.id)
+    }
+
+    private func releases(of authors: [Author], now: Date) -> [SignedRelease] {
+        let firstOwned = releases.firstIndex { $0.account == owner.id }
+        let listed = releases.enumerated().map { index, release in
+            let before = index == 0 ? nil : releases[index - 1]
+            let note: String? = if let before, before.account != release.account {
+                "\(index == firstOwned ? "Forked from" : "A change on") \(name(of: before.account, handle: before.handle, in: authors)) Version \(before.version)"
+            } else if Self.lead(of: release) != before.flatMap(Self.lead) {
+                Self.lead(of: release)
+            } else {
+                nil
+            }
+            return (release, note, index == firstOwned && index > 0)
+        }
+        return listed.reversed().map { release, note, isFork in
+            let author = authors.first { $0.account == release.account } ?? Author(account: release.account, handle: release.handle, chop: .plain)
+            return SignedRelease(
+                author: author, version: release.version, day: Self.day(of: release, now: now), note: note,
+                isFork: isFork, isOwner: release.account == owner.id
+            )
+        }
+    }
+
+    private func name(of account: String, handle: String?, in authors: [Author]) -> String {
+        authors.first { $0.account == account }?.name ?? Author(account: account, handle: handle, chop: .plain).name
+    }
+
+    private static func lead(of release: Release) -> String? {
+        release.event.content.split(separator: "\n").first.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    private static func day(of release: Release, now: Date) -> String {
+        Date(timeIntervalSince1970: TimeInterval(release.event.createdAt)).day(now: now)
+    }
+}

@@ -21,4 +21,8 @@ extension OpenspotApp: AppWindows {
     func alert(_ ask: AccessGrant) {
         windows.alert(ask)
     }
+
+    func showAccessDrag(into access: MacAccess?) {
+        windows.showAccessDrag(into: access)
+    }
 }

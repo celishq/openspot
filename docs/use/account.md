@@ -32,10 +32,16 @@ doesn't know needs one new share.
 
 ## Handles
 
-Your handle names you on the stamp of each spot you share. A confirmed handle reads `@alice` with `✓ openspot.sh` under
-it. Any other reads `@alice·k3j9ab`, with the first six characters of the account's id.
+Your handle names you on the stamp of each spot you share. Under it are your short public key and the month your account
+started, as in Settings › Account. A confirmed handle has `✓ openspot.sh` beside it. Elsewhere, a handle that isn't
+confirmed reads `@alice·k3j9ab`, with the first six characters of the account's id.
 
 To use another registry than `openspot.sh`, add it in Settings › Developer › Handle registries.
+
+## Change your chop
+
+Your chop is the picture on your stamp. To change it, choose Edit Your Chop in Settings › Account. Choose or drop a file
+for each layer, and set how the relief and the finish look. The next time you share a spot, it carries the new chop.
 
 ## What spots can see
 
