@@ -12,7 +12,7 @@ extension AppCall {
                 await app.quit()
                 return CommandAnswer()
             }
-        case .quitOther(let id):
+        case .quitApp(let id):
             return CommandAnswer.work { [quit = context.mac.quitApp] in
                 try await Mac.part(quit, "apps to quit")(id)
                 return ""

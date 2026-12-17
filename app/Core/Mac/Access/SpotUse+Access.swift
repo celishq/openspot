@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotUse {
     private static let accessTable: [SpotUse: (needs: Set<MacAccess>, maybe: Set<MacAccess>)] = {
-        let rules = CommandNoun.all.flatMap { $0.verbs.map(\.rule) } + [ReadSources.browserRule, ReadSources.selectionRule, ReadSources.browserAct("")]
+        let rules = CommandNoun.all.flatMap { $0.verbs.flatMap(\.rules) } + [ReadSources.browserRule, ReadSources.selectionRule, ReadSources.browserAct("")]
         var table: [SpotUse: (needs: Set<MacAccess>, maybe: Set<MacAccess>)] = [:]
         for use in SpotUse.allCases {
             let own = rules.filter { $0.use == use }

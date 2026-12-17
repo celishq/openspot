@@ -46,7 +46,7 @@ public struct CommandLineCall: Equatable, Sendable {
             self.init(name: name, call: call)
             return
         }
-        let rule = call.rule(verb.rule, spot: spot)
+        let rule = call.rule(verb.rule(of: Array(rest.dropFirst(verb.words.count))), spot: spot)
         if reason != nil, let refusal = rule.refusal(of: name) {
             self.init(name: name, call: CallFault.refused(refusal))
             return
@@ -57,12 +57,13 @@ public struct CommandLineCall: Equatable, Sendable {
     static func looseRule(of arguments: [String], spot: String, nouns: [CommandNoun] = CommandNoun.all) -> (name: String, rule: CallRule)? {
         let rest = Array(arguments.dropFirst())
         guard let noun = nouns.first(where: { $0.name == arguments.first }), let verb = noun.verb(of: rest) else { return nil }
-        let rule = noun.loose?(verb, Array(rest.dropFirst(verb.words.count)), spot) ?? verb.rule
+        let values = Array(rest.dropFirst(verb.words.count))
+        let rule = noun.loose?(verb, values, spot) ?? verb.rule(of: values)
         return (([noun.name] + verb.words).joined(separator: " "), rule)
     }
 
-    static func otherUse(of arguments: [String]) -> SpotUse? {
-        CommandNoun.all.first { $0.name == arguments.first }?.verb(of: Array(arguments.dropFirst()))?.otherUse
+    static func valuedUse(of arguments: [String]) -> SpotUse? {
+        CommandNoun.all.first { $0.name == arguments.first }?.verb(of: Array(arguments.dropFirst()))?.valued?.use
     }
 
     var use: SpotUseCall? {
