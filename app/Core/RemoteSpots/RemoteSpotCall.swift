@@ -16,7 +16,8 @@ struct RemoteSpotCall: Sendable {
         self.spot = spot
         self.remote = remote
         self.message = message
-        authorization = AuthorizedHost(text: remote.host).flatMap { spot.authorizedHosts[$0] }.map { _ in Authorization(caller: spot, account: account) }
+        let authorization = Authorization(caller: spot, account: account)
+        self.authorization = AuthorizedHost(text: remote.host).map(authorization.covers) == true ? authorization : nil
     }
 
     func exchange(through fetch: Fetch, in session: URLSession, limit: TimeInterval) async -> Exchange {

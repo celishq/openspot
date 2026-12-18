@@ -32,8 +32,8 @@ struct CallContext {
         Set(((try? places.spots.scan())?.spots ?? []).flatMap(\.authorizedHosts.keys))
     }
 
-    func unaskedHosts() -> Set<AuthorizedHost> {
-        Authorization.unaskedHosts(of: caller, installed: caller == nil ? installedHosts() : []).union(places.config.read().authorizedServers)
+    func readAuthorization() -> Authorization {
+        .reading(Authorization.unaskedHosts(of: caller, installed: caller == nil ? installedHosts() : []).union(places.config.read().authorizedServers), as: places.account)
     }
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {
