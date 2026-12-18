@@ -22,6 +22,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
+    public private(set) var signedServers: [String] = []
     public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
     public private(set) var search = SearchChoices()
@@ -54,7 +55,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", KeptAction.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", Self.signedServersKey, SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -107,6 +108,11 @@ public struct Config: Equatable, Sendable {
         case .string(let domain)?: registries = [domain]
         case nil: break
         default: fault(.registries, "is a list of domains, such as [\"openspot.sh\"].")
+        }
+        switch document.values[Self.signedServersKey] {
+        case .strings(let hosts)?: signedServers = hosts
+        case nil: break
+        default: faults.append("config.toml: \(Self.signedServersKey) is a list of servers, such as [\"example.com\"].")
         }
         switch document.values["columns"] {
         case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
@@ -189,6 +195,13 @@ public struct Config: Equatable, Sendable {
     public mutating func set(registries domains: [String]) {
         registries = domains
         kept.set(AppSetting.registries.rawValue, to: .strings(domains))
+    }
+
+    static let signedServersKey = "signed-servers"
+
+    mutating func set(signedServers hosts: [String]) {
+        signedServers = hosts
+        if hosts.isEmpty { kept.remove(Self.signedServersKey) } else { kept.set(Self.signedServersKey, to: .strings(hosts)) }
     }
 
     public mutating func set(stores: [StoreAddress]) {

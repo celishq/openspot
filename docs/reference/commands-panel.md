@@ -662,3 +662,31 @@ curl -H "Authorization: $(openspot account authorize --method POST --body q.sql 
 ```
 
 </details>
+
+<details>
+<summary><code>account allow</code> — Signs your reads of a server's spots as you.</summary>
+
+### account allow
+
+`openspot account allow <server>`
+
+Needs `network`. Fails in a read. Only you can run it.
+
+Signs each read of the server's spots as you, such as by [`spot browse`](commands-spots.md#spot-browse), so the server
+can show you its private spots. The server is a host, such as `example.com`, or its address. Openspot's own spots
+can run it too, such as Remote spots when you switch on Sign in as you.
+
+</details>
+
+<details>
+<summary><code>account revoke</code> — Reads a server's spots as anyone again.</summary>
+
+### account revoke
+
+`openspot account revoke <server>`
+
+Needs `network`. Fails in a read. Only you can run it.
+
+Undoes [`account allow`](#account-allow) for the server, so each read of its spots goes as anyone.
+
+</details>

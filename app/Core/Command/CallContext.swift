@@ -33,7 +33,7 @@ struct CallContext {
     }
 
     func unaskedHosts() -> Set<AuthorizedHost> {
-        Authorization.unaskedHosts(of: caller, installed: caller == nil ? installedHosts() : [])
+        Authorization.unaskedHosts(of: caller, installed: caller == nil ? installedHosts() : []).union(places.config.read().signedServers.compactMap(AuthorizedHost.init(text:)))
     }
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {

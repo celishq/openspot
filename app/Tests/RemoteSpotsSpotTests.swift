@@ -41,6 +41,10 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
           printf '%s\\n' "$*" >> '\(folder.path)/set'
           exit 0
         fi
+        if [ "$1 $2" = 'account allow' ] || [ "$1 $2" = 'account revoke' ]; then
+          printf '%s\\n' "$*" >> '\(folder.path)/signed'
+          exit 0
+        fi
         if [ "$1 $2" = 'panel top' ]; then
           printf '%s\\n' "$*" >> '\(folder.path)/placed'
           exit 0
@@ -229,6 +233,48 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("added", in: folder), "spot add https://up.test/spots/cities --name Home clocks --yes\n")
             XCTAssertEqual(try self.read("placed", in: folder), "panel top home-clocks --select\n")
             XCTAssertEqual(try self.read("routes", in: folder), "route close\n")
+        }
+    }
+
+    func testAddingAServerSignsInAsYouOnlyWhenYouSwitchItOn() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+
+            let form = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=add\n"))
+            _ = try await Self.text(remoteSpots, "connect", "input.server=up.test\ninput.signin=true\n")
+            _ = try await Self.text(remoteSpots, "connect", "input.server=up.test\ninput.signin=false\n")
+
+            let signIn = form.first { $0.value("field") == "signin" }
+            XCTAssertEqual(signIn?.value("type"), "bool")
+            XCTAssertEqual(signIn?.value("value"), "false")
+            XCTAssertEqual(try self.read("signed", in: folder), "account allow up.test\naccount revoke up.test\n")
+        }
+    }
+
+    func testRemovingAServerReadsItAsAnyoneAgain() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try "up.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
+
+            _ = try await Self.text(remoteSpots, "remove", "input.openspot.item=up.test\n")
+
+            XCTAssertEqual(try self.read("signed", in: folder), "account revoke up.test\n")
+        }
+    }
+
+    func testASpotPageDrawnAgainKeepsTheNameAndTheSettingsYouTyped() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+
+            let typed = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=https://up.test/spots/weather\ninput.name=Home\ninput.setting.city=Lisbon\n"))
+            let cleared = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=https://up.test/spots/weather\ninput.name=\n"))
+
+            XCTAssertEqual(typed.first { $0.value("field") == "name" }?.value("value"), "Home")
+            XCTAssertEqual(typed.first { $0.value("field") == "setting.city" }?.value("value"), "Lisbon")
+            XCTAssertEqual(cleared.first { $0.value("field") == "name" }?.value("value") ?? "", "")
+            XCTAssertEqual(cleared.first { $0.value("field") == "setting.city" }?.value("value"), "Berlin")
         }
     }
 }

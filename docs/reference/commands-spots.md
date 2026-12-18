@@ -150,7 +150,7 @@ Adds a spot to your spots folder and records it in `spots.lock`.
   `https://github.com/owner/spots/tree/main/clock.spot`. Openspot adds it only when someone signed it, leaves it off
   the panel, and fetches it once. To take a newer version, add the link again.
 - The address of a spot on a server ends in `/spots/<id>`, such as `https://example.com/spots/cities`. Openspot reads its
-  `spot.toml` there, signed as you only to a host in an `[authorize]`, and writes the address in its `main`, so each word goes to the server. `--name` gives the spot your
+  `spot.toml` there, signed as you only as [`spot browse`](#spot-browse) signs, and writes the address in its `main`, so each word goes to the server. `--name` gives the spot your
   name, and its id comes from that name, so each name adds another remote spot of the same spot, and the same name again
   updates it; see
   [Run your spot on a server](../further/server.md).
@@ -177,8 +177,9 @@ openspot spot browse http://localhost:8792
 Given the address of one spot, it prints that spot's `item`, with its `title` and `detail`, then a `field` for each of
 its settings, named `setting.<id>`, with its `title`, `type` and default `value`, and an `option` for each choice.
 
-A read is signed as you only when the server's host is in the `[authorize]` of the spot that runs it, or, from Terminal,
-of one of your spots, so a server lists its private spots only to its admins. Any other read goes as anyone. See
+A read is signed as you only to a server that you signed in to with [`account allow`](commands-panel.md#account-allow),
+or whose host is in the `[authorize]` of the spot that runs it, or, from Terminal, of one of your spots, so a server
+lists its private spots only to its admins. Any other read goes as anyone. See
 [Keep a spot private](../further/server.md#keep-a-spot-private).
 
 - When the server can't be reached, or answers anything but 200, it says why and ends with code 1.
