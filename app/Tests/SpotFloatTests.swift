@@ -17,13 +17,14 @@ final class SpotFloatTests: PanelCase {
     }
 
     private func floatList() async throws {
-        try script("list", toml: "[actions.rename]\ninputs.name = { type = 'text', required = true }", """
+        try script("list", toml: "[actions.rename]\ninputs.name = 'text'", """
         \(TestSpot.event)
         item=$(printf '%s\\n' "$in" | \(TestSpot.input("item")))
         case "$1" in
           show) printf 'item=a\\ntitle=%s\\n\\nitem=b\\ntitle=Banana\\n\\nbutton=trash\\ntitle=Trash\\nshortcut=cmd+backspace\\n\\nbutton=rename\\ntitle=Rename\\n' "$ev" ;;
           press) \(TestSpot.notify) "Opened $item" ;;
           trash) \(TestSpot.notify) "Trashed $item" ;;
+          rename) printf 'form=rename\\ntitle=Rename\\n\\nfield=name\\ntitle=Name\\n' ;;
         esac
         """)
         await model.reload()
@@ -124,8 +125,8 @@ final class SpotFloatTests: PanelCase {
 
         model.run(rename, on: SpotsModel.Target(entry: entry, item: model.runsByID["list"]?.list.selectedItem), in: .float)
 
-        XCTAssertEqual(host.shows, 1)
         try await wait("the form in the panel") { model.openSheetID == "list" && model.form?.action.id == "rename" }
+        XCTAssertEqual(host.shows, 1)
     }
 
     func testAPickInAFloatThatAnswersWithAFormOpensTheSpotInThePanelWithTheForm() async throws {

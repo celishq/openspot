@@ -209,10 +209,6 @@ extension SpotsModel {
     }
 
     private func runMain(_ command: String, of entry: Entry) {
-        if let typed = entry.spot.commands.first(where: { $0.id == command }), typed.lacksInput {
-            let action = CommandAction.command(typed)
-            return show(.form(typed.itemForm(title: action.title)), of: action, on: Target(entry: entry, item: nil), prefill: "")
-        }
         let key = assignedKeys.all.first { $0.spot == entry.id && $0.act == .command(command) }
             ?? GlobalKey(spot: entry.id, act: .command(command), trigger: .shake)
         if let words = confirmWords(of: key) {

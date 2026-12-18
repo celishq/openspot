@@ -42,7 +42,7 @@ value glasses >> "$log"
 printf 'out=\ntotal=%s\n' "$(awk '{ sum += $1 } END { print sum }' "$log")"
 ```
 
-When an input is `required` and has no `default`, Openspot asks people for it in a [form](forms.md). An input of type
+A call that lacks a `required` input with no `default` fails, so to ask people for a value, print a [form](forms.md). An input of type
 `[file]` takes files; see [How it takes it](../connect/attachments.md#how-it-takes-it).
 
 ## Run it from your sheet

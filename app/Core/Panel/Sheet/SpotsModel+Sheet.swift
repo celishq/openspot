@@ -345,9 +345,8 @@ extension SpotsModel {
         asOnePress {
             guard let action = createAction, let entry = openEntry else { return }
             let query = openItems?.query ?? ""
-            guard let typed = try? entry.spot.action(action.callName), let input = typed.textInput else { return }
-            guard typed.lacksInput else { return call(action, of: entry, query) }
-            show(.form(typed.itemForm(values: [input.name: query], title: action.title)), of: action, on: Target(entry: entry, item: nil), prefill: "")
+            guard (try? entry.spot.action(action.callName))?.textInput != nil else { return }
+            call(action, of: entry, query)
         }
     }
 

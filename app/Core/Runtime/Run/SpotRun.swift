@@ -17,6 +17,7 @@ public final class SpotRun {
         case refused(String?)
         case done
         case form(ItemForm)
+        case pressForm(ItemForm, action: String)
         case attachment(Thing, key: String?, lasts: TimeInterval?)
         case attachmentFailed(Failure)
     }

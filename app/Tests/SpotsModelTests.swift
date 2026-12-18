@@ -464,9 +464,9 @@ final class SpotsModelTests: PanelCase {
         openGate()
     }
 
-    func testReturnOnASearchThatFindsNothingOpensTheFormOfTheActionThatTakesTextWithTheWordsInIt() async throws {
+    func testReturnOnASearchThatFindsNothingRunsTheActionThatTakesTextWithTheWordsInIt() async throws {
         let given = folder.appendingPathComponent("given").path
-        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n\(TestSpot.sheet)", """
+        try script("list", toml: "[actions.start]\ninputs.minutes = 'text'\n\(TestSpot.sheet)", """
         case "$1" in
           start) sed -n 's/^input.minutes=//p' > '\(given)' ;;
           *) printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
@@ -482,9 +482,6 @@ final class SpotsModelTests: PanelCase {
         try await wait("the row that makes the action") { model.createAction?.title == "Keep awake for…" }
         model.runSelectedItem()
 
-        try await wait("the form") { model.form?.action.id == "start" }
-        XCTAssertEqual(model.form?.draft.values["minutes"], "45")
-        model.submitForm()
         try await wait("the minutes") { (try? String(contentsOfFile: given, encoding: .utf8)) == "45\n" }
     }
 
@@ -645,23 +642,6 @@ final class SpotsModelTests: PanelCase {
 
         try await wait("the form") { model.form?.action.id == "editor" }
         XCTAssertEqual(host.dismissals, 0)
-    }
-
-    func testAButtonWhoseActionLacksARequiredInputOpensItsDrawnFormTitledByTheButton() async throws {
-        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n\(TestSpot.sheet)", """
-        printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\n\\nitem=a\\ntitle=Apple\\n'
-        """)
-        try await model.reloadOnPanel()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("list")
-        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 1 }
-        let start = try XCTUnwrap(model.openEntry?.spot.frameActions.first { $0.id == "start" })
-
-        model.run(start, on: SpotsModel.Target(entry: try XCTUnwrap(model.openEntry), item: nil))
-
-        try await wait("the form") { model.form?.action.id == "start" }
-        XCTAssertEqual(model.form?.draft.form.title, "Keep awake for…")
     }
 
     func testAListDrawsAheadOnlyThePicturesOfTheRowsOnItsFirstScreen() async throws {

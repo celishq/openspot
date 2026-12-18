@@ -34,9 +34,9 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
-    func testReturnAsksForTheRequiredInputsOfTheOneCommandBeforeItRuns() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Berlin\\n' ;; plan) \(TestSpot.notify) 'Ran plan' ;; esac\n"
-            .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = { type = 'number', required = true }\n\(TestSpot.sheet)")
+    func testReturnShowsTheFormThatTheOneCommandPrintsBeforeItRuns() async throws {
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Berlin\\n' ;; plan) grep -q '^input.hour=.' || { printf 'form=plan\\ntitle=Plan a call\\n\\nfield=hour\\ntitle=Hour\\ntype=number\\n'; exit 0; }; \(TestSpot.notify) 'Ran plan' ;; esac\n"
+            .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = 'number'\n\(TestSpot.sheet)")
         await model.reload()
         model.isShown = true
         model.panelWillShow()

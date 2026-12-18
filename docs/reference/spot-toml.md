@@ -417,7 +417,7 @@ An input, an output, or a value of an event takes a type alone, such as `url = "
 | Key           | Is                                                            |
 | ------------- | ------------------------------------------------------------- |
 | `type`        | Required. One of the [types](#types).                         |
-| `required`    | `true` when it can't be empty. Default: `false`.              |
+| `required`    | `true` when each call must give it. Default: `false`.         |
 | `default`     | Its value when it's given none. Not for a list.               |
 | `description` | What it is. A form shows it as the placeholder.               |
 | `options`     | The values of a `choice`. A `choice` needs one at least.      |

@@ -11,6 +11,9 @@ extension SpotRun {
                 }
                 do {
                     call.message.inputs = try action.check.checked(call.message.inputs, keepingUndeclared: true)
+                } catch SpotError.missing(_, let input, let article) where call.isPressed {
+                    refuse(call, SpotError.fault("\(SpotError.missing(action.title ?? action.id, input: input, article: article).reason) To ask people for it, \(spot.name) prints a form when it's missing."))
+                    return true
                 } catch {
                     refuse(call, error)
                     return true
@@ -72,6 +75,10 @@ extension SpotRun {
             if call.marks.contains(.page) {
                 act.first?.end(.moved)
                 showHeld()
+            }
+            if act.first == nil, call.request.isPressed, lines.isForm, let form = ItemForm(output: lines) {
+                call.marks.insert(.picture)
+                return onReport(.pressForm(form, action: call.request.handler))
             }
             if act.first?.take(lines) == true {
                 if lines.isForm {

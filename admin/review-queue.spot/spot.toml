@@ -19,12 +19,12 @@ icon = "checkmark"
 [actions.reject]
 title = "Reject"
 icon = "xmark"
-inputs.reason = { type = "text", required = true, description = "Why, for the author" }
+inputs.reason = { type = "text", description = "Why, for the author" }
 
 [actions.remove]
 title = "Remove from Store"
 icon = "minus.circle"
-inputs.reason = { type = "text", required = true, description = "Why, for the author" }
+inputs.reason = { type = "text", description = "Why, for the author" }
 confirm = "Removing the spot from the Store."
 
 [actions.reveal]
