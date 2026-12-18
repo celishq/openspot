@@ -38,6 +38,7 @@ struct HubList: View {
         .listStyle(.sidebar)
         .contextMenu(forSelectionType: String.self) { _ in }
         .modifier(HubScroll(hub: hub))
+        .background { HubListOutline(hub: hub) }
         .onContinuousHover(coordinateSpace: .global) { phase in
             let id: String? = if case .active(let point) = phase { model.hubRow(atWindow: point) } else { nil }
             if id != hovered { hovered = id }

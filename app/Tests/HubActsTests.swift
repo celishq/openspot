@@ -22,6 +22,11 @@ final class HubActsTests: PanelCase {
         hub.installed.filter { $0.panel == .off }.map(\.id)
     }
 
+    private func keep(row id: String, at rect: CGRect) {
+        let ids = hub.listIDs
+        hub.keep(listRows: HubListRows(count: { ids.count }, index: { rect.contains($0) ? ids.firstIndex(of: id) : nil }, frame: { ids[$0] == id ? rect : nil }))
+    }
+
     private func arrange(offPanel: [String] = []) async throws {
         for name in ["alpha", "beta", "gamma"] {
             try script(name, toml: "title = '\(name.capitalized)'", "")
@@ -148,7 +153,7 @@ final class HubActsTests: PanelCase {
     func testARightClickOnARowOpensTheMenuOfItsCardGrownFromTheRow() async throws {
         try await arrange()
         let row = CGRect(x: 600, y: 200, width: 260, height: 44)
-        hub.keep(row: "beta", at: row)
+        keep(row: "beta", at: row)
 
         model.openRowMenu(at: CGPoint(x: row.midX, y: row.midY))
 
@@ -161,7 +166,7 @@ final class HubActsTests: PanelCase {
     func testARightClickOpensTheMenuAtThePointerUnderItsRow() async throws {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)
-        hub.keep(row: "beta", at: row)
+        keep(row: "beta", at: row)
         hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         let pointer = CGPoint(x: 120, y: row.midY)
 
@@ -177,7 +182,7 @@ final class HubActsTests: PanelCase {
     func testARightClickOnARowLowInTheWindowOpensTheMenuOverTheRow() async throws {
         try await arrange()
         let row = CGRect(x: 10, y: 820, width: 260, height: 44)
-        hub.keep(row: "beta", at: row)
+        keep(row: "beta", at: row)
         hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
 
         model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
@@ -190,7 +195,7 @@ final class HubActsTests: PanelCase {
 
     func testTheActionsButtonOpensTheMenuUnderItsToolbarAtTheClickWithinTheWindow() async throws {
         try await arrange()
-        hub.keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
+        keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
         hub.keep(panelCorner: CGPoint(x: 990, y: 130))
         hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
@@ -207,7 +212,7 @@ final class HubActsTests: PanelCase {
 
     func testTypingInTheHubsMenuOfASpotFindsShowInStoreAndResetToDefaultsWhichTheCardsMenuOnThePanelLacks() async throws {
         try await arrange()
-        hub.keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
+        keep(row: "beta", at: CGRect(x: 10, y: 200, width: 260, height: 44))
         hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.pick("beta")
 
@@ -231,7 +236,7 @@ final class HubActsTests: PanelCase {
     func testCommandKAfterARightClickOpensTheMenuFromTheRowAgain() async throws {
         try await arrange()
         let row = CGRect(x: 10, y: 200, width: 260, height: 44)
-        hub.keep(row: "beta", at: row)
+        keep(row: "beta", at: row)
         hub.keep(bounds: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.openRowMenu(at: CGPoint(x: 120, y: row.midY))
         model.closeMenu()
@@ -246,7 +251,7 @@ final class HubActsTests: PanelCase {
     func testARowKeptInTheWindowMeetsAPointOnThePanelWhereverThePanelLies() async throws {
         try await arrange()
         let row = CGRect(x: 600, y: 200, width: 260, height: 44)
-        hub.keep(row: "beta", at: row)
+        keep(row: "beta", at: row)
         hub.keep(panelCorner: CGPoint(x: 990, y: 50))
 
         model.openRowMenu(at: CGPoint(x: row.midX - 900, y: row.midY + 40))
@@ -258,7 +263,7 @@ final class HubActsTests: PanelCase {
     func testCommandKWithTheListFocusedOpensTheMenuOfThePickedRow() async throws {
         try await arrange()
         let row = CGRect(x: 600, y: 250, width: 260, height: 44)
-        hub.keep(row: "beta", at: row)
+        keep(row: "beta", at: row)
         model.pick("beta")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
