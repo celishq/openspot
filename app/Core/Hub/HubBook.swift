@@ -110,16 +110,18 @@ public final class HubBook {
     }
 
     public func frame(inWindowOf id: String) -> CGRect? {
-        guard shownLayout == .icon else { return outline.index(of: id, in: listRows.count()).flatMap(listRows.frame) }
-        let origin = gridOrigin()
-        guard isListShown, let frame = grid?.frame(of: id)?.offsetBy(dx: origin.x, dy: origin.y), keptBounds.map(frame.intersects) ?? true else { return nil }
-        return frame
+        rowPlaces.frame(of: id)
     }
 
     func row(atWindow point: CGPoint) -> String? {
-        guard shownLayout == .icon else { return listRows.index(point).flatMap { outline.id(at: $0, in: listRows.count()) } }
-        let origin = gridOrigin()
-        return !isListShown ? nil : grid?.tile(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
+        rowPlaces.id(at: point)
+    }
+
+    private var rowPlaces: RowPlaces {
+        switch shownLayout {
+        case .list: .outline(outline, rows: listRows)
+        case .icon: isListShown ? grid.map { .tiles($0, origin: gridOrigin(), bounds: keptBounds) } ?? .hidden : .hidden
+        }
     }
 
     public func keep(bounds rect: CGRect) {
