@@ -87,7 +87,7 @@ class RepoSpotsCase: XCTestCase {
         case "$1 $2" in
           'clipboard copy') cat > '\(folder.path)/clipboard' ;;
           'clipboard read') cat '\(folder.path)/clipboard' 2>/dev/null ;;
-          'clipboard paste') cp '\(folder.path)/clipboard' '\(folder.path)/pasted' ;;
+          'clipboard paste') if [ "$3" = --text ]; then printf '%s' "$4" > '\(folder.path)/pasted'; else cp '\(folder.path)/clipboard' '\(folder.path)/pasted'; fi ;;
           'setting get') cat "\(folder.path)/setting-$3" 2>/dev/null ;;
           'setting set') if [ $# -ge 4 ]; then printf '%s' "$4" > "\(folder.path)/setting-$3"; else rm -f "\(folder.path)/setting-$3"; fi ;;
           'folder pick') cat '\(folder.path)/picked' 2>/dev/null ;;

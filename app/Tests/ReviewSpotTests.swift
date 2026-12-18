@@ -210,7 +210,7 @@ final class ReviewSpotTests: XCTestCase {
 
     func testWhatItCanDoSaysEachFactAsAPlainSentence() throws {
         let quiet = try review("title = 'Copy'\nuses = { clipboard = '' }", body: "rm \"$OPENSPOT_DATA/old\"\n")
-        XCTAssertEqual(quiet.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it"])
+        XCTAssertEqual(quiet.sentences.map(\.words), ["Copies to your clipboard", "Runs only when you use it"])
         XCTAssertEqual(quiet.sentences.first?.symbol, SpotUse.clipboard.symbol)
 
         let busy = try review("title = 'Standup'\nuses = { screen = '' }\n\n[on]\n\"openspot.app.launch\" = true", body: "rm /tmp/x\n")
@@ -241,7 +241,7 @@ final class ReviewSpotTests: XCTestCase {
     func testWhatItCanDoGivesEachDeclaredUseItsReason() throws {
         let copy = try review("title = 'Copy'\nuses = { clipboard = 'Copies the result.', timer = '' }")
 
-        XCTAssertEqual(copy.sentences.first { $0.words == "Reads and fills your clipboard" }?.detail, "Copies the result.")
+        XCTAssertEqual(copy.sentences.first { $0.words == "Copies to your clipboard" }?.detail, "Copies the result.")
         XCTAssertNil(copy.sentences.first { $0.words == "Keeps its own timers" }?.detail)
     }
 
@@ -253,7 +253,7 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertEqual(owner("Opens and closes browser tabs"), .browser)
         XCTAssertEqual(owner("Keeps its own timeline"), .openspot)
         XCTAssertEqual(owner("Runs and changes your other spots"), .openspot)
-        XCTAssertNil(owner("Reads and fills your clipboard"))
+        XCTAssertNil(owner("Copies to your clipboard"))
     }
 
     func testWhatItCanDoNamesNoPermissionApartFromTheUseThatNeedsIt() throws {
@@ -285,7 +285,7 @@ final class ReviewSpotTests: XCTestCase {
     func testWhatItCanDoSaysNoUseTwiceAndNamesNoEvent() throws {
         let copy = try review("title = 'Copy'\nuses = { clipboard = '' }\n\n[on]\n\"openspot.sheet.more\" = true", body: "printf x | pbcopy\n")
 
-        XCTAssertEqual(copy.sentences.map(\.words), ["Reads and fills your clipboard", "Runs only when you use it"])
+        XCTAssertEqual(copy.sentences.map(\.words), ["Copies to your clipboard", "Runs only when you use it"])
     }
 
     func testWhatItCanDoSaysWhatItDoesWithYourDataFirstWithTheMarkOfItsPermission() throws {

@@ -7,7 +7,7 @@ places = ["card"]
 
 [uses]
 attachment = "Puts what you copied in the panel's field."
-clipboard = "Reads what you copy."
+clipboard-read = "Reads what you copy."
 timeline = "Keeps what you copy in the Timeline."
 
 [settings]

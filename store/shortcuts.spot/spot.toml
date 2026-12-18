@@ -7,6 +7,7 @@ places = ["card", "search"]
 
 [uses]
 clipboard = "Copies the output of a shortcut."
+clipboard-read = "Hands what you copied to the shortcut you run with it."
 
 [on]
 "openspot.panel.open" = true

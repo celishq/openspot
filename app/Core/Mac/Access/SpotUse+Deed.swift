@@ -3,8 +3,8 @@ import Foundation
 extension SpotUse {
     var isAboutYourData: Bool {
         switch self {
-        case .fullAccess, .screen, .windows, .color, .clipboard, .calendar, .reminders, .context, .browser, .network, .account: true
-        case .app, .spots, .paste, .power, .bluetooth, .display, .apps, .timer, .attachment, .timeline: false
+        case .fullAccess, .screen, .windows, .color, .clipboardRead, .calendar, .reminders, .context, .browser, .network, .account: true
+        case .app, .spots, .clipboard, .paste, .power, .bluetooth, .display, .apps, .timer, .attachment, .timeline: false
         }
     }
 
@@ -15,7 +15,8 @@ extension SpotUse {
         case .screen: "Takes pictures of your screen"
         case .windows: "Reads and moves your windows"
         case .color: "Picks colours on your screen"
-        case .clipboard: "Reads and fills your clipboard"
+        case .clipboard: "Copies to your clipboard"
+        case .clipboardRead: "Reads your clipboard"
         case .paste: "Types into the front app"
         case .calendar: "Reads and adds events in your calendars"
         case .reminders: "Reads and changes your reminders"

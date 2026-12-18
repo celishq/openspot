@@ -143,7 +143,7 @@ final class RemindersPanelTests: AttachmentCase {
         let board = FakeClipboard()
         use(FakeReminderStore(lists: [family], defaultList: family), clipboard: board)
         board.copy("Call Ann\nabout the flat")
-        try script("copy", toml: "title = 'copy'\nuses = { attachment = '', clipboard = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = { attachment = '', clipboard-read = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add clipboard; echo $? >> '\(path("done"))' ;;
         esac

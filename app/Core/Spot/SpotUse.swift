@@ -3,6 +3,7 @@ import Foundation
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
     case app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display, apps
     case fullAccess = "full-access"
+    case clipboardRead = "clipboard-read"
     case account
 
     static let appOnly: Set<SpotUse> = [.account]
@@ -35,6 +36,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .windows: "Windows"
         case .color: "Colour Picker"
         case .clipboard: "Clipboard"
+        case .clipboardRead: "Clipboard Contents"
         case .paste: "Paste"
         case .calendar: "Calendars"
         case .reminders: "Reminders"
@@ -60,7 +62,8 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         case .screen: "Take a picture or a recording of the screen."
         case .windows: "Read and move the windows of other apps."
         case .color: "Pick a colour on the screen."
-        case .clipboard: "Copy and read the clipboard."
+        case .clipboard: "Copy to the clipboard."
+        case .clipboardRead: "Read what you copied."
         case .paste: "Type the clipboard into the front app."
         case .calendar: "Read and add events."
         case .reminders: "Read, add and tick reminders."

@@ -33,13 +33,13 @@ final class SpotCheckTests: XCTestCase {
     func testACallWhoseUseTheSpotDoesNotListIsAFaultInShellAndInJavaScript() async throws {
         let shell = folder.appendingPathComponent("tea.spot/tea.sh")
         let script = folder.appendingPathComponent("mint.spot/mint.js")
-        try "#!/bin/sh\nkept=$(openspot setting get --spot clipboard history)\nopenspot clipboard read\nopenspot setting get mine\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'\nuses = { clipboard = '' }")
+        try "#!/bin/sh\nkept=$(openspot setting get --spot clipboard history)\nopenspot clipboard read\nopenspot setting get mine\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'\nuses = { clipboard-read = '' }")
         try "export default { async show(_, env) { await env.clipboard.read(); await env.setting.get(key); return 'item=a\\ntitle=A' } }\n".writeScript(to: script, toml: "main = 'mint.js'")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
         XCTAssertEqual(findings.filter { $0.fault.contains("calls") }, [
-            SpotCheck.Finding(spot: "mint", file: script.path, fault: "Mint calls `openspot clipboard read`, which needs clipboard in the uses of its spot.toml. Add it there, or call no such command."),
+            SpotCheck.Finding(spot: "mint", file: script.path, fault: "Mint calls `openspot clipboard read`, which needs clipboard-read in the uses of its spot.toml. Add it there, or call no such command."),
             SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls `openspot setting get`, which needs spots in the uses of its spot.toml. Add it there, or call no such command.")
         ])
     }

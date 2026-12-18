@@ -206,7 +206,8 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `screen`      | Take a screenshot or a recording. | `screen sources`, `screen shot`, `screen record start`, `screen record stop`, `screen record status` | Screen Recording for `screen shot` and `screen record start`; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
 | `windows`     | Read and move the windows of other apps. | `window frame`, `window move`, `window list` | Accessibility | Your spot may list `openspot.window.open` and `openspot.window.close` in `[on]`. |
 | `color`       | Pick a colour on the screen. | `color pick` | Nothing | |
-| `clipboard`   | Copy to and read the clipboard. | `clipboard copy`, `clipboard read` | Nothing | |
+| `clipboard`   | Copy to the clipboard. | `clipboard copy` | Nothing | |
+| `clipboard-read` | Read what you copied. It counts as reading your things. | `clipboard read`, `attachment add clipboard` | Nothing | |
 | `paste`       | Type the clipboard into the front app. | `clipboard paste` | Accessibility | |
 | `calendar`    | Read and add calendar entries. | `calendar events`, `calendar calendars`, `calendar add`, `calendar show` | Calendars; Automation for `calendar show` | |
 | `reminders`   | Read, add and tick reminders. | `reminders due`, `reminders lists`, `reminders in`, `reminders add`, `reminders move`, `reminders done`, `reminders remove`, `reminders show` | Reminders | |

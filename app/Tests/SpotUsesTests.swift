@@ -204,7 +204,7 @@ final class SpotUsesTests: SpotRunsCase {
             (["setting", "list"], "spots"), (["setting", "get", "--spot", "other", "k"], "spots"),
             (["setting", "get", "k"], nil), (["setting", "set", "k", "v"], nil), (["screen", "sources"], "screen"),
             (["window", "move", "0 0 1 1"], "windows"), (["clipboard", "copy"], "clipboard"), (["clipboard", "paste"], "paste"),
-            (["clipboard", "read"], "clipboard"),
+            (["clipboard", "read"], "clipboard-read"),
             (["calendar", "events"], "calendar"), (["reminders", "lists"], "reminders"), (["version"], nil),
             (["power", "lid-closed"], "power"), (["power", "readings"], nil),
             (["spot", "stats"], nil), (["spot", "list"], nil), (["event", "emit", "a.b"], nil)

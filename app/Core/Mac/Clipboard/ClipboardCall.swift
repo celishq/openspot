@@ -18,7 +18,7 @@ public enum ClipboardCall: NounCall {
         },
         CommandVerb(
             "read", "[--within age] [--blocks]",
-            rule: CallRule(use: .clipboard, used: "read the clipboard")
+            rule: CallRule(use: .clipboardRead, used: "read the clipboard")
         ) { words in
             let isBlocks = words.fit?.has("--blocks") == true
             return Self.within(in: words.fit).map { Self.read(within: $0, blocks: isBlocks) }
