@@ -126,18 +126,22 @@ final class LinksSpotTests: RepoSpotsCase {
             let data = folder.appendingPathComponent(".config/openspot/data/links")
             try #"[{"id":"1","title":"Site","url":"https://none.test"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
             let row = SpotItem(title: "Site", run: "1")
-            var draft = FormDraft(form: try await links.form(edit, item: row, timeout: 60))
+            let (form, page) = try await self.pushedForm(edit, of: links, item: row, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("https://icons.test", for: "url")
 
-            _ = try await links.submit(edit, item: row, draft: draft, timeout: 60)
+            _ = try await links.submit(edit, item: nil, draft: draft, page: page, timeout: 60)
 
+            XCTAssertEqual(form.title, "Edit link")
+            XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Edit link\nroute back\n")
+            XCTAssertEqual(try self.read("selected", in: folder), "1\n")
             XCTAssertEqual(try self.read("fetched", in: folder), "https://icons.test\n")
         }
     }
 
     func testNewTakesTheTextOfASlashCommandAsItsLink() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             let new = try await self.action("new", of: links)
             XCTAssertEqual(new.placeholder, "Link to add")
 
@@ -145,8 +149,7 @@ final class LinksSpotTests: RepoSpotsCase {
             XCTAssertFalse(try links.action("new").lacksInput)
 
             for input in ["", "input.url=example.com\n"] {
-                let output = try await Self.answer(of: links, "new", input: input)
-                let form = try XCTUnwrap(ItemForm(output: output), input)
+                let form = try await self.pushedForm(new, of: links, item: nil, input: input, in: folder).form
                 XCTAssertEqual(form.title, "New link")
                 XCTAssertEqual(form.fields.map(\.label), ["Link", "Name"])
                 XCTAssertEqual(form.fields.map { $0.required == true }, [true, false])
@@ -159,13 +162,16 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             let new = try await action("new", of: links)
-            var draft = FormDraft(form: try await links.form(new, item: nil, timeout: 60))
+            let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("Docs", for: "title")
             draft.set(" github.com/a/b ", for: "url")
-            _ = try await links.submit(new, item: nil, draft: draft, timeout: 60)
+            _ = try await links.submit(new, item: nil, draft: draft, page: page, timeout: 60)
 
             let saved = try await links.items(timeout: 60).items
             let item = try XCTUnwrap(saved.first { $0.title == "Docs" })
+            XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title New link\nroute back\n")
+            XCTAssertEqual(try self.read("selected", in: folder), item.run + "\n")
             XCTAssertEqual(item.subtitle, "github.com")
             XCTAssertEqual(item.hides, ["reveal"])
 
@@ -180,21 +186,23 @@ final class LinksSpotTests: RepoSpotsCase {
 
     func testANewLinkOrAnEditWithNoNameIsNamedByItsLink() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             let new = try await self.action("new", of: links)
-            var draft = FormDraft(form: try await links.form(new, item: nil, timeout: 60))
+            let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("github.com/a/b", for: "url")
-            _ = try await links.submit(new, item: nil, draft: draft, timeout: 60)
+            _ = try await links.submit(new, item: nil, draft: draft, page: page, timeout: 60)
 
             let saved = try await links.items(timeout: 60).items
             let row = try XCTUnwrap(saved.last)
             XCTAssertEqual(row.title, "https://github.com/a/b")
 
             let edit = try await self.action("edit", of: links)
-            var change = FormDraft(form: try await links.form(edit, item: row, timeout: 60))
+            let edited = try await self.pushedForm(edit, of: links, item: row, in: folder)
+            var change = FormDraft(form: edited.form)
             change.set("", for: "title")
             change.set("example.com", for: "url")
-            _ = try await links.submit(edit, item: row, draft: change, timeout: 60)
+            _ = try await links.submit(edit, item: nil, draft: change, page: edited.page, timeout: 60)
 
             let changed = try await links.items(timeout: 60).items
             XCTAssertEqual(changed.last?.title, "https://example.com")
@@ -203,7 +211,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
     func testAddToLinksKeepsTheLinkOfAChipUnderItsTitleOrItsLink() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             XCTAssertEqual(try links.action("add").title, "Add to Links")
 
             try await links.perform("add", input: "input.url=https://github.com/a/b\ninput.title=Docs\n", timeout: 60)
@@ -212,18 +220,20 @@ final class LinksSpotTests: RepoSpotsCase {
             let saved = try await links.items(timeout: 60).items
             XCTAssertEqual(saved.suffix(2).map(\.title), ["Docs", "https://example.com/c"])
             XCTAssertEqual(saved.suffix(2).map(\.subtitle), ["github.com", "example.com"])
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("routes").path))
         }
     }
 
     func testLinksRefusesALinkWithSpaces() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             let new = try await action("new", of: links)
-            var draft = FormDraft(form: try await links.form(new, item: nil, timeout: 60))
+            let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("Bad", for: "title")
             draft.set("not a link", for: "url")
             do {
-                _ = try await links.submit(new, item: nil, draft: draft, timeout: 60)
+                _ = try await links.submit(new, item: nil, draft: draft, page: page, timeout: 60)
                 XCTFail("expected a failure")
             } catch let error as SpotError {
                 XCTAssertEqual(error.reason, "Enter a link with no spaces, or a path.")
@@ -281,10 +291,11 @@ final class LinksSpotTests: RepoSpotsCase {
             let place = folder.appendingPathComponent("My Work")
             try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
             let new = try await self.action("new", of: links)
-            var draft = FormDraft(form: try await links.form(new, item: nil, timeout: 60))
+            let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("Work", for: "title")
             draft.set("~/My Work", for: "url")
-            _ = try await links.submit(new, item: nil, draft: draft, timeout: 60)
+            _ = try await links.submit(new, item: nil, draft: draft, page: page, timeout: 60)
             let run = try self.read("selected", in: folder).trimmingCharacters(in: .newlines)
             let all = try await links.items(timeout: 60).items
             let item = try XCTUnwrap(all.first { $0.run == run })

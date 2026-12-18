@@ -8,11 +8,12 @@ final class SnippetsSpotTests: RepoSpotsCase {
             let config = folder.appendingPathComponent("debug-config")
             try await TestEnvironment.with(["OPENSPOT_CONFIG": config.path]) {
                 let new = try await self.action("new", of: snippets)
-                var draft = FormDraft(form: try await snippets.form(new, item: nil, timeout: 60))
+                let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
+            var draft = FormDraft(form: form)
                 draft.set("A", for: "title")
                 draft.set("B", for: "content")
 
-                _ = try await snippets.submit(new, item: nil, draft: draft, timeout: 60)
+                _ = try await snippets.submit(new, item: nil, draft: draft, page: page, timeout: 60)
             }
 
             XCTAssertTrue(FileManager.default.fileExists(atPath: config.appendingPathComponent("data/snippets/snippets.json").path))
@@ -22,12 +23,13 @@ final class SnippetsSpotTests: RepoSpotsCase {
 
     func testEachOfTheFirstNineSnippetsTakesItsNumberKey() async throws {
         let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             let new = try await self.action("new", of: snippets)
-            var draft = FormDraft(form: try await snippets.form(new, item: nil, timeout: 60))
+            let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("A", for: "title")
             draft.set("B", for: "content")
-            _ = try await snippets.submit(new, item: nil, draft: draft, timeout: 60)
+            _ = try await snippets.submit(new, item: nil, draft: draft, page: page, timeout: 60)
 
             let frame = try await snippets.items(timeout: 60)
 
@@ -38,7 +40,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
 
     func testNewTakesTheTextOfASlashCommandAsItsText() async throws {
         let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             let new = try await self.action("new", of: snippets)
             XCTAssertEqual(new.placeholder, "Text to keep")
 
@@ -46,8 +48,7 @@ final class SnippetsSpotTests: RepoSpotsCase {
             XCTAssertFalse(try snippets.action("new").lacksInput)
 
             for input in ["", "input.content=hello there\n"] {
-                let output = try await Self.answer(of: snippets, "new", input: input)
-                let form = try XCTUnwrap(ItemForm(output: output), input)
+                let form = try await self.pushedForm(new, of: snippets, item: nil, input: input, in: folder).form
                 XCTAssertEqual(form.title, "New snippet")
                 XCTAssertEqual(form.fields.map(\.label), ["Text", "Name"])
                 XCTAssertEqual(form.fields.map(\.type), [.multiline, .text])
@@ -61,10 +62,11 @@ final class SnippetsSpotTests: RepoSpotsCase {
         let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
         try await withPrivateHome { folder in
             let new = try await action("new", of: snippets)
-            var draft = FormDraft(form: try await snippets.form(new, item: nil, timeout: 60))
+            let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("A", for: "title")
             draft.set("B", for: "content")
-            _ = try await snippets.submit(new, item: nil, draft: draft, timeout: 60)
+            _ = try await snippets.submit(new, item: nil, draft: draft, page: page, timeout: 60)
             try "#!/bin/sh\necho cat >> '\(folder.path)/started'\nexec /bin/cat \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/cat"))
 
             let items = try await snippets.items(timeout: 60).items
@@ -82,11 +84,11 @@ final class SnippetsSpotTests: RepoSpotsCase {
             XCTAssertEqual(empty.items, [])
 
             let new = try await action("new", of: snippets)
-            let form = try await snippets.form(new, item: nil, timeout: 60)
+            let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
             var draft = FormDraft(form: form)
             draft.set("Hello", for: "title")
             draft.set(text, for: "content")
-            _ = try await snippets.submit(new, item: nil, draft: draft, timeout: 60)
+            _ = try await snippets.submit(new, item: nil, draft: draft, page: page, timeout: 60)
             let run = try self.read("selected", in: folder).trimmingCharacters(in: .newlines)
 
             let lines = try await snippets.items(timeout: 60)
@@ -100,11 +102,14 @@ final class SnippetsSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("clipboard", in: folder), text)
 
             let edit = try await action("edit", of: snippets)
-            let filled = try await snippets.form(edit, item: item, timeout: 60)
+            let (filled, editPage) = try await self.pushedForm(edit, of: snippets, item: item, in: folder)
+            XCTAssertEqual(filled.title, "Edit snippet")
             XCTAssertEqual(filled.fields.map(\.value), [text, "Hello"])
             var changed = FormDraft(form: filled)
             changed.set("Changed", for: "title")
-            _ = try await snippets.submit(edit, item: item, draft: changed, timeout: 60)
+            _ = try await snippets.submit(edit, item: nil, draft: changed, page: editPage, timeout: 60)
+            XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title New snippet\nroute back\nroute push \(editPage) --title Edit snippet\nroute back\n")
+            XCTAssertEqual(try self.read("selected", in: folder), "\(run)\n\(run)\n")
             let edited = try await snippets.items(timeout: 60).items
             XCTAssertEqual(edited.map(\.title), ["Changed"])
 
@@ -122,21 +127,23 @@ final class SnippetsSpotTests: RepoSpotsCase {
 
     func testANewSnippetOrAnEditWithNoNameIsNamedByItsFirstLine() async throws {
         let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             let new = try await self.action("new", of: snippets)
-            var draft = FormDraft(form: try await snippets.form(new, item: nil, timeout: 60))
+            let (form, page) = try await self.pushedForm(new, of: snippets, item: nil, in: folder)
+            var draft = FormDraft(form: form)
             draft.set("\n  Dear Ann,\nthanks", for: "content")
-            _ = try await snippets.submit(new, item: nil, draft: draft, timeout: 60)
+            _ = try await snippets.submit(new, item: nil, draft: draft, page: page, timeout: 60)
 
             let saved = try await snippets.items(timeout: 60).items
             let row = try XCTUnwrap(saved.first)
             XCTAssertEqual(row.title, "Dear Ann,")
 
             let edit = try await self.action("edit", of: snippets)
-            var change = FormDraft(form: try await snippets.form(edit, item: row, timeout: 60))
+            let edited = try await self.pushedForm(edit, of: snippets, item: row, in: folder)
+            var change = FormDraft(form: edited.form)
             change.set("", for: "title")
             change.set("See you", for: "content")
-            _ = try await snippets.submit(edit, item: row, draft: change, timeout: 60)
+            _ = try await snippets.submit(edit, item: nil, draft: change, page: edited.page, timeout: 60)
 
             let changed = try await snippets.items(timeout: 60).items
             XCTAssertEqual(changed.map(\.title), ["See you"])
@@ -145,10 +152,11 @@ final class SnippetsSpotTests: RepoSpotsCase {
 
     func testSaveAsASnippetKeepsTheTextOfAChipNamedByItsFirstLine() async throws {
         let snippets = try XCTUnwrap(try scan.spots.first { $0.name == "Snippets" })
-        try await withPrivateHome { _ in
+        try await withPrivateHome { folder in
             XCTAssertEqual(try snippets.action("save").title, "Save as a snippet")
 
             try await snippets.perform("save", input: "input.text=  Dear Ann, thanks\n", timeout: 60)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("routes").path))
 
             let saved = try await snippets.items(timeout: 60).items
             XCTAssertEqual(saved.map(\.title), ["Dear Ann, thanks"])
