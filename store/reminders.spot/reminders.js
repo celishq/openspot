@@ -110,11 +110,11 @@ function when(moment) {
 
 /** The tiles, three in a row: the one tile of a typed moment alone, else those whose title holds the typed text, with
  * no Someday when the reminder must keep a date. */
-function tileBlocks(now, moments, text, list, hasSomeday = true) {
+function tileBlocks(now, moments, text, hasSomeday = true) {
   const typed = text.trim()
   if (moments[typed]) {
     const moment = moments[typed]
-    return [{ item: iso(moment), parent: list, title: dayWords(moment, now), detail: `${moment.getHours()}:${two(moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" }]
+    return [{ item: iso(moment), title: dayWords(moment, now), detail: `${moment.getHours()}:${two(moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" }]
   }
   const query = typed.toLowerCase()
   const blocks = []
@@ -124,7 +124,7 @@ function tileBlocks(now, moments, text, list, hasSomeday = true) {
     const moment = said ? moments[said] : null
     if (said && !moment) continue
     if (today.includes(id) && daysFrom(now, moment) !== 0) continue
-    blocks.push({ item: id, parent: list, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" })
+    blocks.push({ item: id, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" })
   }
   return blocks
 }
@@ -161,7 +161,7 @@ async function header(subject, env) {
 /** The sheet on a subject: its header and the tiles; a reminder keeps a date, so it has no Someday. */
 async function subjectSheet(subject, now, choices, env, text = "") {
   const moments = await momentsOf([text.trim(), ...tileWords], now, choices, env)
-  return [await header(subject, env), { box: "list", role: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "list", subject.kind !== "reminder")]
+  return [await header(subject, env), { box: "list", role: "list", class: "grid grid-cols-3", children: tileBlocks(now, moments, text, subject.kind !== "reminder") }]
 }
 
 /** The open reminders of the list, or nil when Reminders has not been allowed yet. */
@@ -186,19 +186,21 @@ function emptyPage() {
   ]
   return [
     { frame: "", class: "gap-0" },
-    { box: "head", class: "gap-1.5 px-1.5 pt-2" },
-    { text: "title", parent: "head", class: "font-heading", value: "Nothing waiting yet" },
-    { text: "line", parent: "head", class: "font-subheading text-secondary", value: "Save it now. Get it back later." },
-    { box: "facts", class: "gap-4 px-1.5 pt-4" },
-    ...facts.flatMap(([id, icon, title, detail]) => [
-      { box: id, parent: "facts", class: "flex-row items-center gap-3" },
-      { picture: `${id}-icon`, parent: id, class: "size-4 shrink-0 text-accent", value: icon },
-      { box: `${id}-words`, parent: id, class: "grow" },
-      { text: `${id}-title`, parent: `${id}-words`, value: title },
-      { text: `${id}-detail`, parent: `${id}-words`, class: "font-detail text-secondary", value: detail },
-    ]),
-    { box: "foot", class: "gap-2 px-1.5 pt-6" },
-    { button: "open-list", parent: "foot", title: "Open Reminders", close: "false" },
+    { box: "head", class: "gap-1.5 px-1.5 pt-2", children: [
+      { text: "title", class: "font-heading", value: "Nothing waiting yet" },
+      { text: "line", class: "font-subheading text-secondary", value: "Save it now. Get it back later." },
+    ] },
+    { box: "facts", class: "gap-4 px-1.5 pt-4", children: facts.map(([id, icon, title, detail]) => (
+      { box: id, class: "flex-row items-center gap-3", children: [
+        { picture: `${id}-icon`, class: "size-4 shrink-0 text-accent", value: icon },
+        { box: `${id}-words`, class: "grow", children: [
+          { text: `${id}-title`, value: title },
+          { text: `${id}-detail`, class: "font-detail text-secondary", value: detail },
+        ] },
+      ] })) },
+    { box: "foot", class: "gap-2 px-1.5 pt-6", children: [
+      { button: "open-list", title: "Open Reminders", close: "false" },
+    ] },
   ]
 }
 
@@ -215,7 +217,7 @@ async function waitingPage(env, text = "") {
 /** The tiles alone, under the title of what another spot asks a time for. */
 async function pickSheet(now, choices, title, env, text = "") {
   const moments = await momentsOf([text.trim(), ...tileWords], now, choices, env)
-  return [title ? { frame: "", title } : { frame: "" }, { box: "tiles", role: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "tiles")]
+  return [title ? { frame: "", title } : { frame: "" }, { box: "tiles", role: "list", class: "grid grid-cols-3", children: tileBlocks(now, moments, text) }]
 }
 
 /** The sheet: the tiles for another spot, the tiles on a subject, or what waits. */

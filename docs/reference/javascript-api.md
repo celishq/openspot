@@ -64,6 +64,8 @@ What a function returns decides what Openspot shows:
 
 - A function can also return a promise of any of these.
 - An array as a value of a key repeats the key, once per value.
+- `children` holds the blocks inside a block, such as `{ box: "row", children: [{ text: "left", value: "Left" }] }`.
+  Each child gets the block's id as its `parent`, so it can't name one of its own. A block with `parent` works too.
 - When a function throws, the call fails with its message, as a script that prints `error=` does.
 
 ## env
@@ -125,6 +127,9 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 
 #### `env.words()`, `env.group()` and `env.item()`: their arguments
+
+`children` does the work of `env.group()` and `env.item()` with no helper: `{ box: id, children }` holds the items of a
+group, and `{ item: id, children: [{ button: "press", title }] }` gives an item its press.
 
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
 - `env.group(id, title, parent)` gives a group of a list.
