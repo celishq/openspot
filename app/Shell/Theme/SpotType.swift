@@ -74,8 +74,8 @@ enum SpotType {
     static let strong = Font.system(size: 13, weight: .semibold)
     static let glyph = Font.system(size: 17, weight: .semibold)
     static let mark = Font.system(size: 9, weight: .semibold)
-    static let attachmentBadge = Font.system(size: SpotTokens.badgeGlyph(on: SpotTokens.attachmentCard), weight: .medium)
-    static let attachmentTile = Font.system(size: SpotTokens.attachmentSymbol, weight: .medium)
+    static func attachmentBadge(on side: CGFloat) -> Font { Font.system(size: SpotTokens.badgeGlyph(on: side), weight: .medium) }
+    static func attachmentTile(on side: CGFloat) -> Font { Font.system(size: SpotTokens.attachmentSymbol * SpotTokens.cardScale(on: side), weight: .medium) }
     static let code = Font.system(size: 12, design: .monospaced)
     @MainActor static let codeText = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
     @MainActor static let codeHead = NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
