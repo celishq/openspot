@@ -244,7 +244,7 @@ case "$1" in
     open -a Terminal "$(value openspot.item)"
     ;;
   copy)
-    printf '%s' "$(value openspot.item)" | pbcopy
+    value openspot.item | openspot clipboard copy
     openspot notify Copied
     ;;
 esac

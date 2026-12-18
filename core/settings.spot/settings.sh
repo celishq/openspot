@@ -65,6 +65,6 @@ case "$1" in
     ;;
   press)
     item=$(value openspot.item)
-    open "${item%%#*}"
+    openspot file open "${item%%#*}"
     ;;
 esac

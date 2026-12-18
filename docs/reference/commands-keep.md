@@ -173,7 +173,9 @@ Removes an action and its shortcut, also an action of `spot.toml`. `openspot act
 
 Needs no use. Fails in a read. Any spot can run it.
 
-Opens each file in its app, or with `--reveal` shows them in Finder.
+Opens each file in its app, or with `--reveal` shows them in Finder. It also opens a pane of System Settings, such as
+`x-apple.systempreferences:com.apple.Localization-Settings.extension`, and no other link: a spot opens a page with
+[`browser open`](commands-work.md#browser-open).
 
 </details>
 

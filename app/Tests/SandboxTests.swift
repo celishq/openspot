@@ -88,6 +88,50 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "data temp cache screenshots read")
     }
 
+    private func doors(uses: String = "") throws -> SpotRun {
+        let other = folder.appendingPathComponent("data/other", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        try "kept".write(to: other.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        let temp = ScriptProcess.tempFolder(base: environment, dataName: "other")
+        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+        try "kept".write(to: temp.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        try script(toml: "uses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        r=
+        echo | /usr/bin/nc -U -w 1 /private/var/run/mDNSResponder >/dev/null 2>&1 && r="${r}dns "
+        /usr/bin/open -g -a NoSuchAppOfOpenspot >/dev/null 2>&1; [ $? -ne 126 ] && r="${r}open "
+        pbpaste -pboard ruler >/dev/null 2>&1 && r="${r}clipboard "
+        cat "$(dirname "$OPENSPOT_DATA")/other/secret" >/dev/null 2>&1 && r="${r}data "
+        cat "$(dirname "$TMPDIR")/other/secret" >/dev/null 2>&1 && r="${r}temp "
+        case "$TMPDIR" in */script|*/script/) r="${r}own" ;; esac
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotWithNoNetworkLooksUpNoNameOpensNoURLAndReachesNoOtherSpotsFolders() async throws {
+        let result = try await result(of: doors())
+
+        XCTAssertEqual(result, "own")
+    }
+
+    func testASpotWithTheNetworkLooksUpNamesAndOpensButStillReachesNoPasteboardOrSharedFolder() async throws {
+        let result = try await result(of: doors(uses: "network"))
+
+        XCTAssertEqual(result, "dns open own")
+    }
+
+    func testASpotWithTheBrowserUseOpensButLooksUpNoName() async throws {
+        let result = try await result(of: doors(uses: "browser"))
+
+        XCTAssertEqual(result, "open own")
+    }
+
+    func testAFullAccessSpotReachesEveryDoor() async throws {
+        let result = try await result(of: doors(uses: "full-access"))
+
+        XCTAssertEqual(result, "dns open clipboard data temp own")
+    }
+
     func testAStayingSpotIsSandboxedToo() async throws {
         try script(toml: "stay = true", """
         echo a > '\(outside.path)/written' 2>/dev/null && r=files || r=kept

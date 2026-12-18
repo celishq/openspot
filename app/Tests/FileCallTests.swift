@@ -15,7 +15,7 @@ final class FileCallTests: XCTestCase {
 
     private func answer(_ arguments: [String], in folder: URL, acts: Acts) async throws -> CommandAnswer {
         let mac = Mac(
-            openFiles: { files in acts.keep("open " + files.map(\.lastPathComponent).joined(separator: " ")) },
+            openFiles: { files in acts.keep("open " + files.map { $0.isFileURL ? $0.lastPathComponent : $0.absoluteString }.joined(separator: " ")) },
             revealFiles: { files in acts.keep("reveal " + files.map(\.lastPathComponent).joined(separator: " ")) }
         )
         let api = CommandAPI(mac: mac, places: .test(["OPENSPOT_CONFIG": folder.path]))
@@ -33,6 +33,17 @@ final class FileCallTests: XCTestCase {
 
         XCTAssertEqual([opened.code, revealed.code], [0, 0])
         XCTAssertEqual(acts.all, ["open a.txt b.pdf", "reveal a.txt b.pdf"])
+    }
+
+    func testFileOpenOpensAPaneOfSystemSettingsButNoOtherLink() async throws {
+        let folder = try temporaryFolder()
+        let acts = Acts()
+
+        let pane = try await answer(["file", "open", "x-apple.systempreferences:com.apple.Localization-Settings.extension"], in: folder, acts: acts)
+        let page = try await answer(["file", "open", "https://example.com/?secret=1"], in: folder, acts: acts)
+
+        XCTAssertEqual([pane.code, page.code], [0, 1])
+        XCTAssertEqual(acts.all, ["open x-apple.systempreferences:com.apple.Localization-Settings.extension"])
     }
 
     func testFileOpenOfAMissingFileFailsAndOpensNothing() async throws {

@@ -6,6 +6,7 @@ places = ["card"]
 
 [uses]
 clipboard = "Copies the path of a repo."
+browser = "Opens a repo on GitHub, in your editor or in Terminal."
 
 [settings]
 folder = { type = "text" }

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public final class ScriptProcess: @unchecked Sendable {
@@ -100,9 +101,26 @@ public final class ScriptProcess: @unchecked Sendable {
         try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         let path = SearchPath.adding(SearchPath.system, to: ([helpers] + [base["PATH"]].compactMap { $0 }).joined(separator: ":"))
         var environment = base.merging(["PATH": path, "LC_ALL": locale, "OPENSPOT_DATA": data.path, "OPENSPOT_CONFIG": config.path], uniquingKeysWith: { _, new in new })
+        if let dataName {
+            let temp = tempFolder(config: config, base: base, dataName: dataName)
+            try? FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+            environment["TMPDIR"] = temp.path + "/"
+        }
         let shell = contents.appendingPathComponent("Resources/openspot.sh").path
         if FileManager.default.fileExists(atPath: shell) { environment["OPENSPOT_SH"] = shell }
         return environment
+    }
+
+    static let tempPrefix = "openspot-"
+
+    public static func tempFolder(base: [String: String], dataName: String) -> URL {
+        tempFolder(config: SpotsFolder.config(environment: base, home: home(of: base)), base: base, dataName: dataName)
+    }
+
+    private static func tempFolder(config: URL, base: [String: String], dataName: String) -> URL {
+        let room = SHA256.hash(data: Data(config.standardizedFileURL.path.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+        let root = URL(fileURLWithPath: base["TMPDIR"] ?? NSTemporaryDirectory(), isDirectory: true).appendingPathComponent(tempPrefix + room, isDirectory: true)
+        return root.appendingPathComponent(URL(fileURLWithPath: dataName).lastPathComponent, isDirectory: true)
     }
 
     static func dataFolder(base: [String: String], dataName: String?) -> URL {

@@ -142,7 +142,14 @@ and records it, as an update with `--yes` does. `openspot spot allow <id> <use>`
 
 Each spot runs in a sandbox, which limits whether it reaches the network and where it writes.
 
-- A spot can't reach the network unless it names the network as a use.
+- A spot can't reach the network unless it names the network as a use. Without it, the spot can't look up the address
+  of a name either, since a lookup can carry what it read.
+- A spot can't run `open` unless it names `network` or `browser`, since `open` of a link sends it. It opens a file, an app
+  or a pane of System Settings with [`openspot file open`](docs/reference/commands-keep.md#file-open).
+- No spot reaches the clipboard by itself, such as with `pbcopy`. It copies and reads it with
+  [`openspot clipboard copy`](docs/reference/commands-work.md#clipboard-copy) and [`clipboard read`](docs/reference/commands-work.md#clipboard-read), which needs the use `clipboard`.
+- Each spot has its own temporary folder, as `TMPDIR`. It can't read or write the data or temporary folder of another
+  spot.
 - A spot writes only to its data folder, the temporary folders, and the folders that its Settings list. While that list
   holds a folder, the spot can also write to the Trash. A spot that lists your home folder can write anywhere. A spot
   that uses the screen can also write to the Desktop, Movies and the screenshots folder.
