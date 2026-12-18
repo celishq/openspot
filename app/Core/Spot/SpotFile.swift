@@ -112,6 +112,7 @@ public struct SpotFile: Equatable, Sendable {
         command.actionUses = actionUses
         command.reasons = reasons
         command.authorizedHosts = manifest.authorizedHosts
+        command.sites = manifest.sites
         command.bindings = manifest.bindings
         command.events = manifest.events
         command.places = commands.isEmpty && triggers.showsNothing && (triggers.search || !offeredActions.isEmpty) ? places.subtracting([.panel]) : places

@@ -77,7 +77,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. `env.raise("Push?", { approve: "Push", reject: "Cancel" })` takes its options the same way. |
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
-| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[authorize]`](spot-toml.md#authorize). |
+| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[uses.network]`](spot-toml.md#usesnetwork). |
 | <a id="envcache"></a>`env.cache` | `await env.cache.get(name)` and `await env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), in the same turn of the key. `get` gives `{ value, age }`, with the age in seconds, or `null`. `set` keeps the value as a string, and rejects with an error that says why it can't. |
 | <a id="envopen"></a>`env.open()` | `openspot spot open`: opens the panel on a spot, by its id. |
 | <a id="envwords-envgroup-envitem"></a>`env.words()`, `env.group()`, `env.item()` | The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer. |
@@ -120,7 +120,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `offline`     | The Mac has no network.                                    |
 | `timeout`     | No answer came in time.                                    |
 | `limit`       | The answer was too large.                                  |
-| `refused`     | The spot has no `network` in `[uses]`, or `authorize: true` names an `http` link or a host outside its `[authorize]`. |
+| `refused`     | The spot has no `network` in `[uses]`, `env.fetch` names a site that its `[uses.network]` doesn't list, or `authorize: true` names an `http` link or a site without `authorize = true`. |
 | `no-account`  | `authorize: true`, and the Mac has no account.             |
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 

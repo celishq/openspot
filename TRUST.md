@@ -20,7 +20,7 @@ review warns you, but it never blocks the add.
   with what you typed or selected, goes to that server.
 - **Permissions** lists the macOS permissions that those uses need.
 - **Authorizes as you to** lists each server the spot authorizes to with your account. That server then knows the request
-  comes from you. See [[authorize]](docs/reference/spot-toml.md#authorize).
+  comes from you. See [[uses.network]](docs/reference/spot-toml.md#usesnetwork).
 - **Binds** lists each other spot it can call. A bound spot that isn't installed and doesn't come with Openspot shows
   as not installed.
 - **Can also** lists what the code seems to do but doesn't name: the network, `rm`, `screencapture`, `pbcopy` or
@@ -142,6 +142,8 @@ and records it, as an update with `--yes` does. `openspot spot allow <id> <use>`
 
 Each spot runs in a sandbox, which limits whether it reaches the network and which of your files it reads and writes.
 
+- A spot that lists its sites in `[uses.network]` reaches only those, through Openspot, and the review lists each as
+  Sends to its site.
 - A spot can't reach the network unless it names the network as a use. Without it, the spot can't look up the address
   of a name either, since a lookup can carry what it read.
 - A spot can't run `open` unless it names `network` or `browser`, since `open` of a link sends it. It opens a file, an app

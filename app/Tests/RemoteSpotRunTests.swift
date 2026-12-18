@@ -96,13 +96,13 @@ final class RemoteSpotRunTests: SpotRunsCase {
     }
 
     private func authorized(_ url: String) throws -> String {
-        "[authorize]\n\"\(try XCTUnwrap(RemoteSpot(text: url)?.host))\" = \"Shows your cities.\"\n"
+        "[uses.network]\n\"\(try XCTUnwrap(RemoteSpot(text: url)?.host))\" = { why = \"Shows your cities.\", authorize = true }\n"
     }
 
     func testAWordToAServerThatTheSpotAuthorizesToIsSignedAsYou() async throws {
         let url = address()
         serve(url, body: "item=tokyo\n")
-        let spot = try remote(url, Self.uses + (try authorized(url)))
+        let spot = try remote(url, try authorized(url))
         let key = try DemoAccount.alice.key()
         try signIn(as: key)
 
@@ -120,7 +120,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
 
     func testADebugBuildSendsAPrivateSpotOfOpenspotsApiToLocalhostSignedAsYou() async throws {
         serve("http://localhost:8792/spots/private", body: "item=a\n")
-        let spot = try remote("https://api.openspot.sh/spots/private", Self.uses + "[authorize]\n\"api.openspot.sh\" = \"Knows it is you.\"\n")
+        let spot = try remote("https://api.openspot.sh/spots/private", "[uses.network]\n\"api.openspot.sh\" = { why = \"Knows it is you.\", authorize = true }\n")
         runs.fetch = Fetch(configuration: FakeWeb.configuration, servers: .local)
         try signIn(as: try DemoAccount.alice.key())
 
@@ -134,7 +134,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
     func testASpotThatMustSignWithNoAccountSaysSoAndSendsNothing() async throws {
         let url = address()
         serve(url, body: "item=tokyo\n")
-        let spot = try remote(url, Self.uses + (try authorized(url)))
+        let spot = try remote(url, try authorized(url))
         try signIn(as: nil)
 
         let refused = await reason(spot)
@@ -146,7 +146,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
     func testAServerThatRefusesTheAccountShowsItsWhy() async throws {
         let url = address()
         serve(url, 403, body: #"{ "error": "Only the admins of this server can use it." }"#)
-        let spot = try remote(url, Self.uses + (try authorized(url)))
+        let spot = try remote(url, try authorized(url))
         try signIn(as: try DemoAccount.bob.key())
 
         let refused = await reason(spot)

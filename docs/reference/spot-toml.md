@@ -219,7 +219,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
-| `network`     | Reach the network. | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
+| `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
 A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
@@ -260,16 +260,25 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 - Openspot keeps the secret in the Keychain, under the spot's id and the setting's key, never in the config.
 - It removes the secret with the spot.
 
-## [authorize]
+## [uses.network]
 
-`[authorize]` names the servers your spot authorizes to as the person, each with why:
+`network = "why"` in `[uses]` lets your spot reach any site. `[uses.network]` in its place names each site it reaches,
+with why:
 
 ```toml
-[authorize]
-"usage.example.com" = "Reads your team's usage."
+[uses.network]
+"api.example.com" = "Reads the price of your coins."
+"usage.example.com" = { why = "Reads your team's usage.", authorize = true }
 ```
 
 - Each key is a host, with its port when it has one, such as `"localhost:8792"`.
+- Your spot then reaches only these sites. Its program reaches them through Openspot, which sets `https_proxy` and
+  `http_proxy`, so `curl` and most tools work as they are. A tool that ignores them reaches nothing. `env.fetch`,
+  `openspot link read` and every other call refuse any other site.
+- People see "Sends to api.example.com" and your words when they add your spot. An update that adds a site asks again.
+
+`authorize = true` lets your spot sign to that site as the person:
+
 - `env.fetch(url, { authorize: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
 - A [remote spot](../further/server.md#sign-each-word-as-you) whose server is that host signs each word the same way.
 - `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [Keep a spot private](../further/server.md#keep-a-spot-private).

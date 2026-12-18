@@ -29,6 +29,7 @@ public struct Manifest: Equatable, Sendable {
         var triggers = Triggers()
         var reasons: [String: String] = [:]
         var authorizedHosts: [AuthorizedHost: String] = [:]
+        var sites: [String: String]?
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -54,8 +55,40 @@ public struct Manifest: Equatable, Sendable {
             }
         }
 
+        mutating func takeSites(_ entries: [(String, ConfigDocument.Value?)]) throws {
+            if !(values[Manifest.usesKey] ?? []).contains(SpotUse.network.rawValue) { values[Manifest.usesKey, default: []].append(SpotUse.network.rawValue) }
+            var kept = sites ?? [:]
+            for (key, value) in entries {
+                guard let host = AuthorizedHost(text: Manifest.path(key).joined(separator: ".")) else { throw SpotError.fault(Manifest.sitesFault) }
+                switch value {
+                case .string(let why)?:
+                    kept[host.text] = why
+                case .table(let fields)?:
+                    guard fields.keys.allSatisfy({ ["why", "authorize"].contains($0) }) else { throw SpotError.fault(Manifest.sitesFault) }
+                    var why = ""
+                    if let given = fields["why"] {
+                        guard case .string(let text) = given else { throw SpotError.fault(Manifest.sitesFault) }
+                        why = text
+                    }
+                    kept[host.text] = why
+                    switch fields["authorize"] {
+                    case .boolean(true)?: authorizedHosts[host] = why
+                    case .boolean(false)?, nil: break
+                    default: throw SpotError.fault(Manifest.sitesFault)
+                    }
+                default:
+                    throw SpotError.fault(Manifest.sitesFault)
+                }
+            }
+            sites = kept
+        }
+
         mutating func takeUses(_ pairs: [(String, ConfigDocument.Value?)]) throws {
             for (use, value) in pairs {
+                if use == SpotUse.network.rawValue, case .table(let entries)? = value {
+                    try takeSites(entries.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
+                    continue
+                }
                 guard case .string(let reason)? = value else { throw SpotError.fault(Manifest.usesFault) }
                 values[Manifest.usesKey, default: []].append(use)
                 if !reason.isEmpty { reasons[use] = reason }
@@ -63,7 +96,9 @@ public struct Manifest: Equatable, Sendable {
         }
     }
 
-    static let authorizeFault = "\(fileName): [authorize] is a table of the hosts your spot authorizes to as the person, each with why, such as \"openspot.sh\" = \"Reads your team's usage.\""
+    static let sitesFault = "\(fileName): [uses.network] is a table of the sites your spot reaches, each with why, such as \"api.example.com\" = \"Reads your usage.\", or { why = \"Reads your usage.\", authorize = true } to sign to it as the person."
+
+    static let authorizeFault = "\(fileName): [authorize] moved into [uses.network]. Give the site { why = \"…\", authorize = true }, such as \"openspot.sh\" = { why = \"Reads your team's usage.\", authorize = true }."
 
     static let usesFault = "\(fileName): uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""
 
@@ -89,6 +124,7 @@ public struct Manifest: Equatable, Sendable {
     public let triggers: Triggers
     public let reasons: [String: String]
     public let authorizedHosts: [AuthorizedHost: String]
+    public let sites: [String: String]?
     public let main: String?
     public let remoteSpot: RemoteSpot?
     let localKeys: [String]
@@ -156,6 +192,7 @@ public struct Manifest: Equatable, Sendable {
         triggers = script.triggers
         reasons = script.reasons
         authorizedHosts = script.authorizedHosts
+        sites = script.sites
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
         written = script.written
@@ -228,7 +265,7 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0])
+            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0]) || path == [usesKey, SpotUse.network.rawValue]
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
                 script.settings += try section.keys.map { key in
@@ -238,13 +275,11 @@ public struct Manifest: Equatable, Sendable {
             } else if path == [usesKey] {
                 script.written.append(usesKey)
                 try script.takeUses(section.keys.map { ($0, section[$0]) })
+            } else if path == [usesKey, SpotUse.network.rawValue] {
+                script.written.append(usesKey)
+                try script.takeSites(section.keys.map { ($0, section[$0]) })
             } else if path == [authorizeKey] {
-                for key in section.keys {
-                    guard case .string(let reason)? = section[key], let host = AuthorizedHost(text: Manifest.path(key).joined(separator: ".")) else {
-                        throw SpotError.fault(authorizeFault)
-                    }
-                    script.authorizedHosts[host] = reason
-                }
+                throw SpotError.fault(authorizeFault)
             } else if path == [Binding.table] {
                 script.bindings += try section.keys.map { try Binding(name: $0, value: section[$0], section: heading) }
             } else if path.count == 2, path[0] == Event.table {

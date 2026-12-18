@@ -56,13 +56,13 @@ read that an admin's account signed. To anyone else, it lists only its public sp
 `spot.toml`.
 
 Openspot signs a read of a server as you, with an `Authorization: Nostr …` header for the address and the method it reads,
-only to a server that you added authorized as you, or whose host is in an [`[authorize]`](../reference/spot-toml.md#authorize):
+only to a server that you added authorized as you, or that a spot's [`[uses.network]`](../reference/spot-toml.md#usesnetwork) gives `authorize = true`:
 
 - A read of a server that you added with Authorize as you in Remote spots, or with
   [`openspot server add --authorize`](../reference/commands-spots.md#server-add), is signed, whoever reads it.
-- A spot's read, such as `openspot spot browse`, signs only to a host of its own `[authorize]`.
-- A read from Terminal signs only to a host that one of your spots names in its `[authorize]`.
-- An update of a remote spot signs only when its own `[authorize]` names its server. A restore of one reads it as anyone.
+- A spot's read, such as `openspot spot browse`, signs only to a host of its own `[uses.network]` with `authorize = true`.
+- A read from Terminal signs only to a host that one of your spots names with `authorize = true`.
+- An update of a remote spot signs only when its own `[uses.network]` gives its server `authorize = true`. A restore of one reads it as anyone.
 
 A server that knows your account then shows you the spots it keeps for you. Any other read, and any read with no account
 on your Mac, goes as anyone, and sees the public spots.
@@ -97,19 +97,19 @@ A spot on a server answers the search once typing pauses, as a script does; see
 
 ## Sign each word as you
 
-When the server must know who sends a word, name its host in [`[authorize]`](../reference/spot-toml.md#authorize):
+When the server must know who sends a word, name its host in [`[uses.network]`](../reference/spot-toml.md#usesnetwork):
 
 ```toml
-[authorize]
-"example.com" = "Shows the cities of your account."
+[uses.network]
+"example.com" = { why = "Shows the cities of your account.", authorize = true }
 ```
 
 Each word then carries an `Authorization: Nostr …` header that your account signs, as `env.fetch` does with
 `authorize: true`. The server decides what your account may do, and when it refuses, the card shows the `error` of its
-answer. With no account on your Mac, the card says so, and Openspot sends nothing. A remote spot with no `[authorize]` for
-its server sends no signature.
+answer. With no account on your Mac, the card says so, and Openspot sends nothing. A remote spot that doesn't give
+its server `authorize = true` sends no signature.
 
-`spot add` keeps the `[authorize]` of the server's `spot.toml`, so its review says that the spot authorizes as you.
+`spot add` keeps the `[uses.network]` of the server's `spot.toml`, so its review says that the spot authorizes as you.
 
 ## Leave out what only your Mac can run
 

@@ -95,7 +95,7 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(event.tags, [["u", "https://usage.test/analytics/sql"], ["method", "POST"], ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"]])
         XCTAssertTrue(event.isAuthentic)
         XCTAssertEqual(other.code, 1)
-        XCTAssertEqual(other.errors, "Account names no [authorize] host other.test. Add \"other.test\" to its [authorize] table.\n")
+        XCTAssertEqual(other.errors, "Account doesn't sign to other.test. Give it \"other.test\" = { why = \"…\", authorize = true } in its [uses.network].\n")
         XCTAssertEqual(try self.event(of: piped.output).value(of: "payload"), "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5")
         XCTAssertEqual(plain.code, 2)
         XCTAssertNotEqual(unused.code, 0)
@@ -122,7 +122,7 @@ final class AccountCallsTests: XCTestCase {
     func testOutsideASpotAHostThatAnInstalledSpotNamesIsSignedWithNoPrompt() async throws {
         let key = try store.keyMadeOnce()
         await app.set(allows: false)
-        try "export default { show() { return [] } }\n".writeInline(to: folder.appendingPathComponent("spots").spotFile("usage", extension: "js"), toml: "[authorize]\n\"usage.test\" = \"Reads your usage.\"\n")
+        try "export default { show() { return [] } }\n".writeInline(to: folder.appendingPathComponent("spots").spotFile("usage", extension: "js"), toml: "[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n")
 
         let signed = try await call(["account", "authorize", "https://usage.test/"])
 

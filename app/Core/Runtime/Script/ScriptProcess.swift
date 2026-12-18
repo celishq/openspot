@@ -23,6 +23,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private let limit: TimeInterval?
     private let dataName: String?
     private let sandbox: Sandbox?
+    private var sitePass: SiteProxy.Pass?
     private let variables: [String: String]
     private let withheld: Set<String>
     private let base: [String: String]?
@@ -162,8 +163,16 @@ public final class ScriptProcess: @unchecked Sendable {
             text = given
             hasInput = given != nil
         }
-        let environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
-        let fence = sandbox?.words(in: environment) ?? []
+        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        var fenced = sandbox
+        if let sites = sandbox?.sites, let pass = SiteProxy.shared.pass(for: sites) {
+            lock.withLock { sitePass = pass }
+            fenced?.proxy = pass.port
+            environment.merge(pass.variables) { _, new in new }
+            environment["NO_PROXY"] = nil
+            environment["no_proxy"] = nil
+        }
+        let fence = fenced?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
         guard !isStopped else {
@@ -605,6 +614,7 @@ public final class ScriptProcess: @unchecked Sendable {
         var usage = rusage()
         var result: pid_t = -1
         repeat { result = wait4(started, &code, 0, &usage) } while result == -1 && errno == EINTR
+        if let pass = lock.withLock({ sitePass }) { SiteProxy.shared.end(pass) }
         if result == -1 { code = 1 << 8 }
         let time = read ?? ProcessTime(usage)
         let handlers = lock.withLock {

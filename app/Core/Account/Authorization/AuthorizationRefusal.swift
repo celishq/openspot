@@ -8,7 +8,7 @@ enum AuthorizationRefusal: Error, Equatable {
     var reason: String {
         switch self {
         case .notHttps(let url): "Openspot authorizes only to an https link: \(url)."
-        case .undeclared(let host, let spot): "\(spot) names no [authorize] host \(host.text). Add \"\(host.text)\" to its [authorize] table."
+        case .undeclared(let host, let spot): "\(spot) doesn't sign to \(host.text). Give it \"\(host.text)\" = { why = \"…\", authorize = true } in its [uses.network]."
         case .noAccount(let host): "Openspot has no account to authorize to \(host.text) with. Make one in Settings."
         }
     }

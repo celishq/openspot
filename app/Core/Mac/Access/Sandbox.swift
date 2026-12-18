@@ -21,11 +21,16 @@ public struct Sandbox: Equatable, Sendable {
     let uses: Set<SpotUse>
     var folders: [String]?
     var reads: [String] = []
+    var sites: [String]?
+    var proxy: UInt16?
 
     func words(data: String, temp: String, home: String, programs: [String] = []) -> [String] {
         var rules = ["(version 1)", "(allow default)", "(allow process-exec (literal \"/bin/ps\") (with no-sandbox))"]
-        if !uses.contains(.network) {
+        if !uses.contains(.network) || sites != nil {
             rules += ["(deny network-outbound (remote ip))", "(deny network-inbound (local ip))", Self.names]
+        }
+        if sites != nil, let proxy {
+            rules.append("(allow network-outbound (remote ip \"localhost:\(proxy)\"))")
         }
         if !uses.contains(.network) && !uses.contains(.browser) {
             rules += Self.launch

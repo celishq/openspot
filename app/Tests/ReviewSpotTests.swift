@@ -29,12 +29,15 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testItSaysEachHostTheSpotSignsInToAsYouWithItsReason() throws {
-        let review = try review("[authorize]\n\"openspot.sh\" = \"Reads your team's usage.\"\n")
+        let review = try review("[uses.network]\n\"openspot.sh\" = { why = \"Reads your team's usage.\", authorize = true }\n\"api.weather.test\" = \"Reads the weather.\"\n")
 
         XCTAssertTrue(review.sentences.contains(ReviewSentence(symbol: "person.badge.key", words: "Authorizes as you to openspot.sh", detail: "Reads your team's usage.")), "\(review.sentences)")
         XCTAssertTrue(review.canDo.contains("Authorizes as you to openspot.sh"), "\(review.canDo)")
         let text = try shown(review)
         XCTAssertTrue(text.contains("Authorizes as you to\nopenspot.sh\n"), text)
+        XCTAssertTrue(review.sentences.contains(ReviewSentence(symbol: "network", words: "Sends to api.weather.test", detail: "Reads the weather.")), "\(review.sentences)")
+        XCTAssertFalse(review.sentences.contains { $0.words == "Reaches the internet" }, "\(review.sentences)")
+        XCTAssertTrue(review.lines.contains(ReviewLine(title: "Sends to", words: ["api.weather.test", "openspot.sh"])), "\(review.lines)")
     }
 
     func testItShowsAllOfTheTextOfEachFile() throws {

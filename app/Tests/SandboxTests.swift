@@ -197,6 +197,20 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "pictures system own")
     }
 
+    func testASpotWithListedSitesReachesOnlyThemThroughOpenspot() async throws {
+        try script(toml: "[uses.network]\n\"listed.test\" = \"Reads it.\"", """
+        listed=$(/usr/bin/curl -s --max-time 20 http://listed.test/)
+        other=$(/usr/bin/curl -s --max-time 20 http://other.test/)
+        tunnel=$(/usr/bin/curl -s --max-time 20 https://other.test/ 2>&1 >/dev/null; echo $?)
+        echo | /usr/bin/nc -U -w 1 /private/var/run/mDNSResponder >/dev/null 2>&1 && dns=dns || dns=nodns
+        printf 'text=t\\nvalue=%s|%s|%s|%s\\n' "$listed" "$other" "$tunnel" "$dns"
+        """)
+
+        let result = try await result(of: sheet())
+
+        XCTAssertEqual(result, "Openspot cannot reach listed.test.|Openspot keeps this spot from reaching other.test. Add it to [uses.network] in its spot.toml.|56|nodns")
+    }
+
     func testAFolderPickedInTheSpotsSettingsCanBeWritten() async throws {
         try script(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }", """
         mkdir -p "$HOME/Pictures" "$HOME/Movies"

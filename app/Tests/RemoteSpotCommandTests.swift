@@ -139,7 +139,7 @@ final class RemoteSpotCommandTests: XCTestCase {
 
     func testAddKeepsTheAuthorizeTableOfTheServerSoTheReviewSaysTheSpotAuthorizesAsYou() async throws {
         let host = try XCTUnwrap(URL(string: server)?.host())
-        serve("/spots/cities/spot.toml", Self.cities + "\n[authorize]\n\"\(host)\" = \"Shows your cities.\"\n")
+        serve("/spots/cities/spot.toml", Self.cities + "\n[uses.network]\n\"\(host)\" = { why = \"Shows your cities.\", authorize = true }\n")
         let address = "\(server)/spots/cities"
 
         let refused = try await run(["spot", "add", address])
@@ -151,7 +151,7 @@ final class RemoteSpotCommandTests: XCTestCase {
     }
 
     func testAddOfALocalServerKeepsItsAuthorizeTable() async throws {
-        FakeWeb.answers.withLock { $0["http://localhost:8792/spots/clock/spot.toml"] = .init(status: 200, body: Data((Self.cities + "\n[authorize]\n\"localhost:8792\" = \"Shows your clock.\"\n").utf8), headers: [:]) }
+        FakeWeb.answers.withLock { $0["http://localhost:8792/spots/clock/spot.toml"] = .init(status: 200, body: Data((Self.cities + "\n[uses.network]\n\"localhost:8792\" = { why = \"Shows your clock.\", authorize = true }\n").utf8), headers: [:]) }
 
         let added = try await run(["spot", "add", "http://localhost:8792/spots/clock", "--yes"])
 
@@ -310,7 +310,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         let anonymousSigner = try signer(of: "\(server)/spots")
         let declaring = spots.appendingPathComponent("declaring.spot", isDirectory: true)
         try FileManager.default.createDirectory(at: declaring, withIntermediateDirectories: true)
-        try "main = \"declaring.sh\"\ntitle = \"Declaring\"\n\n[uses]\nnetwork = \"Reads your spots.\"\n\n[authorize]\n\"\(host)\" = \"Reads your spots.\"\n".write(to: declaring.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try "main = \"declaring.sh\"\ntitle = \"Declaring\"\n\n[uses.network]\n\"\(host)\" = { why = \"Reads your spots.\", authorize = true }\n".write(to: declaring.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         try "#!/bin/sh\n".writeScript(to: declaring.appendingPathComponent("declaring.sh"))
         let signed = try await run(["spot", "browse", server])
 
@@ -324,7 +324,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         let key = try DemoAccount.alice.key()
         try places.account.keep(key)
         serve("/spots/plain/spot.toml", Self.cities)
-        serve("/spots/cities/spot.toml", Self.cities + "\n[authorize]\n\"\(host)\" = \"Shows your cities.\"\n")
+        serve("/spots/cities/spot.toml", Self.cities + "\n[uses.network]\n\"\(host)\" = { why = \"Shows your cities.\", authorize = true }\n")
         _ = try await run(["spot", "add", "\(server)/spots/cities", "--yes"])
         _ = try await run(["spot", "add", "\(server)/spots/plain", "--yes"])
 
