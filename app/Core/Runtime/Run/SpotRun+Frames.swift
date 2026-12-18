@@ -126,7 +126,7 @@ extension SpotRun {
                     $0.take(new: self.spot.newAction)
                     if !query.isEmpty { $0.land(query) }
                     if let next { $0.replace(next) }
-                    if let kept { $0.select(run: kept) }
+                    if let kept, !$0.select(run: kept), self.selecting == nil { self.selecting = kept }
                 }
             }
             if showsSheet || panel?.holdsParts == true {
@@ -170,7 +170,7 @@ extension SpotRun {
         if list.isLoading || kept != nil {
             changeList {
                 $0.stopLoading()
-                if let kept { $0.select(run: kept) }
+                if let kept, !$0.select(run: kept), self.selecting == nil { self.selecting = kept }
             }
         }
         if answers { answerArrived() }

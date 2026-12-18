@@ -77,4 +77,15 @@ final class ReviewQueueSpotTests: RepoSpotsCase {
 
         XCTAssertTrue(try read("calls", in: folder).contains("store remove plates It reads the clipboard.\n"))
     }
+
+    func testRejectAndRemoveWithNoReasonAskForItAndSendNothing() throws {
+        let before = (try? read("calls", in: folder)) ?? ""
+
+        let reject = try run(["reject"], "input.openspot.item=e2\n")
+        let remove = try run(["remove"], "input.openspot.item=plates\n")
+
+        XCTAssertEqual(reject, "form=reject\ntitle=Reject\n\nfield=reason\ntitle=Reason\nplaceholder=Why, for the author\nrequired=true\n")
+        XCTAssertEqual(remove, "form=remove\ntitle=Remove from Store\n\nfield=reason\ntitle=Reason\nplaceholder=Why, for the author\nrequired=true\n")
+        XCTAssertEqual((try? read("calls", in: folder)) ?? "", before)
+    }
 }

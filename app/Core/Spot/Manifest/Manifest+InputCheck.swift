@@ -56,14 +56,14 @@ extension Manifest {
             var checked: [TextBlock.Field] = []
             for parameter in parameters where parameter.type.kind == .attachment {
                 let values = given.filter { Self.names(of: parameter).contains($0.key) && !$0.value.isEmpty }
-                if values.isEmpty, parameter.isRequired { throw SpotError.fault("\(owner) needs \(parameter.name), which is \(parameter.type.article).") }
+                if values.isEmpty, parameter.isRequired { throw SpotError.missing(owner, input: parameter.name, article: parameter.type.article) }
                 checked += values
             }
             for parameter in parameters where parameter.type.kind != .attachment && parameter.type.kind != .pipe {
                 var values = given.filter { $0.key == parameter.name && !$0.value.isEmpty }.map(\.value)
                 if values.isEmpty, let defaultValue = parameter.defaultValue { values = [defaultValue] }
                 if values.isEmpty {
-                    if parameter.isRequired { throw SpotError.fault("\(owner) needs \(parameter.name), which is \(parameter.type.article).") }
+                    if parameter.isRequired { throw SpotError.missing(owner, input: parameter.name, article: parameter.type.article) }
                     continue
                 }
                 if let fault = parameter.fault(in: values) { throw SpotError.fault("\(owner) \(kind.failure): \(fault).") }

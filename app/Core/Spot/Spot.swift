@@ -25,6 +25,7 @@ public struct Spot: Equatable, Sendable {
     public private(set) var kind: SpotKind
     public private(set) var pick: AfterPress
     public private(set) var keepsRecent = true
+    public private(set) var newActionID: String?
     public internal(set) var isAdded = false
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
@@ -95,7 +96,7 @@ public struct Spot: Equatable, Sendable {
 
     public static func == (left: Spot, right: Spot) -> Bool {
         (left.header === right.header || left.header.facts == right.header.facts) && left.kind == right.kind && left.pick == right.pick
-            && left.keepsRecent == right.keepsRecent && left.openTitle == right.openTitle
+            && left.keepsRecent == right.keepsRecent && left.newActionID == right.newActionID && left.openTitle == right.openTitle
             && left.frameActions == right.frameActions && left.rows == right.rows
             && left.chosenIcon == right.chosenIcon && left.isAdded == right.isAdded
     }
@@ -371,7 +372,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public var newAction: CommandAction? {
-        frameActions.first { $0.scope == .spot && $0.key == CommandAction.newKey }
+        newActionID.flatMap { id in frameActions.first { $0.id == id } ?? self.commands.first { $0.id == id }.map(CommandAction.command) }
     }
 
     public func taking(_ output: Frame) -> Spot {
@@ -380,6 +381,7 @@ public struct Spot: Equatable, Sendable {
         command.openTitle = output.openTitle
         command.pick = output.pick
         command.keepsRecent = output.keepsRecent
+        command.newActionID = output.newActionID
         if showsState { command.kind = output.kind }
         return command
     }

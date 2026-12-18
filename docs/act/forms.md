@@ -7,7 +7,8 @@ The examples on this page come from Notes, a spot that asks for the text of a no
 
 ## Ask before an action runs
 
-Use this when an action can't run without a value. Declare each value as an input of the action:
+Use this when an action can't run without a value. Declare the value as an input of the action, and print a form when
+the call didn't give it:
 
 ```toml
 main = "notes.sh"
@@ -17,8 +18,7 @@ icon = "note.text"
 [actions.add]
 title = "Add note"
 icon = "plus"
-inputs.note = { type = "text", required = true, description = "What to note" }
-inputs.list = { type = "choice", options = ["work", "home"] }
+inputs.note = { type = "text", description = "What to note" }
 inputs.urgent = "bool"
 ```
 
@@ -27,21 +27,28 @@ inputs.urgent = "bool"
 . "$OPENSPOT_SH"
 case "$1" in
   add)
-    printf '%s\t%s\t%s\n' "$(value list)" "$(value urgent)" "$(value note)" >> "$OPENSPOT_DATA/notes.tsv"
+    if [ -z "$(value note)" ]; then
+      printf 'form=add\ntitle=Add note\n\nfield=note\ntitle=Note\nplaceholder=What to note\nrequired=true\n\nfield=urgent\ntype=bool\ntitle=Urgent\n'
+      exit 0
+    fi
+    printf '%s\t%s\n' "$(value urgent)" "$(value note)" >> "$OPENSPOT_DATA/notes.tsv"
     ;;
 esac
 ```
 
-`note` is `required` and has no `default`, so Add note opens a form with a row for each input. While Note is empty,
-Return asks people to fill it in. When they save the form, Openspot runs `notes.sh add` and sends each value on stdin,
-such as `input.note=Call the bank`. The script reads each one with `value`, from the
+A press on Add note gives no note, so the script prints the form. While Note is empty, Return asks people to fill it
+in, since the field is `required`. When they save the form, Openspot runs `notes.sh add` again and sends each value on
+stdin, such as `input.note=Call the bank`. The script reads each one with `value`, from the
 [shell helper](../reference/protocol.md#the-shell-helper).
 
-## Choose the row of each input
+Mark an input `required` only when every caller must give it, such as another spot or an agent. A press that lacks a
+required input never reaches your script, and Openspot says which input it needs.
 
-The type of each input decides its row in the form, such as a switch for a `bool` or a menu of its `options` for a
-`choice`. So Add note's three inputs get three different rows. [Fields](../reference/blocks.md#fields) gives the row of each type, and
-[An input](../reference/spot-toml.md#an-input) every key of an input, such as `description`.
+## Choose the row of each value
+
+The `type` of each field decides its row in the form, such as a switch for a `bool` or a menu of its options for a
+`choice`. So Add note's two fields get two different rows. [Fields](../reference/blocks.md#fields) gives every key of a
+field, and [Types](../reference/spot-toml.md#types) each type.
 
 ## Ask from an item
 

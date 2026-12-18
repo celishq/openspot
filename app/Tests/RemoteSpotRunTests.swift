@@ -83,7 +83,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
         run.pressKey("plan")
 
         try await wait("the record") { records.contains { $0.arguments == ["plan"] } }
-        XCTAssertEqual(records.first { $0.arguments == ["plan"] }?.ending, "plan needs hour, which is a number.")
+        XCTAssertEqual(records.first { $0.arguments == ["plan"] }?.ending, "plan needs hour, which is a number. To ask people for it, Cities prints a form when it's missing.")
         let query = try TimelineSearch(text: "tag:failure").query(from: Timeline.Query(spots: ["cities"]), at: clock.time)
         try await wait("the failure") { self.runs.timeline.list(query, at: self.clock.time)?.isEmpty == false }
         XCTAssertNil(FakeWeb.asked.withLock { $0.last { $0.url?.absoluteString == url } })

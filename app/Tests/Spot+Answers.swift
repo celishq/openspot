@@ -40,9 +40,6 @@ extension Spot {
     }
 
     func form(_ action: CommandAction, item: SpotItem?, timeout: TimeInterval) async throws -> ItemForm {
-        if let typed = try? self.action(action.id), typed.lacksInput {
-            return typed.itemForm(title: action.title)
-        }
         let message = message(action, item: item)
         guard let form = ItemForm(output: try await output(message.handler, input: message.text, timeout: timeout)) else { throw SpotError.badForm }
         return form

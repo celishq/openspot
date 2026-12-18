@@ -103,6 +103,7 @@ A `box` lays out its children in the order you print them.
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
 | `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
+| `new`        | an action id     | none    | On a list, the action that makes a new item.      |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 
 ```ini
@@ -151,6 +152,9 @@ detail=postgres
 - `hotkeys=true` keeps your order and presses the first nine selectable blocks with `⌘1` to `⌘9`, shown while `⌘` is
   held. An item that hides `press` takes no number.
 - `peek=true` opens the peek when the sheet opens. `⌘P` still closes it.
+- `new=<action>` names the action that makes a new item, such as `new=new`. While the search is empty, the list starts
+  with an item titled by that action, selected, so Return runs it. When the search finds nothing and the action takes
+  text, Return runs it with the search as its first text input.
 
 ## Items
 
@@ -381,8 +385,6 @@ confirm=Clearing all.
 - A press sends each `data.<key>` as `input.openspot.item.data.<key>`, after the data of the selected item. With
   `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the wait.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
-- A button with `scope=spot` and `shortcut=cmd+n` makes something new, such as a note. While the search is empty, it is
-  also the first item of the list, selected, so Return runs it.
 
 ## Fields
 

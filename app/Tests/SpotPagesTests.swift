@@ -51,6 +51,30 @@ final class SpotPagesTests: SpotRunsCase {
         try await wait("the read of the first sheet") { self.log().count == 3 }
     }
 
+    func testARowSelectedWhileThePageItLeavesStillShowsLandsOnTheListItGoesBackTo() async throws {
+        try script(toml: "", """
+        page=$(\(TestSpot.input("route")))
+        echo "${page:-none}" >> '\(path("pages"))'
+        case "$page" in
+          rename) printf 'form=rename\\ntitle=Rename\\n\\nfield=name\\ntitle=Name\\n' ;;
+          *) printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n\\nitem=c\\ntitle=C\\n' ;;
+        esac
+        """)
+        let sheet = try sheet()
+        runs.panelOpened()
+        sheet.open(onReady: {})
+        try await wait("the list") { self.titles(sheet) == ["A", "B", "C"] }
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "rename"))
+        try await wait("the form page") { self.log("pages") == ["none", "rename"] && !self.runs.isShowing }
+
+        sheet.show(selecting: "c", need: .change)
+        try await wait("the second read of the form page") { self.log("pages") == ["none", "rename", "rename"] && !self.runs.isShowing }
+        sheet.show(FlowSheet(spot: sheet.spot.id))
+
+        try await wait("the list on c") { self.log("pages").count == 4 && !self.runs.isShowing }
+        XCTAssertEqual(sheet.list.selectedItem?.run, "c")
+    }
+
     func testAPressOnAPageNamesItToo() async throws {
         try script(toml: "", "[ \"$1\" = go ] && echo \"$(\(TestSpot.input("route")))\" >> '\(path("pages"))'\nprintf 'button=go\\ntitle=Go\\nscope=spot\\n\\ntext=a\\nvalue=A\\n'")
         let sheet = try sheet()

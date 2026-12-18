@@ -161,10 +161,7 @@ extension SpotsModel {
         } else if action.kind == .playback {
             peekPane.isPaused.toggle()
         } else if place.isDetached {
-            let declared = (try? target.entry.spot.action(action.callName)).flatMap { $0.lacksInput ? $0.itemForm(title: action.title) : nil }
-            if let declared {
-                showInPanel(declared, of: action, on: target)
-            } else if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
+            if target.entry.spot.takesHandlers, let run = runsByID[target.entry.id] {
                 Task { [weak self] in
                     guard case .form(let form) = await run.answer(to: action, item: target.item), let self else { return }
                     showInPanel(form, of: action, on: target)
@@ -176,8 +173,6 @@ extension SpotsModel {
             showHistory(of: target.entry.spot)
         } else if action == .open {
             presentSheet(of: target.entry.id)
-        } else if let typed = try? target.entry.spot.action(action.callName), typed.lacksInput {
-            show(.form(typed.itemForm(title: action.title)), of: action, on: target, prefill: "")
         } else if case .command(let command) = action.kind {
             hidePanel(after: action.after)
             runsByID[target.entry.id]?.pressKey(command)

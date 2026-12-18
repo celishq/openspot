@@ -292,9 +292,12 @@ public struct ItemList: Equatable, Sendable {
         selected = selectable(from: kept, by: -1) ?? firstSelectable
     }
 
-    public mutating func select(run: String) {
+    @discardableResult
+    public mutating func select(run: String) -> Bool {
         landFinding()
-        selected = shown.firstIndex { $0.run == run && $0.isSelectable } ?? selected
+        guard let row = shown.firstIndex(where: { $0.run == run && $0.isSelectable }) else { return false }
+        selected = row
+        return true
     }
 
     public var setsApart: Bool {

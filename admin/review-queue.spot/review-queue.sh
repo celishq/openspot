@@ -14,6 +14,12 @@ note() {
   jq -c --arg event "$1" --arg verdict "$2" '.[] | select(.event == $event) | . + {verdict: $verdict}' "$proposed" >> "$judged"
 }
 
+# Asks for the reason of this action, under this title, when the call gave none.
+ask_reason() {
+  [ -z "$(value reason)" ] || return 1
+  printf 'form=%s\ntitle=%s\n\nfield=reason\ntitle=Reason\nplaceholder=Why, for the author\nrequired=true\n' "$1" "$2"
+}
+
 case "$1" in
   show | openspot.store.proposal)
     case "$(value openspot.event)" in
@@ -47,11 +53,13 @@ case "$1" in
     note "$event" approved
     ;;
   reject)
+    ask_reason reject Reject && exit 0
     event=$(value openspot.item)
     openspot store reject "$event" "$(value reason)" >/dev/null || exit 1
     note "$event" rejected
     ;;
   remove)
+    ask_reason remove "Remove from Store" && exit 0
     openspot store remove "$(value openspot.item)" "$(value reason)" > /dev/null || exit 1
     ;;
   reveal)

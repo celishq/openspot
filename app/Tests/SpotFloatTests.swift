@@ -17,13 +17,14 @@ final class SpotFloatTests: PanelCase {
     }
 
     private func floatList() async throws {
-        try script("list", toml: "[actions.rename]\ninputs.name = { type = 'text', required = true }", """
+        try script("list", toml: "[actions.rename]\ninputs.name = 'text'", """
         \(TestSpot.event)
         item=$(printf '%s\\n' "$in" | \(TestSpot.input("item")))
         case "$1" in
           show) printf 'item=a\\ntitle=%s\\n\\nitem=b\\ntitle=Banana\\n\\nbutton=trash\\ntitle=Trash\\nshortcut=cmd+backspace\\n\\nbutton=rename\\ntitle=Rename\\n' "$ev" ;;
           press) \(TestSpot.notify) "Opened $item" ;;
           trash) \(TestSpot.notify) "Trashed $item" ;;
+          rename) printf 'form=rename\\ntitle=Rename\\n\\nfield=name\\ntitle=Name\\n' ;;
         esac
         """)
         await model.reload()
@@ -70,33 +71,6 @@ final class SpotFloatTests: PanelCase {
 
         XCTAssertEqual(host.landings, ["list"])
         XCTAssertEqual(model.runs.floating, [])
-    }
-
-    func testAButtonOfAFloatWithADryRunShowsWhatItWouldDoInTheFloatAndReturnRunsIt() async throws {
-        try script("water", toml: "[actions.wipe]\ntitle = 'Wipe'\ndry-run = true\n\(TestSpot.sheet)", """
-        \(TestSpot.event)
-        if [ "$1" = show ]; then
-          printf 'item=a\\ntitle=Three glasses\\n\\nbutton=wipe\\ntitle=Wipe\\n'
-        elif printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$'; then
-          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
-        else
-          \(TestSpot.notify) "Ran $1"
-        fi
-        """)
-        await model.reload()
-        model.press(try key("water"))
-        try await wait("the floating sheet") { model.runsByID["water"]?.list.shown.map(\.title) == ["Three glasses"] }
-        let run = try XCTUnwrap(model.runsByID["water"])
-        let item = try XCTUnwrap(run.list.shown.first)
-        let entry = try XCTUnwrap(model.entry("water"))
-
-        model.run(try XCTUnwrap(run.spot.frameActions(for: item).first { $0.id == "wipe" }), on: SpotsModel.Target(entry: entry, item: item), in: .float)
-
-        try await wait("the dry-run in the float") { run.list.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(run.dryRun?.title, "Wipe")
-        XCTAssertEqual(host.confirms, [])
-        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "water"))
-        try await wait("the action itself") { host.confirms == ["Ran wipe"] }
     }
 
     func testTheKeysOfAFloatMoveThePickAndCloseIt() async throws {
@@ -151,8 +125,8 @@ final class SpotFloatTests: PanelCase {
 
         model.run(rename, on: SpotsModel.Target(entry: entry, item: model.runsByID["list"]?.list.selectedItem), in: .float)
 
-        XCTAssertEqual(host.shows, 1)
         try await wait("the form in the panel") { model.openSheetID == "list" && model.form?.action.id == "rename" }
+        XCTAssertEqual(host.shows, 1)
     }
 
     func testAPickInAFloatThatAnswersWithAFormOpensTheSpotInThePanelWithTheForm() async throws {
@@ -176,7 +150,7 @@ final class SpotFloatTests: PanelCase {
         try script("list", toml: "[actions.new]\ninputs.url = 'text'", """
         case "$1" in
           new) printf 'form=\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
-          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nbox=list\\nrole=list\\nnew=new\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n' ;;
         esac
         """)
         await model.reload()

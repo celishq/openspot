@@ -49,11 +49,6 @@ extension SpotsModel {
             }
         }
         return [
-            KeyRow("return") { _ in
-                guard spotRun.dryRun != nil else { return nil }
-                spotRun.runDryRun()
-                return true
-            },
             .any { key in
                 guard let part = spotRun.panel?.parts.first(where: { $0.key == key }) else { return nil }
                 spotRun.press(part)

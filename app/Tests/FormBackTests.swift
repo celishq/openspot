@@ -22,7 +22,7 @@ final class FormBackTests: PanelCase {
             if [ "$page" = new ]; then
               printf 'form=follow\\ntitle=New feed\\n\\nfield=url\\ntitle=Link\\nrequired=true\\n'
             else
-              printf 'frame=\\ndetail=No feeds yet\\n\\nbutton=new\\ntitle=New feed\\nshortcut=cmd+n\\nscope=spot\\nclose=false\\n'
+              printf 'frame=\\ndetail=No feeds yet\\n\\nbox=list\\nrole=list\\nnew=new\\n\\nbutton=new\\ntitle=New feed\\nshortcut=cmd+n\\nscope=spot\\nclose=false\\n'
             fi
             ;;
           new) "$os" route push new --title "New feed" ;;

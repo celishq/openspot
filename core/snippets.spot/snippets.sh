@@ -64,7 +64,7 @@ case "$1" in
         exit 0
         ;;
     esac
-    printf 'box=list\nrole=list\nhotkeys=true\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\nnew=new\n\n'
     printf 'button=press\ntitle=Copy\n\n'
     printf 'button=paste\ntitle=Paste\nshortcut=cmd+return\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'
