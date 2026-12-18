@@ -127,9 +127,9 @@ case "$1" in
     kept | grep -vxF "$host" | openspot_keep "$servers"
     ;;
   create)
-    added=$(openspot spot add "$(value openspot.route)" --name "$(value name)" --yes) || exit 1
-    id=$(printf '%s' "$added" | sed -n 's/^Added \(.*\)\.$/\1/p')
-    printf '%s' "$_openspot_stdin" | sed -n 's/^input\.setting\.\([^=]*\)=.*/\1/p' | while read -r key; do
+    openspot spot add "$(value openspot.route)" --name "$(value name)" --yes > /dev/null || exit 1
+    id=$(openspot spot list | openspot_rows item remote title | awk -F'\t' -v spot="$(value openspot.route)" -v name="$(value name)" '$2 == spot && $3 == name { print $1; exit }')
+    openspot_input | sed -n 's/^input\.setting\.\([^=]*\)=.*/\1/p' | while read -r key; do
       kept=$(value "input.setting.$key")
       [ -z "$kept" ] || openspot setting set --spot "$id" "$key" "$kept"
     done

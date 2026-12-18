@@ -29,7 +29,8 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
         fi
         if [ "$1 $2" = 'spot add' ]; then
           printf '%s\\n' "$*" >> '\(folder.path)/added'
-          echo 'Added home-clocks.'
+          printf '\\nitem=home-clocks\\ntitle=%s\\nremote=%s\\n' "$5" "$3" >> '\(folder.path)/mine'
+          echo 'Added a spot.'
           exit 0
         fi
         if [ "$1 $2" = 'spot remove' ]; then
