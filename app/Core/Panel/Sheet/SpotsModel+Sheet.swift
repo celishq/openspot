@@ -108,11 +108,11 @@ extension SpotsModel {
         }
     }
 
-    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, isDryRun: Bool = false, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
+    public func pushFirst(_ id: String, moving: Bool, title: String? = nil, source: String? = nil, query: String? = nil, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let spot = runsByID[id]?.spot, spot.fault != nil, let sheet = runs.editSheet(of: spot, isOwn: true) {
             return pushFirst(sheet.spot.id, moving: moving, title: title, source: source, query: query, landed: landed)
         }
-        if !isDryRun, let spot = runsByID[id]?.spot, spot.opensToKeys {
+        if let spot = runsByID[id]?.spot, spot.opensToKeys {
             openSettings(at: .spotOf(id))
             return landed(true)
         }
@@ -335,19 +335,15 @@ extension SpotsModel {
 
     public var createAction: CommandAction? {
         guard let list = openItems, !list.query.isEmpty, list.shown.isEmpty, list.search == .local, let spot = openEntry?.spot else { return nil }
-        let takesText = { (action: CommandAction) in (try? spot.action(action.callName))?.textInput != nil }
-        return spot.newAction.flatMap { takesText($0) ? $0 : nil }
-            ?? spot.frameActions.first { $0.scope == .spot && takesText($0) }
-            ?? spot.commands.map(CommandAction.command).first(where: takesText)
+        return spot.newAction.flatMap { (try? spot.action($0.callName))?.textInput != nil ? $0 : nil }
     }
 
     public func createFromSearch() {
         asOnePress {
             guard let action = createAction, let entry = openEntry else { return }
             let query = openItems?.query ?? ""
-            guard let typed = try? entry.spot.action(action.callName), let input = typed.textInput else { return }
-            guard typed.lacksInput else { return call(action, of: entry, query) }
-            show(.form(typed.itemForm(values: [input.name: query], title: action.title)), of: action, on: Target(entry: entry, item: nil), prefill: "")
+            guard (try? entry.spot.action(action.callName))?.textInput != nil else { return }
+            call(action, of: entry, query)
         }
     }
 

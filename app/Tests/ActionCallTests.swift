@@ -117,7 +117,7 @@ final class ActionCallTests: SpotRunsCase {
 
             try await wait("the failure of \(mode)") { !failures.isEmpty }
             XCTAssertEqual(failures.count, 1, "\(mode)")
-            XCTAssertTrue(failures.first?.hasSuffix("take needs code, which is a number.") == true, "\(mode) \(failures)")
+            XCTAssertTrue(failures.first?.hasSuffix("take needs code, which is a number. To ask people for it, \(sheet.spot.name) prints a form when it's missing.") == true, "\(mode) \(failures)")
             XCTAssertFalse(log("called-\(mode)").contains("take"), "\(mode)")
         }
     }

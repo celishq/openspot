@@ -17,15 +17,9 @@ public final class SpotRun {
         case refused(String?)
         case done
         case form(ItemForm)
+        case pressForm(ItemForm, action: String)
         case attachment(Thing, key: String?, lasts: TimeInterval?)
         case attachmentFailed(Failure)
-        case dryRun
-    }
-
-    public struct DryRun: Sendable {
-        public let title: String
-        let message: Message
-        let key: String
     }
 
     public enum ShowNeed: Sendable {
@@ -73,7 +67,6 @@ public final class SpotRun {
         var chain: [String] = []
         var isPressed = true
         var install: InstallGrant?
-        var isPreviewed = false
         var pipe: CallPipe?
 
         var handler: String {
@@ -100,7 +93,6 @@ public final class SpotRun {
     static let cardKey = "card"
     static let levelKey = "level"
     static let globalKey = "global"
-    static let dryRunKey = "dry-run"
 
     public internal(set) var spot: Spot {
         didSet { runs.showMarks(of: spot.id) }
@@ -275,7 +267,6 @@ public final class SpotRun {
     }
     @ObservationIgnored var lastAnswer: Frame?
     @ObservationIgnored var isParked = false
-    public internal(set) var dryRun: DryRun?
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
     @ObservationIgnored var shownFrame: String?

@@ -139,13 +139,8 @@ extension SpotsModel {
         return rows
     }
 
-    var dryRunRow: KeyRow {
-        KeyRow("return", shift: nil, words: dryRunWords) { [self] _ in runOpenDryRun() ? true : nil }
-    }
-
     private var searchRows: [KeyRow] {
         [
-            dryRunRow,
             KeyRow("return") { [self] key in pressAlert(with: key) ? true : nil },
             KeyRow("backspace") { [self] key in pressAlert(with: key) ? true : nil },
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),

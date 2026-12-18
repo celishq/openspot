@@ -40,16 +40,13 @@ extension Spot {
     }
 
     func form(_ action: CommandAction, item: SpotItem?, timeout: TimeInterval) async throws -> ItemForm {
-        if let typed = try? self.action(action.id), typed.lacksInput {
-            return typed.itemForm(title: action.title)
-        }
         let message = message(action, item: item)
         guard let form = ItemForm(output: try await output(message.handler, input: message.text, timeout: timeout)) else { throw SpotError.badForm }
         return form
     }
 
-    func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft, timeout: TimeInterval) async throws {
-        let message = message(action, item: item, inputs: draft.inputs)
+    func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft, page: String? = nil, timeout: TimeInterval) async throws {
+        let message = message(action, item: item, inputs: (page.map { [.init(key: "openspot.route", value: $0)] } ?? []) + draft.inputs)
         _ = try await output(message.handler, input: message.text, timeout: timeout)
     }
 

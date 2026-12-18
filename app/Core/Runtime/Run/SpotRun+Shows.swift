@@ -7,7 +7,7 @@ extension SpotRun {
     }
 
     public func show(selecting run: String? = nil, need: ShowNeed = .moment, event: ShowEvent? = nil, tells: Bool = true) {
-        guard held == nil || held?.route != route, dryRun == nil else { return }
+        guard held == nil || held?.route != route else { return }
         let event = event ?? (need == .change ? .change : showsSheet ? .sheet : .panel)
         let wantsSheetAnswer = event == .sheet && spot.showsInSheet && shownEvent != .sheet
         if let run { selecting = run }

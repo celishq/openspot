@@ -215,7 +215,7 @@ async function list(env) {
   const group = env.settings.group === "Price" ? "Price" : "Type"
   const blocks = [{ frame: "", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
   blocks.push({ field: "search", variant: "search", placeholder: "Search wishes" })
-  blocks.push({ box: "items", role: "list", recents: "false", hotkeys: "true" })
+  blocks.push({ box: "items", role: "list", recents: "false", hotkeys: "true", new: "new" })
   let section = null, sections = 0
   for (const { section: name, wish } of arrange(wishes, group)) {
     if (name !== section) {

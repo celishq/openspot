@@ -207,11 +207,11 @@ final class SlashCommandPanelTests: PanelCase {
         try await wait("the toast") { self.host.confirms == ["Saved buy milk"] }
     }
 
-    func testTheWordsAfterAButtonFillItsFirstInputAndItsDrawnFormAsksForTheRest() async throws {
-        try script("jot", toml: "title = 'Jot'\n[actions.new]\ninputs.text = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
+    func testTheWordsAfterAButtonFillItsFirstInputAndTheSpotsFormAsksForTheRest() async throws {
+        try script("jot", toml: "title = 'Jot'\n[actions.new]\ninputs.text = 'text'\ninputs.title = 'text'\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
         . "$OPENSPOT_SH"
         case "$1" in
-          new) \(TestSpot.notify) "Jotted $(value text)" ;;
+          new) [ -n "$(value title)" ] || { printf 'form=new\\ntitle=New jot\\n\\nfield=text\\ntitle=Text\\nvalue=%s\\n\\nfield=title\\ntitle=Title\\n' "$(value text)"; exit 0; }; \(TestSpot.notify) "Jotted $(value text)" ;;
           *) printf 'text=a\\nvalue=A\\n\\nbutton=new\\ntitle=New jot\\nscope=spot\\nplaceholder=What to jot\\n' ;;
         esac
         """)

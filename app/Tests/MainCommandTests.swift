@@ -34,9 +34,9 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
-    func testReturnAsksForTheRequiredInputsOfTheOneCommandBeforeItRuns() async throws {
-        try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Berlin\\n' ;; plan) \(TestSpot.notify) 'Ran plan' ;; esac\n"
-            .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = { type = 'number', required = true }\n\(TestSpot.sheet)")
+    func testReturnShowsTheFormThatTheOneCommandPrintsBeforeItRuns() async throws {
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Berlin\\n' ;; plan) grep -q '^input.hour=.' || { printf 'form=plan\\ntitle=Plan a call\\n\\nfield=hour\\ntitle=Hour\\ntype=number\\n'; exit 0; }; \(TestSpot.notify) 'Ran plan' ;; esac\n"
+            .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = 'number'\n\(TestSpot.sheet)")
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -85,16 +85,28 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
-    func testReturnOnAnActionWithADryRunShowsWhatItWouldDoAndReturnAgainRunsIt() async throws {
-        let log = folder.appendingPathComponent("log")
+    private func lines(of log: URL) -> [String] {
+        ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+    }
+
+    private func water(_ log: URL) throws {
         try """
         #!/bin/sh
-        if [ "$(\(TestSpot.input("dry-run")))" = true ]; then
+        if [ "$1" = show ]; then
+          printf 'item=a\\ntitle=Three glasses\\n'
+        elif [ "$(\(TestSpot.input("dry-run")))" = true ]; then
           echo dry >> '\(log.path)'
-          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
         else
           echo "$1" >> '\(log.path)'
         fi
+        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
+    }
+
+    func testReturnOnAnActionWithADryRunRunsItForReal() async throws {
+        let log = folder.appendingPathComponent("log")
+        try """
+        #!/bin/sh
+        if [ "$(\(TestSpot.input("dry-run")))" = true ]; then echo dry >> '\(log.path)'; else echo "$1" >> '\(log.path)'; fi
         """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true")
         await model.reload()
         model.isShown = true
@@ -104,92 +116,19 @@ final class MainCommandTests: PanelCase {
 
         model.runSelected()
 
-        try await returnRunsTheDryRun(log)
+        try await wait("the action itself") { self.lines(of: log) == ["reset"] }
     }
 
-    func testAnActionWithADryRunInTheMenuShowsWhatItWouldDoInItsSheetAndReturnRunsIt() async throws {
-        let log = folder.appendingPathComponent("log")
-        try """
-        #!/bin/sh
-        if [ "$1" = show ]; then
-          printf 'item=a\\ntitle=Three glasses\\n'
-        elif [ "$(\(TestSpot.input("dry-run")))" = true ]; then
-          echo dry >> '\(log.path)'
-          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
-        else
-          echo "$1" >> '\(log.path)'
-        fi
-        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        model.query = "water"
-        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "water" }))
-        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
-        let reset = try XCTUnwrap(model.menu?.rows.first { $0.title == "Reset water" }?.action)
-
-        model.run(reset, on: SpotsModel.Target(entry: try entry("water"), item: nil))
-
-        try await returnRunsTheDryRun(log)
-        XCTAssertNil(model.menu)
-    }
-
-    private func lines(of log: URL) -> [String] {
-        ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
-    }
-
-    private func returnRunsTheDryRun(_ log: URL) async throws {
-        try await wait("the dry-run in the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(lines(of: log), ["dry"])
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Reset water"), model.hint)
-        XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
-        try await wait("the action itself") { self.lines(of: log) == ["dry", "reset"] }
-    }
-
-    private func water(_ log: URL) throws {
-        try """
-        #!/bin/sh
-        if [ "$1" = show ]; then
-          printf 'item=a\\ntitle=Three glasses\\n\\nbutton=reset\\ntitle=Reset water\\nscope=spot\\n'
-        elif [ "$(\(TestSpot.input("dry-run")))" = true ]; then
-          echo dry >> '\(log.path)'
-          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
-        else
-          echo "$1" >> '\(log.path)'
-        fi
-        """.writeScript(to: spots.spotFile("water"), toml: "title = 'Water'\n[actions.reset]\ntitle = 'Reset water'\ndry-run = true\n[actions.drink]\ntitle = 'Drink'\n\(TestSpot.sheet)")
-    }
-
-    func testAButtonOfASheetWithADryRunShowsWhatItWouldDoAndReturnRunsIt() async throws {
+    func testASearchRowOfAnActionWithADryRunRunsItForReal() async throws {
         let log = folder.appendingPathComponent("log")
         try water(log)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("water")
-        try await wait("the sheet") { self.model.openSheetID == "water" && self.model.openItems?.shown.map(\.title) == ["Three glasses"] }
-        let run = try XCTUnwrap(model.runsByID["water"])
-
-        model.run(try XCTUnwrap(run.spot.frameActions.first { $0.id == "reset" }), on: SpotsModel.Target(entry: try entry("water"), item: nil))
-
-        try await returnRunsTheDryRun(log)
-    }
-
-    func testASearchRowOfAnActionWithADryRunShowsWhatItWouldDoFirst() async throws {
-        let log = folder.appendingPathComponent("log")
-        try water(log)
-        let ran = { self.lines(of: log) }
         await model.reload()
         let run = try XCTUnwrap(model.runsByID["water"])
         let reset = try XCTUnwrap(run.spot.commands.first { $0.id == "reset" }.map(CommandAction.command))
 
-        let answer = try await run.launch(reset, search: SearchQuery(text: ""))
+        _ = try await run.launch(reset, search: SearchQuery(text: ""))
 
-        XCTAssertEqual(answer, .stopped)
-        try await wait("the dry-run") { ran() == ["dry"] && run.list.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(run.dryRun?.title, "Reset water")
-        run.runDryRun()
-        try await wait("the action itself") { ran() == ["dry", "reset"] }
+        try await wait("the action itself") { self.lines(of: log) == ["reset"] }
     }
 
     func testReturnRunsTheOneCommandOfASpotWithRowsAndOpenInTheMenuShowsTheRows() async throws {

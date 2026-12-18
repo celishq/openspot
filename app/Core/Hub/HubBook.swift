@@ -14,7 +14,8 @@ public final class HubBook {
     @ObservationIgnored private var installing: Set<String> = []
     public private(set) var session = HubSession()
     @ObservationIgnored private var anchor: String?
-    @ObservationIgnored var rows: [String: CGRect] = [:]
+    @ObservationIgnored private var listRows = HubListRows.none
+    @ObservationIgnored private(set) var outline = HubOutline()
     @ObservationIgnored public private(set) var grid: TileLayout?
     @ObservationIgnored private(set) var detailsCard: (id: String, rect: CGRect)?
     @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
@@ -92,8 +93,8 @@ public final class HubBook {
         installing.contains(id)
     }
 
-    public func keep(row id: String, at rect: CGRect?) {
-        rows[id] = rect
+    public func keep(listRows next: HubListRows) {
+        listRows = next
     }
 
     public func keep(detailsCard id: String, at rect: CGRect) {
@@ -109,16 +110,18 @@ public final class HubBook {
     }
 
     public func frame(inWindowOf id: String) -> CGRect? {
-        guard shownLayout == .icon else { return rows[id] }
-        let origin = gridOrigin()
-        guard isListShown, let frame = grid?.frame(of: id)?.offsetBy(dx: origin.x, dy: origin.y), keptBounds.map(frame.intersects) ?? true else { return nil }
-        return frame
+        rowPlaces.frame(of: id)
     }
 
     func row(atWindow point: CGPoint) -> String? {
-        guard shownLayout == .icon else { return items.first { rows[$0.id]?.contains(point) == true }?.id }
-        let origin = gridOrigin()
-        return !isListShown ? nil : grid?.tile(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
+        rowPlaces.id(at: point)
+    }
+
+    private var rowPlaces: RowPlaces {
+        switch shownLayout {
+        case .list: .outline(outline, rows: listRows)
+        case .icon: isListShown ? grid.map { .tiles($0, origin: gridOrigin(), bounds: keptBounds) } ?? .hidden : .hidden
+        }
     }
 
     public func keep(bounds rect: CGRect) {
@@ -152,8 +155,6 @@ public final class HubBook {
         } else if isNewCards {
             retile()
         }
-        let listed = Set((installed + store + pageGroups.flatMap(\.self)).map(\.id))
-        rows = rows.filter { listed.contains($0.key) }
         mark(marked.filter { id in items.contains { $0.id == id } })
         return settle()
     }
@@ -417,6 +418,7 @@ public final class HubBook {
         let nextElsewhere = isSearching ? found.elsewhere(than: tab) : nil
         if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
         if next != groups { groups = next }
+        outline = HubOutline(groups: next, elsewhere: nextElsewhere)
         retile()
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }

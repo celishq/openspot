@@ -250,11 +250,6 @@ extension SpotRun {
         guard let key = freeKey(call, onCard: onCard) else { return .stopped }
         answered = nil
         let typed = try? spot.action(action.callName)
-        if let typed {
-            let values = search.text.isEmpty ? [:] : typed.textInput.map { [$0.name: search.text] } ?? [:]
-            let lacks = typed.inputs.contains { $0.isRequired && $0.defaultValue == nil && values[$0.name] == nil }
-            if lacks { return .form(typed.itemForm(values: values, title: action.title)) }
-        }
         let word: String? = if case .word(let name) = action.kind { name } else { nil }
         var message = word.map { ScriptEntry.command.message([$0], [search.text]) }
             ?? typed?.textInput.map { Message(call, inputs: [.init(key: $0.name, value: search.text)]) }

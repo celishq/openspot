@@ -68,27 +68,6 @@ final class PressTests: PanelCase {
         XCTAssertEqual(takes, [1, 1])
     }
 
-    func testAReturnThatMakesARowFromTheSearchWorksTheHintOutOnceByTheEndOfThePress() async throws {
-        try script("list", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }\n\(TestSpot.sheet)", """
-        case "$1" in
-          start) : ;;
-          *) printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
-        esac
-        """)
-        await model.reload()
-        model.isShown = true
-        model.panelWillShow()
-        model.press("list")
-        try await wait("the open list") { self.model.openSheetID == "list" && self.model.openItems?.shown.count == 1 }
-        model.search("45")
-        try await wait("the row that makes the action") { self.model.createAction != nil }
-
-        let takes = await takes { model.createFromSearch() }
-
-        XCTAssertNotNil(model.form)
-        XCTAssertEqual(takes, [1, 1])
-    }
-
     func testAKeystrokeInTheActionsMenuWorksAStaleHintOutOnceByTheEndOfThePress() async throws {
         try script("weather", toml: "title = 'Weather'\n[actions.hot]\ntitle = 'Hot'\n[actions.cold]\ntitle = 'Cold'\n\(TestSpot.sheet)", ":")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "weather") }

@@ -56,40 +56,6 @@ final class TriggerCallsTests: SpotRunsCase {
         XCTAssertEqual(calls, ["command|input.openspot.name=snooze input.openspot.text= ", "command|input.openspot.name=snooze input.until=tomorrow "])
     }
 
-    func testNoWordsAfterAButtonAskWithItsForm() async throws {
-        let sheet = try spot("\"openspot.sheet.open\" = true", toml: "[actions.start]\ninputs.minutes = { type = 'text', required = true }")
-        let start = CommandAction(id: "start", title: "Keep awake for…", scope: .spot)
-
-        let empty = try await sheet.launch(start, search: SearchQuery(text: "", layouts: []))
-
-        guard case .form(let form) = empty else { return XCTFail("no form: \(empty)") }
-        XCTAssertEqual(form.fields.map(\.name), ["minutes"])
-    }
-
-    func testAButtonWhoseRequiredInputIsNoTextAsksWithItsForm() async throws {
-        let sheet = try spot("\"openspot.sheet.open\" = true", toml: "[actions.plan]\ninputs.hour = { type = 'number', required = true }\ninputs.city = { type = 'choice', options = ['berlin', 'tokyo'], default = 'berlin' }")
-        let plan = CommandAction(id: "plan", title: "Plan a call", scope: .spot)
-
-        let answer = try await sheet.launch(plan, search: SearchQuery(text: "", layouts: []))
-
-        guard case .form(let form) = answer else { return XCTFail("no form: \(answer)") }
-        XCTAssertEqual(form.fields.map(\.name), ["hour", "city"])
-        XCTAssertEqual(calls, [])
-    }
-
-    func testWordsTypedAfterAButtonFillItsFirstTextInputAndAskForTheOtherRequiredInputs() async throws {
-        let sheet = try spot("\"openspot.sheet.open\" = true", toml: "[actions.new]\ninputs.url = { type = 'text', required = true }\ninputs.title = { type = 'text', required = true }")
-        let new = CommandAction(id: "new", title: "New link", scope: .spot)
-
-        let answer = try await sheet.launch(new, search: SearchQuery(text: "example.com", layouts: []))
-
-        guard case .form(let form) = answer else { return XCTFail("no form: \(answer)") }
-        XCTAssertEqual(form.title, "New link")
-        XCTAssertEqual(form.fields.map(\.name), ["url", "title"])
-        XCTAssertEqual(FormDraft(form: form).values["url"], "example.com")
-        XCTAssertEqual(calls, [])
-    }
-
     func testThePanelSearchCallsSearchWithItsText() async throws {
         let sheet = try spot("search = true")
 

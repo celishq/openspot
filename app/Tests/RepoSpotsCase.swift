@@ -155,16 +155,23 @@ class RepoSpotsCase: XCTestCase {
     }
 
     func savedLink(_ url: String, in links: Spot) async throws {
-        let new = try await action("new", of: links)
-        var draft = FormDraft(form: try await links.form(new, item: nil, timeout: 60))
-        draft.set("Site", for: "title")
-        draft.set(url, for: "url")
-        _ = try await links.submit(new, item: nil, draft: draft, timeout: 60)
+        try await links.perform("new", input: "input.title=Site\ninput.url=\(url)\n", timeout: 60)
     }
 
     @MainActor
     static func answer(of spot: Spot, _ handler: String, input: String) async throws -> Frame {
         Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: spot, handler, input: input, limit: 30))
+    }
+
+    func pushedForm(_ action: CommandAction, of spot: Spot, item: SpotItem?, input: String = "", in folder: URL) async throws -> (form: ItemForm, page: String) {
+        try await spot.perform(action.callName, input: (item.map { "input.openspot.item=\($0.run)\n" } ?? "") + input, timeout: 60)
+        let push = try XCTUnwrap(try read("routes", in: folder).split(separator: "\n").last.map(String.init))
+        let end = try XCTUnwrap(push.range(of: " --title ", options: .backwards), push)
+        XCTAssertTrue(push.hasPrefix("route push "), push)
+        let page = String(push[push.index(push.startIndex, offsetBy: "route push ".count)..<end.lowerBound])
+        let output = try await spot.items(page: page, timeout: 60)
+        let form = try XCTUnwrap(ItemForm(output: output), page)
+        return (form, page)
     }
 
     func action(_ id: String, of spot: Spot) async throws -> CommandAction {

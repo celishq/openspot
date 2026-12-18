@@ -18,6 +18,10 @@ final class IconTests: XCTestCase {
         XCTAssertNil(Icon(text: nil))
     }
 
+    func testAVideoIsAPictureThatNamesItsVideo() {
+        XCTAssertEqual(["/tmp/a.mov", "https://example.com/b.mp4", "/tmp/c.png", "/tmp/d.txt"].map { Icon(text: $0)?.video }, ["/tmp/a.mov", "https://example.com/b.mp4", nil, nil])
+    }
+
     func testARowAndAComponentTakeTheirPictureFromIcon() throws {
         let outputCheck = FrameCheck(text: "frame=\nclass=gap-inner\n\npicture=p\nvalue=/tmp/a.png\n\nbox=list\nrole=list\n\nitem=a\nparent=list\nicon=/Applications/Safari.app\n\nitem=b\nparent=list\nicon=😀\n")
         let output = outputCheck.output

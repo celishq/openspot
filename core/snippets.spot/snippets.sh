@@ -41,18 +41,30 @@ first_line() {
   printf '%s' "$1" | sed -n '/[^[:space:]]/{s/^[[:space:]]*//;p;q;}' | cut -c 1-40
 }
 
-# Keeps the text as a new snippet under the title, and selects it.
+# Keeps the text as a new snippet under the title, leaves the page of its form, and selects it.
 keep_snippet() {
   keep_id=$(uuidgen)
   load | jq -c --arg id "$keep_id" --arg title "$1" --arg content "$2" '. + [{id: $id, title: $title, content: $content}]' | store
+  [ -z "$route" ] || openspot route back
   openspot select "$keep_id"
 }
 
 item=$(value openspot.item)
+route=$(value openspot.route)
 
 case "$1" in
   show)
-    printf 'box=list\nrole=list\nhotkeys=true\n\n'
+    case "$route" in
+      new:*)
+        form new "New snippet" "${route#new:}"
+        exit 0
+        ;;
+      edit:*)
+        form edit "Edit snippet" "$(load | jq -c --arg id "${route#edit:}" '.[] | select(.id == $id)')"
+        exit 0
+        ;;
+    esac
+    printf 'box=list\nrole=list\nhotkeys=true\nnew=new\n\n'
     printf 'button=press\ntitle=Copy\n\n'
     printf 'button=paste\ntitle=Paste\nshortcut=cmd+return\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'
@@ -64,9 +76,9 @@ case "$1" in
   new)
     title=$(value input.title)
     text=$(value input.content; printf x)
-    # Asks with its own form, filled with what the call gave, until the form sends a text.
+    # Asks on a page of its own, filled with what the call gave, until its form sends a text.
     if ! openspot_has title || [ -z "${text%x}" ]; then
-      form new "New snippet" "$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')"
+      openspot route push "new:$(jq -nc --arg title "$title" --arg content "${text%x}" '{$title, $content}')" --title "New snippet"
       exit 0
     fi
     [ -n "$title" ] || title=$(first_line "${text%x}")
@@ -83,11 +95,13 @@ case "$1" in
     title=$(value input.title)
     text=$(value input.content; printf x)
     if [ -z "$title${text%x}" ]; then
-      form edit "Edit snippet" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
+      openspot route push "edit:$item" --title "Edit snippet"
       exit 0
     fi
+    [ -z "$route" ] || item=${route#edit:}
     [ -n "$title" ] || title=$(first_line "${text%x}")
     load | jq -c --arg id "$item" --arg title "$title" --arg content "${text%x}" 'map(if .id == $id then .title = $title | .content = $content else . end)' | store
+    [ -z "$route" ] || openspot route back
     openspot select "$item"
     ;;
   delete)

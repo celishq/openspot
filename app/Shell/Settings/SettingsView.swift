@@ -56,6 +56,7 @@ struct SettingsView: PageView {
                 HubStorePage(model: model, item: inspected)
             } else {
                 content
+                    .environment(\.keepsIcons, true)
             }
         }
         .overlay {

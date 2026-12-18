@@ -9,68 +9,48 @@ final class SpotIconStore {
     nonisolated private static let pixels = 72
     private static let byteLimit = 4 << 20
 
-    private final class Bitmap {
-        let image: CGImage
-
-        init(_ image: CGImage) {
-            self.image = image
-        }
-    }
-
-    private let bitmaps = NSCache<NSString, Bitmap>()
-    private var loads: [String: Task<CGImage?, Never>] = [:]
+    private let bitmaps = PictureCache(byteLimit: SpotIconStore.byteLimit)
     private let drawing = OperationQueue()
 
     private init() {
-        bitmaps.totalCostLimit = Self.byteLimit
         drawing.maxConcurrentOperationCount = 4
         drawing.qualityOfService = .userInteractive
     }
 
     func cachedNative(_ path: String, pixels: Int) -> CGImage? {
-        bitmaps.object(forKey: "native:\(pixels):\(path)" as NSString)?.image
+        bitmaps.cached("native:\(pixels):\(path)")
     }
 
     func native(_ path: String, pixels: Int) async -> CGImage? {
-        if let image = cachedNative(path, pixels: pixels) { return image }
-        let image = await withCheckedContinuation { continuation in
-            drawing.addOperation {
-                var rect = NSRect(x: 0, y: 0, width: pixels, height: pixels)
-                continuation.resume(returning: NSWorkspace.shared.icon(forFile: path).cgImage(forProposedRect: &rect, context: nil, hints: nil))
+        await bitmaps.image("native:\(pixels):\(path)") {
+            Task {
+                await drawn {
+                    var rect = NSRect(x: 0, y: 0, width: pixels, height: pixels)
+                    return NSWorkspace.shared.icon(forFile: path).cgImage(forProposedRect: &rect, context: nil, hints: nil)
+                }
             }
         }
-        if let image { bitmaps.setObject(Bitmap(image), forKey: "native:\(pixels):\(path)" as NSString, cost: image.bytesPerRow * image.height) }
-        return image
     }
 
     func cachedSharp(_ path: String, pixels: Int) -> CGImage? {
-        bitmaps.object(forKey: "sharp:\(pixels):\(path)" as NSString)?.image
+        bitmaps.cached("sharp:\(pixels):\(path)")
     }
 
     func sharp(_ path: String, pixels: Int) async -> CGImage? {
-        if let image = cachedSharp(path, pixels: pixels) { return image }
-        guard let kept = await WebPictures.shared.path(of: path) else { return nil }
-        let image = await withCheckedContinuation { continuation in
-            drawing.addOperation { continuation.resume(returning: Self.picture(kept, pixels: pixels)) }
+        await bitmaps.image("sharp:\(pixels):\(path)") {
+            Task {
+                guard let kept = await WebPictures.shared.path(of: path) else { return nil }
+                return await drawn { Self.picture(kept, pixels: pixels) }
+            }
         }
-        if let image { bitmaps.setObject(Bitmap(image), forKey: "sharp:\(pixels):\(path)" as NSString, cost: image.bytesPerRow * image.height) }
-        return image
     }
 
     func cached(_ icon: Icon) -> CGImage? {
-        bitmaps.object(forKey: icon.pictureID as NSString)?.image
+        bitmaps.cached(icon.pictureID)
     }
 
     func image(_ icon: Icon) async -> CGImage? {
-        if let image = cached(icon) { return image }
-        let name = icon.pictureID
-        if let load = loads[name] { return await load.value }
-        let load = Task { await draw(icon) }
-        loads[name] = load
-        let image = await load.value
-        loads[name] = nil
-        if let image { bitmaps.setObject(Bitmap(image), forKey: name as NSString, cost: image.bytesPerRow * image.height) }
-        return image
+        await bitmaps.image(icon.pictureID) { Task { await draw(icon) } }
     }
 
     func prepare(_ items: [SpotItem]) async {
@@ -91,6 +71,10 @@ final class SpotIconStore {
     }
 
     private func draw(_ icon: Icon) async -> CGImage? {
+        if let path = icon.video {
+            guard let kept = await WebPictures.shared.path(of: path) else { return nil }
+            return await firstStill(kept)
+        }
         if let path = icon.image {
             guard let kept = await WebPictures.shared.path(of: path) else { return nil }
             return await drawn { Self.picture(kept, pixels: Self.pixels) }
@@ -102,6 +86,11 @@ final class SpotIconStore {
         }
     }
 
+    private func firstStill(_ path: String) async -> CGImage? {
+        guard let frame = await VideoFile(path: path).firstStill(side: Self.pixels) else { return nil }
+        return await drawn { Self.picture(frame, pixels: Self.pixels) }
+    }
+
     private func drawn(_ picture: @escaping @Sendable () -> CGImage?) async -> CGImage? {
         await withCheckedContinuation { continuation in
             drawing.addOperation { continuation.resume(returning: picture()) }
@@ -109,7 +98,12 @@ final class SpotIconStore {
     }
 
     private nonisolated static func picture(_ path: String, pixels: Int) -> CGImage? {
-        NSImage(contentsOfFile: path).flatMap { square($0, in: fitted($0.size, side: CGFloat(pixels)), side: pixels)?.makeImage() }
+        PictureFile(path: path).image(shortSide: pixels).flatMap { picture($0, pixels: pixels) }
+    }
+
+    private nonisolated static func picture(_ image: CGImage, pixels: Int) -> CGImage? {
+        let picture = NSImage(cgImage: image, size: .zero)
+        return square(picture, in: fitted(picture.size, side: CGFloat(pixels)), side: pixels)?.makeImage()
     }
 
     private nonisolated static func fitted(_ size: NSSize, side: CGFloat) -> NSRect {

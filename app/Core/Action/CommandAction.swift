@@ -30,7 +30,6 @@ public struct CommandAction: Equatable, Sendable {
         CommandAction(kind: .history, title: title, key: ActionKey(text: "cmd+y"), scope: .spot, after: .stay)
     }
 
-    public static let newKey = ActionKey(name: "n", isCommand: true)
 
     public static let peek = CommandAction(kind: .peek, title: "Peek", key: ActionKey(text: "cmd+p"), scope: .item, after: .stay)
 

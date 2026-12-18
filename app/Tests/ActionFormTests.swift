@@ -27,7 +27,7 @@ final class ActionFormTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
-    func testAPressOfAnActionWithAnEmptyRequiredInputAsksForItWithAFormDrawnFromItsTypes() async throws {
+    func testAPressOfAnActionWithAnEmptyRequiredInputOpensNoFormAndSaysWhatTheSpotMustDo() async throws {
         let given = folder.appendingPathComponent("given").path
         try script("snooze", toml: """
         title = "Snooze"
@@ -35,19 +35,8 @@ final class ActionFormTests: PanelCase {
         [actions.snooze]
         title = "Snooze Tab"
         inputs.url = { type = "url", required = true, description = "The tab to snooze" }
-        inputs.minutes = { type = "number", default = 5 }
-        inputs.size = { type = "choice", options = ["s", "m"], default = "m" }
-        inputs.loud = "bool"
         """, """
-        . "$OPENSPOT_SH"
-        case "$1" in
-          snooze)
-            case "$(value url)" in
-              *bad*) echo "error=Cannot reach that tab" ;;
-              *) printf '%s %s %s %s' "$(value url)" "$(value minutes)" "$(value size)" "$(value loud)" > '\(given)' ;;
-            esac
-            ;;
-        esac
+        echo "$1" > '\(given)'
         """)
         await model.reload()
         model.isShown = true
@@ -57,24 +46,10 @@ final class ActionFormTests: PanelCase {
 
         model.run(CommandAction.command(offer), on: SpotsModel.Target(entry: entry, item: nil))
 
-        try await wait("the form") { self.model.form != nil }
-        let form = try XCTUnwrap(model.form?.draft.form)
-        XCTAssertEqual(form.title, "Snooze Tab")
-        XCTAssertEqual(form.fields.map(\.name), ["url", "minutes", "size", "loud"])
-        XCTAssertEqual(form.fields.map(\.type), [.text, .text, .choice, .switch])
-        XCTAssertEqual(form.fields.map(\.value), [nil, "5", "m", "false"])
-        XCTAssertEqual(form.fields.first?.placeholder, "The tab to snooze")
+        try await wait("the failure") { self.host.notes.contains { $0.contains("needs url") } }
+        XCTAssertNil(model.form)
         XCTAssertFalse(FileManager.default.fileExists(atPath: given))
-
-        model.setFormValue("https://bad.example", for: "url")
-        model.submitForm()
-        try await wait("the failure") { self.host.notes.contains { $0.contains("Cannot reach that tab") } }
-        XCTAssertNotNil(model.form)
-
-        model.setFormValue("https://good.example", for: "url")
-        model.submitForm()
-        try await wait("the call") { FileManager.default.fileExists(atPath: given) && self.model.form == nil }
-        XCTAssertEqual(try String(contentsOfFile: given, encoding: .utf8), "https://good.example 5 m false")
+        XCTAssertEqual(host.notes.last { $0.contains("needs url") }, "Snooze failed. Snooze Tab needs url, which is a URL, such as https://example.com. To ask people for it, Snooze prints a form when it's missing.")
     }
 
     func testAFormOfASearchRowWhoseCardIsOffThePanelGrowsFromThatRow() async throws {

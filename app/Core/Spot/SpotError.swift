@@ -8,6 +8,7 @@ public enum SpotError: Error, Equatable, Sendable {
     case badForm
     case badMetric
     case fault(String)
+    case missing(String, input: String, article: String)
 
     public var reason: String {
         switch self {
@@ -19,6 +20,7 @@ public enum SpotError: Error, Equatable, Sendable {
         case .badForm: "It sent a form Openspot cannot read."
         case .badMetric: "It sent a metric Openspot cannot read."
         case .fault(let fault): fault
+        case .missing(let owner, let input, let article): "\(owner) needs \(input), which is \(article)."
         }
     }
 
