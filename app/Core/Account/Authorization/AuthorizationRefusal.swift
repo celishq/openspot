@@ -1,9 +1,9 @@
 import Foundation
 
-enum SignInRefusal: Error, Equatable {
+enum AuthorizationRefusal: Error, Equatable {
     case notHttps(String)
-    case undeclared(SignInHost, spot: String)
-    case noAccount(SignInHost)
+    case undeclared(AuthorizedHost, spot: String)
+    case noAccount(AuthorizedHost)
 
     var reason: String {
         switch self {

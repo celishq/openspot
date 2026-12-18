@@ -106,7 +106,7 @@ final class RemoteSpotCommandTests: XCTestCase {
 
         XCTAssertTrue(refused.errors.contains("Authorizes as you to\n\(host)\n"), refused.errors)
         XCTAssertEqual(added.code, 0, added.errors)
-        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("cities.spot")).signInHosts, [try XCTUnwrap(SignInHost(text: host)): "Shows your cities."])
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("cities.spot")).authorizedHosts, [try XCTUnwrap(AuthorizedHost(text: host)): "Shows your cities."])
     }
 
     func testAddOfALocalServerKeepsItsAuthorizeTable() async throws {
@@ -115,7 +115,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         let added = try await run(["spot", "add", "http://localhost:8792/spots/clock", "--yes"])
 
         XCTAssertEqual(added.code, 0, added.errors)
-        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("clock.spot")).signInHosts.keys.map(\.text), ["localhost:8792"])
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("clock.spot")).authorizedHosts.keys.map(\.text), ["localhost:8792"])
     }
 
     func testEachNamedRemoteSpotIsASpotOfItsOwnThatTheSameNameUpdates() async throws {

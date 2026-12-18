@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SignInHost: Hashable, Comparable, Sendable {
+public struct AuthorizedHost: Hashable, Comparable, Sendable {
     public let text: String
 
     init?(text: String) {
@@ -22,7 +22,7 @@ public struct SignInHost: Hashable, Comparable, Sendable {
         "authorize to \(text)"
     }
 
-    public static func < (one: SignInHost, other: SignInHost) -> Bool {
+    public static func < (one: AuthorizedHost, other: AuthorizedHost) -> Bool {
         one.text < other.text
     }
 }

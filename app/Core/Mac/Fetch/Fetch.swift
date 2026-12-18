@@ -18,7 +18,7 @@ public struct Fetch: Sendable {
         URLSession(configuration: configuration)
     }
 
-    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: SignInPolicy? = nil) async -> FetchAnswer {
+    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: Authorization? = nil) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
         }
@@ -28,7 +28,7 @@ public struct Fetch: Sendable {
             if let authorize {
                 headers = Self.headers(headers, signedWith: try await authorize.header(to: address, method: method, body: bytes))
             }
-        } catch let refusal as SignInRefusal {
+        } catch let refusal as AuthorizationRefusal {
             return .failed(Self.cause(of: refusal), refusal.reason)
         } catch {
             return .failed(.unavailable, (error as? SpotError)?.reason ?? error.localizedDescription)
@@ -82,12 +82,12 @@ public struct Fetch: Sendable {
     }
 
     static func headers(_ headers: [String: String], signedWith header: String) -> [String: String] {
-        var signed = headers.filter { $0.key.caseInsensitiveCompare(SignInPolicy.header) != .orderedSame }
-        signed[SignInPolicy.header] = header
+        var signed = headers.filter { $0.key.caseInsensitiveCompare(Authorization.header) != .orderedSame }
+        signed[Authorization.header] = header
         return signed
     }
 
-    private static func cause(of refusal: SignInRefusal) -> FetchAnswer.Cause {
+    private static func cause(of refusal: AuthorizationRefusal) -> FetchAnswer.Cause {
         switch refusal {
         case .notHttps, .undeclared: .refused
         case .noAccount: .noAccount

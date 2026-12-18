@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class SpotSignInTests: XCTestCase {
+final class AuthorizationTests: XCTestCase {
     private var folder: URL!
 
     override func setUpWithError() throws {
@@ -14,8 +14,8 @@ final class SpotSignInTests: XCTestCase {
         return try XCTUnwrap(SpotFile(file: url, id: "usage")?.spots.first)
     }
 
-    private func host(_ text: String) throws -> SignInHost {
-        try XCTUnwrap(SignInHost(text: text))
+    private func host(_ text: String) throws -> AuthorizedHost {
+        try XCTUnwrap(AuthorizedHost(text: text))
     }
 
     private func asked(_ url: String) -> URLRequest? {
@@ -23,38 +23,38 @@ final class SpotSignInTests: XCTestCase {
     }
 
     func testAHostIsANameWithItsPortAndAnHttpsLinkNamesItsHost() throws {
-        XCTAssertEqual(SignInHost(text: "Usage.Test")?.text, "usage.test")
-        XCTAssertEqual(SignInHost(text: "local.test:8790")?.text, "local.test:8790")
-        XCTAssertNil(SignInHost(text: "https://usage.test"))
-        XCTAssertNil(SignInHost(text: "usage"))
-        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://usage.test/analytics/sql?day=1")), local: false), try host("usage.test"))
-        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://local.test:8790/sql")), local: false), try host("local.test:8790"))
-        XCTAssertNil(SignInHost(url: try XCTUnwrap(URL(string: "http://usage.test/analytics/sql")), local: false))
+        XCTAssertEqual(AuthorizedHost(text: "Usage.Test")?.text, "usage.test")
+        XCTAssertEqual(AuthorizedHost(text: "local.test:8790")?.text, "local.test:8790")
+        XCTAssertNil(AuthorizedHost(text: "https://usage.test"))
+        XCTAssertNil(AuthorizedHost(text: "usage"))
+        XCTAssertEqual(AuthorizedHost(url: try XCTUnwrap(URL(string: "https://usage.test/analytics/sql?day=1")), local: false), try host("usage.test"))
+        XCTAssertEqual(AuthorizedHost(url: try XCTUnwrap(URL(string: "https://local.test:8790/sql")), local: false), try host("local.test:8790"))
+        XCTAssertNil(AuthorizedHost(url: try XCTUnwrap(URL(string: "http://usage.test/analytics/sql")), local: false))
     }
 
     func testLocalhostWithItsPortIsAHostAndOnlyABuildOfLocalServersSignsToItOverHttp() async throws {
         let local = try host("localhost:8792")
         let url = try XCTUnwrap(URL(string: "http://localhost:8792/spots/cities"))
         let key = try DemoAccount.alice.key()
-        let debug = SignInPolicy(reach: .hosts([local], spot: "Cities"), local: true) { _ in key }
-        let release = SignInPolicy(reach: .hosts([local], spot: "Cities"), local: false) { _ in key }
+        let debug = Authorization(reach: .hosts([local], spot: "Cities"), local: true) { _ in key }
+        let release = Authorization(reach: .hosts([local], spot: "Cities"), local: false) { _ in key }
 
         let header = try await debug.header(to: url, method: "POST", body: nil)
 
         XCTAssertEqual(local.text, "localhost:8792")
-        XCTAssertNil(SignInHost(text: "localhost"))
+        XCTAssertNil(AuthorizedHost(text: "localhost"))
         XCTAssertTrue(header.hasPrefix("Nostr "))
         await assertRefusal(.notHttps(url.absoluteString)) { _ = try await release.header(to: url, method: "POST", body: nil) }
         await assertRefusal(.notHttps("http://usage.test/")) { _ = try await debug.header(to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil) }
     }
 
-    func testASpotHoldsTheHostsOfItsSignInWithTheirReasons() throws {
+    func testASpotHoldsTheHostsItAuthorizesWithTheirReasons() throws {
         let spot = try spot("[authorize]\n\"usage.test\" = \"Reads your usage.\"\n\"local.test:8790\" = \"\"\n")
 
-        XCTAssertEqual(spot.signInHosts, [try host("usage.test"): "Reads your usage.", try host("local.test:8790"): ""])
+        XCTAssertEqual(spot.authorizedHosts, [try host("usage.test"): "Reads your usage.", try host("local.test:8790"): ""])
     }
 
-    func testASignInThatNamesALinkInPlaceOfAHostIsAFault() throws {
+    func testAnAuthorizeTableThatNamesALinkInPlaceOfAHostIsAFault() throws {
         let url = folder.appendingPathComponent("usage.spot/usage.js")
         try "export default {}\n".writeInline(to: url, toml: "[authorize]\n\"https://usage.test\" = \"Reads your usage.\"\n")
 
@@ -63,10 +63,10 @@ final class SpotSignInTests: XCTestCase {
         }
     }
 
-    func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesAndSaysWhyItRefuses() async throws {
+    func testTheAuthorizationSignsOnlyAnHttpsLinkToAHostItNamesAndSaysWhyItRefuses() async throws {
         let key = try DemoAccount.alice.key()
-        let policy = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in key }
-        let signedOut = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in nil }
+        let policy = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in key }
+        let signedOut = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in nil }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
         let header = try await policy.header(to: url, method: "post", body: Data("SELECT 1".utf8))
@@ -81,21 +81,21 @@ final class SpotSignInTests: XCTestCase {
         await assertRefusal(.noAccount(try host("usage.test"))) { _ = try await signedOut.header(to: url, method: "GET", body: nil) }
     }
 
-    private func assertRefusal(_ expected: SignInRefusal, _ work: () async throws -> Void) async {
+    private func assertRefusal(_ expected: AuthorizationRefusal, _ work: () async throws -> Void) async {
         do {
             try await work()
             XCTFail("no refusal, expected \(expected)")
         } catch {
-            XCTAssertEqual(error as? SignInRefusal, expected)
+            XCTAssertEqual(error as? AuthorizationRefusal, expected)
         }
     }
 
     func testAFetchIsSignedOnlyWhenTheSpotAsksAndARefusalHasItsOwnCause() async throws {
         let key = try DemoAccount.alice.key()
         let spot = try spot("[authorize]\n\"usage.test\" = \"Reads your usage.\"\n")
-        let hosts = Set(spot.signInHosts.keys)
-        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name), local: false) { _ in key })
-        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name), local: false) { _ in nil })
+        let hosts = Set(spot.authorizedHosts.keys)
+        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in key })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in nil })
         for url in ["https://usage.test/signed", "https://usage.test/plain", "https://usage.test/cased"] {
             FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
         }

@@ -9,14 +9,14 @@ struct RemoteSpotCall: Sendable {
     let spot: Spot
     let remote: RemoteSpot
     let message: Message
-    let signIn: SignInPolicy?
+    let authorization: Authorization?
 
     init?(spot: Spot, message: Message, account: Account?) {
         guard let remote = spot.remoteSpot else { return nil }
         self.spot = spot
         self.remote = remote
         self.message = message
-        signIn = SignInHost(text: remote.host).flatMap { spot.signInHosts[$0] }.map { _ in SignInPolicy(caller: spot, account: account) }
+        authorization = AuthorizedHost(text: remote.host).flatMap { spot.authorizedHosts[$0] }.map { _ in Authorization(caller: spot, account: account) }
     }
 
     var refusal: UseRefusal? {
@@ -34,7 +34,7 @@ struct RemoteSpotCall: Sendable {
         let timed = Fetch(configuration: fetch.configuration, wait: limit)
         let start = ContinuousClock.now
         let url = OpenspotServers.of().reached(remote.url).absoluteString
-        let answer = await timed.answer(url, method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, in: session, limit: Fetch.mostLimit, authorize: signIn)
+        let answer = await timed.answer(url, method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, in: session, limit: Fetch.mostLimit, authorize: authorization)
         let took = (ContinuousClock.now - start) / .seconds(1)
         let request = { (outcome: String) in "POST \(url) · \(outcome) · \(String(format: "%.2f", took)) s" }
         switch answer {
