@@ -1,6 +1,5 @@
 import AppKit
 import OpenspotCore
-import QuickLookThumbnailing
 
 @MainActor
 final class SpotPeekThumbnails {
@@ -23,10 +22,7 @@ final class SpotPeekThumbnails {
         if let image = cached(path) { return image }
         if let load = loads[path] { return await load.value }
         let side = SpotTokens.peekWidth
-        let load = Task<NSImage?, Never> {
-            let request = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: path), size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
-            return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
-        }
+        let load = Task<NSImage?, Never> { await FileThumbnail(path: path).image(side: side, scale: scale) }
         loads[path] = load
         let image = await load.value
         loads[path] = nil

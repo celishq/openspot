@@ -1,5 +1,4 @@
 import AppKit
-import AVFoundation
 import ImageIO
 import OpenspotCore
 
@@ -65,7 +64,7 @@ final class SpotPictureStore {
         let load = Task.detached(priority: .userInitiated) { () -> PictureFrames? in
             guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
             guard Thing.ContentType(ofPath: path) == .video else { return PictureFile(path: path).readFrames(shortSide: shortSide, bytes: bytes) }
-            return await Self.stills(of: path, side: side)
+            return await VideoFile(path: path).stills(side: side)
         }
         frameLoads[key] = load
         let frames = await load.value
@@ -156,23 +155,6 @@ final class SpotPictureStore {
 
     private static func name(of key: Key) -> NSString {
         "\(shortSide)|\(key.changed ?? 0)|\(key.path)" as NSString
-    }
-
-    private nonisolated static func stills(of path: String, side: Int) async -> PictureFrames? {
-        let asset = AVURLAsset(url: URL(fileURLWithPath: path))
-        guard let duration = try? await asset.load(.duration), duration.seconds > 0 else { return nil }
-        let step = CMTimeMultiplyByRatio(duration, multiplier: 1, divisor: Int32(SpotTokens.videoStills))
-        let still = AVAssetImageGenerator(asset: asset)
-        still.appliesPreferredTrackTransform = true
-        still.maximumSize = CGSize(width: side, height: side)
-        still.requestedTimeToleranceBefore = CMTimeMultiplyByRatio(step, multiplier: 1, divisor: 2)
-        still.requestedTimeToleranceAfter = still.requestedTimeToleranceBefore
-        var images: [CGImage] = []
-        for index in 0..<SpotTokens.videoStills {
-            if let image = try? await still.image(at: CMTimeMultiply(step, multiplier: Int32(index))).image { images.append(image) }
-        }
-        guard let first = images.first else { return nil }
-        return PictureFrames(images: images, delays: Array(repeating: MotionTokens.videoStill, count: images.count), size: CGSize(width: first.width, height: first.height))
     }
 
     private nonisolated static func picture(at path: String, shortSide: Int) -> CGImage? {

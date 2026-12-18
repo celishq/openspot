@@ -1,6 +1,5 @@
 import AppKit
 import OpenspotCore
-import QuickLookThumbnailing
 import UniformTypeIdentifiers
 
 @MainActor
@@ -94,7 +93,7 @@ final class SpotIconStore {
     private func draw(_ icon: Icon) async -> CGImage? {
         if let path = icon.image {
             guard let kept = await WebPictures.shared.path(of: path) else { return nil }
-            if Thing.ContentType(ofPath: kept) == .video { return await thumbnail(kept) }
+            if Thing.ContentType(ofPath: kept) == .video { return await firstStill(kept) }
             return await drawn { Self.picture(kept, pixels: Self.pixels) }
         }
         switch icon.fileIcon {
@@ -104,10 +103,8 @@ final class SpotIconStore {
         }
     }
 
-    private func thumbnail(_ path: String) async -> CGImage? {
-        let side = CGFloat(Self.pixels)
-        let request = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: path), size: CGSize(width: side, height: side), scale: 1, representationTypes: .thumbnail)
-        guard let frame = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).cgImage else { return nil }
+    private func firstStill(_ path: String) async -> CGImage? {
+        guard let frame = await VideoFile(path: path).firstStill(side: Self.pixels) else { return nil }
         return await drawn { Self.picture(NSImage(cgImage: frame, size: .zero), pixels: Self.pixels) }
     }
 
