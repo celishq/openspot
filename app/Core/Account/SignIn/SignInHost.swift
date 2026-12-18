@@ -10,9 +10,8 @@ public struct SignInHost: Hashable, Comparable, Sendable {
     }
 
     init?(url: URL, local: Bool) {
-        let scheme = url.scheme?.lowercased()
-        guard let host = url.host(), scheme == "https" || local && scheme == "http" && host == Server.localHost else { return nil }
-        self.init(text: url.port.map { "\(host):\($0)" } ?? host)
+        guard let server = Server(url: url), local || url.scheme?.lowercased() == "https" else { return nil }
+        self.init(text: server.host)
     }
 
     public var deed: String {

@@ -7,11 +7,12 @@ extension SpotCall {
             return CommandAnswer(errors: "Openspot reads a server only over https, or http on localhost, such as https://example.com, and got \(text).\n", code: 2)
         }
         do {
-            let blocks = TextBlock.blocks(in: try await server.read(Server.folder, through: fetch)).map { block in
-                guard block.fields.first?.key == BlockKind.item.word, let remote = block.fields.first.flatMap({ server.spot($0.value) }) else { return block }
+            let spots = TextBlock.blocks(in: try await server.read(Server.folder, through: fetch)).compactMap { block -> TextBlock? in
+                guard block.fields.first?.key == BlockKind.item.word, let remote = block.fields.first.flatMap({ server.spot($0.value) }) else { return nil }
                 return TextBlock(fields: [.init(key: BlockKind.item.word, value: remote.url.absoluteString)] + block.fields.dropFirst())
             }
-            return CommandAnswer(output: blocks.map(\.text).joined(separator: "\n"))
+            let head = TextBlock(fields: [.init(key: "server", value: server.url.absoluteString), .init(key: "title", value: server.host)])
+            return CommandAnswer(output: ([head] + spots).map(\.text).joined(separator: "\n"))
         } catch {
             return CommandAnswer(failure: error)
         }

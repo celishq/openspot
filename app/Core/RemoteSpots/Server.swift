@@ -12,7 +12,8 @@ public struct Server: Equatable, Hashable, Sendable {
 
     init?(url: URL) {
         guard let host = url.host(), !host.isEmpty, url.user() == nil, url.password() == nil else { return nil }
-        guard url.scheme == "https" || url.scheme == "http" && host == Self.localHost else { return nil }
+        let scheme = url.scheme?.lowercased()
+        guard scheme == "https" || scheme == "http" && host == Self.localHost else { return nil }
         self.url = url
     }
 

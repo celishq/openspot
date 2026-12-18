@@ -1,22 +1,12 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Each server that you added, one address with its scheme a line.
+# Each server that you added, one address a line, as spot browse names it.
 servers="$OPENSPOT_DATA/servers"
-
-# Prints the address of the server typed as $1 with its scheme: http on localhost, https elsewhere, as Openspot reads it.
-address() {
-  typed=${1%/}
-  case "$typed" in
-    *://*) printf '%s' "$typed" ;;
-    localhost | localhost:* | localhost/*) printf 'http://%s' "$typed" ;;
-    *) printf 'https://%s' "$typed" ;;
-  esac
-}
 
 # Prints the host of the address $1, with its port.
 host() {
-  printf '%s' "$1" | sed -E 's#^[a-z]+://([^/]+).*#\1#'
+  printf '%s' "${1#*://}" | cut -d/ -f1
 }
 
 # Prints your remote spots, one "address<TAB>title" a line.
@@ -24,9 +14,9 @@ mine() {
   openspot spot list | openspot_rows remote title | awk -F'\t' '$1 != ""'
 }
 
-# Prints each server you added once, with its scheme, however it was typed.
+# Prints each server you added, once for each host.
 kept() {
-  [ ! -s "$servers" ] || while read -r server; do address "$server"; printf '\n'; done < "$servers" | awk '!seen[$0]++'
+  [ ! -s "$servers" ] || awk '{ host = $0; sub(/^[a-z]+:\/\//, "", host); sub(/\/.*/, "", host) } !seen[host]++' "$servers"
 }
 
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
@@ -35,6 +25,7 @@ servers_page() {
   kept | while read -r server; do
     if listed=$(openspot spot browse "$server" 2>&1); then
       count=$(printf '%s\n' "$listed" | grep -c '^item=')
+      server=$(printf '%s\n' "$listed" | openspot_rows server | head -1)
       [ "$count" = 1 ] && words="1 spot" || words="$count spots"
       openspot_item "$server" "$(host "$server")" "$words" server.rack
     else
@@ -53,11 +44,12 @@ servers_page() {
 # Prints the second page: the spots of the server $1, each with how many remote spots you added of it, or why the server can't be read.
 server_page() {
   printf 'frame=\n'
-  openspot_kv title "$(host "$1")"
   if ! listed=$(openspot spot browse "$1" 2>&1); then
+    openspot_kv title "$(host "$1")"
     openspot_item "$1" "$(host "$1")" "$listed" exclamationmark.triangle
     return 0
   fi
+  openspot_kv title "$(printf '%s\n' "$listed" | openspot_rows title | head -1)"
   yours=$(mine)
   printf '%s\n' "$listed" | openspot_rows item title detail icon | awk -F'\t' '$1 != ""' | while IFS="$(printf '\t')" read -r spot title detail icon; do
     added=$(printf '%s\n' "$yours" | awk -F'\t' -v spot="$spot" '$1 == spot' | grep -c .)
@@ -102,26 +94,26 @@ case "$1" in
         printf 'field=server\ntitle=Address\nplaceholder=example.com\nrequired=true\n'
         ;;
       "") servers_page ;;
-      */spots/*) spot_page "$(address "$route")" ;;
-      *) server_page "$(address "$route")" ;;
+      */spots/*) spot_page "$route" ;;
+      *) server_page "$route" ;;
     esac
     ;;
   connect)
-    server=$(address "$(value server)")
-    if ! why=$(openspot spot browse "$server" 2>&1 >/dev/null); then
-      openspot_kv error "$why"
+    if ! listed=$(openspot spot browse "$(value server)" 2>&1); then
+      openspot_kv error "$listed"
       exit 0
     fi
+    server=$(printf '%s\n' "$listed" | openspot_rows server | head -1)
     grep -qxF "$server" "$servers" 2>/dev/null || printf '%s\n' "$server" >> "$servers"
     openspot route push "$server" --replace
     ;;
   remove)
     [ "$(value openspot.item)" != add ] || exit 0
-    server=$(address "$(value openspot.item)")
-    openspot spot list | openspot_rows item remote | awk -F'\t' -v spots="$server/spots/" 'index($2, spots) == 1 { print $1 }' | while read -r id; do
-      openspot spot remove "$id"
+    host=$(host "$(value openspot.item)")
+    openspot spot list | openspot_rows item remote | while IFS="$(printf '\t')" read -r id remote; do
+      [ -z "$remote" ] || [ "$(host "$remote")" != "$host" ] || openspot spot remove "$id"
     done
-    kept | grep -vxF "$server" > "$servers.new"
+    kept | while read -r server; do [ "$(host "$server")" = "$host" ] || printf '%s\n' "$server"; done > "$servers.new"
     mv "$servers.new" "$servers"
     ;;
   create)

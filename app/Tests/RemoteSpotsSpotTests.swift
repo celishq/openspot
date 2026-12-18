@@ -9,7 +9,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
           case "$3" in
             https://up.test/spots/weather) printf 'item=https://up.test/spots/weather\\ntitle=Weather\\n\\nfield=setting.city\\ntitle=City\\ntype=text\\nvalue=Berlin\\n' ;;
             https://up.test/spots/cities) printf 'item=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\n' ;;
-            https://up.test) printf 'frame=\\n\\nitem=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
+            https://up.test | up.test | up.test/) printf 'server=https://up.test\\ntitle=up.test\\n\\nitem=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
             *) echo "down.test cannot be reached: Could not connect to the server." >&2; exit 1 ;;
           esac
           exit 0
