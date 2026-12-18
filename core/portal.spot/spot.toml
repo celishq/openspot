@@ -1,0 +1,12 @@
+main = "portal.sh"
+title = "Portal"
+icon = "server.rack"
+detail = "Add spots that run on a server"
+
+[uses]
+network = "Lists the spots of each server you type."
+spots = "Adds the spot you choose."
+
+[on]
+"openspot.sheet.open" = true
+search = true

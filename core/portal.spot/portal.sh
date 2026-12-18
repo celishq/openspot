@@ -1,0 +1,53 @@
+#!/bin/sh
+. "$OPENSPOT_SH"
+
+# Each server whose spots were listed, one address a line.
+servers="$OPENSPOT_DATA/servers"
+
+# Prints the spots of a server, each opening its own page, or an item that says why the server can't be read.
+spots() {
+  if listed=$(openspot spot browse "$1" 2>&1); then
+    printf '%s\n' "$listed" | sed -e '/^frame=$/d' -e 's/^action=spot add /action=route push /'
+    return 0
+  fi
+  openspot_item "$1" "$1" "$listed" exclamationmark.triangle
+  return 1
+}
+
+# Prints the page of one spot on a server: what it is, where it runs, and the button that adds it.
+page() {
+  address=$1
+  id=${address##*/}
+  host=$(printf '%s' "$address" | sed -E 's#^[a-z]+://([^/]+).*#\1#')
+  found=$(openspot spot browse "${address%/spots/*}" 2>/dev/null | openspot_rows item title detail | awk -F'\t' -v id="$id" '$1 == id')
+  title=$(printf '%s' "$found" | cut -f2)
+  detail=$(printf '%s' "$found" | cut -f3)
+  printf 'frame=\nclass=gap-inner\n'
+  openspot_kv title "${title:-$id}"
+  printf '\n'
+  openspot_words about "${detail:-A spot on $host}" "Runs on $host. Each word you give it, with what you type or pick, goes there."
+  printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n\nbutton=add\nparent=foot\nclass=bg-accent\n'
+  openspot_kv title "Add ${title:-$id}"
+  printf 'shortcut=cmd+return\nclose=false\n'
+  openspot_kv action "spot add $address --yes"
+  printf 'action=route pop\n'
+}
+
+case "$1" in
+  show)
+    route=$(value openspot.route)
+    case "$route" in
+      http://* | https://*) page "$route" ;;
+      *)
+        printf 'frame=\n\nfield=search\nvariant=search\nplaceholder=Type a server, such as https://example.com\n'
+        [ ! -s "$servers" ] || while read -r server; do spots "$server"; done < "$servers"
+        ;;
+    esac
+    ;;
+  search)
+    query=$(value openspot.query)
+    case "$query" in http://* | https://*) ;; *) exit 0 ;; esac
+    spots "$query" || exit 0
+    grep -qxF "$query" "$servers" 2>/dev/null || printf '%s\n' "$query" >> "$servers"
+    ;;
+esac

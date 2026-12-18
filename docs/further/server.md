@@ -29,6 +29,16 @@ search = true
 
 Before you add the spot, its review says Runs on localhost:8792, so you know where each word goes.
 
+## Add a spot from a server
+
+To add a spot that a server runs, open Portal and type the server's address, such as `http://localhost:8792`. Portal
+lists its spots. Press one to see where it runs, then press Add. Portal keeps each server that answers, so its spots
+show the next time you open it.
+
+From Terminal, `openspot spot browse <server>` lists the spots, and `openspot spot add <address>` adds one; see
+[spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
+in `main`.
+
 ## Know what each word sends
 
 For each word, Openspot sends one `POST` to the address. Its body holds the lines that a script reads on stdin, after
