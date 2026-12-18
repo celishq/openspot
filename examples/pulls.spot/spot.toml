@@ -7,8 +7,10 @@ places = ["card", "menubar"]
 files = ["~/.config/gh"]
 
 [uses]
-network = "Reads your pull requests on GitHub."
 clipboard = "Copies a link."
+
+[uses.network]
+"api.github.com" = "Reads your pull requests on GitHub."
 
 [on]
 every = 120

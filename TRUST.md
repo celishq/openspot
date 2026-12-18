@@ -9,6 +9,27 @@ Openspot doesn't stop you with questions in daily use. Instead, it shows you wha
 it, and blocks each use the spot didn't name. A sandbox limits what the spot can reach, and a signature names who made
 each version.
 
+## A spot reads or sends
+
+Each spot reads your things or sends to the world, and to do both it names each folder it reads and each site it sends
+to. Openspot works out the spot's level from its `spot.toml`, shows it first in the review, on the spot's page and on its
+tile in the Store, and the sandbox holds the spot to it:
+
+- **Keeps to itself.** It can't read your files or reach the internet, and gets only what you give it. The Store shows
+  no mark for it.
+- **Reads.** It reads the folders it names, or your clipboard, screen, calendars, reminders, windows or what you're
+  working on. It has no way to send anything.
+- **Sends.** It can reach the internet, or only the sites it names. It can't read your files, and gets only what you
+  give it.
+- **Reads and sends.** It names each folder it reads and each site it sends to. `openspot check spots` fails on a spot
+  that reads and can reach any site.
+- **Full access.** It runs outside the sandbox, so it can do everything you can. So does a spot with
+  [its own view](docs/further/views.md), and one that may back up or restore Openspot or install an update.
+
+What you give a spot counts as neither: what you type, select, drop or paste into it, and a file or folder you pick in
+its Settings. A spot never gains power through another spot: Openspot refuses a call through a binding, and drops an
+event, between two spots that together would read and send.
+
 ## The review before an add
 
 Before you add a spot, Openspot reads its code and shows you what it can do. It reads the code, not the readme. The

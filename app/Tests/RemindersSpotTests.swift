@@ -48,16 +48,16 @@ final class RemindersSpotTests: XCTestCase {
 
     private let now = "new Date(2026, 10, 18, 14, 20)"
 
-    func testTheSheetOfALinkShowsTheIconOfItsSiteAndAWaitingRowShowsOnlyAKeptIcon() throws {
+    func testTheSheetOfALinkAndAWaitingRowShowALinkAndReadNoSite() throws {
         let context = try context()
         let sheet = try written("header(subjectOf({ url: 'https://www.youtube.com/watch?v=1', 'openspot.title': 'A video' }), env).then((one) => [one])", in: context)
         let row = try written("waitingRow({ url: 'x-apple-reminder://1', title: 'A video', page: 'https://www.youtube.com/watch?v=1' }, env).then((one) => [one])", in: context)
         let asked = context.evaluateScript("asked.filter((words) => words.startsWith('link')).join(' | ')")?.toString()
 
         XCTAssertNil(context.exception)
-        XCTAssertEqual(TextBlock.blocks(in: sheet).first?.value("icon"), "/cache/youtube.png")
+        XCTAssertEqual(TextBlock.blocks(in: sheet).first?.value("icon"), "link")
         XCTAssertEqual(TextBlock.blocks(in: row).first?.value("icon"), "link")
-        XCTAssertEqual(asked, "link read https://www.youtube.com/watch?v=1 | link read --cached https://www.youtube.com/watch?v=1")
+        XCTAssertEqual(asked, "")
     }
 
     func testEachTileIsTheMomentOfItsWordsAsDateReadReadsThemWithTheChoices() throws {

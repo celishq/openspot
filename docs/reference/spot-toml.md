@@ -261,6 +261,25 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 - Openspot keeps the secret in the Keychain, under the spot's id and the setting's key, never in the config.
 - It removes the secret with the spot.
 
+## [uses.spots] and [uses.app]
+
+`spots = "why"` lets your spot reach every other spot, and `app = "why"` every call of `app`. A table in its place
+names each one, with why, and the review shows each:
+
+```toml
+[uses.spots]
+"clipboard-history" = "Opens your clipboard history."
+
+[uses.app]
+"theme use" = "Switches to the theme you pick."
+```
+
+- `[uses.spots]` lists the ids of the spots your spot may run, read and change. A call that names another spot, such as
+  `setting get --spot <id>`, fails.
+- `[uses.app]` lists the calls your spot makes, such as `"panel press"`. Any other call of `app` fails.
+- `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
+  Full access, since these reach every spot's data or the app itself. See [A spot reads or sends](../../TRUST.md#a-spot-reads-or-sends).
+
 ## [uses.network]
 
 `network = "why"` in `[uses]` lets your spot reach any site. `[uses.network]` in its place names each site it reaches,

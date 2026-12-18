@@ -10,6 +10,7 @@ public struct Tile: Identifiable, Equatable, Sendable {
     public let isOffPanel: Bool
     public let size: SpotSize?
     public let card: SampleCard?
+    public let level: SpotLevel?
 
     init(_ item: HubListItem, card: SampleCard?) {
         id = item.id
@@ -21,10 +22,11 @@ public struct Tile: Identifiable, Equatable, Sendable {
         isOffPanel = item.isYours && item.panel == .off
         size = item.cardSize(with: card)
         self.card = card
+        if case .store(let spot) = item.kind, case let level = SpotReach(spot: spot).level, level.isMarked { self.level = level } else { level = nil }
     }
 
     public var spoken: String {
-        ([line, mark?.title ?? ""] + (isOffPanel ? ["Off panel"] : [])).filter { !$0.isEmpty }.joined(separator: ", ")
+        ([line, mark?.title ?? "", level?.title ?? ""] + (isOffPanel ? ["Off panel"] : [])).filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     public var hint: String? {

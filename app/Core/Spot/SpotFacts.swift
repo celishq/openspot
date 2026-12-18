@@ -29,6 +29,8 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var reasons: [SpotUse: String] = [:]
     public internal(set) var authorizedHosts: [AuthorizedHost: String] = [:]
     public internal(set) var sites: [String: String]?
+    public internal(set) var spotsListed: [String: String]?
+    public internal(set) var appCalls: [String: String]?
     public internal(set) var commands: [Manifest.Action]
     public let offeredActions: [OfferedAction]
     public internal(set) var actions: [Manifest.Action] = []

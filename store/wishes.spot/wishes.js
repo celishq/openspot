@@ -391,7 +391,7 @@ function pageOf(html, url) {
   return Object.fromEntries(Object.entries({ title, price, currency, picture, kind, read }).filter(([, value]) => value))
 }
 
-/** The page of a link: fetched, or else read from an open tab of a browser that shows it, since some shops hide from programs. */
+/** The page of a link, fetched. A shop that hides from programs leaves the form for you to fill. */
 async function readPage(link, env) {
   let page = {}
   try {
@@ -399,12 +399,6 @@ async function readPage(link, env) {
     page = pageOf(await answer.text(), answer.url || link)
   } catch {}
   if (page.read === "true") return page
-  try {
-    const html = await env.browser.page(link, { html: true })
-    if (html) return pageOf(html, link)
-    const tab = openspot.blocks(await env.browser.page(link))[0]
-    if (tab?.title) return { ...pageOf(`<title>${tab.title}</title>`, link), app: tab.app }
-  } catch {}
   return { title: page.title || "", read: "false" }
 }
 

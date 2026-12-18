@@ -6,7 +6,6 @@ detail = "Bring links and notes back later"
 places = ["card"]
 
 [uses]
-network = "Shows the icon of each link's site."
 reminders = "Keeps each link and note in your Reminders."
 timer = "Opens a link again at its time."
 browser = "Opens a link again and closes its tab."

@@ -14,6 +14,8 @@ public struct ReviewSpot: Equatable, Sendable {
     public let canDo: [String]
     public let uses: [SpotUse]
     public let lines: [ReviewLine]
+    public let level: SpotLevel
+    public let lead: ReviewSentence
     public let sentences: [ReviewSentence]
     public let warnings: [ReviewSentence]
     private let text: String
@@ -46,6 +48,8 @@ public struct ReviewSpot: Equatable, Sendable {
         let installedHosts = Set(manifests.flatMap { $0.1.authorizedHosts.keys })
         let authorizedHosts = scan.scripts.reduce(into: [AuthorizedHost: String]()) { all, script in all.merge(script.authorizedHosts) { kept, _ in kept } }
         let hosts = authorizedHosts.keys.sorted()
+        let reach = SpotReach(joining: scan.scripts.map(SpotReach.init(spot:)))
+        level = reach.level
         let listed = scan.scripts.compactMap(\.sites)
         let sites = listed.isEmpty ? nil : listed.reduce(into: [String: String]()) { all, own in all.merge(own) { kept, _ in kept } }
         let installedSites = Set(manifests.flatMap { ($0.1.sites ?? [:]).keys })
@@ -58,7 +62,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
         let rows = spot.sampleText.map { Frame(text: $0, kinds: primary.kinds).items.map(\.title) } ?? []
-        canDo = canAlso.map { "Can also: \($0)" } + remoteSpots.map(\.deed) + hosts.map(\.deed) + runs.map { "Runs by itself: \($0)" } + bindings.map { "Binds \($0.binding.line)" }
+        canDo = canAlso.map { "Can also: \($0)" } + remoteSpots.map(\.deed) + hosts.map(\.deed) + (sites ?? [:]).keys.sorted().map { "Sends to \($0)" } + reach.folders.map { "Reads and changes \(($0 as NSString).abbreviatingWithTildeInPath)" } + runs.map { "Runs by itself: \($0)" } + bindings.map { "Binds \($0.binding.line)" }
         trust = [
             Self.section(Self.serverTitle, remoteSpots.map(\.host)),
             Self.section("Uses", uses.isEmpty ? [] : [uses.map(\.rawValue).joined(separator: ", ")]),
@@ -82,10 +86,12 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: Self.runsTitle, words: runs.isEmpty ? [quiet] : runs),
             ReviewLine(title: "Can also", words: marked),
             ReviewLine(title: "Binds", words: bindings.map(\.shown)),
-            ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path))
+            ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path)),
+            ReviewLine(title: Self.levelTitle, words: [reach.level.title])
         ].filter { !$0.words.isEmpty }
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
         warnings = uses.filter { $0 == .fullAccess }.map { ReviewSentence(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
+        lead = ReviewSentence(symbol: reach.level.symbol, words: reach.line)
         sentences = remoteSpots.map { ReviewSentence(symbol: "server.rack", words: $0.deed) } + (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).flatMap { use in
                 use == .network && sites != nil ? (sites ?? [:]).sorted { $0.key < $1.key }.map { ReviewSentence(symbol: "network", words: "Sends to \($0.key)", detail: $0.value.isEmpty ? nil : $0.value) } : [ReviewSentence(use: use, reason: reasons[use])]
             }
@@ -97,7 +103,7 @@ public struct ReviewSpot: Equatable, Sendable {
             + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
             + found.filter { $0.isShown(with: Set(uses)) }.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }
         text = [
-            ([primary.name] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
+            ([primary.name, reach.line] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
                 "Program that Openspot cannot show",
                 programs + ["It can do all that you can. Add it only if you trust the sender."]
@@ -160,6 +166,7 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     static let sendsTitle = "Sends to"
+    static let levelTitle = "Level"
     static let authorizesTitle = "Authorizes as you to"
 
     private static let drawsTitle = "Draws"

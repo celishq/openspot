@@ -30,6 +30,8 @@ public struct Manifest: Equatable, Sendable {
         var reasons: [String: String] = [:]
         var authorizedHosts: [AuthorizedHost: String] = [:]
         var sites: [String: String]?
+        var spotsListed: [String: String]?
+        var appCalls: [String: String]?
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -53,6 +55,17 @@ public struct Manifest: Equatable, Sendable {
                 }
                 values[key, default: []] += texts
             }
+        }
+
+        mutating func takeListed(_ use: String, _ entries: [(String, ConfigDocument.Value?)]) throws {
+            guard use != SpotUse.network.rawValue else { return try takeSites(entries) }
+            if !(values[Manifest.usesKey] ?? []).contains(use) { values[Manifest.usesKey, default: []].append(use) }
+            var kept: [String: String] = [:]
+            for (key, value) in entries {
+                guard case .string(let why)? = value else { throw SpotError.fault(Manifest.listedFault(use)) }
+                kept[Manifest.path(key).joined(separator: ".")] = why
+            }
+            if use == SpotUse.spots.rawValue { spotsListed = kept } else { appCalls = kept }
         }
 
         mutating func takeSites(_ entries: [(String, ConfigDocument.Value?)]) throws {
@@ -85,8 +98,8 @@ public struct Manifest: Equatable, Sendable {
 
         mutating func takeUses(_ pairs: [(String, ConfigDocument.Value?)]) throws {
             for (use, value) in pairs {
-                if use == SpotUse.network.rawValue, case .table(let entries)? = value {
-                    try takeSites(entries.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
+                if Manifest.listedUses.contains(use), case .table(let entries)? = value {
+                    try takeListed(use, entries.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
                     continue
                 }
                 guard case .string(let reason)? = value else { throw SpotError.fault(Manifest.usesFault) }
@@ -94,6 +107,14 @@ public struct Manifest: Equatable, Sendable {
                 if !reason.isEmpty { reasons[use] = reason }
             }
         }
+    }
+
+    static let listedUses: Set<String> = [SpotUse.network.rawValue, SpotUse.spots.rawValue, SpotUse.app.rawValue]
+
+    static func listedFault(_ use: String) -> String {
+        use == SpotUse.spots.rawValue
+            ? "\(fileName): [uses.spots] is a table of the spots your spot reaches, each with why, such as \"clipboard-history\" = \"Opens your clipboard history.\""
+            : "\(fileName): [uses.app] is a table of the openspot calls your spot makes, each with why, such as \"panel press\" = \"Presses the card you pick.\""
     }
 
     static let sitesFault = "\(fileName): [uses.network] is a table of the sites your spot reaches, each with why, such as \"api.example.com\" = \"Reads your usage.\", or { why = \"Reads your usage.\", authorize = true } to sign to it as the person."
@@ -125,6 +146,8 @@ public struct Manifest: Equatable, Sendable {
     public let reasons: [String: String]
     public let authorizedHosts: [AuthorizedHost: String]
     public let sites: [String: String]?
+    public let spotsListed: [String: String]?
+    public let appCalls: [String: String]?
     public let main: String?
     public let remoteSpot: RemoteSpot?
     let localKeys: [String]
@@ -193,6 +216,8 @@ public struct Manifest: Equatable, Sendable {
         reasons = script.reasons
         authorizedHosts = script.authorizedHosts
         sites = script.sites
+        spotsListed = script.spotsListed
+        appCalls = script.appCalls
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
         written = script.written
@@ -265,7 +290,7 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0]) || path == [usesKey, SpotUse.network.rawValue]
+            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0]) || path.count == 2 && path[0] == usesKey && listedUses.contains(path[1])
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
                 script.settings += try section.keys.map { key in
@@ -275,9 +300,9 @@ public struct Manifest: Equatable, Sendable {
             } else if path == [usesKey] {
                 script.written.append(usesKey)
                 try script.takeUses(section.keys.map { ($0, section[$0]) })
-            } else if path == [usesKey, SpotUse.network.rawValue] {
+            } else if path.count == 2, path[0] == usesKey, listedUses.contains(path[1]) {
                 script.written.append(usesKey)
-                try script.takeSites(section.keys.map { ($0, section[$0]) })
+                try script.takeListed(path[1], section.keys.map { ($0, section[$0]) })
             } else if path == [authorizeKey] {
                 throw SpotError.fault(authorizeFault)
             } else if path == [Binding.table] {

@@ -131,7 +131,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.facts.date, "3 Nov 2031")
         XCTAssertEqual(page.readme.text, "# Clock\n\nTells the time.\n")
         XCTAssertEqual(page.copy, .missing)
-        XCTAssertEqual(page.trust.map(\.title), ["Uses", "Runs by itself", "Files"])
+        XCTAssertEqual(page.trust.map(\.title), ["Uses", "Runs by itself", "Files", "Level"])
     }
 
     func testASpotDrawsAViewOfItsOwnOnlyOnceItIsInstalled() async throws {

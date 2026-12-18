@@ -20,7 +20,7 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
         self.readme = readme
         shown = readme.blocks(under: spot.name)
         trust = review?.lines ?? []
-        sentences = review?.sentences ?? []
+        sentences = review.map { ($0.lead.words.isEmpty || spot.url.path.contains("/openspot.spot/") ? [] : [$0.lead]) + $0.sentences } ?? []
         self.copy = copy
         samples = SpotSamples.read(of: spot, drawsViews: drawsViews)
         self.history = history
