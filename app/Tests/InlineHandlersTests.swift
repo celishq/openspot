@@ -132,7 +132,7 @@ final class InlineHandlersTests: SpotRunsCase {
             ("words", "printf '%s|' \"$@\" >&2", #"env.notify("Uploading", { id: "up", action: "go" })"#, "notify|--action|go|--id|up|Uploading|"),
             ("raise", "printf '%s|' \"$@\" >&2", #"env.raise("Push?", { approve: "Push", id: "up" })"#, "raise|--approve|Push|--id|up|Push?|"),
             ("blocks", "printf '%s|' \"$@\" >&2\ncat >&2", #"env.notify([{ frame: "", class: "flex-row" }, { text: "w", value: "Backup" }], { id: "up" })"#, "notify|--id|up|frame=\nclass=flex-row\n\ntext=w\nvalue=Backup"),
-            ("nested", "printf '%s|' \"$@\" >&2\ncat >&2", #"env.notify([{ frame: "" }, { box: "b", children: [{ text: "w", value: "Backup" }] }], { id: "up" })"#, "notify|--id|up|frame=\n\nbox=b\n\ntext=w\nvalue=Backup\nparent=b")
+            ("nested", "printf '%s|' \"$@\" >&2\ncat >&2", #"env.notify([{ frame: "" }, { box: "b", children: [{ text: "w", value: "Backup" }] }], { id: "up" })"#, "notify|--id|up|frame=\n\nbox=b\n\ntext=w\nparent=b\nvalue=Backup")
         ]
 
         for (name, tool, call, said) in cases {

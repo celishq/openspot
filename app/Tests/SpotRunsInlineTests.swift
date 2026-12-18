@@ -285,7 +285,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
 
         let text = try await runs.answer(of: spot, "show", limit: 60)
 
-        XCTAssertEqual(text, "frame=\n\nbox=row\nclass=flex-row\n\ntext=left\nvalue=L\nparent=row\n\nbox=inner\nparent=row\n\ntext=deep\nvalue=D\nparent=inner\n\ntext=flat\nparent=row\nvalue=F\n")
+        XCTAssertEqual(text, "frame=\n\nbox=row\nclass=flex-row\n\ntext=left\nparent=row\nvalue=L\n\nbox=inner\nparent=row\n\ntext=deep\nparent=inner\nvalue=D\n\ntext=flat\nparent=row\nvalue=F\n")
     }
 
     func testANestedBlockThatNamesItsOwnParentFailsTheCall() async throws {

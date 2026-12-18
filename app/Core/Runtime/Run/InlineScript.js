@@ -26,7 +26,8 @@ openspot.answer = function answer(value) {
     if (Array.isArray(one)) return flat(one, parent)
     const { children, ...block } = one || {}
     if (parent !== undefined && block.parent !== undefined) throw new Error(`Block \`${Object.values(block)[0]}\` is inside \`${parent}\`, so remove its \`parent\`.`)
-    return [parent === undefined ? block : { ...block, parent }, ...(children ? flat(children, Object.values(block)[0]) : [])]
+    const [kind, ...keys] = Object.entries(block)
+    return [parent === undefined ? block : Object.fromEntries([kind, ["parent", parent], ...keys]), ...(children ? flat(children, kind[1]) : [])]
   })
   if (Array.isArray(value)) return frame(flat(value))
   return "out=\n" + frame(value)
