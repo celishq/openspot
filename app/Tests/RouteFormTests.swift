@@ -81,4 +81,32 @@ final class RouteFormTests: PanelCase {
         try await wait("the list with what it added") { self.model.form == nil && self.titles == ["One", "Add a server"] }
         XCTAssertNil(model.flow.current?.route)
     }
+
+    func testAFormPageWhoseActionGoesBackAndSelectsARowLandsOnThatRow() async throws {
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        try script("names", toml: "title = 'Names'\n[actions.rename]\nclose = false\ninputs.name = { type = \"text\", required = true }", """
+        input=$(cat)
+        route=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
+        case "$1 $route" in
+          'show rename') printf 'form=rename\\ntitle=Rename\\n\\nfield=name\\ntitle=Name\\n' ;;
+          'show ') printf 'item=a\\ntitle=A\\naction=route push rename\\n\\nitem=b\\ntitle=B\\n\\nitem=c\\ntitle=C\\n\\n' ;;
+          rename*) '\(client.path)' route back; '\(client.path)' select c ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("names")
+        try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["A", "B", "C"] }
+        model.runSelectedItem()
+        try await wait("the form page") { self.model.form?.draft.form.title == "Rename" }
+
+        model.setFormValue("Cee", for: "name")
+        model.submitForm()
+
+        try await wait("the list with the row selected") { self.model.form == nil && self.model.openItems?.selectedItem?.run == "c" }
+        XCTAssertNil(model.flow.current?.route)
+    }
 }
