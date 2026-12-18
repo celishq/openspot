@@ -219,7 +219,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
-| `network`     | Reach the network. | `link read`, `account authorize`, `spot browse` | Nothing | A fetch reads 32 MB at most. |
+| `network`     | Reach the network. | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
 A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
