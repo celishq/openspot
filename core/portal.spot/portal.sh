@@ -14,7 +14,7 @@ spots() {
   return 1
 }
 
-# Prints the page of one spot on a server: what it is, where it runs, and the button that adds it.
+# Prints the page of one spot on a server: what it is, where it runs, and the button that adds it and opens it.
 page() {
   address=$1
   id=${address##*/}
@@ -30,7 +30,7 @@ page() {
   openspot_kv title "Add ${title:-$id}"
   printf 'shortcut=cmd+return\nclose=false\n'
   openspot_kv action "spot add $address --yes"
-  printf 'action=route pop\n'
+  openspot_kv action "spot open $id"
 }
 
 case "$1" in

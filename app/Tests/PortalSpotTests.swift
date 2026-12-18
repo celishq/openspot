@@ -55,7 +55,7 @@ final class PortalSpotTests: RepoSpotsCase {
         }
     }
 
-    func testThePageOfASpotNamesWhereItRunsAndItsButtonAddsItAndGoesBack() async throws {
+    func testThePageOfASpotNamesWhereItRunsAndItsButtonAddsItAndOpensIt() async throws {
         try await withPrivateHome { folder in
             let portal = try self.portal(in: folder)
 
@@ -65,7 +65,7 @@ final class PortalSpotTests: RepoSpotsCase {
             XCTAssertEqual(blocks.first?.value("title"), "Cities")
             XCTAssertEqual(blocks.first { $0.fields.first == .init(key: "text", value: "about-detail") }?.value("value"), "Runs on up.test. Each word you give it, with what you type or pick, goes there.")
             let add = try XCTUnwrap(TextBlock.blocks(in: text).first { $0.fields.first == .init(key: "button", value: "add") })
-            XCTAssertEqual(add.fields.filter { $0.key == "action" }.map(\.value), ["spot add https://up.test/spots/cities --yes", "route pop"])
+            XCTAssertEqual(add.fields.filter { $0.key == "action" }.map(\.value), ["spot add https://up.test/spots/cities --yes", "spot open cities"])
         }
     }
 }
