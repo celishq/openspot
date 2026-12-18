@@ -20,6 +20,16 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertEqual(json, [["spot": "weather", "file": file.path, "fault": "Weather has size = \"huge\". Write one of \(SpotSize.names)."]])
     }
 
+    func testTheCheckSendsNoWordToTheServerOfARemoteSpot() async throws {
+        let spot = folder.appendingPathComponent("far.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+        try "main = \"https://unanswered.invalid/spots/far\"\ntitle = \"Far\"\ndetail = \"Runs far away\"\nuses = { network = \"Runs on its server.\" }\n\n[on]\n\"openspot.panel.open\" = true\n".write(to: spot.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.map(\.fault), [])
+    }
+
     func testACallWhoseUseTheSpotDoesNotListIsAFaultInShellAndInJavaScript() async throws {
         let shell = folder.appendingPathComponent("tea.spot/tea.sh")
         let script = folder.appendingPathComponent("mint.spot/mint.js")

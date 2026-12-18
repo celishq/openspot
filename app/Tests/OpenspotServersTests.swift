@@ -11,9 +11,13 @@ final class OpenspotServersTests: XCTestCase {
         XCTAssertEqual(OpenspotServers.of(devState: nil, choice: nil), .production)
     }
 
-    func testProductionRunsSpotsOnOpenspotsServerAndADebugBuildOnLocalhost() {
-        XCTAssertEqual(OpenspotServers.production.server, "https://api.openspot.sh")
-        XCTAssertEqual(OpenspotServers.local.server, "http://localhost:8792")
+    func testADebugBuildReachesOpenspotsApiOnLocalhostAndLeavesEveryOtherAddressAlone() throws {
+        let feedback = try XCTUnwrap(URL(string: "https://api.openspot.sh/spots/feedback"))
+        let other = try XCTUnwrap(URL(string: "https://example.com/spots/feedback"))
+
+        XCTAssertEqual(OpenspotServers.local.reached(feedback).absoluteString, "http://localhost:8792/spots/feedback")
+        XCTAssertEqual(OpenspotServers.production.reached(feedback), feedback)
+        XCTAssertEqual(OpenspotServers.local.reached(other), other)
     }
 
     func testTheChoiceOfTheBuildWinsOverItsDevState() {

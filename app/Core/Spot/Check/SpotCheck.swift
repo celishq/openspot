@@ -77,7 +77,7 @@ public struct SpotCheck: Sendable {
         let libraries = await viewFaults
         guard !Task.isCancelled else { return findings }
         let runs = await SpotRuns(environment: environment, callers: callers ?? SpotCallers())
-        for script in scan.scripts where script.hasSheet {
+        for script in scan.scripts where script.hasSheet && script.mode != .remoteSpot {
             guard !Task.isCancelled else { return findings }
             func found(_ fault: String) -> Finding { Finding(spot: script.id, file: script.url.path, fault: fault) }
             do {

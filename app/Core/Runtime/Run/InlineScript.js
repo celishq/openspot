@@ -82,15 +82,6 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
       json: async () => JSON.parse(answer.body),
     }
   }
-  env.remoteSpot = {
-    send: async (address, word, inputs = {}, options = {}) => {
-      if (options.authorize !== undefined && typeof options.authorize !== "boolean") throw new TypeError("env.remoteSpot.send takes authorize: true or false.")
-      const values = Object.entries(inputs).filter(([, value]) => value !== undefined && value !== null).map(([key, value]) => [key, String(value)])
-      const answer = await openspot.send(call, String(address), String(word), values, options.authorize === true)
-      if (answer.error) throw Object.assign(new Error(answer.message), { cause: answer.error })
-      return answer.frame
-    },
-  }
   const notify = env.notify
   if (notify) env.notify = Object.assign(async (value, options) => Array.isArray(value)
     ? (await run(["notify", ...words(spec.notify[""].slots.filter((slot) => slot.option), [options])], openspot.answer(value))).output.replace(/\n$/, "")

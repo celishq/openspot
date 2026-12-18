@@ -74,7 +74,7 @@ export default {
   details: change,
   async send(input, env) {
     try {
-      await env.remoteSpot.send(`${(await status(env))("server")}/spots/feedback`, "send", await inputs(env, input))
+      await env.feedback.send(await inputs(env, input))
     } catch (error) {
       return page(env, { message: input.message, contact: input.contact, include: input.details !== "false", reason: error.message })
     }

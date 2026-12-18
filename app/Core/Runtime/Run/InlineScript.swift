@@ -299,10 +299,6 @@ final class InlineScript: @unchecked Sendable {
             let sent = body.isNull || body.isUndefined ? nil : body.toString()
             return self?.fetch(token: Int(token.toInt32()), url: url.toString() ?? "", method: method.toString() ?? "GET", headers: fields, body: sent, authorize: authorize.isBoolean && authorize.toBool())
         }
-        let send: @convention(block) (JSValue, JSValue, JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, address, word, inputs, authorize in
-            let fields = (inputs.toArray() ?? []).compactMap { $0 as? [Any] }.filter { $0.count == 2 }.map { TextBlock.Field(key: "\($0[0])", value: "\($0[1])") }
-            return self?.send(token: Int(token.toInt32()), address: address.toString() ?? "", word: word.toString() ?? "", inputs: fields, authorize: authorize.isBoolean && authorize.toBool())
-        }
         let read: @convention(block) (JSValue) -> Any? = { [weak self] name in
             guard let kept = self?.env.read(name.toString() ?? "") else { return NSNull() }
             return ["value": kept.value, "age": kept.age]
@@ -324,7 +320,6 @@ final class InlineScript: @unchecked Sendable {
         let openspot = JSValue(newObjectIn: context)
         openspot?.setObject(blocks, forKeyedSubscript: "blocks" as NSString)
         openspot?.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
-        openspot?.setObject(send, forKeyedSubscript: "send" as NSString)
         openspot?.setObject(read, forKeyedSubscript: "read" as NSString)
         openspot?.setObject(keep, forKeyedSubscript: "keep" as NSString)
         openspot?.setObject(asked, forKeyedSubscript: "ask" as NSString)
@@ -373,27 +368,6 @@ final class InlineScript: @unchecked Sendable {
             self?.settle(token) { [weak self] in
                 self?.waiting[token]?.asks -= 1
                 settled.value?.call(withArguments: [answer.script])
-            }
-        }
-        return promise
-    }
-
-    private func send(token: Int, address: String, word: String, inputs: [TextBlock.Field], authorize: Bool) -> JSValue? {
-        guard let context = JSContext.current() else { return nil }
-        guard waiting[token] != nil else { return JSValue(newPromiseRejectedWithReason: "The call of \(spot.name) has ended.", in: context) }
-        var resolve: JSValue?
-        let promise = JSValue(newPromiseIn: context) { found, _ in resolve = found }
-        let settled = Held(resolve)
-        waiting[token]?.asks += 1
-        Task.detached(priority: .userInitiated) { [weak self, env] in
-            let exchange = await env.send(address, word: word, inputs: inputs, authorize: authorize)
-            let answer: [String: Any] = switch exchange.frame {
-            case .success(let frame): ["frame": frame]
-            case .failure(let error): ["error": exchange.cause ?? RemoteSpotCall.answered, "message": error.reason]
-            }
-            self?.settle(token) { [weak self] in
-                self?.waiting[token]?.asks -= 1
-                settled.value?.call(withArguments: [answer])
             }
         }
         return promise

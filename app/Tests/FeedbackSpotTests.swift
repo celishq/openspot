@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class FeedbackSpotTests: BuiltInCase {
-    private let address = "http://localhost:8792/spots/feedback"
+    private let address = "https://api.openspot.sh/spots/feedback"
 
     override func setUp() async throws {
         try await super.setUp()
@@ -10,13 +10,14 @@ final class FeedbackSpotTests: BuiltInCase {
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: real)
         try fake("openspot", """
         case "$1 $2" in
-          'app status') printf 'version=1.4.0\\nmacos=26.2\\nmodel=Mac16,1\\nserver=http://localhost:8792\\n'; exit 0 ;;
+          'app status') printf 'version=1.4.0\\nmacos=26.2\\nmodel=Mac16,1\\n'; exit 0 ;;
           'spot stats') printf 'item=caffeinate\\ntitle=Caffeinate\\nlast=2026-12-15T01:33:05Z\\n\\nitem=openspot/feedback\\ntitle=Send Feedback\\nlast=2026-12-15T01:50:00Z\\n\\nitem=links\\ntitle=Links\\nlast=2026-12-15T01:43:52Z\\n\\nitem=clipboard\\ntitle=Clipboard\\n\\nuse=1\\nspot=links\\n'; exit 0 ;;
           'spot open' | 'route close') echo "$*" >> '\(root.path)/effects'; exit 0 ;;
         esac
         case "$1" in notify) echo "$*" >> '\(root.path)/effects'; exit 0 ;; esac
         exec '\(real.path)' "$@"
         """)
+        runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
         runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)
         answer(status: 200, body: "out=\nissue=https://github.com/celis-ai/openspot/issues/7\n")
     }

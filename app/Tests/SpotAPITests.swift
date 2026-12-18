@@ -243,7 +243,6 @@ final class SpotAPITests: XCTestCase {
         XCTAssertNotNil(quiet["version"])
         XCTAssertNotNil((quiet["macos"] as? String)?.wholeMatch(of: /\d+\.\d+(\.\d+)?/))
         XCTAssertFalse((quiet["model"] as? String ?? "").isEmpty)
-        XCTAssertEqual(quiet["server"] as? String, OpenspotServers.of().server)
     }
 
     func testLoginTurnsTheLoginItemOnAndOff() async throws {
