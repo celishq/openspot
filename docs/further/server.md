@@ -32,8 +32,7 @@ Before you add the spot, its review says Runs on localhost:8792, so you know whe
 ## Add a spot from a server
 
 To add a spot that a server runs, open Portal and type the server's address, such as `http://localhost:8792`. Portal
-lists its spots. Press one to see where it runs, then press Add, which adds it and opens it. To keep its card on your panel, add it in
-Arrange. Portal keeps each server that answers, so its spots
+lists its spots. Press one to see where it runs, then press Add, which adds it and puts its card first on your panel. Portal keeps each server that answers, so its spots
 show the next time you open it.
 
 From Terminal, `openspot spot browse <server>` lists the spots, and `openspot spot add <address>` adds one; see
