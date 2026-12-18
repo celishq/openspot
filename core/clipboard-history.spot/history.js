@@ -160,15 +160,15 @@ export default {
     if (input["openspot.item.data.file"]) return run(["clipboard", "paste", input["openspot.item.data.file"]])
     run(["clipboard", "paste", "--text", run(["timeline", "get", input["openspot.item"]])])
   },
-  forget({ "openspot.item": item }, env) {
+  async forget({ "openspot.item": item }, env) {
     if (!isCopy(item)) return
     run(["timeline", "forget", item])
-    env.cache.set("forgotten", item)
+    await env.cache.set("forgotten", item)
     run(["notify", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
   },
-  restore(_, env) {
-    const item = env.cache.get("forgotten")?.value
-    env.cache.set("forgotten", "")
+  async restore(_, env) {
+    const item = (await env.cache.get("forgotten"))?.value
+    await env.cache.set("forgotten", "")
     run(["notify", "--remove", "forgot"])
     if (item) run(["timeline", "restore", item])
   },

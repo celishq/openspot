@@ -49,7 +49,7 @@ final class WishesSpotTests: XCTestCase {
         var env = {
           settings: \(settings),
           currency: "USD",
-          cache: { get: (name) => store[name] ?? null, set: (name, value) => { store[name] = value } },
+          cache: { get: async (name) => name in store ? { value: store[name], age: 0 } : null, set: async (name, value) => { store[name] = String(value) } },
           notify: async (words) => { calls.push("notify " + words) },
           select: async (id) => { calls.push("select " + id) },
           fetch: async (url) => { calls.push("fetch " + url); const body = pages[url]; return { ok: body !== undefined, status: body === undefined ? 404 : 200, url, text: async () => body ?? "" } },

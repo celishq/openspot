@@ -460,12 +460,12 @@ function money(value, code, locale) {
 }
 
 /** The answer of an amount in another currency, a status when the rates are missing, or null when it names none. */
-function currencyAnswer(split, context, asked) {
+async function currencyAnswer(split, context, asked) {
   const from = currencyCode(split.from)
   const to = split.to ? currencyCode(split.to) : context.currency
   if (!from || !to || from === to) return null
   if (!(isUnambiguous(from) || (split.to && isUnambiguous(to)))) return null
-  const kept = asked()
+  const kept = await asked()
   if (!kept.rates) return isUnambiguous(from) && isUnambiguous(to) ? { status: kept.failure } : null
   const fromRate = kept.rates.perDollar[from]
   const toRate = kept.rates.perDollar[to]
@@ -704,7 +704,7 @@ function dateAnswer(text, context) {
 
 /** The answer to a text: a conversion, a sum or a date, a status of missing rates, or null. The context holds the
  * locale, the currency of the Mac, the zone of its clock, the moment now, and a function that gives the rates. */
-function solve(text, context) {
+async function solve(text, context) {
   const trimmed = text.trim()
   let asked
   const rates = () => asked ??= context.rates()
@@ -713,7 +713,7 @@ function solve(text, context) {
       const answer = unitAnswer(split, context.locale)
       if (answer) return answer
     }
-    const answer = currencyAnswer(split, context, rates)
+    const answer = await currencyAnswer(split, context, rates)
     if (answer) return answer
   }
   if (!/^\d{4}-\d{1,2}-\d{1,2}(\s|$)/.test(trimmed)) {
@@ -724,11 +724,11 @@ function solve(text, context) {
 }
 
 /** The rates kept in the cache, or why there are none: loading while the filler runs, or its last failure. */
-function keptRates(env) {
-  const kept = env.cache.get("rates")
+async function keptRates(env) {
+  const kept = await env.cache.get("rates")
   const rates = kept && ratesOf(kept.value)
   if (rates) return { rates }
-  const failed = env.cache.get("rates-failure")
+  const failed = await env.cache.get("rates-failure")
   return { failure: failed && failed.age < 60 ? failed.value : "loading" }
 }
 
@@ -756,9 +756,9 @@ function card(solved) {
 export default {
   /** The card of the answer of a sum, a conversion or a date, in the turn of the key. A currency reads the rates that
    * the cache keeps, and shows Getting exchange rates until the filler brings them. */
-  search({ "openspot.query": text }, env) {
+  async search({ "openspot.query": text }, env) {
     if (!text || !answerable.test(text)) return ""
-    const solved = solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env) })
+    const solved = await solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env) })
     if (!solved) return ""
     if (solved.status) return [noRates[solved.status]]
     return card(solved)
@@ -767,7 +767,7 @@ export default {
    * newer or far fuller. A failure, or a file that loses to the kept one, is kept for a minute, so that the reads in it
    * fetch nothing. */
   async "openspot.cache.rates"(_, env) {
-    const failed = env.cache.get("rates-failure")
+    const failed = await env.cache.get("rates-failure")
     if (failed && failed.age < 60) return
     let cause = "unavailable"
     for (const source of sources) {
@@ -777,14 +777,14 @@ export default {
         const text = await answer.text()
         const fresh = ratesOf(text)
         if (!fresh) continue
-        const kept = env.cache.get("rates")
+        const kept = await env.cache.get("rates")
         const old = kept && ratesOf(kept.value)
-        if (!old || replaces(fresh, old)) return env.cache.set("rates", text)
+        if (!old || replaces(fresh, old)) return await env.cache.set("rates", text)
       } catch (error) {
         if (error.cause === "offline") cause = "offline"
       }
     }
-    env.cache.set("rates-failure", cause)
+    await env.cache.set("rates-failure", cause)
   },
   /** A pick copies the plain value. */
   async press({ "openspot.item": item }, env) {

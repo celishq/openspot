@@ -61,8 +61,8 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     }
   }
   env.cache = {
-    get: (name) => openspot.read(String(name)),
-    set: (name, value) => {
+    get: async (name) => openspot.read(String(name)),
+    set: async (name, value) => {
       const failure = openspot.keep(String(name), String(value))
       if (failure) throw new Error(failure)
     },

@@ -4,14 +4,14 @@ const OFFLINE = "Your Mac is offline. Connect to the internet, then send it agai
 const UNREACHED = "Openspot couldn't reach its server. Try again in a minute."
 
 /** The draft: the message typed so far and the spot it is about. */
-function draft(env) {
-  const kept = env.cache.get("draft")
+async function draft(env) {
+  const kept = await env.cache.get("draft")
   return kept ? JSON.parse(kept.value) : { message: "", spot: "" }
 }
 
 /** Keeps the draft with each of `changes`. */
-function keep(env, changes) {
-  env.cache.set("draft", JSON.stringify({ ...draft(env), ...changes }))
+async function keep(env, changes) {
+  await env.cache.set("draft", JSON.stringify({ ...(await draft(env)), ...changes }))
 }
 
 /** Whether an account is signed in. */
@@ -38,7 +38,7 @@ async function details(env) {
 
 /** The sheet: what it is about, the message, the contact while signed out, the switch of details, and the reason of a send that failed. */
 async function page(env, { message, contact = "", include = true, reason = "" }) {
-  const { spot } = draft(env)
+  const { spot } = await draft(env)
   const spots = await recent(env, 5)
   return [
     { frame: "", class: "gap-inner" },
@@ -77,13 +77,13 @@ async function post(env, input) {
 
 /** Keeps what the fields hold, and draws the sheet again with it. */
 async function change(input, env) {
-  keep(env, { message: input.message ?? "", spot: input.about === "openspot" ? "" : (input.about ?? draft(env).spot) })
+  await keep(env, { message: input.message ?? "", spot: input.about === "openspot" ? "" : (input.about ?? (await draft(env)).spot) })
   return page(env, { message: input.message ?? "", contact: input.contact, include: input.details !== "false" })
 }
 
 export default {
-  show(_, env) {
-    return page(env, { message: draft(env).message })
+  async show(_, env) {
+    return page(env, { message: (await draft(env)).message })
   },
   about: change,
   message: change,
@@ -100,7 +100,7 @@ export default {
       const reason = await answer.json().then((json) => json.error, () => undefined)
       return page(env, { message: input.message, contact: input.contact, include: input.details !== "false", reason: reason ?? UNREACHED })
     }
-    keep(env, { message: "", spot: "" })
+    await keep(env, { message: "", spot: "" })
     await env.route.close()
     await env.notify(SENT)
   },

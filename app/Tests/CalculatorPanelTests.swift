@@ -32,7 +32,21 @@ final class CalculatorPanelTests: PanelCase {
         XCTAssertEqual(model.visible.first?.id, "calculator\n84")
     }
 
-    func testACurrencyShowsTheLoadingRowUntilItsRatesComeThenItsAnswer() async throws {
+    func testACurrencyWithKeptRatesShowsItsAnswerInItsOwnTurn() async throws {
+        frameWait = .seconds(10)
+        relaunch()
+        try model.runs.cache.keep(rates, as: "rates", of: "calculator")
+        try await openPanel()
+        model.search("2+2")
+        try await wait("the loaded calculator") { model.visible.first?.id == "calculator\n4" }
+        model.search("")
+
+        model.search("15 usd in eur")
+
+        XCTAssertEqual(model.visible.first?.id, "calculator\n13.46")
+    }
+
+        func testACurrencyShowsTheLoadingRowUntilItsRatesComeThenItsAnswer() async throws {
         let source = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"
         FakeWeb.answers.withLock { $0[source] = .init(status: 200, body: Data(rates.utf8), headers: [:]) }
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)

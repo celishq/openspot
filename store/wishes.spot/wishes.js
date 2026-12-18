@@ -450,7 +450,7 @@ async function keep(id, input, env, pageCurrency) {
   const at = wishes.findIndex((one) => one.id === id)
   if (at >= 0) wishes[at] = wish
   else wishes.push(wish)
-  env.cache.set("draft", "")
+  await env.cache.set("draft", "")
   if (!(await save(env, wishes, ownTypes(types)))) return null
   return idOf(link, wish.title)
 }
@@ -459,12 +459,12 @@ async function keep(id, input, env, pageCurrency) {
  * answer brings the wish back with it chosen. It gives the form to show, or nothing when the call was neither. */
 async function retype(id, title, input, env) {
   if (input.type === "new") {
-    env.cache.set("draft", JSON.stringify({ id, link: clean(input.link), name: clean(input.name), price: clean(input.price), picture: clean(input.picture), notes: clean(input.notes) }))
+    await env.cache.set("draft", JSON.stringify({ id, link: clean(input.link), name: clean(input.name), price: clean(input.price), picture: clean(input.picture), notes: clean(input.notes) }))
     return [{ form: id === "add" ? "save" : "update", title: "New type" }, { field: "newtype", title: "Name", placeholder: "Such as Plants", required: "true" }]
   }
   const added = clean(input.newtype)
   let draft = null
-  try { draft = JSON.parse(env.cache.get("draft") || "null") } catch {}
+  try { draft = JSON.parse((await env.cache.get("draft"))?.value || "null") } catch {}
   if (!added || !draft || draft.id !== id) return null
   const { wishes, types } = parse(readBook(env))
   await save(env, wishes, [...new Set([...ownTypes(types), added])].filter((type) => !builtin.includes(type)))
@@ -503,14 +503,14 @@ async function add(input, env) {
     return
   }
   let cached = null
-  try { cached = JSON.parse(env.cache.get("page") || "null") } catch {}
+  try { cached = JSON.parse((await env.cache.get("page"))?.value || "null") } catch {}
   if (!name) {
     const page = cached?.link === link && cached.page?.read === "true" ? cached.page : await readPage(link, env)
-    env.cache.set("page", JSON.stringify({ link, page }))
+    await env.cache.set("page", JSON.stringify({ link, page }))
     return wishForm("New wish", { link, title: page.title, price: page.price, currency: page.currency, type: typeOf(page, link), picture: page.picture }, env, page)
   }
   const kept = await keep(`w${Date.now()}`, input, env, cached?.page?.currency || "")
-  env.cache.set("page", "")
+  await env.cache.set("page", "")
   if (!kept) return
   await env.select(kept)
   await leave(input, env)

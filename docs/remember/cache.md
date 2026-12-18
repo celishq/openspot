@@ -13,14 +13,14 @@ day. Each section shows only the lines it adds, and [the whole spot](#the-whole-
 Use a cache for a value that you can fetch again. Quote's `search` reads its line from its cache:
 
 ```js part
-search(input, env) {
+async search(input, env) {
   if (input["openspot.query"] !== "quote") return
-  const line = env.cache.get("line")
+  const line = await env.cache.get("line")
   return { item: "quote", title: line ? line.value : "Getting a quote" }
 },
 ```
 
-`env.cache.get(name)` answers at once; see [env.cache](../reference/javascript-api.md#envcache). The first time
+`await env.cache.get(name)` answers in the same turn of the key; see [env.cache](../reference/javascript-api.md#envcache). The first time
 people type `quote`, the cache is empty, so the item shows Getting a quote. The line replaces it as soon as it
 arrives.
 
@@ -33,11 +33,11 @@ A filler gets the value. In `spot.toml`, `[on]` holds
 
 ## Keep a new value
 
-The filler ends by keeping what it got, with `env.cache.set(name, value)`:
+The filler ends by keeping what it got, with `await env.cache.set(name, value)`:
 
 ```js part
-"openspot.cache.line"(_, env) {
-  env.cache.set("line", "Simple is better than complex.")
+async "openspot.cache.line"(_, env) {
+  await env.cache.set("line", "Simple is better than complex.")
 },
 ```
 
@@ -81,13 +81,13 @@ search = true
 
 ```js
 export default {
-  search(input, env) {
+  async search(input, env) {
     if (input["openspot.query"] !== "quote") return
-    const line = env.cache.get("line")
+    const line = await env.cache.get("line")
     return { item: "quote", title: line ? line.value : "Getting a quote" }
   },
-  "openspot.cache.line"(_, env) {
-    env.cache.set("line", "Simple is better than complex.")
+  async "openspot.cache.line"(_, env) {
+    await env.cache.set("line", "Simple is better than complex.")
   },
 }
 ```

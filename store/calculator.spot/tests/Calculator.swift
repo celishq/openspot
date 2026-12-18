@@ -48,14 +48,15 @@ final class Calculator {
             .replacingOccurrences(of: "export default", with: "globalThis.handlers =")
         context.evaluateScript(text)
         context.evaluateScript("""
+        var checked = ""
         function check(text, locale, zone, currency, rates, failure) {
           let asks = 0
-          const answer = solve(text, { locale, currency, timeZone: zone, now: new Date(\(Self.now)), rates: () => {
+          checked = ""
+          solve(text, { locale, currency, timeZone: zone, now: new Date(\(Self.now)), rates: async () => {
             asks += 1
             const kept = rates ? ratesOf(rates) : null
             return kept ? { rates: kept } : { failure }
-          } })
-          return JSON.stringify({ answer, asks })
+          } }).then((answer) => { checked = JSON.stringify({ answer, asks }) })
         }
         """)
         if let failure { throw NSError(domain: "Calculator", code: 1, userInfo: [NSLocalizedDescriptionKey: failure]) }
@@ -63,7 +64,8 @@ final class Calculator {
 
     /// The answer to a text, and how many times it asked for the rates.
     func solve(_ text: String, locale: String = "en-US", zone: String = "Europe/Berlin", currency: String = "USD", rates: String? = nil, failure: String = "offline") -> (answer: Answer?, asks: Int) {
-        let json = context.objectForKeyedSubscript("check").call(withArguments: [text, locale, zone, currency, rates ?? NSNull(), failure]).toString() ?? ""
+        context.objectForKeyedSubscript("check").call(withArguments: [text, locale, zone, currency, rates ?? NSNull(), failure])
+        let json = context.objectForKeyedSubscript("checked").toString() ?? ""
         let result = try? JSONDecoder().decode(Result.self, from: Data(json.utf8))
         return (result?.answer, result?.asks ?? 0)
     }
