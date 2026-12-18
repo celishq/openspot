@@ -273,6 +273,33 @@ final class SpotRunsInlineTests: SpotRunsCase {
         XCTAssertEqual(items.last?.isOn, true)
     }
 
+    func testAnAnswerOfNestedBlocksPrintsEachChildAfterItsParentWithItsParentsId() async throws {
+        try inline(toml: "title = 'Script'", """
+        export default { show() { return [
+          { frame: "" },
+          { box: "row", class: "flex-row", children: [{ text: "left", value: "L" }, { box: "inner", children: [{ text: "deep", value: "D" }] }] },
+          { text: "flat", parent: "row", value: "F" },
+        ] } }
+        """)
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        let text = try await runs.answer(of: spot, "show", limit: 60)
+
+        XCTAssertEqual(text, "frame=\n\nbox=row\nclass=flex-row\n\ntext=left\nvalue=L\nparent=row\n\nbox=inner\nparent=row\n\ntext=deep\nvalue=D\nparent=inner\n\ntext=flat\nparent=row\nvalue=F\n")
+    }
+
+    func testANestedBlockThatNamesItsOwnParentFailsTheCall() async throws {
+        try inline(toml: "title = 'Script'", #"export default { show() { return [{ box: "row", children: [{ text: "x", parent: "other" }] }] } }"#)
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        do {
+            let text = try await runs.answer(of: spot, "show", limit: 60)
+            XCTFail("the run returned \(text)")
+        } catch SpotError.failed(_, let reason, _) {
+            XCTAssertTrue(reason.contains("Block `x` is inside `row`"), reason)
+        }
+    }
+
     private func runs(limit: TimeInterval = 10, idle: TimeInterval = 30, frameWait: DispatchTimeInterval = .milliseconds(2), log: CallLog? = nil) {
         runs.quit()
         runs = SpotRuns(showLimit: limit, clock: clock.value, stopPause: 0.2, inlineIdle: idle, frameWait: frameWait, log: log)

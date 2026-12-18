@@ -64,6 +64,8 @@ What a function returns decides what Openspot shows:
 
 - A function can also return a promise of any of these.
 - An array as a value of a key repeats the key, once per value.
+- `children` holds the blocks inside a block, such as `{ box: "row", children: [{ text: "left", value: "Left" }] }`.
+  Each child gets the block's id as its `parent`, so it can't name one of its own. A block with `parent` works too.
 - When a function throws, the call fails with its message, as a script that prints `error=` does.
 
 ## env

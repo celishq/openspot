@@ -6,7 +6,7 @@ openspot.handle = function handle(handlers, name, input, env, done) {
   const fail = (error) => done(false, error && error.message !== undefined ? String(error.message) : String(error))
   let result
   try { result = handlers[name](input, env) } catch (error) { return fail(error) }
-  Promise.resolve(result).then((value) => done(true, openspot.answer(value)), fail)
+  Promise.resolve(result).then(openspot.answer).then((text) => done(true, text), fail)
 }
 openspot.answer = function answer(value) {
   const frame = (value) => {
@@ -22,7 +22,13 @@ openspot.answer = function answer(value) {
   if (value === undefined || value === null) return ""
   if (typeof value === "string") return value
   if (typeof value === "boolean") return value ? "true" : ""
-  if (Array.isArray(value)) return frame(value)
+  const flat = (blocks, parent) => blocks.flatMap((one) => {
+    if (Array.isArray(one)) return flat(one, parent)
+    const { children, ...block } = one || {}
+    if (parent !== undefined && block.parent !== undefined) throw new Error(`Block \`${Object.values(block)[0]}\` is inside \`${parent}\`, so remove its \`parent\`.`)
+    return [parent === undefined ? block : { ...block, parent }, ...(children ? flat(children, Object.values(block)[0]) : [])]
+  })
+  if (Array.isArray(value)) return frame(flat(value))
   return "out=\n" + frame(value)
 }
 openspot.env = function env(call, spec, bindings, settings, mac) {
