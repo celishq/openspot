@@ -161,6 +161,35 @@ final class SpotFetchTests: SpotRunsCase {
         XCTAssertTrue(FakeWeb.asked.withLock { $0.last }?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
     }
 
+    func testTheAnalyticsSpotAnswersWhatTheServerAnswersForTheSameUsage() async throws {
+        struct Answer: Decodable { let status: Int, body: String }
+        struct Vector: Decodable { let now: Double, body: String, answer: Answer, frame: String }
+        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path])
+        try places.account.keep(try DemoAccount.alice.key())
+        listen(CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs))
+        let source = Repo.root.appendingPathComponent("admin/analytics.spot")
+        let script = try String(contentsOf: source.appendingPathComponent("analytics.js"), encoding: .utf8)
+        let lines = try String(contentsOf: Repo.root.appendingPathComponent("app/Tests/Vectors/analytics.jsonl"), encoding: .utf8).split(separator: "\n")
+        let vectors = try lines.map { try JSONDecoder().decode(Vector.self, from: Data($0.utf8)) }
+        XCTAssertGreaterThan(vectors.count, 5)
+
+        for (index, vector) in vectors.enumerated() {
+            let place = folder.appendingPathComponent("analytics-\(index).spot")
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source.appendingPathComponent(Manifest.fileName), to: place.appendingPathComponent(Manifest.fileName))
+            let clock = "const Real = Date\nglobalThis.Date = class extends Real { constructor(...given) { given.length ? super(...given) : super(\(Int(vector.now))) } static now() { return \(Int(vector.now)) } }\n"
+            try (clock + script).write(to: place.appendingPathComponent("analytics.js"), atomically: true, encoding: .utf8)
+            let analytics = try sheet("analytics-\(index)").spot
+            answer("https://api.openspot.sh/analytics/sql", status: vector.answer.status, body: vector.answer.body)
+            let word = try XCTUnwrap(vector.body.split(separator: "\n").first?.split(separator: "=").last.map(String.init))
+            let input = vector.body.split(separator: "\n").dropFirst().map { "\($0)\n" }.joined()
+
+            let frame = try await runs.answer(of: analytics, word, input: input, limit: 10)
+
+            XCTAssertEqual(frame, vector.frame, "vector \(index): \(vector.body)")
+        }
+    }
+
     func testAnAddressThatIsNotTheWebFails() async throws {
         let sheet = try fetching("""
         await env.fetch("file:///etc/hosts")
