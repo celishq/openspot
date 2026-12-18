@@ -41,6 +41,7 @@ extension AppCall {
                 version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
                 macos: Machine.macOS,
                 model: Machine.model,
+                server: OpenspotServers.of().server,
                 panelKey: (config.panelKey ?? .standard).text,
                 fixKey: (config.fixKey ?? .fix).text,
                 slow: slow,

@@ -1,4 +1,3 @@
-const API = "https://api.openspot.sh/feedback"
 const SENT = "Sent. Thank you for your feedback."
 const OFFLINE = "Your Mac is offline. Connect to the internet, then send it again."
 const UNREACHED = "Openspot couldn't reach its server. Try again in a minute."
@@ -14,11 +13,6 @@ async function keep(env, changes) {
   await env.cache.set("draft", JSON.stringify({ ...(await draft(env)), ...changes }))
 }
 
-/** Whether an account is signed in. */
-async function signedIn(env) {
-  return /^signedIn=true$/m.test(await env.account.show())
-}
-
 /** Your spots by the time you last used them, newest first, up to `count`, without the app's own. */
 async function recent(env, count) {
   return (await env.spot.stats({ days: 7 }))
@@ -29,14 +23,19 @@ async function recent(env, count) {
     .slice(0, count)
 }
 
-/** The app's version, the version of macOS and the model of the Mac, one a line. */
-async function details(env) {
-  const status = await env.app.status()
-  const key = (name) => status.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1] ?? "unknown"
-  return [`Openspot ${key("version")}`, `macOS ${key("macos")}`, key("model")]
+/** The status of the app, as a function from a key to its value. */
+async function status(env) {
+  const text = await env.app.status()
+  return (name) => text.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1]
 }
 
-/** The sheet: what it is about, the message, the contact while signed out, the switch of details, and the reason of a send that failed. */
+/** The app's version, the version of macOS and the model of the Mac, one a line. */
+async function details(env) {
+  const key = await status(env)
+  return [`Openspot ${key("version") ?? "unknown"}`, `macOS ${key("macos") ?? "unknown"}`, key("model") ?? "unknown"]
+}
+
+/** The sheet: what it is about, the message, the contact, the switch of details, and the reason of a send that failed. */
 async function page(env, { message, contact = "", include = true, reason = "" }) {
   const { spot } = await draft(env)
   const spots = await recent(env, 5)
@@ -46,33 +45,29 @@ async function page(env, { message, contact = "", include = true, reason = "" })
     { option: "about-openspot", parent: "about", title: "Openspot", value: "openspot" },
     ...spots.map((one) => ({ option: `about-${one.item}`, parent: "about", title: one.title ?? one.item, value: one.item })),
     { field: "message", class: "h-32", variant: "multiline", required: true, placeholder: "Your bug, idea or question", value: message },
-    ...((await signedIn(env)) ? [] : [{ field: "contact", title: "Email or handle", placeholder: "Optional, if you want a reply", value: contact }]),
+    { field: "contact", title: "Email or handle", placeholder: "Optional, if you want a reply", value: contact },
     { field: "details", title: "Include versions and Mac model", type: "bool", value: String(include) },
     ...(reason ? [{ text: "reason", class: "text-warn", value: reason }] : []),
     { button: "send", class: "card:hidden bg-accent", title: "Send", shortcut: "cmd+return", wait: "Sending", close: false },
   ]
 }
 
-/** The JSON of a send: the message, the details and the spot, and the contact of a send that is not signed. */
-async function body(env, input, signed) {
-  const spot = input.about && input.about !== "openspot" ? input.about : ""
-  const lines = [...(spot ? [`Spot: ${spot}`] : []), ...(input.details === "false" ? [] : await details(env))]
-  return JSON.stringify({
-    message: input.message,
-    ...(lines.length ? { details: lines.join("\n") } : {}),
-    ...(!signed && input.contact?.trim() ? { contact: input.contact.trim() } : {}),
-  })
+/** A value as a line of the protocol writes it, with each backslash and newline escaped. */
+function escaped(value) {
+  return value.replaceAll("\\", "\\\\").replaceAll("\n", "\\n")
 }
 
-/** Posts the feedback, signed when an account can sign it; the answer, or the reason it never came. */
+/** The lines of the word send: the message, the details with the spot, and the contact. */
+async function body(env, input) {
+  const spot = input.about && input.about !== "openspot" ? input.about : ""
+  const lines = [...(spot ? [`Spot: ${spot}`] : []), ...(input.details === "false" ? [] : await details(env))]
+  const fields = [["message", input.message], ["details", lines.join("\n")], ["contact", input.contact?.trim() ?? ""]]
+  return ["arg=send", ...fields.filter(([, value]) => value).map(([key, value]) => `input.${key}=${escaped(value)}`)].join("\n") + "\n"
+}
+
+/** Posts the feedback to the feedback spot of Openspot's server; the answer, or the reason it never came. */
 async function post(env, input) {
-  const send = async (signed) => env.fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: await body(env, input, signed), authorize: signed })
-  try {
-    return await send(true)
-  } catch (error) {
-    if (error.cause !== "no-account") throw error
-    return send(false)
-  }
+  return env.fetch(`${(await status(env))("server")}/spots/feedback`, { method: "POST", headers: { "Content-Type": "text/plain; charset=utf-8" }, body: await body(env, input) })
 }
 
 /** Keeps what the fields hold, and draws the sheet again with it. */

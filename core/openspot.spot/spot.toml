@@ -150,9 +150,6 @@ detail = "Tell us what to fix or add"
 keywords = ["feedback", "bug", "report", "idea", "contact", "support"]
 uses = { network = "Sends your feedback to Openspot." }
 
-[scripts.feedback.authorize]
-"api.openspot.sh" = "Sends your feedback as your account."
-
 [scripts.feedback.on]
 "openspot.sheet.open" = true
 
