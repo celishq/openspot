@@ -1,7 +1,7 @@
 main = "https://api.openspot.sh/spots/feedback"
-title = "Feedback on Openspot's server"
+title = "Openspot Feedback"
 icon = "bubble.left.and.exclamationmark.bubble.right"
-detail = "Opens an issue on Openspot's server"
+detail = "Files an issue with Openspot"
 places = []
 
 [actions.send]
