@@ -84,7 +84,7 @@ final class DocExampleTests: RepoSpotsCase {
                         try source?.text.write(to: file.deletingLastPathComponent().appendingPathComponent(view), atomically: true, encoding: .utf8)
                     }
 
-                    let faults = await SpotCheck(folder: SpotsFolder(url: folder), views: ViewLibrary(cache: home.appendingPathComponent("views")), environment: TestEnvironment.values).faults()
+                    let faults = await SpotCheck(folder: SpotsFolder(url: folder), timeout: 100, views: ViewLibrary(cache: home.appendingPathComponent("views")), environment: TestEnvironment.values).faults()
                     XCTAssertEqual(faults, [], place)
 
                     guard let spot = try SpotsFolder(url: folder).scan().spots.first(where: { $0.id == "example" }) else {
