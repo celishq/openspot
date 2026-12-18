@@ -335,10 +335,7 @@ extension SpotsModel {
 
     public var createAction: CommandAction? {
         guard let list = openItems, !list.query.isEmpty, list.shown.isEmpty, list.search == .local, let spot = openEntry?.spot else { return nil }
-        let takesText = { (action: CommandAction) in (try? spot.action(action.callName))?.textInput != nil }
-        return spot.newAction.flatMap { takesText($0) ? $0 : nil }
-            ?? spot.frameActions.first { $0.scope == .spot && takesText($0) }
-            ?? spot.commands.map(CommandAction.command).first(where: takesText)
+        return spot.newAction.flatMap { (try? spot.action($0.callName))?.textInput != nil ? $0 : nil }
     }
 
     public func createFromSearch() {

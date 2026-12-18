@@ -150,7 +150,7 @@ final class SpotFloatTests: PanelCase {
         try script("list", toml: "[actions.new]\ninputs.url = 'text'", """
         case "$1" in
           new) printf 'form=\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
-          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nbox=list\\nrole=list\\nnew=new\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n' ;;
         esac
         """)
         await model.reload()

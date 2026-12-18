@@ -123,7 +123,7 @@ case "$1" in
         exit 0
         ;;
     esac
-    printf 'box=list\nrole=list\nhotkeys=true\n\n'
+    printf 'box=list\nrole=list\nhotkeys=true\nnew=new\n\n'
     printf 'button=copy\ntitle=Copy\nshortcut=cmd+return\n\n'
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\n\n'
     printf 'button=edit\ntitle=Edit\nshortcut=cmd+e\nclose=false\n\n'

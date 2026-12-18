@@ -469,14 +469,14 @@ final class SpotsModelTests: PanelCase {
         try script("list", toml: "[actions.start]\ninputs.minutes = 'text'\n\(TestSpot.sheet)", """
         case "$1" in
           start) sed -n 's/^input.minutes=//p' > '\(given)' ;;
-          *) printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+          *) printf 'button=start\\ntitle=Keep awake for…\\nscope=spot\\nclose=false\\n\\nbox=list\\nrole=list\\nnew=start\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n' ;;
         esac
         """)
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
         model.press("list")
-        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 1 }
+        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
 
         model.search("45")
         try await wait("the row that makes the action") { model.createAction?.title == "Keep awake for…" }
@@ -496,14 +496,14 @@ final class SpotsModelTests: PanelCase {
               *) printf 'form=\\ntitle=New link\\n\\nfield=title\\ntitle=Name\\n\\nfield=url\\ntitle=Link\\nvalue=%s\\n' "$(printf '%s\\n' "$input" | sed -n 's/^input.url=//p')" ;;
             esac
             ;;
-          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nclose=false\\n\\nbox=list\\nrole=list\\nnew=new\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n' ;;
         esac
         """)
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
         model.press("list")
-        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 1 }
+        try await wait("the open list") { model.openSheetID == "list" && model.openItems?.shown.count == 2 }
 
         model.search("example.com")
         try await wait("the row that makes the action") { model.createAction?.title == "New link" }
@@ -521,7 +521,7 @@ final class SpotsModelTests: PanelCase {
         try script("list", toml: "[actions.new]\ninputs.url = 'text'\n\(TestSpot.sheet)", """
         case "$1" in
           new) printf 'form=\\ntitle=New link\\n\\nfield=url\\ntitle=Link\\n' ;;
-          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nitem=a\\ntitle=Apple\\n' ;;
+          *) printf 'button=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\nclose=false\\n\\nbox=list\\nrole=list\\nnew=new\\n\\nitem=a\\nparent=list\\ntitle=Apple\\n' ;;
         esac
         """)
         try await model.reloadOnPanel()
@@ -548,7 +548,7 @@ final class SpotsModelTests: PanelCase {
         try await wait("the form of the new action") { model.form?.draft.form.title == "New link" && model.form?.action.id == "new" }
     }
 
-    func testReturnOnASearchThatFindsNothingTakesTheNewActionBeforeAnotherThatTakesText() async throws {
+    func testAListWithNoNewShowsNoRowThatMakesSomething() async throws {
         try script("list", toml: "[actions.rename]\ninputs.name = 'text'\n[actions.new]\ninputs.url = 'text'\n\(TestSpot.sheet)", """
         printf 'button=rename\\ntitle=Rename\\nscope=spot\\n\\nbutton=new\\ntitle=New link\\nscope=spot\\nshortcut=cmd+n\\n\\nitem=a\\ntitle=Apple\\n'
         """)
@@ -557,11 +557,12 @@ final class SpotsModelTests: PanelCase {
         model.panelWillShow()
         model.press("list")
         try await wait("the open list") { model.openSheetID == "list" && model.openItems?.holdsItems == true }
+        XCTAssertEqual(model.openItems?.shown.map(\.title), ["Apple"])
 
         model.search("example.com")
 
-        try await wait("the row that makes the action") { model.createAction != nil }
-        XCTAssertEqual(model.createAction?.title, "New link")
+        try await wait("the empty search") { model.openItems?.query == "example.com" && model.openItems?.shown.isEmpty == true }
+        XCTAssertNil(model.createAction)
     }
 
     func testAPressOfAnItemThatAnswersWithAFormAsksForItsValuesAndPressesTheItemWithThem() async throws {
