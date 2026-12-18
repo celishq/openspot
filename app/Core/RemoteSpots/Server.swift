@@ -27,8 +27,8 @@ public struct Server: Equatable, Hashable, Sendable {
         return url.port.map { "\(host):\($0)" } ?? host
     }
 
-    func spot(_ id: String) -> Portal? {
-        Portal(url: url.appendingPathComponent(Self.folder).appendingPathComponent(id))
+    func spot(_ id: String) -> RemoteSpot? {
+        RemoteSpot(url: url.appendingPathComponent(Self.folder).appendingPathComponent(id))
     }
 
     func refusal(status: Int, body: String) -> String {

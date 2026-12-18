@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class PortalRunTests: SpotRunsCase {
+final class RemoteSpotRunTests: SpotRunsCase {
     private static let uses = "[uses]\nnetwork = 'Runs on a server.'\n"
 
     private func address() -> String {
@@ -107,7 +107,7 @@ final class PortalRunTests: SpotRunsCase {
     func testARefusalSaysItsWhyAndOneWithNoWordsNamesTheHost() async throws {
         let url = address()
         let spot = try remote(url)
-        let host = try XCTUnwrap(spot.portal?.host)
+        let host = try XCTUnwrap(spot.remoteSpot?.host)
 
         serve(url, 404, body: #"{ "error": "No spot is called cities." }"#)
         let named = await reason(spot)
@@ -157,7 +157,7 @@ final class PortalRunTests: SpotRunsCase {
         serve(url, body: "item=a\n")
         let answered = await reason(spot)
 
-        XCTAssertEqual(failed, "The Mac is offline, so Openspot cannot reach \(try XCTUnwrap(spot.portal?.host)).")
+        XCTAssertEqual(failed, "The Mac is offline, so Openspot cannot reach \(try XCTUnwrap(spot.remoteSpot?.host)).")
         XCTAssertEqual(answered, "answered item=a\n")
     }
 
@@ -197,11 +197,11 @@ final class PortalRunTests: SpotRunsCase {
     func testAnAddressTakesHttpsFromAnyHostAndHttpOnlyFromLocalhost() throws {
         for (text, host) in [("https://example.com/spots/a", "example.com"), ("http://localhost:8792/spots/a", "localhost:8792")] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
-            XCTAssertEqual(manifest.portal?.host, host)
+            XCTAssertEqual(manifest.remoteSpot?.host, host)
         }
         for text in ["http://example.com/spots/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
-            XCTAssertNil(manifest.portal, text)
+            XCTAssertNil(manifest.remoteSpot, text)
             XCTAssertThrowsError(try manifest.script("a.sh"), text) { XCTAssertTrue(SpotRuns.reason($0).contains("takes an https address"), "\($0)") }
         }
     }
@@ -217,7 +217,7 @@ final class PortalRunTests: SpotRunsCase {
         for key in ["views", "build", "test", "stay", "files", "bindings"] {
             XCTAssertTrue(faults.contains { $0.contains("runs on a server, so its spot.toml takes no \(key).") }, "\(key) \(faults)")
         }
-        XCTAssertEqual(spot.mode, .portal)
+        XCTAssertEqual(spot.mode, .remoteSpot)
         XCTAssertEqual(spot.views, [:])
         XCTAssertEqual(spot.bindings, [])
         XCTAssertEqual(spot.settings, [])

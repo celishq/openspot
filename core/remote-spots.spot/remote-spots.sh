@@ -14,7 +14,7 @@ spots() {
   return 1
 }
 
-# Prints the page of a spot on a server: what it is, where it runs, and the name of the portal that Create makes of it.
+# Prints the page of a spot on a server: what it is, where it runs, and the name of the remote spot that Create adds.
 page() {
   address=$1
   id=${address##*/}
@@ -46,7 +46,7 @@ case "$1" in
         if [ -s "$servers" ]; then
           openspot_item add "Add a server…" "" plus
         else
-          openspot_item add "Add a server…" "A server runs spots, and each you add shows here as a portal" plus
+          openspot_item add "Add a server…" "A server runs spots, and each you add is a remote spot" plus
         fi
         printf 'action=route push add\n'
         ;;

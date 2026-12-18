@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Portal: Equatable, Hashable, Sendable {
+public struct RemoteSpot: Equatable, Hashable, Sendable {
     public let server: Server
     public let id: String
 

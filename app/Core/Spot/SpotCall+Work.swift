@@ -65,7 +65,7 @@ extension SpotCall {
             return CommandAnswer.work {
                 guard StoreSource.namesOneSpot(source) else {
                     var source = SpotSource(text: source, place: folder)
-                    if case .portal(let portal, _) = source, let name { source = .portal(portal, title: name) }
+                    if case .remoteSpot(let remote, _) = source, let name { source = .remoteSpot(remote, title: name) }
                     let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()))
                     await app?.spotsChanged()
                     return answer

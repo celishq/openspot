@@ -150,7 +150,7 @@ Adds a spot to your spots folder and records it in `spots.lock`.
   the panel, and fetches it once. To take a newer version, add the link again.
 - The address of a spot on a server ends in `/spots/<id>`, such as `https://example.com/spots/cities`. Openspot reads its
   `spot.toml` there and writes the address in its `main`, so each word goes to the server. `--name` gives the spot your
-  name, and its id comes from that name, so each name makes another portal of the same spot, and the same name again
+  name, and its id comes from that name, so each name adds another remote spot of the same spot, and the same name again
   updates it; see
   [Run your spot on a server](../further/server.md).
 

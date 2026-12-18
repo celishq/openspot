@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class PortalCommandTests: XCTestCase {
+final class RemoteSpotCommandTests: XCTestCase {
     private var root: URL!
     private var places: AppPlaces!
     private var server = ""
@@ -15,7 +15,7 @@ final class PortalCommandTests: XCTestCase {
         places = AppPlaces(
             environment: ["OPENSPOT_CONFIG": root.appendingPathComponent("config").path, "OPENSPOT_SPOTS": spots.path, "OPENSPOT_CORE": root.appendingPathComponent("core").path],
             home: root,
-            defaults: UserDefaults(suiteName: "openspot-portal-\(UUID().uuidString)") ?? .standard,
+            defaults: UserDefaults(suiteName: "openspot-remote-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
             defaultConfig: nil,
             fetch: Fetch(configuration: FakeWeb.configuration, wait: 30)
@@ -81,13 +81,13 @@ final class PortalCommandTests: XCTestCase {
         XCTAssertEqual(added.code, 0, added.errors)
         let manifest = Manifest(folder: spots.appendingPathComponent("cities.spot"))
         XCTAssertNil(manifest.fault)
-        XCTAssertEqual(manifest.portal?.url.absoluteString, address)
+        XCTAssertEqual(manifest.remoteSpot?.url.absoluteString, address)
         XCTAssertEqual(manifest.title, "Cities")
         XCTAssertTrue(manifest.uses.contains("network"), "\(manifest.uses)")
         XCTAssertEqual(try places.lock.entries().map(\.source), [address])
     }
 
-    func testEachNamedPortalOfASpotIsASpotOfItsOwnThatTheSameNameUpdates() async throws {
+    func testEachNamedRemoteSpotIsASpotOfItsOwnThatTheSameNameUpdates() async throws {
         serve("/spots/cities/spot.toml", Self.cities)
         let address = "\(server)/spots/cities"
 
@@ -101,7 +101,7 @@ final class PortalCommandTests: XCTestCase {
         XCTAssertEqual(work.code, 0, work.errors)
         XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("home-clocks.spot")).title, "Home clocks")
         XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).title, "Work clocks")
-        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).portal?.url.absoluteString, address)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).remoteSpot?.url.absoluteString, address)
         XCTAssertEqual(again.code, 0, again.errors)
         XCTAssertEqual(taken.code, 1)
         XCTAssertTrue(taken.errors.contains("mine"), taken.errors)

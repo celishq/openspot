@@ -7,7 +7,7 @@ extension SpotRuns {
         case .inline: InlineMode.self
         case .stay: StayMode.self
         case .once: OnceMode.self
-        case .portal: PortalMode.self
+        case .remoteSpot: RemoteSpotMode.self
         }
     }
 

@@ -1,8 +1,8 @@
 import XCTest
 @testable import OpenspotCore
 
-final class PortalsSpotTests: RepoSpotsCase {
-    private func portal(in folder: URL) throws -> Spot {
+final class RemoteSpotsSpotTests: RepoSpotsCase {
+    private func remoteSpots(in folder: URL) throws -> Spot {
         let script = """
         #!/bin/sh
         if [ "$1 $2" = 'spot browse' ]; then
@@ -25,7 +25,7 @@ final class PortalsSpotTests: RepoSpotsCase {
 
         """
         try script.writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        return try XCTUnwrap(try scan.spots.first { $0.name == "Portals" })
+        return try XCTUnwrap(try scan.spots.first { $0.name == "Remote spots" })
     }
 
     @MainActor
@@ -37,24 +37,24 @@ final class PortalsSpotTests: RepoSpotsCase {
         Frame(known: try await text(spot, word, input))
     }
 
-    func testReturnOnPortalsOpensItsSheet() async throws {
+    func testReturnOnRemoteSpotsOpensItsSheet() async throws {
         try await withPrivateHome { folder in
-            let portals = try self.portal(in: folder)
+            let remoteSpots = try self.remoteSpots(in: folder)
 
-            XCTAssertEqual(portals.mainAct, .sheet)
+            XCTAssertEqual(remoteSpots.mainAct, .sheet)
         }
     }
 
     func testAddingAServerKeepsItAndGoesBackToAListOfItsSpots() async throws {
         try await withPrivateHome { folder in
-            let portals = try self.portal(in: folder)
+            let remoteSpots = try self.remoteSpots(in: folder)
 
-            let empty = try await Self.answer(portals, "show", "")
-            let added = try await Self.text(portals, "connect", "input.server=https://up.test/\n")
-            let listed = try await Self.answer(portals, "show", "")
+            let empty = try await Self.answer(remoteSpots, "show", "")
+            let added = try await Self.text(remoteSpots, "connect", "input.server=https://up.test/\n")
+            let listed = try await Self.answer(remoteSpots, "show", "")
 
             XCTAssertEqual(empty.items.map(\.title), ["Add a server…"])
-            XCTAssertEqual(empty.items.first?.subtitle, "A server runs spots, and each you add shows here as a portal")
+            XCTAssertEqual(empty.items.first?.subtitle, "A server runs spots, and each you add is a remote spot")
             XCTAssertEqual(added, "")
             XCTAssertEqual(try self.read("routes", in: folder), "route back\n")
             XCTAssertEqual(listed.items.map(\.title), ["Cities", "Add a server…"])
@@ -64,10 +64,10 @@ final class PortalsSpotTests: RepoSpotsCase {
 
     func testAServerThatCannotBeReachedSaysWhyInTheFormAndIsNotKept() async throws {
         try await withPrivateHome { folder in
-            let portals = try self.portal(in: folder)
+            let remoteSpots = try self.remoteSpots(in: folder)
 
-            let refused = try await Self.text(portals, "connect", "input.server=https://down.test\n")
-            let listed = try await Self.answer(portals, "show", "")
+            let refused = try await Self.text(remoteSpots, "connect", "input.server=https://down.test\n")
+            let listed = try await Self.answer(remoteSpots, "show", "")
 
             XCTAssertEqual(refused, "error=down.test cannot be reached: Could not connect to the server.\n")
             XCTAssertEqual(listed.items.map(\.title), ["Add a server…"])
@@ -75,9 +75,9 @@ final class PortalsSpotTests: RepoSpotsCase {
     }
     func testThePageOfASpotOnAServerNamesWhereItRunsAndOffersItsTitleAsTheName() async throws {
         try await withPrivateHome { folder in
-            let portals = try self.portal(in: folder)
+            let remoteSpots = try self.remoteSpots(in: folder)
 
-            let text = try await Self.text(portals, "show", "input.openspot.route=https://up.test/spots/cities\n")
+            let text = try await Self.text(remoteSpots, "show", "input.openspot.route=https://up.test/spots/cities\n")
             let blocks = TextBlock.blocks(in: text)
 
             XCTAssertEqual(blocks.first?.value("title"), "Cities")
@@ -87,11 +87,11 @@ final class PortalsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testCreateMakesAPortalOfTheSpotUnderItsNameAndPutsItFirstOnThePanel() async throws {
+    func testCreateMakesARemoteSpotUnderItsNameAndPutsItFirstOnThePanel() async throws {
         try await withPrivateHome { folder in
-            let portals = try self.portal(in: folder)
+            let remoteSpots = try self.remoteSpots(in: folder)
 
-            _ = try await Self.text(portals, "create", "input.name=Home clocks\ninput.openspot.route=https://up.test/spots/cities\n")
+            _ = try await Self.text(remoteSpots, "create", "input.name=Home clocks\ninput.openspot.route=https://up.test/spots/cities\n")
 
             XCTAssertEqual(try self.read("added", in: folder), "spot add https://up.test/spots/cities --name Home clocks --yes\n")
             XCTAssertEqual(try self.read("placed", in: folder), "panel top home-clocks --select\n")

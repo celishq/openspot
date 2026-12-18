@@ -19,7 +19,7 @@ public struct SpotFacts: Equatable, Sendable {
     public let growsFromField: Bool
     public internal(set) var mode: SpotMode
     public let dataName: String?
-    public internal(set) var portal: Portal?
+    public internal(set) var remoteSpot: RemoteSpot?
     public internal(set) var isOnPanel: Bool
     public let views: [String: String]
     public let viewDates: [String: Date]

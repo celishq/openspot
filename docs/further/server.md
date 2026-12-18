@@ -29,20 +29,20 @@ search = true
 
 Before you add the spot, its review says Runs on localhost:8792, so you know where each word goes.
 
-## Make a portal
+## Add a remote spot
 
-A portal is a spot of yours that shows a spot a server runs, at `<server>/spots/<id>`. To make one:
+A remote spot is a spot of yours that runs on a server, at `<server>/spots/<id>`. To add one:
 
-1. Open Portals, choose Add a server…, type the server's address, such as `localhost:8792` or `example.com`, and press Return.
-   Portals lists its spots, or says why it can't reach the server.
-2. Choose a spot to see where it runs, and give your portal a name.
-3. Press Create. Your portal's card shows first on your panel.
+1. Open Remote spots, choose Add a server…, type the server's address, such as `localhost:8792` or `example.com`, and press Return.
+   Remote spots lists its spots, or says why it can't reach the server.
+2. Choose a spot to see where it runs, and give your remote spot a name.
+3. Press Create. Your remote spot's card shows first on your panel.
 
-You can make several portals of one spot, each with its own name, settings and card. Each sends its words to the same
+You can add several remote spots of one spot on a server, each with its own name, settings and card. Each sends its words to the same
 spot, with its own settings.
 
-From Terminal, `openspot spot browse <server>` lists the spots, and `openspot spot add <address> --name <name>` makes
-a portal of one; see [spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
+From Terminal, `openspot spot browse <server>` lists the spots, and `openspot spot add <address> --name <name>` adds
+a remote spot of one; see [spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
 in `main`.
 
 ## Know what each word sends

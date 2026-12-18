@@ -6,7 +6,7 @@ public enum SpotSource: Equatable, Sendable {
     case file(URL)
     case github(GitHubImport, spot: String)
     case relay(event: String, store: String)
-    case portal(Portal, title: String? = nil)
+    case remoteSpot(RemoteSpot, title: String? = nil)
 
     private static let githubPrefix = "github:"
     private static let relayPrefix = "store:"
@@ -16,8 +16,8 @@ public enum SpotSource: Equatable, Sendable {
         let url = URL(typed: text, in: place)
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else {
-            if let portal = Portal(text: text) {
-                self = .portal(portal)
+            if let remote = RemoteSpot(text: text) {
+                self = .remoteSpot(remote)
                 return
             }
             self = .git(text)
@@ -52,7 +52,7 @@ public enum SpotSource: Equatable, Sendable {
 
     var isPublished: Bool {
         switch self {
-        case .git, .github, .relay, .portal: true
+        case .git, .github, .relay, .remoteSpot: true
         case .folder, .file: false
         }
     }
@@ -63,7 +63,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url), .file(let url): url.path
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
         case .relay(let event, let store): Self.relayPrefix + store + "#" + event
-        case .portal(let portal, _): portal.url.absoluteString
+        case .remoteSpot(let remote, _): remote.url.absoluteString
         }
     }
 
@@ -76,7 +76,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url), .file(let url): url
         case .github(let store, let spot): store.folder.appendingPathComponent(spot, isDirectory: true)
         case .relay(let event, _): relay.flatMap { store in store.copy.listing(event: event).map { store.folder.appendingPathComponent($0.folder, isDirectory: true) } }
-        case .git, .portal: nil
+        case .git, .remoteSpot: nil
         }
     }
 
@@ -86,7 +86,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url): Self.spotName(url.lastPathComponent)
         case .github(_, let spot): Self.spotName(spot)
         case .relay: nil
-        case .portal(let portal, let title): Self.spotName(title.map(NewSpot.slug) ?? portal.id)
+        case .remoteSpot(let remote, let title): Self.spotName(title.map(NewSpot.slug) ?? remote.id)
         case .file(let url): (try? SpotPackage(contentsOf: url).roots).flatMap { $0.count == 1 ? $0.first : nil }
         }
     }
@@ -153,9 +153,9 @@ public enum SpotSource: Equatable, Sendable {
         in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, fetch: Fetch, naming: String?, replacing: [String]
     ) async throws -> (commit: String?, paths: [String]) {
         switch self {
-        case .portal(let portal, let title):
-            guard let name = readFolderName() else { throw SpotError.fault("\(portal.url.absoluteString) names no spot.") }
-            let text = try Manifest.text(try await portal.server.read("\(Server.folder)/\(portal.id)/\(Manifest.fileName)", through: fetch), of: portal, title: title)
+        case .remoteSpot(let remote, let title):
+            guard let name = readFolderName() else { throw SpotError.fault("\(remote.url.absoluteString) names no spot.") }
+            let text = try Manifest.text(try await remote.server.read("\(Server.folder)/\(remote.id)/\(Manifest.fileName)", through: fetch), of: remote, title: title)
             try Self.checkFree([naming ?? name], in: folder, replacing: replacing)
             let spot = work.appendingPathComponent(name, isDirectory: true)
             try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)

@@ -1,11 +1,11 @@
-main = "portals.sh"
-title = "Portals"
+main = "remote-spots.sh"
+title = "Remote spots"
 icon = "server.rack"
 detail = "Spots that run on a server"
 
 [uses]
 network = "Lists the spots of each server you add."
-spots = "Makes a portal of the spot you choose."
+spots = "Adds the remote spot you name."
 
 [actions.connect]
 close = false
@@ -13,7 +13,7 @@ inputs.server = { type = "text", required = true, description = "The address of 
 
 [actions.create]
 close = false
-inputs.name = { type = "text", required = true, description = "The name of your spot" }
+inputs.name = { type = "text", required = true, description = "The name of your remote spot" }
 
 [on]
 "openspot.sheet.open" = true
