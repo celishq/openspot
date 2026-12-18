@@ -5,13 +5,13 @@ import SwiftUI
 struct HubListOutline: NSViewRepresentable {
     let hub: HubBook
 
-    func makeNSView(context: Context) -> Marker {
-        Marker(hub: hub)
+    func makeNSView(context: Context) -> OutlineRows {
+        OutlineRows(hub: hub)
     }
 
-    func updateNSView(_ view: Marker, context: Context) {}
+    func updateNSView(_ view: OutlineRows, context: Context) {}
 
-    final class Marker: NSView {
+    final class OutlineRows: NSView {
         private let hub: HubBook
         private weak var found: NSOutlineView?
 

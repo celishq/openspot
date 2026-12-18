@@ -16,7 +16,7 @@ struct HubIconPicture: View {
         Group {
             if let image {
                 Image(decorative: image, scale: environment.displayScale)
-                    .padding(-SpotTokens.pageTileShade)
+                    .padding(-SpotTokens.pageTileShadowReach)
             } else {
                 HubItemIcon(model: model, kind: kind, side: side)
                     .environment(\.spotLoads, loads)

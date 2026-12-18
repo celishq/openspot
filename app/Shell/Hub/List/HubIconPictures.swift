@@ -18,7 +18,7 @@ final class HubIconPictures {
         let loads = StillLoads()
         let renderer = ImageRenderer(content: icon
             .frame(width: side, height: side)
-            .padding(SpotTokens.pageTileShade)
+            .padding(SpotTokens.pageTileShadowReach)
             .environment(\.self, environment)
             .environment(\.spotLoads, loads))
         let scale = environment.displayScale
