@@ -128,6 +128,9 @@ Otherwise the promise rejects with an error whose `cause` says why:
 
 #### `env.words()`, `env.group()` and `env.item()`: their arguments
 
+`children` does the work of `env.group()` and `env.item()` with no helper: `{ box: id, children }` holds the items of a
+group, and `{ item: id, children: [{ button: "press", title }] }` gives an item its press.
+
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
 - `env.group(id, title, parent)` gives a group of a list.
 - `env.item(block, press)` gives an item with its `button=press`.

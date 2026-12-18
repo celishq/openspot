@@ -49,6 +49,35 @@ A function gets the inputs by name, such as `input["openspot.query"]`. `search` 
 item. [Inputs](../reference/javascript-api.md#inputs) says how each type arrives, and
 [Return values](../reference/javascript-api.md#return-values) what each answer shows.
 
+## Put blocks inside blocks
+
+To lay out a sheet, give a block the blocks inside it as `children`. Each child sits in that block, so you don't write
+its `parent`. Ports lists two ports, and the first one names its Return Open in the footer:
+
+```toml
+main = "ports.js"
+title = "Ports"
+icon = "network"
+```
+
+`ports.js`:
+
+```js
+export default {
+  show() {
+    return [
+      { frame: "", title: "Ports" },
+      { box: "list", role: "list", children: [
+        { item: "4120", title: ":3000", detail: "node", children: [{ button: "press", title: "Open" }] },
+        { item: "5432", title: ":5432", detail: "postgres" },
+      ] },
+    ]
+  },
+}
+```
+
+[Blocks](../reference/blocks.md) lists each kind of block and its keys.
+
 ## Run an openspot command
 
 To act on the Mac, such as to copy, notify or fetch, a function calls Openspot. A function gets `env` as its second
