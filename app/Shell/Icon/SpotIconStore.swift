@@ -1,5 +1,6 @@
 import AppKit
 import OpenspotCore
+import QuickLookThumbnailing
 import UniformTypeIdentifiers
 
 @MainActor
@@ -93,6 +94,7 @@ final class SpotIconStore {
     private func draw(_ icon: Icon) async -> CGImage? {
         if let path = icon.image {
             guard let kept = await WebPictures.shared.path(of: path) else { return nil }
+            if Thing.ContentType(ofPath: kept) == .video { return await thumbnail(kept) }
             return await drawn { Self.picture(kept, pixels: Self.pixels) }
         }
         switch icon.fileIcon {
@@ -102,6 +104,13 @@ final class SpotIconStore {
         }
     }
 
+    private func thumbnail(_ path: String) async -> CGImage? {
+        let side = CGFloat(Self.pixels)
+        let request = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: path), size: CGSize(width: side, height: side), scale: 1, representationTypes: .thumbnail)
+        guard let frame = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).cgImage else { return nil }
+        return await drawn { Self.picture(NSImage(cgImage: frame, size: .zero), pixels: Self.pixels) }
+    }
+
     private func drawn(_ picture: @escaping @Sendable () -> CGImage?) async -> CGImage? {
         await withCheckedContinuation { continuation in
             drawing.addOperation { continuation.resume(returning: picture()) }
@@ -109,7 +118,11 @@ final class SpotIconStore {
     }
 
     private nonisolated static func picture(_ path: String, pixels: Int) -> CGImage? {
-        NSImage(contentsOfFile: path).flatMap { square($0, in: fitted($0.size, side: CGFloat(pixels)), side: pixels)?.makeImage() }
+        NSImage(contentsOfFile: path).flatMap { picture($0, pixels: pixels) }
+    }
+
+    private nonisolated static func picture(_ image: NSImage, pixels: Int) -> CGImage? {
+        square(image, in: fitted(image.size, side: CGFloat(pixels)), side: pixels)?.makeImage()
     }
 
     private nonisolated static func fitted(_ size: NSSize, side: CGFloat) -> NSRect {
