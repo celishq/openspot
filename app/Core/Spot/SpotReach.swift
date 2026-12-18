@@ -7,8 +7,8 @@ public struct SpotReach: Equatable, Sendable {
         case anywhere
     }
 
-    static let readingUses: Set<SpotUse> = [.clipboardRead, .screen, .context, .calendar, .reminders, .windows]
-    static let sendingUses: Set<SpotUse> = [.network, .browser, .paste]
+    static let readingUses = Set(SpotUse.allCases.filter { $0.row == .reads })
+    static let sendingUses = Set(SpotUse.allCases.filter { $0.row == .sends })
     static let fullCalls: Set<String> = ["state backup", "state restore", "update install"]
 
     public let folders: [String]
