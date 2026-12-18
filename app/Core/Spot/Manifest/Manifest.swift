@@ -16,11 +16,10 @@ public struct Manifest: Equatable, Sendable {
     static let mainKey = "main"
     static let protocolKey = "protocol"
     static let protocolMajor = 1
-    private static let stayKey = "stay"
+    static let stayKey = "stay"
     static let filesKey = "files"
-    private static let localKeys = ["views", "build", "test", stayKey, filesKey]
 
-    private struct Script {
+    struct Script {
         var values: [String: [String]] = [:]
         var written: [String] = []
         var settings: [Setting] = []
@@ -109,9 +108,7 @@ public struct Manifest: Equatable, Sendable {
             }
             var scripts = try text.map(Self.scripts) ?? [:]
             let top = scripts.removeValue(forKey: "") ?? Script()
-            if let main = top.values[Self.mainKey]?.first, RemoteSpot.isWritten(main), RemoteSpot(text: main) == nil {
-                throw SpotError.fault("\(Self.fileName): \(Self.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/spots/cities\", and got \(main).")
-            }
+            try top.checkRemoteSpot()
             let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, folderStem: nil, fault: nil) }
             self.init(top, scripts: others, isWritten: text != nil, folderStem: folderStem, fault: nil)
         } catch {
@@ -131,17 +128,12 @@ public struct Manifest: Equatable, Sendable {
     }
 
     private init(_ parsed: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
-        let remote = parsed.values[Self.mainKey]?.first.flatMap(RemoteSpot.init(text:))
-        var script = parsed
-        if remote != nil {
-            Self.localKeys.forEach { script.values[$0] = nil }
-            script.written.removeAll(where: Self.localKeys.contains)
-            script.bindings = []
-        }
+        let remote = parsed.remoteSpot
+        let script = remote == nil ? parsed : parsed.withoutLocalKeys
         let text = { (key: String) in script.values[key]?.first }
         let list = { (key: String) in script.values[key] ?? [] }
         self.remoteSpot = remote
-        localKeys = remote == nil ? [] : Self.localKeys.filter(parsed.written.contains) + (parsed.bindings.isEmpty ? [] : [Binding.table])
+        localKeys = remote == nil ? [] : parsed.localKeys
         self.isWritten = isWritten
         title = text("title")
         icon = text("icon")

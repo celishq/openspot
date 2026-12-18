@@ -24,3 +24,28 @@ extension Manifest {
         return written
     }
 }
+
+extension Manifest.Script {
+    private static let localKeys = ["views", "build", "test", Manifest.stayKey, Manifest.filesKey]
+
+    var remoteSpot: RemoteSpot? {
+        values[Manifest.mainKey]?.first.flatMap(RemoteSpot.init(text:))
+    }
+
+    var localKeys: [String] {
+        Self.localKeys.filter(written.contains) + (bindings.isEmpty ? [] : [Manifest.Binding.table])
+    }
+
+    var withoutLocalKeys: Manifest.Script {
+        var script = self
+        Self.localKeys.forEach { script.values[$0] = nil }
+        script.written.removeAll(where: Self.localKeys.contains)
+        script.bindings = []
+        return script
+    }
+
+    func checkRemoteSpot() throws {
+        guard let main = values[Manifest.mainKey]?.first, RemoteSpot.isWritten(main), RemoteSpot(text: main) == nil else { return }
+        throw SpotError.fault("\(Manifest.fileName): \(Manifest.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/spots/cities\", and got \(main).")
+    }
+}

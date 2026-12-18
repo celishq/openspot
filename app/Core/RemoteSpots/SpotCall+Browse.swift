@@ -20,7 +20,7 @@ extension SpotCall {
 
     private static func browse(_ remote: RemoteSpot, through fetch: Fetch) async -> CommandAnswer {
         do {
-            let manifest = Manifest(text: try await remote.server.read("\(Server.folder)/\(remote.id)/\(Manifest.fileName)", through: fetch), folder: remote.id)
+            let manifest = Manifest(text: try await remote.manifestText(through: fetch), folder: remote.id)
             let spot = TextBlock(fields: [.init(key: BlockKind.item.word, value: remote.url.absoluteString), .init(key: "title", value: manifest.title ?? remote.id)] + (manifest.detail.map { [.init(key: "detail", value: $0)] } ?? []))
             let fields = manifest.settings.flatMap { setting in
                 let name = "setting.\(setting.id)"

@@ -155,11 +155,8 @@ public enum SpotSource: Equatable, Sendable {
         switch self {
         case .remoteSpot(let remote, let title):
             guard let name = readFolderName() else { throw SpotError.fault("\(remote.url.absoluteString) names no spot.") }
-            let text = try Manifest.text(try await remote.server.read("\(Server.folder)/\(remote.id)/\(Manifest.fileName)", through: fetch), of: remote, title: title)
             try Self.checkFree([naming ?? name], in: folder, replacing: replacing)
-            let spot = work.appendingPathComponent(name, isDirectory: true)
-            try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
-            try text.write(to: spot.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+            try await remote.write(as: name, titled: title, in: work, through: fetch)
             return (nil, [name])
         case .git(let text):
             if text.hasPrefix("/"), !FileManager.default.fileExists(atPath: text) { throw SpotError.fault("Openspot cannot find \(text).") }

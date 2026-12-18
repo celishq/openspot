@@ -29,6 +29,17 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
         server.host
     }
 
+    func manifestText(through fetch: Fetch) async throws -> String {
+        try await server.read("\(Server.folder)/\(id)/\(Manifest.fileName)", through: fetch)
+    }
+
+    func write(as name: String, titled title: String?, in work: URL, through fetch: Fetch) async throws {
+        let text = try Manifest.text(try await manifestText(through: fetch), of: self, title: title)
+        let spot = work.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+        try text.write(to: spot.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+    }
+
     public var deed: String {
         "Runs on \(host)"
     }
