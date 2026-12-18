@@ -9,7 +9,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
           case "$3" in
             https://up.test/spots/weather) printf 'item=https://up.test/spots/weather\\ntitle=Weather\\n\\nfield=setting.city\\ntitle=City\\ntype=text\\nvalue=Berlin\\n' ;;
             https://up.test/spots/cities) printf 'item=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\n' ;;
-            https://up.test | up.test | up.test/) printf 'frame=\\ntitle=up.test\\n\\nitem=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
+            https://up.test | https://up.test/ | up.test | up.test/) printf 'frame=\\ntitle=up.test\\n\\nitem=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
             one.test | two.test)
               mine=${3%.test}
               other=$([ "$mine" = one ] && echo two || echo one)
@@ -86,6 +86,20 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
         }
     }
 
+    func testAServerIsKeptByTheHostThatItsSpotsNameSoTypingItAgainAddsNoRow() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+
+            _ = try await Self.text(remoteSpots, "connect", "input.server=https://up.test/\n")
+            _ = try await Self.text(remoteSpots, "connect", "input.server=up.test\n")
+            let servers = try await Self.answer(remoteSpots, "show", "")
+
+            XCTAssertEqual(try self.read(".config/openspot/data/remote-spots/servers", in: folder), "up.test\n")
+            XCTAssertEqual(try self.read("routes", in: folder), "route push up.test --replace\nroute push up.test --replace\n")
+            XCTAssertEqual(servers.items.map(\.run), ["up.test", "add"])
+        }
+    }
+
     func testAServerPageListsItsSpotsWithHowManyYouAddedAndASpotPageNamesThem() async throws {
         try await withPrivateHome { folder in
             let remoteSpots = try self.remoteSpots(in: folder)
@@ -135,11 +149,11 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             let remoteSpots = try self.remoteSpots(in: folder)
             let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-            try "up.test\nhttps://down.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
+            try "https://up.test/\nhttps://down.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
             try "item=home-clocks\ntitle=Home clocks\nremote=https://up.test/spots/cities\n\nitem=far\ntitle=Far\nremote=https://down.test/spots/cities\n\nitem=links\ntitle=Links\n".write(to: folder.appendingPathComponent("mine"), atomically: true, encoding: .utf8)
 
             let servers = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", ""))
-            _ = try await Self.text(remoteSpots, "remove", "input.openspot.item=https://up.test\n")
+            _ = try await Self.text(remoteSpots, "remove", "input.openspot.item=\(try XCTUnwrap(servers.first { $0.value("title") == "up.test" }?.value("item")))\n")
             let left = try await Self.answer(remoteSpots, "show", "")
 
             let remove = servers.first { $0.value("button") == "remove" }
@@ -148,6 +162,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             XCTAssertNotNil(remove?.value("confirm"))
             XCTAssertEqual(try self.read("removed", in: folder), "spot remove home-clocks\n")
             XCTAssertEqual(left.items.map(\.title), ["down.test", "Add a server…"])
+            XCTAssertEqual(try self.read(".config/openspot/data/remote-spots/servers", in: folder), "down.test\n")
         }
     }
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Each server that you added, one address a line, as you typed it.
+# Each server that you added, one host a line, as its spots name it. An earlier build kept it as you typed it.
 servers="$OPENSPOT_DATA/servers"
 
 # Prints the host of the address $1, with its port.
@@ -14,9 +14,9 @@ mine() {
   openspot spot list | openspot_rows remote title | awk -F'\t' '$1 != ""'
 }
 
-# Prints each server you added, once for each host.
+# Prints the host of each server you added, once.
 kept() {
-  [ ! -s "$servers" ] || awk '{ host = $0; sub(/^[a-z]+:\/\//, "", host); sub(/\/.*/, "", host) } !seen[host]++' "$servers"
+  [ ! -s "$servers" ] || sed -e 's|^[a-z]*://||' -e 's|/.*||' "$servers" | awk '!seen[$0]++'
 }
 
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
@@ -37,9 +37,9 @@ servers_page() {
     if [ "$(cat "$browsed/$at.code")" = 0 ]; then
       count=$(grep -c '^item=' "$browsed/$at")
       [ "$count" = 1 ] && words="1 spot" || words="$count spots"
-      openspot_item "$server" "$(host "$server")" "$words" server.rack
+      openspot_item "$server" "$server" "$words" server.rack
     else
-      openspot_item "$server" "$(host "$server")" "$(cat "$browsed/$at")" exclamationmark.triangle
+      openspot_item "$server" "$server" "$(cat "$browsed/$at")" exclamationmark.triangle
     fi
     openspot_kv action "route push $server"
   done < "$browsed/servers"
@@ -114,19 +114,17 @@ case "$1" in
       openspot_kv error "$listed"
       exit 0
     fi
-    server=$(value server)
-    server=${server%/}
-    grep -qxF "$server" "$servers" 2>/dev/null || printf '%s\n' "$server" >> "$servers"
+    server=$(printf '%s\n' "$listed" | openspot_rows title | head -1)
+    kept | grep -qxF "$server" || printf '%s\n' "$server" >> "$servers"
     openspot route push "$server" --replace
     ;;
   remove)
     [ "$(value openspot.item)" != add ] || exit 0
-    host=$(host "$(value openspot.item)")
+    host=$(value openspot.item)
     openspot spot list | openspot_rows item remote | while IFS="$(printf '\t')" read -r id remote; do
       [ -z "$remote" ] || [ "$(host "$remote")" != "$host" ] || openspot spot remove "$id"
     done
-    kept | while read -r server; do [ "$(host "$server")" = "$host" ] || printf '%s\n' "$server"; done > "$servers.new"
-    mv "$servers.new" "$servers"
+    kept | grep -vxF "$host" | openspot_keep "$servers"
     ;;
   create)
     added=$(openspot spot add "$(value openspot.route)" --name "$(value name)" --yes) || exit 1
