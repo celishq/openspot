@@ -13,6 +13,7 @@ struct SpotList {
         let name: String
         let icon: String
         let detail: String?
+        let remote: String?
         let buttons: [Offer]
         let fields: [Offer]
         let openKey: String?
@@ -27,7 +28,7 @@ struct SpotList {
         let byUse: [String: [String: String]]
 
         var blocks: [[(String, String?)]] {
-            [[("item", id), ("title", name), ("icon", icon), ("detail", detail), ("openKey", openKey), ("floatKey", floatKey), ("places", places.joined(separator: ",")), ("inMenuBar", String(inMenuBar))]
+            [[("item", id), ("title", name), ("icon", icon), ("detail", detail), ("remote", remote), ("openKey", openKey), ("floatKey", floatKey), ("places", places.joined(separator: ",")), ("inMenuBar", String(inMenuBar))]
                 + Printed.fields(state: state, uses: uses, needs: needs, refused: refused, last: last, byUse: byUse)]
                 + buttons.map { [("button", $0.id), ("title", $0.title), ("icon", $0.icon), ("key", $0.key)] }
                 + fields.map { [("field", $0.id), ("title", $0.title), ("icon", $0.icon)] }
@@ -109,6 +110,7 @@ struct SpotList {
                 name: script.name,
                 icon: script.picture,
                 detail: script.subtitle,
+                remote: script.remoteSpot?.url.absoluteString,
                 buttons: script.commands.map { offer in
                     Loaded.Offer(id: offer.id, title: offer.title ?? "", icon: offer.icon, key: keys.first { $0.spot == script.id && $0.act == .command(offer.id) }?.trigger.text)
                 },

@@ -108,6 +108,17 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertEqual(Set(try places.lock.entries().map(\.name)), ["home-clocks", "work-clocks"])
     }
 
+    func testTheListNamesTheAddressOfEachRemoteSpot() async throws {
+        serve("/spots/cities/spot.toml", Self.cities)
+        let address = "\(server)/spots/cities"
+        _ = try await run(["spot", "add", address, "--name", "Home clocks", "--yes"])
+
+        let listed = try await run(["spot", "list"])
+
+        let home = TextBlock.blocks(in: listed.output).first { $0.firstLine == "item=home-clocks" }
+        XCTAssertEqual(home?.value("remote"), address, listed.output)
+    }
+
     func testANameIsOnlyForTheAddressOfASpotOnAServer() async throws {
         let named = try await run(["spot", "add", root.path, "--name", "Mine"])
 

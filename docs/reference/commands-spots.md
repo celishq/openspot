@@ -116,6 +116,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 | Key             | Holds                                                                     |
 | --------------- | ------------------------------------------------------------------------- |
+| `remote=`       | The address of the spot on a server that a remote spot runs.              |
 | `state=`        | `ready`, `access` or `review`.                                            |
 | `uses=`         | Its uses.                                                                 |
 | `needs=`        | Each macOS permission it needs that is denied or not asked yet.           |

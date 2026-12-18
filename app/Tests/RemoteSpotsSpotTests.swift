@@ -12,6 +12,10 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
           esac
           exit 0
         fi
+        if [ "$1 $2" = 'spot list' ]; then
+          cat '\(folder.path)/mine' 2>/dev/null
+          exit 0
+        fi
         if [ "$1 $2" = 'spot add' ]; then
           printf '%s\\n' "$*" >> '\(folder.path)/added'
           echo 'Added home-clocks.'
@@ -45,20 +49,50 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testAddingAServerKeepsItAndGoesBackToAListOfItsSpots() async throws {
+    func testAddingAServerTypedWithoutItsSchemeKeepsItAndOpensItsSpots() async throws {
         try await withPrivateHome { folder in
             let remoteSpots = try self.remoteSpots(in: folder)
 
             let empty = try await Self.answer(remoteSpots, "show", "")
-            let added = try await Self.text(remoteSpots, "connect", "input.server=https://up.test/\n")
-            let listed = try await Self.answer(remoteSpots, "show", "")
+            let added = try await Self.text(remoteSpots, "connect", "input.server=up.test/\n")
+            let servers = try await Self.answer(remoteSpots, "show", "")
 
             XCTAssertEqual(empty.items.map(\.title), ["Add a server…"])
             XCTAssertEqual(empty.items.first?.subtitle, "A server runs spots, and each you add is a remote spot")
             XCTAssertEqual(added, "")
-            XCTAssertEqual(try self.read("routes", in: folder), "route back\n")
-            XCTAssertEqual(listed.items.map(\.title), ["Cities", "Add a server…"])
-            XCTAssertEqual(listed.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test/spots/cities")
+            XCTAssertEqual(try self.read("routes", in: folder), "route push https://up.test --replace\n")
+            XCTAssertEqual(servers.items.map(\.title), ["up.test", "Add a server…"])
+            XCTAssertEqual(servers.items.first?.subtitle, "1 spot")
+            XCTAssertEqual(servers.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test")
+        }
+    }
+
+    func testAServerPageListsItsSpotsWithHowManyYouAddedAndASpotPageNamesThem() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+            try "item=home-clocks\ntitle=Home clocks\nremote=https://up.test/spots/cities\n\nitem=work-clocks\ntitle=Work clocks\nremote=https://up.test/spots/cities\n\nitem=links\ntitle=Links\n".write(to: folder.appendingPathComponent("mine"), atomically: true, encoding: .utf8)
+
+            let server = try await Self.answer(remoteSpots, "show", "input.openspot.route=https://up.test\n")
+            let page = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=https://up.test/spots/cities\n"))
+
+            XCTAssertEqual(server.items.map(\.title), ["Cities"])
+            XCTAssertEqual(server.items.first?.subtitle, "The time around the world · 2 added")
+            XCTAssertEqual(server.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test/spots/cities")
+            XCTAssertEqual(page.first { $0.fields.first == .init(key: "text", value: "yours-detail") }?.value("value"), "Home clocks, Work clocks")
+        }
+    }
+
+    func testAServerThatStopsAnsweringSaysWhyOnItsRow() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try "https://down.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
+
+            let servers = try await Self.answer(remoteSpots, "show", "")
+
+            XCTAssertEqual(servers.items.first?.title, "down.test")
+            XCTAssertEqual(servers.items.first?.subtitle, "down.test cannot be reached: Could not connect to the server.")
         }
     }
 
