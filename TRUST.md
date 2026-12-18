@@ -150,6 +150,9 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whe
   [`openspot clipboard copy`](docs/reference/commands-work.md#clipboard-copy) and [`clipboard read`](docs/reference/commands-work.md#clipboard-read), which needs the use `clipboard`.
 - Each spot has its own temporary folder, as `TMPDIR`. It can't read or write the data or temporary folder of another
   spot.
+- No spot reads or writes the vault, even one that lists your home folder in `files`: your keychains, your SSH and GPG
+  keys, the folders of wallet apps, such as Electrum, Exodus, Ledger Live, Trezor Suite, Sparrow and Bitcoin Core, and
+  the folders of browsers, where wallet extensions such as MetaMask keep their vaults, with your cookies and saved logins.
 - A spot writes only to its data folder, the temporary folders, and the folders that its Settings list. While that list
   holds a folder, the spot can also write to the Trash. A spot that lists your home folder can write anywhere. A spot
   that uses the screen can also write to the Desktop, Movies and the screenshots folder.

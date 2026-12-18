@@ -7,6 +7,16 @@ public struct Sandbox: Equatable, Sendable {
     private static let names = "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"
     private static let launch = ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\") (global-name \"com.apple.coreservices.launchservicesd\"))"]
     private static let pasteboard = "(deny mach-lookup (global-name \"com.apple.pasteboard.1\"))"
+    static let vault = [
+        "Library/Keychains", ".ssh", ".gnupg",
+        ".electrum", ".sparrow", ".walletwasabi", ".bitcoin", ".config/solana", "Library/Ethereum",
+        "Library/Application Support/Bitcoin", "Library/Application Support/Electrum", "Library/Application Support/Exodus",
+        "Library/Application Support/Ledger Live", "Library/Application Support/@trezor", "Library/Application Support/atomic",
+        "Library/Application Support/Sparrow", "Library/Application Support/monero-project",
+        "Library/Application Support/Google/Chrome", "Library/Application Support/BraveSoftware", "Library/Application Support/Microsoft Edge",
+        "Library/Application Support/Arc", "Library/Application Support/Vivaldi", "Library/Application Support/com.operasoftware.Opera",
+        "Library/Application Support/Firefox", "Library/Safari", "Library/Cookies"
+    ]
 
     let uses: Set<SpotUse>
     var folders: [String]?
@@ -32,7 +42,9 @@ public struct Sandbox: Equatable, Sendable {
             rooms = [("DATAROOT", Self.real((data as NSString).deletingLastPathComponent)), ("OWNDATA", Self.real(data)), ("TEMPROOT", Self.real((temp as NSString).deletingLastPathComponent)), ("OWNTEMP", Self.real(temp))]
             rules += ["(deny file-read* file-write* (subpath (param \"DATAROOT\")) (subpath (param \"TEMPROOT\")))", "(allow file-read* file-write* (subpath (param \"OWNDATA\")) (subpath (param \"OWNTEMP\")))", "(allow file-read-metadata (literal (param \"DATAROOT\")) (literal (param \"TEMPROOT\")))"]
         }
-        return [Self.program] + ((folders ?? []) + rooms).flatMap { ["-D", "\($0.name)=\($0.path)"] } + ["-p", rules.joined(separator: "\n")]
+        let vault = Self.vault.enumerated().map { ("VAULT\($0.offset)", Self.real(home + "/" + $0.element)) }
+        rules.append("(deny file-read* file-write* \(vault.map { "(subpath (param \"\($0.0)\"))" }.joined(separator: " ")))")
+        return [Self.program] + ((folders ?? []) + rooms + vault).flatMap { ["-D", "\($0.name)=\($0.path)"] } + ["-p", rules.joined(separator: "\n")]
     }
 
     private static func isOwn(temp: String) -> Bool {

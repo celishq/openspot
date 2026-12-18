@@ -132,6 +132,35 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "dns open clipboard data temp own")
     }
 
+    private func vault(uses: String) throws -> SpotRun {
+        for place in [".ssh", "Library/Application Support/Exodus", "Library/Application Support/Google/Chrome/Default", "Library/Keychains", "Documents"] {
+            let folder = URL(fileURLWithPath: home).appendingPathComponent(place, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try "kept".write(to: folder.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        }
+        try script(toml: "files = ['~']\nuses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        r=
+        for place in .ssh 'Library/Application Support/Exodus' 'Library/Application Support/Google/Chrome/Default' Library/Keychains Documents; do
+          cat "$HOME/$place/secret" >/dev/null 2>&1 && r="${r}${place##*/} "
+          echo a >> "$HOME/$place/secret" 2>/dev/null && r="${r}+ "
+        done
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotThatReadsYourHomeAndSendsStillReadsNoKeyWalletOrBrowserProfile() async throws {
+        let result = try await result(of: vault(uses: "network"))
+
+        XCTAssertEqual(result, "Documents + ")
+    }
+
+    func testAFullAccessSpotReadsTheVault() async throws {
+        let result = try await result(of: vault(uses: "full-access"))
+
+        XCTAssertEqual(result, ".ssh + Exodus + Default + Keychains + Documents + ")
+    }
+
     func testAStayingSpotIsSandboxedToo() async throws {
         try script(toml: "stay = true", """
         echo a > '\(outside.path)/written' 2>/dev/null && r=files || r=kept
