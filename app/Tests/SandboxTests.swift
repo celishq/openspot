@@ -161,6 +161,68 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, ".ssh + Exodus + Default + Keychains + Documents + ")
     }
 
+    private func reading(toml: String) throws -> SpotRun {
+        for place in ["Documents", "Pictures"] {
+            let folder = URL(fileURLWithPath: home).appendingPathComponent(place, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try "kept".write(to: folder.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        }
+        try script(toml: toml, """
+        r=
+        cat "$HOME/Documents/secret" >/dev/null 2>&1 && r="${r}documents "
+        cat "$HOME/Pictures/secret" >/dev/null 2>&1 && r="${r}pictures "
+        ls "$HOME/Documents" >/dev/null 2>&1 && r="${r}list "
+        head -c 1 /etc/hosts >/dev/null 2>&1 && r="${r}system "
+        cat "$0" >/dev/null 2>&1 && r="${r}own"
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotWithNoFilesReadsNothingOfYoursButItsOwnFolderAndTheSystem() async throws {
+        let result = try await result(of: reading(toml: "uses = { network = '' }"))
+
+        XCTAssertEqual(result, "system own")
+    }
+
+    func testASpotReadsTheFoldersOfItsFiles() async throws {
+        let result = try await result(of: reading(toml: "files = ['\(home)/Documents']"))
+
+        XCTAssertEqual(result, "documents list system own")
+    }
+
+    func testAFolderPickedInTheSpotsSettingsCountsAsGiven() async throws {
+        let result = try await result(of: reading(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }"))
+
+        XCTAssertEqual(result, "pictures system own")
+    }
+
+    func testAFolderPickedInTheSpotsSettingsCanBeWritten() async throws {
+        try script(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }", """
+        mkdir -p "$HOME/Pictures" "$HOME/Movies"
+        r=
+        echo a > "$HOME/Pictures/w" 2>/dev/null && r="${r}pictures "
+        echo a > "$HOME/Movies/w" 2>/dev/null && r="${r}movies"
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+
+        let result = try await result(of: sheet())
+
+        XCTAssertEqual(result, "pictures ")
+    }
+
+    func testOpenspotFileReadReadsOnlyWhatTheSpotMayRead() async throws {
+        let sheet = try reading(toml: "files = ['\(home)/Documents']")
+        let api = try api()
+
+        let inside = try await call(["file", "read", home + "/Documents/secret"], from: sheet.spot, in: api)
+        let outside = try await call(["file", "read", home + "/Pictures/secret"], from: sheet.spot, in: api)
+
+        XCTAssertEqual(inside.output, "kept")
+        XCTAssertEqual(outside.code, 1)
+        XCTAssertEqual(outside.errors, "Openspot keeps Script from reading \(URL(fileURLWithPath: home + "/Pictures/secret").standardizedFileURL.path). Add its folder to `files` in its spot.toml.\n")
+    }
+
     func testAStayingSpotIsSandboxedToo() async throws {
         try script(toml: "stay = true", """
         echo a > '\(outside.path)/written' 2>/dev/null && r=files || r=kept
@@ -295,7 +357,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     func testTheHelperProcessOfAnInlineSpotIsSandboxedToo() async throws {
-        let bin = outside.appendingPathComponent("bin", isDirectory: true)
+        let bin = folder.appendingPathComponent("bin", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
         let path = ProcessInfo.processInfo.environment["PATH"] ?? ""

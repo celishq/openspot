@@ -55,7 +55,7 @@ openspot_keep "$OPENSPOT_DATA/glasses" "$(date +%F)=1"
 The data folder sits outside your spot's folder, so updating or removing the spot leaves the data alone. Never
 keep data in the spot's own folder.
 
-To write outside it, see [Write only to some folders](settings.md#write-only-to-some-folders).
+To write outside it, see [Reach only some folders](settings.md#reach-only-some-folders).
 
 ## The whole spot
 

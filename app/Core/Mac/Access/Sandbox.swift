@@ -20,8 +20,9 @@ public struct Sandbox: Equatable, Sendable {
 
     let uses: Set<SpotUse>
     var folders: [String]?
+    var reads: [String] = []
 
-    func words(data: String, temp: String, home: String) -> [String] {
+    func words(data: String, temp: String, home: String, programs: [String] = []) -> [String] {
         var rules = ["(version 1)", "(allow default)", "(allow process-exec (literal \"/bin/ps\") (with no-sandbox))"]
         if !uses.contains(.network) {
             rules += ["(deny network-outbound (remote ip))", "(deny network-inbound (local ip))", Self.names]
@@ -37,6 +38,10 @@ public struct Sandbox: Equatable, Sendable {
         if let folders {
             rules += ["(deny file-write*)", "(allow file-write* \(folders.map { "(subpath (param \"\($0.name)\"))" }.joined(separator: " ")))"]
         }
+        let readable = self.readable(data: data, temp: temp, home: home, programs: programs)
+        if let readable {
+            rules += ["(deny file-read* (subpath (param \"HOME\")) (subpath \"/Volumes\"))", "(allow file-read-metadata (subpath (param \"HOME\")))", "(allow file-read* (literal (param \"PREFERENCES\")) \(readable.map { "(subpath (param \"\($0.name)\"))" }.joined(separator: " ")))"]
+        }
         var rooms: [(name: String, path: String)] = []
         if Self.isOwn(temp: temp) {
             rooms = [("DATAROOT", Self.real((data as NSString).deletingLastPathComponent)), ("OWNDATA", Self.real(data)), ("TEMPROOT", Self.real((temp as NSString).deletingLastPathComponent)), ("OWNTEMP", Self.real(temp))]
@@ -44,7 +49,8 @@ public struct Sandbox: Equatable, Sendable {
         }
         let vault = Self.vault.enumerated().map { ("VAULT\($0.offset)", Self.real(home + "/" + $0.element)) }
         rules.append("(deny file-read* file-write* \(vault.map { "(subpath (param \"\($0.0)\"))" }.joined(separator: " ")))")
-        return [Self.program] + ((folders ?? []) + rooms + vault).flatMap { ["-D", "\($0.name)=\($0.path)"] } + ["-p", rules.joined(separator: "\n")]
+        let place = readable.map { [("HOME", Self.real(home)), ("PREFERENCES", Self.real(home + "/Library/Preferences/.GlobalPreferences.plist"))] + $0 } ?? []
+        return [Self.program] + ((folders ?? []) + place + rooms + vault).flatMap { ["-D", "\($0.name)=\($0.path)"] } + ["-p", rules.joined(separator: "\n")]
     }
 
     private static func isOwn(temp: String) -> Bool {
@@ -52,13 +58,28 @@ public struct Sandbox: Equatable, Sendable {
     }
 
     func words(in environment: [String: String]) -> [String] {
-        words(data: environment["OPENSPOT_DATA"] ?? NSTemporaryDirectory(), temp: environment["TMPDIR"] ?? NSTemporaryDirectory(), home: environment["HOME"] ?? NSHomeDirectory())
+        words(data: environment["OPENSPOT_DATA"] ?? NSTemporaryDirectory(), temp: environment["TMPDIR"] ?? NSTemporaryDirectory(), home: environment["HOME"] ?? NSHomeDirectory(), programs: (environment["PATH"] ?? "").split(separator: ":").map(String.init))
     }
 
     func allows(writing file: URL, data: String?, temp: String, home: String) -> Bool {
         guard let folders = writable(data: data, temp: temp, home: home) else { return true }
         let path = Self.real(file.standardizedFileURL.path)
         return folders.contains { path == $0.path || path.hasPrefix($0.path.hasSuffix("/") ? $0.path : $0.path + "/") }
+    }
+
+    func allows(reading file: URL, data: String?, temp: String, home: String) -> Bool {
+        let path = Self.real(file.standardizedFileURL.path)
+        let within = { (folder: String) in path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/") }
+        if Self.vault.contains(where: { within(Self.real(home + "/" + $0)) }) { return false }
+        guard let readable = readable(data: data, temp: temp, home: home) else { return true }
+        guard within(Self.real(home)) || within("/Volumes") else { return true }
+        return readable.contains { within($0.path) }
+    }
+
+    private func readable(data: String?, temp: String, home: String, programs: [String] = []) -> [(name: String, path: String)]? {
+        guard self.folders?.contains(Self.anywhere) != true else { return nil }
+        let given = (self.folders ?? []) + reads + programs + [data, temp].compactMap { $0 }
+        return given.filter { $0.hasPrefix("/") }.enumerated().map { ("READS\($0.offset)", Self.real($0.element)) }
     }
 
     private func writable(data: String?, temp: String, home: String) -> [(name: String, path: String)]? {

@@ -40,7 +40,7 @@ final class CalculatorSpotTests: RepoSpotsCase {
 
     private func keep(_ value: String, as name: String, in home: URL) throws {
         let spot = try calculator
-        try SpotCache.standard(environment: ["HOME": home.path]).keep(value, as: name, of: spot.dataName ?? spot.id)
+        try SpotCache.standard(environment: ["HOME": home.appendingPathComponent("home").path]).keep(value, as: name, of: spot.dataName ?? spot.id)
     }
 
     func testACurrencyReadsTheKeptRatesAndShowsItsSymbolFaint() async throws {

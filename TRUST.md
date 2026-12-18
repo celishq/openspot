@@ -140,7 +140,7 @@ and records it, as an update with `--yes` does. `openspot spot allow <id> <use>`
 
 ## The sandbox
 
-Each spot runs in a sandbox, which limits whether it reaches the network and where it writes.
+Each spot runs in a sandbox, which limits whether it reaches the network and which of your files it reads and writes.
 
 - A spot can't reach the network unless it names the network as a use. Without it, the spot can't look up the address
   of a name either, since a lookup can carry what it read.
@@ -153,12 +153,14 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whe
 - No spot reads or writes the vault, even one that lists your home folder in `files`: your keychains, your SSH and GPG
   keys, the folders of wallet apps, such as Electrum, Exodus, Ledger Live, Trezor Suite, Sparrow and Bitcoin Core, and
   the folders of browsers, where wallet extensions such as MetaMask keep their vaults, with your cookies and saved logins.
-- A spot writes only to its data folder, the temporary folders, and the folders that its Settings list. While that list
+- A spot reads nothing in your home folder or on another disk but its own folder, its data and temporary folders, the
+  folders that its Settings list, a file or folder you pick in its Settings, and the files you give it, such as a drop.
+- A spot writes only to its data folder, the temporary folders, the folders that its Settings list, and a file or folder you pick in its Settings. While that list
   holds a folder, the spot can also write to the Trash. A spot that lists your home folder can write anywhere. A spot
   that uses the screen can also write to the Desktop, Movies and the screenshots folder.
 - A spot reaches no Bluetooth device unless it names Bluetooth as a use.
 - macOS refuses each Apple event that a sandboxed spot sends, so it can't control another app with `osascript`.
-- The sandbox stops nothing else. A spot can still read your files and start programs.
+- The sandbox stops nothing else. A spot can still read the files of the system and start programs.
 
 > **Important**
 > A spot that names full access runs outside the sandbox. Its page in the Store warns you before you install it, and

@@ -37,6 +37,7 @@ public enum FileCall: NounCall {
             }
         case .read(let path):
             let file = SpotPath(path, in: context)
+            if let refusal = file.readRefusal(in: context) { return refusal }
             return CommandAnswer.work {
                 guard let data = FileManager.default.contents(atPath: file.url.path) else { throw SpotError.fault(file.missing) }
                 return String(decoding: data, as: UTF8.self)

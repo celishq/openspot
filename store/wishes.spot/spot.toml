@@ -4,7 +4,6 @@ title = "Wishes"
 icon = "gift"
 detail = "Your wish list"
 keywords = ["wishlist", "gifts", "shopping"]
-files = ["~"]
 
 [uses]
 network = "Reads the title and the price of a page."

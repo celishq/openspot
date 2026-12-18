@@ -59,7 +59,7 @@ final class FileCallTests: XCTestCase {
     }
 
     @MainActor
-    func testASpotWritesAndReadsInItsDataFolderAndNeedsFilesToWriteElsewhere() async throws {
+    func testASpotWritesAndReadsInItsDataFolderAndNeedsFilesToReachYourFolders() async throws {
         let folder = try temporaryFolder()
         let runs = SpotRuns()
         let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
@@ -83,10 +83,11 @@ final class FileCallTests: XCTestCase {
         let read = try await answer(["file", "read", own], fenced)
         let refused = try await answer(["file", "write", away], fenced, stdin: "# Wishes\n")
         let allowed = try await answer(["file", "write", away], free, stdin: "# Notes\n")
-        let readAway = try await answer(["file", "read", away], fenced)
-        let missing = try await answer(["file", "read", outside.appendingPathComponent("none.md").path], fenced)
+        let readAway = try await answer(["file", "read", away], free)
+        let unread = try await answer(["file", "read", away], fenced)
+        let missing = try await answer(["file", "read", outside.appendingPathComponent("none.md").path], free)
         let relative = try await answer(["file", "read", "\(shelf)/Wishes.md"], fenced)
-        let tilde = try await answer(["file", "read", "~/" + away.dropFirst(home.path.count + 1)], fenced)
+        let tilde = try await answer(["file", "read", "~/" + away.dropFirst(home.path.count + 1)], free)
         let gone = try await answer(["file", "write", outside.appendingPathComponent("gone/Wishes.md").path], free, stdin: "# Gone\n")
 
         XCTAssertEqual(kept.code, 0, kept.errors)
@@ -94,6 +95,7 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(away). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
         XCTAssertEqual(readAway.output, "# Notes\n")
+        XCTAssertEqual(unread.errors, "Openspot keeps List from reading \(away). Add its folder to `files` in its spot.toml.\n")
         XCTAssertNotEqual(missing.code, 0)
         XCTAssertTrue(missing.errors.hasPrefix("Openspot cannot find "), missing.errors)
         XCTAssertEqual(relative.output, "# Wishes\n")

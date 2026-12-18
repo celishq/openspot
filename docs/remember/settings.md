@@ -83,17 +83,17 @@ openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push 
 Without such a run, Openspot only selects your card. [After an install](../reference/protocol.md#after-an-install) says
 which installs send the word.
 
-## Write only to some folders
+## Reach only some folders
 
-A spot writes only to its data folder and the temp folders. Use `files`, at the top of `spot.toml`, when your spot must
-write to other folders, such as caches it cleans:
+A spot reads and writes only its own folder, its data folder, the temp folders and what people give it. Use `files`, at the top of `spot.toml`, when your spot must
+reach other folders, such as caches it cleans:
 
 ```toml
 title = "Junk"
 files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
-The spot can then write to these folders, and people see them when they add your spot.
+The spot can then read and write these folders, and people see them when they add your spot.
 [The sandbox](../../TRUST.md#the-sandbox) says what else they open. Only people change the list, in your spot's Settings; see [setting set](../reference/commands-keep.md#setting-set).
 [`files`](../reference/spot-toml.md#files) says how your spot gets it.
 

@@ -141,8 +141,28 @@ public struct Spot: Equatable, Sendable {
         SpotUse.reachesAccountKey(self.uses, isBuiltIn: self.isBuiltIn)
     }
 
-    func fence(in settings: [String: [String: String]]) -> Sandbox? {
-        SpotUse.runsOutsideTheSandbox(self.uses) ? nil : Sandbox(uses: self.uses, folders: writes(in: settings))
+    func fence(in settings: [String: [String: String]], given message: Message? = nil) -> Sandbox? {
+        guard !SpotUse.runsOutsideTheSandbox(self.uses) else { return nil }
+        let picks = picks(in: settings)
+        var sandbox = Sandbox(uses: self.uses, folders: writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks))
+        sandbox.reads = [folder.path] + (message.map(given) ?? [])
+        return sandbox
+    }
+
+    func picks(in settings: [String: [String: String]]) -> [String] {
+        self.settings.filter { $0.parameter.type.kind == .file && !$0.writes }.flatMap { field in
+            Self.paths(in: settings[self.id]?[field.id] ?? field.defaultValue ?? "")
+        }
+    }
+
+    func given(in message: Message) -> [String] {
+        let kinds: Set<ValueType.Kind> = [.file, .attachment]
+        let inputs = Set((self.actions.first { $0.id == message.handler }?.inputs ?? []).filter { kinds.contains($0.type.kind) }.map(\.name))
+        return message.inputs.filter { inputs.contains($0.key) || $0.key.hasPrefix("openspot.attachment") }.flatMap { Self.paths(in: $0.value) }
+    }
+
+    private static func paths(in value: String) -> [String] {
+        value.split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") }
     }
 
     func writes(in settings: [String: [String: String]]) -> [String]? {

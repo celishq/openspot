@@ -9,7 +9,7 @@ final class DoomExampleTests: RepoSpotsCase {
     }
 
     private func data(in folder: URL) -> URL {
-        folder.appendingPathComponent(".config/openspot/data/doom")
+        folder.appendingPathComponent("home/.config/openspot/data/doom")
     }
 
     private func engine(in folder: URL) throws -> URL {

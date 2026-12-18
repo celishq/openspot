@@ -38,7 +38,11 @@ struct CallContext {
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {
         guard let caller else { return nil }
-        return (caller, Sandbox(uses: caller.uses, folders: caller.writes(in: Self.chosenSettings(of: caller.id, in: places))))
+        let settings = Self.chosenSettings(of: caller.id, in: places)
+        let picks = caller.picks(in: settings)
+        var sandbox = Sandbox(uses: caller.uses, folders: caller.writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks))
+        sandbox.reads = [caller.folder.path]
+        return (caller, sandbox)
     }
 
     static func chosenSettings(of spot: String, in places: AppPlaces) -> [String: [String: String]] {

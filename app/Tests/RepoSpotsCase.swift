@@ -47,6 +47,7 @@ class RepoSpotsCase: XCTestCase {
     func withPrivateHome(_ more: [String: String] = [:], settings: [String: String] = [:], _ body: (URL) async throws -> Void) async throws {
         let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("home"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         for (name, script) in [
             ("pbcopy", "echo pbcopy >> '\(folder.path)/direct'; cat > '\(folder.path)/clipboard'"),
@@ -62,7 +63,7 @@ class RepoSpotsCase: XCTestCase {
             try "#!/bin/sh\n\(script)\n".writeScript(to: tool)
         }
         let home: [String: String] = [
-            "HOME": folder.path,
+            "HOME": folder.appendingPathComponent("home").path,
             "TMPDIR": folder.path + "/",
             "PATH": "\(tools.path):/usr/bin:/bin",
             "APP_FOLDERS": folder.appendingPathComponent("Applications").path

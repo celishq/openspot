@@ -9,7 +9,7 @@ clipboard = "Copies the path of a repo."
 browser = "Opens a repo on GitHub, in your editor or in Terminal."
 
 [settings]
-folder = { type = "text" }
+folder = { type = "file", title = "Repos in", icon = "folder", description = "The folder whose git repos Repos lists." }
 editor = { type = "text", title = "Default app" }
 
 [actions.editor]

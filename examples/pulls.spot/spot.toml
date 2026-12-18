@@ -4,6 +4,8 @@ icon = "arrow.triangle.pull"
 detail = "Your pull requests on GitHub"
 places = ["card", "menubar"]
 
+files = ["~/.config/gh"]
+
 [uses]
 network = "Reads your pull requests on GitHub."
 clipboard = "Copies a link."
