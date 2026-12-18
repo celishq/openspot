@@ -86,6 +86,25 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertLessThan(SpotCall.browseWait, SpotRuns.showLimit / 2)
     }
 
+    func testADebugBuildBrowsesAndAddsTheSpotsOfOpenspotsApiFromLocalhost() async throws {
+        FakeWeb.answers.withLock {
+            $0["http://localhost:8792/spots"] = .init(status: 200, body: Data("frame=\n\nitem=feedback\ntitle=Feedback\n".utf8), headers: [:])
+            $0["http://localhost:8792/spots/feedback/spot.toml"] = .init(status: 200, body: Data(Self.cities.utf8), headers: [:])
+        }
+        places = AppPlaces(
+            environment: places.environment, home: root, defaults: UserDefaults(suiteName: "openspot-remote-\(UUID().uuidString)") ?? .standard,
+            trash: { _ in }, defaultConfig: nil, fetch: Fetch(configuration: FakeWeb.configuration, servers: .local)
+        )
+
+        let listed = try await run(["spot", "browse", "api.openspot.sh"])
+        let added = try await run(["spot", "add", "https://api.openspot.sh/spots/feedback", "--yes"])
+
+        XCTAssertEqual(listed.code, 0, listed.errors)
+        XCTAssertTrue(listed.output.contains("item=https://api.openspot.sh/spots/feedback\n"), listed.output)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("feedback.spot")).remoteSpot?.url.absoluteString, "https://api.openspot.sh/spots/feedback")
+    }
+
     func testAddTakesTheAddressOfASpotOnAServerAndRunsItThere() async throws {
         serve("/spots/cities/spot.toml", Self.cities)
         let address = "\(server)/spots/cities"

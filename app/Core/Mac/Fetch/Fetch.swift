@@ -8,17 +8,23 @@ public struct Fetch: Sendable {
 
     let configuration: URLSessionConfiguration
     let wait: TimeInterval
+    let servers: OpenspotServers
 
-    public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30) {
+    public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30, servers: OpenspotServers = .of()) {
         self.configuration = configuration
         self.wait = wait
+        self.servers = servers
+    }
+
+    func waiting(_ wait: TimeInterval) -> Fetch {
+        Fetch(configuration: configuration, wait: wait, servers: servers)
     }
 
     public func session() -> URLSession {
         URLSession(configuration: configuration)
     }
 
-    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: Authorization? = nil) async -> FetchAnswer {
+    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: Authorization? = nil, declared: URL? = nil) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
         }
@@ -26,7 +32,7 @@ public struct Fetch: Sendable {
         var headers = headers
         do {
             if let authorize {
-                headers = Self.headers(headers, signedWith: try await authorize.header(to: address, method: method, body: bytes))
+                headers = Self.headers(headers, signedWith: try await authorize.header(to: address, declared: declared, method: method, body: bytes))
             }
         } catch let refusal as AuthorizationRefusal {
             return .failed(Self.cause(of: refusal), refusal.reason)

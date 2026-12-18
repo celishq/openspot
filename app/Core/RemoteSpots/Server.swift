@@ -37,10 +37,16 @@ public struct Server: Equatable, Hashable, Sendable {
         return why.isEmpty ? "\(host) answered \(status)." : why
     }
 
+    func answer(_ path: String, method: String, headers: [String: String] = [:], body: String? = nil, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization? = nil) async -> (sent: URL, answer: FetchAnswer) {
+        let declared = url.appendingPathComponent(path)
+        let sent = fetch.servers.reached(declared)
+        return (sent, await fetch.answer(sent.absoluteString, method: method, headers: headers, body: body, in: session, limit: limit, authorize: authorize, declared: declared))
+    }
+
     func read(_ path: String, through fetch: Fetch) async throws -> String {
         let session = fetch.session()
         defer { session.finishTasksAndInvalidate() }
-        switch await fetch.answer(url.appendingPathComponent(path).absoluteString, method: "GET", headers: [:], body: nil, in: session) {
+        switch await answer(path, method: "GET", through: fetch, in: session).answer {
         case .answered(200, _, _, let body): return body
         case .answered(let status, _, _, let body): throw SpotError.failed(1, refusal(status: status, body: body))
         case .failed(_, let why): throw SpotError.failed(1, why)

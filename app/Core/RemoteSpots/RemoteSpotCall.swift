@@ -31,12 +31,10 @@ struct RemoteSpotCall: Sendable {
 
     func exchange(through fetch: Fetch, in session: URLSession, limit: TimeInterval) async -> Exchange {
         if let refusal { return Exchange(request: nil, frame: .failure(.failed(1, refusal.lines.trimmingCharacters(in: .newlines)))) }
-        let timed = Fetch(configuration: fetch.configuration, wait: limit)
         let start = ContinuousClock.now
-        let url = OpenspotServers.of().reached(remote.url).absoluteString
-        let answer = await timed.answer(url, method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, in: session, limit: Fetch.mostLimit, authorize: authorization)
+        let (sent, answer) = await remote.server.answer("\(Server.spotsPath)/\(remote.id)", method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, through: fetch.waiting(limit), in: session, limit: Fetch.mostLimit, authorize: authorization)
         let took = (ContinuousClock.now - start) / .seconds(1)
-        let request = { (outcome: String) in "POST \(url) · \(outcome) · \(String(format: "%.2f", took)) s" }
+        let request = { (outcome: String) in "POST \(sent.absoluteString) · \(outcome) · \(String(format: "%.2f", took)) s" }
         switch answer {
         case .answered(200, _, _, let body):
             return Exchange(request: request("200"), frame: .success(body))

@@ -29,8 +29,9 @@ struct Authorization: Sendable {
         }
     }
 
-    func header(to url: URL, method: String, body: Data?) async throws -> String {
-        guard let host = AuthorizedHost(url: url, local: local) else { throw AuthorizationRefusal.notHttps(url.absoluteString) }
+    func header(to url: URL, declared: URL? = nil, method: String, body: Data?) async throws -> String {
+        let declared = declared ?? url
+        guard let host = AuthorizedHost(url: declared, local: local) else { throw AuthorizationRefusal.notHttps(declared.absoluteString) }
         if case .hosts(let hosts, let spot) = reach, !hosts.contains(host) { throw AuthorizationRefusal.undeclared(host, spot: spot) }
         guard let key = try await key(host) else { throw AuthorizationRefusal.noAccount(host) }
         return try RequestAuthorization(key: key).header(of: url, method: method, body: body)

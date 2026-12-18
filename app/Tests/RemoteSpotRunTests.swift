@@ -118,6 +118,19 @@ final class RemoteSpotRunTests: SpotRunsCase {
         XCTAssertTrue(event.isAuthentic)
     }
 
+    func testADebugBuildSendsAPrivateSpotOfOpenspotsApiToLocalhostSignedAsYou() async throws {
+        serve("http://localhost:8792/spots/private", body: "item=a\n")
+        let spot = try remote("https://api.openspot.sh/spots/private", Self.uses + "[authorize]\n\"api.openspot.sh\" = \"Knows it is you.\"\n")
+        runs.fetch = Fetch(configuration: FakeWeb.configuration, servers: .local)
+        try signIn(as: try DemoAccount.alice.key())
+
+        let answered = await reason(spot)
+
+        XCTAssertEqual(answered, "answered item=a\n")
+        let request = try sent(to: "http://localhost:8792/spots/private")
+        XCTAssertNotNil(request.value(forHTTPHeaderField: "Authorization"))
+    }
+
     func testASpotThatMustSignWithNoAccountSaysSoAndSendsNothing() async throws {
         let url = address()
         serve(url, body: "item=tokyo\n")

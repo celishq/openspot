@@ -4,7 +4,7 @@ extension SpotCall {
     static let browseWait: TimeInterval = 4
 
     static func browse(_ text: String, through fetch: Fetch) async -> CommandAnswer {
-        let fetch = Fetch(configuration: fetch.configuration, wait: browseWait)
+        let fetch = fetch.waiting(browseWait)
         if let remote = RemoteSpot(text: text) { return await browse(remote, through: fetch) }
         guard let server = Server(text: text) else {
             return CommandAnswer(errors: "Openspot reads a server only over https, or http on localhost, such as https://example.com, and got \(text).\n", code: 2)
