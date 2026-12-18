@@ -5,9 +5,9 @@
 servers="$OPENSPOT_DATA/servers"
 
 # Prints the portals of a server, each opening its own page, or an item that says why the server can't be read.
-spots() {
+portals() {
   if listed=$(openspot spot browse "$1" 2>&1); then
-    printf '%s\n' "$listed" | sed -e '/^frame=$/d' -e 's/^action=spot add /action=route push /'
+    printf '%s\n' "$listed" | awk '$0 == "frame=" { next } { print } /^item=/ { print "action=route push " substr($0, 6) }'
     return 0
   fi
   openspot_item "$1" "$1" "$listed" exclamationmark.triangle
@@ -19,7 +19,7 @@ page() {
   address=$1
   id=${address##*/}
   host=$(printf '%s' "$address" | sed -E 's#^[a-z]+://([^/]+).*#\1#')
-  found=$(openspot spot browse "${address%/spots/*}" 2>/dev/null | openspot_rows item title detail | awk -F'\t' -v id="$id" '$1 == id')
+  found=$(openspot spot browse "${address%/portals/*}" 2>/dev/null | openspot_rows item title detail | awk -F'\t' -v address="$address" '$1 == address')
   title=$(printf '%s' "$found" | cut -f2)
   detail=$(printf '%s' "$found" | cut -f3)
   printf 'frame=\nclass=gap-inner\n'
@@ -42,7 +42,7 @@ case "$1" in
         ;;
       *)
         printf 'frame=\n\n'
-        [ ! -s "$servers" ] || while read -r server; do spots "$server"; done < "$servers"
+        [ ! -s "$servers" ] || while read -r server; do portals "$server"; done < "$servers"
         if [ -s "$servers" ]; then
           openspot_item add "Add a server…" "" plus
         else

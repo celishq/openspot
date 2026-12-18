@@ -91,14 +91,14 @@ public struct Manifest: Equatable, Sendable {
     public let reasons: [String: String]
     public let signInHosts: [SignInHost: String]
     public let main: String?
-    public let address: SpotAddress?
+    public let portal: Portal?
     let localKeys: [String]
     public let protocolVersion: String?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
     private let folderStem: String?
-    private let fault: String?
+    let fault: String?
 
     public init(text: String?, folder: String) {
         let name = (folder as NSString).lastPathComponent
@@ -109,8 +109,8 @@ public struct Manifest: Equatable, Sendable {
             }
             var scripts = try text.map(Self.scripts) ?? [:]
             let top = scripts.removeValue(forKey: "") ?? Script()
-            if let main = top.values[Self.mainKey]?.first, SpotAddress.isWritten(main), SpotAddress(text: main) == nil {
-                throw SpotError.fault("\(Self.fileName): \(Self.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/spots/cities\", and got \(main).")
+            if let main = top.values[Self.mainKey]?.first, Portal.isWritten(main), Portal(text: main) == nil {
+                throw SpotError.fault("\(Self.fileName): \(Self.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/portals/cities\", and got \(main).")
             }
             let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, folderStem: nil, fault: nil) }
             self.init(top, scripts: others, isWritten: text != nil, folderStem: folderStem, fault: nil)
@@ -130,12 +130,18 @@ public struct Manifest: Equatable, Sendable {
         self.init(folder: script.deletingLastPathComponent())
     }
 
-    private init(_ script: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
+    private init(_ parsed: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
+        let portal = parsed.values[Self.mainKey]?.first.flatMap(Portal.init(text:))
+        var script = parsed
+        if portal != nil {
+            Self.localKeys.forEach { script.values[$0] = nil }
+            script.written.removeAll(where: Self.localKeys.contains)
+            script.bindings = []
+        }
         let text = { (key: String) in script.values[key]?.first }
         let list = { (key: String) in script.values[key] ?? [] }
-        let address = text(Self.mainKey).flatMap(SpotAddress.init(text:))
-        self.address = address
-        localKeys = address == nil ? [] : Self.localKeys.filter(script.written.contains) + (script.bindings.isEmpty ? [] : [Binding.table])
+        self.portal = portal
+        localKeys = portal == nil ? [] : Self.localKeys.filter(parsed.written.contains) + (parsed.bindings.isEmpty ? [] : [Binding.table])
         self.isWritten = isWritten
         title = text("title")
         icon = text("icon")
@@ -144,17 +150,17 @@ public struct Manifest: Equatable, Sendable {
         size = text("size")
         edits = text("edits")
         starts = text("starts")
-        views = address == nil ? list("views") : []
+        views = list("views")
         uses = list(Self.usesKey)
         places = script.written.contains("places") ? list("places") : nil
         id = text("id")
-        build = address == nil ? text("build") : nil
-        test = address == nil ? text("test") : nil
-        settings = script.settings + (address == nil && script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
+        build = text("build")
+        test = text("test")
+        settings = script.settings + (script.written.contains(Self.filesKey) ? [Setting(Parameter(files: list(Self.filesKey)))] : [])
         actions = script.actions
-        bindings = address == nil ? script.bindings : []
+        bindings = script.bindings
         events = script.events
-        stay = address == nil ? text(Self.stayKey).flatMap(Bool.init) : nil
+        stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
         reasons = script.reasons
         signInHosts = script.signInHosts
@@ -197,10 +203,6 @@ public struct Manifest: Equatable, Sendable {
         return key.isEmpty ? id ?? folderStem : key
     }
 
-    var failure: String? {
-        fault
-    }
-
     var namesNoMain: Bool {
         fault == nil && main == nil && !hasScripts
     }
@@ -208,7 +210,7 @@ public struct Manifest: Equatable, Sendable {
     private func key(of script: String) -> String? {
         let file = (script as NSString).lastPathComponent
         let stem = (file as NSString).deletingPathExtension
-        if file == (address == nil ? main : Self.fileName) { return "" }
+        if file == (portal == nil ? main : Self.fileName) { return "" }
         if let named = scripts.first(where: { $0.value.main == file })?.key { return named }
         return scripts[stem]?.main == nil && scripts[stem] != nil ? stem : nil
     }

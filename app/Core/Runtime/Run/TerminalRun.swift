@@ -7,7 +7,7 @@ public struct TerminalRun {
     }
 
     private static let showLimit: TimeInterval = 10
-    private static let remoteLimit: TimeInterval = 60
+    private static let portalLimit: TimeInterval = 60
     static let errorLimit = 1 << 20
     private static let callID = 1
 
@@ -66,7 +66,7 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        if let remote = RemoteCall(spot: spot, message: message(isInShow: isInShow)) { return await self.remote(remote, limit: isInShow ? Self.showLimit : Self.remoteLimit, frame: frame) }
+        if let portal = PortalCall(spot: spot, message: message(isInShow: isInShow)) { return await self.answer(of: portal, limit: isInShow ? Self.showLimit : Self.portalLimit, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
@@ -115,11 +115,11 @@ public struct TerminalRun {
         }
     }
 
-    private func remote(isolation: isolated (any Actor)? = #isolation, _ call: RemoteCall, limit: TimeInterval, frame: (String) -> Void) async -> End {
+    private func answer(isolation: isolated (any Actor)? = #isolation, of call: PortalCall, limit: TimeInterval, frame: (String) -> Void) async -> End {
         let session = fetch.session()
         defer { session.finishTasksAndInvalidate() }
         do {
-            let text = try await call.frame(through: fetch, in: session, limit: limit)
+            let text = try await call.exchange(through: fetch, in: session, limit: limit).frame.get()
             if !text.isEmpty { frame(text) }
             return End(code: 0, errors: "")
         } catch {

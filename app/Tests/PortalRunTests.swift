@@ -2,11 +2,11 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class RemoteSpotRunTests: SpotRunsCase {
+final class PortalRunTests: SpotRunsCase {
     private static let uses = "[uses]\nnetwork = 'Runs on a server.'\n"
 
     private func address() -> String {
-        "https://\(UUID().uuidString.lowercased()).example.com/spots/cities"
+        "https://\(UUID().uuidString.lowercased()).example.com/portals/cities"
     }
 
     private func remote(_ main: String, _ toml: String = uses) throws -> Spot {
@@ -107,7 +107,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
     func testARefusalSaysItsWhyAndOneWithNoWordsNamesTheHost() async throws {
         let url = address()
         let spot = try remote(url)
-        let host = try XCTUnwrap(spot.address?.host)
+        let host = try XCTUnwrap(spot.portal?.host)
 
         serve(url, 404, body: #"{ "error": "No spot is called cities." }"#)
         let named = await reason(spot)
@@ -157,7 +157,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
         serve(url, body: "item=a\n")
         let answered = await reason(spot)
 
-        XCTAssertEqual(failed, "The Mac is offline, so Openspot cannot reach \(try XCTUnwrap(spot.address?.host)).")
+        XCTAssertEqual(failed, "The Mac is offline, so Openspot cannot reach \(try XCTUnwrap(spot.portal?.host)).")
         XCTAssertEqual(answered, "answered item=a\n")
     }
 
@@ -195,13 +195,13 @@ final class RemoteSpotRunTests: SpotRunsCase {
     }
 
     func testAnAddressTakesHttpsFromAnyHostAndHttpOnlyFromLocalhost() throws {
-        for (text, host) in [("https://example.com/spots/a", "example.com"), ("http://localhost:8792/spots/a", "localhost:8792")] {
+        for (text, host) in [("https://example.com/portals/a", "example.com"), ("http://localhost:8792/portals/a", "localhost:8792")] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
-            XCTAssertEqual(manifest.address?.host, host)
+            XCTAssertEqual(manifest.portal?.host, host)
         }
-        for text in ["http://example.com/spots/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
+        for text in ["http://example.com/portals/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
-            XCTAssertNil(manifest.address, text)
+            XCTAssertNil(manifest.portal, text)
             XCTAssertThrowsError(try manifest.script("a.sh"), text) { XCTAssertTrue(SpotRuns.reason($0).contains("takes an https address"), "\($0)") }
         }
     }
@@ -217,7 +217,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
         for key in ["views", "build", "test", "stay", "files", "bindings"] {
             XCTAssertTrue(faults.contains { $0.contains("runs on a server, so its spot.toml takes no \(key).") }, "\(key) \(faults)")
         }
-        XCTAssertEqual(spot.mode, .remote)
+        XCTAssertEqual(spot.mode, .portal)
         XCTAssertEqual(spot.views, [:])
         XCTAssertEqual(spot.bindings, [])
         XCTAssertEqual(spot.settings, [])
@@ -237,7 +237,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
 
     func testTheReviewNamesTheServerAndAnUpdateThatMovesToAnotherAsksAgain() throws {
         func package(_ host: String) throws -> SpotPackage {
-            try SpotPackage(naming: [.init(path: "cities.spot/spot.toml", isExecutable: false, contents: Data("main = 'https://\(host)/spots/cities'\ntitle = 'Cities'\n\(Self.uses)".utf8))])
+            try SpotPackage(naming: [.init(path: "cities.spot/spot.toml", isExecutable: false, contents: Data("main = 'https://\(host)/portals/cities'\ntitle = 'Cities'\n\(Self.uses)".utf8))])
         }
         let spots = folder.appendingPathComponent("spots")
         let first = try ReviewSpot(spot: package("one.example.com"), folder: spots)

@@ -20,7 +20,7 @@ public struct SpotFile: Equatable, Sendable {
     }
 
     public init(script url: URL, manifest: Manifest, id: String, isApp: Bool = false) throws {
-        let name = manifest.title ?? Self.name(of: manifest.address == nil ? url : url.deletingLastPathComponent())
+        let name = manifest.title ?? Self.name(of: manifest.portal == nil ? url : url.deletingLastPathComponent())
         if let version = manifest.protocolVersion {
             guard let number = Double(version), number >= 1 else {
                 throw SpotError.fault("\(name) has protocol = \(version). Write the number of the protocol, such as protocol = \(Manifest.protocolMajor).")
@@ -59,7 +59,7 @@ public struct SpotFile: Equatable, Sendable {
         if isInline, manifest.stay == true {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
         }
-        let mode = manifest.address != nil ? SpotMode.remote : isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
+        let mode = manifest.portal != nil ? SpotMode.portal : isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
         let places = Set((manifest.places ?? [SpotPlace.panel.word]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.listing(places)
         if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
@@ -118,7 +118,7 @@ public struct SpotFile: Equatable, Sendable {
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
         command.localKeys = manifest.localKeys
-        command.address = manifest.address
+        command.portal = manifest.portal
         self.init(id: id, spots: [command])
     }
 
@@ -132,7 +132,7 @@ public struct SpotFile: Equatable, Sendable {
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
         if !manifest.describes(url.lastPathComponent) { return false }
-        if manifest.address != nil { return manifest.isTop(url.lastPathComponent) }
+        if manifest.portal != nil { return manifest.isTop(url.lastPathComponent) }
         if FileManager.default.isProgram(atPath: url.path) { return true }
         return url.pathExtension == inlineExtension && manifest.isWritten
     }

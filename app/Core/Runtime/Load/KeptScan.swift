@@ -62,8 +62,8 @@ public final class KeptScan: Sendable {
                 return entries
             }
             let installed = origin == .own ? (try? folder.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate) : nil
-            var entries = files.filter { manifest.address != nil || $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, installed: installed) }
-            if let failure = manifest.failure, entries.allSatisfy({ $0.spots == nil && $0.refusal == nil }) {
+            var entries = files.filter { manifest.portal != nil || $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, installed: installed) }
+            if let failure = manifest.fault, entries.allSatisfy({ $0.spots == nil && $0.refusal == nil }) {
                 entries = [SpotLoad.Entry(id: folder.deletingPathExtension().lastPathComponent, file: folder.appendingPathComponent(Manifest.fileName), origin: origin, spots: nil, refusal: failure, added: nil, installed: nil)]
             }
             kept.withLock { $0[key] = Kept(states: states, entries: entries) }

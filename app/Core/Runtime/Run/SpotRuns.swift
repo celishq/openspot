@@ -32,7 +32,7 @@ public final class SpotRuns {
     public nonisolated let media = LiveMediaShelf()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
-    @ObservationIgnored private(set) lazy var remoteSession = fetch.session()
+    @ObservationIgnored private(set) lazy var portalSession = fetch.session()
     public nonisolated let cache: SpotCache
     @ObservationIgnored let stopPause: TimeInterval
     @ObservationIgnored let clipboardPause: Duration

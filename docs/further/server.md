@@ -12,7 +12,7 @@ Use this when the server runs your spot. Copy its `spot.toml`, and put the addre
 `main`:
 
 ```toml
-main = "http://localhost:8792/spots/cities"
+main = "http://localhost:8792/portals/cities"
 title = "Cities"
 icon = "globe"
 
@@ -31,7 +31,7 @@ Before you add the spot, its review says Runs on localhost:8792, so you know whe
 
 ## Make a spot of a portal
 
-A spot that a server runs is a portal, at `<server>/spots/<id>`. To make a spot of one:
+A spot that a server runs is a portal, at `<server>/portals/<id>`. To make a spot of one:
 
 1. Open Portals, choose Add a server…, type the server's address, such as `localhost:8792` or `example.com`, and press Return.
    Portals lists its portals, or says why it can't reach the server.
@@ -68,7 +68,7 @@ When the server answers anything but 200, the card shows the `error` of its JSON
 tries again.
 
 To see each call, run `openspot spot log <id>`. A call to a server shows the address, the status and the time the server
-took, such as `POST http://localhost:8792/spots/cities · 200 · 0.11 s`.
+took, such as `POST http://localhost:8792/portals/cities · 200 · 0.11 s`.
 
 A spot on a server answers the search once typing pauses, as a script does; see
 [How often search comes](../reference/protocol.md#how-often-search-comes).

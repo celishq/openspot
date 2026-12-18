@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class PortalTests: XCTestCase {
+final class PortalCommandTests: XCTestCase {
     private var root: URL!
     private var places: AppPlaces!
     private var server = ""
@@ -35,43 +35,43 @@ final class PortalTests: XCTestCase {
 
     private static let cities = "main = \"cities.js\"\ntitle = \"Cities\"\nicon = \"globe\"\n\n[on]\n\"openspot.panel.open\" = true\n"
 
-    func testListPrintsEachSpotOfTheServerWithTheCommandThatAddsIt() async throws {
-        serve("/spots", "frame=\n\nitem=cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\n")
+    func testListPrintsEachPortalOfTheServerByItsAddress() async throws {
+        serve("/portals", "frame=\n\nitem=cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\n")
 
         let listed = try await run(["spot", "browse", server])
 
         XCTAssertEqual(listed.code, 0, listed.errors)
-        XCTAssertEqual(listed.output, "frame=\n\nitem=cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\naction=spot add \(server)/spots/cities\n")
+        XCTAssertEqual(listed.output, "frame=\n\nitem=\(server)/portals/cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\n")
     }
 
     func testAServerTypedWithoutItsSchemeIsReadOverHttpsOrHttpOnLocalhost() async throws {
-        serve("/spots", "frame=\n\nitem=cities\ntitle=Cities\n")
-        FakeWeb.answers.withLock { $0["http://localhost:8792/spots"] = .init(status: 200, body: Data("frame=\n\nitem=clock\ntitle=Clock\n".utf8), headers: [:]) }
+        serve("/portals", "frame=\n\nitem=cities\ntitle=Cities\n")
+        FakeWeb.answers.withLock { $0["http://localhost:8792/portals"] = .init(status: 200, body: Data("frame=\n\nitem=clock\ntitle=Clock\n".utf8), headers: [:]) }
 
         let remote = try await run(["spot", "browse", server.replacingOccurrences(of: "https://", with: "")])
         let local = try await run(["spot", "browse", "localhost:8792"])
 
         XCTAssertEqual(remote.code, 0, remote.errors)
-        XCTAssertTrue(remote.output.hasSuffix("action=spot add \(server)/spots/cities\n"), remote.output)
+        XCTAssertTrue(remote.output.contains("item=\(server)/portals/cities\n"), remote.output)
         XCTAssertEqual(local.code, 0, local.errors)
-        XCTAssertTrue(local.output.hasSuffix("action=spot add http://localhost:8792/spots/clock\n"), local.output)
+        XCTAssertTrue(local.output.contains("item=http://localhost:8792/portals/clock\n"), local.output)
     }
 
     func testListOfAServerThatDoesNotAnswerSaysWhy() async throws {
-        serve("/spots", #"{ "error": "Nothing answers GET /spots." }"#, status: 404)
+        serve("/portals", #"{ "error": "Nothing answers GET /portals." }"#, status: 404)
 
         let listed = try await run(["spot", "browse", server])
         let plain = try await run(["spot", "browse", "http://example.com"])
 
         XCTAssertEqual(listed.code, 1)
-        XCTAssertEqual(listed.errors, "Nothing answers GET /spots.\n")
+        XCTAssertEqual(listed.errors, "Nothing answers GET /portals.\n")
         XCTAssertEqual(plain.code, 2)
         XCTAssertTrue(plain.errors.contains("https"), plain.errors)
     }
 
     func testAddTakesTheAddressOfASpotOnAServerAndRunsItThere() async throws {
-        serve("/spots/cities/spot.toml", Self.cities)
-        let address = "\(server)/spots/cities"
+        serve("/portals/cities/spot.toml", Self.cities)
+        let address = "\(server)/portals/cities"
 
         let refused = try await run(["spot", "add", address])
         let added = try await run(["spot", "add", address, "--yes"])
@@ -80,16 +80,16 @@ final class PortalTests: XCTestCase {
         XCTAssertTrue(refused.errors.contains("Runs on\n\(URL(string: server)?.host() ?? "")\n"), refused.errors)
         XCTAssertEqual(added.code, 0, added.errors)
         let manifest = Manifest(folder: spots.appendingPathComponent("cities.spot"))
-        XCTAssertNil(manifest.failure)
-        XCTAssertEqual(manifest.address?.url.absoluteString, address)
+        XCTAssertNil(manifest.fault)
+        XCTAssertEqual(manifest.portal?.url.absoluteString, address)
         XCTAssertEqual(manifest.title, "Cities")
         XCTAssertTrue(manifest.uses.contains("network"), "\(manifest.uses)")
         XCTAssertEqual(try places.lock.entries().map(\.source), [address])
     }
 
     func testEachNamedCopyOfAPortalIsASpotOfItsOwnThatTheSameNameUpdates() async throws {
-        serve("/spots/cities/spot.toml", Self.cities)
-        let address = "\(server)/spots/cities"
+        serve("/portals/cities/spot.toml", Self.cities)
+        let address = "\(server)/portals/cities"
 
         let home = try await run(["spot", "add", address, "--name", "Home clocks", "--yes"])
         let work = try await run(["spot", "add", address, "--name", "Work clocks", "--yes"])
@@ -101,7 +101,7 @@ final class PortalTests: XCTestCase {
         XCTAssertEqual(work.code, 0, work.errors)
         XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("home-clocks.spot")).title, "Home clocks")
         XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).title, "Work clocks")
-        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).address?.url.absoluteString, address)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).portal?.url.absoluteString, address)
         XCTAssertEqual(again.code, 0, again.errors)
         XCTAssertEqual(taken.code, 1)
         XCTAssertTrue(taken.errors.contains("mine"), taken.errors)
@@ -115,9 +115,9 @@ final class PortalTests: XCTestCase {
     }
 
     func testAddOfAnAddressWhoseServerHasNoSuchSpotSaysWhyAndAddsNothing() async throws {
-        serve("/spots/nope/spot.toml", #"{ "error": "This server has no spot nope." }"#, status: 404)
+        serve("/portals/nope/spot.toml", #"{ "error": "This server has no spot nope." }"#, status: 404)
 
-        let added = try await run(["spot", "add", "\(server)/spots/nope", "--yes"])
+        let added = try await run(["spot", "add", "\(server)/portals/nope", "--yes"])
 
         XCTAssertEqual(added.code, 1)
         XCTAssertTrue(added.errors.contains("This server has no spot nope."), added.errors)
