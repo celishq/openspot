@@ -42,6 +42,9 @@ A remote spot is a spot of yours that runs on a server, at `<server>/spots/<id>`
 Remote spots keeps each server that answers. Its first page lists them, with how many spots each runs, and a server's
 page shows how many remote spots you added of each spot.
 
+To remove a server, select it and press `⌘⌫`. Once the time to undo ends, Remote spots removes it with each of your
+remote spots on it.
+
 You can add several remote spots of one spot on a server, each with its own name, settings and card. Each sends its words to the same
 spot, with its own settings.
 

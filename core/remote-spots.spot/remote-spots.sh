@@ -31,7 +31,7 @@ kept() {
 
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
 servers_page() {
-  printf 'frame=\n'
+  printf 'frame=\n\nbutton=remove\ntitle=Remove\nshortcut=cmd+backspace\nscope=item\nconfirm=Removing the server and your remote spots on it.\nclose=false\n'
   kept | while read -r server; do
     if listed=$(openspot spot browse "$server" 2>&1); then
       count=$(printf '%s\n' "$listed" | grep -c '^item=')
@@ -114,6 +114,15 @@ case "$1" in
     fi
     grep -qxF "$server" "$servers" 2>/dev/null || printf '%s\n' "$server" >> "$servers"
     openspot route push "$server" --replace
+    ;;
+  remove)
+    [ "$(value openspot.item)" != add ] || exit 0
+    server=$(address "$(value openspot.item)")
+    openspot spot list | openspot_rows item remote | awk -F'\t' -v spots="$server/spots/" 'index($2, spots) == 1 { print $1 }' | while read -r id; do
+      openspot spot remove "$id"
+    done
+    kept | grep -vxF "$server" > "$servers.new"
+    mv "$servers.new" "$servers"
     ;;
   create)
     added=$(openspot spot add "$(value openspot.route)" --name "$(value name)" --yes) || exit 1

@@ -23,6 +23,10 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
           echo 'Added home-clocks.'
           exit 0
         fi
+        if [ "$1 $2" = 'spot remove' ]; then
+          printf '%s\\n' "$*" >> '\(folder.path)/removed'
+          exit 0
+        fi
         if [ "$1 $2" = 'setting set' ]; then
           printf '%s\\n' "$*" >> '\(folder.path)/set'
           exit 0
@@ -114,6 +118,27 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             XCTAssertEqual(page.compactMap { $0.value("field") }, ["name", "setting.city"])
             XCTAssertEqual(page.first { $0.value("field") == "setting.city" }?.value("value"), "Berlin")
             XCTAssertEqual(try self.read("set", in: folder), "setting set --spot home-clocks city Lisbon\n")
+        }
+    }
+
+    func testRemovingAServerWaitsForUndoThenRemovesItAndEachRemoteSpotOfIt() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try "up.test\nhttps://down.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
+            try "item=home-clocks\ntitle=Home clocks\nremote=https://up.test/spots/cities\n\nitem=far\ntitle=Far\nremote=https://down.test/spots/cities\n\nitem=links\ntitle=Links\n".write(to: folder.appendingPathComponent("mine"), atomically: true, encoding: .utf8)
+
+            let servers = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", ""))
+            _ = try await Self.text(remoteSpots, "remove", "input.openspot.item=https://up.test\n")
+            let left = try await Self.answer(remoteSpots, "show", "")
+
+            let remove = servers.first { $0.value("button") == "remove" }
+            XCTAssertEqual(remove?.value("scope"), "item")
+            XCTAssertEqual(remove?.value("shortcut"), "cmd+backspace")
+            XCTAssertNotNil(remove?.value("confirm"))
+            XCTAssertEqual(try self.read("removed", in: folder), "spot remove home-clocks\n")
+            XCTAssertEqual(left.items.map(\.title), ["down.test", "Add a server…"])
         }
     }
 
