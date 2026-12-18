@@ -106,7 +106,7 @@ final class RouteFormTests: PanelCase {
         model.setFormValue("Cee", for: "name")
         model.submitForm()
 
-        try await wait("the list with the row selected") { self.model.form == nil && self.model.openItems?.selectedItem?.run == "c" }
+        try await wait("the list with the row selected; form \(self.model.form?.draft.form.title ?? "none"), titles \(self.titles), selected \(self.model.openItems?.selectedItem?.run ?? "none"), route \(self.model.flow.current?.route ?? "root")") { self.model.form == nil && self.model.openItems?.selectedItem?.run == "c" }
         XCTAssertNil(model.flow.current?.route)
     }
 }
