@@ -158,6 +158,24 @@ final class SkinTests: XCTestCase {
         XCTAssertEqual(depth("fish.gif"), .behind)
     }
 
+    func testALookWhosePictureIsTakenOffStaysBareAndNeverBorrowsThePanelsPicture() throws {
+        let panel = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"liquid\"\n"))
+        var spot = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"hard\"\n"))
+
+        spot.wear(nil, guess: nil)
+        try spot.write()
+        let read = try Skin(folder: spot.folder)
+
+        XCTAssertNil(read.picture)
+        XCTAssertEqual(read.lying(on: panel), read)
+        var again = read
+        again.wear(panel.picture, guess: nil)
+        again.wear(nil, guess: nil)
+        again.stickers = []
+        XCTAssertNil(again.lying(on: panel).picture)
+        XCTAssertEqual(Skin(stickersIn: spot.folder).lying(on: panel).picture, panel.picture)
+    }
+
     func testASpotOfStickersLiesOnTheSurfaceOfThePanelAndKeepsItsOwnStickers() throws {
         let panel = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"liquid\"\n\n[[sticker]]\npicture = \"moon.png\"\npart = \"panel\"\n"))
         var spot = Skin(stickersIn: URL(fileURLWithPath: "/Fish.skin"))
@@ -233,6 +251,24 @@ final class SkinTests: XCTestCase {
 
         XCTAssertEqual(StockStickers.read(in: folder).map(\.lastPathComponent), ["a.gif", "b.png"])
         XCTAssertEqual(StockStickers.read(in: nil), [])
+    }
+
+    func testTheStockPicturesAreThePicturesOfTheirFolderInNaturalOrder() throws {
+        let folder = try temporaryFolder()
+        for name in ["Openspot 10.jpeg", "Openspot 2.jpeg", "notes.txt"] { try Data().write(to: folder.appendingPathComponent(name)) }
+
+        XCTAssertEqual(StockPictures.read(in: folder).map(\.lastPathComponent), ["Openspot 2.jpeg", "Openspot 10.jpeg"])
+        XCTAssertEqual(StockPictures.read(in: nil), [])
+    }
+
+    func testAWornCopyOfAStockPictureIsStockAndYourOwnIsNot() {
+        let stock = [URL(fileURLWithPath: "/app/Pictures/Openspot 1.jpeg")]
+        let folder = URL(fileURLWithPath: "/looks/a.skin")
+
+        XCTAssertTrue(StockPictures.isStock(folder.appendingPathComponent("Openspot 1.jpeg"), among: stock))
+        XCTAssertTrue(StockPictures.isStock(folder.appendingPathComponent("Openspot 1 2.jpeg"), among: stock))
+        XCTAssertFalse(StockPictures.isStock(folder.appendingPathComponent("Openspot 12.jpeg"), among: stock))
+        XCTAssertFalse(StockPictures.isStock(folder.appendingPathComponent("cat.png"), among: stock))
     }
 
     func testAStickerOfThePanelKeepsItsPart() throws {

@@ -20,7 +20,6 @@ struct HubCanvasView: View {
                         ZStack(alignment: .topLeading) {
                             SpotsView(model: model, drawsMenu: false, isLibrary: true)
                                 .environment(\.spotWearsSkin, true)
-                                .environment(\.spotStickerModel, model.isLookShown ? model : nil)
                                 .animation(nil) { $0.spotShown(model.hubDock.showsCopy) }
                                 .id(SpotLoadedTheme.shared.layout)
                             if model.isLookShown {
@@ -46,7 +45,6 @@ struct HubCanvasView: View {
             if let framed {
                 HubSpotFrames(model: model, entry: framed, width: canvas.pane.width)
                     .environment(\.spotWearsSkin, true)
-                    .environment(\.spotStickerModel, model)
                     .environment(\.colorScheme, LookScheme.shared.colorScheme(over: colorScheme))
             }
         }

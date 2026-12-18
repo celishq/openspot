@@ -9,6 +9,6 @@ struct LookMaterialPane: View {
     @State private var isTouching = false
 
     var body: some View {
-        LookMaterials(shelf: shelf, model: model, card: card, ensure: { if card == nil { _ = await model.lookStudio.ensurePanel() } }, isTouching: $isTouching)
+        LookMaterials(shelf: shelf, model: model, card: card, ensure: { _ = await model.lookStudio.ensurePanel() }, isTouching: $isTouching)
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 extension SkinShelf {
-    public func addSticker(_ picture: URL, part: SkinSticker.Part = .field, x: Double = 0.5, y: Double = 0, on card: SpotSize? = nil) async -> Bool {
+    public func addSticker(_ picture: URL, part: SkinSticker.Part = .field, x: Double = 0.5, y: Double = 0, on frame: LookFrame? = nil) async -> Bool {
         guard !isReading else { return false }
         if skin == nil, await !makeRoom(named: picture.deletingPathExtension().lastPathComponent) { return false }
         guard let next = skin else { return false }
@@ -19,12 +19,49 @@ extension SkinShelf {
         guard let copy else {
             return refuse("Openspot cannot copy the picture \(picture.lastPathComponent).")
         }
-        await Task.detached { SkinStickerFiles.mark(copy) }.value
+        await Task.detached { SkinFileKind.sticker.mark(copy) }.value
         guard var latest = skin, latest.folder == next.folder else { return false }
         let sticker = SkinSticker(picture: copy, part: part, x: x, y: y)
-        latest.stickers.append(card.map { sticker.fitting(sticker, on: $0) } ?? sticker)
+        latest.stickers.append(frame.map { sticker.only(on: $0) } ?? sticker)
         change(latest)
         return true
+    }
+
+    public func trash(sticker: URL) async {
+        let root = SkinList.root(of: sticker)
+        let isIt = { (picture: URL) in SkinList.root(of: picture) == root }
+        var shown = list
+        shown.stickers.removeAll(where: isIt)
+        hold(shown)
+        if isHeld, var tried = skin, tried.stickers.contains(where: { isIt($0.picture) }) {
+            tried.stickers.removeAll { isIt($0.picture) }
+            change(tried)
+        }
+        await save()
+        let (folder, looks) = (folder, looksFolder)
+        await Task.detached { Self.trash(sticker: sticker, in: [folder, looks]) }.value
+        await rereadWorn()
+        await read()
+    }
+
+    nonisolated static func trash(sticker: URL, in bases: [URL]) {
+        let files = FileManager.default, root = SkinList.root(of: sticker)
+        let isIt = { (picture: URL) in SkinList.root(of: picture) == root }
+        for base in bases {
+            for place in (try? files.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? [] {
+                guard var skin = try? Skin(folder: place) else { continue }
+                let placed = skin.stickers.map(\.picture).filter(isIt)
+                if !placed.isEmpty {
+                    skin.stickers.removeAll { isIt($0.picture) }
+                    try? skin.write()
+                }
+                let marked = SkinFileKind.sticker.read(in: place).map { place.appendingPathComponent($0) }.filter(isIt)
+                for file in Set(placed + marked) where file.deletingLastPathComponent().standardizedFileURL == place.standardizedFileURL {
+                    try? files.trashItem(at: file, resultingItemURL: nil)
+                    SkinFileKind.sticker.unmark(file)
+                }
+            }
+        }
     }
 
     public func cutBackground(of id: String) async -> String? {
@@ -38,7 +75,7 @@ extension SkinShelf {
             _ = refuse("Openspot found no subject to cut out of \(picture.lastPathComponent).")
             return nil
         }
-        await Task.detached { SkinStickerFiles.mark(place) }.value
+        await Task.detached { SkinFileKind.sticker.mark(place) }.value
         guard var latest = skin, latest.folder == next.folder, let index = latest.stickers.firstIndex(where: { $0.id == id }) else { return nil }
         latest.stickers[index] = latest.stickers[index].with(picture: place)
         change(latest)

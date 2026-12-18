@@ -80,16 +80,14 @@ public struct LookEdit: Equatable, Sendable {
 
     public let name: String
     public var title: String
-    public let isMade: Bool
     public let before: String?
     public let entry: Theme
     public private(set) var theme: Theme
     public private(set) var changed: [ThemeKey: ConfigDocument.Value] = [:]
 
-    public init(name: String, theme: Theme, isMade: Bool = false, before: String? = nil) {
+    public init(name: String, theme: Theme, before: String? = nil) {
         self.name = name
         title = name
-        self.isMade = isMade
         self.before = before
         entry = theme
         self.theme = theme

@@ -66,6 +66,7 @@ large = { hidden = true }
 | `[looks]`                                  | The card look of one spot, by its id, or `false` for the picture of the panel alone.     |
 | `theme`                                    | The [theme](themes.md) that the look wears with this skin, by its name.                 |
 | `saved`                                    | `true` once you save the skin. A skin without it is a draft.                             |
+| `bare`                                     | `true` once you remove the picture of a card look, so the card shows the plain Openspot material, not the picture of the panel. |
 | `[[sticker]]`                              | A picture or a GIF of the folder: `part`, `field`, `cards` or `panel`, `x` across and `y` down from `-0.5` to `1.5`, `size` in points from `8` to `400`, `rotation`, `opacity`, `mirror`, `depth`, `front`, `inside` or `behind`, and `hidden`. |
 | `small`, `wide`, `square`, `strip`, `large` | In a sticker, its `x`, `y`, `size` and `hidden` on a card of that size.                 |
 

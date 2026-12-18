@@ -24,11 +24,11 @@ extension SettingsBook {
         if let name {
             await run(ThemeCall.duplicate(name), as: "theme duplicate")
         } else {
-            await makeDraft()
+            await makeBare()
         }
         guard let made = looks.first(where: { !names.contains($0.name) }) else { return }
         if let stash = stash(of: made.name) { _ = await Task.detached { try? stash.keep() }.value }
-        start(LookEdit(name: made.name, theme: made.theme, isMade: true, before: before))
+        start(LookEdit(name: made.name, theme: made.theme, before: before))
     }
 
     private var themes: ThemeFolder? {
@@ -39,17 +39,11 @@ extension SettingsBook {
         themes?.stash(of: name)
     }
 
-    private func makeDraft() async {
+    private func makeBare() async {
         guard let themes else { return }
-        let made = await Task.detached { Result { try themes.make(named: LookEdit.newName, isDraft: true) } }.value
+        let made = await Task.detached { Result { try themes.make(named: LookEdit.newName) } }.value
         if case .failure(let error) = made { model?.toast(.failure((error as? SpotError)?.reason ?? String(describing: error))) }
         await run(ThemeCall.reload, as: "theme reload")
-    }
-
-    private func markDraft(_ name: String, _ isDraft: Bool) async {
-        guard let themes else { return }
-        await Task.detached { try? themes.mark(name, isDraft: isDraft) }.value
-        await read()
     }
 
     public func changeLook(_ change: (inout LookEdit) -> Void) {
@@ -82,16 +76,13 @@ extension SettingsBook {
 
     private static let lookPause = Duration.milliseconds(500)
 
-    public func leaveLook(isTouched: Bool = false) async {
+    public func leaveLook() async {
         await keepLook()
         guard let edit = end() else { return }
         if let stash = stash(of: edit.name) { _ = await Task.detached { try? stash.drop() }.value }
         let title = edit.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = !title.isEmpty && title != edit.name ? title : edit.name
         if name != edit.name { await run(ThemeCall.rename(edit.name, name), as: "theme rename") }
-        let isTouched = isTouched || edit.hasChanges
-        if isTouched, looks.first(where: { $0.name == name })?.isDraft == true { await markDraft(name, false) }
-        if !isTouched, edit.isMade, let before = edit.before, before != edit.name { await run(ThemeCall.use(before), as: "theme use") }
     }
 
     public func trashLook() async {
@@ -102,7 +93,7 @@ extension SettingsBook {
 
     public func duplicateLook() async {
         guard let edit = lookEdit else { return }
-        await leaveLook(isTouched: true)
+        await leaveLook()
         let title = edit.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = looks.contains { $0.name == title } ? title : edit.name
         let names = looks.map(\.name)

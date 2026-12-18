@@ -9,6 +9,7 @@ struct HubSpotFrames: View {
     var body: some View {
         let room = max(width - 2 * SpotTokens.hubMargin, SpotTokens.width(columns: 1))
         let sheet = sheetRect
+        ScrollViewReader { reader in
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: SpotTokens.hubFrameGap) {
                 Button { [model] in model.endLookPick() } label: {
@@ -16,11 +17,13 @@ struct HubSpotFrames: View {
                         .font(SpotType.pageLine)
                 }
                 .buttonStyle(.borderless)
-                .help("Show the whole panel")
+                .disabled(model.isLookPinned)
+                .help(model.isLookPinned ? Self.pinned : "Show the whole panel")
                 ForEach(rows(of: model.lookFrames, in: room, sheet: sheet.size), id: \.self) { row in
                     HStack(alignment: .top, spacing: SpotTokens.hubFrameGap) {
-                        ForEach(row, id: \.self) { frame($0, room: room, sheet: sheet) }
+                        ForEach(row, id: \.self) { frame($0, room: room, sheet: sheet).zIndex(model.lookFrame == $0 ? 1 : 0) }
                     }
+                    .zIndex(model.lookFrame.map(row.contains) == true ? 1 : 0)
                 }
             }
             .padding(.horizontal, SpotTokens.hubMargin)
@@ -29,6 +32,11 @@ struct HubSpotFrames: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .onChange(of: model.lookFrame) { _, frame in
+            guard let frame else { return }
+            withAnimation(SpotMotion.move) { reader.scrollTo(frame) }
+        }
+        }
     }
 
     private var sheetRect: CGRect {
@@ -38,6 +46,8 @@ struct HubSpotFrames: View {
     private var menuFrame: ActionMenuFrame? {
         model.lookMenu.map { ActionMenuFrame(item: .zero, menu: $0, bounds: CGRect(origin: .zero, size: SpotTokens.windowFrame.size)) }
     }
+
+    private static let pinned = "Use or cancel the picture first."
 
     private func frame(_ frame: LookFrame, room: CGFloat, sheet: CGRect) -> some View {
         let isPicked = model.lookFrame == frame
@@ -49,6 +59,8 @@ struct HubSpotFrames: View {
         case .menu: SpotActionMenuView.radius
         }
         let ring = SpotRoundShape(radius: radius * scale + 2 * SpotTokens.pageLookRing)
+        let isLocked = !isPicked && model.isLookPinned
+        let isDimmed = !isPicked && (model.isLookPinned || model.lookStudio.isAlone)
         return VStack(alignment: .leading, spacing: SpotTokens.pageLookWords) {
             Text(Self.title(of: frame))
                 .font(SpotType.pageLine)
@@ -58,13 +70,20 @@ struct HubSpotFrames: View {
                 .environment(\.spotIsShown, true)
                 .frame(width: box.width, height: box.height)
                 .allowsHitTesting(isPicked)
+                .overlay(alignment: .topLeading) { CardStickerTaps(model: model, id: entry.id, frame: frame, room: CGRect(origin: .zero, size: box)) }
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: box.width * scale, height: box.height * scale, alignment: .topLeading)
                 .padding(2 * SpotTokens.pageLookRing)
                 .overlay { ring.strokeBorder(isPicked ? Color.accentColor : .clear, lineWidth: SpotTokens.pageLookRing) }
-                .contentShape(ring)
-                .onTapGesture { [model] in model.pickLookFrame(frame) }
+                .background {
+                    Color.clear
+                        .contentShape(ring)
+                        .onTapGesture { [model] in model.pickLookFrame(frame) }
+                }
         }
+        .opacity(isDimmed ? SpotTokens.hubFrameLocked : 1)
+        .id(frame)
+        .help(isLocked ? Self.pinned : "")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(entry.spot.name), \(Self.title(of: frame))")
         .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
@@ -76,21 +95,28 @@ struct HubSpotFrames: View {
         switch frame {
         case .card(let size):
             SpotCardView(entry: entry, size: size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
+                .overlay { CardStickerHandles(model: model, id: entry.id, frame: frame, room: nil) }
         case .sheet:
             let top = model.runsByID[entry.id]?.top ?? .plain
             ZStack(alignment: .topLeading) {
                 SpotSurface(rect: sheet, radius: SpotTokens.cardRadius)
-                SpotSheetView(
-                    model: model, entry: entry, cardSize: model.lookSize ?? entry.size, isOpen: true, showsFill: entry.isActive, rect: sheet,
-                    closeShift: nil, cardWidth: sheet.width, morph: SheetMorph(card: sheet, sheet: sheet)
-                )
-                .offset(x: sheet.minX, y: sheet.minY)
-                if top.hasField { SpotFieldLook(query: "", word: entry.searchWord, top: top) }
+                ZStack(alignment: .topLeading) {
+                    SpotSheetView(
+                        model: model, entry: entry, cardSize: model.lookSize ?? entry.size, isOpen: true, showsFill: entry.isActive, rect: sheet,
+                        closeShift: nil, cardWidth: sheet.width, morph: SheetMorph(card: sheet, sheet: sheet)
+                    )
+                    .offset(x: sheet.minX, y: sheet.minY)
+                    if top.hasField { SpotFieldLook(query: "", word: entry.searchWord, top: top) }
+                }
+                .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+                .clipShape(SpotSurfaceShape(rect: sheet, radius: SpotTokens.cardRadius))
+                SpotSkinFront(rect: sheet)
+                    .allowsHitTesting(false)
             }
             .frame(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight, alignment: .topLeading)
+            .overlay(alignment: .topLeading) { CardStickerHandles(model: model, id: entry.id, frame: .sheet, room: sheet) }
             .offset(x: -sheet.minX, y: -sheet.minY)
             .frame(width: sheet.width, height: sheet.height, alignment: .topLeading)
-            .clipShape(SpotRoundShape(radius: SpotTokens.cardRadius))
             .modifier(SpotCardColours(id: entry.id))
             .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id).map { $0?.lying(on: SpotSkinCoat.shared.worn) }))
             .environment(\.spotSkinSpot, entry.id)
@@ -101,7 +127,11 @@ struct HubSpotFrames: View {
                     SpotSurface(rect: rect, radius: SpotActionMenuView.radius)
                     SpotActionMenuView(menu: menu, frame: frame, onPress: { _ in }, selection: { 0 })
                         .offset(x: rect.minX, y: rect.minY)
+                    SpotSkinFront(rect: rect)
+                        .allowsHitTesting(false)
                 }
+                .environment(\.spotSkinFrame, .menu)
+                .overlay(alignment: .topLeading) { CardStickerHandles(model: model, id: entry.id, frame: .menu, room: rect) }
                 .offset(x: -rect.minX, y: -rect.minY)
                 .frame(width: rect.width, height: rect.height, alignment: .topLeading)
                 .modifier(SpotCardColours(id: entry.id))
@@ -112,11 +142,7 @@ struct HubSpotFrames: View {
     }
 
     static func title(of frame: LookFrame) -> String {
-        switch frame {
-        case .card(let size): "\(size.columns)×\(size.rows)"
-        case .sheet: "Sheet"
-        case .menu: "Actions ⌘K"
-        }
+        frame.title
     }
 
     private func size(of frame: LookFrame, sheet: CGSize) -> CGSize {

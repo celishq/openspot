@@ -44,18 +44,23 @@ struct LookPictures: View {
     }
 
     var worn: Skin? {
-        spot == nil ? shelf.panel : shelf.target == LookTarget(spot) && !shelf.follows ? shelf.skin : nil
+        spot == nil ? shelf.panel : shelf.target.spot == LookTarget(spot).spot && (!shelf.follows || shelf.target.id != shelf.target.spot) ? shelf.skin : nil
     }
 
     private func choose() async {
-        let shelf = shelf
-        picking.start(from: worn?.picture, cancel: cancel) { shelf.release(keeps: true) }
-        await shelf.hold()
+        let studio = model.lookStudio
+        picking.start(from: worn?.picture, cancel: cancel) { Task { await studio.endTry(keeps: true) } }
+        if let spot = spot.flatMap({ LookTarget($0).spot }) {
+            await studio.startTry(of: spot)
+        } else {
+            await shelf.hold()
+        }
     }
 
     private func cancel() {
         picking.end()
-        shelf.release(keeps: false)
+        let studio = model.lookStudio
+        Task { await studio.endTry(keeps: false) }
     }
 
     private func isWorn(_ picture: URL) -> Bool {
@@ -70,7 +75,7 @@ struct LookPictures: View {
 
     private func wear(_ picture: URL) async {
         if let spot {
-            await model.lookStudio.aim(at: LookTarget(spot))
+            if !model.lookStudio.isTrying { await model.lookStudio.aim(at: LookTarget(spot)) }
             _ = await shelf.wear(picture: picture)
         } else {
             await model.lookStudio.wear(picture: picture)
@@ -80,17 +85,22 @@ struct LookPictures: View {
         if let worn { await LookMaterialCard.warm(worn) }
     }
 
+    private func trash(_ picture: URL) async {
+        await shelf.trash(photo: picture)
+        if picking.isChoosing { picking.take(worn?.picture) }
+    }
+
     private static func shape(of size: SpotSize?) -> CGSize {
         guard let size else { return Skin.square }
         return CGSize(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows))
     }
 
     private func readStock() async {
-        stock = await SpotStockPhotos.read()
+        stock = await Task.detached(priority: .utility) { StockPictures.read() }.value
     }
 
     private var yours: [URL] {
-        shelf.list.photos.filter { !SpotStockPhotos.isStock($0) }
+        shelf.list.photos
     }
 
     private func group(_ title: String, _ pictures: [URL], adds: Bool) -> some View {
@@ -104,7 +114,7 @@ struct LookPictures: View {
                     if adds {
                         tile(picture)
                             .contextMenu {
-                                Button("Move to Trash", systemImage: "trash", role: .destructive) { Task { await shelf.trash(photo: picture) } }
+                                Button("Move to Trash", systemImage: "trash", role: .destructive) { Task { await trash(picture) } }
                             }
                     } else {
                         tile(picture)

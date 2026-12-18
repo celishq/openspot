@@ -12,7 +12,8 @@ struct LookSearchField: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField(prompt, text: $text)
+            TextField(prompt, text: $text, prompt: Text(prompt))
+                .labelsHidden()
                 .textFieldStyle(.plain)
                 .focused($isFocused)
             if !text.isEmpty {

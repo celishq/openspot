@@ -81,4 +81,29 @@ final class SkinCardLooksTests: XCTestCase {
         }.map(\.lastPathComponent)
         XCTAssertEqual(found, [])
     }
+
+    func testASizeOfASpotWearsItsOwnLookThenTheSpotsThenTheLookOfAllSpots() {
+        var skin = Skin(stickersIn: URL(fileURLWithPath: "/none.skin"))
+        skin.cardLook = "All"
+        skin.cardLooks = ["weather": .worn("Weather"), "weather@square": .worn("Square"), "notes@sheet": .plain]
+
+        XCTAssertEqual(skin.cardLook(of: "weather@square"), .worn("Square"))
+        XCTAssertEqual(skin.cardLook(of: "weather@wide"), .worn("Weather"))
+        XCTAssertEqual(skin.cardLook(of: "weather"), .worn("Weather"))
+        XCTAssertEqual(skin.cardLook(of: "notes@sheet"), .plain)
+        XCTAssertEqual(skin.cardLook(of: "notes@square"), .worn("All"))
+    }
+
+    func testTheTargetOfOneSizeOrTheWindowNamesItsSpotAndItsFrame() {
+        let square = LookTarget.card("openspot/themes", on: .card(.square))
+        let window = LookTarget.card("openspot/themes", on: .sheet)
+
+        XCTAssertEqual(square.id, "openspot/themes@square")
+        XCTAssertEqual(window.id, "openspot/themes@sheet")
+        XCTAssertEqual(square.spot, "openspot/themes")
+        XCTAssertEqual(LookTarget(square.id), square)
+        XCTAssertEqual(LookTarget.card("openspot/themes").spot, "openspot/themes")
+        XCTAssertEqual(LookTarget.panel.spot, nil)
+        XCTAssertEqual(LookTarget.everyCard.spot, nil)
+    }
 }

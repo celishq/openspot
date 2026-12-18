@@ -3,7 +3,7 @@ import Foundation
 extension SpotsModel {
     public func pickLook(_ id: String) {
         asOnePress {
-            guard isHubOpen, shownPage == .look, lookCard != id else { return }
+            guard isHubOpen, shownPage == .look, lookCard != id, !isLookPinned else { return }
             change(.fade) { pickLookCard(id) }
         }
     }
@@ -18,14 +18,50 @@ extension SpotsModel {
         }
     }
 
+    public func pickSticker(_ id: String, on frame: LookFrame) {
+        asOnePress {
+            guard isHubOpen, shownPage == .look, lookCard != nil, lookFrames.contains(frame), !isLookPinned else { return }
+            change(.fade) {
+                if lookFrame != frame {
+                    lookFrame = frame
+                    if let lookCard { lookStudio.focus(lookCard, on: frame) }
+                }
+                if lookSticker != id { lookSticker = id }
+            }
+        }
+    }
+
     public func endLookPick() {
-        asOnePress { change(.fade) { dropLookCard() } }
+        asOnePress {
+            guard !isLookPinned else { return }
+            change(.fade) { dropLookCard() }
+        }
+    }
+
+    public func leaveLook() async {
+        await lookStudio.shelf.save()
+        endLookPick()
+        await settingsBook.leaveLook()
+    }
+
+    func stepBackInLook() -> Bool {
+        guard !isLookPinned else { return false }
+        if lookCard != nil {
+            change(.fade) { dropLookCard() }
+            return true
+        }
+        guard settingsBook.lookEdit != nil else { return false }
+        Task { await leaveLook() }
+        return true
     }
 
     public func pickLookFrame(_ size: LookFrame) {
         asOnePress {
-            guard lookCard != nil, lookFrame != size, lookFrames.contains(size) else { return }
-            change(.fade) { lookFrame = size }
+            guard lookCard != nil, lookFrame != size, lookFrames.contains(size), !isLookPinned else { return }
+            change(.fade) {
+                lookFrame = size
+                if let lookCard { lookStudio.focus(lookCard, on: size) }
+            }
         }
     }
 
@@ -53,6 +89,7 @@ extension SpotsModel {
         if lookMenu != menu { lookMenu = menu }
         let frame = entry.map { picked in LookFrame.card(visible.first { $0.id == picked.id }?.size ?? picked.size) }
         if lookFrame != frame { lookFrame = frame }
+        if let lookCard { lookStudio.focus(lookCard, on: frame) }
         takeLookSheet(sheet)
     }
 
@@ -76,6 +113,10 @@ extension SpotsModel {
             return false
         }
         return true
+    }
+
+    public var isLookPinned: Bool {
+        lookStudio.shelf.isHeld
     }
 
     public var lookSize: SpotSize? {

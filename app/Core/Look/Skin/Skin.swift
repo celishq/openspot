@@ -108,6 +108,7 @@ public struct Skin: Equatable, Sendable {
     public func look(in place: URL, picture copy: URL?) -> Skin {
         var next = Skin(stickersIn: place)
         next.picture = copy
+        next.isBare = isBare
         next.material = material
         next.lay = .cards
         next.numbers = numbers
@@ -116,7 +117,7 @@ public struct Skin: Equatable, Sendable {
     }
 
     public func lying(on base: Skin) -> Skin {
-        guard picture == nil, base.picture != nil else { return self }
+        guard picture == nil, !isBare, base.picture != nil else { return self }
         var next = base
         next.folder = folder
         next.stickers = stickers
@@ -143,12 +144,14 @@ public struct Skin: Equatable, Sendable {
         return nil
     }
     public var saved = false
+    public var isBare = false
     public var cardLook: String?
     public var theme: String?
     public var cardLooks: [String: CardLookChoice] = [:]
 
     public func cardLook(of spot: String) -> CardLookChoice? {
         if let own = cardLooks[spot] { return own }
+        if let whole = LookTarget(spot).spot, whole != spot, let own = cardLooks[whole] { return own }
         return cardLook.map { .worn($0) }
     }
 
@@ -206,6 +209,7 @@ public struct Skin: Equatable, Sendable {
 
     public mutating func wear(_ next: URL?, guess: SkinGuess?) {
         let isFirst = picture == nil
+        isBare = next == nil
         picture = next
         guard isFirst, let guess else { return }
         material = guess.material
@@ -227,6 +231,7 @@ public struct Skin: Equatable, Sendable {
             if let value = numbers[number] { document.set(number.rawValue, to: .number((value * 1000).rounded() / 1000)) } else { document.remove(number.rawValue) }
         }
         if saved { document.set("saved", to: .boolean(true)) } else { document.remove("saved") }
+        if isBare { document.set("bare", to: .boolean(true)) } else { document.remove("bare") }
         document.remove("spot")
         if let cardLook { document.set("look", to: .string(cardLook)) } else { document.remove("look") }
         if let theme { document.set("theme", to: .string(theme)) } else { document.remove("theme") }
@@ -255,7 +260,7 @@ public struct Skin: Equatable, Sendable {
         }
         let document: ConfigDocument
         do { document = try ConfigDocument(text: text) } catch { throw Self.fault((error as? SpotError)?.reason ?? String(describing: error)) }
-        let known = ["picture", "material", "lay", "saved", "spot", "look", "theme", Self.looksSection, SkinSticker.table] + SkinColours.sections + Number.allCases.map(\.rawValue)
+        let known = ["picture", "material", "lay", "saved", "bare", "spot", "look", "theme", Self.looksSection, SkinSticker.table] + SkinColours.sections + Number.allCases.map(\.rawValue)
         if let key = (document.keys + document.sections.map(\.name) + document.tables.map(\.name)).first(where: { !known.contains($0) }) {
             throw Self.fault("\(key) is not a key of a skin.")
         }
@@ -287,6 +292,11 @@ public struct Skin: Equatable, Sendable {
         case nil: saved = false
         case .boolean(let flag)?: saved = flag
         default: throw Self.fault("saved is true or false.")
+        }
+        switch document.values["bare"] {
+        case nil: isBare = false
+        case .boolean(let flag)?: isBare = flag && picture == nil
+        default: throw Self.fault("bare is true or false.")
         }
         switch document.values["look"] {
         case nil: cardLook = nil

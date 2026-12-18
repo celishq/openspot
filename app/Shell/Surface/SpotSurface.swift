@@ -10,6 +10,7 @@ struct SpotSurface: View {
     @Environment(\.spotIsShown) private var isShown
     @Environment(\.spotPanel) private var panel
     @Environment(\.spotFade) private var fade
+    @Environment(\.spotSkinSpot) private var spot
 
     var body: some View {
         let shape = SpotSurfaceShape(rect: rect, radius: radius)
@@ -22,6 +23,7 @@ struct SpotSurface: View {
             }
             Color.clear
                 .spotGlass(in: shape)
+                .environment(\.spotSkinPart, spot == nil ? nil : .cards)
                 .opacity(isShown ? max(glass, MotionTokens.hiddenOpacity) * SpotTheme.glassStrength(at: fade) : MotionTokens.hiddenOpacity)
                 .animation(SpotMotion.fade(isShown: isShown), value: isShown)
         }

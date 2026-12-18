@@ -701,7 +701,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(config.theme, "Dracula copy 2")
     }
 
-    func testANewLookStartsBareWithANameOfItsKindAndStaysADraftAfterLeaving() async throws {
+    func testANewLookStartsBareInUseWithANameOfItsKindAndLeftUntouchedStaysYoursAndInUse() async throws {
         await read()
         await book.use(theme: "Dracula")
 
@@ -709,24 +709,52 @@ final class SettingsBookTests: PanelCase {
         let made = try XCTUnwrap(book.looks.first { $0.isUsed })
         XCTAssertEqual(made.id, "New Look")
         XCTAssertEqual(made.colours, book.looks.first { $0.id == "Openspot" }?.colours)
-        XCTAssertTrue(made.isDraft)
         await book.leaveLook()
 
-        XCTAssertEqual(config.theme, "Dracula")
-        XCTAssertEqual(book.looks.first { $0.id == "New Look" }?.isDraft, true)
+        XCTAssertEqual(config.theme, "New Look")
+        XCTAssertTrue(book.looks.contains { $0.id == "New Look" && !$0.isBuiltIn })
         await book.makeLook()
         XCTAssertEqual(book.lookEdit?.name, "New Look 2")
     }
 
-    func testAChangeMakesANewLookNoLongerADraftAfterLeaving() async throws {
+    func testALookMovedToTheTrashLeavesTheGalleryBeforeTheThemeInUseChanges() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        let copy = try XCTUnwrap(book.looks.first { $0.isUsed })
+
+        let file = model.files.config
+        nonisolated(unsafe) var inUseWhenLeft: String?
+        withObservationTracking { _ = book.looks } onChange: { inUseWhenLeft = file.read().theme }
+
+        await book.delete(theme: copy.id)
+
+        XCTAssertEqual(inUseWhenLeft, copy.id)
+
+        XCTAssertFalse(book.looks.contains { $0.id == copy.id })
+        XCTAssertEqual(config.theme, "Openspot")
+    }
+
+    func testANewLookWithAChangeStaysYoursAndInUseAfterLeaving() async throws {
         await read()
 
         await book.makeLook()
         book.changeLook { $0.set(.selection, isDark: true, hex: "#FF0000") }
         await book.leaveLook()
 
-        XCTAssertEqual(book.looks.first { $0.id == "New Look" }?.isDraft, false)
+        XCTAssertTrue(book.looks.contains { $0.id == "New Look" && !$0.isBuiltIn })
         XCTAssertEqual(config.theme, "New Look")
+    }
+
+    func testTheBackStepLeavesTheEditorOfALookForTheGallery() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        await book.edit(look: "Dracula copy")
+        XCTAssertTrue(model.canGoBack)
+
+        model.goBack()
+
+        try await wait("the editor to close") { book.lookEdit == nil }
+        XCTAssertEqual(config.theme, "Dracula copy")
     }
 
     func testALookOpenedToEditIsUsedAndStaysInUseAfterLeaving() async throws {
@@ -739,6 +767,17 @@ final class SettingsBookTests: PanelCase {
         await book.leaveLook()
 
         XCTAssertEqual(config.theme, "Dracula copy")
+    }
+
+    func testLeavingTheEditorOfALookKeepsThePicturesOfTheOtherLooks() async throws {
+        await read()
+        await book.duplicate(theme: "Dracula")
+        await book.edit(look: "Dracula copy")
+
+        await model.leaveLook()
+
+        XCTAssertNil(book.lookEdit)
+        XCTAssertEqual(host.keptWornPictures, 0)
     }
 
     func testEachChangeIsSavedWhileTheEditStaysOpen() async throws {

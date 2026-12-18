@@ -350,6 +350,7 @@ public final class SettingsBook {
     }
 
     public func delete(theme name: String) async {
+        take(looks: looks.filter { $0.name != name })
         await run(ThemeCall.delete(name), as: "theme delete", says: true)
     }
 

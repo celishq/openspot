@@ -5,7 +5,7 @@ extension SettingsView {
     var lookPage: some View {
         Group {
             if let id = model.lookCard {
-                bare { LookPage(model: model, book: book, target: .card(id), edit: book.lookEdit) }
+                bare { LookPage(model: model, book: book, target: model.lookStudio.target.flatMap { $0.spot == id ? $0 : nil } ?? .card(id), edit: book.lookEdit) }
             } else if let edit = book.lookEdit {
                 bare { LookPage(model: model, book: book, target: .panel, edit: edit) }
             } else {
@@ -30,7 +30,7 @@ extension SettingsView {
         }
     }
 
-    private func lookTile<Face: View, More: View>(_ label: String, name: String, note: String? = nil, traits: AccessibilityTraits = .isButton, help: String, isMarked: Bool = false, action: @escaping () -> Void, @ViewBuilder face: () -> Face, @ViewBuilder more: () -> More = { EmptyView() }) -> some View {
+    private func lookTile<Face: View, More: View>(_ label: String, name: String, note: String? = nil, traits: AccessibilityTraits = .isButton, help: String, isMarked: Bool = false, action: @escaping () -> Void, edit: (() -> Void)? = nil, @ViewBuilder face: () -> Face, @ViewBuilder more: () -> More = { EmptyView() }) -> some View {
         let shape = SpotRoundShape(radius: SpotTokens.pageLookThumbCorner)
         return VStack(spacing: SpotTokens.pageLookWords) {
             face()
@@ -39,7 +39,7 @@ extension SettingsView {
                 .overlay { if isMarked { SpotRoundShape(radius: SpotTokens.pageLookThumbCorner + SpotTokens.pageLookRing * 2).strokeBorder(Color.accentColor, lineWidth: SpotTokens.pageLookRing) } }
                 .padding(isMarked ? 0 : SpotTokens.pageLookRing * 2)
                 .contentShape(shape)
-                .onTapGesture(perform: action)
+                .modifier(LookTileTaps(use: action, edit: edit))
             HStack(spacing: SpotTokens.pageRowGap) {
                 HStack(spacing: SpotTokens.pageRowGap) {
                     Text(name)
@@ -54,7 +54,7 @@ extension SettingsView {
                     .font(SpotType.pageLine)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    .onTapGesture(perform: action)
+                    .modifier(LookTileTaps(use: action, edit: edit))
                 more()
             }
             .padding(.horizontal, SpotTokens.pageLookRing * 2)
@@ -68,15 +68,15 @@ extension SettingsView {
 
     private func tile(_ look: ListedTheme) -> some View {
         lookTile(
-            look.isBuiltIn ? look.id : look.isDraft ? "\(look.id), a draft" : "\(look.id), yours",
+            look.isBuiltIn ? look.id : "\(look.id), yours",
             name: look.id,
-            note: look.isDraft ? "Draft" : nil,
             traits: look.id == book.chosenLook ? [.isButton, .isSelected] : .isButton,
-            help: look.isUsed ? "\(look.id) is in use" : "Use \(look.id)",
+            help: look.isBuiltIn ? "Use \(look.id)" : "Click to use \(look.id), double-click to edit it",
             isMarked: look.id == book.chosenLook,
             action: {
                 if look.id != book.chosenLook { act { await $0.use(theme: look.id) } }
-            }
+            },
+            edit: look.isBuiltIn ? nil : { act { await $0.edit(look: look.id) } }
         ) {
             let colours = colorScheme == .dark ? look.colours.dark : look.colours.light
             if let skin = model.lookStudio.shelf.list.themed[look.name], skin.material != .flat || skin.picture != nil {

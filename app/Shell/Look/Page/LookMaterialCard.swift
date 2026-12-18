@@ -70,7 +70,7 @@ struct LookMaterialCard: View {
         SpotCardView(entry: entry, size: size, index: -1, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
             .environment(\.spotWearsSkin, true)
             .environment(\.spotIsShown, true)
-            .environment(\.spotSkinTry, SpotSkinTry(worn: SpotWornSkin(skin: skin, picture: picture.flatMap { $0.key == key ? $0 : nil }), hand: hand, isOwn: isOwn))
+            .environment(\.spotSkinTry, SpotSkinTry(worn: SpotWornSkin(skin: plain, picture: picture.flatMap { $0.key == key ? $0 : nil }), hand: hand, isOwn: isOwn))
             .frame(width: card.width, height: card.height)
             .allowsHitTesting(false)
             .overlay {
@@ -83,6 +83,12 @@ struct LookMaterialCard: View {
                         }
                     }
             }
+    }
+
+    private var plain: Skin {
+        var plain = skin
+        plain.stickers = []
+        return plain
     }
 
     private func stroke(across card: CGSize) async {

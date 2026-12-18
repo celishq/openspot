@@ -21,7 +21,8 @@ struct LookMaterials: View {
         let rows = Self.rows[chosen] ?? []
         VStack(alignment: .leading, spacing: SpotTokens.pageLookBlockGap) {
             LookBlock {
-                if let skin = shelf.skin ?? (card == nil ? Self.bare : nil), let small = smallCard {
+                if let small = smallCard {
+                    let skin = shelf.skin ?? Self.bare
                     let choices = Skin.Material.allCases.map { material in
                         LookMaterialChoice(skin: Self.wearing(material, on: skin), entry: small.entry, size: small.size, model: model, isOwn: card != nil, isChosen: material == chosen, sweep: material == chosen ? sweep : 0) { choose(material) }
                             .frame(minWidth: SpotTokens.width(columns: small.size.columns) * SpotTokens.pageLookChoiceLeast)
@@ -72,7 +73,7 @@ struct LookMaterials: View {
     private static let bare = Skin(stickersIn: FileManager.default.temporaryDirectory)
 
     private var smallCard: (entry: SpotsModel.Entry, size: SpotSize)? {
-        let placements = model.placements.filter { model.visible.indices.contains($0.index) && (card == nil || model.visible[$0.index].id == card) }
+        let placements = model.placements.filter { model.visible.indices.contains($0.index) && (card == nil || model.visible[$0.index].id == card.flatMap { LookTarget($0).spot }) }
         let shipped = placements.filter { model.visible[$0.index].spot.isBuiltIn || model.folder.isCore(model.visible[$0.index].spot) }
         let placement = (shipped.isEmpty ? placements : shipped).min { $0.size.columns * $0.size.rows < $1.size.columns * $1.size.rows }
         return placement.map { (model.visible[$0.index], $0.size) }
@@ -81,8 +82,11 @@ struct LookMaterials: View {
     private func choose(_ material: Skin.Material) {
         guard !shelf.isReading else { return }
         Task {
-            await ensure()
-            change { $0.material = material }
+            guard let card else {
+                await ensure()
+                return change { $0.material = material }
+            }
+            await model.lookStudio.material(of: LookTarget(card), to: material)
         }
     }
 

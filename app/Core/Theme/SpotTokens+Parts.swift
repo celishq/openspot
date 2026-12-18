@@ -252,6 +252,7 @@ extension SpotTokens {
     public static let cardShadowReach: CGFloat = 3
     public static let skinUnit: CGFloat = 500
     public static let skinSheetDim = 0.9
+    public static let hubFrameLocked = 0.4
     public static let skinCalm: CGFloat = 8
     public static let skinBleedRoom: CGFloat = 8
     public static let skinBleedReach: CGFloat = 2.5
@@ -291,6 +292,7 @@ extension SpotTokens {
     public static let skinsPhotoCorner: CGFloat = 10
     public static let skinsFrameCorner: CGFloat = 6
     public static let skinsFrameLine: CGFloat = 2
+    public static let skinsCloseSide: CGFloat = 20
     public static let skinsFrameGuide: CGFloat = 0.5
     public static let skinsFrameDot: CGFloat = 9
     public static let skinsFrameCornerGrip: CGFloat = 22

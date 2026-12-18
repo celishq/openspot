@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class FakeHost: SpotsHost {
     var dismissals = 0
+    var keptWornPictures = 0
     var rowsAtDismissal: [[String]] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
@@ -30,6 +31,10 @@ final class FakeHost: SpotsHost {
 
     nonisolated deinit {}
 
+
+    func keepWornPictures() {
+        keptWornPictures += 1
+    }
 
     func dismiss() {
         dismissals += 1

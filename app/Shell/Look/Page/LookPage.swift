@@ -9,6 +9,7 @@ struct LookPage: View {
     let edit: LookEdit?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.pageHeight) private var pageHeight
+    @State private var isResetting = false
 
     private var shelf: SkinShelf {
         model.lookStudio.shelf
@@ -17,8 +18,8 @@ struct LookPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
             header
-            if let id = target.id { status(of: id) }
-            LookRail(tabs: LookTab.tabs(of: target), chosen: Binding(get: { LookTabs.shared.tab(of: target) }, set: { LookTabs.shared.choose($0, for: target) }))
+            if let id = target.spot { choices(of: id) }
+            LookRail(tabs: LookTab.tabs(of: target), chosen: Binding(get: { LookTabs.shared.tab(of: tabs) }, set: { LookTabs.shared.choose($0, for: tabs) }))
             ScrollView {
                 pane
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -29,6 +30,7 @@ struct LookPage: View {
         }
         .padding(.vertical, SpotTokens.pageRowGap)
         .task(id: target) { await open() }
+        .task(id: target.spot) { if target.spot != nil { LookTabs.shared.choose(.picture, for: tabs) } }
         .onDisappear { LookScheme.shared.isDark = nil }
     }
 
@@ -40,14 +42,25 @@ struct LookPage: View {
             if let skin = studio.shelf.skin { await LookMaterialCard.warm(skin) }
             return
         }
-        LookTabs.shared.choose(.picture, for: target)
         await studio.aim(at: target)
         if let skin = studio.shelf.skin ?? studio.shelf.panel { await LookMaterialCard.warm(skin) }
     }
 
-    private var isOwn: Bool {
-        guard shelf.target == target, !shelf.follows else { return false }
-        return target.id.flatMap { shelf.panel?.cardLooks[$0] } != nil
+    private var tabs: LookTarget {
+        target.spot.map { LookTarget.card($0) } ?? target
+    }
+
+    private var frame: LookFrame? {
+        guard let spot = target.spot, model.lookCard == spot, let frame = model.lookFrame, model.lookFrames.filter({ $0 != .menu }).count > 1 else { return nil }
+        return frame
+    }
+
+    private static func title(of frame: LookFrame) -> String {
+        switch frame {
+        case .card(let size): "\(size.columns)×\(size.rows)"
+        case .sheet: "Window"
+        case .menu: "Menu"
+        }
     }
 
     private var ownSkin: Skin? {
@@ -64,7 +77,7 @@ struct LookPage: View {
             LookPickBar(picking: LookPicking.shared)
         } else {
             HStack(alignment: .center, spacing: SpotTokens.pageRowGap) {
-                if let id = target.id {
+                if let id = target.spot {
                     LookPath(steps: steps) {
                         Text(name(of: id))
                             .font(SpotType.pageHero)
@@ -85,7 +98,7 @@ struct LookPage: View {
         let model = model
         let leave = LookPath<Text>.Step(title: "Appearance") { LookActions.leave(model: model) }
         guard let theme = book.lookEdit?.title else { return [leave] }
-        return [leave, .init(title: theme) {}]
+        return [leave, .init(title: theme) { model.endLookPick() }]
     }
 
     private var titled: some View {
@@ -97,16 +110,11 @@ struct LookPage: View {
                 .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.pageLookThumbCorner))
                 .overlay(SpotRoundShape(radius: SpotTokens.pageLookThumbCorner).strokeBorder(Color.primary.opacity(SpotTheme.settingsStepFill), lineWidth: SpotTokens.pageRim))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: SpotTokens.pageHeroLine) {
-                TextField("Name", text: Binding(get: { edit?.title ?? "" }, set: { title in book.changeLook { $0.title = title } }))
-                    .textFieldStyle(.plain)
-                    .font(SpotType.pageHero)
-                    .labelsHidden()
-                    .accessibilityLabel("Name of the look")
-                Label("In use", systemImage: "checkmark.circle.fill")
-                    .font(SpotType.pageLine)
-                    .foregroundStyle(.secondary)
-            }
+            TextField("Name", text: Binding(get: { edit?.title ?? "" }, set: { title in book.changeLook { $0.title = title } }))
+                .textFieldStyle(.plain)
+                .font(SpotType.pageHero)
+                .labelsHidden()
+                .accessibilityLabel("Name of the look")
         }
     }
 
@@ -121,27 +129,44 @@ struct LookPage: View {
         }
     }
 
-    private func status(of id: String) -> some View {
-        HStack(spacing: SpotTokens.pageRowGap) {
-            if isOwn {
-                Text("\(name(of: id)) has a look of its own.")
-                Spacer()
-                Button("Use the Look of All Spots") {
-                    let (model, target) = (model, target)
-                    Task { await model.lookStudio.useAll(target) }
+    private func choices(of id: String) -> some View {
+        let studio = model.lookStudio
+        return HStack(spacing: SpotTokens.pageRowGap) {
+            if let frame {
+                Text("Apply to")
+                    .foregroundStyle(.secondary)
+                Picker("Apply to", selection: Binding(get: { studio.isAlone }, set: { alone in Task { await studio.apply(alone: alone) } })) {
+                    Text("All Sizes").tag(false)
+                    Text("\(Self.title(of: frame)) Only").tag(true)
                 }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
                 .disabled(shelf.isReading)
-            } else {
-                Text("\(name(of: id)) looks like all spots. A colour, a picture or a sticker gives it a look of its own.")
+            }
+            Spacer(minLength: SpotTokens.pageTrailingGap)
+            if studio.canReset {
+                Button(studio.isAlone ? "Same as All Sizes…" : "Reset to Theme…") { isResetting = true }
+                    .disabled(shelf.isReading || shelf.isHeld)
             }
         }
         .font(SpotType.pageLine)
-        .foregroundStyle(.secondary)
+        .alert(resetTitle(of: id), isPresented: $isResetting) {
+            Button("Reset", role: .destructive) { Task { await studio.reset() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its own picture, material, colours and stickers are removed. You can't undo this.")
+        }
+    }
+
+    private func resetTitle(of id: String) -> String {
+        guard model.lookStudio.isAlone, let frame else { return "Reset \(name(of: id)) to the theme?" }
+        return "Make the \(Self.title(of: frame)) size of \(name(of: id)) look like all its sizes?"
     }
 
     @ViewBuilder
     private var pane: some View {
-        switch LookTabs.shared.tab(of: target) {
+        switch LookTabs.shared.tab(of: tabs) {
         case .colours: colours
         case .shape: shape
         case .picture: LookPictures(model: model, shelf: shelf, spot: target.id)
@@ -179,7 +204,7 @@ struct LookPage: View {
 
     private func cardColours(of id: String) -> some View {
         let (model, target, own) = (model, target, ownSkin?.colours)
-        let picture = SpotSkinCoat.shared.worn(of: id).flatMap { $0.hasPhoto ? $0 : nil }
+        let picture = SpotSkinCoat.shared.worn(of: target.spot ?? id, on: frame).flatMap { $0.hasPhoto ? $0 : nil }
         return LookColours(palettes: LookColours.palettes(from: book.looks.filter(\.isBuiltIn), isDark: picture.map { !$0.isLight } ?? isDark), colour: { role, isDark in
             (own?.colour(role, isDark: isDark) ?? role.colour(in: isDark ? SpotTheme.loaded.dark : SpotTheme.loaded.light)).sample.text
         }, set: { hexes, isDark in

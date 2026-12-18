@@ -11,7 +11,7 @@ public struct SkinList: Equatable, Sendable {
 
     public init() {}
 
-    static func read(skins: URL, looks: URL, with worn: Skin?, limit: Int) -> SkinList {
+    static func read(skins: URL, looks: URL, with worn: Skin?, limit: Int, stock: [URL] = []) -> SkinList {
         let panels = read(skins, kind: Skin.kind, with: worn.flatMap { $0.isLook ? nil : $0 })
         let found = read(looks, kind: Skin.lookKind, with: nil)
         var list = SkinList()
@@ -22,7 +22,7 @@ public struct SkinList: Equatable, Sendable {
             list.drafts.insert(worn.folder, at: 0)
         }
         list.cardLooks = found.sorted { byName($0.url, $1.url) }.map(\.url)
-        list.photos = photos(of: panels + found, limit: limit)
+        list.photos = photos(of: panels + found, limit: limit, stock: stock)
         for item in panels.sorted(by: { byName($0.url, $1.url) }) {
             if let theme = item.skin.theme, list.themed[theme] == nil { list.themed[theme] = item.skin }
         }
@@ -51,8 +51,10 @@ public struct SkinList: Equatable, Sendable {
     private static func stickers(of items: [(url: URL, skin: Skin, made: Date)], limit: Int) -> [URL] {
         var seen = Set<String>(), found: [URL] = []
         let used = items.flatMap(\.skin.stickers).map(\.picture)
-        let kept = items.flatMap { item in SkinStickerFiles.read(in: item.url).sorted().map { item.url.appendingPathComponent($0) } }
-        for picture in used + kept where found.count < limit && FileManager.default.fileExists(atPath: picture.path) {
+        let kept = items.flatMap { item in SkinFileKind.sticker.read(in: item.url).sorted().map { item.url.appendingPathComponent($0) } }
+        let made = { (picture: URL) in (try? FileManager.default.attributesOfItem(atPath: picture.path)[.modificationDate] as? Date) ?? .distantPast }
+        let newest = (used + kept).filter { FileManager.default.fileExists(atPath: $0.path) }.map { ($0, made($0)) }.sorted { $0.1 > $1.1 }.map(\.0)
+        for picture in newest where found.count < limit {
             guard seen.insert(root(of: picture)).inserted else { continue }
             found.append(picture)
         }
@@ -61,22 +63,29 @@ public struct SkinList: Equatable, Sendable {
 
     private static let photoKinds: Set<String> = ["png", "jpg", "jpeg", "heic", "webp", "gif", "tiff", "avif"]
 
-    private static func photos(of items: [(url: URL, skin: Skin, made: Date)], limit: Int) -> [URL] {
+    private static func photos(of items: [(url: URL, skin: Skin, made: Date)], limit: Int, stock: [URL]) -> [URL] {
         let files = FileManager.default
-        let stickers = Set(items.flatMap { $0.skin.stickers.map { root(of: $0.picture) } })
-        let worn = Set(items.compactMap { $0.skin.picture?.lastPathComponent })
         var found: [(url: URL, made: Date)] = []
         for item in items {
             let names = (try? files.contentsOfDirectory(atPath: item.url.path)) ?? []
-            let marked = SkinStickerFiles.read(in: item.url)
-            for name in names where photoKinds.contains((name as NSString).pathExtension.lowercased()) && (worn.contains(name) || !marked.contains(name) && !stickers.contains(root(of: item.url.appendingPathComponent(name)))) {
+            let pictures = SkinFileKind.picture.read(in: item.url), stickers = SkinFileKind.sticker.read(in: item.url)
+            let worn = item.skin.picture?.lastPathComponent
+            for name in names where isPicture(name, worn: worn, pictures: pictures, stickers: stickers) {
                 let url = item.url.appendingPathComponent(name)
+                guard !StockPictures.isStock(url, among: stock) else { continue }
                 let made = (try? files.attributesOfItem(atPath: url.path)[.modificationDate] as? Date) ?? .distantPast
                 found.append((url, made))
             }
         }
         var seen = Set<String>()
         return found.sorted { $0.made > $1.made }.filter { seen.insert(stem(of: $0.url)).inserted }.prefix(limit).map(\.url)
+    }
+
+    private static func isPicture(_ name: String, worn: String?, pictures: Set<String>, stickers: Set<String>) -> Bool {
+        let kind = (name as NSString).pathExtension.lowercased()
+        guard photoKinds.contains(kind) else { return false }
+        if name == worn || pictures.contains(name) { return true }
+        return !stickers.contains(name) && kind != "gif"
     }
 
     static func root(of picture: URL) -> String {

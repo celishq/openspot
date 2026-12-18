@@ -1,10 +1,44 @@
 import Foundation
 
 extension SkinShelf {
+    public func target(of spot: String, on frame: LookFrame?) -> LookTarget {
+        guard let frame, frame != .menu else { return .card(spot) }
+        let sized = LookTarget.card(spot, on: frame)
+        return sized.id.flatMap { panel?.cardLooks[$0] } == nil ? .card(spot) : sized
+    }
+
     public func follow() async {
         guard let spot = target.id, target != .everyCard else { return }
         await save()
         await choose(nil, for: spot)
+    }
+
+    func own(_ edited: Skin, for spot: String) async {
+        follows = false
+        let looks = looksFolder
+        guard let made = await Task.detached(operation: { try? Self.makeLook(in: looks, from: edited) }).value else {
+            _ = refuse("Openspot cannot make a look in \(looks.path).")
+            return
+        }
+        await choose(.worn(made.name), for: spot)
+    }
+
+    public func dropSizes(of spot: String) async {
+        let sized = "\(spot)\(LookTarget.frameMark)"
+        guard panel?.cardLooks.keys.contains(where: { $0.hasPrefix(sized) }) == true else { return }
+        await save()
+        await changePanel { panel in panel.cardLooks = panel.cardLooks.filter { !$0.key.hasPrefix(sized) } }
+        await read()
+    }
+
+    public func restore(looks: [String: CardLookChoice], of spot: String) async {
+        let now = panel?.cardLooks.filter { LookTarget($0.key).spot == spot } ?? [:]
+        guard now != looks else { return }
+        await save()
+        await changePanel { panel in
+            panel.cardLooks = panel.cardLooks.filter { LookTarget($0.key).spot != spot }.merging(looks) { $1 }
+        }
+        await read()
     }
 
     public func applyToAll() async {
@@ -109,7 +143,14 @@ extension SkinShelf {
         try files.createDirectory(at: place, withIntermediateDirectories: false)
         var look = Skin(stickersIn: place)
         look.lay = .cards
-        if let base { look = base.look(in: place, picture: try base.picture.map { try copy($0, into: place) }) }
+        if let base {
+            look = base.look(in: place, picture: try base.picture.map { try copy($0, into: place) })
+            look.stickers = try base.stickers.map { sticker in
+                let kept = try copy(sticker.picture, into: place)
+                SkinFileKind.sticker.mark(kept)
+                return sticker.with(picture: kept)
+            }
+        }
         try look.write()
         return look
     }

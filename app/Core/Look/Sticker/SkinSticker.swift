@@ -67,7 +67,11 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
     public var id: String { picture.lastPathComponent }
 
     public func on(_ card: SpotSize) -> SkinSticker {
-        guard let fit = fits[card.name] else { return self }
+        on(.card(card))
+    }
+
+    public func on(_ frame: LookFrame) -> SkinSticker {
+        guard let fit = fits[frame.name] else { return self }
         var next = self
         next.x = fit.x
         next.y = fit.y
@@ -81,12 +85,26 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
     }
 
     public func fitting(_ placed: SkinSticker, on card: SpotSize) -> SkinSticker {
+        fitting(placed, on: .card(card))
+    }
+
+    public func fitting(_ placed: SkinSticker, on frame: LookFrame) -> SkinSticker {
         var next = self
-        next.fits[card.name] = Fit(x: placed.x, y: placed.y, size: placed.size, hidden: fits[card.name]?.hidden ?? false)
+        next.fits[frame.name] = Fit(x: placed.x, y: placed.y, size: placed.size, hidden: fits[frame.name]?.hidden ?? false)
         next.rotation = placed.rotation
         next.opacity = placed.opacity
         next.mirror = placed.mirror
         next.depth = placed.depth
+        return next
+    }
+
+    public func only(on frame: LookFrame) -> SkinSticker {
+        var next = fitting(self, on: frame)
+        for other in LookFrame.fitted where other != frame {
+            var fit = fits[other.name] ?? Fit(x: x, y: y, size: size)
+            fit.hidden = true
+            next.fits[other.name] = fit
+        }
         return next
     }
 
@@ -165,13 +183,13 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
         default: throw SpotError.fault("\(Skin.file): the part of a sticker is field, cards or panel.")
         }
         self.init(picture: folder.appendingPathComponent(file), part: part, x: Self.number(table["x"]) ?? 0.5, y: Self.number(table["y"]) ?? 0, size: Self.number(table["size"]) ?? 64, rotation: Self.number(table["rotation"]) ?? 0, opacity: Self.number(table["opacity"]) ?? 1, mirror: try Self.flag(table["mirror"], named: "mirror"), depth: try Self.depth(of: table), hidden: try Self.flag(table["hidden"], named: "hidden"))
-        for card in SpotSize.all {
-            switch table[card.name] {
+        for frame in LookFrame.fitted {
+            switch table[frame.name] {
             case nil: continue
             case .table(let pairs)?:
                 let fit = Fit(x: Self.held(Self.number(pairs["x"]) ?? x, to: Self.across), y: Self.held(Self.number(pairs["y"]) ?? y, to: Self.down), size: Self.held(Self.number(pairs["size"]) ?? size, to: Self.sizes), hidden: try Self.flag(pairs["hidden"], named: "hidden"))
-                fits[card.name] = fit
-            default: throw SpotError.fault("\(Skin.file): \(card.name) of a sticker is a table of x, y, size and hidden, such as { x = 0.5, y = 0, size = 40 }.")
+                fits[frame.name] = fit
+            default: throw SpotError.fault("\(Skin.file): \(frame.name) of a sticker is a table of x, y, size and hidden, such as { x = 0.5, y = 0, size = 40 }.")
             }
         }
     }
@@ -182,7 +200,7 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
             ("x", .number((x * 1000).rounded() / 1000)), ("y", .number((y * 1000).rounded() / 1000)), ("size", .number(size.rounded()))
         ] + (rotation != 0 ? [("rotation", .number(rotation.rounded()))] : []) + (opacity < 1 ? [("opacity", .number((opacity * 100).rounded() / 100))] : [])
           + (mirror ? [("mirror", .boolean(true))] : []) + (depth == .front ? [] : [("depth", .string(depth.rawValue))]) + (hidden ? [("hidden", .boolean(true))] : [])
-          + SpotSize.all.compactMap { card in fits[card.name].map { (card.name, Self.value(of: $0)) } })
+          + LookFrame.fitted.compactMap { frame in fits[frame.name].map { (frame.name, Self.value(of: $0)) } })
     }
 
     private static func value(of fit: Fit) -> ConfigDocument.Value {

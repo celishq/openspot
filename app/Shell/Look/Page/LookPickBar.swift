@@ -31,15 +31,19 @@ struct LookPickBar: View {
             Spacer(minLength: SpotTokens.pageTrailingGap)
             Button("Cancel") { picking.cancel() }
                 .buttonStyle(.bordered)
-            Button("Use picture") {
+            Button("Use Picture") {
                 picking.use()
                 picking.end()
             }
                 .buttonStyle(.borderedProminent)
-                .disabled(picked == nil || picked == picking.before)
+                .disabled(!isPicked)
         }
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .frame(minHeight: SpotTokens.pageLookBadge)
+    }
+
+    private var isPicked: Bool {
+        picking.picked != nil && picking.picked != picking.before
     }
 }

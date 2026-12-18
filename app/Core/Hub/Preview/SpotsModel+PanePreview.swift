@@ -44,7 +44,12 @@ extension SpotsModel {
     func takePanePreview() {
         takeCardsPlay()
         if let pointed = hub.session.pointedPlace, pointed.spot != hub.picked { hub.session.pointedPlace = nil }
-        if shownPage != .look {
+        let isOnLook = shownPage == .look
+        if wasOnLook != isOnLook {
+            wasOnLook = isOnLook
+            if !isOnLook { host.keepWornPictures() }
+        }
+        if !isOnLook {
             if isPlayingLook { endLookMotion() }
             hub.session.pointedLook = nil
             dropLookCard()

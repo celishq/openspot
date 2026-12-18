@@ -116,7 +116,7 @@ public struct ThemeFolder: Sendable {
         try make(named: "Theme", from: 2)
     }
 
-    public func make(named base: String, from first: Int? = nil, isDraft: Bool = false, trash: (URL) throws -> Void = AppPlaces.systemTrash) throws -> String {
+    public func make(named base: String, from first: Int? = nil, trash: (URL) throws -> Void = AppPlaces.systemTrash) throws -> String {
         let exact = Set(Theme.exactKinds.map(\.key))
         var section = ""
         let text = try readBuiltIn().components(separatedBy: "\n").map { line in
@@ -128,7 +128,6 @@ public struct ThemeFolder: Sendable {
         }.joined(separator: "\n")
         let name = free(base, from: first)
         try write(text, as: name)
-        if isDraft { try mark(name, isDraft: true) }
         skins.trash(name, trash: trash)
         return try use(name)
     }
@@ -200,23 +199,6 @@ public struct ThemeFolder: Sendable {
         }
         try document.text.write(to: edited.file, atomically: true, encoding: .utf8)
         return (edited.file.deletingLastPathComponent().deletingPathExtension().lastPathComponent, edited.isCopy)
-    }
-
-    public func readIsDraft(_ name: String) -> Bool {
-        FileManager.default.fileExists(atPath: draftMark(of: name).path)
-    }
-
-    public func mark(_ name: String, isDraft: Bool) throws {
-        let mark = draftMark(of: name)
-        if isDraft {
-            try Data().write(to: mark)
-        } else if FileManager.default.fileExists(atPath: mark.path) {
-            try FileManager.default.removeItem(at: mark)
-        }
-    }
-
-    private func draftMark(of name: String) -> URL {
-        folder(of: name).appendingPathComponent("draft")
     }
 
     public func stash(of name: String) -> LookStash {

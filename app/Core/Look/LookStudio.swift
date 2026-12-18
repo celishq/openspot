@@ -55,9 +55,84 @@ public final class LookStudio {
         shelf.change(next)
     }
 
+    public func material(of target: LookTarget, to material: Skin.Material) async {
+        await aim(at: target)
+        if shelf.skin == nil || shelf.follows { await shelf.newLook() }
+        guard var next = shelf.skin, shelf.target == target else { return }
+        next.material = material
+        shelf.change(next)
+    }
+
+    public private(set) var isAlone = false
+    @ObservationIgnored private var focused: (spot: String, frame: LookFrame?)?
+    @ObservationIgnored private var tried: (spot: String, looks: [String: CardLookChoice])?
+
+    public var isTrying: Bool {
+        tried != nil
+    }
+
+    public var target: LookTarget? {
+        guard let focused else { return nil }
+        guard isAlone, let frame = focused.frame else { return .card(focused.spot) }
+        return .card(focused.spot, on: frame)
+    }
+
+    public func focus(_ spot: String, on frame: LookFrame?) {
+        let isOwn = frame.flatMap { LookTarget.card(spot, on: $0).id }.map { shelf.panel?.cardLooks[$0] != nil } ?? false
+        let alone = focused?.spot == spot && frame != nil && (isOwn || isAlone)
+        focused = (spot, frame)
+        if isAlone != alone { isAlone = alone }
+    }
+
+    public func apply(alone: Bool) async {
+        guard let focused, let frame = focused.frame, isAlone != alone else { return }
+        isAlone = alone
+        guard tried != nil else { return }
+        await shelf.carryingTry {
+            if alone {
+                await aim(at: .card(focused.spot, on: frame))
+                if shelf.follows { await shelf.newLook() }
+            } else {
+                await shelf.aim(at: .card(focused.spot))
+                await shelf.dropSizes(of: focused.spot)
+            }
+        }
+    }
+
+    public var canReset: Bool {
+        guard let target, let id = target.id, let looks = shelf.panel?.cardLooks else { return false }
+        guard target.id == target.spot else { return looks[id] != nil }
+        return looks.keys.contains { LookTarget($0).spot == id }
+    }
+
+    public func reset() async {
+        guard let target else { return }
+        if target.id == target.spot {
+            await useAll(target)
+        } else {
+            await aim(at: target)
+            await shelf.follow()
+        }
+    }
+
+    public func startTry(of spot: String) async {
+        tried = (spot, shelf.panel?.cardLooks.filter { LookTarget($0.key).spot == spot } ?? [:])
+        if let target, shelf.target != target { await aim(at: target) }
+        if shelf.follows { await shelf.newLook() }
+        await shelf.hold()
+    }
+
+    public func endTry(keeps: Bool) async {
+        guard let tried else { return shelf.release(keeps: keeps) }
+        self.tried = nil
+        shelf.release(keeps: keeps)
+        if !keeps { await shelf.restore(looks: tried.looks, of: tried.spot) }
+    }
+
     public func useAll(_ target: LookTarget) async {
         await aim(at: target)
         await shelf.follow()
+        if let spot = target.spot { await shelf.dropSizes(of: spot) }
     }
 
     public func warm(theme name: String) {
@@ -84,10 +159,5 @@ public final class LookStudio {
 
     public func wear(picture: URL) async {
         _ = await ensurePanel().wear(picture: picture)
-    }
-
-    public func close() async {
-        await shelf.save()
-        model.host.keepWornPictures()
     }
 }

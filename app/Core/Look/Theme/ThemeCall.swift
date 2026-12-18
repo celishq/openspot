@@ -60,7 +60,7 @@ enum ThemeCall: NounCall, Equatable {
         let used = themes.readInUse()
         return themes.scan().items.map { item in
             let theme = ThemeFolder.read(builtIn: themes.builtIn, copy: item.file)
-            return ListedTheme(name: item.name, isBuiltIn: item.isBuiltIn, isUsed: item.name == used, theme: theme, isDraft: !item.isBuiltIn && themes.readIsDraft(item.name), isEdited: !item.isBuiltIn && themes.stash(of: item.name).readIsEdited())
+            return ListedTheme(name: item.name, isBuiltIn: item.isBuiltIn, isUsed: item.name == used, theme: theme, isEdited: !item.isBuiltIn && themes.stash(of: item.name).readIsEdited())
         }
     }
 

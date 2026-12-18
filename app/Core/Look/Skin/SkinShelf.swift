@@ -35,7 +35,7 @@ public final class SkinShelf {
     @ObservationIgnored var pending: Task<Void, Never>?
     @ObservationIgnored var writes: Task<Void, Never>?
     @ObservationIgnored var edits = 0
-    @ObservationIgnored public internal(set) var isHeld = false
+    public internal(set) var isHeld = false
     @ObservationIgnored var heldFrom: Skin?
 
     public init(folder: URL, looks: URL, config: ConfigFile, pause: Duration = .milliseconds(250), labels: @escaping @Sendable (URL) async -> [String: Double], wear: @escaping (Skin?) -> Void, wearSpots: @escaping ([String: Skin?]) -> Void = { _ in }, lift: @escaping @Sendable (URL, URL) async -> Bool = { _, _ in false }) {
@@ -57,7 +57,7 @@ public final class SkinShelf {
             if let spot = target.id {
                 let own = target == .everyCard ? nil : panel?.cardLooks[spot]
                 follows = target != .everyCard && own == nil
-                switch own ?? panel?.cardLook.map({ CardLookChoice.worn($0) }) {
+                switch own ?? (target == .everyCard ? panel?.cardLook.map { CardLookChoice.worn($0) } : panel?.cardLook(of: spot)) {
                 case .worn(let name)?: edited = Skin.look(named: name, in: looks)
                 case .plain?, nil: edited = nil
                 }
@@ -89,10 +89,21 @@ public final class SkinShelf {
 
     public func aim(at next: LookTarget) async {
         guard next != target else { return }
-        await save()
-        target = next
-        fault = nil
-        await read()
+        await carryingTry {
+            await save()
+            target = next
+            fault = nil
+            await read()
+        }
+    }
+
+    public func carryingTry(_ work: () async -> Void) async {
+        guard isHeld else { return await work() }
+        let tried = skin?.picture != heldFrom?.picture ? skin?.picture : nil
+        release(keeps: false)
+        await work()
+        await hold()
+        if let tried { _ = await wear(picture: tried) }
     }
 
     public func newSkin() async {
@@ -235,6 +246,7 @@ public final class SkinShelf {
         pending.cancel()
         self.pending = nil
         guard let skin else { return }
+        if follows, let spot = target.id, spot != target.spot { return await own(skin, for: spot) }
         let last = writes, before = edits
         writes = Task.detached {
             await last?.value
@@ -313,7 +325,7 @@ public final class SkinShelf {
     }
 
     nonisolated static func scan(_ folder: URL, looks: URL, with worn: Skin?) -> SkinList {
-        SkinList.read(skins: folder, looks: looks, with: worn, limit: recentLimit)
+        SkinList.read(skins: folder, looks: looks, with: worn, limit: recentLimit, stock: StockPictures.read())
     }
 
     func hold(_ next: SkinList) {

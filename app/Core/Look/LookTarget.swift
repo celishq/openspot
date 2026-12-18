@@ -31,6 +31,17 @@ public enum LookTarget: Hashable, Sendable {
         }
     }
 
+    public static let frameMark: Character = "@"
+
+    public static func card(_ spot: String, on frame: LookFrame) -> LookTarget {
+        .card("\(spot)\(frameMark)\(frame.name)")
+    }
+
+    public var spot: String? {
+        guard case .card(let id) = self else { return nil }
+        return id.split(separator: Self.frameMark, maxSplits: 1).first.map(String.init) ?? id
+    }
+
     public var isCard: Bool {
         if case .card = self { true } else { false }
     }

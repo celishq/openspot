@@ -17,7 +17,7 @@ struct LookStickers: View {
         SkinsLibrary(isBusy: shelf.isReading, used: shelf.list.stickers, addFile: { isImporting = true }, add: { url in
             Task { await add(url) }
         }, trash: { url in
-            Task { await shelf.trash(photo: url) }
+            Task { await shelf.trash(sticker: url) }
         }, placed: LookStickerLayers(model: model, shelf: shelf, spot: spot))
         .modifier(LookFileDrop(isOn: !shelf.isReading) { await add($0) })
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.image]) { result in
@@ -39,9 +39,19 @@ struct LookStickers: View {
             return
         }
         await model.lookStudio.aim(at: LookTarget(spot))
-        let isAdded = await shelf.addSticker(url, part: .cards, x: SkinSticker.middle, y: SkinSticker.middle, on: model.visible.first { $0.id == spot }?.size)
+        if shelf.follows, LookTarget(spot).spot != spot { await shelf.newLook() }
+        let isAdded = await shelf.addSticker(url, part: .cards, x: SkinSticker.middle, y: SkinSticker.middle, on: frame(of: spot))
         await shelf.refresh()
         if isAdded { open(shelf, onCard: true) }
+    }
+
+    private func frame(of spot: String) -> LookFrame? {
+        let id = LookTarget(spot).spot ?? spot
+        if model.lookCard == id {
+            guard model.lookStudio.isAlone, let frame = model.lookFrame, frame != .menu else { return nil }
+            return frame
+        }
+        return model.visible.first { $0.id == id }.map { .card($0.size) }
     }
 
     private func open(_ shelf: SkinShelf, onCard: Bool) {

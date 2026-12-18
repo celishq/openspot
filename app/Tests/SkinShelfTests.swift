@@ -208,11 +208,166 @@ final class SkinShelfTests: XCTestCase {
         let shelf = shelf()
         await shelf.aim(at: .card("weather"))
 
-        _ = await shelf.addSticker(try picture("horn.png"), part: .cards, x: 0.2, y: 0.3, on: .small)
+        _ = await shelf.addSticker(try picture("horn.png"), part: .cards, x: 0.2, y: 0.3, on: .card(.small))
 
         let horn = try XCTUnwrap(shelf.skin?.stickers.first)
         XCTAssertEqual(horn.fits[SpotSize.small.name], SkinSticker.Fit(x: 0.2, y: 0.3, size: 64))
-        XCTAssertNil(horn.fits[SpotSize.wide.name])
+        XCTAssertEqual(horn.fits[SpotSize.wide.name]?.hidden, true)
+    }
+
+    func testAStickerAddedOnOneSizeShowsOnThatSizeAloneAndNotOnTheWindow() async throws {
+        for focused in SpotSize.all {
+            let shelf = shelf()
+            await shelf.aim(at: .card("weather"))
+
+            _ = await shelf.addSticker(try picture("horn \(focused.name).png"), part: .cards, x: 0.2, y: 0.3, on: .card(focused))
+
+            let horn = try XCTUnwrap(shelf.skin?.stickers.last)
+            for size in SpotSize.all {
+                XCTAssertEqual(horn.on(size).hidden, size != focused, "added on \(focused.name), seen on \(size.name)")
+            }
+            XCTAssertTrue(horn.on(LookFrame.sheet).hidden, "added on \(focused.name), seen on the window")
+        }
+    }
+
+    func testEachStickerOfAllSizesIsListedOncePerFrameAndOneOfOneSizeOnlyThere() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: .card("weather"))
+        _ = await shelf.addSticker(try picture("snowman.png"), part: .cards, x: 0.2, y: 0.3)
+        _ = await shelf.addSticker(try picture("horn.png"), part: .cards, x: 0.4, y: 0.6, on: .card(.wide))
+        let skin = try XCTUnwrap(shelf.skin)
+        let frames: [LookFrame] = [.card(.small), .card(.wide), .sheet]
+
+        let all = skin.framed(on: frames)
+        let wide = skin.framed(on: [.card(.wide)])
+
+        XCTAssertEqual(all.map(\.id), ["snowman.png@small", "snowman.png@wide", "snowman.png@sheet", "horn.png@wide"])
+        XCTAssertEqual(wide.map(\.id), ["snowman.png@wide", "horn.png@wide"])
+        XCTAssertEqual(skin.framed(on: [.card(.small)]).map(\.id), ["snowman.png@small"])
+        XCTAssertEqual(wide.last?.sticker.x, 0.4)
+    }
+
+    func testRemovingAStickerFromOneFrameHidesItThereAndRemovingItFromItsLastFrameDropsIt() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: .card("weather"))
+        _ = await shelf.addSticker(try picture("snowman.png"), part: .cards, x: 0.2, y: 0.3)
+        var skin = try XCTUnwrap(shelf.skin)
+        let frames: [LookFrame] = [.card(.small), .card(.wide)]
+
+        skin.remove(sticker: "snowman.png", on: .card(.wide), of: frames)
+        XCTAssertEqual(skin.framed(on: frames).map(\.id), ["snowman.png@small"])
+
+        skin.remove(sticker: "snowman.png", on: .card(.small), of: frames)
+        XCTAssertEqual(skin.stickers, [])
+    }
+
+    func testAStickerOfTheWindowAndOneOfTheMenuAreTwoStickersThatEachKeepTheirOwnPlace() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: .card("weather"))
+        _ = await shelf.addSticker(try picture("snowman.png"), part: .cards, x: 0.2, y: 0.3, on: .sheet)
+        _ = await shelf.addSticker(try picture("horn.png"), part: .cards, x: 0.7, y: 0.8, on: .menu)
+        await shelf.save()
+        let read = try Skin(folder: try XCTUnwrap(shelf.skin?.folder))
+
+        XCTAssertEqual(read.framed(on: [.sheet]).map(\.id), ["snowman.png@sheet"])
+        XCTAssertEqual(read.framed(on: [.menu]).map(\.id), ["horn.png@menu"])
+        XCTAssertEqual(read.framed(on: [.menu]).first?.sticker.x, 0.7)
+    }
+
+    func testAStickerAddedOnTheWindowShowsThereAloneAndKeepsItsPlaceThroughASave() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: .card("weather"))
+
+        _ = await shelf.addSticker(try picture("horn.png"), part: .cards, x: 0.2, y: 0.3, on: .sheet)
+        await shelf.save()
+        let folder = try XCTUnwrap(shelf.skin?.folder)
+        let horn = try XCTUnwrap(try Skin(folder: folder).stickers.first)
+
+        XCTAssertFalse(horn.on(LookFrame.sheet).hidden)
+        XCTAssertEqual(horn.on(LookFrame.sheet).x, 0.2)
+        XCTAssertTrue(SpotSize.all.allSatisfy { horn.on($0).hidden })
+    }
+
+    func testAStickerOfAllSizesShowsOnOneSizeAndItsFirstMoveThereMakesThatSizeALookOfItsOwn() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: .card("weather"))
+        await shelf.newLook()
+        _ = await shelf.addSticker(try picture("snowman.png"), part: .cards, x: 0.2, y: 0.3)
+        await shelf.save()
+        let shared = try XCTUnwrap(shelf.skin?.folder)
+        let wide = LookTarget.card("weather", on: .card(.wide))
+
+        await shelf.aim(at: wide)
+        XCTAssertTrue(shelf.follows)
+        var next = try XCTUnwrap(shelf.skin)
+        let snowman = try XCTUnwrap(next.stickers.first)
+        var moved = snowman
+        moved.x = 0.8
+        next.stickers[0] = snowman.fitting(moved, on: .card(.wide))
+        shelf.change(next)
+        await shelf.save()
+
+        XCTAssertFalse(shelf.follows)
+        XCTAssertEqual(shelf.target, wide)
+        let own = try XCTUnwrap(shelf.skin)
+        XCTAssertNotEqual(own.folder, shared)
+        XCTAssertNotNil(panel?.cardLooks[wide.id ?? ""])
+        let kept = try XCTUnwrap(try Skin(folder: own.folder).stickers.first)
+        XCTAssertEqual(kept.on(.wide).x, 0.8)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.picture.path))
+        XCTAssertEqual(kept.picture.deletingLastPathComponent().standardizedFileURL, own.folder.standardizedFileURL)
+        XCTAssertEqual(try Skin(folder: shared).stickers.first?.on(.wide).x, 0.2)
+    }
+
+    func testAPictureTriedWhileTheFocusMovesToAnotherSizeLeavesTheFirstAsItWasAndMovesToTheNext() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: .card("weather"))
+        await shelf.newLook()
+        let square = LookTarget.card("weather", on: .card(.square))
+        await shelf.aim(at: square)
+        await shelf.newLook()
+        await shelf.save()
+        let first = try XCTUnwrap(shelf.skin?.folder)
+
+        await shelf.hold()
+        _ = await shelf.wear(picture: try picture("Sea.png"))
+        await shelf.aim(at: .card("weather"))
+
+        XCTAssertTrue(shelf.isHeld)
+        XCTAssertEqual(shelf.target, .card("weather"))
+        XCTAssertEqual(shelf.skin?.picture?.lastPathComponent, "Sea.png")
+        XCTAssertNil(try Skin(folder: first).picture)
+
+        shelf.release(keeps: true)
+        await shelf.save()
+        let next = try XCTUnwrap(shelf.skin?.folder)
+        XCTAssertEqual(try Skin(folder: next).picture?.lastPathComponent, "Sea.png")
+        XCTAssertNil(try Skin(folder: first).picture)
+    }
+
+    func testOneSizeGivenALookOfItsOwnStartsAsACopyAndTheOtherSizesKeepTheSpotsLook() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: .card("weather"))
+        await shelf.newLook()
+        let shared = try XCTUnwrap(shelf.skin?.name)
+        let square = LookTarget.card("weather", on: .card(.square))
+
+        await shelf.aim(at: square)
+        XCTAssertTrue(shelf.follows)
+        XCTAssertEqual(shelf.skin?.name, shared)
+        await shelf.newLook()
+
+        let own = try XCTUnwrap(shelf.skin?.name)
+        XCTAssertNotEqual(own, shared)
+        XCTAssertFalse(shelf.follows)
+        XCTAssertEqual(shelf.panel?.cardLooks["weather"], .worn(shared))
+        XCTAssertEqual(shelf.panel?.cardLook(of: square.id ?? ""), .worn(own))
+        XCTAssertEqual(shelf.panel?.cardLook(of: LookTarget.card("weather", on: .card(.wide)).id ?? ""), .worn(shared))
+        XCTAssertEqual(shelf.panel?.cardLook(of: LookTarget.card("weather", on: .sheet).id ?? ""), .worn(shared))
+
+        await shelf.follow()
+        XCTAssertNil(shelf.panel?.cardLooks[square.id ?? ""])
+        XCTAssertEqual(shelf.panel?.cardLooks["weather"], .worn(shared))
     }
 
     func testANewSkinIsADraftThatOpenspotWearsUntilItIsSaved() async throws {
@@ -320,7 +475,7 @@ final class SkinShelfTests: XCTestCase {
 
         await shelf.aim(at: .card("calendar"))
 
-        XCTAssertEqual(shelf.list.stickers.map(\.lastPathComponent), ["horn.png"])
+        XCTAssertEqual(shelf.list.stickers.map { SkinList.root(of: $0) }, ["horn"])
     }
 
     func testAStickerWithNoSkinMakesASkinOfStickersAloneAndWearsIt() async throws {
@@ -439,6 +594,29 @@ final class SkinShelfTests: XCTestCase {
         XCTAssertEqual(shelf.list.stickers.map { $0.deletingPathExtension().lastPathComponent }, ["snow"])
     }
 
+    func testAGifLeftInALookByAnOldStickerStaysOutOfThePhotos() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture())
+        await shelf.save()
+        let folder = try XCTUnwrap(shelf.skin?.folder)
+        try folder.appendingPathComponent("fish 2.gif").writePicture(kind: .gif)
+        await shelf.refresh()
+
+        XCTAssertEqual(shelf.list.photos.map { $0.deletingPathExtension().lastPathComponent }, ["photo"])
+    }
+
+    func testAMovingPictureWornOnceStaysInThePhotosAndNeverInTheStickers() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture())
+        _ = await shelf.wear(picture: try picture("snow.gif"))
+        _ = await shelf.wear(picture: try picture("Sea.png"))
+        await shelf.save()
+        await shelf.refresh()
+
+        XCTAssertEqual(shelf.list.photos.map(\.lastPathComponent).sorted(), ["Sea.png", "photo.png", "snow.gif"])
+        XCTAssertEqual(shelf.list.stickers, [])
+    }
+
     func testAStickerAddedAgainFromYourStickersStaysOneTileThere() async throws {
         let shelf = shelf()
         _ = await shelf.take(try picture())
@@ -453,21 +631,132 @@ final class SkinShelfTests: XCTestCase {
         XCTAssertEqual(shelf.list.stickers.count, 1)
     }
 
-    func testAPhotoMovedToTheTrashLeavesThePhotosButNotThePictureWorn() async throws {
+    func testAStickerMovedToTheTrashLeavesYourStickersTheDiskAndEveryLookThatWoreIt() async throws {
+        let shelf = shelf()
+        _ = await shelf.addSticker(try picture("horn.png"), part: .cards)
+        _ = await shelf.addSticker(try picture("Moss.png"), part: .cards)
+        await shelf.refresh()
+        let horn = try XCTUnwrap(shelf.list.stickers.first { $0.lastPathComponent.hasPrefix("horn") })
+
+        await shelf.trash(sticker: horn)
+
+        XCTAssertEqual(shelf.list.stickers.map { $0.deletingPathExtension().lastPathComponent }, ["Moss"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: horn.path))
+        XCTAssertEqual(shelf.skin?.stickers.map { $0.picture.deletingPathExtension().lastPathComponent }, ["Moss"])
+        let folder = try XCTUnwrap(shelf.skin?.folder)
+        XCTAssertEqual(try Skin(folder: folder).stickers.count, 1)
+    }
+
+    func testAPhotoMovedToTheTrashLeavesYourPicturesAndTheDisk() async throws {
         let shelf = shelf()
         _ = await shelf.take(try picture())
         _ = await shelf.wear(picture: try picture("Sea.png"))
         _ = await shelf.wear(picture: try picture("Moss.png"))
         await shelf.refresh()
         let sea = try XCTUnwrap(shelf.list.photos.first { $0.lastPathComponent == "Sea.png" })
-        let worn = try XCTUnwrap(shelf.skin?.picture)
 
         await shelf.trash(photo: sea)
-        await shelf.trash(photo: worn)
 
         XCTAssertFalse(shelf.list.photos.contains { $0.lastPathComponent == "Sea.png" })
-        XCTAssertTrue(FileManager.default.fileExists(atPath: worn.path))
-        XCTAssertEqual(shelf.skin?.picture, worn)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sea.path))
+        XCTAssertEqual(shelf.skin?.picture?.lastPathComponent, "Moss.png")
+    }
+
+    func testThePictureThePanelWearsMovedToTheTrashGivesThePanelTheDefaultLook() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture())
+        let worn = try XCTUnwrap(shelf.skin?.picture)
+
+        await shelf.trash(photo: worn)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: worn.path))
+        XCTAssertNil(panel)
+        XCTAssertNil(shelf.panel)
+        XCTAssertTrue(shelf.list.photos.isEmpty)
+    }
+
+    func testThePictureASpotWearsMovedToTheTrashGivesTheSpotTheDefaultLook() async throws {
+        let shelf = shelf()
+        await shelf.aim(at: LookTarget("weather"))
+        _ = await shelf.wear(picture: try picture("Sea.png"))
+        await shelf.refresh()
+        XCTAssertNotNil(panel?.cardLooks["weather"])
+        let worn = try XCTUnwrap(shelf.skin?.picture)
+
+        await shelf.trash(photo: worn)
+
+        XCTAssertNil(panel?.cardLooks["weather"])
+        XCTAssertNil(shelf.skin)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: worn.path))
+    }
+
+    func testThePictureBeingTriedMovedToTheTrashTakesTheTryBackToThePictureWornBefore() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture("Sea.png"))
+        let before = try XCTUnwrap(shelf.skin?.picture)
+        await shelf.hold()
+        _ = await shelf.wear(picture: try picture("Me.png"))
+
+        await shelf.trash(photo: try XCTUnwrap(shelf.skin?.picture))
+
+        XCTAssertEqual(shelf.skin?.picture, before)
+        shelf.release(keeps: false)
+        XCTAssertEqual(shelf.skin?.picture, before)
+    }
+
+    func testThePictureBeingTriedAndWornBeforeMovedToTheTrashEndsOnTheDefaultLook() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture("Sea.png"))
+        await shelf.hold()
+        _ = await shelf.wear(picture: try picture("photo.png"))
+
+        await shelf.trash(photo: try XCTUnwrap(shelf.skin?.picture))
+        shelf.release(keeps: false)
+        await shelf.save()
+
+        XCTAssertNil(shelf.skin?.picture)
+        XCTAssertNil(panel?.picture)
+    }
+
+    func testAPictureAddedFromAnOldFileIsTheNewestOfYourPictures() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture())
+        _ = await shelf.wear(picture: try picture("Sea.png"))
+        let old = try picture("Old.png")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: old.path)
+
+        _ = await shelf.wear(picture: old)
+        await shelf.refresh()
+
+        XCTAssertEqual(shelf.list.photos.first?.lastPathComponent, "Old.png")
+    }
+
+    func testCopiesOfStockPicturesTakeNoPlaceInYourPictures() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture("Mine.png"))
+        let folder = try XCTUnwrap(shelf.skin?.folder)
+        let stock = (1...SkinShelf.recentLimit).map { URL(fileURLWithPath: "/app/Pictures/Openspot \($0).jpeg") }
+        for item in stock {
+            let copy = folder.appendingPathComponent("\(item.deletingPathExtension().lastPathComponent) 2.jpeg")
+            try copy.writePicture()
+            SkinFileKind.picture.mark(copy)
+        }
+
+        let list = SkinList.read(skins: root.appendingPathComponent("skins"), looks: looks, with: shelf.panel, limit: SkinShelf.recentLimit, stock: stock)
+
+        XCTAssertEqual(list.photos.map(\.lastPathComponent), ["photo.png"])
+    }
+
+    func testTheStickerAddedLastIsTheFirstOfYourStickers() async throws {
+        let shelf = shelf()
+        _ = await shelf.take(try picture())
+        for index in 0...SkinShelf.recentLimit {
+            _ = await shelf.addSticker(try picture("sticker \(index)a.png"))
+        }
+        await shelf.refresh()
+
+        XCTAssertEqual(shelf.list.stickers.first?.lastPathComponent, "sticker \(SkinShelf.recentLimit)a.png")
+        XCTAssertEqual(shelf.list.stickers.count, SkinShelf.recentLimit)
     }
 
     func testTryingPicturesInTurnKeepsOneCopyOfEachAndTheChosenSettings() async throws {

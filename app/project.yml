@@ -156,7 +156,7 @@ targets:
           cp "$BUILT_PRODUCTS_DIR/openspot-power" "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/openspot-power"
           rm -f "$daemons"/*.power.plist
           sed "s/openspot\.celis\.ai/$PRODUCT_BUNDLE_IDENTIFIER/g" "$SRCROOT/Power/openspot.celis.ai.power.plist" > "$daemons/$PRODUCT_BUNDLE_IDENTIFIER.power.plist"
-      - name: Join the docs, and copy the frames and the themes
+      - name: Join the docs, and copy the frames, the themes, the stickers and the pictures
         basedOnDependencyAnalysis: false
         script: |
           sh "$SRCROOT/../scripts/guide.sh" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/DOCS.md"
@@ -167,6 +167,8 @@ targets:
           cp -R "$SRCROOT/Themes" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Themes"
           rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Stickers"
           cp -R "$SRCROOT/Stickers" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Stickers"
+          rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Pictures"
+          cp -R "$SRCROOT/Pictures" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Pictures"
       - name: Build the programs of the spots
         basedOnDependencyAnalysis: false
         script: |

@@ -274,11 +274,10 @@ final class ThemeFolderTests: XCTestCase {
         let left = try skin(of: "New Look")
         var trashed: [String] = []
 
-        XCTAssertEqual(try themes.make(named: "New Look", isDraft: true) { trashed.append($0.lastPathComponent); try FileManager.default.removeItem(at: $0) }, "New Look")
+        XCTAssertEqual(try themes.make(named: "New Look") { trashed.append($0.lastPathComponent); try FileManager.default.removeItem(at: $0) }, "New Look")
 
         XCTAssertNil(themes.config.read().skin)
         XCTAssertEqual(trashed, [left.lastPathComponent])
-        XCTAssertTrue(themes.readIsDraft("New Look"))
     }
 
     private func skin(of theme: String) throws -> URL {

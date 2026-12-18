@@ -32,6 +32,40 @@ final class LookSpotPickTests: PanelCase {
         XCTAssertNil(model.lookCard)
     }
 
+    func testEndingThePickOfASpotReturnsToTheLookOnTheSamePage() async throws {
+        try await arrange()
+        model.pick("openspot:\(SettingsPage.Section.look.rawValue)")
+        model.tap("a")
+
+        model.endLookPick()
+
+        XCTAssertNil(model.lookCard)
+        XCTAssertNil(model.lookFrame)
+        XCTAssertEqual(model.shownPage, .look)
+    }
+
+    func testTheBackStepFromTheLookOfASpotReturnsToTheLookOfTheTheme() async throws {
+        try await arrange()
+        model.pick("openspot:\(SettingsPage.Section.look.rawValue)")
+        model.tap("a")
+        XCTAssertTrue(model.canGoBack)
+
+        model.goBack()
+
+        XCTAssertNil(model.lookCard)
+        XCTAssertEqual(model.shownPage, .look)
+    }
+
+    func testLeavingAppearanceKeepsOnlyThePicturesOfTheWornLook() async throws {
+        try await arrange()
+        model.pick("openspot:\(SettingsPage.Section.look.rawValue)")
+        XCTAssertEqual(host.keptWornPictures, 0)
+
+        model.pick("openspot:\(SettingsPage.Section.general.rawValue)")
+
+        XCTAssertEqual(host.keptWornPictures, 1)
+    }
+
     func testAClickOnACardOnAnotherPagePicksNoSpot() async throws {
         try await arrange()
         model.pick("openspot:\(SettingsPage.Section.general.rawValue)")
@@ -92,6 +126,37 @@ final class LookSpotPickTests: PanelCase {
         XCTAssertNil(model.lookFrame)
         model.pickLookFrame(.card(.wide))
         XCTAssertNil(model.lookFrame)
+    }
+
+    func testAClickOnAStickerOfAnotherFramePicksThatFrameAndTheSticker() async throws {
+        try await arrange()
+        model.pick("openspot:\(SettingsPage.Section.look.rawValue)")
+        model.tap("a")
+        model.pickLookFrame(.card(.strip))
+
+        model.pickSticker("fish.gif", on: .menu)
+
+        XCTAssertEqual(model.lookFrame, .menu)
+        XCTAssertEqual(model.lookSticker, "fish.gif")
+    }
+
+    func testWhileAPictureIsChosenTheFocusStaysOnItsSizeAndItsSpot() async throws {
+        try await arrange()
+        model.pick("openspot:\(SettingsPage.Section.look.rawValue)")
+        model.tap("a")
+        model.pickLookFrame(.card(.strip))
+        await model.lookStudio.shelf.hold()
+
+        model.pickLookFrame(.card(.wide))
+        model.tap("b")
+        model.endLookPick()
+
+        XCTAssertEqual(model.lookCard, "a")
+        XCTAssertEqual(model.lookFrame, .card(.strip))
+
+        model.lookStudio.shelf.release(keeps: false)
+        model.pickLookFrame(.card(.wide))
+        XCTAssertEqual(model.lookFrame, .card(.wide))
     }
 
     func testASpotThatOpensASheetOffersItsSheetToStyle() async throws {

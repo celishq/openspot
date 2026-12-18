@@ -4,22 +4,65 @@ import ImageIO
 
 extension SkinShelf {
     public func trash(photo: URL) async {
-        let roots = [folder, looksFolder]
-        await Task.detached { Self.trash(photo: photo, in: roots) }.value
-        await refresh()
+        let root = SkinList.root(of: photo)
+        let isTried = isHeld && skin?.picture.map { SkinList.root(of: $0) == root } == true
+        var shown = list
+        shown.photos.removeAll { SkinList.root(of: $0) == root }
+        hold(shown)
+        await save()
+        let (config, folder, looks) = (config, folder, looksFolder)
+        let wasWorn = await Task.detached { Self.trash(photo: photo, in: folder, looks: looks, config: config) }.value
+        if wasWorn {
+            heldFrom = nil
+            return await put(on: nil)
+        }
+        await rereadWorn()
+        if isTried {
+            if let back = heldFrom { change(back) } else { takeOffPicture() }
+        }
+        await read()
     }
 
-    nonisolated static func trash(photo: URL, in roots: [URL]) {
+    func rereadWorn() async {
+        let (config, folder, looks) = (config, folder, looksFolder)
+        let (found, panel, spots) = await Task.detached { () -> (SkinList, Skin?, [String: Skin?]) in
+            let panel = Skin.worn(in: config.read())
+            return (Self.scan(folder, looks: looks, with: panel), panel, Skin.readCardLooks(of: panel, in: looks))
+        }.value
+        edits += 1
+        hold(found)
+        self.panel = panel
+        wear(panel)
+        wearSpots(spots)
+        if isHeld, let held = heldFrom?.folder {
+            heldFrom = await Task.detached { try? Skin(folder: held) }.value
+        }
+    }
+
+    nonisolated static func trash(photo: URL, in folder: URL, looks: URL, config: ConfigFile) -> Bool {
         let files = FileManager.default, root = SkinList.root(of: photo)
-        for base in roots {
+        let worn = Skin.worn(in: config.read())
+        var wasWorn = false
+        for base in [folder, looks] {
             for place in (try? files.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? [] {
-                guard let skin = try? Skin(folder: place) else { continue }
-                let used = Set(([skin.picture] + skin.stickers.map(\.picture)).compactMap { $0?.lastPathComponent })
-                for file in (try? files.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension != "toml" && !used.contains(file.lastPathComponent) && SkinList.root(of: file) == root {
+                guard var skin = try? Skin(folder: place) else { continue }
+                if let picture = skin.picture, SkinList.root(of: picture) == root {
+                    skin.wear(nil, guess: nil)
+                    try? skin.write()
+                    if skin.isLook {
+                        relink(Skin.name(of: place), to: nil, in: folder)
+                        if let worn, worn.folder.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL { relink(Skin.name(of: place), to: nil, of: worn) }
+                    } else if worn?.folder.standardizedFileURL == place.standardizedFileURL {
+                        wasWorn = true
+                    }
+                }
+                let stickers = Set(skin.stickers.map(\.picture.lastPathComponent))
+                for file in (try? files.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension != "toml" && !stickers.contains(file.lastPathComponent) && SkinList.root(of: file) == root {
                     try? files.trashItem(at: file, resultingItemURL: nil)
                 }
             }
         }
+        return wasWorn
     }
 
     public func wear(picture: URL) async -> Bool {
@@ -34,8 +77,9 @@ extension SkinShelf {
         let isFirst = next.picture == nil
         async let read = isFirst ? Task.detached(operation: { SkinAtlas.readFacts(of: picture) }).value : nil
         let copy = await Task.detached(operation: { () -> URL? in
-            guard SkinAtlas.readPhoto(picture, pixels: 64) != nil else { return nil }
-            return try? Self.keep(picture, in: folder)
+            guard SkinAtlas.readPhoto(picture, pixels: 64) != nil, let kept = try? Self.keep(picture, in: folder) else { return nil }
+            SkinFileKind.picture.mark(kept)
+            return kept
         }).value
         let facts = await read
         guard let copy else { return refuse("Openspot cannot read the picture \(picture.lastPathComponent).") }
@@ -95,14 +139,20 @@ extension SkinShelf {
         if picture.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL { return picture }
         let kind = picture.pathExtension.isEmpty ? "png" : picture.pathExtension.lowercased()
         let same = folder.appendingPathComponent("\(picture.deletingPathExtension().lastPathComponent).\(kind)")
-        if FileManager.default.contentsEqual(atPath: same.path, andPath: picture.path) { return same }
+        if FileManager.default.contentsEqual(atPath: same.path, andPath: picture.path) { return touch(same) }
         return try copy(picture, into: folder)
     }
 
     nonisolated static func copy(_ picture: URL, into folder: URL) throws -> URL {
         let place = place(of: picture, as: picture.pathExtension.isEmpty ? "png" : picture.pathExtension.lowercased(), in: folder)
         try FileManager.default.copyItem(at: picture, to: place)
-        return place
+        return touch(place)
+    }
+
+    @discardableResult
+    nonisolated static func touch(_ file: URL) -> URL {
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
+        return file
     }
 
     nonisolated static func place(of picture: URL, as kind: String, in folder: URL) -> URL {
@@ -129,6 +179,8 @@ extension SkinShelf {
         do {
             let copy = place.appendingPathComponent("photo.\(picture.pathExtension.isEmpty ? "png" : picture.pathExtension.lowercased())")
             try files.copyItem(at: picture, to: copy)
+            touch(copy)
+            SkinFileKind.picture.mark(copy)
             let skin = Skin(picture: copy, guess: guess)
             try skin.write()
             return skin

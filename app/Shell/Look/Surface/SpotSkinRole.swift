@@ -15,7 +15,7 @@ extension EnvironmentValues {
     @Entry var spotSkinHand: SpotSkinHand?
     @Entry var spotSkinSpot: String?
     @Entry var spotSkinPart: SkinSticker.Part?
+    @Entry var spotSkinFrame: LookFrame?
     @Entry var spotSkinSize: SpotSize?
-    @Entry var spotStickerModel: SpotsModel?
     @Entry var spotSkinTry: SpotSkinTry?
 }

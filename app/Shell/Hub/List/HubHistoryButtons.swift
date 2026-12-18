@@ -8,7 +8,7 @@ struct HubHistoryButtons: View {
         let hub = model.hub
         Group {
             Button { model.goBack() } label: { Label("Back", systemImage: "chevron.left") }
-                .disabled(!hub.canGoBack)
+                .disabled(!model.canGoBack)
                 .keyboardShortcut("[", modifiers: .command)
                 .help("Back")
             Button { model.goForward() } label: { Label("Forward", systemImage: "chevron.right") }

@@ -25,13 +25,7 @@ struct LookActions: View {
     }
 
     static func leave(model: SpotsModel) {
-        let book = model.settingsBook
-        let isTouched = model.lookStudio.shelf.isChanged
-        Task {
-            await model.lookStudio.close()
-            model.endLookPick()
-            await book.leaveLook(isTouched: isTouched)
-        }
+        Task { await model.leaveLook() }
     }
 
     static func trash(model: SpotsModel) {

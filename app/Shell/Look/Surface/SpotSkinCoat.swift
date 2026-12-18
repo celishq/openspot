@@ -23,7 +23,13 @@ final class SpotSkinCoat {
     }
 
     func worn(of spot: String?) -> SpotWornSkin? {
-        guard let spot, let own = own(of: spot), let own else { return worn }
+        worn(of: spot, on: nil)
+    }
+
+    func worn(of spot: String?, on frame: LookFrame?) -> SpotWornSkin? {
+        guard let spot else { return worn }
+        let sized = frame.flatMap { LookTarget.card(spot, on: $0).id }.flatMap { spots[$0] }
+        guard let own = sized ?? own(of: spot), let own else { return worn }
         return own.lying(on: worn)
     }
 

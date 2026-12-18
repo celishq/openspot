@@ -351,6 +351,7 @@ public final class SpotsModel {
     }
     public private(set) var carried: String?
     public internal(set) var lookCard: String?
+    @ObservationIgnored var wasOnLook = false
     public internal(set) var lookSticker: String?
     public internal(set) var lookFrame: LookFrame?
     public internal(set) var lookFrames: [LookFrame] = []
@@ -398,7 +399,10 @@ public final class SpotsModel {
     @ObservationIgnored public let settingsBook = SettingsBook()
     @ObservationIgnored public private(set) lazy var lookStudio: LookStudio = {
         let studio = LookStudio(model: self)
-        settingsBook.flushLook = { [weak studio] in await studio?.close() }
+        settingsBook.flushLook = { [weak self, weak studio] in
+            await studio?.shelf.save()
+            self?.host.keepWornPictures()
+        }
         return studio
     }()
     @ObservationIgnored private(set) var assignedKeys = SharedKeys()

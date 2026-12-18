@@ -5,7 +5,6 @@ public struct ListedTheme: Identifiable, Equatable, Sendable {
     public let isBuiltIn: Bool
     public let isUsed: Bool
     public let theme: Theme
-    public var isDraft = false
     public var isEdited = false
 
     public var colours: Theme.Colours {

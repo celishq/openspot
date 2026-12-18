@@ -9,11 +9,14 @@ struct LookStickerLayers: View {
 
     var body: some View {
         if let skin = worn {
-            let stickers = skin.on(card).stickers
-            if !stickers.isEmpty {
+            let frames = frames
+            let framed = skin.framed(on: frames)
+            if !framed.isEmpty {
                 LookBlock(title: "On This Look") {
-                    ForEach(stickers) { sticker in
-                        LookStickerOpen(model: model, id: sticker.id) { isOpen in row(sticker, of: skin, isOpen: isOpen) }
+                    ForEach(framed) { placed in
+                        LookStickerOpen(model: model, id: placed.sticker.id, frame: frames.count > 1 ? placed.frame : nil) { isOpen in
+                            row(placed, of: skin, frames: frames, isOpen: isOpen)
+                        }
                     }
                 }
             }
@@ -21,25 +24,38 @@ struct LookStickerLayers: View {
     }
 
     private var worn: Skin? {
-        spot == nil ? shelf.panel : shelf.target == LookTarget(spot) && !shelf.follows ? shelf.skin : nil
+        spot == nil ? shelf.panel : shelf.target.spot == LookTarget(spot).spot && (!shelf.follows || shelf.target.id != shelf.target.spot) ? shelf.skin : nil
     }
 
-    private var card: SpotSize? {
-        spot.flatMap { id in model.lookCard == id ? model.lookSize : model.visible.first { $0.id == id }?.size }
+    private var frames: [LookFrame] {
+        guard let spot, let id = LookTarget(spot).spot else { return [] }
+        guard model.lookCard == id else { return model.visible.first { $0.id == id }.map { [.card($0.size)] } ?? [] }
+        if id != spot { return model.lookFrame.map { [$0] } ?? [] }
+        let looks = shelf.panel?.cardLooks ?? [:]
+        return model.lookFrames.filter { frame in LookTarget.card(id, on: frame).id.map { looks[$0] == nil } != false }
     }
 
-    private func row(_ sticker: SkinSticker, of skin: Skin, isOpen: Bool) -> some View {
-        VStack(alignment: .leading, spacing: SpotTokens.pageLookWords) {
+    private func row(_ placed: FramedSticker, of skin: Skin, frames: [LookFrame], isOpen: Bool) -> some View {
+        let sticker = placed.sticker
+        let name = sticker.picture.deletingPathExtension().lastPathComponent
+        return VStack(alignment: .leading, spacing: SpotTokens.pageLookWords) {
             Button {
-                model.pickSticker(isOpen ? nil : sticker.id, onCard: sticker.part == .cards)
+                guard !isOpen else { return model.pickSticker(nil, onCard: sticker.part == .cards) }
+                if let frame = placed.frame, frame != model.lookFrame { model.pickLookFrame(frame) }
+                model.pickSticker(sticker.id, onCard: sticker.part == .cards)
             } label: {
                 HStack(spacing: SpotTokens.pageRowGap) {
                     SpotSkinStickerView(picture: sticker.picture)
                         .scaledToFit()
                         .frame(width: SpotTokens.pageLookPick, height: SpotTokens.pageLookPick)
-                    Text(sticker.picture.deletingPathExtension().lastPathComponent)
+                    Text(name)
                         .font(SpotType.pageLine)
                         .lineLimit(1)
+                    if frames.count > 1, let frame = placed.frame {
+                        Text(frame.title)
+                            .font(SpotType.pageLine)
+                            .foregroundStyle(.secondary)
+                    }
                     Spacer(minLength: SpotTokens.pageRowGap)
                     Image(systemName: isOpen ? "chevron.down" : "chevron.right")
                         .font(SpotType.pageChevron)
@@ -50,33 +66,19 @@ struct LookStickerLayers: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
-            .overlay(alignment: .trailing) {
-                if isOpen {
-                    Button { remove(sticker, of: skin) } label: {
-                        Image(systemName: "trash")
-                            .foregroundStyle(.secondary)
-                            .frame(width: SpotTokens.lookMoreSide, height: SpotTokens.lookMoreSide)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, SpotTokens.lookMoreSide)
-                    .help("Remove \(sticker.picture.deletingPathExtension().lastPathComponent)")
-                    .accessibilityLabel("Remove sticker")
-                }
-            }
             if isOpen {
                 SkinsSlider(title: "Size", value: sticker.size, range: SkinSticker.sizes) { size in
-                    change(sticker, of: skin) { $0.size = size }
+                    change(placed, of: skin) { $0.size = size }
                 }
                 SkinsSlider(title: "Turn", value: sticker.rotation, range: SkinSticker.turns) { turn in
-                    change(sticker, of: skin) { $0.rotation = turn }
+                    change(placed, of: skin) { $0.rotation = turn }
                 }
                 HStack(spacing: SpotTokens.skinsRowGap) {
                     Text("Layer")
                         .font(SpotType.pageLine)
                         .frame(width: SpotTokens.skinsTitleWidth, alignment: .leading)
                     Spacer()
-                    Picker("Layer", selection: Binding(get: { sticker.depth }, set: { depth in change(sticker, of: skin) { $0.depth = depth } })) {
+                    Picker("Layer", selection: Binding(get: { sticker.depth }, set: { depth in change(placed, of: skin) { $0.depth = depth } })) {
                         ForEach(Self.depths(of: sticker.part), id: \.self) { depth in
                             Label(Self.title(of: depth, on: sticker.part), systemImage: Self.symbol(of: depth)).tag(depth)
                         }
@@ -118,27 +120,20 @@ struct LookStickerLayers: View {
 
     private static func title(of depth: SkinSticker.Depth, on part: SkinSticker.Part) -> String {
         switch (depth, part) {
-        case (.behind, .cards): "Under Picture"
+        case (.behind, .cards): "Under Spot"
         case (.inside, .panel): "Under Words"
-        case (.inside, _): "Over Picture"
-        case (.front, .cards): "Over Words"
+        case (.inside, _): "Inside Spot"
+        case (.front, .cards): "Over Spot"
         case (.behind, _): "Under Spots"
         case (.front, _): "Over Spots"
         }
     }
 
-    private func change(_ sticker: SkinSticker, of skin: Skin, _ work: (inout SkinSticker) -> Void) {
+    private func change(_ placed: FramedSticker, of skin: Skin, _ work: (inout SkinSticker) -> Void) {
         guard var edited = shelf.skin, edited.folder == skin.folder else { return }
-        var next = sticker
+        var next = placed.sticker
         work(&next)
-        edited.fit(next, on: card)
-        shelf.change(edited)
-    }
-
-    private func remove(_ sticker: SkinSticker, of skin: Skin) {
-        guard var edited = shelf.skin, edited.folder == skin.folder else { return }
-        edited.remove(sticker: sticker.id)
-        model.pickSticker(nil, onCard: sticker.part == .cards)
+        edited.fit(next, on: placed.frame)
         shelf.change(edited)
     }
 }

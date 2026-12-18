@@ -6,12 +6,12 @@ struct SkinStickerHandles: View {
     let shelf: SkinShelf
     let skin: Skin
     let part: SkinSticker.Part
-    let card: SpotSize?
+    let frame: LookFrame?
     let room: CGRect
     @State private var start: SkinSticker?
 
     var body: some View {
-        let stickers = skin.on(card).stickers.filter { $0.part == part && !$0.hidden }
+        let stickers = skin.on(frame).stickers.filter { $0.part == part && !$0.hidden }
         ZStack(alignment: .topLeading) {
             ForEach(stickers) { sticker in
                 ForEach(sticker.places, id: \.isFlipped) { place in
@@ -31,7 +31,7 @@ struct SkinStickerHandles: View {
 
     private func remove(_ sticker: SkinSticker) {
         guard var edited = shelf.skin, edited.folder == skin.folder else { return }
-        edited.remove(sticker: sticker.id)
+        edited.remove(sticker: sticker.id, on: frame, of: model.lookFrames)
         model.pickSticker(nil, onCard: sticker.part == .cards)
         shelf.change(edited)
     }
@@ -40,8 +40,12 @@ struct SkinStickerHandles: View {
         let isPicked = model.lookSticker == sticker.id
         return SpotRoundShape(SurfaceEdge(radius: SpotTokens.skinsFrameCorner))
             .stroke(isPicked ? SpotTheme.accent : .clear, lineWidth: SpotTokens.skinsFrameLine)
+            .mask { closeGap }
             .contentShape(Rectangle())
             .frame(width: sticker.size, height: sticker.size)
+            .overlay(alignment: .topTrailing) {
+                if isPicked { close(sticker, turn: sticker.turn(of: place)) }
+            }
             .rotationEffect(.degrees(sticker.turn(of: place)))
             .position(sticker.center(of: place, in: room.size))
             .onTapGesture { model.pickSticker(sticker.id, onCard: part == .cards) }
@@ -50,6 +54,32 @@ struct SkinStickerHandles: View {
             .simultaneousGesture(turn(sticker))
             .accessibilityLabel(sticker.picture.deletingPathExtension().lastPathComponent)
             .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var closeGap: some View {
+        Rectangle()
+            .overlay(alignment: .topTrailing) {
+                Circle()
+                    .frame(width: SpotTokens.skinsCloseSide, height: SpotTokens.skinsCloseSide)
+                    .offset(x: SpotTokens.skinsCloseSide / 2, y: -SpotTokens.skinsCloseSide / 2)
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+    }
+
+    private func close(_ sticker: SkinSticker, turn: Double) -> some View {
+        Button { remove(sticker) } label: {
+            Image(systemName: "xmark.circle.fill")
+                .resizable()
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.secondary)
+                .frame(width: SpotTokens.skinsCloseSide, height: SpotTokens.skinsCloseSide)
+        }
+        .buttonStyle(.plain)
+        .rotationEffect(.degrees(-turn))
+        .offset(x: SpotTokens.skinsCloseSide / 2, y: -SpotTokens.skinsCloseSide / 2)
+        .help(frame.map { "Remove the sticker from \($0.title)" } ?? "Remove the sticker")
+        .accessibilityLabel("Remove sticker")
     }
 
     private func move(_ sticker: SkinSticker, from place: SkinSticker.Place) -> some Gesture {
@@ -90,7 +120,7 @@ struct SkinStickerHandles: View {
 
     private func fit(_ next: SkinSticker) {
         guard var edited = shelf.skin, edited.folder == skin.folder else { return }
-        edited.fit(next, on: card)
+        edited.fit(next, on: frame)
         shelf.change(edited)
     }
 }

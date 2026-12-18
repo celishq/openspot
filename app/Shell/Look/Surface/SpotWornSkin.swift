@@ -12,7 +12,7 @@ struct SpotWornSkin: Equatable, Sendable {
     var hasPhoto: Bool { picture?.key.picture != nil }
 
     func lying(on base: SpotWornSkin?) -> SpotWornSkin {
-        guard picture == nil, let base, base.hasSurface else { return self }
+        guard picture == nil, !skin.isBare, let base, base.hasSurface else { return self }
         return SpotWornSkin(skin: skin.lying(on: base.skin), picture: base.picture)
     }
 

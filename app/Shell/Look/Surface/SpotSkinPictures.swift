@@ -7,7 +7,7 @@ final class SpotSkinPictures {
     static let shared = SpotSkinPictures()
     private static let most = 6
 
-    private var kept: [SpotSkinPicture] = []
+    @ObservationIgnored private var kept: [SpotSkinPicture] = []
     @ObservationIgnored private var loads: [SkinAtlas.Key: Task<SpotSkinPicture?, Never>] = [:]
 
     func cached(_ key: SkinAtlas.Key) -> SpotSkinPicture? {
