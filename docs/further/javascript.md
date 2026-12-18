@@ -52,7 +52,7 @@ item. [Inputs](../reference/javascript-api.md#inputs) says how each type arrives
 ## Put blocks inside blocks
 
 To lay out a sheet, give a block the blocks inside it as `children`. Each child sits in that block, so you don't write
-its `parent`. Ports lists two ports, and the first one names its Return Open in the footer:
+its `parent`. Ports lists two ports, and on the first one the footer shows Open for Return:
 
 ```toml
 main = "ports.js"
