@@ -132,14 +132,14 @@ public struct SpotLock: Equatable, Sendable {
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) async throws -> String {
         try await FileLock(beside: url).hold {
-            let old = try entries().first { $0.source == (landing.predecessor ?? source.text) && (landing.folder == nil || $0.folders == [landing.folder]) }
+            let old = try entries().first { entry in (landing.predecessor.map { entry.source == $0 } ?? source.isRecorded(as: entry.source)) && (landing.folder == nil || entry.folders == [landing.folder]) }
             var facts: Facts?
-            let command = landing.command ?? "openspot spot add \(source.text) --yes"
+            let command = landing.command ?? "openspot spot add \(source.argument) --yes"
             let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, fetch: fetch, landing: landing, replacing: old?.paths ?? [], discard: discard) { work, paths in
                 if let reviewed, try !reviewed.areSame(as: paths, in: work) { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                 if old == nil, !isConfirmed {
-                    let confirm = asking ?? "Openspot added nothing. Run `openspot spot add \(source.text) --yes` to add it."
+                    let confirm = asking ?? "Openspot added nothing. Run `openspot spot add \(source.argument) --yes` to add it."
                     let review: ReviewSpot
                     do {
                         review = try ReviewSpot(spot: SpotPackage(paths: paths, in: work), folder: folder, core: SpotsFolder.core(environment: environment), chains: chains(beside: folder))
@@ -190,7 +190,7 @@ public struct SpotLock: Equatable, Sendable {
     }
 
     private func record(_ entry: Entry) throws {
-        try write(try entries().filter { Set($0.paths).isDisjoint(with: entry.paths) && $0.source != entry.source } + [entry])
+        try write(try entries().filter { Set($0.paths).isDisjoint(with: entry.paths) } + [entry])
     }
 
     public func restore(to folder: URL, isConfirmed: Bool = false) async throws -> CommandAnswer {

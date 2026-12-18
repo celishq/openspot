@@ -6,18 +6,20 @@ public enum SpotSource: Equatable, Sendable {
     case file(URL)
     case github(GitHubImport, spot: String)
     case relay(event: String, store: String)
-    case remoteSpot(RemoteSpot, title: String? = nil)
+    case remoteSpot(RemoteSpot, title: String?)
 
     private static let githubPrefix = "github:"
     private static let relayPrefix = "store:"
+    private static let titleMark: Character = "#"
     private static let git = URL(fileURLWithPath: "/usr/bin/git")
 
     public init(text: String, place: URL) {
         let url = URL(typed: text, in: place)
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else {
-            if let remote = RemoteSpot(text: text) {
-                self = .remoteSpot(remote)
+            let parts = text.split(separator: Self.titleMark, maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+            if let remote = RemoteSpot(text: parts[0]) {
+                self = .remoteSpot(remote, title: parts.dropFirst().first)
                 return
             }
             self = .git(text)
@@ -63,8 +65,18 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url), .file(let url): url.path
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
         case .relay(let event, let store): Self.relayPrefix + store + "#" + event
-        case .remoteSpot(let remote, _): remote.url.absoluteString
+        case .remoteSpot(let remote, let title): remote.url.absoluteString + (title.map { "\(Self.titleMark)\($0)" } ?? "")
         }
+    }
+
+    var argument: String {
+        guard case .remoteSpot(let remote, let title?) = self else { return text }
+        return "\(remote.url.absoluteString) --name '\(title)'"
+    }
+
+    func isRecorded(as recorded: String) -> Bool {
+        if case .remoteSpot(let remote, _) = self, recorded == remote.url.absoluteString { return true }
+        return recorded == text
     }
 
     static func folderName(recorded text: String) -> String {

@@ -180,6 +180,39 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertEqual(Set(try places.lock.entries().map(\.name)), ["home-clocks", "work-clocks"])
     }
 
+    func testTwoNamedRemoteSpotsOfOneSpotKeepTheirNamesThroughAllowAndRestore() async throws {
+        serve("/spots/cities/spot.toml", Self.cities)
+        let address = "\(server)/spots/cities"
+        _ = try await run(["spot", "add", address, "--name", "Home clocks", "--yes"])
+        _ = try await run(["spot", "add", address, "--name", "Work clocks", "--yes"])
+
+        let allowed = try await run(["spot", "allow", "home-clocks", "clipboard"])
+        for name in ["home-clocks", "work-clocks"] { try FileManager.default.removeItem(at: spots.appendingPathComponent("\(name).spot")) }
+        let restored = try await run(["spot", "add", "--yes"])
+
+        XCTAssertEqual(allowed.code, 0, allowed.errors)
+        XCTAssertEqual(restored.code, 0, restored.errors)
+        XCTAssertEqual(Set(try places.lock.entries().map(\.name)), ["home-clocks", "work-clocks"])
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("home-clocks.spot")).title, "Home clocks")
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).title, "Work clocks")
+    }
+
+    func testARemoteSpotThatAnEarlierBuildLockedByItsAddressAloneIsRestoredAndUpdatedInItsFolder() async throws {
+        serve("/spots/cities/spot.toml", Self.cities)
+        let address = "\(server)/spots/cities"
+        try FileManager.default.createDirectory(at: places.lock.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try #"[{ "source": "\#(address)", "paths": ["home-clocks.spot"], "uses": ["network"], "canDo": [] }]"#.write(to: places.lock.url, atomically: true, encoding: .utf8)
+
+        let restored = try await run(["spot", "add", "--yes"])
+        let updated = try await run(["spot", "add", address, "--name", "Home clocks", "--yes"])
+
+        XCTAssertEqual(restored.code, 0, restored.errors)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("home-clocks.spot")).remoteSpot?.url.absoluteString, address)
+        XCTAssertEqual(updated.code, 0, updated.errors)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("home-clocks.spot")).title, "Home clocks")
+        XCTAssertEqual(try places.lock.entries().map(\.name), ["home-clocks"])
+    }
+
     func testTheListNamesTheAddressOfEachRemoteSpot() async throws {
         serve("/spots/cities/spot.toml", Self.cities)
         let address = "\(server)/spots/cities"

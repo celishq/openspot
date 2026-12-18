@@ -10,7 +10,7 @@ public enum SpotCall: NounCall {
     case stats(days: Int, spot: String?, format: Stats.Form, byVersion: Bool = false)
     case show(String)
     case list(core: Bool, form: PrintForm)
-    case add(String?, isConfirmed: Bool, clash: SpotClash?, name: String? = nil)
+    case add(String?, isConfirmed: Bool, clash: SpotClash?)
     case browse(String)
     case remove(String)
     case allow(String, use: String)
@@ -57,9 +57,9 @@ public enum SpotCall: NounCall {
             guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }
             let clash: SpotClash? = fit.has("--replace") ? .replace : fit.has("--keep-both") ? .keepBoth : nil
             guard clash == nil || fit.rest.first.map(StoreSource.namesOneSpot) == true else { return nil }
-            let name = fit.value("--name")
-            guard name == nil || fit.rest.first.flatMap(RemoteSpot.init(text:)) != nil else { return nil }
-            return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash, name: name)
+            guard let name = fit.value("--name") else { return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash) }
+            guard let remote = fit.rest.first.flatMap(RemoteSpot.init(text:)) else { return nil }
+            return Self.add(SpotSource.remoteSpot(remote, title: name).text, isConfirmed: fit.has("--yes"), clash: clash)
         },
         CommandVerb(
             "allow", "<id> <use>",

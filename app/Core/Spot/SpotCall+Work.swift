@@ -61,11 +61,10 @@ extension SpotCall {
                 let list = await api.spotList()
                 return try core ? list.core(form) : list.loaded(form)
             }
-        case .add(let source?, let isConfirmed, let clash, let name):
+        case .add(let source?, let isConfirmed, let clash):
             return CommandAnswer.work {
                 guard StoreSource.namesOneSpot(source) else {
-                    var source = SpotSource(text: source, place: folder)
-                    if case .remoteSpot(let remote, _) = source, let name { source = .remoteSpot(remote, title: name) }
+                    let source = SpotSource(text: source, place: folder)
                     let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()))
                     await app?.spotsChanged()
                     return answer
@@ -83,7 +82,7 @@ extension SpotCall {
             }
         case .browse(let server):
             return { await Self.browse(server, through: places.fetch) }
-        case .add(nil, let isConfirmed, _, _):
+        case .add(nil, let isConfirmed, _):
             return {
                 do {
                     await places.refreshStores(now: RunClock().now())
