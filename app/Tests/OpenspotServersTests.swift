@@ -12,7 +12,7 @@ final class OpenspotServersTests: XCTestCase {
     }
 
     func testProductionRunsSpotsOnOpenspotsServerAndADebugBuildOnLocalhost() {
-        XCTAssertEqual(OpenspotServers.production.server, "https://spots.openspot.sh")
+        XCTAssertEqual(OpenspotServers.production.server, "https://api.openspot.sh")
         XCTAssertEqual(OpenspotServers.local.server, "http://localhost:8792")
     }
 

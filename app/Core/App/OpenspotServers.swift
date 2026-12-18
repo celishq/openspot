@@ -5,7 +5,7 @@ public struct OpenspotServers: Equatable, Sendable {
     public let registry: String
     public let server: String
 
-    public static let production = OpenspotServers(store: StoreAddress(relay: "wss://relay.openspot.sh", blossom: "https://blossom.openspot.sh"), registry: "openspot.sh", server: "https://spots.openspot.sh")
+    public static let production = OpenspotServers(store: StoreAddress(relay: "wss://relay.openspot.sh", blossom: "https://blossom.openspot.sh"), registry: "openspot.sh", server: "https://api.openspot.sh")
     public static let local = OpenspotServers(store: StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788"), registry: "localhost:8789", server: "http://localhost:8792")
 
     public static func of(
