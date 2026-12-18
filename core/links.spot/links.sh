@@ -96,21 +96,33 @@ title=Name
 value=\($v.title | esc)"'
 }
 
-# Keeps the link of the call as a new one, and selects it.
+# Keeps the link of the call as a new one, leaves the page of its form, and selects it.
 keep_link() {
   keep_values=$(checked) || exit 1
   keep_id=$(uuidgen)
   load | jq -c --arg id "$keep_id" --argjson v "$keep_values" '. + [{id: $id, title: $v.title, url: $v.url}]' | store
   read_link "$keep_values" </dev/null
+  [ -z "$route" ] || openspot route back
   openspot select "$keep_id"
 }
 
 prepare
 
 item=$(value openspot.item)
+route=$(value openspot.route)
 
 case "$1" in
   show)
+    case "$route" in
+      new:*)
+        form new "New link" "${route#new:}"
+        exit 0
+        ;;
+      edit:*)
+        form edit "Edit link" "$(load | jq -c --arg id "${route#edit:}" '.[] | select(.id == $id)')"
+        exit 0
+        ;;
+    esac
     printf 'box=list\nrole=list\nhotkeys=true\n\n'
     printf 'button=copy\ntitle=Copy\nshortcut=cmd+return\n\n'
     printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+r\n\n'
@@ -134,21 +146,23 @@ case "$1" in
     keep_link
     ;;
   new)
-    # Asks with its own form, filled with what the call gave, until the form sends a link.
+    # Asks on a page of its own, filled with what the call gave, until its form sends a link.
     if ! openspot_has title || [ -z "$(value input.url)" ]; then
-      form new "New link" "$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')"
+      openspot route push "new:$(jq -nc --arg title "$(value input.title)" --arg url "$(value input.url)" '{$title, $url}')" --title "New link"
       exit 0
     fi
     keep_link
     ;;
   edit)
     if [ -z "$(value input.title)$(value input.url)" ]; then
-      form edit "Edit link" "$(load | jq -c --arg id "$item" '.[] | select(.id == $id)')"
+      openspot route push "edit:$item" --title "Edit link"
       exit 0
     fi
+    [ -z "$route" ] || item=${route#edit:}
     values=$(checked) || exit 1
     load | jq -c --arg id "$item" --argjson v "$values" 'map(if .id == $id then .title = $v.title | .url = $v.url else . end)' | store
     read_link "$values" </dev/null
+    [ -z "$route" ] || openspot route back
     openspot select "$item"
     ;;
   delete)

@@ -48,8 +48,8 @@ extension Spot {
         return form
     }
 
-    func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft, timeout: TimeInterval) async throws {
-        let message = message(action, item: item, inputs: draft.inputs)
+    func submit(_ action: CommandAction, item: SpotItem?, draft: FormDraft, page: String? = nil, timeout: TimeInterval) async throws {
+        let message = message(action, item: item, inputs: (page.map { [.init(key: "openspot.route", value: $0)] } ?? []) + draft.inputs)
         _ = try await output(message.handler, input: message.text, timeout: timeout)
     }
 
