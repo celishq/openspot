@@ -19,12 +19,6 @@ kept() {
   [ ! -s "$servers" ] || sed -e 's|^[a-z]*://||' -e 's|/.*||' "$servers" | awk '!seen[$0]++'
 }
 
-# Prints what you typed in the field $1 of the page, and fails when the page never had it.
-typed() {
-  openspot_input | grep -q "^input\.$1=" || return 1
-  openspot_input | sed -n "s/^input\.$1=//p" | head -1
-}
-
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
 # It browses every server at once, so the page waits for the slowest one alone.
 servers_page() {
@@ -77,7 +71,6 @@ server_page() {
 }
 
 # Prints the third page: what the spot $1 is, where it runs, your remote spots of it, then the name and the settings of the one that Create adds.
-# A page drawn again after a change shows what you typed in each field.
 spot_page() {
   host=$(host "$1")
   if ! browsed=$(openspot spot browse "$1" 2>&1); then
@@ -98,20 +91,8 @@ spot_page() {
     openspot_words yours "Yours" "$yours"
   fi
   printf '\nfield=name\ntitle=Name\n'
-  openspot_kv value "$(typed name || printf '%s' "$title")"
-  settings=$(openspot_input | sed -n 's/^input\.\(setting\.[^=]*=\)/\1/p')
-  printf '%s\n' "$browsed" | TYPED="$settings" awk '
-    BEGIN {
-      RS = ""
-      count = split(ENVIRON["TYPED"], lines, "\n")
-      for (at = 1; at <= count; at++) { cut = index(lines[at], "="); if (cut) typed[substr(lines[at], 1, cut - 1)] = substr(lines[at], cut + 1) }
-    }
-    !/^item=/ {
-      name = $0; sub(/\n.*/, "", name); sub(/^field=/, "", name)
-      block = $0
-      if (name in typed) { gsub(/\nvalue=[^\n]*/, "", block); block = block "\nvalue=" typed[name] }
-      print "\n" block
-    }'
+  openspot_kv value "$title"
+  printf '%s\n' "$browsed" | awk 'BEGIN { RS = "" } !/^item=/ { print "\n" $0 }'
   printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n\nbutton=create\nparent=foot\nclass=bg-accent\ntitle=Create\nshortcut=cmd+return\nclose=false\n'
 }
 

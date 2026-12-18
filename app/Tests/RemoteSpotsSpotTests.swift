@@ -263,18 +263,4 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("signed", in: folder), "account revoke up.test\n")
         }
     }
-
-    func testASpotPageDrawnAgainKeepsTheNameAndTheSettingsYouTyped() async throws {
-        try await withPrivateHome { folder in
-            let remoteSpots = try self.remoteSpots(in: folder)
-
-            let typed = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=https://up.test/spots/weather\ninput.name=Home\ninput.setting.city=Lisbon\n"))
-            let cleared = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=https://up.test/spots/weather\ninput.name=\n"))
-
-            XCTAssertEqual(typed.first { $0.value("field") == "name" }?.value("value"), "Home")
-            XCTAssertEqual(typed.first { $0.value("field") == "setting.city" }?.value("value"), "Lisbon")
-            XCTAssertEqual(cleared.first { $0.value("field") == "name" }?.value("value") ?? "", "")
-            XCTAssertEqual(cleared.first { $0.value("field") == "setting.city" }?.value("value"), "Berlin")
-        }
-    }
 }
