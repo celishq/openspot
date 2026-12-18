@@ -16,16 +16,13 @@ main = "http://localhost:8792/spots/cities"
 title = "Cities"
 icon = "globe"
 
-[uses]
-network = "Runs on a server."
-
 [on]
 "openspot.panel.open" = true
 search = true
 ```
 
-`main` takes an `https` address of any host, or `http` on `localhost`. The spot needs `network` in
-[`[uses]`](../reference/spot-toml.md#uses), or it sends nothing.
+`main` takes an `https` address of any host, or `http` on `localhost`. The spot uses `network` without naming it in
+[`[uses]`](../reference/spot-toml.md#uses).
 
 Before you add the spot, its review says Runs on localhost:8792, so you know where each word goes.
 

@@ -41,7 +41,7 @@ public struct SpotFile: Equatable, Sendable {
         try manifest.triggers.check(manifest, name: name)
         let ownUses = try SpotUse.set(manifest.uses, of: name)
         let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
-        let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
+        let uses = actionUses.values.reduce(ownUses) { $0.union($1) }.union(manifest.remoteSpot == nil ? [] : [.network])
         let written = actions.map(\.reasons).reduce(manifest.reasons) { $0.merging($1) { own, _ in own } }
         let reasons = Dictionary(uniqueKeysWithValues: written.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {

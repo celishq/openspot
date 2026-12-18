@@ -227,14 +227,15 @@ final class RemoteSpotRunTests: SpotRunsCase {
         XCTAssertEqual(answered, "answered item=a\n")
     }
 
-    func testASpotThatDoesNotNameTheNetworkSendsNothing() async throws {
+    func testASpotOnAServerUsesTheNetworkWithoutNamingIt() async throws {
         let url = address()
         serve(url, body: "item=a\n")
+        let spot = try remote(url, "")
 
-        let refused = await reason(try remote(url, ""))
+        let answered = await reason(spot)
 
-        XCTAssertTrue(refused.contains("network"), refused)
-        XCTAssertNil(FakeWeb.asked.withLock { $0.first { $0.url?.absoluteString == url } })
+        XCTAssertEqual(answered, "answered item=a\n")
+        XCTAssertTrue(spot.uses.contains(.network))
     }
 
     func testTheTerminalRunsAWordOfTheServerAndFailsWithItsWhy() async throws {

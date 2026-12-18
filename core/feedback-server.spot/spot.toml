@@ -3,7 +3,6 @@ title = "Feedback on Openspot's server"
 icon = "bubble.left.and.exclamationmark.bubble.right"
 detail = "Opens an issue on Openspot's server"
 places = []
-uses = { network = "Sends your feedback to Openspot." }
 
 [actions.send]
 inputs.message = { type = "text", required = true, description = "What to fix or add" }

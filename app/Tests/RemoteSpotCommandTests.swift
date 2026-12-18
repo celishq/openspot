@@ -119,8 +119,22 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertNil(manifest.fault)
         XCTAssertEqual(manifest.remoteSpot?.url.absoluteString, address)
         XCTAssertEqual(manifest.title, "Cities")
-        XCTAssertTrue(manifest.uses.contains("network"), "\(manifest.uses)")
         XCTAssertEqual(try places.lock.entries().map(\.source), [address])
+    }
+
+    func testAddKeepsTheUsesOfTheServerInEitherFormAndTheSpotUsesTheNetwork() async throws {
+        let tables = ["[uses]\nclipboard = \"Copies a city.\"\n", "uses = { clipboard = \"Copies a city.\" }\n"]
+        for (index, table) in tables.enumerated() {
+            serve("/spots/cities\(index)/spot.toml", "main = \"cities.js\"\ntitle = \"Cities\"\n\(table)")
+
+            let refused = try await run(["spot", "add", "\(server)/spots/cities\(index)"])
+            let added = try await run(["spot", "add", "\(server)/spots/cities\(index)", "--yes"])
+
+            XCTAssertTrue(refused.errors.contains("Runs on\n"), refused.errors)
+            XCTAssertEqual(added.code, 0, added.errors)
+            let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().scripts.first { $0.id == "cities\(index)" })
+            XCTAssertEqual(spot.uses, [.clipboard, .network], table)
+        }
     }
 
     func testAddKeepsTheAuthorizeTableOfTheServerSoTheReviewSaysTheSpotAuthorizesAsYou() async throws {

@@ -13,12 +13,8 @@ extension Manifest {
                 lines.insert("\(key) = \(quoted(value))", at: 0)
             }
         }
-        var written = lines.joined(separator: "\n")
-        let folder = "\(remote.id).\(SpotPackage.fileExtension)"
-        if !Manifest(text: written, folder: folder).uses.contains(SpotUse.network.rawValue) {
-            written += "\n[\(usesKey)]\n\(SpotUse.network.rawValue) = \"Runs on \(remote.host).\"\n"
-        }
-        let manifest = Manifest(text: written, folder: folder)
+        let written = lines.joined(separator: "\n")
+        let manifest = Manifest(text: written, folder: "\(remote.id).\(SpotPackage.fileExtension)")
         if let fault = manifest.fault { throw SpotError.failed(1, "The \(fileName) of \(remote.url.absoluteString) cannot load: \(fault)") }
         guard manifest.remoteSpot == remote else { throw SpotError.failed(1, "The \(fileName) of \(remote.url.absoluteString) cannot load.") }
         return written
