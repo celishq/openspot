@@ -9,6 +9,7 @@ struct HubScroll: ViewModifier {
         content
             .scrollPosition($position)
             .onScrollPhaseChange { _, phase, context in
+                HubIconPictures.shared.scrolls(phase != .idle)
                 guard phase == .idle else { return }
                 hub.keep(listOffset: context.geometry.contentOffset.y + context.geometry.contentInsets.top)
             }

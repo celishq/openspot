@@ -26,12 +26,18 @@ struct HubRow: View {
         }
         .frame(height: isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
         .modifier(HubItemDrag(model: model, id: item.id))
-        .help(item.note ?? "")
+        .modifier(HubRowNote(note: item.note))
         .accessibilityLabel(item.title)
     }
 
     private func icon(side: CGFloat) -> some View {
-        HubItemIcon(model: model, kind: item.kind, side: side)
-            .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.pageTileCorner)))
+        Group {
+            if item.kind == .page(.account) {
+                HubItemIcon(model: model, kind: item.kind, side: side)
+            } else {
+                HubIconPicture(model: model, kind: item.kind, side: side)
+            }
+        }
+        .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.pageTileCorner)))
     }
 }
