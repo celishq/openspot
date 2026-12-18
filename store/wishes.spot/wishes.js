@@ -215,47 +215,51 @@ async function list(env) {
   const group = env.settings.group === "Price" ? "Price" : "Type"
   const blocks = [{ frame: "", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
   blocks.push({ field: "search", variant: "search", placeholder: "Search wishes" })
-  blocks.push({ box: "items", role: "list", recents: "false", hotkeys: "true", new: "new" })
-  let section = null, sections = 0
+  const items = []
+  let section = null, sections = 0, box = null
   for (const { section: name, wish } of arrange(wishes, group)) {
     if (name !== section) {
       section = name
-      blocks.push(...env.group(`s${++sections}`, name, "items"))
+      box = { box: `s${++sections}`, children: [] }
+      items.push({ text: `${box.box}-head`, class: "font-section", value: name }, box)
     }
     const type = wish.type || "Other"
     const picture = /^https:\/\//.test(wish.picture) ? wish.picture : icons[type] || "gift"
     const words = detail(wish, group)
-    blocks.push(...env.item({
-      item: wish.id, parent: `s${sections}`, title: wish.title, detail: words, icon: picture, url: wish.link || undefined, "data.url": wish.link || undefined,
-      keywords: [shop(wish.link), type],
-    }, wish.link && "Open in Browser"))
+    const children = wish.link ? [{ button: "press", title: "Open in Browser" }] : []
     if (/^https:\/\//.test(wish.picture)) {
-      blocks.push({ box: `p${wish.id}`, role: "peek", parent: wish.id, class: "flex-col gap-inner" })
-      blocks.push({ picture: `i${wish.id}`, parent: `p${wish.id}`, value: wish.picture, class: "size-32 rounded-inner" })
-      blocks.push({ text: `n${wish.id}`, parent: `p${wish.id}`, title: wish.title, class: "font-title" })
-      blocks.push({ text: `d${wish.id}`, parent: `p${wish.id}`, title: words })
+      children.push({ box: `p${wish.id}`, role: "peek", class: "flex-col gap-inner", children: [
+        { picture: `i${wish.id}`, value: wish.picture, class: "size-32 rounded-inner" },
+        { text: `n${wish.id}`, title: wish.title, class: "font-title" },
+        { text: `d${wish.id}`, title: words },
+      ] })
     }
+    box.children.push({
+      item: wish.id, title: wish.title, detail: words, icon: picture, url: wish.link || undefined, "data.url": wish.link || undefined,
+      keywords: [shop(wish.link), type], children,
+    })
   }
   if (ownTypes(types).length) {
-    blocks.push({ item: "types", parent: "items", title: "Your types", detail: "The types you added, to delete", icon: "tag", pin: "bottom", action: "route push types", hides: ["edit", "remove"] })
+    items.push({ item: "types", title: "Your types", detail: "The types you added, to delete", icon: "tag", pin: "bottom", action: "route push types", hides: ["edit", "remove"] })
   }
-  blocks.push({
-    item: "share", parent: "items", title: "Share list", detail: `Copies your wishes as text, ${group === "Price" ? "by price range" : "by type"}`,
-    icon: "square.and.arrow.up", pin: "bottom", hides: ["edit", "remove"],
-  })
-  blocks.push({ button: "press", parent: "share", title: "Copy List" })
-  blocks.push({ button: "new", parent: "items", title: "Add wish", icon: "plus.circle.fill", shortcut: "cmd+n", scope: "spot", close: "false", placeholder: "Paste a product link" })
-  blocks.push({ button: "edit", parent: "items", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" })
-  blocks.push({ button: "remove", parent: "items", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Removing the wish.", close: "false" })
+  items.push(
+    {
+      item: "share", title: "Share list", detail: `Copies your wishes as text, ${group === "Price" ? "by price range" : "by type"}`,
+      icon: "square.and.arrow.up", pin: "bottom", hides: ["edit", "remove"], children: [{ button: "press", title: "Copy List" }],
+    },
+    { button: "new", title: "Add wish", icon: "plus.circle.fill", shortcut: "cmd+n", scope: "spot", close: "false", placeholder: "Paste a product link" },
+    { button: "edit", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" },
+    { button: "remove", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Removing the wish.", close: "false" },
+  )
+  blocks.push({ box: "items", role: "list", recents: "false", hotkeys: "true", new: "new", children: items })
   return blocks
 }
 
 /** Your types, the page of the types you added, where ⌘⌫ deletes one. */
 async function typesPage(env) {
-  const blocks = [{ frame: "" }, { box: "items", role: "list", recents: "false" }]
-  for (const type of ownTypes(parse(await readBook(env)).types)) blocks.push({ item: typeID(type), parent: "items", title: type, icon: "tag" })
-  blocks.push({ button: "remove", parent: "items", title: "Delete Type", icon: "trash", shortcut: "cmd+backspace", confirm: "Deleting the type.", close: "false" })
-  return blocks
+  const types = ownTypes(parse(await readBook(env)).types).map((type) => ({ item: typeID(type), title: type, icon: "tag" }))
+  const remove = { button: "remove", title: "Delete Type", icon: "trash", shortcut: "cmd+backspace", confirm: "Deleting the type.", close: "false" }
+  return [{ frame: "" }, { box: "items", role: "list", recents: "false", children: [...types, remove] }]
 }
 
 /** What the page of a link gives: from the web, or else from a tab of the same link open in a browser. */
@@ -427,10 +431,9 @@ async function wishForm(title, wish, env, page = {}) {
   }
   blocks.push(price)
   blocks.push({ field: "notes", title: "Notes", placeholder: "Such as size M or a colour", value: wish.notes || undefined })
-  blocks.push({ field: "type", type: "choice", title: "Type", value: typeID(type) })
   const { types } = parse(await readBook(env))
-  for (const one of [...new Set([...builtin, ...ownTypes(types), type])]) blocks.push({ option: typeID(one), parent: "type", title: one })
-  blocks.push({ option: "new", parent: "type", title: "Add type…", icon: "plus" })
+  const options = [...new Set([...builtin, ...ownTypes(types), type])].map((one) => ({ option: typeID(one), title: one }))
+  blocks.push({ field: "type", type: "choice", title: "Type", value: typeID(type), children: [...options, { option: "new", title: "Add type…", icon: "plus" }] })
   blocks.push({ field: "picture", title: "Picture", placeholder: "A link to an image", value: wish.picture || undefined })
   return blocks
 }
@@ -609,7 +612,7 @@ export default {
   search(input) {
     const link = clean(input["openspot.query"])
     if (!/^https?:\/\//.test(link)) return []
-    return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", wait: "Reading the page", detail: link, url: link, "data.url": link }, { button: "press", parent: "add", title: "Add Wish" }]
+    return [{ item: "add", title: "Add to Wishes", icon: "gift", close: "false", wait: "Reading the page", detail: link, url: link, "data.url": link, children: [{ button: "press", title: "Add Wish" }] }]
   },
 
   async remove(input, env) {
