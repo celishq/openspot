@@ -49,6 +49,17 @@ From Terminal, `openspot spot browse <server>` lists the spots, and `openspot sp
 a remote spot of one; see [spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
 in `main`.
 
+## Keep a spot private
+
+A server can keep a spot to its admins. It lists a private spot in `GET /spots`, and serves its `spot.toml`, only to a
+read that an admin's account signed. To anyone else, it lists only its public spots and answers 404 for the private
+`spot.toml`.
+
+When you have an account, Openspot signs each read of a server as you, with an `Authorization: Nostr …` header for the
+address and the method it reads, so a server that knows your account shows you the spots it keeps for you. It signs with no
+question, since you chose the server. With no account on your Mac, Openspot reads the server as anyone, and sees its public
+spots.
+
 ## Know what each word sends
 
 For each word, Openspot sends one `POST` to the address. Its body holds the lines that a script reads on stdin, after
