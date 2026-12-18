@@ -8,15 +8,10 @@ final class HubIconPictures {
     private static let limit = 8 << 20
     private static let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
 
-    private var kept = TileCache<CGImage>(limit: limit, bytes: { $0.bytesPerRow * $0.height })
-    private var palette: SpotPalette?
+    private var kept = TileCache<String, CGImage>(limit: limit, bytes: { $0.bytesPerRow * $0.height })
 
     func picture(_ key: String) -> CGImage? {
-        if palette !== SpotTheme.loaded {
-            palette = SpotTheme.loaded
-            kept.empty()
-        }
-        return kept[key]
+        kept[key]
     }
 
     func draw(_ icon: some View, key: String, side: CGFloat, environment: EnvironmentValues) -> CGImage? {
