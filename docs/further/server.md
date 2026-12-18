@@ -31,10 +31,12 @@ Before you add the spot, its review says Runs on localhost:8792, so you know whe
 
 ## Make a spot of a portal
 
-A spot that a server runs is a portal, at `<server>/spots/<id>`. To make a spot of one, open Portals and type the server's
-address, such as `http://localhost:8792`. Portals lists its portals. Press one to see where it runs, give your spot a
-name, then press Create, which puts its card first on your panel. Portals keeps each server that answers, so its
-portals show the next time you open it.
+A spot that a server runs is a portal, at `<server>/spots/<id>`. To make a spot of one:
+
+1. Open Portals, choose Add a server…, type the server's address, such as `http://localhost:8792`, and press Return.
+   Portals lists its portals, or says why it can't reach the server.
+2. Choose a portal to see where it runs, and give your spot a name.
+3. Press Create. Your spot's card shows first on your panel.
 
 You can make several spots of one portal, each with its own name, settings and card. Each sends its words to the same
 portal, with its own settings.

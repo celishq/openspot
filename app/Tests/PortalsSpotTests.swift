@@ -37,33 +37,42 @@ final class PortalsSpotTests: RepoSpotsCase {
         Frame(known: try await text(spot, word, input))
     }
 
-    func testTypingAServerListsItsSpotsEachOpeningItsPageAndTheSheetKeepsThem() async throws {
+    func testReturnOnPortalsOpensItsSheet() async throws {
         try await withPrivateHome { folder in
-            let portal = try self.portal(in: folder)
+            let portals = try self.portal(in: folder)
 
-            let empty = try await Self.answer(portal, "show", "")
-            let typed = try await Self.answer(portal, "search", "input.openspot.query=https://up.test\n")
-            let kept = try await Self.answer(portal, "show", "")
-
-            XCTAssertEqual(empty.items.map(\.run), [])
-            XCTAssertEqual(typed.items.map(\.title), ["Cities"])
-            XCTAssertEqual(typed.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test/spots/cities")
-            XCTAssertEqual(kept.items.map(\.title), ["Cities"])
+            XCTAssertEqual(portals.mainAct, .sheet)
         }
     }
 
-    func testAServerThatCannotBeReachedSaysWhyAndIsNotKept() async throws {
+    func testAddingAServerKeepsItAndGoesBackToAListOfItsPortals() async throws {
         try await withPrivateHome { folder in
-            let portal = try self.portal(in: folder)
+            let portals = try self.portal(in: folder)
 
-            let typed = try await Self.answer(portal, "search", "input.openspot.query=https://down.test\n")
-            let kept = try await Self.answer(portal, "show", "")
+            let empty = try await Self.answer(portals, "show", "")
+            let added = try await Self.text(portals, "connect", "input.server=https://up.test/\n")
+            let listed = try await Self.answer(portals, "show", "")
 
-            XCTAssertEqual(typed.items.first?.subtitle, "down.test cannot be reached: Could not connect to the server.")
-            XCTAssertEqual(kept.items.map(\.run), [])
+            XCTAssertEqual(empty.items.map(\.title), ["Add a server…"])
+            XCTAssertEqual(empty.items.first?.subtitle, "A server runs portals: spots you make your own")
+            XCTAssertEqual(added, "")
+            XCTAssertEqual(try self.read("routes", in: folder), "route back\n")
+            XCTAssertEqual(listed.items.map(\.title), ["Cities", "Add a server…"])
+            XCTAssertEqual(listed.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test/spots/cities")
         }
     }
 
+    func testAServerThatCannotBeReachedSaysWhyInTheFormAndIsNotKept() async throws {
+        try await withPrivateHome { folder in
+            let portals = try self.portal(in: folder)
+
+            let refused = try await Self.text(portals, "connect", "input.server=https://down.test\n")
+            let listed = try await Self.answer(portals, "show", "")
+
+            XCTAssertEqual(refused, "error=down.test cannot be reached: Could not connect to the server.\n")
+            XCTAssertEqual(listed.items.map(\.title), ["Add a server…"])
+        }
+    }
     func testThePageOfAPortalNamesWhereItRunsAndOffersItsTitleAsTheName() async throws {
         try await withPrivateHome { folder in
             let portals = try self.portal(in: folder)
@@ -86,6 +95,7 @@ final class PortalsSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(try self.read("added", in: folder), "spot add https://up.test/spots/cities --name Home clocks --yes\n")
             XCTAssertEqual(try self.read("placed", in: folder), "panel top home-clocks --select\n")
+            XCTAssertEqual(try self.read("routes", in: folder), "route close\n")
         }
     }
 }

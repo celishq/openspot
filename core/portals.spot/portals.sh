@@ -1,7 +1,7 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Each server whose portals were listed, one address a line.
+# Each server that you added, one address a line.
 servers="$OPENSPOT_DATA/servers"
 
 # Prints the portals of a server, each opening its own page, or an item that says why the server can't be read.
@@ -36,21 +36,36 @@ case "$1" in
     route=$(value openspot.route)
     case "$route" in
       http://* | https://*) page "$route" ;;
+      add)
+        printf 'form=connect\ntitle=Add a server\nwait=Connecting\n\n'
+        printf 'field=server\ntitle=Address\nplaceholder=https://example.com\nrequired=true\n'
+        ;;
       *)
-        printf 'frame=\n\nfield=search\nvariant=search\nplaceholder=Type a server, such as https://example.com\n'
+        printf 'frame=\n\n'
         [ ! -s "$servers" ] || while read -r server; do spots "$server"; done < "$servers"
+        if [ -s "$servers" ]; then
+          openspot_item add "Add a server…" "" plus
+        else
+          openspot_item add "Add a server…" "A server runs portals: spots you make your own" plus
+        fi
+        printf 'action=route push add\n'
         ;;
     esac
     ;;
-  search)
-    query=$(value openspot.query)
-    case "$query" in http://* | https://*) ;; *) exit 0 ;; esac
-    spots "$query" || exit 0
-    grep -qxF "$query" "$servers" 2>/dev/null || printf '%s\n' "$query" >> "$servers"
+  connect)
+    server=$(value server)
+    server=${server%/}
+    if ! why=$(openspot spot browse "$server" 2>&1 >/dev/null); then
+      openspot_kv error "$why"
+      exit 0
+    fi
+    grep -qxF "$server" "$servers" 2>/dev/null || printf '%s\n' "$server" >> "$servers"
+    openspot route back
     ;;
   create)
     added=$(openspot spot add "$(value openspot.route)" --name "$(value name)" --yes) || exit 1
     id=$(printf '%s' "$added" | sed -n 's/^Added \(.*\)\.$/\1/p')
+    openspot route close
     openspot panel top "$id" --select
     ;;
 esac
