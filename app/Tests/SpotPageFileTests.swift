@@ -38,7 +38,7 @@ final class SpotPageFileTests: XCTestCase {
         XCTAssertEqual(page.spot.subtitle, "Counts cups")
         XCTAssertEqual(page.history.version, 1)
         XCTAssertEqual(page.signer?.hasPrefix("@tester·"), true)
-        XCTAssertEqual(page.sentences.map(\.words), ["Can do everything you can. Use it only if you trust its author.", "Copies to your clipboard", "Draws with its own code, outside the sandbox", "Runs only when you use it"])
+        XCTAssertEqual(page.sentences.map(\.words), ["Keeps to itself. It can't read your files or reach the internet, and gets only what you give it.", "Copies to your clipboard", "Runs only when you use it"])
         XCTAssertEqual(page.shown.count, 1)
         XCTAssertEqual(page.samples.card.state.face, .empty)
         XCTAssertTrue(page.samples.hidesView(of: "1-full.frame"))

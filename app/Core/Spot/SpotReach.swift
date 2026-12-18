@@ -24,7 +24,7 @@ public struct SpotReach: Equatable, Sendable {
         self.reachesAnySite = reachesAnySite
     }
 
-    init(spot: Spot) {
+    init(spot: Spot, drawsUnchecked: Bool = false) {
         let uses = spot.uses
         var sends = Sends.nowhere
         if let host = spot.remoteSpot?.host { sends = .sites([host]) }
@@ -36,7 +36,7 @@ public struct SpotReach: Equatable, Sendable {
             folders: spot.writes(in: [:]) ?? [],
             readUses: uses.intersection(Self.readingUses),
             sends: sends,
-            isFull: uses.contains(.fullAccess) || isFullCall || (!spot.isBuiltIn && !spot.views.isEmpty),
+            isFull: uses.contains(.fullAccess) || isFullCall || (drawsUnchecked && !spot.isBuiltIn && !spot.views.isEmpty),
             reachesAnySite: uses.contains(.network) && spot.sites == nil
         )
     }

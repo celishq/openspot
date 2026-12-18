@@ -26,7 +26,7 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertEqual(try reach("uses = { browser = '' }").level, .sends)
         XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").level, .readsAndSends)
         XCTAssertEqual(try reach("uses = { full-access = '' }").level, .fullAccess)
-        XCTAssertEqual(try reach("views = ['week.swift']").level, .fullAccess)
+        XCTAssertEqual(try reach("views = ['week.swift']").level, .keepsToItself)
         XCTAssertEqual(try reach("uses = { app = '' }").level, .fullAccess)
         XCTAssertEqual(try reach("[uses.app]\n\"theme use\" = \"Switches the theme.\"").level, .keepsToItself)
         XCTAssertEqual(try reach("[uses.app]\n\"state backup\" = \"Backs you up.\"").level, .fullAccess)
@@ -53,6 +53,25 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertEqual(review.lead, ReviewSentence(symbol: SpotLevel.readsAndSends.symbol, words: "Reads /tmp/openspot-taxes and sends to api.koinly.io."))
         let text = try review.answer(["show"])
         XCTAssertTrue(text.contains("value=Tax\\nReads /tmp/openspot-taxes and sends to api.koinly.io.\\n"), text)
+    }
+
+    func testABuiltViewThatOpenspotCannotCheckMakesItsSpotFullAccess() throws {
+        let view = Data("import SwiftUI\n".utf8)
+        let files = [
+            SpotPackage.File(path: "cups.spot/cups.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            SpotPackage.File(path: "cups.spot/spot.toml", isExecutable: false, contents: Data("title = 'Cups'\nviews = ['liquid.swift']\n".utf8)),
+            SpotPackage.File(path: "cups.spot/liquid.swift", isExecutable: false, contents: view),
+        ]
+        let carried = SpotPackage.File(path: ViewLibrary.path(beside: "cups.spot/liquid.swift", text: view), isExecutable: false, contents: Data("built".utf8))
+
+        let checked = try ReviewSpot(spot: try SpotPackage(naming: files + [carried]), folder: folder)
+        let unchecked = try ReviewSpot(spot: try SpotPackage(naming: files + [carried]), folder: folder, lacksTools: true)
+        let unbuilt = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder, lacksTools: true)
+
+        XCTAssertEqual(checked.level, .keepsToItself)
+        XCTAssertEqual(unchecked.level, .fullAccess)
+        XCTAssertTrue(unchecked.sentences.map(\.words).contains("Draws its own view, which Openspot can't check. Use it only if you trust its author."))
+        XCTAssertEqual(unbuilt.level, .keepsToItself)
     }
 
     func testCheckSpotsFailsOnASpotThatReadsAndCanReachAnySite() async throws {

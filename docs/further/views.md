@@ -133,6 +133,21 @@ To run an action from a click, call `spot.send` with a value, and declare the ac
 A view that asks people for an action's outputs, such as a picker, ends that call with `spot.send`; see
 [The answer](../reference/protocol.md#the-answer).
 
+## Keep a view to drawing
+
+A view only draws what its block gives it. Openspot checks each view before it builds it, and a view fails to build
+when it:
+
+- imports a module other than SwiftUI, Foundation, Observation or CoreGraphics
+- reads or writes a file, such as with `FileManager` or `contentsOf`
+- reaches a site, opens a link or a window, or uses the clipboard, such as with `URLSession`, `Link` or `openURL`
+- starts a program, or reads the settings or the notifications of another app
+- touches memory directly, such as with `unsafeBitCast` or `withUnsafeBytes`, or calls a function by its name, such as
+  with `dlsym` or `@_silgen_name`
+
+To show a picture, have your spot print it as base64 and make an `NSImage(data:)` of it. Your spot's program does the
+rest, within what its `spot.toml` names.
+
 ## Fix a view that fails to build
 
 To read why a view fails to build, run `openspot check`, or look

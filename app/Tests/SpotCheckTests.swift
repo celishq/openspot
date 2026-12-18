@@ -205,7 +205,7 @@ final class SpotCheckTests: XCTestCase {
             try Data("struct SpotView {}\n".utf8).write(to: file.deletingLastPathComponent().appendingPathComponent(name))
         }
         let tools = folder.appendingPathComponent("tools")
-        try "#!/bin/sh\nexit 0\n".writeScript(to: tools.appendingPathComponent("xcode-select"))
+        for name in ["xcode-select", "nm", "xcrun"] { try "#!/bin/sh\nexit 0\n".writeScript(to: tools.appendingPathComponent(name)) }
         try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -o ] && printf built > \"$2\"; shift; done\n".writeScript(to: tools.appendingPathComponent("swiftc"))
         try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -output ] && printf both > \"$2\"; shift; done\n".writeScript(to: tools.appendingPathComponent("lipo"))
         let views = ViewLibrary(cache: folder.appendingPathComponent("cache"), tools: tools)

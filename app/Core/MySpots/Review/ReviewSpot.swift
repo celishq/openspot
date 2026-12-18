@@ -34,7 +34,7 @@ public struct ReviewSpot: Equatable, Sendable {
         symbol = primary.symbol
         description = primary.subtitle
         self.folder = folder
-        let programs = spot.files.filter { ($0.isExecutable || ViewLibrary.isLibrary($0.path)) && !Self.canShow($0) }.map(\.path)
+        let programs = spot.files.filter { ($0.isExecutable || (lacksTools && ViewLibrary.isLibrary($0.path))) && !Self.canShow($0) }.map(\.path)
         let quiet = Self.quiet
         let release = Self.release(proof, over: spot.roots.first.flatMap { root in folder.flatMap { SpotProof(installedIn: $0.appendingPathComponent(root)) } })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
@@ -48,7 +48,8 @@ public struct ReviewSpot: Equatable, Sendable {
         let installedHosts = Set(manifests.flatMap { $0.1.authorizedHosts.keys })
         let authorizedHosts = scan.scripts.reduce(into: [AuthorizedHost: String]()) { all, script in all.merge(script.authorizedHosts) { kept, _ in kept } }
         let hosts = authorizedHosts.keys.sorted()
-        let reach = SpotReach(joining: scan.scripts.map(SpotReach.init(spot:)))
+        let isUnchecked = lacksTools && !spot.needsCompile
+        let reach = SpotReach(joining: scan.scripts.map { SpotReach(spot: $0, drawsUnchecked: isUnchecked) })
         level = reach.level
         let listed = scan.scripts.compactMap(\.sites)
         let sites = listed.isEmpty ? nil : listed.reduce(into: [String: String]()) { all, own in all.merge(own) { kept, _ in kept } }
@@ -73,7 +74,7 @@ public struct ReviewSpot: Equatable, Sendable {
         ].compactMap { $0 }.joined()
         let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its views. Run `xcode-select --install`."] : []
         let switches = MacAccess.allCases.filter { access in scan.scripts.contains { $0.needs.contains { $0.access == access } } }
-        let drawing = scan.scripts.allSatisfy(\.views.isEmpty) ? [] : ["With its own code, outside the sandbox"]
+        let drawing = scan.scripts.allSatisfy(\.views.isEmpty) ? [] : [isUnchecked ? "Its own view, which Openspot can't check" : "Its own view, checked to draw and do nothing else"]
         let asks = switches.isEmpty ? [] : [MacAccess.names(switches)]
         lines = [
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
@@ -98,7 +99,7 @@ public struct ReviewSpot: Equatable, Sendable {
             + hosts.map { ReviewSentence(symbol: "person.badge.key", words: $0.deed, detail: authorizedHosts[$0].flatMap { $0.isEmpty ? nil : $0 }) }
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
-            + (drawing.isEmpty || uses.contains(.fullAccess) ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws with its own code, outside the sandbox")])
+            + (drawing.isEmpty || !isUnchecked || uses.contains(.fullAccess) ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws its own view, which Openspot can't check. Use it only if you trust its author.")])
             + (ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence) })
             + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
             + found.filter { $0.isShown(with: Set(uses)) }.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence) }

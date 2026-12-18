@@ -23,8 +23,8 @@ tile in the Store, and the sandbox holds the spot to it:
   give it.
 - **Reads and sends.** It names each folder it reads and each site it sends to. `openspot check spots` fails on a spot
   that reads and can reach any site.
-- **Full access.** It runs outside the sandbox, so it can do everything you can. So does a spot with
-  [its own view](docs/further/views.md), and one that may back up or restore Openspot or install an update.
+- **Full access.** It runs outside the sandbox, so it can do everything you can. So does a spot that may back up or
+  restore Openspot or install an update, and one whose [own view](docs/further/views.md) Openspot can't check.
 
 What you give a spot counts as neither: what you type, select, drop or paste into it, and a file or folder you pick in
 its Settings. A spot never gains power through another spot: Openspot refuses a call through a binding, and drops an
@@ -48,8 +48,11 @@ review warns you, but it never blocks the add.
   `pbpaste`, the microphone or camera, another program it starts, another app it drives with `osascript`, and files in
   your home folder.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
-- **Draws** shows for a spot with [its own view](docs/further/views.md). Once you install the spot, the view runs inside
-  Openspot, outside the sandbox. Before that, Openspot runs none of it and shows the spot's plain card.
+- **Draws** shows for a spot with [its own view](docs/further/views.md). Openspot builds the view from its source and
+  checks that it only draws: it reads no file, reaches no site, starts no program and touches no memory directly. A view
+  that does more fails to build and shows why. On a Mac without the Command Line Tools, Openspot can't build or check a
+  view, so it draws the program the author built, and the spot shows as Full access. Before you install the spot,
+  Openspot runs none of its view and shows the spot's plain card.
 
 A spot's page in the Hub says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
 your clipboard or Deletes only its own files, with the reason the spot gives for each use under it, and the mark of the macOS permission that a use needs. A spot with Full
