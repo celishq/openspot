@@ -21,7 +21,7 @@ public struct CommandNoun: Sendable {
         GuideCall.noun, HelpCall.noun, SpotCall.noun, ToastCall.noun, AlertCall.noun, AttachmentCall.noun, SelectCall.noun, RouteCall.noun, SearchCall.noun, StoreCall.noun, CheckCall.noun, RenderCall.noun,
         PlaygroundCall.noun, ColorCall.noun, FolderCall.noun, FileCall.noun, SettingCall.noun, ActionCall.noun, PromptCall.noun, AppCall.noun, StateCall.noun, ThemeCall.noun, BatchCall.noun,
         UpdateCall.noun, VersionCall.noun, AccountCall.noun, ClipboardCall.noun, BrowserCall.noun, SelectionCall.noun, FrontCall.noun, AccessCall.noun, TranslateCall.noun, ImageCall.noun, LinkCall.noun, DateCall.noun, EmojiCall.noun,
-        SymbolsCall.noun, WindowCall.noun, ScreenCall.noun, CalendarCall.noun, RemindersCall.noun, PowerCall.noun, BluetoothCall.noun, DisplayCall.noun, HelperCall.noun, TimerCall.noun, SchemaCall.noun, RunCall.noun, PipeCall.noun, EmitCall.noun, TypesCall.noun, CacheCall.noun, TimelineCall.noun, SessionCall.noun, PanelCall.noun, MediaCall.noun
+        SymbolsCall.noun, WindowCall.noun, ScreenCall.noun, CalendarCall.noun, RemindersCall.noun, PowerCall.noun, BluetoothCall.noun, DisplayCall.noun, HelperCall.noun, TimerCall.noun, SchemaCall.noun, RunCall.noun, PipeCall.noun, EmitCall.noun, TypesCall.noun, CacheCall.noun, TimelineCall.noun, ServerCall.noun, SessionCall.noun, PanelCall.noun, MediaCall.noun
     ]
 
     func verb(of rest: [String]) -> CommandVerb? {

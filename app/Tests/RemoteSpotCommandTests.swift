@@ -343,22 +343,30 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertNil(try signer(of: "\(server)/spots/cities/spot.toml"))
     }
 
-    func testASpotsReadSignsAsYouOnlyToAServerThatYouSignedInTo() async throws {
+    func testASpotsReadSignsAsYouOnlyToAServerThatYouAddedAuthorized() async throws {
         let key = try DemoAccount.alice.key()
         try places.account.keep(key)
         serve("/spots", "frame=\n\nitem=cities\ntitle=Cities\n")
         serve("/spots/cities/spot.toml", Self.cities)
         let browsing = try spot(authorizing: [])
 
-        let allowed = try await run(["account", "allow", server.replacingOccurrences(of: "https://", with: "")])
+        let plain = try await run(["server", "add", server])
+        let anonymousFirst = try await run(["spot", "browse", server], from: browsing)
+        let anonymousSigner = try signer(of: "\(server)/spots")
+        let allowed = try await run(["server", "add", server.replacingOccurrences(of: "https://", with: ""), "--authorize"])
+        let listed = try await run(["server", "list"])
         let signed = try await run(["spot", "browse", server], from: browsing)
         let signedToList = try signer(of: "\(server)/spots")
         let added = try await run(["spot", "add", "\(server)/spots/cities", "--name", "Home", "--yes"], from: browsing)
         let signedToSpot = try signer(of: "\(server)/spots/cities/spot.toml")
-        let revoked = try await run(["account", "revoke", server])
+        let revoked = try await run(["server", "remove", server])
         let anonymous = try await run(["spot", "browse", server], from: browsing)
 
+        XCTAssertEqual(plain.code, 0, plain.errors)
+        XCTAssertEqual(anonymousFirst.code, 0, anonymousFirst.errors)
+        XCTAssertNil(anonymousSigner)
         XCTAssertEqual(allowed.code, 0, allowed.errors)
+        XCTAssertEqual(listed.output, "item=\(host)\nauthorize=true\n")
         XCTAssertEqual(signed.code, 0, signed.errors)
         XCTAssertEqual(signedToList, key.publicKey)
         XCTAssertEqual(added.code, 0, added.errors)
@@ -368,15 +376,15 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertNil(try signer(of: "\(server)/spots"))
     }
 
-    func testOnlyYouOrOpenspotsOwnSpotsSignYouInToAServer() async throws {
+    func testOnlyYouOrOpenspotsOwnSpotsChangeYourServers() async throws {
         var builtIn = try spot(authorizing: [])
         builtIn.isBuiltIn = true
 
-        let refused = try await run(["account", "allow", server], from: try spot(authorizing: []))
-        let allowed = try await run(["account", "allow", server], from: builtIn)
+        let refused = try await run(["server", "add", server, "--authorize"], from: try spot(authorizing: []))
+        let allowed = try await run(["server", "add", server, "--authorize"], from: builtIn)
 
         XCTAssertNotEqual(refused.code, 0)
-        XCTAssertEqual(refused.errors, "Browsing cannot sign you in to a server. Only you can, with `openspot account allow` in Terminal.\n")
+        XCTAssertEqual(refused.errors, "Browsing cannot change your servers. Only you can, in Remote spots or with `openspot server` in Terminal.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
     }
 

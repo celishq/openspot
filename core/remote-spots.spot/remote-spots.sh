@@ -1,8 +1,8 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Each server that you added, one host a line, as its spots name it. An earlier build kept it as you typed it.
-servers="$OPENSPOT_DATA/servers"
+# The servers that an earlier build kept itself, one a line, some as you typed them. Openspot keeps them now.
+moved="$OPENSPOT_DATA/servers"
 
 # Prints the host of the address $1, with its port.
 host() {
@@ -14,9 +14,18 @@ mine() {
   openspot spot list | openspot_rows remote title | awk -F'\t' '$1 != ""'
 }
 
-# Prints the host of each server you added, once.
+# Prints the host of each server you added.
 kept() {
-  [ ! -s "$servers" ] || sed -e 's|^[a-z]*://||' -e 's|/.*||' "$servers" | awk '!seen[$0]++'
+  openspot server list | openspot_rows item | awk '$0 != ""'
+}
+
+# Hands each server that an earlier build kept to Openspot.
+move_kept() {
+  [ -f "$moved" ] || return 0
+  sed -e 's|^[a-z]*://||' -e 's|/.*||' "$moved" | awk '$0 != "" && !seen[$0]++' | while read -r server; do
+    openspot server add "$server" > /dev/null
+  done
+  rm -f "$moved"
 }
 
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
@@ -43,12 +52,12 @@ servers_page() {
     fi
     openspot_kv action "route push $server"
   done < "$browsed/servers"
-  rm -rf "$browsed"
-  if [ -s "$servers" ]; then
+  if [ -s "$browsed/servers" ]; then
     openspot_item add "Add a server…" "" plus
   else
     openspot_item add "Add a server…" "A server runs spots, and each you add is a remote spot" plus
   fi
+  rm -rf "$browsed"
   printf 'action=route push add\n'
 }
 
@@ -96,6 +105,7 @@ spot_page() {
   printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n\nbutton=create\nparent=foot\nclass=bg-accent\ntitle=Create\nshortcut=cmd+return\nclose=false\n'
 }
 
+move_kept
 case "$1" in
   show)
     route=$(value openspot.route)
@@ -103,7 +113,7 @@ case "$1" in
       add)
         printf 'form=connect\ntitle=Add a server\nwait=Connecting\n\n'
         printf 'field=server\ntitle=Address\nplaceholder=example.com\nrequired=true\n\n'
-        printf 'field=signin\ntitle=Sign in as you\ntype=bool\nvalue=false\n'
+        printf 'field=authorize\ntitle=Authorize as you\ntype=bool\nvalue=false\n'
         ;;
       "") servers_page ;;
       */spots/*) spot_page "$route" ;;
@@ -116,8 +126,7 @@ case "$1" in
       exit 0
     fi
     server=$(printf '%s\n' "$listed" | openspot_rows title | head -1)
-    kept | grep -qxF "$server" || printf '%s\n' "$server" >> "$servers"
-    if [ "$(value signin)" = true ]; then openspot account allow "$server" > /dev/null; else openspot account revoke "$server" > /dev/null; fi
+    if [ "$(value authorize)" = true ]; then openspot server add "$server" --authorize; else openspot server add "$server"; fi > /dev/null
     openspot route push "$server" --replace
     ;;
   remove)
@@ -126,8 +135,7 @@ case "$1" in
     openspot spot list | openspot_rows item remote | while IFS="$(printf '\t')" read -r id remote; do
       [ -z "$remote" ] || [ "$(host "$remote")" != "$host" ] || openspot spot remove "$id"
     done
-    kept | grep -vxF "$host" | openspot_keep "$servers"
-    openspot account revoke "$host" > /dev/null
+    openspot server remove "$host" > /dev/null
     ;;
   create)
     openspot spot add "$(value openspot.route)" --name "$(value name)" --yes > /dev/null || exit 1
