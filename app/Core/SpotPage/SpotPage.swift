@@ -20,7 +20,7 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
         self.readme = readme
         shown = readme.blocks(under: spot.name)
         trust = review?.lines ?? []
-        canDo = review?.whatItCanDo
+        canDo = review?.canDo
         self.copy = copy
         samples = SpotSamples.read(of: spot, drawsViews: drawsViews)
         self.history = history

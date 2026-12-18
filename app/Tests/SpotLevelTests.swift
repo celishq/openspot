@@ -50,8 +50,8 @@ final class SpotLevelTests: XCTestCase {
         let review = try ReviewSpot(spot: package, folder: folder)
 
         XCTAssertEqual(review.level, .readsAndSends)
-        XCTAssertEqual(review.whatItCanDo.facts(in: .reads).map(\.words), ["/tmp/openspot-taxes"])
-        XCTAssertEqual(review.whatItCanDo.facts(in: .sends).map(\.words), ["api.koinly.io"])
+        XCTAssertEqual(review.canDo.facts(in: .reads).map(\.words), ["/tmp/openspot-taxes"])
+        XCTAssertEqual(review.canDo.facts(in: .sends).map(\.words), ["api.koinly.io"])
         let text = try review.answer(["show"])
         XCTAssertTrue(text.contains("value=Tax\\nReads /tmp/openspot-taxes and sends to api.koinly.io.\\n"), text)
     }
@@ -63,12 +63,13 @@ final class SpotLevelTests: XCTestCase {
             SpotPackage.File(path: "junk.spot/spot.toml", isExecutable: false, contents: Data("title = 'Junk'\nfiles = [\(folders.map { "'\($0)'" }.joined(separator: ", "))]\nuses = { clipboard = '' }\n".utf8)),
         ])
 
-        let canDo = try ReviewSpot(spot: package, folder: folder).whatItCanDo
+        let canDo = try ReviewSpot(spot: package, folder: folder).canDo
 
         XCTAssertEqual(canDo.facts.map(\.row), [.reads, .runs, .also])
         XCTAssertEqual(canDo.facts(in: .reads).map(\.words), ["5 folders"])
         XCTAssertEqual(canDo.facts(in: .reads).first?.detail, (folders.prefix(3) + ["and 2 more"]).joined(separator: "\n"))
         XCTAssertEqual(canDo.facts(in: .sends), [])
+        XCTAssertEqual(canDo.keys.filter { $0.hasPrefix("Reads") }, folders.map { "Reads: \($0)" })
     }
 
     func testABuiltViewThatOpenspotCannotCheckMakesItsSpotFullAccess() throws {
@@ -86,7 +87,7 @@ final class SpotLevelTests: XCTestCase {
 
         XCTAssertEqual(checked.level, .keepsToItself)
         XCTAssertEqual(unchecked.level, .fullAccess)
-        XCTAssertTrue(unchecked.whatItCanDo.facts.map(\.words).contains("Everything you can"))
+        XCTAssertTrue(unchecked.canDo.facts.map(\.words).contains("Everything you can"))
         XCTAssertEqual(unbuilt.level, .keepsToItself)
     }
 

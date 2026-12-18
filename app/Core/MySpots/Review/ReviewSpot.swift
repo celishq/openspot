@@ -11,11 +11,10 @@ public struct ReviewSpot: Equatable, Sendable {
     public let folder: URL?
     public let subtitle: String
     public let trust: String
-    public let canDo: [String]
     public let uses: [SpotUse]
     public let lines: [ReviewLine]
     public let level: SpotLevel
-    public let whatItCanDo: SpotCanDo
+    public let canDo: SpotCanDo
     public let warnings: [ReviewSentence]
     private let text: String
 
@@ -62,7 +61,6 @@ public struct ReviewSpot: Equatable, Sendable {
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
         let rows = spot.sampleText.map { Frame(text: $0, kinds: primary.kinds).items.map(\.title) } ?? []
-        canDo = canAlso.map { "Can also: \($0)" } + remoteSpots.map(\.deed) + hosts.map(\.deed) + (sites ?? [:]).keys.sorted().map { "Sends to \($0)" } + reach.folders.map { "Reads and changes \(($0 as NSString).abbreviatingWithTildeInPath)" } + runs.map { "Runs by itself: \($0)" } + bindings.map { "Binds \($0.binding.line)" }
         trust = [
             Self.section(Self.serverTitle, remoteSpots.map(\.host)),
             Self.section("Uses", uses.isEmpty ? [] : [uses.map(\.rawValue).joined(separator: ", ")]),
@@ -110,7 +108,7 @@ public struct ReviewSpot: Equatable, Sendable {
             + (drawing.isEmpty || !isUnchecked || isFull ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])
             + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
         let findings = found.filter { $0.isShown(with: Set(uses)) }.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence, row: $0.row) }
-        whatItCanDo = SpotCanDo(everything + shown + reached + running + also + findings)
+        canDo = SpotCanDo(everything + shown + reached + running + also + findings, besides: uses.map { ReviewSentence(use: $0, reason: reasons[$0]) })
         text = [
             ([primary.name, reach.line] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
@@ -313,10 +311,7 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     private static func folders(_ folders: [String]) -> [ReviewSentence] {
-        let shown = folders.map { $0 == Sandbox.anywhere ? "Your home folder" : ($0 as NSString).abbreviatingWithTildeInPath }
-        guard shown.count > SpotCanDo.foldersShown else { return shown.map { ReviewSentence(symbol: "folder", words: $0, row: .reads) } }
-        let named = shown.prefix(SpotCanDo.foldersShown) + ["and \(shown.count - SpotCanDo.foldersShown) more"]
-        return [ReviewSentence(symbol: "folder", words: "\(shown.count) folders", detail: named.joined(separator: "\n"), row: .reads)]
+        folders.map { ReviewSentence(symbol: SpotCanDo.folder, words: $0 == Sandbox.anywhere ? "Your home folder" : ($0 as NSString).abbreviatingWithTildeInPath, row: .reads) }
     }
 
     private static func listed(_ words: [String]) -> String {

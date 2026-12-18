@@ -71,7 +71,7 @@ public struct InstalledSpots: Sendable {
             folder: nil
         )
         let added = review.uses.filter { !entry.uses.contains($0) }
-        return (added.isEmpty ? [] : ["Uses \(added.map(\.rawValue).joined(separator: ", "))"]) + review.canDo.filter { !entry.canDo.contains($0) }
+        return (added.isEmpty ? [] : ["Uses \(added.map(\.rawValue).joined(separator: ", "))"]) + review.canDo.keys.filter { !entry.canDo.contains($0) }
     }
 
     public func readSourceHash(_ id: String) throws -> String? {
