@@ -931,6 +931,7 @@
 		66DBC56C155C42A8C9C717A3 /* SpotRemindersApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6EEE51BE15780871A1B2D5 /* SpotRemindersApp.swift */; };
 		66E01410B02F1CDFA3851F70 /* HubLiftedSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24467F6CF8C832292CD12644 /* HubLiftedSlot.swift */; };
 		66E121503D037D3CBF223A54 /* SpotTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8A26A51100DD5739E85A9D7 /* SpotTimer.swift */; };
+		66ED412B60E2C83A8E9F7DDA /* HubListHover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90B484E17DA1460C00D8CF5B /* HubListHover.swift */; };
 		671B9EECA8FB5B985DF138BC /* CommandKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA16E7FBF760B94A4204F90 /* CommandKind.swift */; };
 		67220AD561D129E1989B01EF /* SpotRuns+Timers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12F3F67B857E9BFA66A635B /* SpotRuns+Timers.swift */; };
 		673181E175080459FDD56699 /* SocketPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E63C8158E402FCAD2460BDD2 /* SocketPath.swift */; };
@@ -3749,6 +3750,7 @@
 		90856F5AC8F58340FB8F1E3A /* SpotNumberTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotNumberTitle.swift; sourceTree = "<group>"; };
 		90980F2ED81B29E2A257C495 /* SpotAudioMix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotAudioMix.swift; sourceTree = "<group>"; };
 		90A039991D63E5AFE9E595E9 /* AppPresence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPresence.swift; sourceTree = "<group>"; };
+		90B484E17DA1460C00D8CF5B /* HubListHover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubListHover.swift; sourceTree = "<group>"; };
 		90C1C2601BCE90E16B8007F0 /* SpotBluetoothCentral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotBluetoothCentral.swift; sourceTree = "<group>"; };
 		90C74D06370B1F751B0468B5 /* SpotFrontWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFrontWindow.swift; sourceTree = "<group>"; };
 		90C8AF55C06A491A565E84CE /* HandleRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandleRegistryTests.swift; sourceTree = "<group>"; };
@@ -6801,6 +6803,7 @@
 				FDA58B3A83173A743A6FC3CE /* HubList.swift */,
 				3481F79562C6DD498322D3F9 /* HubListBar.swift */,
 				FB1F7E234DE6D731EA83ED33 /* HubListColumn.swift */,
+				90B484E17DA1460C00D8CF5B /* HubListHover.swift */,
 				BD1776EBFC04C310817AE124 /* HubListOutline.swift */,
 				46488229474CF125155B3B70 /* HubListToolbar.swift */,
 				E76354C922F962CBD9C03ACA /* HubRow.swift */,
@@ -9733,6 +9736,7 @@
 				FAC1AD29AEBB16682EDBE075 /* HubListBar.swift in Sources */,
 				620E5A83069A8534788883DA /* HubListColumn.swift in Sources */,
 				A2A0A8A27DF9C64E7AFBA288 /* HubListDim.swift in Sources */,
+				66ED412B60E2C83A8E9F7DDA /* HubListHover.swift in Sources */,
 				4CB360A52B0051EA10D5E80C /* HubListOutline.swift in Sources */,
 				675B57BDE7AFD6DB332B1088 /* HubListToolbar.swift in Sources */,
 				A96646B454A98CB830B31665 /* HubOverviewPage.swift in Sources */,
