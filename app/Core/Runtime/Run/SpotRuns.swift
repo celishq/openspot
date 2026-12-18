@@ -22,6 +22,8 @@ public final class SpotRuns {
     @ObservationIgnored public var onReport: (String, SpotRun.Report) -> Void = { _, _ in }
     @ObservationIgnored public var partsArrival: (_ id: String, _ movesLayout: Bool, _ bring: () -> Void) -> Void = { _, _, bring in bring() }
     @ObservationIgnored public let opening: SheetOpening
+    public nonisolated static let showLimit: TimeInterval = 10
+    public nonisolated static let runLimit: TimeInterval = 60
     public let showLimit: TimeInterval
     public let runLimit: TimeInterval
     let attachLimit: TimeInterval
@@ -117,8 +119,8 @@ public final class SpotRuns {
 
     public init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        showLimit: TimeInterval = 10,
-        runLimit: TimeInterval = 60,
+        showLimit: TimeInterval = SpotRuns.showLimit,
+        runLimit: TimeInterval = SpotRuns.runLimit,
         attachLimit: TimeInterval = 3,
         opening: SheetOpening = SheetOpening(),
         clock: RunClock = RunClock(),

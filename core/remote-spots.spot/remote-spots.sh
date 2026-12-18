@@ -20,18 +20,30 @@ kept() {
 }
 
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
+# It browses every server at once, so the page waits for the slowest one alone.
 servers_page() {
   printf 'frame=\n\nbutton=remove\ntitle=Remove\nshortcut=cmd+backspace\nscope=item\nconfirm=Removing the server and your remote spots on it.\nclose=false\n'
-  kept | while read -r server; do
-    if listed=$(openspot spot browse "$server" 2>&1); then
-      count=$(printf '%s\n' "$listed" | grep -c '^item=')
+  browsed=$(mktemp -d)
+  kept > "$browsed/servers"
+  at=0
+  while read -r server; do
+    at=$((at + 1))
+    { openspot spot browse "$server" > "$browsed/$at" 2>&1; echo $? > "$browsed/$at.code"; } &
+  done < "$browsed/servers"
+  wait
+  at=0
+  while read -r server; do
+    at=$((at + 1))
+    if [ "$(cat "$browsed/$at.code")" = 0 ]; then
+      count=$(grep -c '^item=' "$browsed/$at")
       [ "$count" = 1 ] && words="1 spot" || words="$count spots"
       openspot_item "$server" "$(host "$server")" "$words" server.rack
     else
-      openspot_item "$server" "$(host "$server")" "$listed" exclamationmark.triangle
+      openspot_item "$server" "$(host "$server")" "$(cat "$browsed/$at")" exclamationmark.triangle
     fi
     openspot_kv action "route push $server"
-  done
+  done < "$browsed/servers"
+  rm -rf "$browsed"
   if [ -s "$servers" ]; then
     openspot_item add "Add a server…" "" plus
   else

@@ -78,6 +78,14 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertTrue(plain.errors.contains("https"), plain.errors)
     }
 
+    func testBrowseOfAServerThatNeverAnswersEndsWellWithinTheLimitOfAPage() async throws {
+        let listed = try await run(["spot", "browse", server])
+
+        XCTAssertEqual(listed.code, 1)
+        XCTAssertEqual(listed.errors, "\(server.replacingOccurrences(of: "https://", with: "")) did not answer in \(Int(SpotCall.browseWait)) seconds.\n")
+        XCTAssertLessThan(SpotCall.browseWait, SpotRuns.showLimit / 2)
+    }
+
     func testAddTakesTheAddressOfASpotOnAServerAndRunsItThere() async throws {
         serve("/spots/cities/spot.toml", Self.cities)
         let address = "\(server)/spots/cities"

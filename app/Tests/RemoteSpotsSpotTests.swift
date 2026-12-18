@@ -10,6 +10,15 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             https://up.test/spots/weather) printf 'item=https://up.test/spots/weather\\ntitle=Weather\\n\\nfield=setting.city\\ntitle=City\\ntype=text\\nvalue=Berlin\\n' ;;
             https://up.test/spots/cities) printf 'item=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\n' ;;
             https://up.test | up.test | up.test/) printf 'frame=\\ntitle=up.test\\n\\nitem=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
+            one.test | two.test)
+              mine=${3%.test}
+              other=$([ "$mine" = one ] && echo two || echo one)
+              touch '\(folder.path)/'"$mine"
+              tries=0
+              while [ ! -e '\(folder.path)/'"$other" ] && [ "$tries" -lt 50 ]; do sleep 0.1; tries=$((tries + 1)); done
+              [ -e '\(folder.path)/'"$other" ] || { echo "$3 was browsed alone." >&2; exit 1; }
+              printf 'frame=\\ntitle=%s\\n\\nitem=https://%s/spots/cities\\ntitle=Cities\\n' "$3" "$3"
+              ;;
             *) echo "down.test cannot be reached: Could not connect to the server." >&2; exit 1 ;;
           esac
           exit 0
@@ -153,6 +162,20 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(servers.items.first?.title, "down.test")
             XCTAssertEqual(servers.items.first?.subtitle, "down.test cannot be reached: Could not connect to the server.")
+        }
+    }
+
+    func testTheFirstPageBrowsesEachServerAtOnce() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try "one.test\ntwo.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
+
+            let servers = try await Self.answer(remoteSpots, "show", "")
+
+            XCTAssertEqual(servers.items.map(\.title), ["one.test", "two.test", "Add a server…"])
+            XCTAssertEqual(servers.items.prefix(2).map(\.subtitle), ["1 spot", "1 spot"])
         }
     }
 
