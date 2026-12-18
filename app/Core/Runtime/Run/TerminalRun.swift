@@ -6,8 +6,6 @@ public struct TerminalRun {
         public let errors: String
     }
 
-    private static let showLimit: TimeInterval = 10
-    private static let remoteSpotLimit: TimeInterval = 60
     static let errorLimit = 1 << 20
     private static let callID = 1
 
@@ -68,10 +66,10 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account) { return await self.answer(of: remote, limit: isInShow ? Self.showLimit : Self.remoteSpotLimit, frame: frame) }
+        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account) { return await self.answer(of: remote, limit: isInShow ? SpotRuns.showLimit : SpotRuns.runLimit, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
-            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
+            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder, clock: clock
         )
         usage?.track(process, of: spot.id)
@@ -97,12 +95,12 @@ public struct TerminalRun {
     }
 
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
-        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: Self.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
+        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: SpotRuns.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
         defer { script.end() }
-        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil)
+        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil)
         script.send(call)
         let outcome = await withTaskCancellationHandler {
-            await call.outcome(limit: isInShow ? Self.showLimit : nil, clock: clock)
+            await call.outcome(limit: isInShow ? SpotRuns.showLimit : nil, clock: clock)
         } onCancel: {
             call.stop()
         }
@@ -118,11 +116,13 @@ public struct TerminalRun {
     }
 
     private func answer(isolation: isolated (any Actor)? = #isolation, of call: RemoteSpotCall, limit: TimeInterval, frame: (String) -> Void) async -> End {
-        do {
-            let text = try await call.frame(through: fetch, limit: limit)
+        let session = fetch.session()
+        defer { session.finishTasksAndInvalidate() }
+        switch await call.exchange(through: fetch, in: session, limit: limit).frame {
+        case .success(let text):
             if !text.isEmpty { frame(text) }
             return End(code: 0, errors: "")
-        } catch {
+        case .failure(let error):
             return end(of: error, errors: "")
         }
     }

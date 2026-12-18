@@ -405,9 +405,9 @@ public final class SpotRuns {
     }
 
     @discardableResult
-    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: Data, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date, request: String? = nil) -> CallLog.Record? {
+    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: Data, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date, requestLine: String? = nil) -> CallLog.Record? {
         guard records(spot) else { return nil }
-        var record = CallLog.Record(
+        let record = CallLog.Record(
             spot: spot.id,
             arguments: [handler],
             input: input,
@@ -415,9 +415,9 @@ public final class SpotRuns {
             errors: errors,
             end: end,
             started: started,
-            seconds: Date().timeIntervalSince(begin)
+            seconds: Date().timeIntervalSince(begin),
+            requestLine: requestLine
         )
-        record.request = request
         onCall?(record)
         if let log, !Self.isQuiet(event, end) { log.write(record) }
         return record

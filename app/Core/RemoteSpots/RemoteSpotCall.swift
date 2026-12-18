@@ -2,7 +2,7 @@ import Foundation
 
 struct RemoteSpotCall: Sendable {
     struct Exchange: Sendable {
-        let request: String?
+        let requestLine: String?
         let frame: Result<String, SpotError>
     }
 
@@ -19,26 +19,20 @@ struct RemoteSpotCall: Sendable {
         authorization = AuthorizedHost(text: remote.host).flatMap { spot.authorizedHosts[$0] }.map { _ in Authorization(caller: spot, account: account) }
     }
 
-    func frame(through fetch: Fetch, limit: TimeInterval) async throws -> String {
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        return try await exchange(through: fetch, in: session, limit: limit).frame.get()
-    }
-
     func exchange(through fetch: Fetch, in session: URLSession, limit: TimeInterval) async -> Exchange {
         let start = ContinuousClock.now
         let (sent, answer) = await remote.server.answer("\(Server.spotsPath)/\(remote.id)", method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, through: fetch.waiting(limit), in: session, limit: Fetch.mostLimit, authorize: authorization)
         let took = (ContinuousClock.now - start) / .seconds(1)
-        let request = { (outcome: String) in "POST \(sent.absoluteString) · \(outcome) · \(String(format: "%.2f", took)) s" }
+        let requestLine = { (outcome: String) in "POST \(sent.absoluteString) · \(outcome) · \(String(format: "%.2f", took)) s" }
         switch answer {
         case .answered(200, _, _, let body):
-            return Exchange(request: request("200"), frame: .success(body))
+            return Exchange(requestLine: requestLine("200"), frame: .success(body))
         case .answered(let status, _, _, let body):
-            return Exchange(request: request("\(status)"), frame: .failure(.failed(1, remote.server.refusal(status: status, body: body))))
+            return Exchange(requestLine: requestLine("\(status)"), frame: .failure(.failed(1, remote.server.refusal(status: status, body: body))))
         case .failed(.noAccount, let why), .failed(.refused, let why):
-            return Exchange(request: nil, frame: .failure(.failed(1, why)))
+            return Exchange(requestLine: nil, frame: .failure(.failed(1, why)))
         case .failed(_, let why):
-            return Exchange(request: request(why), frame: .failure(.failed(1, why)))
+            return Exchange(requestLine: requestLine(why), frame: .failure(.failed(1, why)))
         }
     }
 }
