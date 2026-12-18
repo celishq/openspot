@@ -23,7 +23,7 @@ struct SpotPath {
     }
 
     func readRefusal(in context: CallContext) -> CommandAPI.Work? {
-        guard let fence = context.readFence(), !SpotUse.runsOutsideTheSandbox(fence.caller.uses) else { return nil }
+        guard let fence = context.readFence() else { return nil }
         let own = context.runs?.environment ?? ProcessInfo.processInfo.environment
         let temp = fence.caller.dataName.map { ScriptProcess.tempFolder(base: own, dataName: $0).path } ?? own["TMPDIR"] ?? NSTemporaryDirectory()
         guard !fence.sandbox.allows(reading: url, data: data?.path, temp: temp, home: own["HOME"] ?? NSHomeDirectory()) else { return nil }

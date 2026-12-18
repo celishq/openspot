@@ -16,6 +16,7 @@ public struct SpotReach: Equatable, Sendable {
     public let sends: Sends
     public let isFull: Bool
     let reachesAnySite: Bool
+    var sites: [String]?
 
     init(folders: [String], readUses: Set<SpotUse>, sends: Sends, isFull: Bool, reachesAnySite: Bool = false) {
         self.folders = folders
@@ -25,7 +26,7 @@ public struct SpotReach: Equatable, Sendable {
         self.reachesAnySite = reachesAnySite
     }
 
-    init(spot: Spot, drawsUnchecked: Bool = false) {
+    init(spot: Spot, settings: [String: [String: String]] = [:], drawsUnchecked: Bool = false) {
         let uses = spot.uses
         var sends = Sends.nowhere
         if let host = spot.remoteSpot?.host { sends = .sites([host]) }
@@ -34,12 +35,13 @@ public struct SpotReach: Equatable, Sendable {
         let calls = spot.listed[.app]
         let isFullCall = uses.contains(.app) && (calls.map { !Self.fullCalls.isDisjoint(with: $0.keys) } ?? true)
         self.init(
-            folders: spot.writes(in: [:]) ?? [],
+            folders: spot.folders(in: settings) ?? [],
             readUses: uses.intersection(Self.readingUses),
             sends: sends,
             isFull: uses.contains(.fullAccess) || isFullCall || (drawsUnchecked && !spot.isBuiltIn && !spot.views.isEmpty),
             reachesAnySite: uses.contains(.network) && spot.listed[.network] == nil
         )
+        sites = spot.listed[.network].map { $0.keys.sorted() }
     }
 
     init(joining reaches: [SpotReach]) {
@@ -71,8 +73,8 @@ public struct SpotReach: Equatable, Sendable {
         switch level {
         case .keepsToItself: "Keeps to itself. It can't read your files or reach the internet, and gets only what you give it."
         case .reads: "Reads \(Self.listed(read)). It has no way to send anything."
-        case .sends: (sites.map { "Sends only to \(Self.listed($0))." } ?? "Can reach the internet.") + " It can't read your files, and gets only what you give it."
-        case .readsAndSends: "Reads \(Self.listed(read)) and sends to \(sites.map(Self.listed) ?? "any site")."
+        case .sends: (sendSites.map { "Sends only to \(Self.listed($0))." } ?? "Can reach the internet.") + " It can't read your files, and gets only what you give it."
+        case .readsAndSends: "Reads \(Self.listed(read)) and sends to \(sendSites.map(Self.listed) ?? "any site")."
         case .fullAccess: "Can do everything you can. Use it only if you trust its author."
         }
     }
@@ -103,7 +105,7 @@ public struct SpotReach: Equatable, Sendable {
         }
     }
 
-    private var sites: [String]? {
+    private var sendSites: [String]? {
         if case .sites(let sites) = sends { return sites.sorted() }
         return nil
     }
