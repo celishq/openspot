@@ -3,7 +3,7 @@
 A spot can run on a server, and Openspot draws what the server answers as it draws any spot. The spot on your Mac is
 one `spot.toml` whose `main` is the server's address. It holds no program, so nothing starts on your Mac.
 
-The examples on this page come from Cities, a spot that shows the time in four cities. Its `cities.js`, in
+The examples on this page use Cities, a spot that shows the time in four cities, on a server at `example.com`. Its `cities.js`, in
 `examples/cities.spot`, runs on your Mac and on a server unchanged.
 
 ## Point main at the server
@@ -12,7 +12,7 @@ Use this when the server runs your spot. Copy its `spot.toml`, and put the addre
 `main`:
 
 ```toml
-main = "http://localhost:8792/spots/cities"
+main = "https://example.com/spots/cities"
 title = "Cities"
 icon = "globe"
 
@@ -24,7 +24,7 @@ search = true
 `main` takes an `https` address of any host, or `http` on `localhost`. The spot uses `network` without naming it in
 [`[uses]`](../reference/spot-toml.md#uses).
 
-Before you add the spot, its review says Runs on localhost:8792, so you know where each word goes.
+Before you add the spot, its review says Runs on example.com, so you know where each word goes.
 
 ## Add a remote spot
 
@@ -88,7 +88,7 @@ When the server answers anything but 200, the card shows the `error` of its JSON
 tries again.
 
 To see each call, run `openspot spot log <id>`. A call to a server shows the address, the status and the time the server
-took, such as `POST http://localhost:8792/spots/cities · 200 · 0.11 s`.
+took, such as `POST https://example.com/spots/cities · 200 · 0.11 s`.
 
 A spot on a server answers the search once typing pauses, as a script does; see
 [How often search comes](../reference/protocol.md#how-often-search-comes).
@@ -99,7 +99,7 @@ When the server must know who sends a word, name its host in [`[authorize]`](../
 
 ```toml
 [authorize]
-"localhost:8792" = "Shows the cities of your account."
+"example.com" = "Shows the cities of your account."
 ```
 
 Each word then carries an `Authorization: Nostr …` header that your account signs, as `env.fetch` does with
