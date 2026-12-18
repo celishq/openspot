@@ -44,6 +44,19 @@ final class PortalTests: XCTestCase {
         XCTAssertEqual(listed.output, "frame=\n\nitem=cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\naction=spot add \(server)/spots/cities\n")
     }
 
+    func testAServerTypedWithoutItsSchemeIsReadOverHttpsOrHttpOnLocalhost() async throws {
+        serve("/spots", "frame=\n\nitem=cities\ntitle=Cities\n")
+        FakeWeb.answers.withLock { $0["http://localhost:8792/spots"] = .init(status: 200, body: Data("frame=\n\nitem=clock\ntitle=Clock\n".utf8), headers: [:]) }
+
+        let remote = try await run(["spot", "browse", server.replacingOccurrences(of: "https://", with: "")])
+        let local = try await run(["spot", "browse", "localhost:8792"])
+
+        XCTAssertEqual(remote.code, 0, remote.errors)
+        XCTAssertTrue(remote.output.hasSuffix("action=spot add \(server)/spots/cities\n"), remote.output)
+        XCTAssertEqual(local.code, 0, local.errors)
+        XCTAssertTrue(local.output.hasSuffix("action=spot add http://localhost:8792/spots/clock\n"), local.output)
+    }
+
     func testListOfAServerThatDoesNotAnswerSaysWhy() async throws {
         serve("/spots", #"{ "error": "Nothing answers GET /spots." }"#, status: 404)
 

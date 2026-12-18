@@ -2,7 +2,7 @@ import Foundation
 
 extension SpotCall {
     static func browse(_ text: String, through fetch: Fetch) async -> CommandAnswer {
-        guard let server = SpotAddress(text: text) else {
+        guard let server = SpotAddress(server: text) else {
             return CommandAnswer(errors: "Openspot reads a server only over https, or http on localhost, such as https://example.com, and got \(text).\n", code: 2)
         }
         do {

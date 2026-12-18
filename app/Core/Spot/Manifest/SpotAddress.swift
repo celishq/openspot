@@ -16,6 +16,15 @@ public struct SpotAddress: Equatable, Hashable, Sendable {
         self.url = url
     }
 
+    init?(server text: String) {
+        guard !text.contains("://") else {
+            self.init(text: text)
+            return
+        }
+        let host = text.split(separator: "/").first.map { $0.split(separator: ":").first.map(String.init) ?? "" }
+        self.init(text: (host == Self.localHost ? "http://" : "https://") + text)
+    }
+
     static func isWritten(_ main: String) -> Bool {
         main.contains("://")
     }

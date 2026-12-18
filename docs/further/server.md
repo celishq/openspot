@@ -33,7 +33,7 @@ Before you add the spot, its review says Runs on localhost:8792, so you know whe
 
 A spot that a server runs is a portal, at `<server>/spots/<id>`. To make a spot of one:
 
-1. Open Portals, choose Add a server…, type the server's address, such as `http://localhost:8792`, and press Return.
+1. Open Portals, choose Add a server…, type the server's address, such as `localhost:8792` or `example.com`, and press Return.
    Portals lists its portals, or says why it can't reach the server.
 2. Choose a portal to see where it runs, and give your spot a name.
 3. Press Create. Your spot's card shows first on your panel.

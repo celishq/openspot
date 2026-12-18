@@ -38,7 +38,7 @@ case "$1" in
       http://* | https://*) page "$route" ;;
       add)
         printf 'form=connect\ntitle=Add a server\nwait=Connecting\n\n'
-        printf 'field=server\ntitle=Address\nplaceholder=https://example.com\nrequired=true\n'
+        printf 'field=server\ntitle=Address\nplaceholder=example.com\nrequired=true\n'
         ;;
       *)
         printf 'frame=\n\n'
