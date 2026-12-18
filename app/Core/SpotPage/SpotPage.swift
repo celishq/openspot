@@ -24,7 +24,7 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
         self.copy = copy
         samples = SpotSamples.read(of: spot, drawsViews: drawsViews)
         self.history = history
-        facts = PageFacts(version: history.version, date: revision?.day(now: now), bytes: review?.shared.files.map { Int64($0.contents.count) } ?? [], runs: review?.lines.first { $0.title == ReviewSpot.runsTitle }?.words ?? [])
+        facts = PageFacts(version: history.version, date: revision?.day(now: now), bytes: review?.shared.files.map { Int64($0.contents.count) } ?? [])
         self.isCard = isCard
     }
 

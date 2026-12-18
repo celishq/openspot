@@ -428,7 +428,7 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(book.items(of: try row("junk/files")), ["/a/one", "/a/two"])
-        XCTAssertEqual(try row("junk/files").detail, "Junk writes only to these folders and the Trash.")
+        XCTAssertEqual(try row("junk/files").detail, "Junk reads and changes only these folders, and can move files to the Trash.")
         await book.remove("/a/one", from: try row("junk/files"))
         await book.remove("/a/two", from: try row("junk/files"))
 

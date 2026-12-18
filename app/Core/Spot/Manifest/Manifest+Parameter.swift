@@ -101,7 +101,7 @@ extension Manifest {
             type = ValueType(.file, isList: true)
             isRequired = false
             defaultValue = folders.joined(separator: "\n")
-            title = "Folders it writes to"
+            title = "Folders it reads and changes"
             icon = "folder"
             detail = nil
             options = []

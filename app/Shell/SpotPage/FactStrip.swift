@@ -16,8 +16,6 @@ struct FactStrip: View {
                 Divider()
             }
             cell("Size", facts.size, facts.files)
-            Divider()
-            cell("Runs", facts.runs, facts.runsLine, wraps: true)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, SpotTokens.pageGroupGap)

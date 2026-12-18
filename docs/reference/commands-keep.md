@@ -62,7 +62,7 @@ Keeps a setting, or removes it with no value.
   a space, the stores split by commas.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
-- A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it writes to in the spot's
+- A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it reads and changes in the spot's
   Settings, or in Terminal.
 
 </details>

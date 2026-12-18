@@ -121,7 +121,7 @@ final class SpotTablesTests: XCTestCase {
         let row = try XCTUnwrap(manifest.settings.first)
 
         XCTAssertEqual(row.id, "files")
-        XCTAssertEqual(row.title, "Folders it writes to")
+        XCTAssertEqual(row.title, "Folders it reads and changes")
         XCTAssertEqual(row.parameter.type, ValueType(.file, isList: true))
         XCTAssertEqual(row.defaultValue, "/a\n/b")
         XCTAssertTrue(row.writes)

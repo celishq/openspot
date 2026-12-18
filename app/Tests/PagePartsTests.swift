@@ -41,23 +41,20 @@ final class PagePartsTests: XCTestCase {
         XCTAssertEqual(HubListItem(id: "cafe", kind: .store(spot), title: "Cafe", line: "").parts, [.stage, .title, .facts, .about])
     }
 
-    func testTheFactsNameTheVersionWithItsDateTheSizeWithItsFilesAndWhenItRuns() {
-        let facts = PageFacts(version: 3, date: "8 Dec", bytes: [1000, 2000], runs: ["Every 60 seconds"])
+    func testTheFactsNameTheVersionWithItsDateAndTheSizeWithItsFiles() {
+        let facts = PageFacts(version: 3, date: "8 Dec", bytes: [1000, 2000])
 
         XCTAssertEqual(facts.version, "3")
         XCTAssertEqual(facts.date, "8 Dec")
         XCTAssertEqual(facts.size, ByteCountFormatter.string(fromByteCount: 3000, countStyle: .file))
         XCTAssertEqual(facts.files, "2 files")
-        XCTAssertEqual(facts.runs, "By Itself")
-        XCTAssertEqual(facts.runsLine, "Every 60 seconds")
     }
 
-    func testASpotWithNoVersionSaysNoneAndAQuietOneRunsOnUse() {
-        let facts = PageFacts(version: nil, date: nil, bytes: [10], runs: [ReviewSpot.quiet])
+    func testASpotWithNoVersionSaysNone() {
+        let facts = PageFacts(version: nil, date: nil, bytes: [10])
 
         XCTAssertEqual(facts.version, "None")
         XCTAssertEqual(facts.files, "1 file")
-        XCTAssertEqual(facts.runs, "On Use")
     }
 
     func testTheActionPlaceShowsTheStateAndLeavesThePanelToItsSwitch() {
