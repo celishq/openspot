@@ -5,11 +5,12 @@ var reads = {
   "in a month": "2026-12-18T08:00:00", "2h": "2026-11-18T16:20:00", "tomorrow 9am": "2026-11-19T09:00:00",
   "monday": "2026-11-16T08:00:00",
 }
-var openspot = {
-  call: (words, stdin) => {
-    if (words[0] !== "date") return { stdout: "", stderr: "", code: 0 }
-    const blocks = String(stdin || "").split("\n").filter(Boolean).map((line) => `words=${line}\n` + (reads[line] ? `item=x\ntime=true\nat=${reads[line]}\n` : ""))
-    return { stdout: blocks.join("\n"), stderr: "", code: 0 }
+var env = {
+  date: {
+    read: async (_, options) => String(options.stdin || "").split("\n").filter(Boolean).map((line) => `words=${line}\n` + (reads[line] ? `item=x\ntime=true\nat=${reads[line]}\n` : "")).join("\n"),
   },
+  link: { read: async () => "" },
+}
+var openspot = {
   blocks: (text) => text.split("\n\n").filter((b) => b.trim()).map((b) => Object.fromEntries(b.split("\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]))),
 }

@@ -407,7 +407,7 @@ final class ReviewSpotTests: XCTestCase {
     }
 
     func testCanAlsoReadsTheCallsOfAnInlineSpot() throws {
-        let review = try ReviewSpot(spot: spot([("bye.spot/bye.js", "export default { async press() { openspot.call([\"app\", \"quit\"]) } }\n", false), ("bye.spot/spot.toml", "title = 'Bye'", false)]), folder: folder)
+        let review = try ReviewSpot(spot: spot([("bye.spot/bye.js", "export default { async press(_, env) { await env.app.quit() } }\n", false), ("bye.spot/spot.toml", "title = 'Bye'", false)]), folder: folder)
 
         XCTAssertTrue(try shown(review).contains("Can also\nCall openspot app quit without app in the uses of its spot.toml\n"))
     }

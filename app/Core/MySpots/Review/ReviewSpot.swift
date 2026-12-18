@@ -283,7 +283,7 @@ public struct ReviewSpot: Equatable, Sendable {
         if has(#"\$HOME/|\$\{HOME\}/|\bhomeDirectoryForCurrentUser\b|\bNSHomeDirectory\b|(^|[\s"'=(])~/"#) { lines.append(CodeFind(line: "Read files in your home folder", sentence: "Works with files in your home folder", symbol: "folder")) }
         for arguments in texts.flatMap(WrittenCalls.calls) {
             guard let needed = SpotUseCall(arguments: arguments, of: id), !uses.contains(needed.use) else { continue }
-            let line = "Call `openspot \(arguments[0]) \(arguments[1])` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
+            let line = "Call `openspot \(arguments.prefix(2).joined(separator: " "))` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
             if !lines.contains(where: { $0.line == line }) { lines.append(CodeFind(line: line, sentence: "\(needed.use.deed) without saying so", symbol: "exclamationmark.triangle", isUndeclared: true)) }
         }
         return lines

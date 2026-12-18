@@ -36,14 +36,10 @@ final class Calculator {
         context = JSContext()
         var failure: String?
         context.exceptionHandler = { _, value in failure = value?.toString() }
-        let call: @convention(block) (JSValue) -> [String: Any] = { argv in
-            let words = (argv.toArray() ?? []).map { "\($0)" }
-            guard words.count == 3, words[0] == "date", words[1] == "read" else { return ["stdout": "", "code": 2] }
-            return ["stdout": DateRead.block(of: words[2], now: Date(timeIntervalSince1970: Self.now / 1000), zone: TimeZone(identifier: "Europe/Berlin")!), "code": 0]
+        let read: @convention(block) (String) -> String = { words in
+            DateRead.block(of: words, now: Date(timeIntervalSince1970: Self.now / 1000), zone: TimeZone(identifier: "Europe/Berlin")!).replacingOccurrences(of: "\n$", with: "", options: .regularExpression)
         }
-        let openspot = JSValue(newObjectIn: context)
-        openspot?.setObject(call, forKeyedSubscript: "call" as NSString)
-        context.setObject(openspot, forKeyedSubscript: "openspot" as NSString)
+        context.setObject(read, forKeyedSubscript: "dateRead" as NSString)
         let text = try String(contentsOf: Self.folder.appendingPathComponent("calculator.js"), encoding: .utf8)
             .replacingOccurrences(of: "export default", with: "globalThis.handlers =")
         context.evaluateScript(text)
@@ -52,7 +48,7 @@ final class Calculator {
         function check(text, locale, zone, currency, rates, failure) {
           let asks = 0
           checked = ""
-          solve(text, { locale, currency, timeZone: zone, now: new Date(\(Self.now)), rates: async () => {
+          solve(text, { locale, currency, timeZone: zone, now: new Date(\(Self.now)), readDate: async (words) => dateRead(words), rates: async () => {
             asks += 1
             const kept = rates ? ratesOf(rates) : null
             return kept ? { rates: kept } : { failure }

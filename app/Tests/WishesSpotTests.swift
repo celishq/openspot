@@ -32,23 +32,25 @@ final class WishesSpotTests: XCTestCase {
         var clipboard = ""
         var store = {}
         var openspot = {
-          call: (words, stdin) => {
-            calls.push(words.join(" "))
-            if (words[0] === "file" && words[1] === "read") return words[2] in files ? { stdout: files[words[2]], stderr: "", code: 0 } : { stdout: "", stderr: "missing", code: 1 }
-            if (words[0] === "file" && words[1] === "write") {
-              if (words[2].startsWith("/gone/")) return { stdout: "", stderr: "missing", code: 1 }
-              files[words[2]] = stdin
-              return { stdout: "", stderr: "", code: 0 }
-            }
-            if (words[0] === "file" && words[1] === "remove") delete files[words[2]]
-            if (words[0] === "clipboard") clipboard = stdin
-            return { stdout: "", stderr: "", code: 0 }
-          },
           \(SpotScript.blocks)
         }
         var env = {
           settings: \(settings),
           currency: "USD",
+          file: {
+            read: async (path) => {
+              calls.push("file read " + path)
+              if (!(path in files)) throw new Error("missing")
+              return files[path].replace(/\\n$/, "")
+            },
+            write: async (path, { stdin }) => {
+              calls.push("file write " + path)
+              if (path.startsWith("/gone/")) throw new Error("missing")
+              files[path] = stdin
+            },
+            remove: async (path) => { calls.push("file remove " + path); delete files[path] },
+          },
+          clipboard: { copy: async (file, { stdin }) => { calls.push("clipboard copy"); clipboard = stdin } },
           cache: { get: async (name) => name in store ? { value: store[name], age: 0 } : null, set: async (name, value) => { store[name] = String(value) } },
           notify: async (words) => { calls.push("notify " + words) },
           select: async (id) => { calls.push("select " + id) },

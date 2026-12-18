@@ -201,7 +201,7 @@ Needs no use. Fails in a read. Any spot can run it.
 
 Writes stdin as the whole file, in a folder that is there already.
 
-- From JavaScript, call `openspot.call(["file", "write", path], text)`.
+- From JavaScript, call `await env.file.write(path, { stdin: text })`.
 
 </details>
 

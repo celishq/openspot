@@ -2,10 +2,6 @@ import Foundation
 import JavaScriptCore
 
 final class InlineScript: @unchecked Sendable {
-    private final class Box: @unchecked Sendable {
-        var answer = CommandAnswer()
-    }
-
     private final class Held: @unchecked Sendable {
         let value: JSValue?
 
@@ -40,13 +36,12 @@ final class InlineScript: @unchecked Sendable {
     private let spot: Spot
     private let bound: [String: Spot]
     private let shapes: [String: CallShape]
-    private lazy var commands = UseCommand.spec(for: spot.uses, nouns: api?.nouns ?? CommandNoun.all)
+    private lazy var commands = UseCommand.spec(for: spot.uses, nouns: api?.nouns ?? CommandNoun.all, isBuiltIn: spot.isBuiltIn)
     private let dataName: String?
     private let base: [String: String]
     private let api: CommandAPI?
     private let callers: SpotCallers?
     private let caller: SpotCaller?
-    private var slicing: Int?
     private let sandbox: Sandbox
     private let limit: TimeInterval
     private let idle: TimeInterval
@@ -60,9 +55,6 @@ final class InlineScript: @unchecked Sendable {
     private var isEnded = false
     private var hasThread = false
     private var isOverTime = false
-    private var isOverdue = false
-    private var running: InlineCall?
-    private var deadline = DispatchTime.now()
     private var context: JSContext?
     private var thrown: JSValue?
 
@@ -136,7 +128,6 @@ final class InlineScript: @unchecked Sendable {
             if isEnded || calls.isEmpty && settles.isEmpty {
                 let dropped = calls + waiting.values.map(\.call)
                 let held = waiting.values.compactMap(\.caller)
-                let outcome: InlineCall.Outcome = isOverdue ? .failed(SpotError.timedOut) : .dropped
                 calls = []
                 settles = []
                 waiting = [:]
@@ -144,7 +135,7 @@ final class InlineScript: @unchecked Sendable {
                 hasThread = false
                 condition.unlock()
                 held.forEach { callers?.release($0) }
-                dropped.forEach { $0.finish(outcome) }
+                dropped.forEach { $0.finish(.dropped) }
                 return
             }
             if !settles.isEmpty {
@@ -160,8 +151,6 @@ final class InlineScript: @unchecked Sendable {
                 continue
             }
             let start = Self.threadTime()
-            deadline = call.limit.map { .now() + $0 } ?? .distantFuture
-            condition.withLock { running = call }
             autoreleasepool {
                 do {
                     if let frame = try run(call) { call.finish(.frame(frame)) }
@@ -170,7 +159,6 @@ final class InlineScript: @unchecked Sendable {
                     if context == nil { waiting.keys.forEach { finish($0, .failed(SpotError.timedOut)) } }
                 }
             }
-            condition.withLock { running = nil }
             spent(Self.threadTime() - start)
         }
     }
@@ -184,10 +172,7 @@ final class InlineScript: @unchecked Sendable {
         guard let held = waiting[token] else { return }
         arm(limit - held.spent)
         let start = Self.threadTime()
-        let outer = slicing
-        slicing = token
         work()
-        slicing = outer
         let used = Self.threadTime() - start
         waiting[token]?.spent += used
         do {
@@ -211,23 +196,12 @@ final class InlineScript: @unchecked Sendable {
         condition.withLock {
             guard !isEnded else { return }
             settles.append { [self] in
-                deadline = waiting[token]?.call.limit.map { .now() + $0 } ?? .distantFuture
                 let start = Self.threadTime()
                 slice(token, work)
                 spent(Self.threadTime() - start)
             }
             condition.signal()
         }
-    }
-
-    private func timeOut() {
-        let call = condition.withLock {
-            isOverdue = true
-            isEnded = true
-            condition.signal()
-            return running
-        }
-        call?.finish(.failed(SpotError.timedOut))
     }
 
     private static func threadTime() -> TimeInterval {
@@ -316,23 +290,6 @@ final class InlineScript: @unchecked Sendable {
         guard let context = JSContext() else { throw SpotError.failed(1, "Openspot cannot start JavaScript.") }
         context.exceptionHandler = { [weak self] _, value in self?.thrown = value }
         Self.timeLimit?(JSContextGetGroup(context.jsGlobalContextRef), limit, Self.overTime, Unmanaged.passUnretained(self).toOpaque())
-        let ask: @convention(block) (JSValue, JSValue, JSValue) -> JSValue? = { [weak self] argv, input, options in
-            let arguments = (argv.toArray() ?? []).map { "\($0)" }
-            let output = Self.output(of: options)
-            let answer = self?.ask(arguments, input: Self.stdin(of: input), output: output) ?? CommandAnswer(code: 1)
-            guard let context = JSContext.current() else { return nil }
-            let result = JSValue(newObjectIn: context)
-            if let output {
-                let (bytes, errors) = output.bytes(ending: answer)
-                result?.setObject(JSValue(bytes: bytes, in: context), forKeyedSubscript: "stdout" as NSString)
-                result?.setObject(errors, forKeyedSubscript: "stderr" as NSString)
-            } else {
-                result?.setObject(answer.output, forKeyedSubscript: "stdout" as NSString)
-                result?.setObject(answer.errors, forKeyedSubscript: "stderr" as NSString)
-            }
-            result?.setObject(answer.code, forKeyedSubscript: "code" as NSString)
-            return result
-        }
         let asked: @convention(block) (JSValue, JSValue, JSValue, JSValue) -> JSValue? = { [weak self] token, argv, input, options in
             let arguments = (argv.toArray() ?? []).map { "\($0)" }
             return self?.asked(arguments, input: Self.stdin(of: input), token: Int(token.toInt32()), output: Self.output(of: options))
@@ -365,7 +322,6 @@ final class InlineScript: @unchecked Sendable {
         openspot?.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
         openspot?.setObject(read, forKeyedSubscript: "read" as NSString)
         openspot?.setObject(keep, forKeyedSubscript: "keep" as NSString)
-        openspot?.setObject(ask, forKeyedSubscript: "call" as NSString)
         openspot?.setObject(asked, forKeyedSubscript: "ask" as NSString)
         context.setObject(openspot, forKeyedSubscript: "openspot" as NSString)
         guard let library = Bundle(for: InlineScript.self).url(forResource: "InlineScript", withExtension: "js"),
@@ -398,11 +354,6 @@ final class InlineScript: @unchecked Sendable {
 
     private static func output(of options: JSValue) -> CommandOutput? {
         options.isObject && options.objectForKeyedSubscript("bytes")?.toBool() == true ? CommandOutput() : nil
-    }
-
-    private func ask(_ arguments: [String], input: Data?, output: CommandOutput?) -> CommandAnswer {
-        guard !condition.withLock({ isOverdue }) else { return Self.late }
-        return answer(work(arguments, input: input, of: slicing.flatMap { waiting[$0] }, output: output))
     }
 
     private func fetch(token: Int, url: String, method: String, headers: [String: String], body: String?, authorize: Bool) -> JSValue? {
@@ -469,25 +420,6 @@ final class InlineScript: @unchecked Sendable {
         let value = JSValue(object: result, in: context)
         if output != nil { value?.setObject(JSValue(bytes: bytes, in: context), forKeyedSubscript: "output" as NSString) }
         return value
-    }
-
-    private static var late: CommandAnswer {
-        CommandAnswer(errors: SpotError.timedOut.reason + "\n", code: 1)
-    }
-
-    private func answer(_ work: @escaping @Sendable () async -> CommandAnswer) -> CommandAnswer {
-        let box = Box()
-        let done = DispatchSemaphore(value: 0)
-        let task = Task.detached(priority: .userInitiated) {
-            box.answer = await work()
-            done.signal()
-        }
-        guard done.wait(timeout: deadline) == .success else {
-            task.cancel()
-            timeOut()
-            return Self.late
-        }
-        return box.answer
     }
 
     private static func answer(of child: ScriptProcess) async -> CommandAnswer {

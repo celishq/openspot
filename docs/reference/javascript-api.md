@@ -13,8 +13,7 @@ export default {
     return [{ item: "42", title: "48.30", detail: "42 with a 15% tip" }]
   },
   async press(input, env) {
-    const copied = openspot.call(["clipboard", "copy"], input["openspot.item"])
-    if (copied.code !== 0) throw new Error("Can't copy the total.")
+    await env.clipboard.copy(undefined, { stdin: input["openspot.item"] })
     await env.notify(`Copied ${input["openspot.item"]}.`)
   },
 }
@@ -89,8 +88,8 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 
 - A verb of two words is in camelCase, such as `env.screen.recordStop()`.
 - A command of one word is a method of `env`, such as `env.notify()`.
-- `stdin` in the object gives the command its stdin, a string or a `Uint8Array`, as
-  [`openspot.call()`](#openspotcall) does. `bytes: true` gives back what it printed as a `Uint8Array`:
+- `stdin` in the object gives the command its stdin, a string or a `Uint8Array`, whose bytes it gets unchanged.
+  `bytes: true` gives back what it printed as a `Uint8Array`:
 
 ```js norun
 const picture = await env.screen.shot("area", "-", { bytes: true })
@@ -137,18 +136,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 
 | Call | What it does |
 | ---- | ------------ |
-| <a id="openspotcall"></a>`openspot.call()` | `openspot.call(words, stdin)` runs a command at once and gives back `{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`. |
 | <a id="openspotblocks"></a>`openspot.blocks()` | `openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated key, such as `file`, becomes a list. |
-
-#### `openspot.call()`: stdin and bytes
-
-`stdin` is a string or a `Uint8Array`, and a command gets the bytes of a `Uint8Array` unchanged. `stdout` is a string.
-To get it as a `Uint8Array`, such as the bytes of a picture, pass `{ bytes: true }` after `stdin`:
-
-```js norun
-const picture = openspot.call(["screen", "shot", "area", "-"], null, { bytes: true }).stdout
-openspot.call(["clipboard", "copy"], picture)
-```
 
 ## Limits
 

@@ -175,16 +175,14 @@ function summary(group, parent, now) {
 /** The frame of the entries that `timeline list` finds for the text, its words and its filter words, or the newest
  * ones, after the entry of `after` for a next page. When the words only pick a spot or a kind, the list folds: the
  * entries of the last six hours show one by one, and the older ones in a row for each part of today, day and week. */
-function list(text, count, after, settings) {
-  const search = text.trim() ? ["--search", text] : []
-  const next = after ? ["--after", after] : []
-  const listed = groups(run(["timeline", "list", "--all", "--limit", String(count || limit), "--fold", recent, "--parts", parts(settings), ...search, ...next]))
+async function list(env, text, count, after) {
+  const listed = groups(await env.timeline.list({ all: true, limit: String(count || limit), fold: recent, parts: parts(env.settings), search: text.trim() ? text : undefined, after: after || undefined }))
   const now = new Date()
   const found = listed.filter((group) => !group.group).flatMap((group) => group.entries)
   const older = listed.filter((group) => group.group)
   const blocks = ["frame="]
   const boxes = new Set()
-  const words = suggestions(text)
+  const words = await suggestions(env, text)
   const box = (id, title) => {
     if (blocks.length === 1) {
       blocks[0] += "\ntitle=Timeline"
@@ -204,7 +202,7 @@ function list(text, count, after, settings) {
     blocks.push(...words)
   }
   const place = (entry, parent, when) => blocks.push(entry.session ? session(entry, parent, when) : row(entry, parent, when), ...entry.peek)
-  const pinned = text.trim() || after ? [] : entries(run(["timeline", "list", "--all", "--search", `tag:${pinTag} `, "--limit", String(limit)]))
+  const pinned = text.trim() || after ? [] : entries(await env.timeline.list({ all: true, search: `tag:${pinTag} `, limit: String(limit) }))
   const pins = new Set(pinned.map((entry) => entry.item))
   for (const entry of pinned) place(entry, box("pinned", "Pinned"), weekdayTime)
   for (const entry of found.filter((entry) => !pins.has(entry.item))) {
@@ -228,7 +226,7 @@ function list(text, count, after, settings) {
 
 /** The values that a filter word can take, each with the line under it: the spots and tags of the newest entries,
  * and the fixed words of the others. */
-function values(key) {
+async function values(env, key) {
   const day = (offset) => {
     const now = new Date()
     return dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset))
@@ -241,13 +239,13 @@ function values(key) {
   }
   if (fixed[key]) return fixed[key]
   if (!["spot", "tag", "-tag"].includes(key)) return []
-  const kept = entries(run(["timeline", "list", "--all", "--limit", String(limit * 5)]))
+  const kept = entries(await env.timeline.list({ all: true, limit: String(limit * 5) }))
   const found = key === "spot" ? kept.map((entry) => entry.spot) : kept.flatMap((entry) => entry.tags)
   return [...new Set(found)].filter(Boolean).sort().map((value) => [value, key === "spot" ? source(value) : key === "tag" ? "Keeps this tag" : "Leaves this tag out"])
 }
 
 /** The rows of the words that the last word could become while a filter word is typed, whose Return types it. */
-function suggestions(text) {
+async function suggestions(env, text) {
   if (text === "" || /\s$/.test(text)) return []
   const words = text.split(/\s+/)
   const last = words.pop()
@@ -256,7 +254,7 @@ function suggestions(text) {
   const key = last.slice(0, at).toLowerCase()
   const typed = last.slice(at + 1).toLowerCase()
   const before = words.length ? `${words.join(" ")} ` : ""
-  return values(key)
+  return (await values(env, key))
     .filter(([value]) => value.toLowerCase().startsWith(typed) && value.toLowerCase() !== typed)
     .slice(0, shownWords)
     .map(([value, detail]) => [`item=word-${key}:${value}`, "parent=words", `title=${key}:${value}`, `detail=${detail}`, "icon=line.3.horizontal.decrease", `action=panel type ${JSON.stringify(`${before}${key}:${value} `)} --clear`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", `parent=word-${key}:${value}`, "title=Type"].join("\n"))
@@ -268,16 +266,9 @@ function parts(settings) {
   return [hour(settings?.morning, 5), hour(settings?.afternoon, 12), hour(settings?.evening, 17)].join(",")
 }
 
-/** Runs an `openspot` command, and fails with what it said when it fails. */
-function run(words) {
-  const ran = openspot.call(words)
-  if (ran.code !== 0) throw new Error((ran.stderr || ran.stdout || "").trim() || `Timeline could not run ${words.join(" ")}.`)
-  return ran.stdout
-}
-
 /** The rows of the panel's search: the first three entries that the sheet lists for the words, each with its Copy. */
-function found(text, settings) {
-  const rows = list(text, 3, "", settings).split("\n\n").map((block) => keysOf(block))
+async function found(env, text) {
+  const rows = (await list(env, text, 3, "")).split("\n\n").map((block) => keysOf(block))
   const kept = new Set(rows.filter((row) => row.item && row.item !== "empty" && !row.item.startsWith("group-") && !row.item.startsWith("word-")).map((row) => row.item))
   return rows.filter((row) => kept.has(row.item) || (row.button === "press" && kept.has(row.parent))).map(({ spot, icon, parent, ...row }) => {
     const found = Object.fromEntries(Object.entries({ ...row, ...(icon.length ? { icon: icon[0] } : {}) }).map(([key, value]) => [key, value.replace(/\\(\\|n)/g, (_, c) => (c === "n" ? "\n" : "\\"))]))
@@ -288,66 +279,65 @@ function found(text, settings) {
 }
 
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
-function copy(input) {
-  if (input["openspot.item.data.file"]) return run(["clipboard", "copy", input["openspot.item.data.file"]])
-  const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input["openspot.item"]]))
-  if (copied.code !== 0) throw new Error((copied.stderr || copied.stdout || "").trim() || "Timeline could not copy that entry.")
+async function copy(input, env) {
+  if (input["openspot.item.data.file"]) return env.clipboard.copy(input["openspot.item.data.file"])
+  await env.clipboard.copy(undefined, { stdin: await env.timeline.get(input["openspot.item"], { bytes: true }) })
 }
 
 export default {
-  show(_, env) {
+  async show(_, env) {
     const days = String(env.settings.keep ?? "").replace(/[^0-9]/g, "")
-    if (days) run(["timeline", "keep", days])
-    return list("", limit, "", env.settings)
+    if (days) await env.timeline.keep(days)
+    return list(env, "", limit, "")
   },
   "openspot.sheet.text"(input, env) {
-    return list(input["openspot.value"] || "", input.limit, "", env.settings)
+    return list(env, input["openspot.value"] || "", input.limit, "")
   },
   "openspot.sheet.more"(input, env) {
-    return list(input["openspot.value"] || "", limit, input["openspot.after"], env.settings)
+    return list(env, input["openspot.value"] || "", limit, input["openspot.after"])
   },
   search({ "openspot.query": text }, env) {
-    return String(env.settings["in-search"]) === "true" ? found(text || "", env.settings) : []
+    return String(env.settings["in-search"]) === "true" ? found(env, text || "") : []
   },
-  command() {
-    run(["spot", "open", "openspot/timeline"])
+  async command(_, env) {
+    await env.open("openspot/timeline")
   },
-  sessions() {
-    run(["spot", "open", "openspot/timeline", "--query", "is:session "])
+  async sessions(_, env) {
+    await env.spot.open("openspot/timeline", { query: "is:session " })
   },
-  press(input) {
+  async press(input, env) {
     if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
-    copy(input)
-    run(["notify", "Copied."])
+    await copy(input, env)
+    await env.notify("Copied.")
   },
-  paste(input) {
+  async paste(input, env) {
     if (!input["openspot.item"] || input["openspot.item"] === "empty" || input["openspot.item"].startsWith("group-")) return
-    if (input["openspot.item.data.file"]) return run(["clipboard", "paste", input["openspot.item.data.file"]])
-    run(["clipboard", "paste", "--text", run(["timeline", "get", input["openspot.item"]])])
+    if (input["openspot.item.data.file"]) return env.clipboard.paste(input["openspot.item.data.file"])
+    await env.clipboard.paste(undefined, { text: await env.timeline.get(input["openspot.item"]) })
   },
   async forget({ "openspot.item": item }, env) {
-    run(["timeline", "forget", item])
+    await env.timeline.forget(item)
     await env.cache.set("forgotten", item)
-    run(["notify", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
+    await env.notify("Forgot it. Click to put it back.", { id: "forgot", action: "restore" })
   },
   async restore(input, env) {
     const item = (await env.cache.get("forgotten"))?.value
     await env.cache.set("forgotten", "")
-    run(["notify", "--remove", "forgot"])
-    if (item) run(["timeline", "restore", item])
+    await env.notify.remove("forgot")
+    if (item) await env.timeline.restore(item)
   },
-  pin({ "openspot.item": item }) {
-    run(["timeline", "tag", item, pinTag])
+  async pin({ "openspot.item": item }, env) {
+    await env.timeline.tag(item, pinTag)
   },
-  unpin({ "openspot.item": item }) {
-    run(["timeline", "untag", item, pinTag])
+  async unpin({ "openspot.item": item }, env) {
+    await env.timeline.untag(item, pinTag)
   },
-  pause() {
-    run(["timeline", "pause", "1h"])
-    run(["notify", "Timeline keeps nothing for an hour."])
+  async pause(_, env) {
+    await env.timeline.pause("1h")
+    await env.notify("Timeline keeps nothing for an hour.")
   },
-  resume() {
-    run(["timeline", "resume"])
-    run(["notify", "Timeline keeps what you copy again."])
+  async resume(_, env) {
+    await env.timeline.resume()
+    await env.notify("Timeline keeps what you copy again.")
   },
 }

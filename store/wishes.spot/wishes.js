@@ -96,9 +96,8 @@ function book(env) {
   return folder ? folder.replace(/\/+$/, "") + "/Wishes.md" : "Wishes.md"
 }
 
-function readBook(env) {
-  const answer = openspot.call(["file", "read", book(env)])
-  return answer.code === 0 ? answer.stdout : ""
+async function readBook(env) {
+  return env.file.read(book(env)).catch(() => "")
 }
 
 /** Each wish of Wishes.md, and each type in the order of its headings. */
@@ -179,8 +178,8 @@ function ownTypes(types) {
 }
 
 async function save(env, wishes, own) {
-  const kept = openspot.call(["file", "write", book(env)], write(wishes, own))
-  if (kept.code === 0) return true
+  const kept = await env.file.write(book(env), { stdin: write(wishes, own) }).then(() => true, () => false)
+  if (kept) return true
   await env.notify(`Wishes can't write Wishes.md in ${clean(env.settings.folder) || "its folder"}. Choose another folder under Keep in, in its Settings.`)
   return false
 }
@@ -211,8 +210,8 @@ function detail(wish, group) {
   return [wish.price ? money(wish.price, wish.currency) : "", group === "Price" ? wish.type : "", shop(wish.link), wish.notes].filter(Boolean).join(" · ")
 }
 
-function list(env) {
-  const { wishes, types } = parse(readBook(env))
+async function list(env) {
+  const { wishes, types } = parse(await readBook(env))
   const group = env.settings.group === "Price" ? "Price" : "Type"
   const blocks = [{ frame: "", detail: wishes.length === 1 ? "1 wish" : wishes.length > 1 ? `${wishes.length} wishes` : undefined }]
   blocks.push({ field: "search", variant: "search", placeholder: "Search wishes" })
@@ -252,9 +251,9 @@ function list(env) {
 }
 
 /** Your types, the page of the types you added, where ⌘⌫ deletes one. */
-function typesPage(env) {
+async function typesPage(env) {
   const blocks = [{ frame: "" }, { box: "items", role: "list", recents: "false" }]
-  for (const type of ownTypes(parse(readBook(env)).types)) blocks.push({ item: typeID(type), parent: "items", title: type, icon: "tag" })
+  for (const type of ownTypes(parse(await readBook(env)).types)) blocks.push({ item: typeID(type), parent: "items", title: type, icon: "tag" })
   blocks.push({ button: "remove", parent: "items", title: "Delete Type", icon: "trash", shortcut: "cmd+backspace", confirm: "Deleting the type.", close: "false" })
   return blocks
 }
@@ -410,7 +409,7 @@ async function readPage(link, env) {
 }
 
 /** The form of a wish, for a new one and an edit alike. */
-function wishForm(title, wish, env, page = {}) {
+async function wishForm(title, wish, env, page = {}) {
   const type = wish.type || "Other"
   const blocks = [{ form: title === "New wish" ? "save" : "update", title }]
   blocks.push({ field: "link", title: "Link", placeholder: "A product link, if it has one", value: wish.link || "" })
@@ -429,7 +428,7 @@ function wishForm(title, wish, env, page = {}) {
   blocks.push(price)
   blocks.push({ field: "notes", title: "Notes", placeholder: "Such as size M or a colour", value: wish.notes || undefined })
   blocks.push({ field: "type", type: "choice", title: "Type", value: typeID(type) })
-  const { types } = parse(readBook(env))
+  const { types } = parse(await readBook(env))
   for (const one of [...new Set([...builtin, ...ownTypes(types), type])]) blocks.push({ option: typeID(one), parent: "type", title: one })
   blocks.push({ option: "new", parent: "type", title: "Add type…", icon: "plus" })
   blocks.push({ field: "picture", title: "Picture", placeholder: "A link to an image", value: wish.picture || undefined })
@@ -446,7 +445,7 @@ async function keep(id, input, env, pageCurrency) {
   if (/^http:\/\//.test(picture)) picture = "https://" + picture.slice(7)
   if (!/^https:\/\//.test(picture)) picture = ""
   const wish = { id, type: unhex(String(input.type ?? "").replace(/^t/, "")) || "Other", price, currency, title: clean(input.name), link, picture, notes: clean(input.notes) }
-  const { wishes, types } = parse(readBook(env))
+  const { wishes, types } = parse(await readBook(env))
   const at = wishes.findIndex((one) => one.id === id)
   if (at >= 0) wishes[at] = wish
   else wishes.push(wish)
@@ -466,7 +465,7 @@ async function retype(id, title, input, env) {
   let draft = null
   try { draft = JSON.parse((await env.cache.get("draft"))?.value || "null") } catch {}
   if (!added || !draft || draft.id !== id) return null
-  const { wishes, types } = parse(readBook(env))
+  const { wishes, types } = parse(await readBook(env))
   await save(env, wishes, [...new Set([...ownTypes(types), added])].filter((type) => !builtin.includes(type)))
   const { price, currency } = priced(draft.price)
   return wishForm(title, { link: draft.link, title: draft.name, price, currency, type: added, picture: draft.picture, notes: draft.notes }, env)
@@ -495,7 +494,7 @@ async function add(input, env) {
     return
   }
   if (!link && typed) return wishForm("New wish", { title: typed }, env)
-  const { wishes } = parse(readBook(env))
+  const { wishes } = parse(await readBook(env))
   const there = wishes.find((wish) => wish.link === link)
   if (there) {
     await env.select(there.id)
@@ -520,7 +519,7 @@ async function add(input, env) {
 async function edit(id, input, env) {
   const asked = await retype(id, "Edit wish", input, env)
   if (asked) return asked
-  const wish = parse(readBook(env)).wishes.find((one) => one.id === id)
+  const wish = parse(await readBook(env)).wishes.find((one) => one.id === id)
   if (!wish) return
   if (clean(input.name)) {
     const kept = await keep(id, input, env, wish.currency)
@@ -542,13 +541,13 @@ async function share(env) {
   const group = env.settings.group === "Price" ? "Price" : "Type"
   let text = "My wishlist\n"
   let section = null
-  for (const { section: name, wish } of arrange(parse(readBook(env)).wishes, group)) {
+  for (const { section: name, wish } of arrange(parse(await readBook(env)).wishes, group)) {
     if (name !== section) { section = name; text += `\n${name}\n` }
     text += `• ${wish.title}${wish.price ? ` — ${money(wish.price, wish.currency)}` : ""}\n`
     if (wish.notes) text += `  Note: ${wish.notes}\n`
     if (wish.link) text += `  ${wish.link}\n`
   }
-  openspot.call(["clipboard", "copy"], text)
+  await env.clipboard.copy(undefined, { stdin: text })
   await env.notify("Copied your list. Paste it into a message.")
 }
 
@@ -557,33 +556,33 @@ async function share(env) {
 async function move(env) {
   const picked = clean(await env.folder.pick())
   if (!picked || picked === clean(env.settings.folder)) return
-  const there = openspot.call(["file", "read", picked + "/Wishes.md"]).code === 0
-  const text = readBook(env)
+  const there = await env.file.read(picked + "/Wishes.md").then(() => true, () => false)
+  const text = await readBook(env)
   if (!there && text) {
-    if (openspot.call(["file", "write", picked + "/Wishes.md"], text).code !== 0) {
+    if (!(await env.file.write(picked + "/Wishes.md", { stdin: text + "\n" }).then(() => true, () => false))) {
       await env.notify(`Wishes can't write Wishes.md in ${picked}.`)
       return
     }
-    openspot.call(["file", "remove", book(env)])
+    await env.file.remove(book(env))
   }
   await env.setting.set("folder", picked)
   await env.notify(!there && text ? `Moved your list to ${picked}/Wishes.md.` : `Wishes now reads ${picked}/Wishes.md.`)
 }
 
 export default {
-  show(input, env) {
+  async show(input, env) {
     const route = String(input["openspot.route"] ?? "")
     if (route === "types") return typesPage(env)
     if (route === "add") return linkForm()
     if (route.startsWith("edit/")) return edit(route.slice(5), {}, env)
-    if (input.url && !parse(readBook(env)).wishes.some((wish) => wish.link === untrack(linkIn(clean(input.url))))) return add(input, env)
+    if (input.url && !parse(await readBook(env)).wishes.some((wish) => wish.link === untrack(linkIn(clean(input.url))))) return add(input, env)
     return list(env)
   },
 
   async press(input, env) {
     if (input["openspot.item"] === "add" || (!input["openspot.item"] && input.url)) return add(input, env)
     if (input["openspot.item"] === "share") return share(env)
-    const link = input["openspot.item.data.url"] || parse(readBook(env)).wishes.find((wish) => wish.id === input["openspot.item"])?.link
+    const link = input["openspot.item.data.url"] || parse(await readBook(env)).wishes.find((wish) => wish.id === input["openspot.item"])?.link
     if (link) await env.browser.open(link)
   },
 
@@ -615,7 +614,7 @@ export default {
 
   async remove(input, env) {
     const id = String(input["openspot.item"] ?? "")
-    const { wishes, types } = parse(readBook(env))
+    const { wishes, types } = parse(await readBook(env))
     if (id.startsWith("t")) {
       const gone = unhex(id.slice(1))
       await save(env, wishes.map((wish) => (wish.type === gone ? { ...wish, type: "Other" } : wish)), ownTypes(types).filter((type) => type !== gone))

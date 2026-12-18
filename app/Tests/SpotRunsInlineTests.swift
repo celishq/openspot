@@ -153,43 +153,26 @@ final class SpotRunsInlineTests: SpotRunsCase {
         XCTAssertEqual(sheet.answers.map(\.run), ["123"])
     }
 
-    func testOpenspotCallAsksTheAPIInTheApp() async throws {
-        listen(CommandAPI(mac: Mac(), places: .test(), runs: runs))
+    func testANewerTextDropsTheAnswerOfAnOlderOneThatWaitsOnACommand() async throws {
+        try fakeOpenspot("sleep 0.3\necho v")
         try inline(toml: "[on]\nsearch = true", """
         export default {
-          search({ "openspot.query": text }) {
-            const answer = openspot.call(["version"])
-            return `item=${text}\ntitle=${answer.stdout.trim()}\ndetail=${answer.code}\n`
+          async search({ "openspot.query": text }, env) {
+            if (text === "12") await env.version()
+            return `item=${text}\\ntitle=Is ${text}\\n`
           },
         }
         """)
         let sheet = try sheet()
+        var ended: [String] = []
+        runs.onCall = { record in ended.append(record.input ?? "") }
 
-        sheet.answer("2+2")
+        sheet.answer("12")
+        sheet.answer("123")
 
-        try await wait("the answer of the API") { sheet.answers.map(\.run) == ["2+2"] }
-        XCTAssertEqual(sheet.answers.first?.title, Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
-        XCTAssertEqual(sheet.answers.first?.subtitle, "0")
-    }
-
-    func testOpenspotCallHandsBytesToACommandAndGivesItsBytesBack() async throws {
-        listen(CommandAPI(mac: Mac(), places: .test(), runs: runs, nouns: CommandNoun.all + [EchoCall.noun]))
-        try inline(toml: "", """
-        export default {
-          show() {
-            const sent = new Uint8Array(256).map((_, at) => at)
-            const whole = openspot.call(["echo", "bytes"], sent, { bytes: true })
-            const part = openspot.call(["echo", "bytes"], sent.subarray(250), { bytes: true }).stdout
-            const text = openspot.call(["echo", "bytes"], "héllo").stdout
-            return [whole.stdout instanceof Uint8Array, whole.code, Array.from(whole.stdout).join(","), Array.from(part).join(","), typeof text, text].join("|")
-          },
-        }
-        """)
-        let spot = try XCTUnwrap(try scanned().scripts.first)
-
-        let text = try await runs.answer(of: spot, "show", limit: 60)
-
-        XCTAssertEqual(text, ["true", "0", (0...255).map(String.init).joined(separator: ","), "250,251,252,253,254,255", "string", "héllo"].joined(separator: "|"))
+        try await wait("the newest answer") { sheet.answers.map(\.run) == ["123"] }
+        try await wait("the end of each text") { ended.count == 2 }
+        XCTAssertEqual(sheet.answers.map(\.run), ["123"])
     }
 
     func testAPickRunsItsOpenFunctionWithTheRow() async throws {
@@ -325,11 +308,11 @@ final class SpotRunsInlineTests: SpotRunsCase {
     }
 
     private func callingSpot() throws -> Spot {
-        try inline(toml: "", "const solve = () => openspot.call([\"version\"]).stdout\nexport default { save: solve, show: solve }")
+        try inline(toml: "", "const solve = (_, env) => env.version()\nexport default { save: solve, show: solve }")
         return try XCTUnwrap(try scanned().scripts.first)
     }
 
-    func testAWorkCallHasNoLimitOfAReadAndWaitsForItsOpenspotCall() async throws {
+    func testAWorkCallHasNoLimitOfAReadAndWaitsForItsCommand() async throws {
         try fakeOpenspot("sleep 1\nprintf 'toast=Saved\\n'")
         let script = runs.script(of: try callingSpot())
         defer { script.end() }
@@ -338,42 +321,7 @@ final class SpotRunsInlineTests: SpotRunsCase {
         script.send(call)
 
         guard case .frame(let text) = await call.outcome() else { return XCTFail("the work call failed") }
-        XCTAssertEqual(text, "toast=Saved\n")
-    }
-
-    func testACallQueuedBehindOneThatTimedOutFailsAsTooSlow() async throws {
-        try fakeOpenspot("exec sleep 30")
-        let script = runs.script(of: try callingSpot())
-        defer { script.end() }
-        let first = InlineCall(arguments: ["show"], limit: 0.5)
-        let second = InlineCall(arguments: ["show"], limit: 0.5)
-
-        script.send(first)
-        script.send(second)
-
-        guard case .failed(let error) = await second.outcome() else { return XCTFail("the queued call did not fail") }
-        XCTAssertEqual(error as? SpotError, .timedOut)
-    }
-
-    func testACallThatHangsInOpenspotCallEndsAtItsLimitAndTheNextCallGetsANewScript() async throws {
-        try fakeOpenspot("echo $$ > '\(path("child"))'\nexec sleep 30")
-        try inline(toml: "", """
-        export default {
-          show({ "openspot.event": event }) {
-            if (event === "openspot.sheet.open") openspot.call(["version"])
-            return "item=a\\ntitle=A\\n"
-          },
-        }
-        """)
-        let (sheet, told) = try toldSheet()
-        sheet.open {}
-        try await wait("the failure") { told().contains { $0.contains("took too long, so Openspot stopped it.") } }
-        let child = try await pid("child")
-        try await wait("the end of the hung child") { kill(child, 0) != 0 }
-
-        sheet.show(need: .change)
-
-        try await wait("the next answer") { sheet.list.shown.map(\.run) == ["a"] }
+        XCTAssertEqual(text, "toast=Saved")
     }
 
     func testTheScriptLoadsAtItsFirstCallAndLetsGoAfterItsIdleTime() async throws {

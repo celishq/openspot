@@ -147,7 +147,7 @@ final class RunLinkTests: SpotRunsCase {
     func testAnInlineCallIsKnownAsItsSpot() async throws {
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show(input, env) { openspot.call(['setting', 'set', 'tone', 'inline']); return 'text=t\\nvalue=done\\n' } }\n"
+        try "export default { async show(input, env) { await env.setting.set('tone', 'inline'); return 'text=t\\nvalue=done\\n' } }\n"
             .writeInline(to: script, toml: "")
         let sheet = try sheet()
         runs.panelOpened()
@@ -172,7 +172,7 @@ final class RunLinkTests: SpotRunsCase {
         try script("writer", toml: "files = ['~']", "echo a > '\(outside.path)/'\"$1\"")
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show(input, env) { openspot.call(['spot', 'run', 'writer', 'inline']); return 'text=t\\nvalue=done\\n' } }\n"
+        try "export default { async show(input, env) { await env.spot.run('writer', 'inline').catch(() => {}); return 'text=t\\nvalue=done\\n' } }\n"
             .writeInline(to: script, toml: "uses = { spots = '' }")
         let sheet = try sheet()
         runs.panelOpened()

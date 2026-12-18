@@ -545,10 +545,10 @@ function moved(wall, step, count) {
 
 /** The date a text names, such as now, in 3 days, 25 dec, 2026-12-25 or next friday, and whether it names a time, as
  * `openspot date read` reads it in the zone of its clock, and only when the whole text is the date. */
-function dateOf(text, context) {
+async function dateOf(text, context) {
   const value = text.trim()
   if (value === "now") return { date: context.now, hasTime: true }
-  const block = openspot.call(["date", "read", value]).stdout
+  const block = await context.readDate(value)
   const item = /^item=(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/m.exec(block)
   if (!item) return null
   const hasTime = item[4] !== undefined
@@ -571,10 +571,10 @@ function dateFormats(context) {
 }
 
 /** The answer of a date moved by lengths, such as today + 3 weeks. */
-function movedAnswer(text, context, format) {
+async function movedAnswer(text, context, format) {
   const match = /^(.+?)\s*((?:[+-]\s*\d+\s*[a-z]+\s*)+)$/.exec(text)
   if (!match) return null
-  const start = dateOf(match[1], context)
+  const start = await dateOf(match[1], context)
   if (!start) return null
   let date = start.date
   let hasTime = start.hasTime
@@ -594,7 +594,7 @@ function movedAnswer(text, context, format) {
 }
 
 /** The answer of a count of days, weeks, months, years, hours or minutes between two dates. */
-function countAnswer(text, context, format) {
+async function countAnswer(text, context, format) {
   let step
   let from
   let to
@@ -602,7 +602,7 @@ function countAnswer(text, context, format) {
   const now = { date: context.now, hasTime: true }
   if ((match = /^(days|weeks|months|years|hours|minutes)\s+(until|till|to|before|since|from|after)\s+(.+)$/.exec(text))) {
     step = steps[match[1]]
-    let date = dateOf(match[3], context)
+    let date = await dateOf(match[3], context)
     if (!date) return null
     const since = ["since", "from", "after"].includes(match[2])
     if (since && !/\d{4}/.test(match[3]) && date.date > context.now) {
@@ -613,8 +613,8 @@ function countAnswer(text, context, format) {
     }
     ;[from, to] = since ? [date, now] : [now, date]
   } else if ((match = /^(.+?)\s+-\s+(.+)$/.exec(text))) {
-    const later = dateOf(match[1], context)
-    const earlier = dateOf(match[2], context)
+    const later = await dateOf(match[1], context)
+    const earlier = await dateOf(match[2], context)
     if (!later || !earlier) return null
     step = "day"
     ;[from, to] = [earlier, later]
@@ -685,25 +685,26 @@ function zonedAnswer(text, context, format) {
 }
 
 /** The answer of a date alone, such as 25 dec or next friday. */
-function aloneAnswer(text, context, format) {
+async function aloneAnswer(text, context, format) {
   const words = text.split(" ")
   if (!/\d/.test(text) && !words.some((word) => relative.includes(word))) return null
   if (/^\d{1,2}(:\d{2})?\s*(am|pm)?$/.test(text)) return null
   if (/^\d+$/.test(text) || /^\d+\s*(h|hrs?|hours?|m|mins?|minutes?|d|days?|w|wks?|weeks?|mo|months?)(\s*\d+\s*(m|mins?|minutes?)?)?$/.test(text)) return null
-  const date = dateOf(text, context)
+  const date = await dateOf(text, context)
   if (!date) return null
   return { item: format.value(date.date, date.hasTime), title: format.day(date.date, date.hasTime), detail: text }
 }
 
 /** The answer of a date: a date moved, a count, a time in another zone, or a date alone. */
-function dateAnswer(text, context) {
+async function dateAnswer(text, context) {
   const lower = text.toLowerCase().trim()
   const format = dateFormats(context)
-  return movedAnswer(lower, context, format) || countAnswer(lower, context, format) || zonedAnswer(lower, context, format) || aloneAnswer(lower, context, format)
+  return (await movedAnswer(lower, context, format)) || (await countAnswer(lower, context, format)) || zonedAnswer(lower, context, format) || aloneAnswer(lower, context, format)
 }
 
 /** The answer to a text: a conversion, a sum or a date, a status of missing rates, or null. The context holds the
- * locale, the currency of the Mac, the zone of its clock, the moment now, and a function that gives the rates. */
+ * locale, the currency of the Mac, the zone of its clock, the moment now, a function that gives the rates, and one that
+ * gives what `openspot date read` prints for a text. */
 async function solve(text, context) {
   const trimmed = text.trim()
   let asked
@@ -758,7 +759,7 @@ export default {
    * the cache keeps, and shows Getting exchange rates until the filler brings them. */
   async search({ "openspot.query": text }, env) {
     if (!text || !answerable.test(text)) return ""
-    const solved = await solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env) })
+    const solved = await solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env), readDate: (value) => env.date.read(value) })
     if (!solved) return ""
     if (solved.status) return [noRates[solved.status]]
     return card(solved)
@@ -788,6 +789,7 @@ export default {
   },
   /** A pick copies the plain value. */
   async press({ "openspot.item": item }, env) {
-    if (!["offline", "loading"].includes(item) && openspot.call(["clipboard", "copy"], item).code === 0) await env.notify(`Copied ${item}`)
+    if (["offline", "loading"].includes(item)) return
+    if (await env.clipboard.copy(undefined, { stdin: item }).then(() => true, () => false)) await env.notify(`Copied ${item}`)
   },
 }

@@ -375,7 +375,7 @@ final class TimelineSpotTests: BuiltInCase {
         try await timeline.perform("forget", input: "input.openspot.item=\(id)\n", timeout: 60)
 
         XCTAssertEqual((runs.timeline.list(Timeline.Query(), at: Date()) ?? []).count, 0)
-        XCTAssertEqual(effects, ["notify --id forgot --action restore Forgot it. Click to put it back."])
+        XCTAssertEqual(effects, ["notify --action restore --id forgot Forgot it. Click to put it back."])
 
         try await timeline.perform("restore", timeout: 60)
 
@@ -450,7 +450,7 @@ final class TimelineSpotTests: BuiltInCase {
 
         _ = try await finder.items(query: "cafe", input: "setting.in-search=true\nsetting.morning=8:00\n", timeout: 60)
 
-        XCTAssertTrue(programs().contains("openspot timeline list --all --limit 3 --fold 6h --parts 8,12,17 --search cafe"), "\(programs())")
+        XCTAssertTrue(programs().contains("openspot timeline list --all --search cafe --limit 3 --fold 6h --parts 8,12,17"), "\(programs())")
     }
 
     func testTheSearchShowsTheThreeNewestEntriesThatHoldTheWords() async throws {

@@ -230,7 +230,7 @@ final class SandboxTests: SpotRunsCase {
         runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
         let script = folder.spotFile("script", extension: "js")
         try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "export default { async show() { return `text=t\\nvalue=${openspot.call([\"color\", \"pick\"]).stdout.trim()}\\n` } }\n"
+        try "export default { async show(_, env) { return `text=t\\nvalue=${(await env.version()).trim()}\\n` } }\n"
             .writeInline(to: script, toml: "")
         let sheet = try sheet()
 
