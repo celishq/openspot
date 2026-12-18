@@ -7,6 +7,9 @@ detail = "Spots that run on a server"
 network = "Lists the spots of each server you add."
 spots = "Adds the remote spot you name."
 
+[authorize]
+"api.openspot.sh" = "Shows you Openspot's private spots when you're one of its admins."
+
 [actions.connect]
 close = false
 inputs.server = { type = "text", required = true, description = "The address of a server" }

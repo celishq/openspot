@@ -73,8 +73,7 @@ public enum AccountCall: NounCall {
                 case let file?: try Data(contentsOf: URL(fileURLWithPath: file, relativeTo: context.folder))
                 }
                 do {
-                    let installed = Set(((try? context.places.spots.scan())?.spots ?? []).flatMap(\.authorizedHosts.keys))
-                    return try await Authorization(caller: caller, account: account, installed: installed).header(to: url, method: method, body: bytes) + "\n"
+                    return try await Authorization(caller: caller, account: account, installed: context.installedHosts()).header(to: url, method: method, body: bytes) + "\n"
                 } catch let refusal as AuthorizationRefusal {
                     throw SpotError.failed(1, refusal.reason)
                 }

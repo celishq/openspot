@@ -20,18 +20,23 @@ struct Authorization: Sendable {
 
     init(caller: Spot?, account: Account?, installed: Set<AuthorizedHost> = []) {
         let local = OpenspotServers.of() == .local
+        let unasked = Self.unaskedHosts(of: caller, installed: installed)
         if let caller {
-            self.init(reach: .hosts(Set(caller.authorizedHosts.keys), spot: caller.name), local: local) { _ in try account?.signInKey() }
+            self.init(reach: .hosts(unasked, spot: caller.name), local: local) { _ in try account?.signInKey() }
         } else {
             self.init(reach: .anyHost, local: local) { host in
-                installed.contains(host) ? try account?.signInKey() : try await account?.signing(to: "authorize as you to \(host.text)")
+                unasked.contains(host) ? try account?.signInKey() : try await account?.signing(to: "authorize as you to \(host.text)")
             }
         }
     }
 
-    init?(reading account: AccountStore) {
-        guard let key = try? account.key() else { return nil }
+    init?(reading server: Server, unasked hosts: Set<AuthorizedHost>, account: AccountStore?) {
+        guard let host = AuthorizedHost(text: server.host), hosts.contains(host), let key = try? account?.key() else { return nil }
         self.init(reach: .anyHost, local: true) { _ in key }
+    }
+
+    static func unaskedHosts(of caller: Spot?, installed: Set<AuthorizedHost>) -> Set<AuthorizedHost> {
+        caller.map { Set($0.authorizedHosts.keys) } ?? installed
     }
 
     func header(to url: URL, declared: URL? = nil, method: String, body: Data?) async throws -> String {
