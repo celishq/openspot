@@ -4,18 +4,15 @@ import SwiftUI
 struct HubListHover: ViewModifier {
     let model: SpotsModel
     @State private var hovered: String?
-    @State private var isScrolling = false
+    @Environment(\.scrollRest) private var rest
 
     func body(content: Content) -> some View {
         content
-            .onScrollPhaseChange { _, phase in
-                let next = phase != .idle
-                guard next != isScrolling else { return }
-                isScrolling = next
-                if next { hovered = nil }
-            }
             .onContinuousHover(coordinateSpace: .global) { phase in
-                guard !isScrolling else { return }
+                guard rest?.isStill ?? true else {
+                    if hovered != nil { hovered = nil }
+                    return
+                }
                 let id: String? = if case .active(let point) = phase { model.hubRow(atWindow: point) } else { nil }
                 if id != hovered { hovered = id }
             }

@@ -6,12 +6,10 @@ import SwiftUI
 final class HubIconPictures {
     static let shared = HubIconPictures()
     private static let limit = 8 << 20
-    private static let pause = Duration.milliseconds(100)
     private static let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
 
     private var kept = TileCache<CGImage>(limit: limit, bytes: { $0.bytesPerRow * $0.height })
     private var palette: SpotPalette?
-    private var isScrolling = false
 
     func picture(_ key: String) -> CGImage? {
         if palette !== SpotTheme.loaded {
@@ -19,14 +17,6 @@ final class HubIconPictures {
             kept.empty()
         }
         return kept[key]
-    }
-
-    func scrolls(_ next: Bool) {
-        isScrolling = next
-    }
-
-    func still() async {
-        while isScrolling, !Task.isCancelled { try? await Task.sleep(for: Self.pause) }
     }
 
     func draw(_ icon: some View, key: String, side: CGFloat, environment: EnvironmentValues) -> CGImage? {

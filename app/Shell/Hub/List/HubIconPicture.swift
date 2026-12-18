@@ -6,6 +6,7 @@ struct HubIconPicture: View {
     let kind: HubListItem.Kind
     let side: CGFloat
     @Environment(\.self) private var environment
+    @Environment(\.scrollRest) private var rest
     @State private var drawn: (key: String, image: CGImage)?
     @State private var loads = StillLoads()
 
@@ -21,7 +22,7 @@ struct HubIconPicture: View {
                     .environment(\.spotLoads, loads)
                     .task(id: key) {
                         await loads.settled()
-                        await HubIconPictures.shared.still()
+                        await rest?.still()
                         guard !Task.isCancelled, let image = HubIconPictures.shared.draw(HubItemIcon(model: model, kind: kind, side: side), key: key, side: side, environment: environment) else { return }
                         drawn = (key, image)
                     }

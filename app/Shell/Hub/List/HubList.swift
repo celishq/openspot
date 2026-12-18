@@ -36,9 +36,9 @@ struct HubList: View {
         }
         .listStyle(.sidebar)
         .contextMenu(forSelectionType: String.self) { _ in }
+        .modifier(HubListHover(model: model))
         .modifier(HubScroll(hub: hub))
         .background { HubListOutline(hub: hub) }
-        .modifier(HubListHover(model: model))
         .overlay {
             if hub.isEmpty, hub.elsewhere == nil {
                 Text(hub.isSearching ? "No results" : "No spots here")

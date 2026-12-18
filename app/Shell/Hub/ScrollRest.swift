@@ -1,5 +1,10 @@
 import OpenspotCore
 import QuartzCore
+import SwiftUI
+
+extension EnvironmentValues {
+    @Entry var scrollRest: ScrollRest?
+}
 
 @MainActor
 final class ScrollRest {
@@ -13,6 +18,10 @@ final class ScrollRest {
 
     func stir() {
         moved = CACurrentMediaTime()
+    }
+
+    func hold() {
+        moved = .infinity
     }
 
     func settle() {
