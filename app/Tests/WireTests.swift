@@ -47,7 +47,7 @@ final class WireTests: SpotRunsCase {
         let routed = try await sent("press", by: sheet) { sheet.pick(try XCTUnwrap(sheet.list.all.first)) }
 
         XCTAssertEqual(field, "args=search\ninput.search=milk\ninput.title=Groceries\ninput.openspot.value=milk\nsetting.city=Paris")
-        XCTAssertEqual(button, "args=go\ninput.search=\ninput.title=Groceries\nsetting.city=Paris")
+        XCTAssertEqual(button, "args=go\ninput.search=milk\ninput.title=Groceries\nsetting.city=Paris")
         XCTAssertEqual(pick, "args=press\ninput.openspot.item=a\ninput.openspot.item.data.meeting=42\nsetting.city=Paris")
         XCTAssertEqual(change, "args=show\ninput.search=\ninput.title=Groceries\ninput.openspot.event=openspot.spot.change\nsetting.city=Paris")
         XCTAssertEqual(page, "args=show\ninput.openspot.event=openspot.sheet.open\ninput.openspot.route=photo\nsetting.city=Paris")
@@ -68,7 +68,7 @@ final class WireTests: SpotRunsCase {
         let pick = try await sent("open", by: sheet) { sheet.pick(try XCTUnwrap(sheet.list.all.first)) }
 
         XCTAssertEqual(field, "args=look\ninput.find=milk\ninput.openspot.value=milk")
-        XCTAssertEqual(button, "args=save\ninput.find=")
+        XCTAssertEqual(button, "args=save\ninput.find=milk")
         XCTAssertEqual(pick, "args=open\ninput.openspot.item=a\ninput.openspot.item.data.n=1")
     }
 
