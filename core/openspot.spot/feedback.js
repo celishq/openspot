@@ -1,6 +1,4 @@
 const SENT = "Sent. Thank you for your feedback."
-const OFFLINE = "Your Mac is offline. Connect to the internet, then send it again."
-const UNREACHED = "Openspot couldn't reach its server. Try again in a minute."
 
 /** The draft: the message typed so far and the spot it is about. */
 async function draft(env) {
@@ -52,22 +50,12 @@ async function page(env, { message, contact = "", include = true, reason = "" })
   ]
 }
 
-/** A value as a line of the protocol writes it, with each backslash and newline escaped. */
-function escaped(value) {
-  return value.replaceAll("\\", "\\\\").replaceAll("\n", "\\n")
-}
-
-/** The lines of the word send: the message, the details with the spot, and the contact. */
-async function body(env, input) {
+/** The inputs of the word send: the message, the details with the spot, and the contact, each left out when empty. */
+async function inputs(env, input) {
   const spot = input.about && input.about !== "openspot" ? input.about : ""
   const lines = [...(spot ? [`Spot: ${spot}`] : []), ...(input.details === "false" ? [] : await details(env))]
   const fields = [["message", input.message], ["details", lines.join("\n")], ["contact", input.contact?.trim() ?? ""]]
-  return ["arg=send", ...fields.filter(([, value]) => value).map(([key, value]) => `input.${key}=${escaped(value)}`)].join("\n") + "\n"
-}
-
-/** Posts the feedback to the feedback spot of Openspot's server; the answer, or the reason it never came. */
-async function post(env, input) {
-  return env.fetch(`${(await status(env))("server")}/spots/feedback`, { method: "POST", headers: { "Content-Type": "text/plain; charset=utf-8" }, body: await body(env, input) })
+  return Object.fromEntries(fields.filter(([, value]) => value))
 }
 
 /** Keeps what the fields hold, and draws the sheet again with it. */
@@ -85,15 +73,10 @@ export default {
   contact: change,
   details: change,
   async send(input, env) {
-    let answer
     try {
-      answer = await post(env, input)
+      await env.remoteSpot.send(`${(await status(env))("server")}/spots/feedback`, "send", await inputs(env, input))
     } catch (error) {
-      return page(env, { message: input.message, contact: input.contact, include: input.details !== "false", reason: error.cause === "offline" ? OFFLINE : UNREACHED })
-    }
-    if (!answer.ok) {
-      const reason = await answer.json().then((json) => json.error, () => undefined)
-      return page(env, { message: input.message, contact: input.contact, include: input.details !== "false", reason: reason ?? UNREACHED })
+      return page(env, { message: input.message, contact: input.contact, include: input.details !== "false", reason: error.message })
     }
     await keep(env, { message: "", spot: "" })
     await env.route.close()

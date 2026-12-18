@@ -54,19 +54,37 @@ final class SpotEnv: Sendable {
     }
 
     func fetch(_ url: String, method: String, headers: [String: String], body: String?, authorize: Bool = false) async -> FetchAnswer {
-        if let use = Fetch.use, !spot.uses.contains(.network) {
+        if let refused = noteUse() { return .failed(.refused, refused) }
+        return await fetching.answer(url, method: method, headers: headers, body: body, in: kept(), limit: Fetch.mostLimit, authorize: authorize ? signIn : nil)
+    }
+
+    func send(_ address: String, word: String, inputs: [TextBlock.Field], authorize: Bool) async -> RemoteSpotCall.Exchange {
+        guard let remote = RemoteSpot(text: address) else {
+            return RemoteSpotCall.Exchange(line: nil, frame: .failure(.failed(1, "\(address) is no address of a spot on a server, such as https://example.com/spots/cities.")), cause: FetchAnswer.Cause.refused.rawValue)
+        }
+        _ = noteUse()
+        let call = RemoteSpotCall(caller: spot, remote: remote, message: Message(word, inputs: inputs), signIn: authorize ? signIn : nil)
+        return await call.exchange(through: fetching, in: kept(), limit: fetching.wait)
+    }
+
+    private func noteUse() -> String? {
+        guard let use = Fetch.use else { return nil }
+        guard spot.uses.contains(.network) else {
             let refusal = UseRefusal(spot: spot, call: use)
             tell { $0.refused(refusal) }
-            return .failed(.refused, refusal.lines.trimmingCharacters(in: .newlines))
+            return refusal.lines.trimmingCharacters(in: .newlines)
         }
-        if let use = Fetch.use { tell { [spot] in $0.used(use, by: spot) } }
-        let session = session.withLock { kept in
+        tell { [spot] in $0.used(use, by: spot) }
+        return nil
+    }
+
+    private func kept() -> URLSession {
+        session.withLock { kept in
             if let kept { return kept }
             let made = fetching.session()
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? signIn : nil)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

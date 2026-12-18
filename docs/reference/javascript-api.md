@@ -78,6 +78,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
 | <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[authorize]`](spot-toml.md#authorize). |
+| <a id="envremotespotsend"></a>`env.remoteSpot.send` | A word to a [spot on a server](../further/server.md): `env.remoteSpot.send(address, word, inputs, { authorize })`, sent as Openspot sends a word of a remote spot. It resolves to the lines of its frame. It needs `network`, and `authorize: true` signs it as the person, as `env.fetch` does. |
 | <a id="envcache"></a>`env.cache` | `await env.cache.get(name)` and `await env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), in the same turn of the key. `get` gives `{ value, age }`, with the age in seconds, or `null`. `set` keeps the value as a string, and rejects with an error that says why it can't. |
 | <a id="envopen"></a>`env.open()` | `openspot spot open`: opens the panel on a spot, by its id. |
 | <a id="envwords-envgroup-envitem"></a>`env.words()`, `env.group()`, `env.item()` | The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer. |
@@ -124,6 +125,17 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `no-account`  | `authorize: true`, and the Mac has no account.             |
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 
+#### `env.remoteSpot.send`: its answer and why it fails
+
+It posts the word and its inputs, in their order, to the address of a spot on a server:
+
+```js norun
+const frame = await env.remoteSpot.send("https://example.com/spots/feedback", "send", { message: "The clock skips" })
+```
+
+It fails as `env.fetch` does, with the same `cause`, and with `answered` when the server refuses the word. The error's
+message is then the server's own words.
+
 #### `env.words()`, `env.group()` and `env.item()`: their arguments
 
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
@@ -142,7 +154,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 
 - A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot`
   command.
-- It reaches the network only with [`env.fetch`](#envfetch).
+- It reaches the network only with [`env.fetch`](#envfetch) and [`env.remoteSpot.send`](#envremotespotsend).
 - A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
   code itself runs for 10 seconds at most.
 - A call that waits on a promise that no command or fetch will settle fails after 30 seconds.

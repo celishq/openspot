@@ -141,6 +141,36 @@ final class SpotFetchTests: SpotRunsCase {
         XCTAssertEqual(title, "TypeError")
     }
 
+    func testASendToARemoteSpotPostsTheWordWithItsInputsAndGivesItsFrame() async throws {
+        answer("https://fetch.test/spots/echo", body: "out=\nissue=one\n")
+        let sheet = try fetching("""
+        const frame = await env.remoteSpot.send("https://fetch.test/spots/echo", "send", { message: "two\\nlines" })
+        return `item=${text}\\ntitle=${frame.trim().split("\\n").pop()}\\n`
+        """)
+
+        let title = try await titled(sheet, "echo")
+
+        let request = FakeWeb.asked.withLock { $0.last { $0.url?.absoluteString == "https://fetch.test/spots/echo" } }
+        XCTAssertEqual(title, "issue=one")
+        XCTAssertEqual(request?.httpMethod, "POST")
+        XCTAssertNil(request?.value(forHTTPHeaderField: "Authorization"))
+    }
+
+    func testASendThatTheServerRefusesFailsWithItsWordsAndOneThatAsksToSignNeedsAnAccount() async throws {
+        answer("https://fetch.test/spots/private", status: 403, body: #"{ "error": "Only an admin runs this spot." }"#)
+        let sheet = try fetching(uses: "uses = { network = '' }\n[authorize]\n\"fetch.test\" = \"\"\n", """
+        await env.remoteSpot.send("https://fetch.test/spots/private", "show", {}, { authorize: text === "signed" })
+        """)
+
+        let refused = try await titled(sheet, "plain")
+        let unsigned = sheet.answers.first?.subtitle
+        let signed = try await titled(sheet, "signed")
+
+        XCTAssertEqual(refused, "answered")
+        XCTAssertEqual(unsigned, "Only an admin runs this spot.")
+        XCTAssertEqual(signed, "no-account")
+    }
+
     func testAnAddressThatIsNotTheWebFails() async throws {
         let sheet = try fetching("""
         await env.fetch("file:///etc/hosts")
