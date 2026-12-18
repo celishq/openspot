@@ -7,6 +7,7 @@ public protocol PanelTransaction: AnyObject {
     func snap(_ body: () -> Void)
     func join(_ body: () -> Void)
     func nextFrame(_ body: @escaping @MainActor () -> Void)
+    func length(of motion: PanelMotion) -> TimeInterval
 }
 
 extension PanelTransaction {
@@ -27,5 +28,9 @@ extension PanelTransaction {
 
     public func nextFrame(_ body: @escaping @MainActor () -> Void) {
         DispatchQueue.main.async(execute: body)
+    }
+
+    public func length(of motion: PanelMotion) -> TimeInterval {
+        motion.length
     }
 }

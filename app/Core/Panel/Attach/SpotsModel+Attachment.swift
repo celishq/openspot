@@ -121,25 +121,37 @@ extension SpotsModel {
     }
 
     private func settle(_ stack: AttachmentStack, motion: PanelMotion?, cuts: Bool = false) {
-        var next = stack
-        if !next.isMoving { next.place() }
+        let now = runs.clock.now()
+        var next = posed(stack, at: now)
         guard next != attachments else { return }
         let turns = attachments.isOn != next.isOn || attachments.selectedChip != next.selectedChip
         let motion = isShown && !cuts ? motion : nil
-        let moves = !next.isMoving && motion != nil && next.layout != attachments.layout
-        if moves { next.isMoving = true }
+        if let motion, next.layout != attachments.layout { next.motion.start(lasting: host.length(of: motion), at: now) }
         change(motion, {
             attachments = next
             guard turns else { return }
             selection = .card(0)
             showVisible()
             showChipMenu()
-        }) { [weak self] in
-            guard moves, var landed = self?.attachments else { return }
-            landed.isMoving = false
-            self?.placeAttachment(landed, .move)
-        }
+        })
+        watchPose()
         hideAttachments()
+    }
+
+    private func posed(_ stack: AttachmentStack, at now: Date) -> AttachmentStack {
+        var next = stack
+        guard !next.motion.isMoving(at: now) else { return next }
+        next.motion.land()
+        next.place()
+        return next
+    }
+
+    private func watchPose() {
+        guard let end = attachments.motion.end else { return attachmentPose.stop() }
+        attachmentPose.wait(until: end) { [weak self] in
+            guard let self else { return }
+            placeAttachment(attachments, .move)
+        }
     }
 
     func chipMenuTarget(in stack: AttachmentStack? = nil) -> Target? {
@@ -254,19 +266,17 @@ extension SpotsModel {
     }
 
     private func placeAttachment(_ stack: AttachmentStack, _ motion: PanelMotion?) {
-        var next = stack
-        if !next.isMoving { next.place() }
+        let now = runs.clock.now()
+        var next = posed(stack, at: now)
         guard next != attachments else { return }
         guard let motion, isShown, next.layout != attachments.layout else {
             attachments = next
+            watchPose()
             return hideAttachments()
         }
-        next.isMoving = true
-        change(motion, { attachments = next }) { [weak self] in
-            guard var landed = self?.attachments else { return }
-            landed.isMoving = false
-            self?.placeAttachment(landed, .move)
-        }
+        next.motion.start(lasting: host.length(of: motion), at: now)
+        change(motion, { attachments = next })
+        watchPose()
         hideAttachments()
     }
 

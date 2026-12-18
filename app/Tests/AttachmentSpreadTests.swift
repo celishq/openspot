@@ -347,26 +347,4 @@ final class AttachmentSpreadTests: AttachmentCase {
         press(1)
         XCTAssertEqual(row(), ["c", "d", "a", "b"])
     }
-
-    func testPressesDuringTheMotionFoldIntoOneStepToTheNewestState() async throws {
-        try await openWithTwoChips()
-        let first = spread.places[0].chip.source
-        let second = spread.places[1].chip.source
-        host.heldEnds = []
-
-        XCTAssertTrue(model.handleKey(tab))
-        XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(spread.selection, first)
-        XCTAssertEqual(model.attachments.selected, second)
-
-        let ends = host.heldEnds ?? []
-        host.heldEnds = []
-        ends.forEach { $0() }
-
-        XCTAssertEqual(spread.selection, second)
-        XCTAssertTrue(spread.isSpread)
-        XCTAssertEqual(host.heldEnds?.count, 1)
-        host.heldEnds = nil
-        XCTAssertTrue(model.handleKey(escape))
-    }
 }

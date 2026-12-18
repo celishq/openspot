@@ -275,6 +275,12 @@ final class FakeHost: SpotsHost {
         placeResets += 1
     }
 
+    var motionLength: (PanelMotion) -> TimeInterval = { _ in 0 }
+
+    func length(of motion: PanelMotion) -> TimeInterval {
+        motionLength(motion)
+    }
+
     func change(_ motion: PanelMotion?, _ body: () -> Void, completion: @escaping @MainActor () -> Void) {
         motions.append(motion)
         let hint = model.map { ($0.panelHint, $0.sheetHint) }
