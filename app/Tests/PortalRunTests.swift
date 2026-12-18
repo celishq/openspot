@@ -6,7 +6,7 @@ final class PortalRunTests: SpotRunsCase {
     private static let uses = "[uses]\nnetwork = 'Runs on a server.'\n"
 
     private func address() -> String {
-        "https://\(UUID().uuidString.lowercased()).example.com/portals/cities"
+        "https://\(UUID().uuidString.lowercased()).example.com/spots/cities"
     }
 
     private func remote(_ main: String, _ toml: String = uses) throws -> Spot {
@@ -195,11 +195,11 @@ final class PortalRunTests: SpotRunsCase {
     }
 
     func testAnAddressTakesHttpsFromAnyHostAndHttpOnlyFromLocalhost() throws {
-        for (text, host) in [("https://example.com/portals/a", "example.com"), ("http://localhost:8792/portals/a", "localhost:8792")] {
+        for (text, host) in [("https://example.com/spots/a", "example.com"), ("http://localhost:8792/spots/a", "localhost:8792")] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
             XCTAssertEqual(manifest.portal?.host, host)
         }
-        for text in ["http://example.com/portals/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
+        for text in ["http://example.com/spots/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
             XCTAssertNil(manifest.portal, text)
             XCTAssertThrowsError(try manifest.script("a.sh"), text) { XCTAssertTrue(SpotRuns.reason($0).contains("takes an https address"), "\($0)") }
@@ -237,7 +237,7 @@ final class PortalRunTests: SpotRunsCase {
 
     func testTheReviewNamesTheServerAndAnUpdateThatMovesToAnotherAsksAgain() throws {
         func package(_ host: String) throws -> SpotPackage {
-            try SpotPackage(naming: [.init(path: "cities.spot/spot.toml", isExecutable: false, contents: Data("main = 'https://\(host)/portals/cities'\ntitle = 'Cities'\n\(Self.uses)".utf8))])
+            try SpotPackage(naming: [.init(path: "cities.spot/spot.toml", isExecutable: false, contents: Data("main = 'https://\(host)/spots/cities'\ntitle = 'Cities'\n\(Self.uses)".utf8))])
         }
         let spots = folder.appendingPathComponent("spots")
         let first = try ReviewSpot(spot: package("one.example.com"), folder: spots)

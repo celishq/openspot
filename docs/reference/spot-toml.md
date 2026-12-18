@@ -137,7 +137,7 @@ be a [reserved word](#reserved-words). Otherwise `openspot check spots` fails.
 `main` names the program, and Openspot runs it in one of three ways:
 
 - A `.js` file runs inside Openspot; see [Write it in JavaScript](../further/javascript.md).
-- An address, such as `"https://example.com/portals/cities"`, sends each word to a server; see
+- An address, such as `"https://example.com/spots/cities"`, sends each word to a server; see
   [Run your spot on a server](../further/server.md).
 - Any other program runs as the Mac runs it: a script with `#!`, or a binary.
 

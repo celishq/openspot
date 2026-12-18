@@ -7,7 +7,7 @@ final class PortalsSpotTests: RepoSpotsCase {
         #!/bin/sh
         if [ "$1 $2" = 'spot browse' ]; then
           case "$3" in
-            https://up.test) printf 'frame=\\n\\nitem=https://up.test/portals/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
+            https://up.test) printf 'frame=\\n\\nitem=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
             *) echo "down.test cannot be reached: Could not connect to the server." >&2; exit 1 ;;
           esac
           exit 0
@@ -45,7 +45,7 @@ final class PortalsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testAddingAServerKeepsItAndGoesBackToAListOfItsPortals() async throws {
+    func testAddingAServerKeepsItAndGoesBackToAListOfItsSpots() async throws {
         try await withPrivateHome { folder in
             let portals = try self.portal(in: folder)
 
@@ -54,11 +54,11 @@ final class PortalsSpotTests: RepoSpotsCase {
             let listed = try await Self.answer(portals, "show", "")
 
             XCTAssertEqual(empty.items.map(\.title), ["Add a server…"])
-            XCTAssertEqual(empty.items.first?.subtitle, "A server runs portals: spots you make your own")
+            XCTAssertEqual(empty.items.first?.subtitle, "A server runs spots, and each you add shows here as a portal")
             XCTAssertEqual(added, "")
             XCTAssertEqual(try self.read("routes", in: folder), "route back\n")
             XCTAssertEqual(listed.items.map(\.title), ["Cities", "Add a server…"])
-            XCTAssertEqual(listed.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test/portals/cities")
+            XCTAssertEqual(listed.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test/spots/cities")
         }
     }
 
@@ -73,11 +73,11 @@ final class PortalsSpotTests: RepoSpotsCase {
             XCTAssertEqual(listed.items.map(\.title), ["Add a server…"])
         }
     }
-    func testThePageOfAPortalNamesWhereItRunsAndOffersItsTitleAsTheName() async throws {
+    func testThePageOfASpotOnAServerNamesWhereItRunsAndOffersItsTitleAsTheName() async throws {
         try await withPrivateHome { folder in
             let portals = try self.portal(in: folder)
 
-            let text = try await Self.text(portals, "show", "input.openspot.route=https://up.test/portals/cities\n")
+            let text = try await Self.text(portals, "show", "input.openspot.route=https://up.test/spots/cities\n")
             let blocks = TextBlock.blocks(in: text)
 
             XCTAssertEqual(blocks.first?.value("title"), "Cities")
@@ -87,13 +87,13 @@ final class PortalsSpotTests: RepoSpotsCase {
         }
     }
 
-    func testCreateMakesASpotOfThePortalUnderItsNameAndPutsItFirstOnThePanel() async throws {
+    func testCreateMakesAPortalOfTheSpotUnderItsNameAndPutsItFirstOnThePanel() async throws {
         try await withPrivateHome { folder in
             let portals = try self.portal(in: folder)
 
-            _ = try await Self.text(portals, "create", "input.name=Home clocks\ninput.openspot.route=https://up.test/portals/cities\n")
+            _ = try await Self.text(portals, "create", "input.name=Home clocks\ninput.openspot.route=https://up.test/spots/cities\n")
 
-            XCTAssertEqual(try self.read("added", in: folder), "spot add https://up.test/portals/cities --name Home clocks --yes\n")
+            XCTAssertEqual(try self.read("added", in: folder), "spot add https://up.test/spots/cities --name Home clocks --yes\n")
             XCTAssertEqual(try self.read("placed", in: folder), "panel top home-clocks --select\n")
             XCTAssertEqual(try self.read("routes", in: folder), "route close\n")
         }

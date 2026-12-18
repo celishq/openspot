@@ -131,7 +131,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 ### spot add
 
-`openspot spot add [git url | folder | file.spot | link to one spot | address of a portal] [--name <words>] [--yes] [--replace | --keep-both]`
+`openspot spot add [git url | folder | file.spot | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]`
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
@@ -148,16 +148,16 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
   `https://github.com/owner/spots/tree/main/clock.spot`. Openspot adds it only when someone signed it, leaves it off
   the panel, and fetches it once. To take a newer version, add the link again.
-- The address of a portal ends in `/portals/<id>`, such as `https://example.com/portals/cities`. Openspot reads its
+- The address of a spot on a server ends in `/spots/<id>`, such as `https://example.com/spots/cities`. Openspot reads its
   `spot.toml` there and writes the address in its `main`, so each word goes to the server. `--name` gives the spot your
-  name, and its id comes from that name, so each name makes another spot of the same portal, and the same name again
+  name, and its id comes from that name, so each name makes another portal of the same spot, and the same name again
   updates it; see
   [Run your spot on a server](../further/server.md).
 
 </details>
 
 <details>
-<summary><code>spot browse</code> — Lists the portals of a server.</summary>
+<summary><code>spot browse</code> — Lists the spots of a server.</summary>
 
 ### spot browse
 
@@ -165,7 +165,7 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 
 Needs `network`. Works in a read. Any spot can run it.
 
-Prints an `item` for each portal of the server, whose id is the portal's address, with its `title`, `detail` and
+Prints an `item` for each spot of the server, whose id is the spot's address, with its `title`, `detail` and
 `icon`. To make a spot of one, pass its address to `spot add`. The server is an `https` address, or `http` on `localhost`, such as `https://example.com`. Without `https://` or
 `http://`, Openspot reads it over `https`, or over `http` on `localhost`, so `localhost:8792` works.
 

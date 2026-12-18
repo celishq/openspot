@@ -12,7 +12,7 @@ Use this when the server runs your spot. Copy its `spot.toml`, and put the addre
 `main`:
 
 ```toml
-main = "http://localhost:8792/portals/cities"
+main = "http://localhost:8792/spots/cities"
 title = "Cities"
 icon = "globe"
 
@@ -29,20 +29,20 @@ search = true
 
 Before you add the spot, its review says Runs on localhost:8792, so you know where each word goes.
 
-## Make a spot of a portal
+## Make a portal
 
-A spot that a server runs is a portal, at `<server>/portals/<id>`. To make a spot of one:
+A portal is a spot of yours that shows a spot a server runs, at `<server>/spots/<id>`. To make one:
 
 1. Open Portals, choose Add a server…, type the server's address, such as `localhost:8792` or `example.com`, and press Return.
-   Portals lists its portals, or says why it can't reach the server.
-2. Choose a portal to see where it runs, and give your spot a name.
-3. Press Create. Your spot's card shows first on your panel.
+   Portals lists its spots, or says why it can't reach the server.
+2. Choose a spot to see where it runs, and give your portal a name.
+3. Press Create. Your portal's card shows first on your panel.
 
-You can make several spots of one portal, each with its own name, settings and card. Each sends its words to the same
-portal, with its own settings.
+You can make several portals of one spot, each with its own name, settings and card. Each sends its words to the same
+spot, with its own settings.
 
-From Terminal, `openspot spot browse <server>` lists the portals, and `openspot spot add <address> --name <name>` makes
-a spot of one; see [spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
+From Terminal, `openspot spot browse <server>` lists the spots, and `openspot spot add <address> --name <name>` makes
+a portal of one; see [spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
 in `main`.
 
 ## Know what each word sends
@@ -64,11 +64,11 @@ When the server needs a choice, it can answer with pages, as Plan a call in Citi
 decides what each word shows.
 
 When the server answers anything but 200, the card shows the `error` of its JSON answer, such as
-`{ "error": "This server has no portal cities." }`. When the server can't be reached, the card says so, and the next word
+`{ "error": "This server has no spot cities." }`. When the server can't be reached, the card says so, and the next word
 tries again.
 
 To see each call, run `openspot spot log <id>`. A call to a server shows the address, the status and the time the server
-took, such as `POST http://localhost:8792/portals/cities · 200 · 0.11 s`.
+took, such as `POST http://localhost:8792/spots/cities · 200 · 0.11 s`.
 
 A spot on a server answers the search once typing pauses, as a script does; see
 [How often search comes](../reference/protocol.md#how-often-search-comes).

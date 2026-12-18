@@ -6,7 +6,7 @@ public struct Server: Equatable, Hashable, Sendable {
     }
 
     static let localHost = "localhost"
-    static let folder = "portals"
+    static let folder = "spots"
 
     public let url: URL
 
@@ -27,7 +27,7 @@ public struct Server: Equatable, Hashable, Sendable {
         return url.port.map { "\(host):\($0)" } ?? host
     }
 
-    func portal(_ id: String) -> Portal? {
+    func spot(_ id: String) -> Portal? {
         Portal(url: url.appendingPathComponent(Self.folder).appendingPathComponent(id))
     }
 

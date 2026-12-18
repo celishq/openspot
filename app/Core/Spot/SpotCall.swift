@@ -49,9 +49,9 @@ public enum SpotCall: NounCall {
             "list", "[--core] [--json]") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list(core: $0.has("--core"), form: $0.form) : nil }
         },
-        CommandVerb("browse", "<server>", rule: CallRule(use: .network, used: "listed the portals of a server")) { $0.one.map(Self.browse) },
+        CommandVerb("browse", "<server>", rule: CallRule(use: .network, used: "listed the spots of a server")) { $0.one.map(Self.browse) },
         CommandVerb(
-            "add", "[git url | folder | file.spot | link to one spot | address of a portal] [--name <words>] [--yes] [--replace | --keep-both]",
+            "add", "[git url | folder | file.spot | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }

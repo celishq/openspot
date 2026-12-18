@@ -110,7 +110,7 @@ public struct Manifest: Equatable, Sendable {
             var scripts = try text.map(Self.scripts) ?? [:]
             let top = scripts.removeValue(forKey: "") ?? Script()
             if let main = top.values[Self.mainKey]?.first, Portal.isWritten(main), Portal(text: main) == nil {
-                throw SpotError.fault("\(Self.fileName): \(Self.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/portals/cities\", and got \(main).")
+                throw SpotError.fault("\(Self.fileName): \(Self.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/spots/cities\", and got \(main).")
             }
             let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, folderStem: nil, fault: nil) }
             self.init(top, scripts: others, isWritten: text != nil, folderStem: folderStem, fault: nil)
