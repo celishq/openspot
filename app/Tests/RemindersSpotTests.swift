@@ -7,7 +7,6 @@ final class RemindersSpotTests: XCTestCase {
 
     private func context() throws -> JSContext {
         let context = try XCTUnwrap(JSContext())
-        context.evaluateScript("var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join('\\n')).join('\\n\\n') + '\\n'")
         context.evaluateScript("""
         var asked = []
         var reads = {
@@ -37,7 +36,7 @@ final class RemindersSpotTests: XCTestCase {
     }
 
     private func written(_ call: String, in context: JSContext) throws -> String {
-        context.evaluateScript("var shown = undefined; Promise.resolve(\(call)).then((blocks) => { shown = written(blocks) })")
+        context.evaluateScript("var shown = undefined; Promise.resolve(\(call)).then((blocks) => { shown = openspot.answer(blocks) })")
         XCTAssertNil(context.exception)
         return try XCTUnwrap(context.evaluateScript("shown")?.toString())
     }
@@ -117,7 +116,7 @@ final class RemindersSpotTests: XCTestCase {
         handlers.search({ "openspot.query": "Call /reminders" }, env).then((rows) => { none.push(rows.length) })
         handlers.search({ "openspot.query": "Call Ana" }, env).then((rows) => { none.push(rows.length) })
         var preview = ""
-        handlers.search({ "openspot.query": "Call Ana tomorrow /remind 9am" }, env).then((rows) => { preview = written(rows) })
+        handlers.search({ "openspot.query": "Call Ana tomorrow /remind 9am" }, env).then((rows) => { preview = openspot.answer(rows) })
         env.notify = async (text) => { toasts.push(text) }
         handlers.command({ "openspot.text": "Call Ana tomorrow 9am" }, env)
         """)

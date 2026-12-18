@@ -39,9 +39,10 @@ async function page(env, { message, contact = "", include = true, reason = "" })
   const spots = await recent(env, 5)
   return [
     { frame: "", class: "gap-inner" },
-    { field: "about", title: "About", type: "choice", value: spot || "openspot" },
-    { option: "about-openspot", parent: "about", title: "Openspot", value: "openspot" },
-    ...spots.map((one) => ({ option: `about-${one.item}`, parent: "about", title: one.title ?? one.item, value: one.item })),
+    { field: "about", title: "About", type: "choice", value: spot || "openspot", children: [
+      { option: "about-openspot", title: "Openspot", value: "openspot" },
+      ...spots.map((one) => ({ option: `about-${one.item}`, title: one.title ?? one.item, value: one.item })),
+    ] },
     { field: "message", class: "h-32", variant: "multiline", required: true, placeholder: "Your bug, idea or question", value: message },
     { field: "contact", title: "Email or handle", placeholder: "Optional, if you want a reply", value: contact },
     { field: "details", title: "Include versions and Mac model", type: "bool", value: String(include) },
