@@ -52,4 +52,33 @@ final class RouteFormTests: PanelCase {
         XCTAssertNil(model.flow.current?.route)
         try await wait("the list") { self.titles == ["Custom"] }
     }
+
+    func testAFormPageWhoseActionGoesBackShowsTheListWithWhatItAdded() async throws {
+        let kept = folder.appendingPathComponent("kept").path
+        let client = folder.appendingPathComponent("A.app/Contents/Helpers/openspot")
+        try BuiltClient.copy(to: client)
+        listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        try script("servers", toml: "title = 'Servers'\n[actions.connect]\nclose = false\ninputs.server = { type = \"text\", required = true }", """
+        input=$(cat)
+        route=$(printf '%s\\n' "$input" | \(TestSpot.input("route")))
+        case "$1 $route" in
+          'show add') printf 'form=connect\\ntitle=Add a server\\n\\nfield=server\\ntitle=Server\\n' ;;
+          'show ') cat '\(kept)' 2>/dev/null; printf 'item=add\\ntitle=Add a server\\naction=route push add\\n' ;;
+          connect*) printf 'item=one\\ntitle=One\\n\\n' > '\(kept)'; '\(client.path)' route back ;;
+        esac
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.press("servers")
+        try await wait("the open list") { self.model.transition.phase == .open && self.titles == ["Add a server"] }
+        model.runSelectedItem()
+        try await wait("the form page") { self.model.form?.draft.form.title == "Add a server" }
+
+        model.setFormValue("https://up.test", for: "server")
+        model.submitForm()
+
+        try await wait("the list with what it added") { self.model.form == nil && self.titles == ["One", "Add a server"] }
+        XCTAssertNil(model.flow.current?.route)
+    }
 }

@@ -1,0 +1,24 @@
+main = "remote-spots.sh"
+title = "Remote spots"
+icon = "server.rack"
+detail = "Spots that run on a server"
+
+[uses]
+network = "Lists the spots of each server you add."
+spots = "Adds the remote spot you name."
+
+[authorize]
+"api.openspot.sh" = "Shows you Openspot's private spots when you're one of its admins."
+
+[actions.connect]
+close = false
+inputs.server = { type = "text", required = true, description = "The address of a server" }
+
+[actions.remove]
+
+[actions.create]
+close = false
+inputs.name = { type = "text", required = true, description = "The name of your remote spot" }
+
+[on]
+"openspot.sheet.open" = true

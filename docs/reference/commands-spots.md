@@ -116,6 +116,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 | Key             | Holds                                                                     |
 | --------------- | ------------------------------------------------------------------------- |
+| `remote=`       | The address of the spot on a server that a remote spot runs.              |
 | `state=`        | `ready`, `access` or `review`.                                            |
 | `uses=`         | Its uses.                                                                 |
 | `needs=`        | Each macOS permission it needs that is denied or not asked yet.           |
@@ -131,7 +132,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 ### spot add
 
-`openspot spot add [git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]`
+`openspot spot add [git url | folder | file.spot | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]`
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
@@ -148,6 +149,39 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
   `https://github.com/owner/spots/tree/main/clock.spot`. Openspot adds it only when someone signed it, leaves it off
   the panel, and fetches it once. To take a newer version, add the link again.
+- The address of a spot on a server ends in `/spots/<id>`, such as `https://example.com/spots/cities`. Openspot reads its
+  `spot.toml` there, signed as you only to a host in an `[authorize]`, and writes the address in its `main`, so each word goes to the server. `--name` gives the spot your
+  name, and its id comes from that name, so each name adds another remote spot of the same spot, and the same name again
+  updates it; see
+  [Run your spot on a server](../further/server.md).
+
+</details>
+
+<details>
+<summary><code>spot browse</code> — Lists the spots of a server.</summary>
+
+### spot browse
+
+`openspot spot browse <server | address of a spot on a server>`
+
+Needs `network`. Works in a read. Any spot can run it.
+
+Prints a `frame` whose `title` is the server's host, then an `item` for each spot of the server, whose id is the
+spot's address, with its `title`, `detail` and `icon`. To make a spot of one, pass its address to `spot add`. The server is an `https` address, or `http` on `localhost`, such as `https://example.com`. Without `https://` or
+`http://`, Openspot reads it over `https`, or over `http` on `localhost`, so `localhost:8792` works.
+
+```text
+openspot spot browse http://localhost:8792
+```
+
+Given the address of one spot, it prints that spot's `item`, with its `title` and `detail`, then a `field` for each of
+its settings, named `setting.<id>`, with its `title`, `type` and default `value`, and an `option` for each choice.
+
+A read is signed as you only when the server's host is in the `[authorize]` of the spot that runs it, or, from Terminal,
+of one of your spots, so a server lists its private spots only to its admins. Any other read goes as anyone. See
+[Keep a spot private](../further/server.md#keep-a-spot-private).
+
+- When the server can't be reached, or answers anything but 200, it says why and ends with code 1.
 
 </details>
 

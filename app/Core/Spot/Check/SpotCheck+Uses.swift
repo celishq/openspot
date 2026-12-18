@@ -34,9 +34,9 @@ extension SpotCheck {
     }
 
     static func scriptCalls(in text: String) -> [[String]] {
-        text.matches(of: /openspot\.call\(\s*\[([^\]]*)\]/).map { match in
-            var words: [String] = []
-            for part in match.output.1.split(separator: ",") {
+        text.matches(of: /\benv\.([a-z]+)(?:\.([a-z][A-Za-z0-9]*))?\(([^)]*)/).map { match in
+            var words = [String(match.output.1)] + (match.output.2.map(verbWords) ?? [])
+            for part in match.output.3.split(separator: ",") {
                 let word = part.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard let quote = word.first, "\"'".contains(quote), word.count > 1, word.last == quote else { break }
                 let inner = word.dropFirst().dropLast()
@@ -44,6 +44,13 @@ extension SpotCheck {
                 words.append(String(inner))
             }
             return words
+        }
+    }
+
+    private static func verbWords(_ method: Substring) -> [String] {
+        method.reduce(into: [""]) { words, letter in
+            if letter.isUppercase { words.append("") }
+            words[words.count - 1] += letter.lowercased()
         }
     }
 }

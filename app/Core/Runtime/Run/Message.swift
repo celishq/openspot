@@ -27,8 +27,14 @@ public struct Message: Equatable, Sendable {
     }
 
     public func block(id: Int) -> String {
-        let call = [TextBlock.Field(key: "call", value: String(id)), TextBlock.Field(key: "arg", value: handler)]
-        let fields = text.map { TextBlock.blocks(in: $0).flatMap(\.fields) } ?? []
-        return TextBlock(fields: call + fields).text + "\n"
+        TextBlock(fields: [TextBlock.Field(key: "call", value: String(id))] + fields).text + "\n"
+    }
+
+    var body: String {
+        TextBlock(fields: fields).text
+    }
+
+    private var fields: [TextBlock.Field] {
+        [TextBlock.Field(key: "arg", value: handler)] + (text.map { TextBlock.blocks(in: $0).flatMap(\.fields) } ?? [])
     }
 }

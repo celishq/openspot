@@ -77,7 +77,7 @@ public struct SpotCheck: Sendable {
         let libraries = await viewFaults
         guard !Task.isCancelled else { return findings }
         let runs = await SpotRuns(environment: environment, callers: callers ?? SpotCallers())
-        for script in scan.scripts where script.hasSheet {
+        for script in scan.scripts where script.hasSheet && script.mode != .remoteSpot {
             guard !Task.isCancelled else { return findings }
             func found(_ fault: String) -> Finding { Finding(spot: script.id, file: script.url.path, fault: fault) }
             do {
@@ -108,6 +108,9 @@ public struct SpotCheck: Sendable {
         for script in scan.scripts {
             for key in script.unknownKeys {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) has an unknown key in its \(Manifest.fileName): \(key)"))
+            }
+            for key in script.localKeys {
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) runs on a server, so its \(Manifest.fileName) takes no \(key). Remove it"))
             }
         }
         for script in scan.scripts {

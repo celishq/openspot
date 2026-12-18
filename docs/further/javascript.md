@@ -37,8 +37,8 @@ export default {
       return { item: total, title: total, detail: `${bill} with a ${share}% tip` }
     })
   },
-  press(input) {
-    openspot.call(["clipboard", "copy"], input["openspot.item"])
+  async press(input, env) {
+    await env.clipboard.copy(undefined, { stdin: input["openspot.item"] })
   },
 }
 ```
@@ -60,9 +60,8 @@ async press(input, env) {
 }
 ```
 
-Each call waits, and throws when the command fails. To answer in the same keystroke, as Tip's `press` does, call
-[`openspot.call`](../reference/javascript-api.md#openspotcall) instead. [env](../reference/javascript-api.md#env) lists each
-member, such as `env.fetch` and `env.settings`.
+Each call waits, and throws when the command fails. [env](../reference/javascript-api.md#env) lists each member, such
+as `env.fetch` and `env.settings`.
 
 ## Check it in your editor
 
@@ -76,8 +75,7 @@ This writes `openspot.d.ts`. Then put `/** @satisfies {import("./openspot").Hand
 
 ## Know what it can't do
 
-Since it runs inside Openspot, a spot in JavaScript reaches files, programs and the web only through `env` and
-`openspot.call`.
+Since it runs inside Openspot, a spot in JavaScript reaches files, programs and the web only through `env`.
 [Limits](../reference/javascript-api.md#limits) lists what it can't do, and how long a call may run.
 
 ## See also

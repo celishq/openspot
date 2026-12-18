@@ -89,14 +89,12 @@ function empty(text) {
 
 /** The frame of the copies that `timeline list` finds for the text, or the newest ones, after the entry of `after` for
  * a next page. */
-function list(text, count, after) {
-  const search = text.trim() ? ["--search", text] : []
-  const next = after ? ["--after", after] : []
+async function list(env, text, count, after) {
   const size = Number(count) || limit
-  const found = entries(run(["timeline", "list", "--spot", "clipboard", "--limit", String(size), ...search, ...next]))
+  const found = entries(await env.timeline.list({ spot: "clipboard", limit: String(size), search: text.trim() ? text : undefined, after: after || undefined }))
   const now = new Date()
   const first = !text.trim() && !after
-  const pinned = first ? entries(run(["timeline", "list", "--spot", "clipboard", "--search", `tag:${pinTag} `, "--limit", String(limit)])) : []
+  const pinned = first ? entries(await env.timeline.list({ spot: "clipboard", search: `tag:${pinTag} `, limit: String(limit) })) : []
   const pins = new Set(pinned.map((entry) => entry.item))
   const rest = found.filter((entry) => !pins.has(entry.item))
   const blocks = after ? [] : ["frame=\ntitle=Clipboard History", "button=press\ntitle=Copy\nscope=item", "button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item", "button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false", "button=pin\ntitle=Pin\nscope=item\nclose=false", "button=unpin\ntitle=Unpin\nscope=item\nclose=false", "box=list\nrole=list\nrecents=false\nhotkeys=true\npeek=true"]
@@ -116,66 +114,58 @@ function list(text, count, after) {
   return blocks.join("\n\n") + "\n"
 }
 
-/** Runs an `openspot` command, and fails with what it said when it fails. */
-function run(words) {
-  const ran = openspot.call(words)
-  if (ran.code !== 0) throw new Error((ran.stderr || ran.stdout || "").trim() || `Clipboard History could not run ${words.join(" ")}.`)
-  return ran.stdout
-}
-
 /** Whether a press names a copy, not the empty row or the Timeline row. */
 function isCopy(item) {
   return Boolean(item) && item !== "empty" && item !== "older"
 }
 
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
-function copy(input) {
-  if (input["openspot.item.data.file"]) return run(["clipboard", "copy", input["openspot.item.data.file"]])
-  const copied = openspot.call(["clipboard", "copy"], run(["timeline", "get", input["openspot.item"]]))
-  if (copied.code !== 0) throw new Error((copied.stderr || copied.stdout || "").trim() || "Clipboard History could not copy that entry.")
+async function copy(input, env) {
+  if (input["openspot.item.data.file"]) return env.clipboard.copy(input["openspot.item.data.file"])
+  await env.clipboard.copy(undefined, { stdin: await env.timeline.get(input["openspot.item"], { bytes: true }) })
 }
 
 export default {
-  show() {
-    return list("", limit, "")
+  show(_, env) {
+    return list(env, "", limit, "")
   },
-  "openspot.sheet.text"(input) {
-    return list(input["openspot.value"] || "", input.limit, "")
+  "openspot.sheet.text"(input, env) {
+    return list(env, input["openspot.value"] || "", input.limit, "")
   },
-  "openspot.sheet.more"(input) {
-    return list(input["openspot.value"] || "", limit, input["openspot.after"])
+  "openspot.sheet.more"(input, env) {
+    return list(env, input["openspot.value"] || "", limit, input["openspot.after"])
   },
-  search({ "openspot.query": text }, env) {
+  async search({ "openspot.query": text }, env) {
     if (String(env.settings["in-search"]) !== "true" || !String(text || "").trim()) return ""
-    const found = entries(run(["timeline", "list", "--spot", "clipboard", "--search", text, "--limit", String(shown)]))
+    const found = entries(await env.timeline.list({ spot: "clipboard", search: text, limit: String(shown) }))
     return found.map((entry) => row(entry, "", (one) => `Clipboard History · ${weekdayTime(one)}`, false)).join("\n\n") + (found.length ? "\n" : "")
   },
-  press(input) {
+  async press(input, env) {
     if (!isCopy(input["openspot.item"])) return
-    copy(input)
-    run(["notify", "Copied."])
+    await copy(input, env)
+    await env.notify("Copied.")
   },
-  paste(input) {
+  async paste(input, env) {
     if (!isCopy(input["openspot.item"])) return
-    if (input["openspot.item.data.file"]) return run(["clipboard", "paste", input["openspot.item.data.file"]])
-    run(["clipboard", "paste", "--text", run(["timeline", "get", input["openspot.item"]])])
+    if (input["openspot.item.data.file"]) return env.clipboard.paste(input["openspot.item.data.file"])
+    await env.clipboard.paste(undefined, { text: await env.timeline.get(input["openspot.item"]) })
   },
-  forget({ "openspot.item": item }, env) {
+  async forget({ "openspot.item": item }, env) {
     if (!isCopy(item)) return
-    run(["timeline", "forget", item])
-    env.cache.set("forgotten", item)
-    run(["notify", "--id", "forgot", "--action", "restore", "Forgot it. Click to put it back."])
+    await env.timeline.forget(item)
+    await env.cache.set("forgotten", item)
+    await env.notify("Forgot it. Click to put it back.", { id: "forgot", action: "restore" })
   },
-  restore(_, env) {
-    const item = env.cache.get("forgotten")?.value
-    env.cache.set("forgotten", "")
-    run(["notify", "--remove", "forgot"])
-    if (item) run(["timeline", "restore", item])
+  async restore(_, env) {
+    const item = (await env.cache.get("forgotten"))?.value
+    await env.cache.set("forgotten", "")
+    await env.notify.remove("forgot")
+    if (item) await env.timeline.restore(item)
   },
-  pin({ "openspot.item": item }) {
-    if (isCopy(item)) run(["timeline", "tag", item, pinTag])
+  async pin({ "openspot.item": item }, env) {
+    if (isCopy(item)) await env.timeline.tag(item, pinTag)
   },
-  unpin({ "openspot.item": item }) {
-    if (isCopy(item)) run(["timeline", "untag", item, pinTag])
+  async unpin({ "openspot.item": item }, env) {
+    if (isCopy(item)) await env.timeline.untag(item, pinTag)
   },
 }

@@ -90,7 +90,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 
 | Key                              | Type         | Default           | What it does                                                                     |
 | -------------------------------- | ------------ | ----------------- | -------------------------------------------------------------------------------- |
-| <a id="main"></a>`main`          | Text         | Required          | The program that runs, such as `"ports.sh"`. See [The program](#the-program).    |
+| <a id="main"></a>`main`          | Text         | Required          | The program that runs, such as `"ports.sh"`, or the address of a server that runs it. See [The program](#the-program). |
 | <a id="title"></a>`title`        | Text         | The folder's name | The spot's name, on its card and in the search.                                  |
 | <a id="icon"></a>`icon`          | Text         | None              | An SF Symbol, an emoji, a [logo](logos.md), an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square. |
 | <a id="detail"></a>`detail`      | Text         | None              | The line under the title.                                                        |
@@ -134,9 +134,11 @@ be a [reserved word](#reserved-words). Otherwise `openspot check spots` fails.
 
 ## The program
 
-`main` names the program, and Openspot runs it in one of two ways:
+`main` names the program, and Openspot runs it in one of three ways:
 
 - A `.js` file runs inside Openspot; see [Write it in JavaScript](../further/javascript.md).
+- An address, such as `"https://example.com/spots/cities"`, sends each word to a server; see
+  [Run your spot on a server](../further/server.md).
 - Any other program runs as the Mac runs it: a script with `#!`, or a binary.
 
 Openspot compiles no language. A compiled spot names the command that makes its program in `build`:
@@ -217,7 +219,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
-| `network`     | Reach the network. | `link read`, `account authorize` | Nothing | A fetch reads 32 MB at most. |
+| `network`     | Reach the network. | `link read`, `account authorize`, `spot browse` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
 A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
@@ -264,14 +266,17 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 
 ```toml
 [authorize]
-"api.openspot.sh" = "Reads your team's usage."
+"usage.example.com" = "Reads your team's usage."
 ```
 
-- Each key is a host, with its port when it has one, such as `"localhost:8790"`.
+- Each key is a host, with its port when it has one, such as `"localhost:8792"`.
 - `env.fetch(url, { authorize: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
+- A [remote spot](../further/server.md#sign-each-word-as-you) whose server is that host signs each word the same way.
+- `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [Keep a spot private](../further/server.md#keep-a-spot-private).
+- Openspot signs only to `https`. A Debug build also signs to `http://localhost`.
 - A fetch without `authorize: true` is never signed.
 - A shell spot gets the same header from [`openspot account authorize`](commands-panel.md#account-authorize), such as for `curl`.
-- People see "Authorizes as you to api.openspot.sh" and your words when they add your spot. An update that adds a host asks again.
+- People see "Authorizes as you to usage.example.com" and your words when they add your spot. An update that adds a host asks again.
 
 The server checks the header and decides what the key may do.
 

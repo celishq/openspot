@@ -6,8 +6,7 @@ export default {
     return [{ item: text, title: "Make a spot", detail: text, icon: "plus" }]
   },
   /** A pick hands the words to New spot, which opens its sheet with them in its field. */
-  press(input) {
-    const opened = openspot.call(["spot", "open", "openspot/new", "--query", input["openspot.item"]])
-    if (opened.code !== 0) throw new Error((opened.stderr || "").trim() || "Openspot can't open New spot.")
+  async press(input, env) {
+    await env.spot.open("openspot/new", { query: input["openspot.item"] })
   },
 }

@@ -12,13 +12,13 @@ final class SpotEnv: Sendable {
     private let fetching: Fetch
     private let locale: Locale
     private let clock: RunClock
-    private let signIn: SignInPolicy
+    private let authorization: Authorization
     nonisolated(unsafe) private weak var runs: SpotRuns?
     private let session = Mutex<URLSession?>(nil)
 
-    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), signIn: SignInPolicy? = nil) {
+    init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), authorization: Authorization? = nil) {
         self.clock = clock
-        self.signIn = signIn ?? SignInPolicy(caller: spot, account: nil)
+        self.authorization = authorization ?? Authorization(caller: spot, account: nil)
         self.spot = spot
         self.cache = cache
         fetching = fetch
@@ -66,7 +66,7 @@ final class SpotEnv: Sendable {
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? signIn : nil)
+        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

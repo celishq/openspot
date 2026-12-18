@@ -50,7 +50,7 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | Word        | Means                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `spot.toml` | The file that names a spot's program, title, icon, uses, actions and events.               |
-| program     | The script or binary that Openspot runs, or a `.js` file that runs inside the app.         |
+| program     | The script or binary that Openspot runs, a `.js` file that runs inside the app, or a server that `main` names by its address. |
 | word        | The argument Openspot runs the program with, such as `show` or `press`. Each action has one. |
 | use         | A permission as a spot declares it, in `[uses]`, such as `clipboard`.                       |
 | event       | News that a spot sends or hears, such as `openspot.panel.open`. No one answers it.          |
@@ -66,6 +66,8 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | live media  | A video that a spot's program pipes to `openspot media play <name>`, and that its view draws with `spot.media(name)`. |
 | chop        | The picture an account signs with, in four layers: shape, body, relief and finish. It travels with each spot the account shares. |
 | `.spot` file | One signed file that holds a spot, to share it.                                            |
+| server      | A web address that runs spots, such as `https://example.com`. `openspot spot browse` lists its spots.            |
+| remote spot | A spot of yours that runs on a server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |
 | store       | The relay store: the relay and the Blossom server that hold the releases people publish. The Store tab lists the approved ones, and it's the only source of updates. |
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-struct RequestSignIn: Sendable {
+struct RequestAuthorization: Sendable {
     static let kind = 27235
     static let scheme = "Nostr"
 

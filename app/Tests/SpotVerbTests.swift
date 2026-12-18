@@ -49,16 +49,16 @@ final class SpotVerbTests: PanelCase {
 
     private let actions = """
         const calls = {
-          settings: (id) => ["app", "settings", "--at", `spot/${id}`],
-          edit: (id) => ["spot", "edit", id],
-          share: (id) => ["spot", "share", id],
-          delete: (id) => ["spot", "delete", id],
-          "icon.draw": (id) => ["spot", "run", "openspot/icon", "draw", `spot=${id}`],
-          "icon.file": (id) => ["spot", "run", "openspot/icon", "file", `spot=${id}`],
+          settings: (id, env) => env.app.settings({ at: `spot/${id}` }),
+          edit: (id, env) => env.spot.edit(id),
+          share: (id, env) => env.spot.share(id),
+          delete: (id, env) => env.spot.delete(id),
+          "icon.draw": (id, env) => env.spot.run("openspot/icon", "draw", `spot=${id}`),
+          "icon.file": (id, env) => env.spot.run("openspot/icon", "file", `spot=${id}`),
         };
 
         export default {
-          ...Object.fromEntries(Object.keys(calls).map((act) => [act, async ({ "openspot.item": item }) => { openspot.call(calls[act](item)) }])),
+          ...Object.fromEntries(Object.keys(calls).map((act) => [act, async ({ "openspot.item": item }, env) => { await calls[act](item, env).catch(() => {}) }])),
           hasIcon() {
             return "";
           },

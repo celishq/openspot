@@ -1,0 +1,8 @@
+main = "cities.js"
+title = "Cities"
+icon = "globe"
+detail = "The time around the world"
+
+[on]
+"openspot.panel.open" = true
+search = true

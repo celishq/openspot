@@ -78,11 +78,11 @@ final class AccountCallsTests: XCTestCase {
         return try NostrEvent(line: String(decoding: line, as: UTF8.self))
     }
 
-    func testASpotGetsTheAuthorizationOfARequestOnlyToAHostOfItsSignInWithNoPrompt() async throws {
+    func testASpotGetsTheAuthorizationOfARequestOnlyToAHostItAuthorizesWithNoPrompt() async throws {
         let key = try store.keyMadeOnce()
         try "SELECT 1".write(to: folder.appendingPathComponent("q.sql"), atomically: true, encoding: .utf8)
         var signing = spot(uses: [.network], isBuiltIn: false)
-        signing.signInHosts = [try XCTUnwrap(SignInHost(text: "usage.test")): "Reads your usage."]
+        signing.authorizedHosts = [try XCTUnwrap(AuthorizedHost(text: "usage.test")): "Reads your usage."]
 
         let signed = try await call(["account", "authorize", "--method", "post", "--body", "q.sql", "https://usage.test/analytics/sql"], from: signing)
         let other = try await call(["account", "authorize", "https://other.test/"], from: signing)

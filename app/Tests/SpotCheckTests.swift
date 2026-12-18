@@ -20,11 +20,21 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertEqual(json, [["spot": "weather", "file": file.path, "fault": "Weather has size = \"huge\". Write one of \(SpotSize.names)."]])
     }
 
+    func testTheCheckSendsNoWordToTheServerOfARemoteSpot() async throws {
+        let spot = folder.appendingPathComponent("far.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+        try "main = \"https://unanswered.invalid/spots/far\"\ntitle = \"Far\"\ndetail = \"Runs far away\"\nuses = { network = \"Runs on its server.\" }\n\n[on]\n\"openspot.panel.open\" = true\n".write(to: spot.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.map(\.fault), [])
+    }
+
     func testACallWhoseUseTheSpotDoesNotListIsAFaultInShellAndInJavaScript() async throws {
         let shell = folder.appendingPathComponent("tea.spot/tea.sh")
         let script = folder.appendingPathComponent("mint.spot/mint.js")
         try "#!/bin/sh\nkept=$(openspot setting get --spot clipboard history)\nopenspot clipboard read\nopenspot setting get mine\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'\nuses = { clipboard = '' }")
-        try "export default { show() { openspot.call([\"clipboard\", \"read\"]); openspot.call([\"setting\", \"get\", key]); return 'item=a\\ntitle=A' } }\n".writeScript(to: script, toml: "main = 'mint.js'")
+        try "export default { async show(_, env) { await env.clipboard.read(); await env.setting.get(key); return 'item=a\\ntitle=A' } }\n".writeScript(to: script, toml: "main = 'mint.js'")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 

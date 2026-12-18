@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 final class FeedbackSpotTests: BuiltInCase {
-    private let address = "https://api.openspot.sh/feedback"
+    private let address = "https://api.openspot.sh/spots/feedback"
 
     override func setUp() async throws {
         try await super.setUp()
@@ -10,7 +10,6 @@ final class FeedbackSpotTests: BuiltInCase {
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: real)
         try fake("openspot", """
         case "$1 $2" in
-          'account show') [ -f '\(root.path)/signed' ] && echo signedIn=true || echo signedIn=false; exit 0 ;;
           'app status') printf 'version=1.4.0\\nmacos=26.2\\nmodel=Mac16,1\\n'; exit 0 ;;
           'spot stats') printf 'item=caffeinate\\ntitle=Caffeinate\\nlast=2026-12-15T01:33:05Z\\n\\nitem=openspot/feedback\\ntitle=Send Feedback\\nlast=2026-12-15T01:50:00Z\\n\\nitem=links\\ntitle=Links\\nlast=2026-12-15T01:43:52Z\\n\\nitem=clipboard\\ntitle=Clipboard\\n\\nuse=1\\nspot=links\\n'; exit 0 ;;
           'spot open' | 'route close') echo "$*" >> '\(root.path)/effects'; exit 0 ;;
@@ -18,8 +17,9 @@ final class FeedbackSpotTests: BuiltInCase {
         case "$1" in notify) echo "$*" >> '\(root.path)/effects'; exit 0 ;; esac
         exec '\(real.path)' "$@"
         """)
+        runs.take(try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan())
         runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30)
-        answer(status: 201, body: #"{"issue":7}"#)
+        answer(status: 200, body: "out=\nissue=https://github.com/celis-ai/openspot/issues/7\n")
     }
 
     private var feedback: Spot {
@@ -48,7 +48,7 @@ final class FeedbackSpotTests: BuiltInCase {
         FakeWeb.asked.withLock { $0.last { $0.url?.absoluteString == address } }
     }
 
-    private var sent: [String: Any] {
+    private var body: String {
         get throws {
             let request = try XCTUnwrap(request)
             var body = request.httpBody ?? Data()
@@ -58,14 +58,17 @@ final class FeedbackSpotTests: BuiltInCase {
                 while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 { body.append(buffer, count: count) }
                 stream.close()
             }
-            return try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            return String(decoding: body, as: UTF8.self)
         }
     }
 
-    private func signIn() throws {
-        try Data().write(to: root.appendingPathComponent("signed"))
-        try places.account.keep(try DemoAccount.alice.key())
-        runs.api = api
+    private var sent: [String: String] {
+        get throws {
+            try body.split(separator: "\n").reduce(into: [:]) { lines, line in
+                let parts = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                lines[String(parts[0])] = parts.count > 1 ? String(parts[1]) : ""
+            }
+        }
     }
 
     private func value(of field: String, in page: Frame) -> String? {
@@ -77,13 +80,10 @@ final class FeedbackSpotTests: BuiltInCase {
         XCTAssertEqual(try feedback.offeredActions, [])
     }
 
-    func testItsPageAsksWhatItIsAboutTheMessageAContactWhileSignedOutAndWhetherToIncludeDetails() async throws {
-        let signedOut = try await run("show")
-        try signIn()
-        let signedIn = try await run("show")
+    func testItsPageAsksWhatItIsAboutTheMessageAContactAndWhetherToIncludeDetails() async throws {
+        let page = try await run("show")
 
-        XCTAssertEqual(signedOut.fields.map { $0.block.value("field") }, ["about", "message", "contact", "details"])
-        XCTAssertEqual(signedIn.fields.map { $0.block.value("field") }, ["about", "message", "details"])
+        XCTAssertEqual(page.fields.map { $0.block.value("field") }, ["about", "message", "contact", "details"])
     }
 
     func testItsOnlyButtonIsSend() async throws {
@@ -100,28 +100,25 @@ final class FeedbackSpotTests: BuiltInCase {
         XCTAssertEqual(titles, ["Openspot", "Links", "Caffeinate"])
     }
 
-    func testAnUnsignedSendPostsTheMessageWithItsContactAndDetailsThenClosesWithAToast() async throws {
+    func testASendIsTheWordSendToTheFeedbackSpotOfTheServerUnsignedThenClosesWithAToast() async throws {
         _ = try await text("send", "input.message=The clock skips\ninput.contact= ana@example.com \ninput.details=true\n")
 
-        XCTAssertEqual(try sent["message"] as? String, "The clock skips")
-        XCTAssertEqual(try sent["contact"] as? String, "ana@example.com")
-        XCTAssertEqual(try sent["details"] as? String, "Openspot 1.4.0\nmacOS 26.2\nMac16,1")
+        XCTAssertEqual(request?.httpMethod, "POST")
+        XCTAssertEqual(try body, "arg=send\ninput.message=The clock skips\ninput.details=Openspot 1.4.0\\nmacOS 26.2\\nMac16,1\ninput.contact=ana@example.com\n")
         XCTAssertNil(request?.value(forHTTPHeaderField: "Authorization"))
         XCTAssertEqual(effects, ["route close", "notify Sent. Thank you for your feedback."])
     }
 
-    func testASignedSendIsSignedAndHasNoContactAndNoDetailsWhenTheyAreOff() async throws {
-        try signIn()
+    func testASendEscapesEachBackslashAndNewlineAndLeavesOutWhatIsEmpty() async throws {
+        _ = try await text("send", "input.message=Line one\\nC:\\\\temp\ninput.contact=\ninput.details=false\n")
 
-        _ = try await text("send", "input.message=Hi\ninput.contact=someone@else.com\ninput.details=false\n")
-
-        XCTAssertTrue(request?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
-        XCTAssertNil(try sent["contact"])
-        XCTAssertNil(try sent["details"])
+        XCTAssertEqual(try sent["input.message"], "Line one\\nC:\\\\temp")
+        XCTAssertNil(try sent["input.contact"])
+        XCTAssertNil(try sent["input.details"])
     }
 
     func testARefusalKeepsTheTypedMessageAndShowsTheReasonOfTheServer() async throws {
-        answer(status: 429, body: #"{"error":"You sent more than 5 messages in a minute. Wait a minute, then send it again."}"#)
+        answer(status: 429, body: #"{ "error": "You sent more than 5 messages in a minute. Wait a minute, then send it again." }"#)
 
         let output = try await text("send", "input.message=Still broken\ninput.details=true\n")
 
@@ -136,13 +133,13 @@ final class FeedbackSpotTests: BuiltInCase {
         _ = try await text("send", "input.about=links\ninput.message=Wrong link\ninput.details=false\n")
 
         XCTAssertEqual(value(of: "about", in: page), "links")
-        XCTAssertEqual(try sent["details"] as? String, "Spot: links")
+        XCTAssertEqual(try sent["input.details"], "Spot: links")
     }
 
     func testASendAboutOpenspotNamesNoSpot() async throws {
         _ = try await text("send", "input.about=openspot\ninput.message=Hi\ninput.details=false\n")
 
-        XCTAssertNil(try sent["details"])
+        XCTAssertNil(try sent["input.details"])
     }
 
     func testTheTypedMessageWaitsAsADraftUntilItIsSent() async throws {

@@ -3,49 +3,42 @@
  * leaves the clipboard as it was. Openspot ranks them by the person's order of
  * each type, so they come first unless the person moves another action up. */
 
-/** Runs an `openspot` command, and fails with what it printed when it fails. */
-function run(words, stdin) {
-  const ran = openspot.call(words, stdin)
-  if (ran.code !== 0) throw new Error((ran.stderr || ran.stdout || "").trim() || `Openspot could not run ${words.join(" ")}.`)
-  return ran.stdout
-}
-
 /** Copies a text and says so with a toast. */
-function copy(text, words) {
-  run(["clipboard", "copy"], text)
-  run(["notify", words])
+async function copy(env, text, words) {
+  await env.clipboard.copy(undefined, { stdin: text })
+  await env.notify(words)
 }
 
 export default {
-  file({ file }) {
-    run(["clipboard", "copy", file])
-    run(["notify", "Copied."])
+  async file({ file }, env) {
+    await env.clipboard.copy(file)
+    await env.notify("Copied.")
   },
-  reveal({ file }) {
-    run(["file", "open", "--reveal", file])
+  async reveal({ file }, env) {
+    await env.file.open(file, { reveal: true })
   },
-  path({ file }) {
-    copy(file, "Copied the path.")
+  async path({ file }, env) {
+    await copy(env, file, "Copied the path.")
   },
-  open({ file }) {
-    run(["file", "open", file])
+  async open({ file }, env) {
+    await env.file.open(file)
   },
-  paste({ file }) {
-    run(["clipboard", "paste", file])
+  async paste({ file }, env) {
+    await env.clipboard.paste(file)
   },
-  "paste-text"({ text }) {
-    run(["clipboard", "paste", "--text", text])
+  async "paste-text"({ text }, env) {
+    await env.clipboard.paste(undefined, { text })
   },
-  "paste-link"({ url }) {
-    run(["clipboard", "paste", "--text", url])
+  async "paste-link"({ url }, env) {
+    await env.clipboard.paste(undefined, { text: url })
   },
-  link({ url }) {
-    run(["browser", "open", url])
+  async link({ url }, env) {
+    await env.browser.open(url)
   },
-  url({ url }) {
-    copy(url, "Copied the link.")
+  async url({ url }, env) {
+    await copy(env, url, "Copied the link.")
   },
-  copy({ text }) {
-    copy(text, "Copied.")
+  async copy({ text }, env) {
+    await copy(env, text, "Copied.")
   },
 };

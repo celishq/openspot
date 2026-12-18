@@ -62,10 +62,10 @@ extension SpotCall {
                 return try core ? list.core(form) : list.loaded(form)
             }
         case .add(let source?, let isConfirmed, let clash):
-            return CommandAnswer.work {
+            return CommandAnswer.work { [hosts = context.unaskedHosts()] in
                 guard StoreSource.namesOneSpot(source) else {
                     let source = SpotSource(text: source, place: folder)
-                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()))
+                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()), signingTo: hosts)
                     await app?.spotsChanged()
                     return answer
                 }
@@ -80,6 +80,8 @@ extension SpotCall {
                 await app?.spotsChanged()
                 return said
             }
+        case .browse(let server):
+            return { [hosts = context.unaskedHosts()] in await Self.browse(server, through: places.fetch, signingTo: hosts, as: places.account) }
         case .add(nil, let isConfirmed, _):
             return {
                 do {
@@ -217,7 +219,7 @@ extension SpotCall {
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
                 callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun,
-                clock: runs?.clock ?? RunClock()
+                clock: runs?.clock ?? RunClock(), account: context.account
             )
             let begin = Date()
             var first = true

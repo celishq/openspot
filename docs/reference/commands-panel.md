@@ -657,8 +657,8 @@ Prints the `Authorization` header that signs one request to an `https` link as y
 - Outside a spot, such as in Terminal, it signs with no prompt to a host that an installed spot names in `[authorize]`, since you agreed to it at the install. For any other host it asks for Touch ID or your password first.
 
 ```sh norun
-curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://api.openspot.sh/analytics/sql)" \
-  --data-binary @q.sql https://api.openspot.sh/analytics/sql
+curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://usage.example.com/sql)" \
+  --data-binary @q.sql https://usage.example.com/sql
 ```
 
 </details>

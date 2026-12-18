@@ -34,6 +34,22 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(host.dismissals, 1)
     }
 
+    func testReturnAsksForTheRequiredInputsOfTheOneCommandBeforeItRuns() async throws {
+        try "#!/bin/sh\ncase \"$1\" in show) printf 'item=one\\ntitle=Berlin\\n' ;; plan) \(TestSpot.notify) 'Ran plan' ;; esac\n"
+            .writeScript(to: spots.spotFile("cities"), toml: "title = 'Cities'\n[actions.plan]\ntitle = 'Plan a call'\ninputs.hour = { type = 'number', required = true }\n\(TestSpot.sheet)")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        model.query = "cities"
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "cities" }))
+
+        model.runSelected()
+
+        try await wait("the form") { self.model.form?.draft.form.title == "Plan a call" }
+        XCTAssertEqual(model.form?.draft.form.fields.map(\.name), ["hour"])
+        XCTAssertEqual(host.confirms, [])
+    }
+
     func testReturnRunsTheOneCommandThatKeepsThePanelOfASpotWithNoSheet() async throws {
         try script("arrange", toml: "title = 'Arrange'\n[actions.edit]\ntitle = 'Arrange'\nclose = false")
         await model.reload()

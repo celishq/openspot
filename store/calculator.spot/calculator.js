@@ -460,12 +460,12 @@ function money(value, code, locale) {
 }
 
 /** The answer of an amount in another currency, a status when the rates are missing, or null when it names none. */
-function currencyAnswer(split, context, asked) {
+async function currencyAnswer(split, context, asked) {
   const from = currencyCode(split.from)
   const to = split.to ? currencyCode(split.to) : context.currency
   if (!from || !to || from === to) return null
   if (!(isUnambiguous(from) || (split.to && isUnambiguous(to)))) return null
-  const kept = asked()
+  const kept = await asked()
   if (!kept.rates) return isUnambiguous(from) && isUnambiguous(to) ? { status: kept.failure } : null
   const fromRate = kept.rates.perDollar[from]
   const toRate = kept.rates.perDollar[to]
@@ -545,10 +545,10 @@ function moved(wall, step, count) {
 
 /** The date a text names, such as now, in 3 days, 25 dec, 2026-12-25 or next friday, and whether it names a time, as
  * `openspot date read` reads it in the zone of its clock, and only when the whole text is the date. */
-function dateOf(text, context) {
+async function dateOf(text, context) {
   const value = text.trim()
   if (value === "now") return { date: context.now, hasTime: true }
-  const block = openspot.call(["date", "read", value]).stdout
+  const block = await context.readDate(value)
   const item = /^item=(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/m.exec(block)
   if (!item) return null
   const hasTime = item[4] !== undefined
@@ -571,10 +571,10 @@ function dateFormats(context) {
 }
 
 /** The answer of a date moved by lengths, such as today + 3 weeks. */
-function movedAnswer(text, context, format) {
+async function movedAnswer(text, context, format) {
   const match = /^(.+?)\s*((?:[+-]\s*\d+\s*[a-z]+\s*)+)$/.exec(text)
   if (!match) return null
-  const start = dateOf(match[1], context)
+  const start = await dateOf(match[1], context)
   if (!start) return null
   let date = start.date
   let hasTime = start.hasTime
@@ -594,7 +594,7 @@ function movedAnswer(text, context, format) {
 }
 
 /** The answer of a count of days, weeks, months, years, hours or minutes between two dates. */
-function countAnswer(text, context, format) {
+async function countAnswer(text, context, format) {
   let step
   let from
   let to
@@ -602,7 +602,7 @@ function countAnswer(text, context, format) {
   const now = { date: context.now, hasTime: true }
   if ((match = /^(days|weeks|months|years|hours|minutes)\s+(until|till|to|before|since|from|after)\s+(.+)$/.exec(text))) {
     step = steps[match[1]]
-    let date = dateOf(match[3], context)
+    let date = await dateOf(match[3], context)
     if (!date) return null
     const since = ["since", "from", "after"].includes(match[2])
     if (since && !/\d{4}/.test(match[3]) && date.date > context.now) {
@@ -613,8 +613,8 @@ function countAnswer(text, context, format) {
     }
     ;[from, to] = since ? [date, now] : [now, date]
   } else if ((match = /^(.+?)\s+-\s+(.+)$/.exec(text))) {
-    const later = dateOf(match[1], context)
-    const earlier = dateOf(match[2], context)
+    const later = await dateOf(match[1], context)
+    const earlier = await dateOf(match[2], context)
     if (!later || !earlier) return null
     step = "day"
     ;[from, to] = [earlier, later]
@@ -685,26 +685,27 @@ function zonedAnswer(text, context, format) {
 }
 
 /** The answer of a date alone, such as 25 dec or next friday. */
-function aloneAnswer(text, context, format) {
+async function aloneAnswer(text, context, format) {
   const words = text.split(" ")
   if (!/\d/.test(text) && !words.some((word) => relative.includes(word))) return null
   if (/^\d{1,2}(:\d{2})?\s*(am|pm)?$/.test(text)) return null
   if (/^\d+$/.test(text) || /^\d+\s*(h|hrs?|hours?|m|mins?|minutes?|d|days?|w|wks?|weeks?|mo|months?)(\s*\d+\s*(m|mins?|minutes?)?)?$/.test(text)) return null
-  const date = dateOf(text, context)
+  const date = await dateOf(text, context)
   if (!date) return null
   return { item: format.value(date.date, date.hasTime), title: format.day(date.date, date.hasTime), detail: text }
 }
 
 /** The answer of a date: a date moved, a count, a time in another zone, or a date alone. */
-function dateAnswer(text, context) {
+async function dateAnswer(text, context) {
   const lower = text.toLowerCase().trim()
   const format = dateFormats(context)
-  return movedAnswer(lower, context, format) || countAnswer(lower, context, format) || zonedAnswer(lower, context, format) || aloneAnswer(lower, context, format)
+  return (await movedAnswer(lower, context, format)) || (await countAnswer(lower, context, format)) || zonedAnswer(lower, context, format) || aloneAnswer(lower, context, format)
 }
 
 /** The answer to a text: a conversion, a sum or a date, a status of missing rates, or null. The context holds the
- * locale, the currency of the Mac, the zone of its clock, the moment now, and a function that gives the rates. */
-function solve(text, context) {
+ * locale, the currency of the Mac, the zone of its clock, the moment now, a function that gives the rates, and one that
+ * gives what `openspot date read` prints for a text. */
+async function solve(text, context) {
   const trimmed = text.trim()
   let asked
   const rates = () => asked ??= context.rates()
@@ -713,7 +714,7 @@ function solve(text, context) {
       const answer = unitAnswer(split, context.locale)
       if (answer) return answer
     }
-    const answer = currencyAnswer(split, context, rates)
+    const answer = await currencyAnswer(split, context, rates)
     if (answer) return answer
   }
   if (!/^\d{4}-\d{1,2}-\d{1,2}(\s|$)/.test(trimmed)) {
@@ -724,11 +725,11 @@ function solve(text, context) {
 }
 
 /** The rates kept in the cache, or why there are none: loading while the filler runs, or its last failure. */
-function keptRates(env) {
-  const kept = env.cache.get("rates")
+async function keptRates(env) {
+  const kept = await env.cache.get("rates")
   const rates = kept && ratesOf(kept.value)
   if (rates) return { rates }
-  const failed = env.cache.get("rates-failure")
+  const failed = await env.cache.get("rates-failure")
   return { failure: failed && failed.age < 60 ? failed.value : "loading" }
 }
 
@@ -756,9 +757,9 @@ function card(solved) {
 export default {
   /** The card of the answer of a sum, a conversion or a date, in the turn of the key. A currency reads the rates that
    * the cache keeps, and shows Getting exchange rates until the filler brings them. */
-  search({ "openspot.query": text }, env) {
+  async search({ "openspot.query": text }, env) {
     if (!text || !answerable.test(text)) return ""
-    const solved = solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env) })
+    const solved = await solve(text, { locale: env.locale, currency: env.currency, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date(), rates: () => keptRates(env), readDate: (value) => env.date.read(value) })
     if (!solved) return ""
     if (solved.status) return [noRates[solved.status]]
     return card(solved)
@@ -767,7 +768,7 @@ export default {
    * newer or far fuller. A failure, or a file that loses to the kept one, is kept for a minute, so that the reads in it
    * fetch nothing. */
   async "openspot.cache.rates"(_, env) {
-    const failed = env.cache.get("rates-failure")
+    const failed = await env.cache.get("rates-failure")
     if (failed && failed.age < 60) return
     let cause = "unavailable"
     for (const source of sources) {
@@ -777,17 +778,18 @@ export default {
         const text = await answer.text()
         const fresh = ratesOf(text)
         if (!fresh) continue
-        const kept = env.cache.get("rates")
+        const kept = await env.cache.get("rates")
         const old = kept && ratesOf(kept.value)
-        if (!old || replaces(fresh, old)) return env.cache.set("rates", text)
+        if (!old || replaces(fresh, old)) return await env.cache.set("rates", text)
       } catch (error) {
         if (error.cause === "offline") cause = "offline"
       }
     }
-    env.cache.set("rates-failure", cause)
+    await env.cache.set("rates-failure", cause)
   },
   /** A pick copies the plain value. */
   async press({ "openspot.item": item }, env) {
-    if (!["offline", "loading"].includes(item) && openspot.call(["clipboard", "copy"], item).code === 0) await env.notify(`Copied ${item}`)
+    if (["offline", "loading"].includes(item)) return
+    if (await env.clipboard.copy(undefined, { stdin: item }).then(() => true, () => false)) await env.notify(`Copied ${item}`)
   },
 }
