@@ -50,9 +50,9 @@ public struct ReviewSpot: Equatable, Sendable {
         let isUnchecked = lacksTools && !spot.needsCompile
         let reach = SpotReach(joining: scan.scripts.map { SpotReach(spot: $0, drawsUnchecked: isUnchecked) })
         level = reach.level
-        let listed = scan.scripts.compactMap(\.sites)
+        let listed = scan.scripts.compactMap { $0.listed[.network] }
         let sites = listed.isEmpty ? nil : listed.reduce(into: [String: String]()) { all, own in all.merge(own) { kept, _ in kept } }
-        let installedSites = Set(manifests.flatMap { ($0.1.sites ?? [:]).keys })
+        let installedSites = Set(manifests.flatMap { ($0.1.listed[.network] ?? [:]).keys })
         let installedRemoteHosts = Set(manifests.compactMap { $0.1.remoteSpot?.host })
         let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
         let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }

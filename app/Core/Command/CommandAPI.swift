@@ -68,11 +68,11 @@ public final class CommandAPI: @unchecked Sendable {
     }
 
     static func unlisted(_ needed: SpotUseCall, arguments: [String], by caller: Spot) -> String? {
-        if needed.use == .app, let calls = caller.appCalls {
+        if needed.use == .app, let calls = caller.listed[.app] {
             let name = arguments.prefix(2).joined(separator: " ")
             guard calls.keys.contains(name) else { return "\(caller.name) calls `openspot \(name)`, which its [uses.app] doesn't list. Add \"\(name)\" there." }
         }
-        if needed.use == .spots, let spots = caller.spotsListed, let target = target(in: arguments), target != caller.id, !spots.keys.contains(target) {
+        if needed.use == .spots, let spots = caller.listed[.spots], let target = target(in: arguments), target != caller.id, !spots.keys.contains(target) {
             return "\(caller.name) reaches the spot \(target), which its [uses.spots] doesn't list. Add \"\(target)\" there."
         }
         return nil

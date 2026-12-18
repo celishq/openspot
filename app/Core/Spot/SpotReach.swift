@@ -29,16 +29,16 @@ public struct SpotReach: Equatable, Sendable {
         let uses = spot.uses
         var sends = Sends.nowhere
         if let host = spot.remoteSpot?.host { sends = .sites([host]) }
-        if uses.contains(.network) { sends = spot.sites.map { .sites(Set($0.keys).union(spot.remoteSpot.map { [$0.host] } ?? [])) } ?? .anywhere }
+        if uses.contains(.network) { sends = spot.listed[.network].map { .sites(Set($0.keys).union(spot.remoteSpot.map { [$0.host] } ?? [])) } ?? .anywhere }
         if uses.contains(.browser) || uses.contains(.paste) { sends = .anywhere }
-        let calls = spot.appCalls
+        let calls = spot.listed[.app]
         let isFullCall = uses.contains(.app) && (calls.map { !Self.fullCalls.isDisjoint(with: $0.keys) } ?? true)
         self.init(
             folders: spot.writes(in: [:]) ?? [],
             readUses: uses.intersection(Self.readingUses),
             sends: sends,
             isFull: uses.contains(.fullAccess) || isFullCall || (drawsUnchecked && !spot.isBuiltIn && !spot.views.isEmpty),
-            reachesAnySite: uses.contains(.network) && spot.sites == nil
+            reachesAnySite: uses.contains(.network) && spot.listed[.network] == nil
         )
     }
 

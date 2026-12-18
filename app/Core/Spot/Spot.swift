@@ -146,12 +146,12 @@ public struct Spot: Equatable, Sendable {
         let picks = picks(in: settings)
         var sandbox = Sandbox(uses: self.uses, folders: writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks))
         sandbox.reads = [folder.path] + (message.map(given) ?? [])
-        sandbox.sites = self.sites.map { $0.keys.sorted() }
+        sandbox.sites = self.listed[.network].map { $0.keys.sorted() }
         return sandbox
     }
 
     func siteRefusal(_ host: String) -> String? {
-        guard let sites = self.sites, !SiteProxy.allows(host, in: Array(sites.keys)) else { return nil }
+        guard let sites = self.listed[.network], !SiteProxy.allows(host, in: Array(sites.keys)) else { return nil }
         return "Openspot keeps \(self.name) from reaching \(host). Add it to [uses.network] in its spot.toml."
     }
 

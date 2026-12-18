@@ -52,7 +52,7 @@ final class AuthorizationTests: XCTestCase {
         let spot = try spot("[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n\"local.test:8790\" = { authorize = true }\n\"plain.test\" = \"Reads the weather.\"\n")
 
         XCTAssertEqual(spot.authorizedHosts, [try host("usage.test"): "Reads your usage.", try host("local.test:8790"): ""])
-        XCTAssertEqual(spot.sites, ["usage.test": "Reads your usage.", "local.test:8790": "", "plain.test": "Reads the weather."])
+        XCTAssertEqual(spot.listed[.network], ["usage.test": "Reads your usage.", "local.test:8790": "", "plain.test": "Reads the weather."])
         XCTAssertTrue(spot.uses.contains(.network))
     }
 
