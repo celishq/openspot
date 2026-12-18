@@ -31,13 +31,7 @@ struct HubRow: View {
     }
 
     private func icon(side: CGFloat) -> some View {
-        Group {
-            if item.kind == .page(.account) {
-                HubItemIcon(model: model, kind: item.kind, side: side)
-            } else {
-                HubIconPicture(model: model, kind: item.kind, side: side)
-            }
-        }
-        .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.pageTileCorner)))
+        HubItemIcon(model: model, kind: item.kind, side: side)
+            .modifier(HubLiftedSlot(hub: model.hub, id: item.id, shape: SpotRoundShape(radius: side * SpotTokens.pageTileCorner)))
     }
 }

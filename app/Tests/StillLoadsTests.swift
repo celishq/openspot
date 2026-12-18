@@ -32,4 +32,21 @@ final class StillLoadsTests: XCTestCase {
 
         XCTAssertTrue(loads.isSettled)
     }
+
+    func testLoadsThatReportToOuterLoadsHoldThemUntilEachLoadEnds() {
+        let outer = StillLoads()
+        let inner = StillLoads()
+        let early = StillLoads.Key(part: UUID(), source: "early")
+        let late = StillLoads.Key(part: UUID(), source: "late")
+        inner.expect(early)
+
+        inner.report(to: outer)
+        inner.expect(late)
+
+        XCTAssertFalse(outer.isSettled)
+        inner.finish(early)
+        XCTAssertFalse(outer.isSettled)
+        inner.finish(late)
+        XCTAssertTrue(outer.isSettled)
+    }
 }

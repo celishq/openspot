@@ -3,25 +3,34 @@ import OpenspotCore
 import SwiftUI
 
 @MainActor
-final class HubIconPictures {
-    static let shared = HubIconPictures()
+final class KeptPictures {
+    struct Key: Hashable {
+        let subject: AnyHashable
+        let side: CGFloat
+        let theme: ObjectIdentifier
+        let scheme: ColorScheme
+        let contrast: ColorSchemeContrast
+        let scale: CGFloat
+    }
+
+    static let shared = KeptPictures()
     private static let limit = 8 << 20
     private static let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
 
-    private var kept = TileCache<String, CGImage>(limit: limit, bytes: { $0.bytesPerRow * $0.height })
+    private var kept = TileCache<Key, CGImage>(limit: limit, bytes: { $0.bytesPerRow * $0.height })
 
-    func picture(_ key: String) -> CGImage? {
+    func picture(_ key: Key) -> CGImage? {
         kept[key]
     }
 
-    func draw(_ icon: some View, key: String, side: CGFloat, environment: EnvironmentValues) -> CGImage? {
+    func draw(_ icon: some View, key: Key, environment: EnvironmentValues) -> CGImage? {
         let loads = StillLoads()
         let renderer = ImageRenderer(content: icon
-            .frame(width: side, height: side)
+            .frame(width: key.side, height: key.side)
             .padding(SpotTokens.pageTileShadowReach)
             .environment(\.self, environment)
             .environment(\.spotLoads, loads))
-        let scale = environment.displayScale
+        let scale = key.scale
         var image: CGImage?
         renderer.render(rasterizationScale: scale) { size, draw in
             guard let context = CGContext(data: nil, width: Int((size.width * scale).rounded(.up)), height: Int((size.height * scale).rounded(.up)), bitsPerComponent: 8, bytesPerRow: 0, space: Self.space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }

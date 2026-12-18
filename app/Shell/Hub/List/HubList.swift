@@ -35,6 +35,7 @@ struct HubList: View {
             }
         }
         .listStyle(.sidebar)
+        .environment(\.keepsIcons, true)
         .contextMenu(forSelectionType: String.self) { _ in }
         .modifier(HubListHover(model: model))
         .modifier(HubScroll(hub: hub))

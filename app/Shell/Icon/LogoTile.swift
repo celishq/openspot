@@ -6,7 +6,7 @@ struct LogoTile: View {
     let side: CGFloat
 
     var body: some View {
-        IconTile(color: Color(rgb: logo.ground), side: side) {
+        IconTile(color: Color(rgb: logo.ground), side: side, subject: logo) {
             SpotSharpIcon(path: logo.art, size: side)
                 .clipShape(SpotRoundShape(radius: side * SpotTokens.pageTileCorner))
                 .tileMarkShadow()
