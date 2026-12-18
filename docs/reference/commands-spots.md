@@ -131,7 +131,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 ### spot add
 
-`openspot spot add [git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]`
+`openspot spot add [git url | folder | file.spot | link to one spot | address of a spot on a server] [--yes] [--replace | --keep-both]`
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
@@ -148,6 +148,29 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
   `https://github.com/owner/spots/tree/main/clock.spot`. Openspot adds it only when someone signed it, leaves it off
   the panel, and fetches it once. To take a newer version, add the link again.
+- The address of a spot on a server ends in `/spots/<id>`, such as `https://example.com/spots/cities`. Openspot reads
+  its `spot.toml` there and writes the address in its `main`, so each word goes to the server; see
+  [Run your spot on a server](../further/server.md).
+
+</details>
+
+<details>
+<summary><code>spot browse</code> — Lists the spots of a server.</summary>
+
+### spot browse
+
+`openspot spot browse <server>`
+
+Needs `network`. Works in a read. Any spot can run it.
+
+Prints an `item` for each spot of the server, with its `title`, `detail` and `icon`, and an `action` that adds it with
+`spot add`. The server is an `https` address, or `http` on `localhost`, such as `https://example.com`.
+
+```text
+openspot spot browse http://localhost:8792
+```
+
+- When the server can't be reached, or answers anything but 200, it says why and ends with code 1.
 
 </details>
 

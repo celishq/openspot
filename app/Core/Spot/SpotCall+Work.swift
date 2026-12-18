@@ -80,6 +80,8 @@ extension SpotCall {
                 await app?.spotsChanged()
                 return said
             }
+        case .browse(let server):
+            return { await Self.browse(server, through: places.fetch) }
         case .add(nil, let isConfirmed, _):
             return {
                 do {

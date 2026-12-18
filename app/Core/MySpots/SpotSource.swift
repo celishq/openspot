@@ -6,6 +6,7 @@ public enum SpotSource: Equatable, Sendable {
     case file(URL)
     case github(GitHubImport, spot: String)
     case relay(event: String, store: String)
+    case remote(SpotAddress)
 
     private static let githubPrefix = "github:"
     private static let relayPrefix = "store:"
@@ -15,6 +16,10 @@ public enum SpotSource: Equatable, Sendable {
         let url = URL(typed: text, in: place)
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else {
+            if let address = SpotAddress(text: text), address.spot != nil, url.pathExtension != "git" {
+                self = .remote(address)
+                return
+            }
             self = .git(text)
             return
         }
@@ -47,7 +52,7 @@ public enum SpotSource: Equatable, Sendable {
 
     var isPublished: Bool {
         switch self {
-        case .git, .github, .relay: true
+        case .git, .github, .relay, .remote: true
         case .folder, .file: false
         }
     }
@@ -58,6 +63,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url), .file(let url): url.path
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
         case .relay(let event, let store): Self.relayPrefix + store + "#" + event
+        case .remote(let address): address.url.absoluteString
         }
     }
 
@@ -70,7 +76,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url), .file(let url): url
         case .github(let store, let spot): store.folder.appendingPathComponent(spot, isDirectory: true)
         case .relay(let event, _): relay.flatMap { store in store.copy.listing(event: event).map { store.folder.appendingPathComponent($0.folder, isDirectory: true) } }
-        case .git: nil
+        case .git, .remote: nil
         }
     }
 
@@ -80,6 +86,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url): Self.spotName(url.lastPathComponent)
         case .github(_, let spot): Self.spotName(spot)
         case .relay: nil
+        case .remote(let address): address.spot.map(Self.spotName)
         case .file(let url): (try? SpotPackage(contentsOf: url).roots).flatMap { $0.count == 1 ? $0.first : nil }
         }
     }
@@ -100,6 +107,7 @@ public enum SpotSource: Equatable, Sendable {
         base: [String: String],
         relay: RelayStore? = nil,
         network: StoreNetwork? = nil,
+        fetch: Fetch = Fetch(),
         landing: SpotLanding = .add(nil),
         replacing old: [String] = [],
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
@@ -109,7 +117,7 @@ public enum SpotSource: Equatable, Sendable {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
-        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, naming: landing.folder, replacing: replacing)
+        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, fetch: fetch, naming: landing.folder, replacing: replacing)
         try check(work, staged)
         let paths = try Self.renaming(staged, in: work, as: landing.folder)
         try Task.checkCancellation()
@@ -142,9 +150,17 @@ public enum SpotSource: Equatable, Sendable {
     }
 
     private func stage(
-        in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, naming: String?, replacing: [String]
+        in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, fetch: Fetch, naming: String?, replacing: [String]
     ) async throws -> (commit: String?, paths: [String]) {
         switch self {
+        case .remote(let address):
+            guard let name = readFolderName() else { throw SpotError.fault("\(address.url.absoluteString) names no spot.") }
+            let text = try await address.manifest(from: address.read(Manifest.fileName, through: fetch))
+            try Self.checkFree([naming ?? name], in: folder, replacing: replacing)
+            let spot = work.appendingPathComponent(name, isDirectory: true)
+            try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
+            try text.write(to: spot.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)
+            return (nil, [name])
         case .git(let text):
             if text.hasPrefix("/"), !FileManager.default.fileExists(atPath: text) { throw SpotError.fault("Openspot cannot find \(text).") }
             let name = try Self.name(of: text)

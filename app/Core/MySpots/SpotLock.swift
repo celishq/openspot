@@ -95,12 +95,14 @@ public struct SpotLock: Equatable, Sendable {
     public let url: URL
     public let environment: [String: String]
     let network: StoreNetwork?
+    let fetch: Fetch
     let config: ConfigFile?
 
-    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, config: ConfigFile? = nil) {
+    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), config: ConfigFile? = nil) {
         self.url = url
         self.environment = environment
         self.network = network
+        self.fetch = fetch
         self.config = config
     }
 
@@ -108,8 +110,8 @@ public struct SpotLock: Equatable, Sendable {
         one.url == other.url && one.environment == other.environment && one.config == other.config
     }
 
-    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, config: ConfigFile? = nil) -> SpotLock {
-        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, config: config)
+    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), config: ConfigFile? = nil) -> SpotLock {
+        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, fetch: fetch, config: config)
     }
 
     public func entries() throws -> [Entry] {
@@ -133,7 +135,7 @@ public struct SpotLock: Equatable, Sendable {
             let old = try entries().first { $0.source == (landing.predecessor ?? source.text) && (landing.folder == nil || $0.folders == [landing.folder]) }
             var facts: Facts?
             let command = landing.command ?? "openspot spot add \(source.text) --yes"
-            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, landing: landing, replacing: old?.paths ?? [], discard: discard) { work, paths in
+            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, fetch: fetch, landing: landing, replacing: old?.paths ?? [], discard: discard) { work, paths in
                 if let reviewed, try !reviewed.areSame(as: paths, in: work) { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                 if old == nil, !isConfirmed {
@@ -204,7 +206,7 @@ public struct SpotLock: Equatable, Sendable {
             do {
                 let origin = origin(of: entry)
                 var facts: Facts?
-                _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, landing: .add(entry.paths.first), check: { work, paths in
+                _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, fetch: fetch, landing: .add(entry.paths.first), check: { work, paths in
                     let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                     if !isConfirmed, new.hash != entry.hash {
                         try Self.refuseGrowth(from: entry.uses, entry.canDo, to: new, confirm: "openspot spot add --yes")
