@@ -64,7 +64,7 @@ When the server needs a choice, it can answer with pages, as Plan a call in Citi
 decides what each word shows.
 
 When the server answers anything but 200, the card shows the `error` of its JSON answer, such as
-`{ "error": "This server has no spot cities." }`. When the server can't be reached, the card says so, and the next word
+`{ "error": "This server has no portal cities." }`. When the server can't be reached, the card says so, and the next word
 tries again.
 
 To see each call, run `openspot spot log <id>`. A call to a server shows the address, the status and the time the server
