@@ -15,7 +15,7 @@ public final class HubBook {
     public private(set) var session = HubSession()
     @ObservationIgnored private var anchor: String?
     @ObservationIgnored private var listRows = HubListRows.none
-    @ObservationIgnored private(set) var listIDs: [String?] = []
+    @ObservationIgnored private(set) var outline = HubOutline()
     @ObservationIgnored public private(set) var grid: TileLayout?
     @ObservationIgnored private(set) var detailsCard: (id: String, rect: CGRect)?
     @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
@@ -110,20 +110,16 @@ public final class HubBook {
     }
 
     public func frame(inWindowOf id: String) -> CGRect? {
-        guard shownLayout == .icon else { return listIndex(of: id).flatMap(listRows.frame) }
+        guard shownLayout == .icon else { return outline.index(of: id, in: listRows.count()).flatMap(listRows.frame) }
         let origin = gridOrigin()
         guard isListShown, let frame = grid?.frame(of: id)?.offsetBy(dx: origin.x, dy: origin.y), keptBounds.map(frame.intersects) ?? true else { return nil }
         return frame
     }
 
     func row(atWindow point: CGPoint) -> String? {
-        guard shownLayout == .icon else { return listRows.count() == listIDs.count ? listRows.index(point).flatMap { listIDs[$0] } : nil }
+        guard shownLayout == .icon else { return listRows.index(point).flatMap { outline.id(at: $0, in: listRows.count()) } }
         let origin = gridOrigin()
         return !isListShown ? nil : grid?.tile(at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
-    }
-
-    private func listIndex(of id: String) -> Int? {
-        listRows.count() == listIDs.count ? listIDs.firstIndex(of: id) : nil
     }
 
     public func keep(bounds rect: CGRect) {
@@ -420,9 +416,7 @@ public final class HubBook {
         let nextElsewhere = isSearching ? found.elsewhere(than: tab) : nil
         if nextElsewhere != elsewhere { elsewhere = nextElsewhere }
         if next != groups { groups = next }
-        listIDs = next.flatMap { group in
-            [nil] + (group.isFolded ? [] : (group.state == nil ? [] : [nil]) + group.items.map(\.id) + (group.showAll == nil ? [] : [nil]))
-        } + (nextElsewhere == nil ? [] : [nil])
+        outline = HubOutline(groups: next, elsewhere: nextElsewhere)
         retile()
         let flat = next.flatMap(\.items)
         if flat != items { items = flat }

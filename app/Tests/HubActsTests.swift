@@ -23,7 +23,7 @@ final class HubActsTests: PanelCase {
     }
 
     private func keep(row id: String, at rect: CGRect) {
-        let ids = hub.listIDs
+        let ids = hub.outline.ids
         hub.keep(listRows: HubListRows(count: { ids.count }, index: { rect.contains($0) ? ids.firstIndex(of: id) : nil }, frame: { ids[$0] == id ? rect : nil }))
     }
 
