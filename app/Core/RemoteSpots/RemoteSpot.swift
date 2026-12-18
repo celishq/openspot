@@ -28,12 +28,12 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
         server.host
     }
 
-    func manifestText(through fetch: Fetch) async throws -> String {
-        try await server.read("\(Server.spotsPath)/\(id)/\(Manifest.fileName)", through: fetch)
+    func manifestText(through fetch: Fetch, as account: AccountStore?) async throws -> String {
+        try await server.read("\(Server.spotsPath)/\(id)/\(Manifest.fileName)", through: fetch, as: account)
     }
 
-    func write(as name: String, titled title: String?, in work: URL, through fetch: Fetch) async throws {
-        let text = try Manifest.text(try await manifestText(through: fetch), of: self, title: title)
+    func write(as name: String, titled title: String?, in work: URL, through fetch: Fetch, as account: AccountStore?) async throws {
+        let text = try Manifest.text(try await manifestText(through: fetch, as: account), of: self, title: title)
         let spot = work.appendingPathComponent(name, isDirectory: true)
         try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)
         try text.write(to: spot.appendingPathComponent(Manifest.fileName), atomically: true, encoding: .utf8)

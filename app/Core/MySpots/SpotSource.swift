@@ -120,6 +120,7 @@ public enum SpotSource: Equatable, Sendable {
         relay: RelayStore? = nil,
         network: StoreNetwork? = nil,
         fetch: Fetch = Fetch(),
+        account: AccountStore?,
         landing: SpotLanding = .add(nil),
         replacing old: [String] = [],
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
@@ -129,7 +130,7 @@ public enum SpotSource: Equatable, Sendable {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let work = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: folder, create: true)
         defer { try? FileManager.default.removeItem(at: work) }
-        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, fetch: fetch, naming: landing.folder, replacing: replacing)
+        let (commit, staged) = try await stage(in: work, from: folder, at: commit, base: base, relay: relay, network: network, fetch: fetch, account: account, naming: landing.folder, replacing: replacing)
         try check(work, staged)
         let paths = try Self.renaming(staged, in: work, as: landing.folder)
         try Task.checkCancellation()
@@ -162,13 +163,13 @@ public enum SpotSource: Equatable, Sendable {
     }
 
     private func stage(
-        in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, fetch: Fetch, naming: String?, replacing: [String]
+        in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, fetch: Fetch, account: AccountStore?, naming: String?, replacing: [String]
     ) async throws -> (commit: String?, paths: [String]) {
         switch self {
         case .remoteSpot(let remote, let title):
             guard let name = readFolderName() else { throw SpotError.fault("\(remote.url.absoluteString) names no spot.") }
             try Self.checkFree([naming ?? name], in: folder, replacing: replacing)
-            try await remote.write(as: name, titled: title, in: work, through: fetch)
+            try await remote.write(as: name, titled: title, in: work, through: fetch, as: account)
             return (nil, [name])
         case .git(let text):
             if text.hasPrefix("/"), !FileManager.default.fileExists(atPath: text) { throw SpotError.fault("Openspot cannot find \(text).") }

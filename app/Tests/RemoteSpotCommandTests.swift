@@ -230,6 +230,47 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertEqual(named.code, 2)
     }
 
+    private func sent(to url: String) throws -> URLRequest {
+        try XCTUnwrap(FakeWeb.asked.withLock { $0.last { $0.url?.absoluteString == url } }, url)
+    }
+
+    func testEachReadOfAServerIsSignedAsYouWhenYouHaveAnAccount() async throws {
+        let key = try DemoAccount.alice.key()
+        try places.account.keep(key)
+        serve("/spots", "frame=\n\nitem=cities\ntitle=Cities\n")
+        serve("/spots/cities/spot.toml", Self.cities)
+
+        let listed = try await run(["spot", "browse", server])
+        let browsed = try await run(["spot", "browse", "\(server)/spots/cities"])
+        let added = try await run(["spot", "add", "\(server)/spots/cities", "--yes"])
+
+        XCTAssertEqual(listed.code, 0, listed.errors)
+        XCTAssertEqual(browsed.code, 0, browsed.errors)
+        XCTAssertEqual(added.code, 0, added.errors)
+        for url in ["\(server)/spots", "\(server)/spots/cities/spot.toml"] {
+            let header = try XCTUnwrap(try sent(to: url).value(forHTTPHeaderField: "Authorization"), url)
+            let event = try NostrEvent(line: String(decoding: try XCTUnwrap(Data(base64Encoded: String(header.dropFirst("Nostr ".count)))), as: UTF8.self))
+            XCTAssertEqual(event.publicKey, key.publicKey)
+            XCTAssertEqual(event.value(of: "u"), url)
+            XCTAssertEqual(event.value(of: "method"), "GET")
+            XCTAssertTrue(event.isAuthentic)
+        }
+    }
+
+    func testWithNoAccountAServerIsReadAnonymouslyAndStillLists() async throws {
+        serve("/spots", "frame=\n\nitem=cities\ntitle=Cities\n")
+        serve("/spots/cities/spot.toml", Self.cities)
+
+        let listed = try await run(["spot", "browse", server])
+        let added = try await run(["spot", "add", "\(server)/spots/cities", "--yes"])
+
+        XCTAssertEqual(listed.code, 0, listed.errors)
+        XCTAssertTrue(listed.output.contains("item=\(server)/spots/cities\n"), listed.output)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertNil(try sent(to: "\(server)/spots").value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(try sent(to: "\(server)/spots/cities/spot.toml").value(forHTTPHeaderField: "Authorization"))
+    }
+
     func testAddOfAnAddressWhoseServerHasNoSuchSpotSaysWhyAndAddsNothing() async throws {
         serve("/spots/nope/spot.toml", #"{ "error": "This server has no spot nope." }"#, status: 404)
 

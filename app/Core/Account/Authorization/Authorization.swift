@@ -29,6 +29,11 @@ struct Authorization: Sendable {
         }
     }
 
+    init?(reading account: AccountStore) {
+        guard let key = try? account.key() else { return nil }
+        self.init(reach: .anyHost, local: true) { _ in key }
+    }
+
     func header(to url: URL, declared: URL? = nil, method: String, body: Data?) async throws -> String {
         let declared = declared ?? url
         guard let host = AuthorizedHost(url: declared, local: local) else { throw AuthorizationRefusal.notHttps(declared.absoluteString) }

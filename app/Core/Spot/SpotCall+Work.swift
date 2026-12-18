@@ -81,7 +81,7 @@ extension SpotCall {
                 return said
             }
         case .browse(let server):
-            return { await Self.browse(server, through: places.fetch) }
+            return { await Self.browse(server, through: places.fetch, as: places.account) }
         case .add(nil, let isConfirmed, _):
             return {
                 do {
