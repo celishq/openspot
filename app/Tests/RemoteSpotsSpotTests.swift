@@ -7,6 +7,8 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
         #!/bin/sh
         if [ "$1 $2" = 'spot browse' ]; then
           case "$3" in
+            https://up.test/spots/weather) printf 'item=https://up.test/spots/weather\\ntitle=Weather\\n\\nfield=setting.city\\ntitle=City\\ntype=text\\nvalue=Berlin\\n' ;;
+            https://up.test/spots/cities) printf 'item=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\n' ;;
             https://up.test) printf 'frame=\\n\\nitem=https://up.test/spots/cities\\ntitle=Cities\\ndetail=The time around the world\\nicon=globe\\n' ;;
             *) echo "down.test cannot be reached: Could not connect to the server." >&2; exit 1 ;;
           esac
@@ -19,6 +21,10 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
         if [ "$1 $2" = 'spot add' ]; then
           printf '%s\\n' "$*" >> '\(folder.path)/added'
           echo 'Added home-clocks.'
+          exit 0
+        fi
+        if [ "$1 $2" = 'setting set' ]; then
+          printf '%s\\n' "$*" >> '\(folder.path)/set'
           exit 0
         fi
         if [ "$1 $2" = 'panel top' ]; then
@@ -79,6 +85,35 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             XCTAssertEqual(server.items.first?.subtitle, "The time around the world · 2 added")
             XCTAssertEqual(server.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test/spots/cities")
             XCTAssertEqual(page.first { $0.fields.first == .init(key: "text", value: "yours-detail") }?.value("value"), "Home clocks, Work clocks")
+        }
+    }
+
+    func testAServerKeptWithoutItsSchemeOpensItsSpots() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try "up.test\nhttps://up.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
+
+            let servers = try await Self.answer(remoteSpots, "show", "")
+            let spots = try await Self.answer(remoteSpots, "show", "input.openspot.route=up.test\n")
+
+            XCTAssertEqual(servers.items.map(\.title), ["up.test", "Add a server…"])
+            XCTAssertEqual(servers.items.first?.fields.first { $0.key == "action" }?.value, "route push https://up.test")
+            XCTAssertEqual(spots.items.map(\.title), ["Cities"])
+        }
+    }
+
+    func testASpotPageAsksForItsSettingsAndCreateSetsThemOnTheNewRemoteSpot() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+
+            let page = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=https://up.test/spots/weather\n"))
+            _ = try await Self.text(remoteSpots, "create", "input.openspot.route=https://up.test/spots/weather\ninput.name=Weather\ninput.setting.city=Lisbon\n")
+
+            XCTAssertEqual(page.compactMap { $0.value("field") }, ["name", "setting.city"])
+            XCTAssertEqual(page.first { $0.value("field") == "setting.city" }?.value("value"), "Berlin")
+            XCTAssertEqual(try self.read("set", in: folder), "setting set --spot home-clocks city Lisbon\n")
         }
     }
 

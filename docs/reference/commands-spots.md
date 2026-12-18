@@ -162,7 +162,7 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 
 ### spot browse
 
-`openspot spot browse <server>`
+`openspot spot browse <server | address of a spot on a server>`
 
 Needs `network`. Works in a read. Any spot can run it.
 
@@ -173,6 +173,9 @@ Prints an `item` for each spot of the server, whose id is the spot's address, wi
 ```text
 openspot spot browse http://localhost:8792
 ```
+
+Given the address of one spot, it prints that spot's `item`, with its `title` and `detail`, then a `field` for each of
+its settings, named `setting.<id>`, with its `title`, `type` and default `value`, and an `option` for each choice.
 
 - When the server can't be reached, or answers anything but 200, it says why and ends with code 1.
 

@@ -57,6 +57,15 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertTrue(local.output.contains("item=http://localhost:8792/spots/clock\n"), local.output)
     }
 
+    func testBrowseOfOneSpotPrintsItsSettingsAsTheFieldsOfAForm() async throws {
+        serve("/spots/weather/spot.toml", "main = \"weather.js\"\ntitle = \"Weather\"\ndetail = \"Today's weather\"\n\n[settings]\ncity = { type = \"text\", title = \"City\", default = \"Berlin\" }\nunits = { type = \"choice\", options = [\"metric\", \"imperial\"] }\n")
+
+        let browsed = try await run(["spot", "browse", "\(server)/spots/weather"])
+
+        XCTAssertEqual(browsed.code, 0, browsed.errors)
+        XCTAssertEqual(browsed.output, "item=\(server)/spots/weather\ntitle=Weather\ndetail=Today's weather\n\nfield=setting.city\ntitle=City\ntype=text\nvalue=Berlin\n\nfield=setting.units\ntitle=Units\ntype=choice\n\noption=metric\nparent=setting.units\ntitle=metric\n\noption=imperial\nparent=setting.units\ntitle=imperial\n")
+    }
+
     func testListOfAServerThatDoesNotAnswerSaysWhy() async throws {
         serve("/spots", #"{ "error": "Nothing answers GET /spots." }"#, status: 404)
 

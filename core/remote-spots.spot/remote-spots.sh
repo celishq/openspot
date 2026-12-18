@@ -24,10 +24,15 @@ mine() {
   openspot spot list | openspot_rows remote title | awk -F'\t' '$1 != ""'
 }
 
+# Prints each server you added once, with its scheme, however it was typed.
+kept() {
+  [ ! -s "$servers" ] || while read -r server; do address "$server"; printf '\n'; done < "$servers" | awk '!seen[$0]++'
+}
+
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
 servers_page() {
   printf 'frame=\n'
-  [ ! -s "$servers" ] || while read -r server; do
+  kept | while read -r server; do
     if listed=$(openspot spot browse "$server" 2>&1); then
       count=$(printf '%s\n' "$listed" | grep -c '^item=')
       [ "$count" = 1 ] && words="1 spot" || words="$count spots"
@@ -36,7 +41,7 @@ servers_page() {
       openspot_item "$server" "$(host "$server")" "$listed" exclamationmark.triangle
     fi
     openspot_kv action "route push $server"
-  done < "$servers"
+  done
   if [ -s "$servers" ]; then
     openspot_item add "Add a server…" "" plus
   else
@@ -62,17 +67,20 @@ server_page() {
   done
 }
 
-# Prints the third page: what the spot $1 is, where it runs, your remote spots of it, and the name of the one that Create adds.
+# Prints the third page: what the spot $1 is, where it runs, your remote spots of it, then the name and the settings of the one that Create adds.
 spot_page() {
-  address=$1
-  id=${address##*/}
-  host=$(host "$address")
-  found=$(openspot spot browse "${address%/spots/*}" 2>/dev/null | openspot_rows item title detail | awk -F'\t' -v address="$address" '$1 == address')
-  title=$(printf '%s' "$found" | cut -f2)
-  detail=$(printf '%s' "$found" | cut -f3)
-  yours=$(mine | awk -F'\t' -v spot="$address" '$1 == spot { print $2 }' | paste -sd, - | sed 's/,/, /g')
+  host=$(host "$1")
+  if ! browsed=$(openspot spot browse "$1" 2>&1); then
+    printf 'frame=\n'
+    openspot_item "$1" "${1##*/}" "$browsed" exclamationmark.triangle
+    return 0
+  fi
+  spot=$(printf '%s\n' "$browsed" | openspot_rows title detail | head -1)
+  title=$(printf '%s' "$spot" | cut -f1)
+  detail=$(printf '%s' "$spot" | cut -f2)
+  yours=$(mine | awk -F'\t' -v spot="$1" '$1 == spot { print $2 }' | paste -sd, - | sed 's/,/, /g')
   printf 'frame=\nclass=gap-inner\n'
-  openspot_kv title "${title:-$id}"
+  openspot_kv title "$title"
   printf '\n'
   openspot_words about "${detail:-A spot on $host}" "Runs on $host. Each word you give it, with what you type or pick, goes there."
   if [ -n "$yours" ]; then
@@ -80,7 +88,8 @@ spot_page() {
     openspot_words yours "Yours" "$yours"
   fi
   printf '\nfield=name\ntitle=Name\n'
-  openspot_kv value "${title:-$id}"
+  openspot_kv value "$title"
+  printf '%s\n' "$browsed" | awk 'BEGIN { RS = "" } !/^item=/ { print "\n" $0 }'
   printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n\nbutton=create\nparent=foot\nclass=bg-accent\ntitle=Create\nshortcut=cmd+return\nclose=false\n'
 }
 
@@ -92,9 +101,9 @@ case "$1" in
         printf 'form=connect\ntitle=Add a server\nwait=Connecting\n\n'
         printf 'field=server\ntitle=Address\nplaceholder=example.com\nrequired=true\n'
         ;;
-      */spots/*) spot_page "$route" ;;
-      *://*) server_page "$route" ;;
-      *) servers_page ;;
+      "") servers_page ;;
+      */spots/*) spot_page "$(address "$route")" ;;
+      *) server_page "$(address "$route")" ;;
     esac
     ;;
   connect)
@@ -109,6 +118,10 @@ case "$1" in
   create)
     added=$(openspot spot add "$(value openspot.route)" --name "$(value name)" --yes) || exit 1
     id=$(printf '%s' "$added" | sed -n 's/^Added \(.*\)\.$/\1/p')
+    printf '%s' "$_openspot_stdin" | sed -n 's/^input\.setting\.\([^=]*\)=.*/\1/p' | while read -r key; do
+      kept=$(value "input.setting.$key")
+      [ -z "$kept" ] || openspot setting set --spot "$id" "$key" "$kept"
+    done
     openspot route close
     openspot panel top "$id" --select
     ;;

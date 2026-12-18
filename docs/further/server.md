@@ -35,7 +35,8 @@ A remote spot is a spot of yours that runs on a server, at `<server>/spots/<id>`
 
 1. Open Remote spots, choose Add a server…, type the server's address, such as `localhost:8792` or `example.com`, and
    press Return. Remote spots opens the server's spots, or says why it can't reach the server.
-2. Choose a spot to see where it runs and your remote spots of it, and give the new one a name.
+2. Choose a spot to see where it runs and your remote spots of it. Give the new one a name, and fill in its settings
+   when it has some.
 3. Press Create. Your remote spot's card shows first on your panel.
 
 Remote spots keeps each server that answers. Its first page lists them, with how many spots each runs, and a server's
