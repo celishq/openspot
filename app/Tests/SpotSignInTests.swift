@@ -27,9 +27,25 @@ final class SpotSignInTests: XCTestCase {
         XCTAssertEqual(SignInHost(text: "local.test:8790")?.text, "local.test:8790")
         XCTAssertNil(SignInHost(text: "https://usage.test"))
         XCTAssertNil(SignInHost(text: "usage"))
-        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://usage.test/analytics/sql?day=1"))), try host("usage.test"))
-        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://local.test:8790/sql"))), try host("local.test:8790"))
-        XCTAssertNil(SignInHost(url: try XCTUnwrap(URL(string: "http://usage.test/analytics/sql"))))
+        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://usage.test/analytics/sql?day=1")), local: false), try host("usage.test"))
+        XCTAssertEqual(SignInHost(url: try XCTUnwrap(URL(string: "https://local.test:8790/sql")), local: false), try host("local.test:8790"))
+        XCTAssertNil(SignInHost(url: try XCTUnwrap(URL(string: "http://usage.test/analytics/sql")), local: false))
+    }
+
+    func testLocalhostWithItsPortIsAHostAndOnlyABuildOfLocalServersSignsToItOverHttp() async throws {
+        let local = try host("localhost:8792")
+        let url = try XCTUnwrap(URL(string: "http://localhost:8792/spots/cities"))
+        let key = try DemoAccount.alice.key()
+        let debug = SignInPolicy(reach: .hosts([local], spot: "Cities"), local: true) { _ in key }
+        let release = SignInPolicy(reach: .hosts([local], spot: "Cities"), local: false) { _ in key }
+
+        let header = try await debug.header(to: url, method: "POST", body: nil)
+
+        XCTAssertEqual(local.text, "localhost:8792")
+        XCTAssertNil(SignInHost(text: "localhost"))
+        XCTAssertTrue(header.hasPrefix("Nostr "))
+        await assertRefusal(.notHttps(url.absoluteString)) { _ = try await release.header(to: url, method: "POST", body: nil) }
+        await assertRefusal(.notHttps("http://usage.test/")) { _ = try await debug.header(to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil) }
     }
 
     func testASpotHoldsTheHostsOfItsSignInWithTheirReasons() throws {
@@ -49,8 +65,8 @@ final class SpotSignInTests: XCTestCase {
 
     func testThePolicySignsOnlyAnHttpsLinkToAHostItNamesAndSaysWhyItRefuses() async throws {
         let key = try DemoAccount.alice.key()
-        let policy = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage")) { _ in key }
-        let signedOut = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage")) { _ in nil }
+        let policy = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in key }
+        let signedOut = SignInPolicy(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in nil }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
         let header = try await policy.header(to: url, method: "post", body: Data("SELECT 1".utf8))
@@ -78,8 +94,8 @@ final class SpotSignInTests: XCTestCase {
         let key = try DemoAccount.alice.key()
         let spot = try spot("[authorize]\n\"usage.test\" = \"Reads your usage.\"\n")
         let hosts = Set(spot.signInHosts.keys)
-        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name)) { _ in key })
-        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name)) { _ in nil })
+        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name), local: false) { _ in key })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), signIn: SignInPolicy(reach: .hosts(hosts, spot: spot.name), local: false) { _ in nil })
         for url in ["https://usage.test/signed", "https://usage.test/plain", "https://usage.test/cased"] {
             FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
         }

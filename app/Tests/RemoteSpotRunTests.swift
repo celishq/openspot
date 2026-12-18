@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import OpenspotCore
 
@@ -86,6 +87,58 @@ final class RemoteSpotRunTests: SpotRunsCase {
         let query = try TimelineSearch(text: "tag:failure").query(from: Timeline.Query(spots: ["cities"]), at: clock.time)
         try await wait("the failure") { self.runs.timeline.list(query, at: self.clock.time)?.isEmpty == false }
         XCTAssertNil(FakeWeb.asked.withLock { $0.last { $0.url?.absoluteString == url } })
+    }
+
+    private func signIn(as key: AccountKey?) throws {
+        let places = AppPlaces.test(["HOME": folder.appendingPathComponent("home").path, "OPENSPOT_CONFIG": folder.path])
+        if let key { try places.account.keep(key) }
+        runs.api = CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs)
+    }
+
+    private func authorized(_ url: String) throws -> String {
+        "[authorize]\n\"\(try XCTUnwrap(RemoteSpot(text: url)?.host))\" = \"Shows your cities.\"\n"
+    }
+
+    func testAWordToAServerThatTheSpotAuthorizesToIsSignedAsYou() async throws {
+        let url = address()
+        serve(url, body: "item=tokyo\n")
+        let spot = try remote(url, Self.uses + (try authorized(url)))
+        let key = try DemoAccount.alice.key()
+        try signIn(as: key)
+
+        _ = try await runs.answer(of: spot, "press", input: "input.x=1\n", limit: 60)
+
+        let request = try sent(to: url)
+        let header = try XCTUnwrap(request.value(forHTTPHeaderField: "Authorization"))
+        let event = try NostrEvent(line: String(decoding: try XCTUnwrap(Data(base64Encoded: String(header.dropFirst("Nostr ".count)))), as: UTF8.self))
+        XCTAssertEqual(event.publicKey, key.publicKey)
+        XCTAssertEqual(event.value(of: "u"), url)
+        XCTAssertEqual(event.value(of: "method"), "POST")
+        XCTAssertEqual(event.value(of: "payload"), Data(SHA256.hash(data: Data(try body(of: request).utf8))).hex)
+        XCTAssertTrue(event.isAuthentic)
+    }
+
+    func testASpotThatMustSignWithNoAccountSaysSoAndSendsNothing() async throws {
+        let url = address()
+        serve(url, body: "item=tokyo\n")
+        let spot = try remote(url, Self.uses + (try authorized(url)))
+        try signIn(as: nil)
+
+        let refused = await reason(spot)
+
+        XCTAssertEqual(refused, "Openspot has no account to authorize to \(try XCTUnwrap(spot.remoteSpot?.host)) with. Make one in Settings.")
+        XCTAssertNil(FakeWeb.asked.withLock { $0.first { $0.url?.absoluteString == url } })
+    }
+
+    func testAServerThatRefusesTheAccountShowsItsWhy() async throws {
+        let url = address()
+        serve(url, 403, body: #"{ "error": "Only the admins of this server can use it." }"#)
+        let spot = try remote(url, Self.uses + (try authorized(url)))
+        try signIn(as: try DemoAccount.bob.key())
+
+        let refused = await reason(spot)
+
+        XCTAssertEqual(refused, "Only the admins of this server can use it.")
     }
 
     func testTheLogOfACallNamesTheServerItsStatusAndItsTime() async throws {

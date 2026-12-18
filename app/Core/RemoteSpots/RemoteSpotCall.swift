@@ -9,12 +9,14 @@ struct RemoteSpotCall: Sendable {
     let spot: Spot
     let remote: RemoteSpot
     let message: Message
+    let signIn: SignInPolicy?
 
-    init?(spot: Spot, message: Message) {
+    init?(spot: Spot, message: Message, account: Account?) {
         guard let remote = spot.remoteSpot else { return nil }
         self.spot = spot
         self.remote = remote
         self.message = message
+        signIn = SignInHost(text: remote.host).flatMap { spot.signInHosts[$0] }.map { _ in SignInPolicy(caller: spot, account: account) }
     }
 
     var refusal: UseRefusal? {
@@ -25,7 +27,7 @@ struct RemoteSpotCall: Sendable {
         if let refusal { return Exchange(line: nil, frame: .failure(.failed(1, refusal.lines.trimmingCharacters(in: .newlines)))) }
         let timed = Fetch(configuration: fetch.configuration, wait: limit)
         let start = ContinuousClock.now
-        let answer = await timed.answer(remote.url.absoluteString, method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, in: session, limit: Fetch.mostLimit)
+        let answer = await timed.answer(remote.url.absoluteString, method: "POST", headers: ["Content-Type": "text/plain; charset=utf-8"], body: message.body, in: session, limit: Fetch.mostLimit, authorize: signIn)
         let took = (ContinuousClock.now - start) / .seconds(1)
         let line = { (outcome: String) in "POST \(remote.url.absoluteString) · \(outcome) · \(String(format: "%.2f", took)) s" }
         switch answer {
@@ -33,6 +35,8 @@ struct RemoteSpotCall: Sendable {
             return Exchange(line: line("200"), frame: .success(body))
         case .answered(let status, _, _, let body):
             return Exchange(line: line("\(status)"), frame: .failure(.failed(1, remote.server.refusal(status: status, body: body))))
+        case .failed(.noAccount, let why), .failed(.refused, let why):
+            return Exchange(line: nil, frame: .failure(.failed(1, why)))
         case .failed(_, let why):
             return Exchange(line: line(why), frame: .failure(.failed(1, why)))
         }

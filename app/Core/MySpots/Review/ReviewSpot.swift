@@ -59,6 +59,7 @@ public struct ReviewSpot: Equatable, Sendable {
         trust = [
             Self.section(Self.serverTitle, remoteSpots.map(\.host)),
             Self.section("Uses", uses.isEmpty ? [] : [uses.map(\.rawValue).joined(separator: ", ")]),
+            Self.section(Self.authorizesTitle, hosts.map(\.text)),
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
             Self.section("Runs by itself", runs)

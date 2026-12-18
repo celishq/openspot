@@ -50,7 +50,7 @@ public enum AccountCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let account = context.account else { return CommandAnswer.notRunning("account \(verb)") }
         let caller = context.caller
-        if case .authorize(let url, _, _) = self, SignInHost(url: url) == nil {
+        if case .authorize(let url, _, _) = self, SignInHost(url: url, local: OpenspotServers.of() == .local) == nil {
             return { CommandAnswer(errors: SignInRefusal.notHttps(url.absoluteString).reason + "\n", code: 2) }
         }
         return CommandAnswer.work {

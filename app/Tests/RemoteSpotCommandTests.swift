@@ -87,6 +87,28 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertEqual(try places.lock.entries().map(\.source), [address])
     }
 
+    func testAddKeepsTheAuthorizeTableOfTheServerSoTheReviewSaysTheSpotAuthorizesAsYou() async throws {
+        let host = try XCTUnwrap(URL(string: server)?.host())
+        serve("/spots/cities/spot.toml", Self.cities + "\n[authorize]\n\"\(host)\" = \"Shows your cities.\"\n")
+        let address = "\(server)/spots/cities"
+
+        let refused = try await run(["spot", "add", address])
+        let added = try await run(["spot", "add", address, "--yes"])
+
+        XCTAssertTrue(refused.errors.contains("Authorizes as you to\n\(host)\n"), refused.errors)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("cities.spot")).signInHosts, [try XCTUnwrap(SignInHost(text: host)): "Shows your cities."])
+    }
+
+    func testAddOfALocalServerKeepsItsAuthorizeTable() async throws {
+        FakeWeb.answers.withLock { $0["http://localhost:8792/spots/clock/spot.toml"] = .init(status: 200, body: Data((Self.cities + "\n[authorize]\n\"localhost:8792\" = \"Shows your clock.\"\n").utf8), headers: [:]) }
+
+        let added = try await run(["spot", "add", "http://localhost:8792/spots/clock", "--yes"])
+
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("clock.spot")).signInHosts.keys.map(\.text), ["localhost:8792"])
+    }
+
     func testEachNamedRemoteSpotIsASpotOfItsOwnThatTheSameNameUpdates() async throws {
         serve("/spots/cities/spot.toml", Self.cities)
         let address = "\(server)/spots/cities"

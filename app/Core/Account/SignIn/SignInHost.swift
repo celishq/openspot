@@ -5,12 +5,13 @@ public struct SignInHost: Hashable, Comparable, Sendable {
 
     init?(text: String) {
         let text = text.lowercased()
-        guard text.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?$"#, options: .regularExpression) != nil else { return nil }
+        guard OpenspotServers.isLocal(text) || text.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?$"#, options: .regularExpression) != nil else { return nil }
         self.text = text
     }
 
-    init?(url: URL) {
-        guard url.scheme?.lowercased() == "https", let host = url.host() else { return nil }
+    init?(url: URL, local: Bool) {
+        let scheme = url.scheme?.lowercased()
+        guard let host = url.host(), scheme == "https" || local && scheme == "http" && host == Server.localHost else { return nil }
         self.init(text: url.port.map { "\(host):\($0)" } ?? host)
     }
 

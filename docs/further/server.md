@@ -76,6 +76,22 @@ took, such as `POST http://localhost:8792/spots/cities · 200 · 0.11 s`.
 A spot on a server answers the search once typing pauses, as a script does; see
 [How often search comes](../reference/protocol.md#how-often-search-comes).
 
+## Sign each word as you
+
+When the server must know who sends a word, name its host in [`[authorize]`](../reference/spot-toml.md#authorize):
+
+```toml
+[authorize]
+"localhost:8792" = "Shows the cities of your account."
+```
+
+Each word then carries an `Authorization: Nostr …` header that your account signs, as `env.fetch` does with
+`authorize: true`. The server decides what your account may do, and when it refuses, the card shows the `error` of its
+answer. With no account on your Mac, the card says so, and Openspot sends nothing. A remote spot with no `[authorize]` for
+its server sends no signature.
+
+`spot add` keeps the `[authorize]` of the server's `spot.toml`, so its review says that the spot authorizes as you.
+
 ## Leave out what only your Mac can run
 
 The server runs the program, so `views`, `build`, `test`, `stay`, `files` and `[bindings]` mean nothing beside an

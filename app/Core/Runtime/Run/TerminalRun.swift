@@ -24,12 +24,14 @@ public struct TerminalRun {
     let isDryRun: Bool
     let clock: RunClock
     let fetch: Fetch
+    let account: Account?
 
     public init(spot: Spot, handler: String?, input: String?) {
         self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch()) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch(), account: Account? = nil) {
+        self.account = account
         self.clock = clock
         self.fetch = fetch
         self.usage = usage
@@ -66,7 +68,7 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow)) { return await self.answer(of: remote, limit: isInShow ? Self.showLimit : Self.remoteSpotLimit, frame: frame) }
+        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account) { return await self.answer(of: remote, limit: isInShow ? Self.showLimit : Self.remoteSpotLimit, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
