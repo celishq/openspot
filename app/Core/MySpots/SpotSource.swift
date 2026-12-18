@@ -18,7 +18,7 @@ public enum SpotSource: Equatable, Sendable {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else {
             let parts = text.split(separator: Self.titleMark, maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-            if let remote = RemoteSpot(text: parts[0]) {
+            if let remote = try? RemoteSpot(text: parts[0]) {
                 self = .remoteSpot(remote, title: parts.dropFirst().first)
                 return
             }

@@ -58,7 +58,7 @@ public enum SpotCall: NounCall {
             let clash: SpotClash? = fit.has("--replace") ? .replace : fit.has("--keep-both") ? .keepBoth : nil
             guard clash == nil || fit.rest.first.map(StoreSource.namesOneSpot) == true else { return nil }
             guard let name = fit.value("--name") else { return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash) }
-            guard let remote = fit.rest.first.flatMap(RemoteSpot.init(text:)) else { return nil }
+            guard let address = fit.rest.first, let remote = try? RemoteSpot(text: address) else { return nil }
             return Self.add(SpotSource.remoteSpot(remote, title: name).text, isConfirmed: fit.has("--yes"), clash: clash)
         },
         CommandVerb(

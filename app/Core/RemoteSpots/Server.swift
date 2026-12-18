@@ -5,20 +5,19 @@ public struct Server: Equatable, Hashable, Sendable {
         let error: String
     }
 
-    static let localHost = "localhost"
     static let spotsPath = "spots"
 
     public let url: URL
 
     init?(url: URL) {
         guard let host = url.host(), !host.isEmpty, url.user() == nil, url.password() == nil else { return nil }
-        let scheme = url.scheme?.lowercased()
-        guard scheme == "https" || scheme == "http" && host == Self.localHost else { return nil }
         self.url = url
+        let scheme = url.scheme?.lowercased()
+        guard scheme == "https" || scheme == "http" && OpenspotServers.isLocal(self.host) else { return nil }
     }
 
     init?(text: String) {
-        let written = text.contains("://") ? text : (text.split(separator: "/").first?.split(separator: ":").first == Substring(Self.localHost) ? "http://" : "https://") + text
+        let written = text.contains("://") ? text : (OpenspotServers.isLocal(text.split(separator: "/").first.map(String.init) ?? "") ? "http://" : "https://") + text
         guard let url = URL(string: written.hasSuffix("/") ? String(written.dropLast()) : written) else { return nil }
         self.init(url: url)
     }

@@ -12,13 +12,12 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
         id = url.lastPathComponent
     }
 
-    init?(text: String) {
-        guard text.contains("://"), let url = URL(string: text) else { return nil }
-        self.init(url: url)
-    }
-
-    static func isWritten(_ main: String) -> Bool {
-        main.contains("://")
+    init?(text: String) throws {
+        guard text.contains("://") else { return nil }
+        guard let url = URL(string: text), let spot = Self(url: url) else {
+            throw SpotError.fault("\(Manifest.fileName): \(Manifest.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/spots/cities\", and got \(text).")
+        }
+        self = spot
     }
 
     public var url: URL {

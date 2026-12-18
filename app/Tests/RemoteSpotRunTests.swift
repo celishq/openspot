@@ -266,7 +266,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
             XCTAssertEqual(manifest.remoteSpot?.host, host)
         }
-        for text in ["http://example.com/spots/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
+        for text in ["http://example.com/spots/a", "http://localhost/spots/a", "ftp://example.com/a", "https://me:pass@example.com/a", "https://"] {
             let manifest = Manifest(text: "main = '\(text)'", folder: "a.spot")
             XCTAssertNil(manifest.remoteSpot, text)
             XCTAssertThrowsError(try manifest.script("a.sh"), text) { XCTAssertTrue(SpotRuns.reason($0).contains("takes an https address"), "\($0)") }

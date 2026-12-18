@@ -25,7 +25,7 @@ extension Manifest.Script {
     private static let localKeys = ["views", "build", "test", Manifest.stayKey, Manifest.filesKey]
 
     var remoteSpot: RemoteSpot? {
-        values[Manifest.mainKey]?.first.flatMap(RemoteSpot.init(text:))
+        values[Manifest.mainKey]?.first.flatMap { try? RemoteSpot(text: $0) }
     }
 
     var localKeys: [String] {
@@ -41,7 +41,6 @@ extension Manifest.Script {
     }
 
     func checkRemoteSpot() throws {
-        guard let main = values[Manifest.mainKey]?.first, RemoteSpot.isWritten(main), RemoteSpot(text: main) == nil else { return }
-        throw SpotError.fault("\(Manifest.fileName): \(Manifest.mainKey) takes an https address, or http on localhost, such as main = \"https://example.com/spots/cities\", and got \(main).")
+        _ = try values[Manifest.mainKey]?.first.flatMap { try RemoteSpot(text: $0) }
     }
 }
