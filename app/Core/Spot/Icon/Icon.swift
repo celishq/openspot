@@ -47,6 +47,10 @@ public enum Icon: Hashable, Sendable {
         if case .image(let path) = self { path } else { nil }
     }
 
+    public var video: String? {
+        image.flatMap { Thing.ContentType(ofPath: $0) == .video ? $0 : nil }
+    }
+
     public var glyph: String? {
         if case .glyph(let text) = self { text } else { nil }
     }

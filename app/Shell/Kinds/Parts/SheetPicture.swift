@@ -24,7 +24,7 @@ struct SheetPicture: View {
         let key = key
         Color.clear
             .overlay {
-                if SpotPictureStore.moves(key.path), let frames = SpotPictureStore.shared.cachedFrames(key) ?? (moving?.key == key ? moving?.frames : nil) {
+                if key.moves, let frames = SpotPictureStore.shared.cachedFrames(key) ?? (moving?.key == key ? moving?.frames : nil) {
                     let playing = place.plays(isShown: isShown, moves: moves) && !isHeld
                     if fits, let fitted = SpotPictureStore.shared.cachedFitted(key) ?? (softened?.key == key ? softened?.fitted : nil) {
                         FittedPicture(backdrop: fitted.backdrop) { SpotMovingPicture(frames: frames, gravity: .resizeAspect, isPlaying: playing) }
@@ -47,7 +47,7 @@ struct SheetPicture: View {
             }
             .spotLoad(id: Load(key: key, colour: ink?.hex(in: scheme))) {
                 guard !isHeld else { return }
-                if SpotPictureStore.moves(key.path), let frames = await SpotPictureStore.shared.frames(key) {
+                if key.moves, let frames = await SpotPictureStore.shared.frames(key) {
                     if fits, let fitted = await SpotPictureStore.shared.fitted(key) { softened = (key, fitted) }
                     moving = (key, frames)
                 } else if let colour = ink?.hex(in: scheme) {
