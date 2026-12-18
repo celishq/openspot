@@ -134,12 +134,13 @@ final class AttachmentStateTests: AttachmentCase {
     func testTabWritesThePlacedStackAndTheMenuInOneChange() async throws {
         try await openWithTab()
         host.heldEnds = []
+        host.motionLength = { $0.length }
         let changes = host.motions.count
 
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(host.motions.dropFirst(changes).first, .grow(isOpen: true))
-        XCTAssertTrue(model.attachments.isMoving)
+        XCTAssertTrue(model.attachments.motion.isMoving(at: model.runs.clock.now()))
         XCTAssertEqual(model.menu?.head?.label, "A")
     }
 

@@ -8,7 +8,7 @@ struct SpotAttachmentStack: View {
         let attachments = model.attachments
         ZStack(alignment: .trailing) {
             ForEach(attachments.layout.places, id: \.chip.source) { place in
-                SpotAttachmentCard(icon: place.chip.icon, badge: !attachments.layout.isQuiet && place.chip.showsKind && (attachments.layout.isSpread || place.depth == 0) ? place.chip.value?.kind.badge : nil, isQuiet: attachments.layout.isQuiet, isLoading: place.chip.isLoading)
+                SpotAttachmentCard(icon: place.chip.icon, badge: attachments.isOn && place.chip.showsKind && (attachments.layout.isSpread || place.depth == 0) ? place.chip.value?.kind.badge : nil, isQuiet: !attachments.isOn, isLoading: place.chip.isLoading)
                     .equatable()
                     .overlay(alignment: .bottom) {
                         SpotAttachmentDot(isOn: attachments.isOn && place.chip.source == attachments.selected)

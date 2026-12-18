@@ -37,4 +37,8 @@ final class SpotQuietHost: SpotsHost {
         body()
         completion()
     }
+
+    func length(of motion: PanelMotion) -> TimeInterval {
+        0
+    }
 }

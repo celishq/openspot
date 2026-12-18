@@ -15,7 +15,7 @@ public struct AttachmentStack: Equatable, Sendable {
     public private(set) var layout = AttachmentLayout()
     var pause: Duration = .seconds(1)
     private(set) var spreads = false
-    var isMoving = false
+    var motion = AttachmentMotion()
     private var front: FrontApp?
     private var lead: String?
     private var sourceOrder: [String] = []
@@ -38,7 +38,7 @@ public struct AttachmentStack: Equatable, Sendable {
         selected = nil
         lead = nil
         spreads = false
-        isMoving = false
+        motion = AttachmentMotion()
         let kept = chips.filter { chip in chip.until.map { $0 > now } == true && sourceOrder.contains(chip.spot) }
         chips = sources.filter { source in source.picks && !kept.contains { $0.spot == source.source } }.map { AttachmentChip(source: $0.source, app: front?.bundleID, appName: front?.name, icon: icon(of: front?.bundleID, value: nil, own: $0.icon), state: .unread) }
         kept.reversed().forEach { insert($0) }
