@@ -4,11 +4,8 @@ icon = "server.rack"
 detail = "Spots that run on a server"
 
 [uses]
-network = "Lists the spots of each server you add."
+network = "Lists the spots of each server you add, authorized as you where you choose."
 spots = "Adds the remote spot you name."
-
-[authorize]
-"api.openspot.sh" = "Shows you Openspot's private spots when you're one of its admins."
 
 [actions.connect]
 close = false

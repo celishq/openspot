@@ -3,14 +3,14 @@ import Foundation
 extension SpotCall {
     static let browseWait: TimeInterval = 4
 
-    static func browse(_ text: String, through fetch: Fetch, signingTo hosts: Set<AuthorizedHost>, as account: AccountStore) async -> CommandAnswer {
+    static func browse(_ text: String, through fetch: Fetch, authorize: Authorization) async -> CommandAnswer {
         let fetch = fetch.waiting(browseWait)
-        if let remote = try? RemoteSpot(text: text) { return await browse(remote, through: fetch, signingTo: hosts, as: account) }
+        if let remote = try? RemoteSpot(text: text) { return await browse(remote, through: fetch, authorize: authorize) }
         guard let server = Server(text: text) else {
             return CommandAnswer(errors: "Openspot reads a server only over https, or http on localhost, such as https://example.com, and got \(text).\n", code: 2)
         }
         do {
-            let spots = TextBlock.blocks(in: try await server.read(Server.spotsPath, through: fetch, signingTo: hosts, as: account)).compactMap { block -> TextBlock? in
+            let spots = TextBlock.blocks(in: try await server.read(Server.spotsPath, through: fetch, authorize: authorize)).compactMap { block -> TextBlock? in
                 guard block.fields.first?.key == BlockKind.item.word, let remote = block.fields.first.flatMap({ server.spot($0.value) }) else { return nil }
                 return TextBlock(fields: [.init(key: BlockKind.item.word, value: remote.url.absoluteString)] + block.fields.dropFirst())
             }
@@ -21,9 +21,9 @@ extension SpotCall {
         }
     }
 
-    private static func browse(_ remote: RemoteSpot, through fetch: Fetch, signingTo hosts: Set<AuthorizedHost>, as account: AccountStore) async -> CommandAnswer {
+    private static func browse(_ remote: RemoteSpot, through fetch: Fetch, authorize: Authorization) async -> CommandAnswer {
         do {
-            let manifest = Manifest(text: try await remote.manifestText(through: fetch, signingTo: hosts, as: account), folder: remote.id)
+            let manifest = Manifest(text: try await remote.manifestText(through: fetch, authorize: authorize), folder: remote.id)
             let spot = TextBlock(fields: [.init(key: BlockKind.item.word, value: remote.url.absoluteString), .init(key: "title", value: manifest.title ?? remote.id)] + (manifest.detail.map { [.init(key: "detail", value: $0)] } ?? []))
             let fields = manifest.settings.flatMap { setting in
                 let name = "setting.\(setting.id)"

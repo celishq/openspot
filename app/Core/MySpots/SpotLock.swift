@@ -131,14 +131,14 @@ public struct SpotLock: Equatable, Sendable {
         landing: SpotLanding = .add(nil),
         reviewed: ReviewedFiles? = nil,
         asking: String? = nil,
-        signingTo hosts: Set<AuthorizedHost> = [],
+        authorize: Authorization? = nil,
         discard: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) async throws -> String {
         try await FileLock(beside: url).hold {
             let old = try entries().first { entry in (landing.predecessor.map { entry.source == $0 } ?? source.isRecorded(as: entry.source)) && (landing.folder == nil || entry.folders == [landing.folder]) }
             var facts: Facts?
             let command = landing.command ?? "openspot spot add \(source.argument) --yes"
-            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, fetch: fetch, account: account, signingTo: hosts, landing: landing, replacing: old?.paths ?? [], discard: discard) { work, paths in
+            let (commit, paths) = try await source.add(to: folder, at: nil, base: environment, relay: relayStore(for: source), network: network, fetch: fetch, account: account, authorize: authorize, landing: landing, replacing: old?.paths ?? [], discard: discard) { work, paths in
                 if let reviewed, try !reviewed.areSame(as: paths, in: work) { throw Self.changed }
                 let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                 if old == nil, !isConfirmed {
@@ -209,7 +209,7 @@ public struct SpotLock: Equatable, Sendable {
             do {
                 let origin = origin(of: entry)
                 var facts: Facts?
-                _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, fetch: fetch, account: account, signingTo: [], landing: .add(entry.paths.first), check: { work, paths in
+                _ = try await origin.add(to: folder, at: entry.commit, base: environment, relay: relayStore(for: origin), network: network, fetch: fetch, account: account, authorize: nil, landing: .add(entry.paths.first), check: { work, paths in
                     let new = try Self.facts(of: paths, in: work, chains: chains(beside: folder))
                     if !isConfirmed, new.hash != entry.hash {
                         try Self.refuseGrowth(from: entry.uses, entry.canDo, to: new, confirm: "openspot spot add --yes")

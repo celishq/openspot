@@ -62,10 +62,10 @@ extension SpotCall {
                 return try core ? list.core(form) : list.loaded(form)
             }
         case .add(let source?, let isConfirmed, let clash):
-            return CommandAnswer.work { [hosts = context.unaskedHosts()] in
+            return CommandAnswer.work { [authorize = context.readAuthorization()] in
                 guard StoreSource.namesOneSpot(source) else {
                     let source = SpotSource(text: source, place: folder)
-                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()), signingTo: hosts)
+                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()), authorize: authorize)
                     await app?.spotsChanged()
                     return answer
                 }
@@ -81,7 +81,7 @@ extension SpotCall {
                 return said
             }
         case .browse(let server):
-            return { [hosts = context.unaskedHosts()] in await Self.browse(server, through: places.fetch, signingTo: hosts, as: places.account) }
+            return { [authorize = context.readAuthorization()] in await Self.browse(server, through: places.fetch, authorize: authorize) }
         case .add(nil, let isConfirmed, _):
             return {
                 do {

@@ -41,6 +41,17 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
           printf '%s\\n' "$*" >> '\(folder.path)/set'
           exit 0
         fi
+        if [ "$1" = server ]; then
+          kept='\(folder.path)/servers'
+          host=${3#*://}
+          host=${host%%/*}
+          case "$2" in
+            list) [ ! -f "$kept" ] || awk '{ print "item=" $1; if ($2 != "") print "authorize=true"; print "" }' "$kept" ;;
+            add) { [ ! -f "$kept" ] || grep -v "^$host\\( \\|$\\)" "$kept"; printf '%s%s\\n' "$host" "${4:+ $4}"; } > "$kept.new"; mv "$kept.new" "$kept" ;;
+            remove) { [ ! -f "$kept" ] || grep -v "^$host\\( \\|$\\)" "$kept"; } > "$kept.new"; mv "$kept.new" "$kept" ;;
+          esac
+          exit 0
+        fi
         if [ "$1 $2" = 'panel top' ]; then
           printf '%s\\n' "$*" >> '\(folder.path)/placed'
           exit 0
@@ -95,7 +106,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             _ = try await Self.text(remoteSpots, "connect", "input.server=up.test\n")
             let servers = try await Self.answer(remoteSpots, "show", "")
 
-            XCTAssertEqual(try self.read(".config/openspot/data/remote-spots/servers", in: folder), "up.test\n")
+            XCTAssertEqual(try self.read("servers", in: folder), "up.test\n")
             XCTAssertEqual(try self.read("routes", in: folder), "route push up.test --replace\nroute push up.test --replace\n")
             XCTAssertEqual(servers.items.map(\.run), ["up.test", "add"])
         }
@@ -163,7 +174,8 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             XCTAssertNotNil(remove?.value("confirm"))
             XCTAssertEqual(try self.read("removed", in: folder), "spot remove home-clocks\n")
             XCTAssertEqual(left.items.map(\.title), ["down.test", "Add a server…"])
-            XCTAssertEqual(try self.read(".config/openspot/data/remote-spots/servers", in: folder), "down.test\n")
+            XCTAssertEqual(try self.read("servers", in: folder), "down.test\n")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: data.appendingPathComponent("servers").path))
         }
     }
 
@@ -229,6 +241,39 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             XCTAssertEqual(try self.read("added", in: folder), "spot add https://up.test/spots/cities --name Home clocks --yes\n")
             XCTAssertEqual(try self.read("placed", in: folder), "panel top home-clocks --select\n")
             XCTAssertEqual(try self.read("routes", in: folder), "route close\n")
+        }
+    }
+
+    func testAddingAServerAuthorizesAsYouOnlyWhenYouSwitchItOn() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+
+            let form = TextBlock.blocks(in: try await Self.text(remoteSpots, "show", "input.openspot.route=add\n"))
+            _ = try await Self.text(remoteSpots, "connect", "input.server=up.test\ninput.authorize=true\n")
+            let authorized = try self.read("servers", in: folder)
+            _ = try await Self.text(remoteSpots, "connect", "input.server=up.test\ninput.authorize=false\n")
+
+            let authorize = form.first { $0.value("field") == "authorize" }
+            XCTAssertEqual(authorize?.value("title"), "Authorize as you")
+            XCTAssertEqual(authorize?.value("type"), "bool")
+            XCTAssertEqual(authorize?.value("value"), "false")
+            XCTAssertEqual(authorized, "up.test --authorize\n")
+            XCTAssertEqual(try self.read("servers", in: folder), "up.test\n")
+        }
+    }
+
+    func testAServerThatAnEarlierBuildKeptMovesToOpenspotOnce() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            try "up.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
+
+            let servers = try await Self.answer(remoteSpots, "show", "")
+
+            XCTAssertEqual(servers.items.map(\.title), ["up.test", "Add a server…"])
+            XCTAssertEqual(try self.read("servers", in: folder), "up.test\n")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: data.appendingPathComponent("servers").path))
         }
     }
 }

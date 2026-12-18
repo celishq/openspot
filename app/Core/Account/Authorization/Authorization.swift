@@ -30,9 +30,18 @@ struct Authorization: Sendable {
         }
     }
 
-    init?(reading server: Server, unasked hosts: Set<AuthorizedHost>, account: AccountStore?) {
-        guard let host = AuthorizedHost(text: server.host), hosts.contains(host), let key = try? account?.key() else { return nil }
-        self.init(reach: .anyHost, local: true) { _ in key }
+    static func reading(_ hosts: Set<AuthorizedHost>, as account: AccountStore?) -> Authorization {
+        Authorization(reach: .hosts(hosts, spot: "Openspot"), local: true) { _ in try account?.key() }
+    }
+
+    func covers(_ host: AuthorizedHost) -> Bool {
+        guard case .hosts(let hosts, _) = reach else { return true }
+        return hosts.contains(host)
+    }
+
+    func reaching(_ server: Server) async -> Authorization? {
+        guard let host = AuthorizedHost(text: server.host), covers(host), let key = try? await key(host) else { return nil }
+        return Authorization(reach: .anyHost, local: local) { _ in key }
     }
 
     static func unaskedHosts(of caller: Spot?, installed: Set<AuthorizedHost>) -> Set<AuthorizedHost> {

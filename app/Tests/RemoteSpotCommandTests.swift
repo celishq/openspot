@@ -343,25 +343,55 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertNil(try signer(of: "\(server)/spots/cities/spot.toml"))
     }
 
-    func testRemoteSpotsSignsItsReadsOfOpenspotsServerSoAnAdminSeesItsPrivateSpots() async throws {
+    func testASpotsReadSignsAsYouOnlyToAServerThatYouAddedAuthorized() async throws {
         let key = try DemoAccount.alice.key()
-        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/remote-spots.spot")
-        var remoteSpots = Spot(id: "remote-spots", name: "Remote spots", url: core.appendingPathComponent("remote-spots.sh"), dataName: "remote-spots", uses: [.network, .spots])
-        remoteSpots.authorizedHosts = Manifest(folder: core).authorizedHosts
-        FakeWeb.answers.withLock { $0["http://localhost:8792/spots"] = .init(status: 200, body: Data("frame=\n\nitem=feedback\ntitle=Feedback\n".utf8), headers: [:]) }
-        places = AppPlaces(
-            environment: places.environment, home: root, defaults: UserDefaults(suiteName: "openspot-remote-\(UUID().uuidString)") ?? .standard,
-            trash: { _ in }, defaultConfig: nil, fetch: Fetch(configuration: FakeWeb.configuration, servers: .local)
-        )
         try places.account.keep(key)
+        serve("/spots", "frame=\n\nitem=cities\ntitle=Cities\n")
+        serve("/spots/cities/spot.toml", Self.cities)
+        let browsing = try spot(authorizing: [])
 
-        let listed = try await run(["spot", "browse", "api.openspot.sh"], from: remoteSpots)
+        let plain = try await run(["server", "add", server])
+        let anonymousFirst = try await run(["spot", "browse", server], from: browsing)
+        let anonymousSigner = try signer(of: "\(server)/spots")
+        let allowed = try await run(["server", "add", server.replacingOccurrences(of: "https://", with: ""), "--authorize"])
+        let listed = try await run(["server", "list"])
+        let signed = try await run(["spot", "browse", server], from: browsing)
+        let signedToList = try signer(of: "\(server)/spots")
+        let added = try await run(["spot", "add", "\(server)/spots/cities", "--name", "Home", "--yes"], from: browsing)
+        let signedToSpot = try signer(of: "\(server)/spots/cities/spot.toml")
+        let revoked = try await run(["server", "remove", server])
+        let anonymous = try await run(["spot", "browse", server], from: browsing)
 
-        XCTAssertEqual(Array(remoteSpots.authorizedHosts.keys.map(\.text)), ["api.openspot.sh"])
-        XCTAssertEqual(listed.code, 0, listed.errors)
-        let header = try XCTUnwrap(try sent(to: "http://localhost:8792/spots").value(forHTTPHeaderField: "Authorization"))
-        let event = try NostrEvent(line: String(decoding: try XCTUnwrap(Data(base64Encoded: String(header.dropFirst("Nostr ".count)))), as: UTF8.self))
-        XCTAssertEqual(event.publicKey, key.publicKey)
+        XCTAssertEqual(plain.code, 0, plain.errors)
+        XCTAssertEqual(anonymousFirst.code, 0, anonymousFirst.errors)
+        XCTAssertNil(anonymousSigner)
+        XCTAssertEqual(allowed.code, 0, allowed.errors)
+        XCTAssertEqual(listed.output, "item=\(host)\nauthorize=true\n")
+        XCTAssertEqual(signed.code, 0, signed.errors)
+        XCTAssertEqual(signedToList, key.publicKey)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertEqual(signedToSpot, key.publicKey)
+        XCTAssertEqual(revoked.code, 0, revoked.errors)
+        XCTAssertEqual(anonymous.code, 0, anonymous.errors)
+        XCTAssertNil(try signer(of: "\(server)/spots"))
+    }
+
+    func testOnlyYouOrOpenspotsOwnSpotsChangeYourServers() async throws {
+        var builtIn = try spot(authorizing: [])
+        builtIn.isBuiltIn = true
+
+        let refused = try await run(["server", "add", server, "--authorize"], from: try spot(authorizing: []))
+        let allowed = try await run(["server", "add", server, "--authorize"], from: builtIn)
+
+        XCTAssertNotEqual(refused.code, 0)
+        XCTAssertEqual(refused.errors, "Browsing cannot change your servers. Only you can, in Remote spots or with `openspot server` in Terminal.\n")
+        XCTAssertEqual(allowed.code, 0, allowed.errors)
+    }
+
+    func testRemoteSpotsAuthorizesToNoServerOfItsOwn() throws {
+        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("core/remote-spots.spot")
+
+        XCTAssertTrue(Manifest(folder: core).authorizedHosts.isEmpty)
     }
 
     func testWithNoAccountAServerIsReadAnonymouslyAndStillLists() async throws {

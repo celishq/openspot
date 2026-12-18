@@ -56,8 +56,10 @@ read that an admin's account signed. To anyone else, it lists only its public sp
 `spot.toml`.
 
 Openspot signs a read of a server as you, with an `Authorization: Nostr …` header for the address and the method it reads,
-only when the server's host is in an [`[authorize]`](../reference/spot-toml.md#authorize):
+only to a server that you added authorized as you, or whose host is in an [`[authorize]`](../reference/spot-toml.md#authorize):
 
+- A read of a server that you added with Authorize as you in Remote spots, or with
+  [`openspot server add --authorize`](../reference/commands-spots.md#server-add), is signed, whoever reads it.
 - A spot's read, such as `openspot spot browse`, signs only to a host of its own `[authorize]`.
 - A read from Terminal signs only to a host that one of your spots names in its `[authorize]`.
 - An update of a remote spot signs only when its own `[authorize]` names its server. A restore of one reads it as anyone.
