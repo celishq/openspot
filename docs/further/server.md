@@ -55,10 +55,15 @@ A server can keep a spot to its admins. It lists a private spot in `GET /spots`,
 read that an admin's account signed. To anyone else, it lists only its public spots and answers 404 for the private
 `spot.toml`.
 
-When you have an account, Openspot signs each read of a server as you, with an `Authorization: Nostr …` header for the
-address and the method it reads, so a server that knows your account shows you the spots it keeps for you. It signs with no
-question, since you chose the server. With no account on your Mac, Openspot reads the server as anyone, and sees its public
-spots.
+Openspot signs a read of a server as you, with an `Authorization: Nostr …` header for the address and the method it reads,
+only when the server's host is in an [`[authorize]`](../reference/spot-toml.md#authorize):
+
+- A spot's read, such as `openspot spot browse`, signs only to a host of its own `[authorize]`.
+- A read from Terminal signs only to a host that one of your spots names in its `[authorize]`.
+- An update of a remote spot signs only when its own `[authorize]` names its server. A restore of one reads it as anyone.
+
+A server that knows your account then shows you the spots it keeps for you. Any other read, and any read with no account
+on your Mac, goes as anyone, and sees the public spots.
 
 ## Know what each word sends
 

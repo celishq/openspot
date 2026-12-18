@@ -272,6 +272,7 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 - Each key is a host, with its port when it has one, such as `"localhost:8792"`.
 - `env.fetch(url, { authorize: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
 - A [remote spot](../further/server.md#sign-each-word-as-you) whose server is that host signs each word the same way.
+- `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [Keep a spot private](../further/server.md#keep-a-spot-private).
 - Openspot signs only to `https`. A Debug build also signs to `http://localhost`.
 - A fetch without `authorize: true` is never signed.
 - A shell spot gets the same header from [`openspot account authorize`](commands-panel.md#account-authorize), such as for `curl`.
