@@ -88,7 +88,7 @@ final class SpotIconStore {
 
     private func firstStill(_ path: String) async -> CGImage? {
         guard let frame = await VideoFile(path: path).firstStill(side: Self.pixels) else { return nil }
-        return await drawn { Self.picture(NSImage(cgImage: frame, size: .zero), pixels: Self.pixels) }
+        return await drawn { Self.picture(frame, pixels: Self.pixels) }
     }
 
     private func drawn(_ picture: @escaping @Sendable () -> CGImage?) async -> CGImage? {
@@ -98,11 +98,12 @@ final class SpotIconStore {
     }
 
     private nonisolated static func picture(_ path: String, pixels: Int) -> CGImage? {
-        NSImage(contentsOfFile: path).flatMap { picture($0, pixels: pixels) }
+        PictureFile(path: path).image(shortSide: pixels).flatMap { picture($0, pixels: pixels) }
     }
 
-    private nonisolated static func picture(_ image: NSImage, pixels: Int) -> CGImage? {
-        square(image, in: fitted(image.size, side: CGFloat(pixels)), side: pixels)?.makeImage()
+    private nonisolated static func picture(_ image: CGImage, pixels: Int) -> CGImage? {
+        let picture = NSImage(cgImage: image, size: .zero)
+        return square(picture, in: fitted(picture.size, side: CGFloat(pixels)), side: pixels)?.makeImage()
     }
 
     private nonisolated static func fitted(_ size: NSSize, side: CGFloat) -> NSRect {
