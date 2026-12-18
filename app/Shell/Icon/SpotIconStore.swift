@@ -91,9 +91,12 @@ final class SpotIconStore {
     }
 
     private func draw(_ icon: Icon) async -> CGImage? {
+        if let path = icon.video {
+            guard let kept = await WebPictures.shared.path(of: path) else { return nil }
+            return await firstStill(kept)
+        }
         if let path = icon.image {
             guard let kept = await WebPictures.shared.path(of: path) else { return nil }
-            if Thing.ContentType(ofPath: kept) == .video { return await firstStill(kept) }
             return await drawn { Self.picture(kept, pixels: Self.pixels) }
         }
         switch icon.fileIcon {

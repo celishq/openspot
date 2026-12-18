@@ -9,6 +9,15 @@ final class SpotPictureStore {
     struct Key: Hashable, Sendable {
         let path: String
         let changed: Double?
+        let isVideo: Bool
+        let moves: Bool
+
+        init(path: String, changed: Double?) {
+            self.path = path
+            self.changed = changed
+            isVideo = Thing.ContentType(ofPath: path) == .video
+            moves = isVideo || PictureFrames.moves(path)
+        }
     }
 
     final class Shape {
@@ -47,10 +56,6 @@ final class SpotPictureStore {
         (bitmaps.object(forKey: Self.name(of: key)) as? Bitmap)?.image
     }
 
-    nonisolated static func moves(_ path: String) -> Bool {
-        PictureFrames.moves(path) || Thing.ContentType(ofPath: path) == .video
-    }
-
     func cachedFrames(_ key: Key) -> PictureFrames? {
         bitmaps.object(forKey: Self.framesName(of: key)) as? PictureFrames
     }
@@ -63,7 +68,7 @@ final class SpotPictureStore {
         let side = Int((Double(bytes / 2 / SpotTokens.videoStills) / 4).squareRoot())
         let load = Task.detached(priority: .userInitiated) { () -> PictureFrames? in
             guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
-            guard Thing.ContentType(ofPath: path) == .video else { return PictureFile(path: path).readFrames(shortSide: shortSide, bytes: bytes) }
+            guard key.isVideo else { return PictureFile(path: path).readFrames(shortSide: shortSide, bytes: bytes) }
             return await VideoFile(path: path).stills(side: side)
         }
         frameLoads[key] = load
@@ -77,7 +82,7 @@ final class SpotPictureStore {
         if let image = cached(key) { return image }
         if let load = loads[key] { return await load.value }
         let shortSide = Self.shortSide
-        let load = Thing.ContentType(ofPath: key.path) == .video ? Task { await frames(key)?.images.first } : Task.detached(priority: .userInitiated) { () -> CGImage? in
+        let load = key.isVideo ? Task { await frames(key)?.images.first } : Task.detached(priority: .userInitiated) { () -> CGImage? in
             guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
             return Self.picture(at: path, shortSide: shortSide)
         }
