@@ -160,7 +160,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | ------------- | ---------------------------------------------------- | ------- | ------------------------------------- |
 | `title`       | text                                                 | the id  | The first line.                       |
 | `detail`      | text                                                 | none    | The line under the title.             |
-| `icon`        | an SF Symbol, an emoji, an image file or a web image | none    | The icon before the title.            |
+| `icon`        | an SF Symbol, an emoji, a [logo](logos.md), an image file or a web image | none    | The icon before the title.            |
 | `color`       | a colour                                             | none    | A dot on its icon.                    |
 | `badge`       | an SF Symbol                                         | none    | A mark in the corner of the icon.     |
 | `checked`     | bool                                                 | `false` | `true` shows a checkmark.             |
@@ -315,7 +315,7 @@ A `picture` is an image that fills its space.
 
 | Key          | Value                                                           | Default | Is                                                |
 | ------------ | --------------------------------------------------------------- | ------- | ------------------------------------------------- |
-| `value`      | an SF Symbol, an emoji, an image file, a web image or `#rrggbb` | none    | The image.                                        |
+| `value`      | an SF Symbol, an emoji, a [logo](logos.md), an image file, a web image or `#rrggbb` | none    | The image.                                        |
 | `selectable` | bool                                                            | `false` | `true` lets people [select](#selected-blocks) it. |
 
 ```ini
@@ -342,7 +342,7 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | Key           | Value                                   | Default              | Is                                  |
 | ------------- | --------------------------------------- | -------------------- | ----------------------------------- |
 | `title`       | text                                    | none                 | Its words.                          |
-| `icon`        | an SF Symbol, an emoji or an image file | none                 | Its icon.                           |
+| `icon`        | an SF Symbol, an emoji, a [logo](logos.md) or an image file | none                 | Its icon.                           |
 | `action`      | a word or a command                     | the action of its id | [What a press runs](#what-a-press-runs). |
 | `wait`        | text                                    | none                 | What it says while its press waits. |
 | `close`       | bool                                    | `true`               | `false` keeps the panel open after a press. |
@@ -433,6 +433,8 @@ title=Low quality
 #### How a change runs, and Return in a form
 
 - Each change runs `action` as people type or drag, with the new value as `input.openspot.value`.
+- The answer to a change, and the page drawn again after it, keep the text of the field that people type in, so a
+  script needn't keep it.
 - A `[choice]` takes one `value=` for each choice.
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.

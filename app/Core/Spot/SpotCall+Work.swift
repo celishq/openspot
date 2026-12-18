@@ -62,10 +62,10 @@ extension SpotCall {
                 return try core ? list.core(form) : list.loaded(form)
             }
         case .add(let source?, let isConfirmed, let clash):
-            return CommandAnswer.work {
+            return CommandAnswer.work { [authorize = context.readAuthorization()] in
                 guard StoreSource.namesOneSpot(source) else {
                     let source = SpotSource(text: source, place: folder)
-                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()))
+                    let answer = try await places.lock.add(source, to: places.spots.url, isConfirmed: isConfirmed, landing: .add(source.readFolderName()), authorize: authorize)
                     await app?.spotsChanged()
                     return answer
                 }
@@ -80,6 +80,8 @@ extension SpotCall {
                 await app?.spotsChanged()
                 return said
             }
+        case .browse(let server):
+            return { [authorize = context.readAuthorization()] in await Self.browse(server, through: places.fetch, authorize: authorize) }
         case .add(nil, let isConfirmed, _):
             return {
                 do {
@@ -112,9 +114,6 @@ extension SpotCall {
             return CommandAnswer.work {
                 if let spotCaller, spotCaller.install == .keep { return "" }
                 if let spotCaller, !spotCaller.mayOpen { throw Self.unopened(by: spotCaller) }
-                if await runs?.byID[id]?.spot.isDraft == true {
-                    throw SpotError.failed(1, "`\(id)` is a draft. Remove `state` from its spot.toml when it works, or run `openspot render spot \(id) <file.png>` to see it.")
-                }
                 guard await app.open(FlowSheet(spot: id, query: query)) else { throw SpotError.failed(1, "Openspot has no spot `\(id)`. Run `openspot spot list` to see each one.") }
                 await spotCaller?.markPage()
                 return ""
@@ -220,7 +219,7 @@ extension SpotCall {
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
                 callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun,
-                clock: runs?.clock ?? RunClock()
+                clock: runs?.clock ?? RunClock(), account: context.account
             )
             let begin = Date()
             var first = true

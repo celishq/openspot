@@ -11,13 +11,14 @@ openspot store update
 Each command says the [use](spot-toml.md#uses) a spot needs for it, whether it works in a
 [read](commands.md#the-commands-that-fail-in-a-read), and whether a spot can run it or only you, in Terminal.
 
-| Noun    | Does                                              |
-| ------- | ------------------------------------------------- |
-| `run`   | Runs an action of another spot.                   |
-| `pipe`  | Reads and sends the bytes of a pipe.              |
-| `emit`  | Sends an event of your spot.                      |
-| `spot`  | Adds, shares, publishes and removes spots.        |
-| `store` | Installs, updates and reviews spots of the Store. |
+| Noun     | Does                                              |
+| -------- | ------------------------------------------------- |
+| `run`    | Runs an action of another spot.                   |
+| `pipe`   | Reads and sends the bytes of a pipe.              |
+| `emit`   | Sends an event of your spot.                      |
+| `spot`   | Adds, shares, publishes and removes spots.        |
+| `server` | Keeps the servers whose spots you add.            |
+| `store`  | Installs, updates and reviews spots of the Store. |
 
 ## Talk to another spot
 
@@ -116,6 +117,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 | Key             | Holds                                                                     |
 | --------------- | ------------------------------------------------------------------------- |
+| `remote=`       | The address of the spot on a server that a remote spot runs.              |
 | `state=`        | `ready`, `access` or `review`.                                            |
 | `uses=`         | Its uses.                                                                 |
 | `needs=`        | Each macOS permission it needs that is denied or not asked yet.           |
@@ -131,7 +133,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 ### spot add
 
-`openspot spot add [git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]`
+`openspot spot add [git url | folder | file.spot | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]`
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
@@ -148,6 +150,83 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
   `https://github.com/owner/spots/tree/main/clock.spot`. Openspot adds it only when someone signed it, leaves it off
   the panel, and fetches it once. To take a newer version, add the link again.
+- The address of a spot on a server ends in `/spots/<id>`, such as `https://example.com/spots/cities`. Openspot reads its
+  `spot.toml` there, authorized as you only as [`spot browse`](#spot-browse) is, and writes the address in its `main`, so each word goes to the server. `--name` gives the spot your
+  name, and its id comes from that name, so each name adds another remote spot of the same spot, and the same name again
+  updates it; see
+  [Run your spot on a server](../further/server.md).
+
+</details>
+
+<details>
+<summary><code>spot browse</code> — Lists the spots of a server.</summary>
+
+### spot browse
+
+`openspot spot browse <server | address of a spot on a server>`
+
+Needs `network`. Works in a read. Any spot can run it.
+
+Prints a `frame` whose `title` is the server's host, then an `item` for each spot of the server, whose id is the
+spot's address, with its `title`, `detail` and `icon`. To make a spot of one, pass its address to `spot add`. The server is an `https` address, or `http` on `localhost`, such as `https://example.com`. Without `https://` or
+`http://`, Openspot reads it over `https`, or over `http` on `localhost`, so `localhost:8792` works.
+
+```text
+openspot spot browse http://localhost:8792
+```
+
+Given the address of one spot, it prints that spot's `item`, with its `title` and `detail`, then a `field` for each of
+its settings, named `setting.<id>`, with its `title`, `type` and default `value`, and an `option` for each choice.
+
+A read is authorized as you only to a server that you added with [`server add --authorize`](#server-add), or whose
+host is in the `[authorize]` of the spot that runs it, or, from Terminal, of one of your spots, so a server
+lists its private spots only to its admins. Any other read goes as anyone. See
+[Keep a spot private](../further/server.md#keep-a-spot-private).
+
+- When the server can't be reached, or answers anything but 200, it says why and ends with code 1.
+
+</details>
+
+<details>
+<summary><code>server list</code> — Lists the servers you added.</summary>
+
+### server list
+
+`openspot server list`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Prints an `item` for each server you added, whose id is its host, with `authorize=true` when each read of its spots is
+authorized as you.
+
+</details>
+
+<details>
+<summary><code>server add</code> — Adds a server, read as anyone or authorized as you.</summary>
+
+### server add
+
+`openspot server add <server> [--authorize]`
+
+Needs `network`. Fails in a read. Only you can run it.
+
+Keeps the server, a host such as `example.com` or its address. With `--authorize`, each read of its spots, such as by
+[`spot browse`](#spot-browse), is authorized as you, so the server can show you its private spots. Without it, a read
+goes as anyone. Adding a server again changes that choice. Openspot's own spots can run it too, such as Remote spots.
+
+</details>
+
+<details>
+<summary><code>server remove</code> — Removes a server you added.</summary>
+
+### server remove
+
+`openspot server remove <server>`
+
+Needs `network`. Fails in a read. Only you can run it.
+
+Forgets the server, so each read of its spots goes as anyone. Your remote spots on it stay; Remote spots removes them
+with it.
 
 </details>
 
@@ -213,7 +292,7 @@ Ends the program that a spot left running in the background, as Stop in its ⌘K
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
-Opens the Edit sheet of a spot, as Edit in its ⌘K menu does, or a file that doesn't load in the text editor.
+Opens the Edit sheet of a spot, as Edit in its ⌘K menu does. It shows why a spot doesn't load, or its last failure.
 
 </details>
 

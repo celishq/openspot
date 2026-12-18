@@ -3,8 +3,6 @@ import OpenspotCore
 
 @MainActor
 final class SpotMac: MacEvents {
-    private static let locked = Notification.Name("com.apple.screenIsLocked")
-    private static let unlocked = Notification.Name("com.apple.screenIsUnlocked")
     private var observers: [NSObjectProtocol] = []
     private var lockObservers: [NSObjectProtocol] = []
     private var frontObserver: NSObjectProtocol?
@@ -12,6 +10,7 @@ final class SpotMac: MacEvents {
     private var isLocked = false
     private let system = SpotSystemEvents()
     private let calendars = SpotCalendarEvents()
+    private let windows = SpotWindows()
     let front = SpotFrontApp()
 
     nonisolated var mac: Mac {
@@ -19,7 +18,7 @@ final class SpotMac: MacEvents {
             calendar: SpotCalendarApp(),
             reminders: SpotRemindersApp(),
             clipboard: SpotClipboard(front: front),
-            windows: SpotWindows(),
+            windows: windows,
             screen: SpotScreen(),
             translation: SpotTranslation(),
             images: SpotImages(),
@@ -33,6 +32,7 @@ final class SpotMac: MacEvents {
             link: { AppCommandLink.item },
             pickColor: { await SpotColorPick.pick() },
             pickFolder: { await SpotFolderPick.pick() },
+            quitApp: { try SpotDockApp.quit($0) },
             openText: { SpotTextEditor.open($0) },
             openFiles: { $0.forEach { NSWorkspace.shared.open($0) } },
             revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) },
@@ -75,13 +75,13 @@ final class SpotMac: MacEvents {
         observers.forEach(center.removeObserver)
         lockObservers.forEach(screens.removeObserver)
         lockObservers = [
-            screens.addObserver(forName: Self.locked, object: nil, queue: .main) { [weak self] _ in
+            screens.addObserver(forName: SpotSession.locked, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.isLocked = true
                     heard(.away)
                 }
             },
-            screens.addObserver(forName: Self.unlocked, object: nil, queue: .main) { [weak self] _ in
+            screens.addObserver(forName: SpotSession.unlocked, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.isLocked = false
                     heard(.back)
@@ -118,6 +118,7 @@ final class SpotMac: MacEvents {
         system.watch(watch, heard)
         calendars.watch(watch, heard)
         MacSource(names: [EventName.frontApp, EventName.clipboard], isRunning: { self.frontObserver != nil }, start: { self.watchFront(heard) }, stop: stopFront).follow(watch)
+        MacSource(names: [EventName.windowOpen, EventName.windowClose], isRunning: { self.windows.isWatched }, start: { self.windows.watch(heard) }, stop: windows.stopWatch).follow(watch)
     }
 
     private func watchFront(_ heard: @escaping @MainActor (AppSignal) -> Void) {

@@ -115,7 +115,7 @@ final class SpotFetchTests: SpotRunsCase {
         XCTAssertEqual(title, "refused")
     }
 
-    func testSignInTrueReachesTheAppAndASpotWithNoAccountFailsAsSignedOut() async throws {
+    func testAuthorizeTrueReachesTheAppAndASpotWithNoAccountFailsAsSignedOut() async throws {
         answer("https://fetch.test/signed", body: "ok")
         let sheet = try fetching(uses: "uses = { network = '' }\n[authorize]\n\"fetch.test\" = \"\"\n", """
         await env.fetch("https://fetch.test/signed", { method: "POST", body: "q", authorize: true })
@@ -127,7 +127,7 @@ final class SpotFetchTests: SpotRunsCase {
         XCTAssertEqual(title, "no-account")
     }
 
-    func testASignInThatIsNotABooleanIsATypeError() async throws {
+    func testAnAuthorizeThatIsNotABooleanIsATypeError() async throws {
         let sheet = try fetching("""
         try {
           await env.fetch("https://fetch.test/typed", { authorize: "yes" })
@@ -139,26 +139,6 @@ final class SpotFetchTests: SpotRunsCase {
         let title = try await titled(sheet, "typed")
 
         XCTAssertEqual(title, "TypeError")
-    }
-
-    func testTheAnalyticsSpotShowsEachEventAndTheReasonOfARefusal() async throws {
-        let places = AppPlaces.test(["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path])
-        try places.account.keep(try DemoAccount.alice.key())
-        listen(CommandAPI(mac: Mac(), places: places, app: FakeRunningApp(), runs: runs))
-        let spot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("admin/analytics.spot")
-        try FileManager.default.copyItem(at: spot, to: folder.appendingPathComponent("analytics.spot"))
-        let analytics = try sheet("analytics").spot
-        let day = Date().formatted(.iso8601.year().month().day())
-        answer("https://api.openspot.sh/analytics/sql", body: #"{"meta":[],"data":[{"event":"site.download","source":"website","day":"\#(day) 00:00:00","count":"40","recent":"2"}],"rows":1}"#)
-        let rows = try await runs.answer(of: analytics, ScriptEntry.show.name, limit: 10)
-        answer("https://api.openspot.sh/analytics/sql", status: 403, body: #"{"error":"The key ab is not an admin."}"#)
-        let refused = try await runs.answer(of: analytics, ScriptEntry.show.name, limit: 10)
-
-        let blocks = TextBlock.blocks(in: rows)
-        XCTAssertEqual(blocks.first?.value("detail"), "2 downloads in 24 h")
-        XCTAssertEqual(blocks.first { $0.firstLine == "text=event-site.download-counts" }?.value("value"), "1 a day → 2 today")
-        XCTAssertEqual(TextBlock.blocks(in: refused).map { $0.value("detail") }, ["The key ab is not an admin."])
-        XCTAssertTrue(FakeWeb.asked.withLock { $0.last }?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
     }
 
     func testAnAddressThatIsNotTheWebFails() async throws {

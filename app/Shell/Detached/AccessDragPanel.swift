@@ -57,10 +57,8 @@ final class AccessDragPanel: NSPanel {
 
     private static func window(of bundle: String) -> CGRect? {
         guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first,
-              let height = NSScreen.screens.first?.frame.height,
-              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] else { return nil }
-        let rects = list.filter { ($0[kCGWindowOwnerPID] as? pid_t) == app.processIdentifier && ($0[kCGWindowLayer] as? Int) == 0 }
-            .compactMap { ($0[kCGWindowBounds] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) } }
+              let height = NSScreen.screens.first?.frame.height else { return nil }
+        let rects = SpotSystemWindow.readOnScreen().filter { $0.pid == app.processIdentifier && $0.isNormal }.compactMap(\.bounds)
         guard let rect = rects.max(by: { $0.width * $0.height < $1.width * $1.height }) else { return nil }
         return CGRect(x: rect.minX, y: height - rect.maxY, width: rect.width, height: rect.height)
     }

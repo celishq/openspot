@@ -6,7 +6,6 @@ public struct TerminalRun {
         public let errors: String
     }
 
-    private static let showLimit: TimeInterval = 10
     static let errorLimit = 1 << 20
     private static let callID = 1
 
@@ -22,13 +21,17 @@ public struct TerminalRun {
     let usage: StatsLog?
     let isDryRun: Bool
     let clock: RunClock
+    let fetch: Fetch
+    let account: Account?
 
     public init(spot: Spot, handler: String?, input: String?) {
         self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock()) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch(), account: Account? = nil) {
+        self.account = account
         self.clock = clock
+        self.fetch = fetch
         self.usage = usage
         self.isDryRun = isDryRun
         self.spot = spot
@@ -63,9 +66,10 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
+        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account) { return await self.answer(of: remote, limit: isInShow ? SpotRuns.showLimit : SpotRuns.runLimit, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
-            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil,
+            spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil,
             settings: chosen, errorLimit: Self.errorLimit, base: environment, folder: folder, clock: clock
         )
         usage?.track(process, of: spot.id)
@@ -91,12 +95,12 @@ public struct TerminalRun {
     }
 
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
-        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: Self.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
+        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: SpotRuns.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
         defer { script.end() }
-        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? Self.showLimit : nil)
+        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil)
         script.send(call)
         let outcome = await withTaskCancellationHandler {
-            await call.outcome(limit: isInShow ? Self.showLimit : nil, clock: clock)
+            await call.outcome(limit: isInShow ? SpotRuns.showLimit : nil, clock: clock)
         } onCancel: {
             call.stop()
         }
@@ -108,6 +112,18 @@ public struct TerminalRun {
             return end(of: error, errors: "")
         case .dropped:
             return End(code: 1, errors: "\(spot.name) ended before it answered.\n")
+        }
+    }
+
+    private func answer(isolation: isolated (any Actor)? = #isolation, of call: RemoteSpotCall, limit: TimeInterval, frame: (String) -> Void) async -> End {
+        let session = fetch.session()
+        defer { session.finishTasksAndInvalidate() }
+        switch await call.exchange(through: fetch, in: session, limit: limit).frame {
+        case .success(let text):
+            if !text.isEmpty { frame(text) }
+            return End(code: 0, errors: "")
+        case .failure(let error):
+            return end(of: error, errors: "")
         }
     }
 

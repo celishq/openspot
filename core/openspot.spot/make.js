@@ -7,6 +7,6 @@ export default {
   },
   /** A pick hands the words to New spot, which opens its sheet with them in its field. */
   async press(input, env) {
-    await env.emit("draft", { words: input["openspot.item"] })
+    await env.spot.open("openspot/new", { query: input["openspot.item"] })
   },
 }

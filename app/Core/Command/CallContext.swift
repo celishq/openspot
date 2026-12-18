@@ -28,6 +28,14 @@ struct CallContext {
         request.place
     }
 
+    func installedHosts() -> Set<AuthorizedHost> {
+        Set(((try? places.spots.scan())?.spots ?? []).flatMap(\.authorizedHosts.keys))
+    }
+
+    func readAuthorization() -> Authorization {
+        .reading(Authorization.unaskedHosts(of: caller, installed: caller == nil ? installedHosts() : []).union(places.config.read().authorizedServers), as: places.account)
+    }
+
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {
         guard let caller else { return nil }
         return (caller, Sandbox(uses: caller.uses, folders: caller.writes(in: Self.chosenSettings(of: caller.id, in: places))))

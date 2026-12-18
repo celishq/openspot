@@ -10,25 +10,24 @@ struct LinkCache: Sendable {
         return LinkCache(folder: CappedFolder(url: url, limit: byteLimit))
     }
 
-    func icon(of url: URL) -> SiteIcon {
-        SiteIcon(of: url, in: folder)
+    func icon(of url: URL) -> String? {
+        if let logo = Logo(of: url) { return logo.text }
+        let file = iconFile(of: url)
+        return folder.has(file) ? file.path : nil
     }
 
-    func answer(for url: URL) -> TextBlock? {
-        guard let text = try? String(contentsOf: pageFile(of: url), encoding: .utf8),
-              let page = TextBlock.blocks(in: text).first.flatMap(LinkPage.init(block:)) else { return nil }
-        return page.block(icon: icon(of: url).kept())
+    func page(of url: URL) -> LinkPage? {
+        guard let text = try? String(contentsOf: pageFile(of: url), encoding: .utf8) else { return nil }
+        return TextBlock.blocks(in: text).first.map(LinkPage.init(block:))
     }
 
-    func hint(for url: URL) -> TextBlock {
-        LinkPage(url: url.absoluteString).block(icon: icon(of: url).kept())
+    func keep(_ page: LinkPage, of url: URL) throws {
+        if let bytes = page.icon, !bytes.isEmpty { try folder.write(bytes, to: iconFile(of: url)) }
+        try folder.write(Data(page.block(of: url, icon: nil).text.utf8), to: pageFile(of: url))
     }
 
-    func keep(_ page: LinkPage, of url: URL) throws -> TextBlock {
-        let icon = icon(of: url)
-        if let bytes = page.icon, !bytes.isEmpty { try folder.write(bytes, to: icon.file) }
-        try folder.write(Data(page.block(icon: nil).text.utf8), to: pageFile(of: url))
-        return page.block(icon: icon.kept())
+    private func iconFile(of url: URL) -> URL {
+        folder.file(named: "\(Site(of: url)?.host ?? "").icon.png")
     }
 
     private func pageFile(of url: URL) -> URL {

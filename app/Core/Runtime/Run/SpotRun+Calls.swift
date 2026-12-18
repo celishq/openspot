@@ -55,6 +55,7 @@ extension SpotRun {
         case .form(let waiting):
             waiting.resume(throwing: error)
         case .act(let act):
+            log(OpenCall(call, started: runs.clock.now()), .failed(error), errors: Data())
             act.first?.end(.stopped)
             fail(error)
             act.ended?(.failed(error))
@@ -90,7 +91,7 @@ extension SpotRun {
         switch call.request.purpose {
         case .ask(let ask):
             if lines.isPicture {
-                await takeAnswer(lines, frame: text, to: ask, keeping: call.hasAnswer ? typedPart : nil)
+                await takeAnswer(lines, frame: text, to: ask, keeping: typedPart)
                 call.hasAnswer = true
             } else {
                 call.lastHead = lines
@@ -189,7 +190,7 @@ extension SpotRun {
         let values = fieldValues
         var sent = message(of: request, values: values)
         sent.settings = []
-        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin)
+        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin, requestLine: call.requestLine)
         guard let record, case .failed(let error) = end else { return }
         let text = fieldValues.hiding(SpotError.line(of: error, by: spot.name))
         if text != failure { runs.keep(failure: text, record, of: spot) }

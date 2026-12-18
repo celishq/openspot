@@ -21,6 +21,16 @@ final class SheetAnswerHeaderTests: SpotRunsCase {
         XCTAssertEqual(sheet.sheetState.subtitle, "A note")
     }
 
+    func testAPageThatWaitsForItsAnswerShowsTheTitleOfItsRowAndNotTheDetailOfItsSpot() async throws {
+        try script(toml: "title = 'Cities'\ndetail = 'The time around the world'\n\(TestSpot.sheet)", "printf 'frame=\\ntitle=Tokyo\\n\\ntext=time\\nvalue=07:03\\n'")
+        let sheet = try sheet()
+
+        sheet.show(FlowSheet(spot: sheet.spot.id, route: "tokyo", title: "Tokyo"))
+
+        XCTAssertEqual(sheet.sheetState.title, "Tokyo")
+        XCTAssertNil(sheet.sheetState.subtitle)
+    }
+
     func testTheIconOfASheetsAnswerIsTheIconOfItsHeaderAndNotOfItsCard() async throws {
         try script(toml: "title = 'Later'\nicon = 'moon.zzz'\n\(TestSpot.sheet)", "printf 'frame=\\ntitle=Swift\\nicon=globe\\n\\nitem=a\\ntitle=A\\n'")
         let sheet = try sheet()

@@ -50,8 +50,8 @@ public enum AccountCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let account = context.account else { return CommandAnswer.notRunning("account \(verb)") }
         let caller = context.caller
-        if case .authorize(let url, _, _) = self, SignInHost(url: url) == nil {
-            return { CommandAnswer(errors: SignInRefusal.notHttps(url.absoluteString).reason + "\n", code: 2) }
+        if case .authorize(let url, _, _) = self, AuthorizedHost(url: url, local: OpenspotServers.of() == .local) == nil {
+            return { CommandAnswer(errors: AuthorizationRefusal.notHttps(url.absoluteString).reason + "\n", code: 2) }
         }
         return CommandAnswer.work {
             switch self {
@@ -73,9 +73,8 @@ public enum AccountCall: NounCall {
                 case let file?: try Data(contentsOf: URL(fileURLWithPath: file, relativeTo: context.folder))
                 }
                 do {
-                    let installed = Set(((try? context.places.spots.scan())?.spots ?? []).flatMap(\.signInHosts.keys))
-                    return try await SignInPolicy(caller: caller, account: account, installed: installed).header(to: url, method: method, body: bytes) + "\n"
-                } catch let refusal as SignInRefusal {
+                    return try await Authorization(caller: caller, account: account, installed: context.installedHosts()).header(to: url, method: method, body: bytes) + "\n"
+                } catch let refusal as AuthorizationRefusal {
                     throw SpotError.failed(1, refusal.reason)
                 }
             }

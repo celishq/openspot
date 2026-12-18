@@ -16,6 +16,8 @@ review warns you, but it never blocks the add.
 
 - **Uses** lists what the spot says it uses, such as the clipboard or the network. A spot that names no use and does
   none of the things below shows No Mac features. A spot that names no use but does some of them shows None declared.
+- **Runs on** names the server that runs the spot, when its program isn't on your Mac. Each word you give the spot,
+  with what you typed or selected, goes to that server.
 - **Permissions** lists the macOS permissions that those uses need.
 - **Authorizes as you to** lists each server the spot authorizes to with your account. That server then knows the request
   comes from you. See [[authorize]](docs/reference/spot-toml.md#authorize).

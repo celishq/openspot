@@ -14,6 +14,7 @@ public struct ReviewLine: Equatable, Sendable {
         case Self.needsTitle: "shippingbox"
         case Self.usesTitle: "macbook"
         case Self.asksTitle: "lock.shield"
+        case ReviewSpot.serverTitle: "server.rack"
         case "Runs by itself": "clock.arrow.circlepath"
         case "Can also": "sparkles"
         case "Binds": "keyboard"

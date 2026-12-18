@@ -14,7 +14,7 @@ openspot screen shot
 | `calendar`  | Reads and adds events.                        |
 | `reminders` | Reads, adds and ticks reminders.              |
 | `screen`    | Takes pictures and recordings of the screen.  |
-| `window`    | Reads and moves the front window.             |
+| `window`    | Lists windows, and moves the front one.       |
 | `color`     | Asks people for a colour.                     |
 | `power`     | Keeps the Mac awake and reads its power.      |
 | `bluetooth` | Finds, reads and writes Bluetooth LE devices. |
@@ -340,6 +340,28 @@ Moves the front window to a frame, `x y width height`.
 </details>
 
 <details>
+<summary><code>window list</code> — Lists the open windows of your apps.</summary>
+
+## window list
+
+`openspot window list [--json] [app]`
+
+Needs `windows`. Works in a read. Any spot can run it.
+
+Prints each open window of the app, or of every app, as a block: `item=` its id, `app=` the app's bundle ID, `title=`
+and `state=`.
+
+- `state` is `shown`, `minimized`, `hidden` with its app, or `elsewhere`, on another Space.
+- A window `elsewhere` has no `title=`. A few of these are leftovers of a window that closed, which macOS drops later.
+- It prints nothing when the app has no open window, or isn't open.
+- It fails while the screen is locked, or when it can't read an app's windows. So nothing printed, with code 0, means
+  that no window is open.
+- It leaves out menus, tooltips, sheets and floating panels, and the windows of Openspot and of apps with no icon in the
+  Dock.
+
+</details>
+
+<details>
 <summary><code>color pick</code> — Prints the colour people pick.</summary>
 
 ## color pick
@@ -567,9 +589,11 @@ Prints a block for each link, in the order you give them: its `url=`, its `title
 openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 ```
 
+- `url=` is the link you gave, also when its site redirects.
 - Openspot keeps what it reads. A link it has read answers at once, and each page of a site shares the site's icon.
+- A link of a known service has its [logo](logos.md), such as `icon=logo:github`, in place of a file.
 - With `--cached` it answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's
-  icon when it has read the site before. Use it for a list that shows many links.
+  icon when it's a logo or it has read the site before. Use it for a list that shows many links.
 - `--wait` is the most seconds it waits for each page, 10 unless you give it.
 - Openspot may remove a kept icon to make room. To keep one for good, copy the file into your spot's data.
 - When it can't reach a site, it still prints that link's `url=`, says why, and ends with code 1.

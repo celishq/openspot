@@ -6,13 +6,15 @@ public struct SpotEvent: Equatable, Sendable {
     public let words: String?
     public let days: Int?
     public let runsAlone: Bool
+    let needs: SpotUse?
 
-    init(name: String, takesValue: Bool, words: String?, days: Int? = nil, runsAlone: Bool = false) {
+    init(name: String, takesValue: Bool, words: String?, days: Int? = nil, runsAlone: Bool = false, needs: SpotUse? = nil) {
         self.name = name
         self.takesValue = takesValue
         self.words = words
         self.days = days
         self.runsAlone = runsAlone
+        self.needs = needs
     }
 
     public static let all = [
@@ -37,7 +39,9 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.deviceConnect, takesValue: true, words: "when a USB device connects"),
         SpotEvent(name: EventName.calendarChange, takesValue: false, words: "when an event of your calendars changes", days: 14),
         SpotEvent(name: EventName.remindersChange, takesValue: false, words: "when a reminder changes", days: 14),
-        SpotEvent(name: EventName.macSleep, takesValue: false, words: "before the Mac sleeps", runsAlone: true),
+        SpotEvent(name: EventName.windowOpen, takesValue: true, words: "when a window of an app opens", runsAlone: true, needs: .windows),
+        SpotEvent(name: EventName.windowClose, takesValue: true, words: "when a window of an app closes", runsAlone: true, needs: .windows),
+        SpotEvent(name: EventName.macSleep, takesValue: false, words: "before the Mac sleeps", runsAlone: true, needs: .power),
         SpotEvent(name: EventName.macWake, takesValue: false, words: "when the Mac wakes", runsAlone: true),
         SpotEvent(name: EventName.displaySleep, takesValue: true, words: "when a display goes dark", runsAlone: true),
         SpotEvent(name: EventName.displayWake, takesValue: true, words: "when a display lights", runsAlone: true)

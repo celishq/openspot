@@ -93,7 +93,7 @@ final class ThingHeadTests: XCTestCase {
     }
 
     func testEveryHeadOfTheMenuKeepsOneHeight() throws {
-        let chip = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .loading)))
+        let chip = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, icon: .symbol("link"), state: .loading)))
         let heads = [Thing(url: "https://example.com/a", title: "A"), Thing(text: String(repeating: "word ", count: 80)), Thing(files: FileKinds(["/a/Invoice.pdf"]))].map { ThingHead($0) } + [chip]
 
         XCTAssertEqual(Set(heads.map(\.room)), [SpotTokens.menuHeadRoom])
@@ -108,7 +108,7 @@ final class ThingHeadTests: XCTestCase {
     }
 
     func testTheHeadPutsItsWordsFirstAndItsIconOrPictureAfterThem() throws {
-        let failed = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .failed(Failure("Openspot can't read Safari.")))))
+        let failed = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, icon: .symbol("link"), state: .failed(Failure("Openspot can't read Safari.")))))
         let file = ThingHead(Thing(files: FileKinds(["/a/Invoice.pdf"])))
 
         XCTAssertEqual(failed.blocks.map(\.firstLine).dropFirst(), ["box=lines", "text=words", "picture=symbol"])

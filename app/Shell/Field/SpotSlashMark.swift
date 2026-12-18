@@ -4,16 +4,18 @@ import SwiftUI
 struct SpotSlashMark: View {
     let model: SpotsModel
     let lines: Int
+    let width: CGFloat
 
     var body: some View {
         if let slash = model.slash, model.marksSlash {
-            Text("\(Text(slash.lead))\(Text("/\(slash.word)").foregroundStyle(SpotTheme.accent))\(Text(slash.tail))\(hint)")
+            let parts = SpotFieldLines.broken([slash.lead, "/\(slash.word)", slash.tail, hint], width: width, font: SpotType.inputMeasure)
+            Text("\(Text(parts[0]))\(Text(parts[1]).foregroundStyle(SpotTheme.accent))\(Text(parts[2]))\(Text(parts[3]).foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary)))")
                 .foregroundStyle(SpotTheme.ink)
                 .lineLimit(lines)
         }
     }
 
-    private var hint: Text {
-        Text(model.slashPlaceholder.map { " \($0)" } ?? "").foregroundStyle(SpotTheme.ink.opacity(SpotTheme.secondary))
+    private var hint: String {
+        model.slashPlaceholder.map { " \($0)" } ?? ""
     }
 }

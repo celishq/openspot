@@ -22,6 +22,8 @@ final class MacCallsTests: XCTestCase {
         func move(_ move: WindowMove) async throws {
             acts.keep(move == WindowMove(words: ["0 0 1/2 1", "1/2 0 1/2 1"]) ? "move halves" : "move other")
         }
+
+        func list(of app: String?) async throws -> [MacWindow] { [] }
     }
 
     private struct Screen: MacScreen {

@@ -57,7 +57,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(try row("tab/attachment").title, "Show beside the search field")
         XCTAssertNil(try row("tab/attachment").detail)
         XCTAssertEqual(SpotPlace.attachment.info, "When you open the panel, what this spot reads appears in the search field. Press Tab to pass it to a spot.")
-        XCTAssertEqual(standing.spot.attachmentLook, .symbol("safari"))
+        XCTAssertEqual(standing.spot.attachmentIcon, .symbol("safari"))
     }
 
     func testTheFactsHoldEveryAccessSpotRowThemeAndTheAccount() async throws {

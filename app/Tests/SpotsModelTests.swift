@@ -2403,7 +2403,7 @@ final class SpotsModelTests: PanelCase {
             if (text === "12") { const end = Date.now() + 300; while (Date.now() < end) {} }
             return `item=${text}\\ntitle=Is ${text}\\n`
           },
-          async press({ "openspot.item": item }) { openspot.call(["notify", `Picked ${item}`]) },
+          async press({ "openspot.item": item }, env) { await env.notify(`Picked ${item}`) },
         }
         """.writeInline(to: spots.spotFile("calc", extension: "js"), toml: "title = 'Calc'\n[on]\nsearch = true")
         try await model.reloadOnPanel()

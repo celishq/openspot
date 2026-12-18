@@ -5,10 +5,7 @@ enum WrittenCalls {
         let shell = text.matches(of: /openspot[ \t]+([a-z]+)[ \t]+([a-z-]+)((?:[ \t]+[^\s;|&)]+)*)/).map { match in
             [String(match.1), String(match.2)] + match.3.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(unquoted)
         }
-        let inline = text.matches(of: /openspot\.call\(\s*\[([^\]]*)\]/).map { match in
-            match.1.split(separator: ",").map(unquoted)
-        }
-        return shell + inline
+        return shell + SpotCheck.scriptCalls(in: text)
     }
 
     private static func unquoted(_ word: Substring) -> String {

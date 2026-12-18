@@ -55,6 +55,29 @@ final class CapabilityTests: XCTestCase {
         kill(id, 0) == 0
     }
 
+    func testEachCopyOfTheProgramHasItsOwnHelpers() {
+        let installed = Capability.folder(of: URL(fileURLWithPath: "/Applications/Openspot.app/Contents/MacOS/Openspot"))
+        let debug = Capability.folder(of: URL(fileURLWithPath: "/code/Openspot Nightly.app/Contents/MacOS/OpenspotNightly"))
+
+        XCTAssertNotEqual(installed, debug)
+    }
+
+    func testALinkToTheProgramFindsTheSameHelpers() throws {
+        let program = folder.appendingPathComponent("program")
+        let link = folder.appendingPathComponent("link")
+        try Data().write(to: program)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: program)
+
+        XCTAssertEqual(Capability.folder(of: link), Capability.folder(of: program))
+    }
+
+    func testTheSocketOfEachHelperFitsItsPath() {
+        let folder = Capability.folder(of: URL(fileURLWithPath: "/Applications/Openspot.app/Contents/MacOS/Openspot"))
+        for name in ["images", "bluetooth", "links", "screen", "translate"] {
+            XCTAssertNotNil(SocketPath.address(of: folder.appendingPathComponent("openspot-\(name).socket").path), name)
+        }
+    }
+
     func testStateStaysAcrossTwoSeparateRunsOfAScriptAndACallFromATerminal() async throws {
         let url = try script()
 

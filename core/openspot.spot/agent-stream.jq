@@ -1,4 +1,4 @@
-# The stream of Claude Code or Codex, one JSON line at a time, as build.sh reads it. A line that is not JSON stands
+# The stream of Claude Code or Codex, one JSON line at a time, as agent-run.sh reads it. A line that is not JSON stands
 # as {"said": ...}.
 def base: tostring | split("/") | last;
 def run: (if type == "array" then join(" ") else tostring end) as $c |

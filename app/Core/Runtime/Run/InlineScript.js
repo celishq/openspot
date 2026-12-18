@@ -37,8 +37,10 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
   const words = (slots, args) => {
     const argv = []
     const options = args[slots.filter((slot) => !slot.option).length] || {}
+    const open = slots.findIndex((slot) => !slot.option && slot.kind !== "word")
+    const ordered = open < 0 ? slots : [...slots.slice(0, open), ...slots.slice(open).filter((slot) => slot.option), ...slots.slice(open).filter((slot) => !slot.option)]
     let index = 0
-    for (const slot of slots) {
+    for (const slot of ordered) {
       const value = slot.option ? options[slot.key] : args[index++]
       if (value === undefined || value === null || (slot.option && value === false)) continue
       if (slot.kind === "flag") argv.push(slot.option)
@@ -61,8 +63,8 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     }
   }
   env.cache = {
-    get: (name) => openspot.read(String(name)),
-    set: (name, value) => {
+    get: async (name) => openspot.read(String(name)),
+    set: async (name, value) => {
       const failure = openspot.keep(String(name), String(value))
       if (failure) throw new Error(failure)
     },
@@ -81,9 +83,9 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     }
   }
   const notify = env.notify
-  if (notify) env.notify = async (value, options) => Array.isArray(value)
+  if (notify) env.notify = Object.assign(async (value, options) => Array.isArray(value)
     ? (await run(["notify", ...words(spec.notify[""].slots.filter((slot) => slot.option), [options])], openspot.answer(value))).output.replace(/\n$/, "")
-    : notify(value, options)
+    : notify(value, options), notify)
   env.emit = async (event, values) => { await run(["emit", event, ...pairs(values)]) }
   env.open = async (spot) => { await run(["spot", "open", spot]) }
   env.words = (id, words, detail, { parent, class: style } = {}) => [{ text: id, parent, class: style, value: words }, { text: `${id}-detail`, parent, class: "font-detail text-secondary", value: detail }]

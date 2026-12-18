@@ -144,7 +144,7 @@ extension SpotRun {
         link.end()
     }
 
-    private var isInView: Bool {
+    var isInView: Bool {
         isOpen && runs.isPanelOpen || isFloating
     }
 

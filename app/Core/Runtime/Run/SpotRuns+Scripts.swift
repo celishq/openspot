@@ -7,6 +7,7 @@ extension SpotRuns {
         case .inline: InlineMode.self
         case .stay: StayMode.self
         case .once: OnceMode.self
+        case .remoteSpot: RemoteSpotMode.self
         }
     }
 
@@ -17,7 +18,7 @@ extension SpotRuns {
         let id = spot.id
         let idle = max(inlineIdle, TimeInterval(spot.triggers.every ?? 0) * 1.5)
         let bound = Dictionary(spot.bindings.compactMap { binding in byID[binding.spot].map { (binding.name, $0.spot) } }) { first, _ in first }
-        let env = SpotEnv(spot: spot, cache: cache, fetch: fetch, locale: api?.mac.locale() ?? .autoupdatingCurrent, runs: self, clock: clock, signIn: SignInPolicy(caller: spot, account: api?.account))
+        let env = SpotEnv(spot: spot, cache: cache, fetch: fetch, locale: api?.mac.locale() ?? .autoupdatingCurrent, runs: self, clock: clock, authorization: Authorization(caller: spot, account: api?.account))
         let script = InlineScript(spot: spot, api: api, callers: callers, limit: showLimit, idle: idle, bound: bound, base: environment, env: env) { [usage] seconds in
             usage.add(ProcessTime(cpu: seconds, wakeups: 0), to: id, at: usage.now())
         }

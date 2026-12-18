@@ -202,7 +202,7 @@ final class ShareFlowTests: PanelCase {
     private func shareOnce(as handle: String) async throws -> AccountKey {
         let key = try store.keyMadeOnce(handle: handle)
         model.share(try await hello())
-        try await wait("the Ready to share page") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
+        try await wait("the Ready to share page, with its share ended") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" && self.model.sharing.isEmpty }
         dropSharedFile()
         model.closeSheet(moving: false)
         return key
@@ -262,7 +262,7 @@ final class ShareFlowTests: PanelCase {
         let settings = own.appendingPathComponent("chop.toml")
         try "finish = \"sheen\"\n".write(to: settings, atomically: true, encoding: .utf8)
         model.share(try XCTUnwrap(helloEntry))
-        try await wait("the second version") { self.model.sharedSpot?.isReady == true && self.model.sharedSpot?.package?.proof?.version == 2 }
+        try await wait("the second version, with its share ended") { self.model.sharedSpot?.isReady == true && self.model.sharedSpot?.package?.proof?.version == 2 && self.model.sharing.isEmpty }
         dropSharedFile()
         try FileManager.default.removeItem(at: settings)
 

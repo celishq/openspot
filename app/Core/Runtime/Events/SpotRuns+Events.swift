@@ -14,6 +14,8 @@ extension SpotRuns {
         case .query(let text): ask(text)
         case .named(let name, let value, let showsEachSpot):
             if name == EventName.frontApp { lookAtClipboard() }
+            if name == EventName.accessChange { watchMacAgain() }
+            if SpotEvent.named(name)?.runsAlone == true { return tell(name, value) }
             show(name, value, showsEachSpot: showsEachSpot)
         }
     }
@@ -69,6 +71,11 @@ extension SpotRuns {
         macWatch = watch
         source.watch(watch)
         watchSleep()
+    }
+
+    private func watchMacAgain() {
+        guard let source, let macWatch, !hasQuit else { return }
+        source.watch(macWatch)
     }
 
     var watchesLoad: Bool {

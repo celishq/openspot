@@ -21,14 +21,14 @@ final class SpotCacheTests: SpotRunsCase {
     private func filling(_ age: String = "1d") throws -> SpotRun {
         try inline(toml: "[on]\nsearch = true\n\"openspot.cache.rates\" = '\(age)'", """
         export default {
-          search({ "openspot.query": text }, env) {
-            const rates = env.cache.get("rates")
+          async search({ "openspot.query": text }, env) {
+            const rates = await env.cache.get("rates")
             return `item=${text}\\ntitle=${rates ? rates.value : "loading"}\\n`
           },
-          "openspot.cache.rates"(_, env) {
-            const fills = env.cache.get("fills")
-            env.cache.set("fills", String(Number(fills ? fills.value : "0") + 1))
-            env.cache.set("rates", "fresh")
+          async "openspot.cache.rates"(_, env) {
+            const fills = await env.cache.get("fills")
+            await env.cache.set("fills", String(Number(fills ? fills.value : "0") + 1))
+            await env.cache.set("rates", "fresh")
           },
         }
         """)
@@ -38,8 +38,8 @@ final class SpotCacheTests: SpotRunsCase {
         try cache.keep("kept", as: "rates", of: "script", at: time.addingTimeInterval(-90))
         let sheet = try inline(toml: "[on]\nsearch = true", """
         export default {
-          search({ "openspot.query": text }, env) {
-            const rates = env.cache.get("rates")
+          async search({ "openspot.query": text }, env) {
+            const rates = await env.cache.get("rates")
             return `item=${text}\\ntitle=${rates.value}\\ndetail=${rates.age}\\n`
           },
         }
@@ -51,6 +51,26 @@ final class SpotCacheTests: SpotRunsCase {
 
         XCTAssertEqual(sheet.answers.first?.title, "kept")
         XCTAssertTrue((90..<100).contains(Int(sheet.answers.first?.subtitle ?? "") ?? 0), sheet.answers.first?.subtitle ?? "")
+    }
+
+    func testAGetAndASetArePromisesAndASetThatFailsRejectsWithItsFailure() async throws {
+        let sheet = try inline(toml: "[on]\nsearch = true", """
+        export default {
+          async search({ "openspot.query": text }, env) {
+            const read = env.cache.get("missing")
+            const kept = env.cache.set("seen", 7)
+            const refused = await env.cache.set("../seen", "x").then(() => "kept", (error) => error instanceof Error ? error.message : "no error")
+            return [{ item: text, title: `${read instanceof Promise} ${await read} ${kept instanceof Promise} ${await kept}`, detail: refused }]
+          },
+        }
+        """)
+
+        sheet.answer("1")
+
+        try await wait("the answer") { sheet.answers.map(\.run) == ["1"] }
+        XCTAssertEqual(sheet.answers.first?.title, "true null true undefined")
+        XCTAssertEqual(sheet.answers.first?.subtitle, "A cache name takes letters, digits, -, _ and ., such as rates: ../seen.")
+        XCTAssertEqual(cache.read("seen", of: "script")?.value, "7")
     }
 
     func testAMissingValueRunsItsFillerOnceAndTheSetAsksTheSpotAgain() async throws {
@@ -81,9 +101,9 @@ final class SpotCacheTests: SpotRunsCase {
         let sheet = try inline(toml: "[on]\nsearch = true", """
         let searches = 0
         export default {
-          search({ "openspot.query": text }, env) {
+          async search({ "openspot.query": text }, env) {
             searches += 1
-            env.cache.set("seen", "same")
+            await env.cache.set("seen", "same")
             return `item=${text}\\ntitle=${searches}\\n`
           },
         }
@@ -99,8 +119,8 @@ final class SpotCacheTests: SpotRunsCase {
     func testASetShowsTheOpenSheetAgain() async throws {
         let sheet = try inline(toml: "\(TestSpot.sheet)", """
         export default {
-          show(_, env) {
-            const word = env.cache.get("word")
+          async show(_, env) {
+            const word = await env.cache.get("word")
             return `item=word\\ntitle=${word ? word.value : "none"}\\n`
           },
         }

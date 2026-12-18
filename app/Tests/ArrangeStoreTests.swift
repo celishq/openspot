@@ -349,7 +349,7 @@ final class ArrangeStoreTests: PanelCase {
         try """
         export default {
           search({ "openspot.query": text }) { return `item=${text}\\ntitle=Look in the Store for ${text}\\n` },
-          press() { openspot.call(["store", "open"]) },
+          async press(_, env) { await env.store.open() },
         }
         """.writeInline(to: spots.spotFile("shop", extension: "js"), toml: "title = 'Shop'\n[on]\nsearch = true")
         try await model.reloadOnPanel()

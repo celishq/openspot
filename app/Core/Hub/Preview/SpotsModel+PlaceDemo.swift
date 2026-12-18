@@ -40,7 +40,7 @@ extension SpotsModel {
         if preview == .panel { return panelDemo(adding: entry) }
         let typed = { (text: String) in String(text.prefix(SpotTokens.pagePlaceTyped)) }
         guard preview == .searchItems, let first = runsByID[id]?.list.shown.first else {
-            if preview == .attachment { return PlaceDemo(query: "", rows: [], placements: [], chip: entry.spot.attachmentLook ?? .symbol(AttachmentChip.loadingSymbol)) }
+            if preview == .attachment { return PlaceDemo(query: "", rows: [], placements: [], chip: entry.spot.attachmentIcon ?? .symbol(AttachmentChip.loadingSymbol)) }
             return laidDemo(query: typed(entry.spot.name), rows: [entry])
         }
         let query = typed(first.title)

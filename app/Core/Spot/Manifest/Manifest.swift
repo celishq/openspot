@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "state", "id", "files"
+        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey]
     static let usesKey = "uses"
@@ -16,10 +16,10 @@ public struct Manifest: Equatable, Sendable {
     static let mainKey = "main"
     static let protocolKey = "protocol"
     static let protocolMajor = 1
-    private static let stayKey = "stay"
+    static let stayKey = "stay"
     static let filesKey = "files"
 
-    private struct Script {
+    struct Script {
         var values: [String: [String]] = [:]
         var written: [String] = []
         var settings: [Setting] = []
@@ -28,7 +28,7 @@ public struct Manifest: Equatable, Sendable {
         var events: [Event] = []
         var triggers = Triggers()
         var reasons: [String: String] = [:]
-        var signInHosts: [SignInHost: String] = [:]
+        var authorizedHosts: [AuthorizedHost: String] = [:]
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -78,7 +78,6 @@ public struct Manifest: Equatable, Sendable {
     public let views: [String]
     public let uses: [String]
     public let places: [String]?
-    public let state: String?
     public let id: String?
     public let build: String?
     public let test: String?
@@ -89,14 +88,16 @@ public struct Manifest: Equatable, Sendable {
     public let stay: Bool?
     public let triggers: Triggers
     public let reasons: [String: String]
-    public let signInHosts: [SignInHost: String]
+    public let authorizedHosts: [AuthorizedHost: String]
     public let main: String?
+    public let remoteSpot: RemoteSpot?
+    let localKeys: [String]
     public let protocolVersion: String?
     private let written: [String]
     let hasScripts: Bool
     private let scripts: [String: Manifest]
     private let folderStem: String?
-    private let fault: String?
+    let fault: String?
 
     public init(text: String?, folder: String) {
         let name = (folder as NSString).lastPathComponent
@@ -107,6 +108,7 @@ public struct Manifest: Equatable, Sendable {
             }
             var scripts = try text.map(Self.scripts) ?? [:]
             let top = scripts.removeValue(forKey: "") ?? Script()
+            try top.checkRemoteSpot()
             let others = scripts.mapValues { Manifest($0, scripts: [:], isWritten: true, folderStem: nil, fault: nil) }
             self.init(top, scripts: others, isWritten: text != nil, folderStem: folderStem, fault: nil)
         } catch {
@@ -125,9 +127,13 @@ public struct Manifest: Equatable, Sendable {
         self.init(folder: script.deletingLastPathComponent())
     }
 
-    private init(_ script: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
+    private init(_ parsed: Script, scripts: [String: Manifest], isWritten: Bool, folderStem: String?, fault: String?) {
+        let remote = parsed.remoteSpot
+        let script = remote == nil ? parsed : parsed.withoutLocalKeys
         let text = { (key: String) in script.values[key]?.first }
         let list = { (key: String) in script.values[key] ?? [] }
+        self.remoteSpot = remote
+        localKeys = remote == nil ? [] : parsed.localKeys
         self.isWritten = isWritten
         title = text("title")
         icon = text("icon")
@@ -139,7 +145,6 @@ public struct Manifest: Equatable, Sendable {
         views = list("views")
         uses = list(Self.usesKey)
         places = script.written.contains("places") ? list("places") : nil
-        state = text("state")
         id = text("id")
         build = text("build")
         test = text("test")
@@ -150,7 +155,7 @@ public struct Manifest: Equatable, Sendable {
         stay = text(Self.stayKey).flatMap(Bool.init)
         triggers = script.triggers
         reasons = script.reasons
-        signInHosts = script.signInHosts
+        authorizedHosts = script.authorizedHosts
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
         written = script.written
@@ -197,7 +202,7 @@ public struct Manifest: Equatable, Sendable {
     private func key(of script: String) -> String? {
         let file = (script as NSString).lastPathComponent
         let stem = (file as NSString).deletingPathExtension
-        if file == main { return "" }
+        if file == (remoteSpot == nil ? main : Self.fileName) { return "" }
         if let named = scripts.first(where: { $0.value.main == file })?.key { return named }
         return scripts[stem]?.main == nil && scripts[stem] != nil ? stem : nil
     }
@@ -235,10 +240,10 @@ public struct Manifest: Equatable, Sendable {
                 try script.takeUses(section.keys.map { ($0, section[$0]) })
             } else if path == [authorizeKey] {
                 for key in section.keys {
-                    guard case .string(let reason)? = section[key], let host = SignInHost(text: Manifest.path(key).joined(separator: ".")) else {
+                    guard case .string(let reason)? = section[key], let host = AuthorizedHost(text: Manifest.path(key).joined(separator: ".")) else {
                         throw SpotError.fault(authorizeFault)
                     }
-                    script.signInHosts[host] = reason
+                    script.authorizedHosts[host] = reason
                 }
             } else if path == [Binding.table] {
                 script.bindings += try section.keys.map { try Binding(name: $0, value: section[$0], section: heading) }

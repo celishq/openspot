@@ -251,11 +251,6 @@
         "starts" : {
           "$ref" : "#/$defs/texts"
         },
-        "state" : {
-          "enum" : [
-            "draft"
-          ]
-        },
         "stay" : {
           "type" : "boolean"
         },
@@ -350,6 +345,9 @@
           "type" : "string"
         },
         "app" : {
+          "type" : "string"
+        },
+        "apps" : {
           "type" : "string"
         },
         "attachment" : {
@@ -507,11 +505,6 @@
     },
     "starts" : {
       "$ref" : "#/$defs/texts"
-    },
-    "state" : {
-      "enum" : [
-        "draft"
-      ]
     },
     "stay" : {
       "type" : "boolean"

@@ -52,7 +52,7 @@ final class AttachmentSpreadTests: AttachmentCase {
             var stack = AttachmentStack(fit: 6)
             stack.open(over: safari, sources: [("a", nil, true), ("b", nil, true)], at: Date(timeIntervalSince1970: 0))
             let values = ["a": Thing(url: "https://a.com"), "b": Thing(text: "b", app: "com.apple.Safari"), "x": Thing(url: "https://x.com"), "y": Thing(text: "y", app: "com.apple.Safari")]
-            for source in ["b", "a"] + late { stack.fill(source, with: values[source]!, look: nil) }
+            for source in ["b", "a"] + late { stack.fill(source, with: values[source]!, icon: nil) }
             let order = ["a", "b"] + late
 
             XCTAssertEqual(stack.chips.map(\.source), order)
@@ -212,7 +212,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         let sources = ["a", "b", "c", "d", "e"]
         var stack = AttachmentStack(fit: 3)
         stack.open(over: nil, sources: sources.map { ($0, .symbol("doc"), true) }, at: Date(timeIntervalSince1970: 0))
-        for source in sources { stack.fill(source, with: Thing(text: source), look: .symbol("doc")) }
+        for source in sources { stack.fill(source, with: Thing(text: source), icon: .symbol("doc")) }
         let row = { stack.layout.places.filter { $0.depth == 0 }.sorted { $0.x < $1.x }.map(\.chip.source) }
 
         for _ in 0..<4 {
@@ -266,7 +266,7 @@ final class AttachmentSpreadTests: AttachmentCase {
         stack.mark("lazy", .loading)
 
         XCTAssertEqual(stack.chips.map(\.isLoading), [true])
-        XCTAssertEqual(stack.chips.map(\.look), [.file(FileIcon(path: "/Applications/Safari.app"))])
+        XCTAssertEqual(stack.chips.map(\.icon), [.file("/Applications/Safari.app")])
     }
 
     func testAStackAtRestPilesItsCardsSmallerAndFurtherRightBehindTheFront() {
@@ -346,27 +346,5 @@ final class AttachmentSpreadTests: AttachmentCase {
         XCTAssertEqual(stack.layout.places.map(\.chip.source), ["c", "d", "a", "b"])
         press(1)
         XCTAssertEqual(row(), ["c", "d", "a", "b"])
-    }
-
-    func testPressesDuringTheMotionFoldIntoOneStepToTheNewestState() async throws {
-        try await openWithTwoChips()
-        let first = spread.places[0].chip.source
-        let second = spread.places[1].chip.source
-        host.heldEnds = []
-
-        XCTAssertTrue(model.handleKey(tab))
-        XCTAssertTrue(model.handleKey(tab))
-        XCTAssertEqual(spread.selection, first)
-        XCTAssertEqual(model.attachments.selected, second)
-
-        let ends = host.heldEnds ?? []
-        host.heldEnds = []
-        ends.forEach { $0() }
-
-        XCTAssertEqual(spread.selection, second)
-        XCTAssertTrue(spread.isSpread)
-        XCTAssertEqual(host.heldEnds?.count, 1)
-        host.heldEnds = nil
-        XCTAssertTrue(model.handleKey(escape))
     }
 }

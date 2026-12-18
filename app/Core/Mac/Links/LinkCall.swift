@@ -26,19 +26,18 @@ enum LinkCall: NounCall {
                 guard let url = URL(string: text), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host() != nil else {
                     return CommandAnswer(errors: "Openspot reads only an http or https link: \(text).\n", code: 2)
                 }
-                if let kept = cache.answer(for: url) {
-                    blocks.append(kept.text)
-                } else if cached {
-                    blocks.append(cache.hint(for: url).text)
-                } else {
+                var page = cache.page(of: url)
+                if page == nil, !cached {
                     do {
                         guard let mac else { throw SpotError.fault("This Mac cannot read links.") }
-                        blocks.append(try cache.keep(try await mac.read(url, wait: wait, icon: cache.icon(of: url).kept() == nil), of: url).text)
+                        let read = try await mac.read(url, wait: wait, icon: cache.icon(of: url) == nil)
+                        try cache.keep(read, of: url)
+                        page = read
                     } catch {
-                        blocks.append(cache.hint(for: url).text)
                         failures.append((error as? SpotError)?.reason ?? error.localizedDescription)
                     }
                 }
+                blocks.append((page ?? LinkPage()).block(of: url, icon: cache.icon(of: url)).text)
             }
             return CommandAnswer(output: blocks.joined(separator: "\n"), errors: failures.map { $0 + "\n" }.joined(), code: failures.isEmpty ? 0 : 1)
         }

@@ -6,12 +6,11 @@ struct SpotItemPicture: View {
     let size: CGFloat
 
     var body: some View {
-        if let look = item.cardLook {
-            SpotAttachmentCard(look: look, badge: item.badge.map(Thing.Kind.Badge.symbol), scale: SpotTokens.cardScale(on: size))
-                .scaleEffect(SpotTokens.cardScale(on: size))
+        if let icon = item.cardIcon {
+            SpotAttachmentCard(icon: icon, badge: item.badge.map(Thing.Kind.Badge.symbol), side: size)
                 .frame(width: size, height: size)
         } else {
-            SpotItemIcon(item: item, size: size)
+            SpotItemIcon(icon: item.picture, size: size)
         }
     }
 }

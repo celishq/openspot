@@ -22,6 +22,8 @@ public final class SpotRuns {
     @ObservationIgnored public var onReport: (String, SpotRun.Report) -> Void = { _, _ in }
     @ObservationIgnored public var partsArrival: (_ id: String, _ movesLayout: Bool, _ bring: () -> Void) -> Void = { _, _, bring in bring() }
     @ObservationIgnored public let opening: SheetOpening
+    public nonisolated static let showLimit: TimeInterval = 10
+    public nonisolated static let runLimit: TimeInterval = 60
     public let showLimit: TimeInterval
     public let runLimit: TimeInterval
     let attachLimit: TimeInterval
@@ -32,6 +34,7 @@ public final class SpotRuns {
     public nonisolated let media = LiveMediaShelf()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
+    @ObservationIgnored private(set) lazy var remoteSpotSession = fetch.session()
     public nonisolated let cache: SpotCache
     @ObservationIgnored let stopPause: TimeInterval
     @ObservationIgnored let clipboardPause: Duration
@@ -116,8 +119,8 @@ public final class SpotRuns {
 
     public init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        showLimit: TimeInterval = 10,
-        runLimit: TimeInterval = 60,
+        showLimit: TimeInterval = SpotRuns.showLimit,
+        runLimit: TimeInterval = SpotRuns.runLimit,
         attachLimit: TimeInterval = 3,
         opening: SheetOpening = SheetOpening(),
         clock: RunClock = RunClock(),
@@ -216,7 +219,7 @@ public final class SpotRuns {
         editor != nil
     }
 
-    private var editor: Spot? {
+    var editor: Spot? {
         byID.values.lazy.map(\.spot).first { $0.editsSpots && $0.isBuiltIn }
     }
 
@@ -402,7 +405,7 @@ public final class SpotRuns {
     }
 
     @discardableResult
-    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: Data, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date) -> CallLog.Record? {
+    func record(_ spot: Spot, _ handler: String, input: String?, frames: [String], errors: Data, end: ScriptCall.End, event: ShowEvent?, started: Date, begin: Date, requestLine: String? = nil) -> CallLog.Record? {
         guard records(spot) else { return nil }
         let record = CallLog.Record(
             spot: spot.id,
@@ -412,7 +415,8 @@ public final class SpotRuns {
             errors: errors,
             end: end,
             started: started,
-            seconds: Date().timeIntervalSince(begin)
+            seconds: Date().timeIntervalSince(begin),
+            requestLine: requestLine
         )
         onCall?(record)
         if let log, !Self.isQuiet(event, end) { log.write(record) }
@@ -452,7 +456,7 @@ public final class SpotRuns {
         guard let owner = OwnedSheet.owner(of: spot.id), owner.sheet == .edit else { return [:] }
         var variables = ["OPENSPOT_EDIT": owner.spot]
         variables["OPENSPOT_EDIT_FILE"] = spot.editedFile?.path
-        variables["OPENSPOT_EDIT_FAILURE"] = byID[owner.spot]?.failure
+        variables["OPENSPOT_EDIT_FAILURE"] = byID[owner.spot].flatMap { $0.spot.fault?.faults.joined(separator: "\n") ?? $0.failure }
         return variables
     }
 

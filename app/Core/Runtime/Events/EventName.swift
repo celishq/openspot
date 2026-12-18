@@ -11,6 +11,8 @@ public enum EventName {
     public static let powerChange = "openspot.power.change"
     public static let diskMount = "openspot.disk.mount"
     public static let deviceConnect = "openspot.device.connect"
+    public static let windowOpen = "openspot.window.open"
+    public static let windowClose = "openspot.window.close"
     public static let calendarChange = "openspot.calendar.change"
     public static let remindersChange = "openspot.reminders.change"
     public static let spotWant = "openspot.spot.want"

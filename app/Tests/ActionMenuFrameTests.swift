@@ -180,7 +180,7 @@ final class ActionMenuFrameTests: XCTestCase {
     }
 
     func testAMenuOfAHeadAloneEndsAtItsWordsWithNoDivider() throws {
-        let head = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, look: .symbol("link"), state: .empty("Nothing to attach"))))
+        let head = try XCTUnwrap(ThingHead(AttachmentChip(source: "tab", app: nil, icon: .symbol("link"), state: .empty("Nothing to attach"))))
         let spot = Spot(id: "a", name: "A", url: URL(fileURLWithPath: "/bin/true"), kind: .list)
         let menu = try XCTUnwrap(ActionMenu(spot: spot, item: nil, showsOpen: false, showsOwn: false, head: head))
 

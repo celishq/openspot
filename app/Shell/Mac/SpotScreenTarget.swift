@@ -24,7 +24,7 @@ struct SpotScreenTarget {
         case .display(let id?): return .display(id)
         case .window(.id(let id)): return .window(id)
         case .window(.front):
-            guard let id = windows().first.flatMap({ $0[kCGWindowNumber as String] as? UInt32 }) else {
+            guard let id = windows().first?.number else {
                 throw SpotError.fault("Openspot cannot find a window in front. Open one, then try again.")
             }
             return .window(id)
@@ -58,12 +58,8 @@ struct SpotScreenTarget {
         }
     }
 
-    static func windows() -> [[String: Any]] {
-        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        return all.filter {
-            ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowAlpha as String] as? Double ?? 1) > 0
-                && !isOwn($0[kCGWindowOwnerPID as String] as? pid_t ?? 0)
-        }
+    static func windows() -> [SpotSystemWindow] {
+        SpotSystemWindow.readOnScreen().filter { $0.isNormal && $0.isVisible && !isOwn($0.pid) }
     }
 
     static func isOwn(_ id: pid_t) -> Bool {

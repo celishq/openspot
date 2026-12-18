@@ -30,7 +30,6 @@ public enum ManifestSchema {
         properties["test"] = ["type": "string"]
         properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
         properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
-        properties["state"] = ["enum": [SpotFile.draft]]
         properties["size"] = ["enum": SpotSize.all.map(\.name)]
         properties[Manifest.Triggers.table] = reference("on")
         properties[Manifest.Setting.table] = table(["anyOf": [reference("type"), reference("setting")]])

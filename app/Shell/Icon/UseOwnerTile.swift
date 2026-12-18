@@ -4,7 +4,7 @@ import SwiftUI
 
 struct UseOwnerTile: View {
     let owner: UseOwner
-    let fallback: IconTile
+    let fallback: IconTile<SymbolMark>
     @State private var path: String?
     @State private var isLookedUp = false
 

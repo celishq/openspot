@@ -25,6 +25,9 @@
   says where it is built.
 - `app/Keywords/` holds the CLDR keywords of emoji and symbols, one xz file per language. `scripts/emoji-keywords.py` writes
   it from a pinned CLDR version, and the build copies it into the app.
+- `app/Logos/` holds the logos of services, one `<name>.png` each, which `icon=logo:<name>` shows. `Logo+All.swift` gives each
+  its tile colour and its sites, and [Logos](docs/reference/logos.md) lists them. `make logos` writes that list, draws the PNGs at one visual size from
+  the art in `app/Icon/logos/`, where art in `full/` fills its whole tile, then pictures them all on light and on dark in `.temp/logo-sheet`. Take new art from the brand's own site, since a library can hold an old logo.
 - `app/Themes/` holds the built-in themes, each in `<name>.theme/theme.toml`. Openspot, in `openspot.theme`, sets every choice,
   and each other built-in theme sets only the choices it changes. The build copies them into the app.
   [Change the look of Openspot](docs/use/themes.md) lists its keys and says how a person changes it.
@@ -34,7 +37,7 @@
   API. No code outside that folder names one of them. They run only from the app, so a change to one needs a build. [core/AGENTS.md](core/AGENTS.md) holds the rules of a spot and of an
   example.
 - `store/` holds the source of the spots that the project publishes to the relay store, and a test checks them. The app
-  doesn't ship them, since the relay is its only store. `make spots` lists the spots of `store/`, `examples/` and `admin/` by their ids. `make spots-install S=<id>` copies one into the spots of a Debug build, and with no id it copies every store spot. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign TO=production` signs each of them in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account, and `StoreProofTests` checks that the source of each is as it was signed. A spot whose source is unchanged keeps its version and its signed program, whatever toolchain built it since. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/`. A core spot is part of the app, which signs it, so it holds no `.openspot`, and its page names Openspot as its author.
+  doesn't ship them, since the relay is its only store. `make spots` lists the spots of `store/`, `examples/` and `admin/` by their ids. `make spots-install S=<id>` copies one into the spots of a Debug build, and with no id it copies every store spot. `make store-publish TO=local|production` publishes each of them; [Change the app](CONTRIBUTING.md#change-the-app) says how. `make store-sign TO=production` signs each of them in place with `openspot spot publish`, as the account of the installed app, so run it with the project's account. `make store-publish TO=production` stops when the source of one isn't as it was signed. A spot whose source is unchanged keeps its version and its signed program, whatever toolchain built it since. `make store-sign TO=local` signs them as the test account of a Debug build into `.temp/store-sign` and verifies each, so a test never changes `store/`. A core spot is part of the app, which signs it, so it holds no `.openspot`, and its page names Openspot as its author.
   `make samples` writes the samples of each store spot that has a recipe in `scripts/samples/`, from what the spot prints
   for each made-up state, and `SpotSamplesTests` fails when they differ.
 - `examples/` holds spots that show a feature, such as a view. The app does not ship them, and a test checks them.

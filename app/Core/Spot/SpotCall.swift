@@ -11,6 +11,7 @@ public enum SpotCall: NounCall {
     case show(String)
     case list(core: Bool, form: PrintForm)
     case add(String?, isConfirmed: Bool, clash: SpotClash?)
+    case browse(String)
     case remove(String)
     case allow(String, use: String)
     case open(String, query: String?)
@@ -48,14 +49,17 @@ public enum SpotCall: NounCall {
             "list", "[--core] [--json]") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list(core: $0.has("--core"), form: $0.form) : nil }
         },
+        CommandVerb("browse", "<server | address of a spot on a server>", rule: CallRule(use: .network, used: "listed the spots of a server")) { $0.one.map(Self.browse) },
         CommandVerb(
-            "add", "[git url | folder | file.spot | link to one spot] [--yes] [--replace | --keep-both]",
+            "add", "[git url | folder | file.spot | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }
             let clash: SpotClash? = fit.has("--replace") ? .replace : fit.has("--keep-both") ? .keepBoth : nil
             guard clash == nil || fit.rest.first.map(StoreSource.namesOneSpot) == true else { return nil }
-            return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash)
+            guard let name = fit.value("--name") else { return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash) }
+            guard let address = fit.rest.first, let remote = try? RemoteSpot(text: address) else { return nil }
+            return Self.add(SpotSource.remoteSpot(remote, title: name).text, isConfirmed: fit.has("--yes"), clash: clash)
         },
         CommandVerb(
             "allow", "<id> <use>",

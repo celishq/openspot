@@ -13,10 +13,12 @@ extension PromptCall {
             CommandAnswer.work { [runs = context.runs] in
                 let folder = places.spots
                 guard !folder.runsFromCore(id: id) else { throw SpotError.failed(1, SpotsFolder.uneditable(id)) }
-                guard let spot = try folder.scan().scripts.first(where: { $0.id == id }), !spot.isBuiltIn else {
+                let load = KeptScan.shared.load(folder)
+                let scan = try load.result()
+                guard let spot = (scan.scripts + load.faultSpots(of: scan)).first(where: { $0.id == id }), !spot.isBuiltIn else {
                     throw SpotError.failed(1, "Openspot cannot find \(id). Check its ID with `openspot spot list`.")
                 }
-                return await SpotPrompt(places: places).readChange(of: spot.url, id: id, wish: words.isEmpty ? nil : words, failure: failure, runs: runs, stats: places.stats)
+                return await SpotPrompt(places: places).readChange(of: spot.url, id: id, wish: words.isEmpty ? nil : words, failure: spot.fault == nil ? failure : nil, faults: spot.fault?.faults ?? [], runs: runs, stats: places.stats)
             }
         case .theme(let name, let words):
             CommandAnswer.work { [mac = context.mac] in

@@ -352,15 +352,19 @@ Opens the Hub at General under Installed, or at a place when one is given.
 </details>
 
 <details>
-<summary><code>app quit</code> — Ends the running app.</summary>
+<summary><code>app quit</code> — Ends Openspot, or asks another app to quit.</summary>
 
 ### app quit
 
-`openspot app quit`
+`openspot app quit [app]`
 
 Needs `app`. Fails in a read. Any spot can run it.
 
-Ends the running app.
+Ends Openspot.
+
+- With another app, it asks that app to quit instead, and needs `apps`, not `app`. The app can still ask
+  people to save, or stay open.
+- It doesn't wait for the app to end, and does nothing when the app isn't open.
 
 </details>
 
@@ -747,8 +751,8 @@ Prints the `Authorization` header that signs one request to an `https` link as y
 - Outside a spot, such as in Terminal, it signs with no prompt to a host that an installed spot names in `[authorize]`, since you agreed to it at the install. For any other host it asks for Touch ID or your password first.
 
 ```sh norun
-curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://api.openspot.sh/analytics/sql)" \
-  --data-binary @q.sql https://api.openspot.sh/analytics/sql
+curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://usage.example.com/sql)" \
+  --data-binary @q.sql https://usage.example.com/sql
 ```
 
 </details>

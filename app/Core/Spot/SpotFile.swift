@@ -3,7 +3,6 @@ import Foundation
 public struct SpotFile: Equatable, Sendable {
     public static let inlineExtension = "js"
     static let editsSpots = "spots"
-    static let draft = "draft"
 
     public let id: String
     public let spots: [Spot]
@@ -21,7 +20,7 @@ public struct SpotFile: Equatable, Sendable {
     }
 
     public init(script url: URL, manifest: Manifest, id: String, isApp: Bool = false) throws {
-        let name = manifest.title ?? Self.name(of: url)
+        let name = manifest.title ?? Self.name(of: manifest.remoteSpot == nil ? url : url.deletingLastPathComponent())
         if let version = manifest.protocolVersion {
             guard let number = Double(version), number >= 1 else {
                 throw SpotError.fault("\(name) has protocol = \(version). Write the number of the protocol, such as protocol = \(Manifest.protocolMajor).")
@@ -31,7 +30,7 @@ public struct SpotFile: Equatable, Sendable {
             }
         }
         let unknownKeys = manifest.unknownKeys(isApp: isApp)
-        UnknownKeyLog.shared.tell(unknownKeys, of: id)
+        UnknownKeyLog.shared.tell(unknownKeys + manifest.localKeys, of: id)
         let actions = isApp ? manifest.actions : manifest.actions.map(\.withoutAppKeys)
         for action in actions {
             if let key = action.shortcut.flatMap(ActionKey.init(text:)), let act = KeyMeaning.act(keeping: key, from: action.title) {
@@ -42,7 +41,7 @@ public struct SpotFile: Equatable, Sendable {
         try manifest.triggers.check(manifest, name: name)
         let ownUses = try SpotUse.set(manifest.uses, of: name)
         let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try SpotUse.set($0.uses, of: name)) }) { first, _ in first }
-        let uses = actionUses.values.reduce(ownUses) { $0.union($1) }
+        let uses = actionUses.values.reduce(ownUses) { $0.union($1) }.union(manifest.remoteSpot == nil ? [] : [.network])
         let written = actions.map(\.reasons).reduce(manifest.reasons) { $0.merging($1) { own, _ in own } }
         let reasons = Dictionary(uniqueKeysWithValues: written.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
@@ -60,7 +59,7 @@ public struct SpotFile: Equatable, Sendable {
         if isInline, manifest.stay == true {
             throw SpotError.fault("\(name) is a .js file, which runs inline, so it takes no stay = true")
         }
-        let mode = isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
+        let mode = manifest.remoteSpot != nil ? SpotMode.remoteSpot : isInline ? SpotMode.inline : manifest.stay == true ? SpotMode.stay : SpotMode.once
         let places = Set((manifest.places ?? [SpotPlace.panel.word]).compactMap(SpotPlace.init(word:))).intersection(SpotPlace.authored)
         let triggers = manifest.triggers.listing(places)
         if let setting = manifest.settings.first(where: { !$0.writes && ReservedSetting.isReserved($0.id) }) {
@@ -80,15 +79,11 @@ public struct SpotFile: Equatable, Sendable {
         guard startsWord == nil || starts != nil else {
             throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\", starts = \"access\" or starts = \"shortcut\".")
         }
-        guard manifest.state == nil || manifest.state == Self.draft else {
-            throw SpotError.fault("\(name) has an unknown state: \(manifest.state ?? ""). Use state = \"\(Self.draft)\" while it is built, or remove it.")
-        }
         let size = try manifest.size.map { written in
             guard let size = SpotSize(name: written) else { throw SpotError.fault("\(name) has size = \"\(written)\". Write one of \(SpotSize.names).") }
             return size
         }
-        let isDraft = manifest.state == Self.draft
-        let isFound = !isDraft && (!triggers.answersOnly || !commands.isEmpty) && (!isApp || offeredActions.isEmpty || places.contains(.search)) && (places.contains(.panel) || !commands.isEmpty)
+        let isFound = (!triggers.answersOnly || !commands.isEmpty) && (!isApp || offeredActions.isEmpty || places.contains(.search)) && (places.contains(.panel) || !commands.isEmpty)
         var command = Spot(
             id: id,
             name: name,
@@ -97,13 +92,13 @@ public struct SpotFile: Equatable, Sendable {
             size: size ?? .wide,
             icon: icon,
             subtitle: manifest.detail,
-            triggers: isDraft ? Manifest.Triggers() : triggers,
+            triggers: triggers,
             isFound: isFound,
             mode: mode,
             dataName: SpotID(id).name,
             isOnPanel: isFound && places.contains(.panel),
-            commands: isDraft ? [] : commands,
-            offeredActions: isDraft ? [] : offeredActions,
+            commands: commands,
+            offeredActions: offeredActions,
             settings: manifest.settings,
             views: Dictionary(manifest.views.map { (URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent, Self.path($0, beside: url)) }) { first, _ in first },
             viewDates: Dictionary(manifest.views.map { Self.path($0, beside: url) }.compactMap { view in Self.viewDate(of: view, script: url).map { (view, $0) } }) { first, _ in first },
@@ -113,16 +108,17 @@ public struct SpotFile: Equatable, Sendable {
             editsSpots: edits == Self.editsSpots,
             starts: starts
         )
-        command.actions = isDraft ? [] : actions
+        command.actions = actions
         command.actionUses = actionUses
         command.reasons = reasons
-        command.signInHosts = manifest.signInHosts
-        command.bindings = isDraft ? [] : manifest.bindings
+        command.authorizedHosts = manifest.authorizedHosts
+        command.bindings = manifest.bindings
         command.events = manifest.events
-        command.isDraft = isDraft
         command.places = commands.isEmpty && triggers.showsNothing && (triggers.search || !offeredActions.isEmpty) ? places.subtracting([.panel]) : places
         command.manifestNotes = Self.manifestNotes(of: manifest)
         command.unknownKeys = unknownKeys
+        command.localKeys = manifest.localKeys
+        command.remoteSpot = manifest.remoteSpot
         self.init(id: id, spots: [command])
     }
 
@@ -136,6 +132,7 @@ public struct SpotFile: Equatable, Sendable {
 
     static func runs(_ url: URL, manifest: Manifest) -> Bool {
         if !manifest.describes(url.lastPathComponent) { return false }
+        if manifest.remoteSpot != nil { return manifest.isTop(url.lastPathComponent) }
         if FileManager.default.isProgram(atPath: url.path) { return true }
         return url.pathExtension == inlineExtension && manifest.isWritten
     }

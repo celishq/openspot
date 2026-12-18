@@ -19,6 +19,7 @@ public struct SpotFacts: Equatable, Sendable {
     public let growsFromField: Bool
     public internal(set) var mode: SpotMode
     public let dataName: String?
+    public internal(set) var remoteSpot: RemoteSpot?
     public internal(set) var isOnPanel: Bool
     public let views: [String: String]
     public let viewDates: [String: Date]
@@ -26,7 +27,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var ownUses: Set<SpotUse>
     public internal(set) var actionUses: [String: Set<SpotUse>] = [:]
     public internal(set) var reasons: [SpotUse: String] = [:]
-    public internal(set) var signInHosts: [SignInHost: String] = [:]
+    public internal(set) var authorizedHosts: [AuthorizedHost: String] = [:]
     public internal(set) var commands: [Manifest.Action]
     public let offeredActions: [OfferedAction]
     public internal(set) var actions: [Manifest.Action] = []
@@ -36,9 +37,9 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var events: [Manifest.Event] = []
     public let settings: [Manifest.Setting]
     public internal(set) var isBuiltIn = false
-    public internal(set) var isDraft = false
     public internal(set) var manifestNotes: [String] = []
     public internal(set) var unknownKeys: [String] = []
+    public internal(set) var localKeys: [String] = []
     public internal(set) var places: Set<SpotPlace> = [.panel]
     public let keywords: [String]
     public let editsSpots: Bool

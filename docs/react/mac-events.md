@@ -139,6 +139,26 @@ The Mac waits for the run of `openspot.mac.sleep`, 6 seconds at most for all spo
 Openspot holds the first run of these events, as it holds a [schedule](on-a-schedule.md), until you allow it from its
 notification.
 
+## Act when a window opens or closes
+
+`openspot.window.open` and `openspot.window.close` run your spot with the bundle ID of the window's app, so a regular
+expression picks the apps. They need `windows` in `uses`:
+
+```toml
+[uses]
+windows = "Sees when a window closes."
+
+[on]
+"openspot.window.close" = "^com[.]apple[.]Safari$"
+```
+
+- A window is a normal window or a dialog of an app in the Dock. A menu, a tooltip, a sheet and a floating panel are none.
+- A window that people hide or minimize stays open.
+- When you turn your spot on, the windows that are open bring no event. A window on another Space that Openspot hasn't
+  seen yet brings none when it closes.
+- No event comes while the screen is locked.
+- Openspot holds the first run of these events too, until you allow it.
+
 ## What a reaction may do
 
 A run for an event is a reaction, and it can come while you're busy with something else. So a reaction may open a

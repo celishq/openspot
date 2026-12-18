@@ -83,7 +83,7 @@ struct SpotFieldView: View {
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
-                SpotSlashMark(model: model, lines: lines)
+                SpotSlashMark(model: model, lines: lines, width: textWidth)
                     .frame(width: textWidth, height: height, alignment: .leading)
                     .transaction { $0.animation = nil }
                     .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))

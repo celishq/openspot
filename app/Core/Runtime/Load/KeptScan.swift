@@ -57,12 +57,15 @@ public final class KeptScan: Sendable {
             if let kept = kept.withLock({ $0[key] }), kept.states == states { return kept.entries }
             let manifest = Manifest(folder: folder)
             if manifest.namesNoMain {
-                let entries = manifest.state == SpotFile.draft ? [] : [SpotLoad.Entry(id: folder.deletingPathExtension().lastPathComponent, file: folder.appendingPathComponent(Manifest.fileName), origin: origin, spots: nil, refusal: Self.noMain(in: folder, files: files), added: nil, installed: nil)]
+                let entries = [SpotLoad.Entry(id: folder.deletingPathExtension().lastPathComponent, file: folder.appendingPathComponent(Manifest.fileName), origin: origin, spots: nil, refusal: Self.noMain(in: folder, files: files), added: nil, installed: nil)]
                 kept.withLock { $0[key] = Kept(states: states, entries: entries) }
                 return entries
             }
             let installed = origin == .own ? (try? folder.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate) : nil
-            let entries = files.filter { $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, installed: installed) }
+            var entries = files.filter { manifest.remoteSpot != nil || $0.lastPathComponent != Manifest.fileName }.map { Self.entry(of: $0, origin: origin, manifest: manifest, installed: installed) }
+            if let failure = manifest.fault, entries.allSatisfy({ $0.spots == nil && $0.refusal == nil }) {
+                entries = [SpotLoad.Entry(id: folder.deletingPathExtension().lastPathComponent, file: folder.appendingPathComponent(Manifest.fileName), origin: origin, spots: nil, refusal: failure, added: nil, installed: nil)]
+            }
             kept.withLock { $0[key] = Kept(states: states, entries: entries) }
             return entries
         }

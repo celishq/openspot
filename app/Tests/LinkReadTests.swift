@@ -12,7 +12,7 @@ final class LinkReadTests: XCTestCase {
         func read(_ url: URL, wait: TimeInterval, icon: Bool) async throws -> LinkPage {
             lock.withLock { kept.append("\(url.absoluteString) \(Int(wait))\(icon ? " icon" : "")") }
             if let failure { throw failure }
-            return LinkPage(url: url.absoluteString, title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
+            return LinkPage(title: "Every way to cook", icon: Data("icon of \(url.host() ?? "")".utf8))
         }
     }
 
@@ -40,35 +40,35 @@ final class LinkReadTests: XCTestCase {
     }
 
     func testReadPrintsTheTitleAndKeepsTheIconOfTheSite() throws {
-        let answer = try read(["https://www.youtube.com/watch?v=1"])
+        let answer = try read(["https://www.cooks.test/watch?v=1"])
 
         XCTAssertEqual(answer.code, 0, answer.errors)
-        XCTAssertEqual(answer.block?.value("url"), "https://www.youtube.com/watch?v=1")
+        XCTAssertEqual(answer.block?.value("url"), "https://www.cooks.test/watch?v=1")
         XCTAssertEqual(answer.block?.value("title"), "Every way to cook")
-        XCTAssertEqual(try bytes(at: answer.block?.value("icon")), "icon of www.youtube.com")
-        XCTAssertEqual(links.asked, ["https://www.youtube.com/watch?v=1 10 icon"])
+        XCTAssertEqual(try bytes(at: answer.block?.value("icon")), "icon of www.cooks.test")
+        XCTAssertEqual(links.asked, ["https://www.cooks.test/watch?v=1 10 icon"])
     }
 
     func testAReadPageAnswersFromTheCacheAndAnotherPageOfItsSiteFindsItsIconInTheCache() throws {
-        let first = try read(["https://www.youtube.com/watch?v=1"])
-        let again = try read(["--wait", "3", "https://www.youtube.com/watch?v=1"])
-        let other = try read(["--cached", "https://www.youtube.com/watch?v=2"])
+        let first = try read(["https://www.cooks.test/watch?v=1"])
+        let again = try read(["--wait", "3", "https://www.cooks.test/watch?v=1"])
+        let other = try read(["--cached", "https://www.cooks.test/watch?v=2"])
 
         XCTAssertEqual(again.block, first.block)
-        XCTAssertEqual(other.block?.value("url"), "https://www.youtube.com/watch?v=2")
+        XCTAssertEqual(other.block?.value("url"), "https://www.cooks.test/watch?v=2")
         XCTAssertNil(other.block?.value("title"))
         XCTAssertEqual(other.block?.value("icon"), first.block?.value("icon"))
-        XCTAssertEqual(links.asked, ["https://www.youtube.com/watch?v=1 10 icon"])
+        XCTAssertEqual(links.asked, ["https://www.cooks.test/watch?v=1 10 icon"])
     }
 
     func testAnotherPageOfAReadSiteAsksForItsPageButNotForTheIconAgain() throws {
-        let first = try read(["https://www.youtube.com/watch?v=1"])
-        let other = try read(["https://www.youtube.com/watch?v=2"])
+        let first = try read(["https://www.cooks.test/watch?v=1"])
+        let other = try read(["https://www.cooks.test/watch?v=2"])
 
         XCTAssertEqual(other.block?.value("title"), "Every way to cook")
-        XCTAssertEqual(try bytes(at: other.block?.value("icon")), "icon of www.youtube.com")
+        XCTAssertEqual(try bytes(at: other.block?.value("icon")), "icon of www.cooks.test")
         XCTAssertEqual(other.block?.value("icon"), first.block?.value("icon"))
-        XCTAssertEqual(links.asked, ["https://www.youtube.com/watch?v=1 10 icon", "https://www.youtube.com/watch?v=2 10"])
+        XCTAssertEqual(links.asked, ["https://www.cooks.test/watch?v=1 10 icon", "https://www.cooks.test/watch?v=2 10"])
     }
 
     func testCachedOnAnUnreadSitePrintsOnlyTheLinkAndAsksNothing() throws {
@@ -110,6 +110,28 @@ final class LinkReadTests: XCTestCase {
         XCTAssertEqual(failed.code, 1)
         XCTAssertEqual(TextBlock.blocks(in: failed.output).map { $0.fields.map(\.key) }, [["url"], ["url"]])
         XCTAssertEqual(failed.errors, String(repeating: "Openspot cannot read down.test: A server with the specified hostname could not be found.\n", count: 2))
+    }
+
+    func testAKnownServiceAnswersWithItsLogoAndAsksNoSiteForAnIcon() throws {
+        let cached = try read(["--cached", "https://docs.google.com/spreadsheets/d/1"])
+        XCTAssertEqual(cached.block?.value("icon"), "logo:google-sheets")
+        XCTAssertEqual(links.asked, [])
+
+        let answer = try read(["https://github.com/a/b"])
+        XCTAssertEqual(answer.block?.value("title"), "Every way to cook")
+        XCTAssertEqual(answer.block?.value("icon"), "logo:github")
+        XCTAssertEqual(links.asked, ["https://github.com/a/b 10"])
+    }
+
+    func testAPageKeptUnderItsLandingLinkAnswersWithTheLinkAskedFor() throws {
+        let link = try XCTUnwrap(URL(string: "https://docs.google.com/spreadsheets/d/1"))
+        let cache = LinkCache.standard(.test(["OPENSPOT_CONFIG": client.config.path]))
+        try cache.folder.write(Data("url=https://accounts.google.com/signin\ntitle=Google Sheets\n".utf8), to: cache.folder.file(of: link.absoluteString, kind: "page"))
+        let answer = try read(["--cached", link.absoluteString])
+
+        XCTAssertEqual(answer.block?.value("url"), link.absoluteString)
+        XCTAssertEqual(answer.block?.value("title"), "Google Sheets")
+        XCTAssertEqual(answer.block?.value("icon"), "logo:google-sheets")
     }
 
     func testReadTakesOnlyAWebLink() throws {

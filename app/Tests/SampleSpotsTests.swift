@@ -121,7 +121,7 @@ final class SampleSpotsTests: RepoSpotsCase {
     }
 
     func testEveryCommandCanBeRun() throws {
-        for command in try scan.spots where command.host == nil && command.mode != .inline {
+        for command in try scan.spots where command.host == nil && command.mode != .inline && command.mode != .remoteSpot {
             XCTAssertTrue(FileManager.default.isExecutableFile(atPath: command.url.path), command.name)
         }
     }

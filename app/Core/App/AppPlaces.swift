@@ -44,7 +44,7 @@ public struct AppPlaces: Sendable {
         systemKeys = .standard(home: home)
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)
-        lock = .standard(environment: environment, home: home, network: network, config: config)
+        lock = .standard(environment: environment, home: home, network: network, fetch: fetch, account: account, config: config)
     }
 
     public static func systemTrash(_ url: URL) throws {

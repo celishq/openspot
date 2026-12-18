@@ -5,6 +5,8 @@ final class CallRouteTests: XCTestCase {
     private struct Windows: MacWindows {
         func frame() async throws -> WindowFrame { WindowFrame(window: CGRect(x: 10, y: 20, width: 300, height: 400), area: CGRect(x: 0, y: 33, width: 1728, height: 1084)) }
         func move(_ move: WindowMove) async throws {}
+
+        func list(of app: String?) async throws -> [MacWindow] { [] }
     }
 
     private struct Screen: MacScreen {

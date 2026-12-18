@@ -11,7 +11,7 @@ extension SpotsModel {
         let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.stablySorted { $0.spot.order } : []
         endSpread()
         var next = attachments
-        next.open(over: front, sources: sources.map { ($0.id, $0.spot.attachmentLook, $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers)) }, at: runs.clock.now())
+        next.open(over: front, sources: sources.map { ($0.id, $0.spot.attachmentIcon, $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers)) }, at: runs.clock.now())
         if next != attachments { attachments = next }
         hideAttachments()
         if wasOn { updateVisible() }
@@ -57,14 +57,14 @@ extension SpotsModel {
         let spot = entry(AttachmentChip.spot(of: id))?.spot
         guard spot?.isAttachmentHidden != true else { return }
         var next = attachments
-        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(AttachmentChip.spot(of: id)))), look: spot?.attachmentLook)
+        next.fail(id, Failure(failure.line, fix: failure.fix ?? .settings(.spotOf(AttachmentChip.spot(of: id)))), icon: spot?.attachmentIcon)
         settle(next, motion: .fade)
     }
 
     private func filled(_ stack: AttachmentStack, with value: Thing, of id: String, until: Date? = nil) -> AttachmentStack {
         var next = stack
         let spot = entry(AttachmentChip.spot(of: id))?.spot
-        if spot?.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, look: spot?.attachmentLook, until: until) } else { next.remove(id) }
+        if spot?.isAttachmentHidden != true, cards.contains(where: { $0.spot.offers(value) }) { next.fill(id, with: value, icon: spot?.attachmentIcon, until: until) } else { next.remove(id) }
         return next
     }
 
@@ -121,25 +121,37 @@ extension SpotsModel {
     }
 
     private func settle(_ stack: AttachmentStack, motion: PanelMotion?, cuts: Bool = false) {
-        var next = stack
-        if !next.isMoving { next.place() }
+        let now = runs.clock.now()
+        var next = posed(stack, at: now)
         guard next != attachments else { return }
         let turns = attachments.isOn != next.isOn || attachments.selectedChip != next.selectedChip
         let motion = isShown && !cuts ? motion : nil
-        let moves = !next.isMoving && motion != nil && next.layout != attachments.layout
-        if moves { next.isMoving = true }
+        if let motion, next.layout != attachments.layout { next.motion.start(lasting: host.length(of: motion), at: now) }
         change(motion, {
             attachments = next
             guard turns else { return }
             selection = .card(0)
             showVisible()
             showChipMenu()
-        }) { [weak self] in
-            guard moves, var landed = self?.attachments else { return }
-            landed.isMoving = false
-            self?.placeAttachment(landed, .move)
-        }
+        })
+        watchPose()
         hideAttachments()
+    }
+
+    private func posed(_ stack: AttachmentStack, at now: Date) -> AttachmentStack {
+        var next = stack
+        guard !next.motion.isMoving(at: now) else { return next }
+        next.motion.land()
+        next.place()
+        return next
+    }
+
+    private func watchPose() {
+        guard let end = attachments.motion.end else { return attachmentPose.stop() }
+        attachmentPose.wait(until: end) { [weak self] in
+            guard let self else { return }
+            placeAttachment(attachments, .move)
+        }
     }
 
     func chipMenuTarget(in stack: AttachmentStack? = nil) -> Target? {
@@ -217,7 +229,7 @@ extension SpotsModel {
 
     private func attach(_ value: Thing, of id: String) {
         var next = attachments
-        next.fill(id, with: value, look: entry(id)?.spot.attachmentLook)
+        next.fill(id, with: value, icon: entry(id)?.spot.attachmentIcon)
         next.select(id)
         next.spread()
         settle(next, motion: .grow(isOpen: true))
@@ -254,19 +266,17 @@ extension SpotsModel {
     }
 
     private func placeAttachment(_ stack: AttachmentStack, _ motion: PanelMotion?) {
-        var next = stack
-        if !next.isMoving { next.place() }
+        let now = runs.clock.now()
+        var next = posed(stack, at: now)
         guard next != attachments else { return }
         guard let motion, isShown, next.layout != attachments.layout else {
             attachments = next
+            watchPose()
             return hideAttachments()
         }
-        next.isMoving = true
-        change(motion, { attachments = next }) { [weak self] in
-            guard var landed = self?.attachments else { return }
-            landed.isMoving = false
-            self?.placeAttachment(landed, .move)
-        }
+        next.motion.start(lasting: host.length(of: motion), at: now)
+        change(motion, { attachments = next })
+        watchPose()
         hideAttachments()
     }
 

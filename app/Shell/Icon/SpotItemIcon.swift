@@ -2,31 +2,8 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotItemIcon: View {
-    let icon: FileIcon?
-    let glyph: String?
-    let symbol: String?
+    let icon: Icon?
     let size: CGFloat
-    let color: String?
-
-    init(item: SpotItem, size: CGFloat) {
-        self.init(picture: item.picture, size: size)
-    }
-
-    init(picture: Icon?, size: CGFloat) {
-        self.init(icon: picture?.fileIcon, glyph: picture?.glyph, symbol: picture?.symbol, size: size, color: picture?.color)
-    }
-
-    init(icon: FileIcon?, glyph: String?, symbol: String?, size: CGFloat, color: String? = nil) {
-        self.icon = icon
-        self.glyph = glyph
-        self.symbol = symbol
-        self.size = size
-        self.color = color
-    }
-
-    init(color: String, size: CGFloat) {
-        self.init(icon: nil, glyph: nil, symbol: nil, size: size, color: color)
-    }
 
     static func prepare(_ items: ArraySlice<SpotItem>, size: CGFloat) {
         SpotGlyphPicture.prepare(items.compactMap(\.glyph), side: size, fontSize: size * SpotType.itemGlyphShare)
@@ -41,32 +18,39 @@ struct SpotItemIcon: View {
     }
 
     var body: some View {
-        if let color {
+        face.frame(width: size, height: size)
+    }
+
+    @ViewBuilder
+    private var face: some View {
+        switch icon {
+        case .file, .image:
+            if let icon { SpotFileIconView(icon: icon, size: size) }
+        case .logo(let logo):
+            LogoTile(logo: logo, side: size * IconBody.share)
+        case .color(let hex):
             let side = size * SpotTokens.colorShare
             SpotRoundShape(radius: side * SpotTokens.colorCornerShare)
-                .fill(PartColor(text: color)?.colour ?? SpotTheme.ink)
+                .fill(PartColor(text: hex)?.colour ?? SpotTheme.ink)
                 .frame(width: side, height: side)
-                .frame(width: size, height: size)
-        } else if let icon {
-            SpotFileIconView(icon: icon, size: size)
-        } else if let glyph, let picture = SpotGlyphPicture.image(glyph, side: size, fontSize: size * SpotType.itemGlyphShare) {
-            Image(decorative: picture, scale: SpotGlyphPicture.scale)
-                .frame(width: size, height: size)
-        } else if let glyph {
-            Text(glyph)
-                .font(SpotType.itemGlyph(side: size))
-                .frame(width: size, height: size)
-        } else if let symbol {
+        case .glyph(let glyph):
+            if let picture = SpotGlyphPicture.image(glyph, side: size, fontSize: size * SpotType.itemGlyphShare) {
+                Image(decorative: picture, scale: SpotGlyphPicture.scale)
+            } else {
+                Text(glyph).font(SpotType.itemGlyph(side: size))
+            }
+        case .symbol(let symbol):
             Image(systemName: symbol)
                 .font(SpotType.itemSymbol(side: size))
                 .foregroundStyle(SpotTheme.glassInk)
-                .frame(width: size, height: size)
+        case nil:
+            EmptyView()
         }
     }
 }
 
 private struct SpotFileIconView: View {
-    let icon: FileIcon
+    let icon: Icon
     let size: CGFloat
     @State private var loaded: CGImage?
 

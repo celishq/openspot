@@ -130,18 +130,13 @@ func runningCodex() -> [Running] {
     }
 }
 
-/// Whether macOS shows the dark appearance.
-func isDark() -> Bool {
-    run("/usr/bin/defaults", ["read", "-g", "AppleInterfaceStyle"])?.contains("Dark") == true
-}
-
 /// The frame of every session and limit, with the actions of the spot.
 func board(claudeLimit: Limit?) -> String {
     let claudeFolder = ClaudeFolder(url: folder(of: claude, variable: "CLAUDE_CONFIG_DIR", fallback: "\(home)/.claude"))
     let codexFolder = CodexFolder(url: folder(of: codex, variable: "CODEX_HOME", fallback: "\(home)/.codex"))
     let sessions = claudeFolder.sessions { kill($0, 0) == 0 || errno == EPERM } + codexFolder.sessions(running: runningCodex())
     let limits = [claudeLimit, codexFolder.limit()].compactMap { $0 }
-    return Board(sessions: sessions, limits: limits, logos: Logo.files(in: data.appendingPathComponent("logos"), dark: isDark())).frame + """
+    return Board(sessions: sessions, limits: limits).frame + """
 
         button=new-claude
         title=New Claude session

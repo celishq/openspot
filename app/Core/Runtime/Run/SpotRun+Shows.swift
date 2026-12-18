@@ -6,7 +6,7 @@ extension SpotRun {
         show()
     }
 
-    public func show(selecting run: String? = nil, need: ShowNeed = .moment, event: ShowEvent? = nil) {
+    public func show(selecting run: String? = nil, need: ShowNeed = .moment, event: ShowEvent? = nil, tells: Bool = true) {
         guard held == nil || held?.route != route, dryRun == nil else { return }
         let event = event ?? (need == .change ? .change : showsSheet ? .sheet : .panel)
         let wantsSheetAnswer = event == .sheet && spot.showsInSheet && shownEvent != .sheet
@@ -33,7 +33,7 @@ extension SpotRun {
             key: Self.showKey,
             limit: runs.showLimit,
             event: event,
-            purpose: .ask(.show(generation: partsGeneration ?? SheetParts.firstGeneration, reports: need != .clock, query: query, tells: event != .panel))
+            purpose: .ask(.show(generation: partsGeneration ?? SheetParts.firstGeneration, reports: need != .clock, query: query, tells: tells && event != .panel))
         ))
         self.typed = nil
         if isSent {

@@ -13,8 +13,7 @@ export default {
     return [{ item: "42", title: "48.30", detail: "42 with a 15% tip" }]
   },
   async press(input, env) {
-    const copied = openspot.call(["clipboard", "copy"], input["openspot.item"])
-    if (copied.code !== 0) throw new Error("Can't copy the total.")
+    await env.clipboard.copy(undefined, { stdin: input["openspot.item"] })
     await env.notify(`Copied ${input["openspot.item"]}.`)
   },
 }
@@ -79,7 +78,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
 | <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[authorize]`](spot-toml.md#authorize). |
-| <a id="envcache"></a>`env.cache` | `env.cache.get(name)` and `env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), at once and with no `await`. `get` returns `{ value, age }`, with the age in seconds, or `null`. |
+| <a id="envcache"></a>`env.cache` | `await env.cache.get(name)` and `await env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), in the same turn of the key. `get` gives `{ value, age }`, with the age in seconds, or `null`. `set` keeps the value as a string, and rejects with an error that says why it can't. |
 | <a id="envopen"></a>`env.open()` | `openspot spot open`: opens the panel on a spot, by its id. |
 | <a id="envwords-envgroup-envitem"></a>`env.words()`, `env.group()`, `env.item()` | The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer. |
 | <a id="envlocale-envcurrency"></a>`env.locale`, `env.currency` | The language and region of the Mac, such as `en-US`, and its currency, such as `USD`. |
@@ -89,8 +88,8 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 
 - A verb of two words is in camelCase, such as `env.screen.recordStop()`.
 - A command of one word is a method of `env`, such as `env.notify()`.
-- `stdin` in the object gives the command its stdin, a string or a `Uint8Array`, as
-  [`openspot.call()`](#openspotcall) does. `bytes: true` gives back what it printed as a `Uint8Array`:
+- `stdin` in the object gives the command its stdin, a string or a `Uint8Array`, whose bytes it gets unchanged.
+  `bytes: true` gives back what it printed as a `Uint8Array`:
 
 ```js norun
 const picture = await env.screen.shot("area", "-", { bytes: true })
@@ -111,7 +110,7 @@ await env.clipboard.copy(undefined, { stdin: picture })
 - `authorize: true` adds an `Authorization` header in place of one the spot set:
 
 ```js norun
-const answer = await env.fetch("https://api.openspot.sh/analytics/sql", { method: "POST", body: sql, authorize: true })
+const answer = await env.fetch("https://usage.example.com/sql", { method: "POST", body: sql, authorize: true })
 ```
 
 Otherwise the promise rejects with an error whose `cause` says why:
@@ -137,18 +136,7 @@ Otherwise the promise rejects with an error whose `cause` says why:
 
 | Call | What it does |
 | ---- | ------------ |
-| <a id="openspotcall"></a>`openspot.call()` | `openspot.call(words, stdin)` runs a command at once and gives back `{ stdout, stderr, code }`. Use it also for a command that reads stdin, such as `clipboard copy`. |
 | <a id="openspotblocks"></a>`openspot.blocks()` | `openspot.blocks(text)` reads what a command printed as one object per block. Each value is unescaped, and a repeated key, such as `file`, becomes a list. |
-
-#### `openspot.call()`: stdin and bytes
-
-`stdin` is a string or a `Uint8Array`, and a command gets the bytes of a `Uint8Array` unchanged. `stdout` is a string.
-To get it as a `Uint8Array`, such as the bytes of a picture, pass `{ bytes: true }` after `stdin`:
-
-```js norun
-const picture = openspot.call(["screen", "shot", "area", "-"], null, { bytes: true }).stdout
-openspot.call(["clipboard", "copy"], picture)
-```
 
 ## Limits
 

@@ -36,22 +36,19 @@ public struct SpotPrompt: Equatable, Sendable {
             place: place + ["Make the spot in a new folder of the spots folder."],
             reading: reading,
             finish: Self.finishNew,
-            rules: rules(for: "<id>"),
+            rules: rules(for: "<id>", opening: "panel top <id> --select"),
             request: description
         ).text
     }
 
-    public func fixing(_ file: URL, faults: [String]) -> String {
-        brief(of: file, task: "Openspot does not load this spot. Fix it.", facts: ["Openspot says:\n" + faults.joined(separator: "\n")], request: Self.loadAgain)
+    public func changing(_ file: URL, wish: String? = nil, failure: String? = nil, faults: [String] = [], evidence: SpotEvidence? = nil) -> String {
+        let fault = faults.isEmpty ? nil : "Openspot does not load this spot, and says:\n" + faults.joined(separator: "\n") + "\n" + Self.loadAgain
+        let facts = [fault, failure.map { "Its last call failed, and said: \($0)" }, evidence?.text].compactMap { $0 }
+        return brief(of: file, task: "Change this spot as my request says.", facts: facts, request: wish ?? (fault == nil ? evidence?.goal ?? Self.review : Self.loadAgain))
     }
 
-    public func changing(_ file: URL, wish: String? = nil, failure: String? = nil, evidence: SpotEvidence? = nil) -> String {
-        let facts = [failure.map { "Its last call failed, and said: \($0)" }, evidence?.text].compactMap { $0 }
-        return brief(of: file, task: "Change this spot as my request says.", facts: facts, request: wish ?? evidence?.goal ?? Self.review)
-    }
-
-    func readChange(of file: URL, id: String, wish: String?, failure: String?, runs: SpotRuns?, stats: URL) async -> String {
-        changing(file, wish: wish, failure: failure, evidence: await SpotEvidence.read(of: id, runs: runs, stats: stats, app: app))
+    func readChange(of file: URL, id: String, wish: String?, failure: String?, faults: [String] = [], runs: SpotRuns?, stats: URL) async -> String {
+        changing(file, wish: wish, failure: failure, faults: faults, evidence: await SpotEvidence.read(of: id, runs: runs, stats: stats, app: app))
     }
 
     private func brief(of file: URL, task: String, facts: [String], request: String) -> String {
@@ -62,7 +59,7 @@ public struct SpotPrompt: Equatable, Sendable {
             place: place + ["The spot \(id) is in \(file.deletingLastPathComponent().path), and its main file is \(file.path)."],
             reading: ["Read each file of the spot.", "Run \(quoted) spot log \(id). It prints the last calls that Openspot made to it."] + facts + reading,
             finish: Self.finishChange,
-            rules: rules(for: id),
+            rules: rules(for: id, opening: "spot open \(id) --select"),
             request: request
         ).text
     }
@@ -83,12 +80,12 @@ public struct SpotPrompt: Equatable, Sendable {
         ] + close
     }
 
-    private func rules(for id: String) -> [String] {
+    private func rules(for id: String, opening: String) -> [String] {
         [
             Self.simplest,
             "Give it 2 to 4 samples of made-up data, as the guide's Show it in the Store says.",
             "It's done when \(quoted) check spots --json \"\(folder.path)\" prints [], its card looks right in \(quoted) render spot \(id) --card wide card.png, and each of its samples looks right in \(quoted) render spot \(id) --sample <name> sample.png, and with --card <size> at each size that its card draws.",
-            "At the end, run \(quoted) spot open \(id) --select, and tell me what the spot runs on my Mac."
+            "At the end, run \(quoted) \(opening), and tell me what the spot runs on my Mac."
         ]
     }
 

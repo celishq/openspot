@@ -221,6 +221,7 @@ Prints what each spot cost and used.
 Needs no use. Works in a read. Any spot can run it.
 
 Runs each `build` that is due, loads and runs each spot of the folder once, and prints a `fault` block for each error.
+It loads a remote spot but sends no word to its server.
 
 - On stderr, it notes each spot that takes a way past a shell script, and each that tells another app to act with
   `osascript`, which the spot sandbox refuses.
@@ -397,6 +398,7 @@ Prints a prompt that asks a coding agent to change a spot as the words say, with
 days.
 
 - With no words, its goal follows those counts, or else a review of the spot.
+- For a spot that doesn't load, it gives the reasons, and asks to make it load again.
 
 </details>
 

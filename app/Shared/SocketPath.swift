@@ -22,6 +22,10 @@ enum SocketPath {
         "/tmp/openspot-\(getuid())"
     }
 
+    static func folderName(of program: String) -> String {
+        "openspot-" + hash(program)
+    }
+
     private static func hash(_ text: String) -> String {
         var value: UInt64 = 0xcbf2_9ce4_8422_2325
         for byte in text.utf8 {

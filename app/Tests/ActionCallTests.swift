@@ -165,4 +165,21 @@ final class ActionCallTests: SpotRunsCase {
 
         try await wait("the join") { self.text("pressed").contains("join a|") }
     }
+
+    func testAFieldKeepsWhatThePersonTypesWhenThePageIsDrawnAgainAfterItsChange() async throws {
+        try script(toml: "", """
+        . "$OPENSPOT_SH"
+        case "$1" in
+          show) echo shown >> '\(path("shows"))'; printf 'frame=\\nclass=gap-inner\\n\\nfield=name\\ntitle=Name\\nvalue=Analytics\\n' ;;
+        esac
+        """)
+        let sheet = try sheet()
+        sheet.open {}
+        try await wait("the field") { sheet.panel != nil && !sheet.isShowing }
+
+        sheet.set(try XCTUnwrap(sheet.panel?.parts.first { $0.id == "name" }), to: "Home")
+        try await wait("the page drawn again") { self.text("shows").split(separator: "\n").count >= 2 && !sheet.isShowing }
+
+        XCTAssertEqual(sheet.panel?.parts.first { $0.id == "name" }?.control, .text("Home", placeholder: nil, isReadOnly: false))
+    }
 }

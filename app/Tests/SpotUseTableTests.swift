@@ -17,7 +17,7 @@ final class SpotUseTableTests: XCTestCase {
 
     private func calls(of use: SpotUse) -> [(name: String, rule: CallRule)] {
         CommandNoun.all.flatMap { noun in
-            noun.verbs.filter { $0.rule.use == use }.map { verb in ((["openspot", noun.name] + verb.words).joined(separator: " "), verb.rule) }
+            noun.verbs.flatMap { verb in verb.rules.filter { $0.use == use }.map { ((["openspot", noun.name] + verb.words).joined(separator: " "), $0) } }
         }
     }
 

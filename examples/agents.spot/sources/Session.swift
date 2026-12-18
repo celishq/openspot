@@ -5,7 +5,7 @@ enum Agent: String {
     case claude
     case codex
 
-    /// The name of its logo file, next to the spot.
+    /// The name of its logo.
     var logo: String { self == .claude ? "claude" : "openai" }
 }
 

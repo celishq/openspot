@@ -43,19 +43,23 @@ public struct ReviewSpot: Equatable, Sendable {
         let manifests = present.compactMap { path, url in (try? Manifest(beside: url).script(path)).map { (path, $0) } }
         let replaced = folder.map(spot.replaced(in:)) ?? []
         let installed = Set(manifests.flatMap { path, manifest in (try? SpotUse.set(manifest.uses, of: path)) ?? [] })
-        let installedHosts = Set(manifests.flatMap { $0.1.signInHosts.keys })
-        let signInHosts = scan.scripts.reduce(into: [SignInHost: String]()) { all, script in all.merge(script.signInHosts) { kept, _ in kept } }
-        let hosts = signInHosts.keys.sorted()
-        let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition)
+        let installedHosts = Set(manifests.flatMap { $0.1.authorizedHosts.keys })
+        let authorizedHosts = scan.scripts.reduce(into: [AuthorizedHost: String]()) { all, script in all.merge(script.authorizedHosts) { kept, _ in kept } }
+        let hosts = authorizedHosts.keys.sorted()
+        let installedRemoteHosts = Set(manifests.compactMap { $0.1.remoteSpot?.host })
+        let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
+        let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
         let found = Self.canAlso(spot, uses: Set(uses), id: primary.id)
         let marked = found.map(\.line)
         let canAlso = marked.map { $0.replacingOccurrences(of: "`", with: "") }
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
         let rows = spot.sampleText.map { Frame(text: $0, kinds: primary.kinds).items.map(\.title) } ?? []
-        canDo = canAlso.map { "Can also: \($0)" } + hosts.map(\.deed) + runs.map { "Runs by itself: \($0)" } + bindings.map { "Binds \($0.binding.line)" }
+        canDo = canAlso.map { "Can also: \($0)" } + remoteSpots.map(\.deed) + hosts.map(\.deed) + runs.map { "Runs by itself: \($0)" } + bindings.map { "Binds \($0.binding.line)" }
         trust = [
+            Self.section(Self.serverTitle, remoteSpots.map(\.host)),
             Self.section("Uses", uses.isEmpty ? [] : [uses.map(\.rawValue).joined(separator: ", ")]),
+            Self.section(Self.authorizesTitle, hosts.map(\.text)),
             Self.section("Binds", bindings.map(\.shown)),
             Self.section("Can also", canAlso),
             Self.section("Runs by itself", runs)
@@ -66,6 +70,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let asks = switches.isEmpty ? [] : [MacAccess.names(switches)]
         lines = [
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
+            ReviewLine(title: Self.serverTitle, words: remoteSpots.map(\.host)),
             ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: ReviewLine.asksTitle, words: asks),
             ReviewLine(title: Self.authorizesTitle, words: hosts.map(\.text)),
@@ -77,8 +82,8 @@ public struct ReviewSpot: Equatable, Sendable {
         ].filter { !$0.words.isEmpty }
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
         warnings = uses.filter { $0 == .fullAccess }.map { ReviewSentence(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
-        sentences = (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map { ReviewSentence(use: $0, reason: reasons[$0]) }
-            + hosts.map { ReviewSentence(symbol: "person.badge.key", words: $0.deed, detail: signInHosts[$0].flatMap { $0.isEmpty ? nil : $0 }) }
+        sentences = remoteSpots.map { ReviewSentence(symbol: "server.rack", words: $0.deed) } + (uses.filter(\.isAboutYourData) + uses.filter { !$0.isAboutYourData }).map { ReviewSentence(use: $0, reason: reasons[$0]) }
+            + hosts.map { ReviewSentence(symbol: "person.badge.key", words: $0.deed, detail: authorizedHosts[$0].flatMap { $0.isEmpty ? nil : $0 }) }
             + (uses.isEmpty && canAlso.isEmpty ? [ReviewSentence(symbol: "checkmark.shield", words: "Uses no Mac features")] : [])
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (drawing.isEmpty || uses.contains(.fullAccess) ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws with its own code, outside the sandbox")])
@@ -93,6 +98,7 @@ public struct ReviewSpot: Equatable, Sendable {
                     + (programs.contains(where: SpotFiles(package: spot).isBuilt) ? ["The source beside it may not match the program."] : [])
             ),
             Self.section("Needs", needs),
+            Self.section(Self.serverTitle, remoteSpots.map(\.host)),
             uses.isEmpty ? "Uses nothing\n\n" : Self.section("Uses", [uses.map(\.rawValue).joined(separator: ", ")]),
             Self.section(ReviewLine.asksTitle, asks),
             Self.section(Self.authorizesTitle, hosts.map(\.text)),
@@ -151,6 +157,8 @@ public struct ReviewSpot: Equatable, Sendable {
 
     private static let drawsTitle = "Draws"
 
+    static let serverTitle = "Runs on"
+
     static let otherKeySubtitle = "Signed by another account"
 
     static let quiet = "Runs only when you use it"
@@ -176,7 +184,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in
             var moments: [String] = switch script.mode {
             case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : inUse]
-            case .once, .inline: []
+            case .once, .inline, .remoteSpot: []
             }
             for event in script.triggers.events where SpotEvent.named(event).map({ $0.words != nil }) ?? true {
                 if event == EventName.appLaunch, script.mode == .stay, script.showsAtLaunch { continue }
@@ -276,7 +284,7 @@ public struct ReviewSpot: Equatable, Sendable {
         if has(#"\$HOME/|\$\{HOME\}/|\bhomeDirectoryForCurrentUser\b|\bNSHomeDirectory\b|(^|[\s"'=(])~/"#) { lines.append(CodeFind(line: "Read files in your home folder", sentence: "Works with files in your home folder", symbol: "folder")) }
         for arguments in texts.flatMap(WrittenCalls.calls) {
             guard let needed = SpotUseCall(arguments: arguments, of: id), !uses.contains(needed.use) else { continue }
-            let line = "Call `openspot \(arguments[0]) \(arguments[1])` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
+            let line = "Call `openspot \(arguments.prefix(2).joined(separator: " "))` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
             if !lines.contains(where: { $0.line == line }) { lines.append(CodeFind(line: line, sentence: "\(needed.use.deed) without saying so", symbol: "exclamationmark.triangle", isUndeclared: true)) }
         }
         return lines

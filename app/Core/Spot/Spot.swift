@@ -132,8 +132,8 @@ public struct Spot: Equatable, Sendable {
         icon?.glyph
     }
 
-    public var fileIcon: FileIcon? {
-        image.map(FileIcon.image) ?? file.map(FileIcon.init(path:))
+    public var pictureIcon: Icon? {
+        icon.flatMap { $0.isPicture ? $0 : nil }
     }
 
     public var reachesAccountKey: Bool {
@@ -216,7 +216,7 @@ public struct Spot: Equatable, Sendable {
         guard self.editsSpots, self.isBuiltIn else { return nil }
         var spot = Spot(
             id: OwnedSheet.edit.id(of: owner.id),
-            name: "Edit \(owner.name)",
+            name: "Edit \(owner.fault?.name ?? owner.name)",
             url: self.url,
             kind: .list,
             size: owner.size,
@@ -231,6 +231,8 @@ public struct Spot: Equatable, Sendable {
         )
         spot.isBuiltIn = true
         spot.editedFile = owner.url
+        spot.events = self.events
+        spot.bindings = self.bindings
         return spot
     }
 
@@ -314,7 +316,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     public func offers(_ place: SpotPlace) -> Bool {
-        guard self.host == nil, !self.isDraft else { return false }
+        guard self.host == nil else { return false }
         switch place.source {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .items: return self.showsRowsInSearch
@@ -360,8 +362,8 @@ public struct Spot: Equatable, Sendable {
         self.isMenuHidden ? [] : header.thingActions
     }
 
-    public var attachmentLook: AttachmentChip.Look? {
-        fileIcon.map(AttachmentChip.Look.file) ?? (symbol.isEmpty ? nil : .symbol(symbol))
+    public var attachmentIcon: Icon? {
+        pictureIcon ?? (symbol.isEmpty ? nil : .symbol(symbol))
     }
 
     func offers(_ value: Thing) -> Bool {

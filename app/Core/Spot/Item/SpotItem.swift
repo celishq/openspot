@@ -85,12 +85,12 @@ public struct SpotItem: Equatable, Sendable {
     public var dot: PartColor? { extras?.dot }
     public var switchID: String? { extras?.switchID }
 
-    public var cardLook: AttachmentChip.Look? {
+    public var cardIcon: Icon? {
         guard let picture else { return nil }
         switch picture {
-        case .image: return AttachmentChip.Look(picture)
-        case .file(let path) where (path as NSString).pathExtension.lowercased() == "app": return AttachmentChip.Look(picture)
-        default: return badge == nil ? nil : AttachmentChip.Look(picture)
+        case .image, .logo: return picture
+        case .file(let path) where (path as NSString).pathExtension.lowercased() == "app": return picture
+        default: return badge == nil ? nil : picture
         }
     }
 
@@ -196,9 +196,5 @@ public struct SpotItem: Equatable, Sendable {
 
     public func path(in spot: Spot) -> String {
         [spot.name, place].compactMap { $0 }.joined(separator: " › ")
-    }
-
-    public var icon: FileIcon? {
-        picture?.fileIcon
     }
 }
