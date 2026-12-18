@@ -1,9 +1,9 @@
 import CoreGraphics
 
-public struct TileCache<Picture> {
+public struct TileCache<Key: Hashable, Picture> {
     private let limit: Int
     private let bytes: (Picture) -> Int
-    private var kept: [String: Picture] = [:]
+    private var kept: [Key: Picture] = [:]
     private var held = 0
 
     public init(limit: Int, bytes: @escaping (Picture) -> Int) {
@@ -11,11 +11,11 @@ public struct TileCache<Picture> {
         self.bytes = bytes
     }
 
-    public subscript(id: String) -> Picture? {
+    public subscript(id: Key) -> Picture? {
         kept[id]
     }
 
-    public mutating func keep(_ picture: Picture, of id: String, sparing near: [String]) {
+    public mutating func keep(_ picture: Picture, of id: Key, sparing near: [Key]) {
         held += bytes(picture) - (kept[id].map(bytes) ?? 0)
         kept[id] = picture
         guard held > limit else { return }

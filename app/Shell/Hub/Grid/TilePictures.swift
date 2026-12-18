@@ -15,8 +15,8 @@ final class TilePictures {
     private let changed: (String) -> Void
     private lazy var studio = CardStudio(rest: rest)
     private let sources = TileSources()
-    private var cards = TileCache<TilePicture<TileCard>>(limit: cardBytes, bytes: \.bytes)
-    private var drawings = TileCache<TilePicture<TileDrawing>>(limit: drawingBytes, bytes: \.bytes)
+    private var cards = TileCache<String, TilePicture<TileCard>>(limit: cardBytes, bytes: \.bytes)
+    private var drawings = TileCache<String, TilePicture<TileDrawing>>(limit: drawingBytes, bytes: \.bytes)
     private var chosen: Set<String> = []
     private var lifted: String?
     private var due: [String: TileCard]?

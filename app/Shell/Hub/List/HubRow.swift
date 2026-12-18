@@ -26,11 +26,7 @@ struct HubRow: View {
         }
         .frame(height: isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
         .modifier(HubItemDrag(model: model, id: item.id))
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model, item] rect in
-            model.hub.keep(row: item.id, at: rect)
-        }
-        .onDisappear { [model, item] in model.hub.keep(row: item.id, at: nil) }
-        .help(item.note ?? "")
+        .modifier(HubRowNote(note: item.note))
         .accessibilityLabel(item.title)
     }
 

@@ -366,6 +366,7 @@ extension SpotTokens {
     public static let pageTileFarShadowDrop: CGFloat = 1
     public static let pageTileGlyphShadowRadius: CGFloat = 1
     public static let pageTileGlyphShadowDrop: CGFloat = 0.5
+    public static let pageTileShadowReach: CGFloat = 2 * pageTileFarShadowRadius + pageTileFarShadowDrop + pageTileRim
     public static let pageTileLightEnd: CGFloat = 0.55
     public static let pageBadge: CGFloat = 18
     public static let pageRowGap: CGFloat = 10

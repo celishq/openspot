@@ -4,7 +4,6 @@ import SwiftUI
 
 struct HubList: View {
     let model: SpotsModel
-    @State private var hovered: String?
 
     var body: some View {
         let hub = model.hub
@@ -36,16 +35,11 @@ struct HubList: View {
             }
         }
         .listStyle(.sidebar)
+        .environment(\.keepsIcons, true)
         .contextMenu(forSelectionType: String.self) { _ in }
+        .modifier(HubListHover(model: model))
         .modifier(HubScroll(hub: hub))
-        .onContinuousHover(coordinateSpace: .global) { phase in
-            let id: String? = if case .active(let point) = phase { model.hubRow(atWindow: point) } else { nil }
-            if id != hovered { hovered = id }
-        }
-        .task(id: hovered) {
-            guard let hovered, (try? await Task.sleep(for: SpotTokens.storeFetchRest)) != nil else { return }
-            model.fetchStoreSpot(hovered)
-        }
+        .background { HubListOutline(hub: hub) }
         .overlay {
             if hub.isEmpty, hub.elsewhere == nil {
                 Text(hub.isSearching ? "No results" : "No spots here")

@@ -130,7 +130,7 @@ final class TileTests: PanelCase {
     }
 
     func testPrintsOverTheLimitLoseOnlyTheTilesFarFromTheView() {
-        var prints = TileCache<Int>(limit: 30, bytes: { $0 })
+        var prints = TileCache<String, Int>(limit: 30, bytes: { $0 })
         prints.keep(10, of: "far", sparing: ["far"])
         prints.keep(10, of: "a", sparing: ["far", "a"])
         prints.keep(10, of: "b", sparing: ["a", "b"])
@@ -145,7 +145,7 @@ final class TileTests: PanelCase {
     }
 
     func testAPrintDrawnAgainCountsOnce() {
-        var prints = TileCache<Int>(limit: 30, bytes: { $0 })
+        var prints = TileCache<String, Int>(limit: 30, bytes: { $0 })
         prints.keep(10, of: "b", sparing: [])
         for _ in 0..<5 { prints.keep(20, of: "a", sparing: ["a"]) }
         XCTAssertNotNil(prints["b"])
