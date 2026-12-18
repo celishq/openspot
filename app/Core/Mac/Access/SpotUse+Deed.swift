@@ -1,13 +1,6 @@
 import Foundation
 
 extension SpotUse {
-    var isAboutYourData: Bool {
-        switch self {
-        case .fullAccess, .screen, .windows, .color, .clipboardRead, .calendar, .reminders, .context, .browser, .network, .account: true
-        case .app, .spots, .clipboard, .paste, .power, .bluetooth, .display, .apps, .timer, .attachment, .timeline: false
-        }
-    }
-
     var row: SpotCanDo.Row {
         if SpotReach.readingUses.contains(self) || self == .color { return .reads }
         return SpotReach.sendingUses.contains(self) ? .sends : .also
