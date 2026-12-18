@@ -1,7 +1,7 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Each server that you added, one address a line, as spot browse names it.
+# Each server that you added, one address a line, as you typed it.
 servers="$OPENSPOT_DATA/servers"
 
 # Prints the host of the address $1, with its port.
@@ -25,7 +25,6 @@ servers_page() {
   kept | while read -r server; do
     if listed=$(openspot spot browse "$server" 2>&1); then
       count=$(printf '%s\n' "$listed" | grep -c '^item=')
-      server=$(printf '%s\n' "$listed" | openspot_rows server | head -1)
       [ "$count" = 1 ] && words="1 spot" || words="$count spots"
       openspot_item "$server" "$(host "$server")" "$words" server.rack
     else
@@ -103,7 +102,8 @@ case "$1" in
       openspot_kv error "$listed"
       exit 0
     fi
-    server=$(printf '%s\n' "$listed" | openspot_rows server | head -1)
+    server=$(value server)
+    server=${server%/}
     grep -qxF "$server" "$servers" 2>/dev/null || printf '%s\n' "$server" >> "$servers"
     openspot route push "$server" --replace
     ;;

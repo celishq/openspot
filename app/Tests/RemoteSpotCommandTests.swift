@@ -41,7 +41,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         let listed = try await run(["spot", "browse", server])
 
         XCTAssertEqual(listed.code, 0, listed.errors)
-        XCTAssertEqual(listed.output, "server=\(server)\ntitle=\(server.replacingOccurrences(of: "https://", with: ""))\n\nitem=\(server)/spots/cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\n")
+        XCTAssertEqual(listed.output, "frame=\ntitle=\(server.replacingOccurrences(of: "https://", with: ""))\n\nitem=\(server)/spots/cities\ntitle=Cities\ndetail=The time around the world\nicon=globe\n")
     }
 
     func testAServerTypedWithoutItsSchemeIsReadOverHttpsOrHttpOnLocalhost() async throws {

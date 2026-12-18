@@ -6,7 +6,7 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
 
     init?(url: URL) {
         let parts = url.pathComponents
-        guard parts.count >= 3, parts[parts.count - 2] == Server.folder, url.pathExtension.isEmpty else { return nil }
+        guard parts.count >= 3, parts[parts.count - 2] == Server.spotsPath, url.pathExtension.isEmpty else { return nil }
         guard let server = Server(url: url.deletingLastPathComponent().deletingLastPathComponent()) else { return nil }
         self.server = server
         id = url.lastPathComponent
@@ -22,7 +22,7 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
     }
 
     public var url: URL {
-        server.url.appendingPathComponent(Server.folder).appendingPathComponent(id)
+        server.url.appendingPathComponent(Server.spotsPath).appendingPathComponent(id)
     }
 
     public var host: String {
@@ -30,7 +30,7 @@ public struct RemoteSpot: Equatable, Hashable, Sendable {
     }
 
     func manifestText(through fetch: Fetch) async throws -> String {
-        try await server.read("\(Server.folder)/\(id)/\(Manifest.fileName)", through: fetch)
+        try await server.read("\(Server.spotsPath)/\(id)/\(Manifest.fileName)", through: fetch)
     }
 
     func write(as name: String, titled title: String?, in work: URL, through fetch: Fetch) async throws {

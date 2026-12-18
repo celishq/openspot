@@ -6,7 +6,7 @@ public struct Server: Equatable, Hashable, Sendable {
     }
 
     static let localHost = "localhost"
-    static let folder = "spots"
+    static let spotsPath = "spots"
 
     public let url: URL
 
@@ -29,7 +29,7 @@ public struct Server: Equatable, Hashable, Sendable {
     }
 
     func spot(_ id: String) -> RemoteSpot? {
-        RemoteSpot(url: url.appendingPathComponent(Self.folder).appendingPathComponent(id))
+        RemoteSpot(url: url.appendingPathComponent(Self.spotsPath).appendingPathComponent(id))
     }
 
     func refusal(status: Int, body: String) -> String {

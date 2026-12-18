@@ -15,7 +15,7 @@ final class OpenCall {
     var selected: String?
     var form = Frame.empty
     var refusal: SpotError?
-    var server: String?
+    var posted: String?
 
     enum Mark {
         case picture

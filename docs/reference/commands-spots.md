@@ -166,8 +166,8 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 
 Needs `network`. Works in a read. Any spot can run it.
 
-Prints a `server` record of the server's address, with its host as `title`, then an `item` for each spot of the server,
-whose id is the spot's address, with its `title`, `detail` and `icon`. To make a spot of one, pass its address to `spot add`. The server is an `https` address, or `http` on `localhost`, such as `https://example.com`. Without `https://` or
+Prints a `frame` whose `title` is the server's host, then an `item` for each spot of the server, whose id is the
+spot's address, with its `title`, `detail` and `icon`. To make a spot of one, pass its address to `spot add`. The server is an `https` address, or `http` on `localhost`, such as `https://example.com`. Without `https://` or
 `http://`, Openspot reads it over `https`, or over `http` on `localhost`, so `localhost:8792` works.
 
 ```text

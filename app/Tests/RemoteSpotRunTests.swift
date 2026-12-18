@@ -153,7 +153,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
 
         try await wait("the record") { !records.isEmpty }
         let text = records[0].text(within: 10_000)
-        XCTAssertTrue(text.contains("server:\nPOST \(url) · 404 · "), text)
+        XCTAssertTrue(text.contains("request:\nPOST \(url) · 404 · "), text)
         XCTAssertTrue(text.contains(" s\n"), text)
     }
 

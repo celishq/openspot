@@ -9,7 +9,7 @@ final class RemoteSpotMode: OnceMode {
         let (stream, halt) = runs.answered { [fetch = runs.fetch, session = runs.remoteSpotSession] in
             guard let remote else { return "" }
             let exchange = await remote.exchange(through: fetch, in: session, limit: limit)
-            await MainActor.run { call?.server = exchange.line }
+            await MainActor.run { call?.posted = exchange.request }
             return try exchange.frame.get()
         }
         return (stream, halt, nil)
