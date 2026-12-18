@@ -12,6 +12,7 @@ enum SpotType {
         let titleMeasure: NSFont
         let bodyMeasure: NSFont
         let detailMeasure: NSFont
+        let inputMeasure: NSFont
 
         init(_ sizes: Theme.TypeSizes) {
             self.sizes = sizes
@@ -22,6 +23,7 @@ enum SpotType {
             titleMeasure = NSFont.systemFont(ofSize: sizes.title, weight: .medium)
             bodyMeasure = NSFont.systemFont(ofSize: sizes.body)
             detailMeasure = NSFont.systemFont(ofSize: sizes.detail)
+            inputMeasure = NSFont.systemFont(ofSize: sizes.input)
         }
 
         static func font(_ part: KeyPath<Theme.TypeSizes, Double>, of sizes: Theme.TypeSizes) -> Font {
@@ -53,6 +55,7 @@ enum SpotType {
     @MainActor static var titleMeasure: NSFont { faces.titleMeasure }
     @MainActor static var bodyMeasure: NSFont { faces.bodyMeasure }
     @MainActor static var detailMeasure: NSFont { faces.detailMeasure }
+    @MainActor static var inputMeasure: NSFont { faces.inputMeasure }
     static var input: Font { faces.input }
     static let pageSecret = Font.body.monospaced()
     @MainActor static var pageSecretMeasure: NSFont { .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular) }

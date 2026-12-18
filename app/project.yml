@@ -365,6 +365,7 @@ targets:
       - path: Shell/Surface/SpotSpring.swift
       - path: Shell/Surface/SpotMotion.swift
       - path: Shell/Theme/SpotHeadingWidth.swift
+      - path: Shell/Field/SpotFieldLines.swift
       - path: Shell/Surface/CGImage+Soft.swift
       - path: Shell/Window/SpotSheetWindow.swift
       - path: Shell/App/NSWindow+Text.swift
