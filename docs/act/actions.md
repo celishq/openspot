@@ -72,34 +72,28 @@ After the first glass, it prints `out=` and `total=3`. Another spot binds Water 
 
 ## Show what it would do first
 
-Use a dry-run for an act that can't be undone, such as `rm`. Reset water removes every glass, so it runs first as a
-read:
-
-```toml
-[actions.reset]
-title = "Reset water"
-icon = "arrow.counterclockwise"
-dry-run = true
-```
-
-When people press Return on Reset water, Openspot runs `water.sh reset` with `input.openspot.dry-run=true`. The script
-then only says what it would remove, and removes it on a run without it:
+Use this for an act that can't be undone, such as `rm`. Give it a page that says what the act will do, with a button
+that does it. Reset water removes every glass, so its row opens a page with `action=route push reset`, and the script
+prints the page when `input.openspot.route` is `reset`:
 
 ```sh part
-if [ "$(value openspot.dry-run)" = true ]; then
+if [ "$(value openspot.route)" = reset ]; then
   cat <<EOF
 frame=
 
 text=plan
 value=Removes $(wc -l < "$log" | tr -d ' ') glasses
+
+button=reset
+title=Reset water
 EOF
 else
-  rm -f "$log"
+  printf 'item=reset\ntitle=Reset water\naction=route push reset\n'
 fi
 ```
 
-People see Removes 3 glasses. To reset for real, they press Return again.
-[Dry-run](../reference/spot-toml.md#dry-run) says how an agent asks for it.
+People see Removes 3 glasses, and Return on Reset water removes them. An agent doesn't see the page, so give the
+action `dry-run = true` as well. Then an agent can run it as a read first; see [Dry-run](../reference/spot-toml.md#dry-run).
 
 ## Let people undo it
 
@@ -209,14 +203,24 @@ dry-run = true
 . "$OPENSPOT_SH"
 log="$OPENSPOT_DATA/glasses"
 case "$1" in
-  reset)
-    if [ "$(value openspot.dry-run)" = true ]; then
+  show)
+    if [ "$(value openspot.route)" = reset ]; then
       cat <<EOF
 frame=
 
 text=plan
 value=Removes $(wc -l < "$log" | tr -d ' ') glasses
+
+button=reset
+title=Reset water
 EOF
+    else
+      printf 'item=reset\ntitle=Reset water\naction=route push reset\n'
+    fi
+    ;;
+  reset)
+    if [ "$(value openspot.dry-run)" = true ]; then
+      printf 'frame=\n\ntext=plan\nvalue=Removes %s glasses\n' "$(wc -l < "$log" | tr -d ' ')"
     else
       rm -f "$log"
     fi

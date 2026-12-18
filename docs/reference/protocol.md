@@ -115,7 +115,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.sheet.more`       | read | When people scroll near the end of your sheet's list. |
 | `openspot.cache.<name>`     | read | When a read finds the cache missing or old. |
 | `openspot.attachment.pick`  | read | When Tab first picks your source's attachment in an open. |
-| `<action>`, dry-run         | read | Before an action with `dry-run = true` runs for real. |
+| `<action>`, dry-run         | read | When an agent runs an action that has `dry-run = true` with `--dry-run`. |
 | `press`                     | act  | At a press of a selected block with no `action=`. |
 | `drag`                      | act  | When people drag out items that have a `file`. |
 | `command`                   | act  | At `/<word>` in the panel's search. |

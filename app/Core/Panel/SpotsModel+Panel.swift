@@ -29,24 +29,6 @@ extension SpotsModel {
         return runsByID[key.spot]?.spot.commands.first { $0.id == command }?.confirm
     }
 
-    func showDryRun(of id: String) {
-        guard let run = runsByID[id], !run.isFloating else { return }
-        closeMenu()
-        if !isShown { showWindow() }
-        if openSheetID != id { pushFirst(id, moving: isShown, isDryRun: true) }
-    }
-
-    var dryRunWords: String? {
-        guard let id = openSheetID else { return nil }
-        return runsByID[id]?.dryRun?.title
-    }
-
-    func runOpenDryRun() -> Bool {
-        guard let id = openSheetID, let run = runsByID[id], run.dryRun != nil else { return false }
-        run.runDryRun()
-        return true
-    }
-
     private func run(_ key: GlobalKey) {
         if key.act == .open { return entry(key.spot).map(open(byKey:)) ?? () }
         guard case .command(let command) = key.act else { return float(key.spot) }

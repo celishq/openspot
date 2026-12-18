@@ -353,7 +353,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="outputsname"></a>`outputs.<name>`  | A type or an [input](#an-input) table | None  | A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
 | `close`                                   | Bool                        | `true`          | `false` keeps the panel open after the action runs.       |
 | <a id="confirm"></a>`confirm`             | Text                        | None            | The words of a toast that waits before the action runs, written as what will happen. |
-| <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` runs the action first as a read and prints what it would do. |
+| <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` lets an agent run the action as a read first, to see what it would do. |
 | `takes`                                   | List of text                | None            | The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
 | <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
 | <a id="value"></a>`value`                 | Text                        | None            | What each press hands your spot as `input.openspot.value`, such as a size. Actions that have one can [share a shortcut](../act/actions.md#let-people-add-actions). |
@@ -379,10 +379,11 @@ set, 5 seconds by default. Then the action runs. To undo the press, people click
 
 A run by `openspot spot run` or by another spot doesn't wait. A quit during the wait drops the run.
 
-#### `dry-run`: the read and how an agent asks for it
+#### `dry-run`: how an agent asks first
 
-The read gets `input.openspot.dry-run=true`. People see what it prints, and Return runs the action for real. An agent
-asks for a dry run with `--dry-run`:
+An agent asks for a dry run with `--dry-run`. The run is a read and gets `input.openspot.dry-run=true`, so it prints
+what it would do and changes nothing. A press of a person always runs the action itself. To show people what it would
+do, give it a page of its own, as [Show what it would do first](../act/actions.md#show-what-it-would-do-first) does:
 
 ```sh
 openspot spot run cleanup purge --dry-run

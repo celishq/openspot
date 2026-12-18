@@ -758,8 +758,6 @@ public final class SpotsModel {
             if isHubOpen { finishPick() } else if isShown { host.dismiss() } else { runsByID[id]?.showHeld() }
         case .form(let form):
             showPageForm(form, of: id)
-        case .dryRun:
-            showDryRun(of: id)
         case .attachment(let value, let key, let lasts):
             takeAttachment(value, of: AttachmentChip.id(of: id, key: key), until: lasts.map { runs.clock.now().addingTimeInterval($0) })
         case .attachmentFailed(let failure):

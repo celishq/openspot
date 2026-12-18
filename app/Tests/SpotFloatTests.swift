@@ -72,33 +72,6 @@ final class SpotFloatTests: PanelCase {
         XCTAssertEqual(model.runs.floating, [])
     }
 
-    func testAButtonOfAFloatWithADryRunShowsWhatItWouldDoInTheFloatAndReturnRunsIt() async throws {
-        try script("water", toml: "[actions.wipe]\ntitle = 'Wipe'\ndry-run = true\n\(TestSpot.sheet)", """
-        \(TestSpot.event)
-        if [ "$1" = show ]; then
-          printf 'item=a\\ntitle=Three glasses\\n\\nbutton=wipe\\ntitle=Wipe\\n'
-        elif printf '%s\\n' "$in" | grep -q '^input\\.openspot\\.dry-run=true$'; then
-          printf 'item=plan\\ntitle=Removes 3 glasses\\n'
-        else
-          \(TestSpot.notify) "Ran $1"
-        fi
-        """)
-        await model.reload()
-        model.press(try key("water"))
-        try await wait("the floating sheet") { model.runsByID["water"]?.list.shown.map(\.title) == ["Three glasses"] }
-        let run = try XCTUnwrap(model.runsByID["water"])
-        let item = try XCTUnwrap(run.list.shown.first)
-        let entry = try XCTUnwrap(model.entry("water"))
-
-        model.run(try XCTUnwrap(run.spot.frameActions(for: item).first { $0.id == "wipe" }), on: SpotsModel.Target(entry: entry, item: item), in: .float)
-
-        try await wait("the dry-run in the float") { run.list.shown.map(\.title) == ["Removes 3 glasses"] }
-        XCTAssertEqual(run.dryRun?.title, "Wipe")
-        XCTAssertEqual(host.confirms, [])
-        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "return"), in: "water"))
-        try await wait("the action itself") { host.confirms == ["Ran wipe"] }
-    }
-
     func testTheKeysOfAFloatMoveThePickAndCloseIt() async throws {
         try await floatList()
 
