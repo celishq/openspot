@@ -20,77 +20,55 @@ final class SpotPictureStore {
         }
     }
 
-    final class Shape {
+    final class Shape: Sendable {
         let image: NSImage
         let isTinted: Bool
+        let bytes: Int
 
-        init(_ image: NSImage, isTinted: Bool) {
+        init(_ image: NSImage, isTinted: Bool, bytes: Int) {
             self.image = image
             self.isTinted = isTinted
-        }
-    }
-
-    private final class Bitmap {
-        let image: CGImage
-
-        init(_ image: CGImage) {
-            self.image = image
+            self.bytes = bytes
         }
     }
 
     private static var shortSide: Int { Int(max(SpotTokens.panelWidth, SpotTokens.sheetMaxHeight) * SpotTokens.pictureScale) }
     private static let byteLimit = 16 << 20
 
-    private let bitmaps = NSCache<NSString, AnyObject>()
-    private let shapes = NSCache<NSString, Shape>()
-    private var loads: [Key: Task<CGImage?, Never>] = [:]
-    private var softLoads: [Key: Task<CGImage?, Never>] = [:]
-    private var frameLoads: [Key: Task<PictureFrames?, Never>] = [:]
+    private let bitmaps = PictureCache(byteLimit: SpotPictureStore.byteLimit)
+    private let shapes = PictureCache(byteLimit: SpotPictureStore.byteLimit)
 
-    private init() {
-        bitmaps.totalCostLimit = Self.byteLimit
-        shapes.totalCostLimit = Self.byteLimit
-    }
+    private init() {}
 
     func cached(_ key: Key) -> CGImage? {
-        (bitmaps.object(forKey: Self.name(of: key)) as? Bitmap)?.image
+        bitmaps.cached(Self.name(of: key))
     }
 
     func cachedFrames(_ key: Key) -> PictureFrames? {
-        bitmaps.object(forKey: Self.framesName(of: key)) as? PictureFrames
+        bitmaps.cached(Self.framesName(of: key))
     }
 
     func frames(_ key: Key) async -> PictureFrames? {
-        if let frames = cachedFrames(key) { return frames }
-        if let load = frameLoads[key] { return await load.value }
         let shortSide = Self.shortSide
         let bytes = Self.byteLimit
         let side = Int((Double(bytes / 2 / SpotTokens.videoStills) / 4).squareRoot())
-        let load = Task.detached(priority: .userInitiated) { () -> PictureFrames? in
-            guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
-            guard key.isVideo else { return PictureFile(path: path).readFrames(shortSide: shortSide, bytes: bytes) }
-            return await VideoFile(path: path).stills(side: side)
+        return await bitmaps.value(Self.framesName(of: key), cost: \.bytes) {
+            Task.detached(priority: .userInitiated) { () -> PictureFrames? in
+                guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
+                guard key.isVideo else { return PictureFile(path: path).readFrames(shortSide: shortSide, bytes: bytes) }
+                return await VideoFile(path: path).stills(side: side)
+            }
         }
-        frameLoads[key] = load
-        let frames = await load.value
-        frameLoads[key] = nil
-        if let frames { bitmaps.setObject(frames, forKey: Self.framesName(of: key), cost: frames.bytes) }
-        return frames
     }
 
     func image(_ key: Key) async -> CGImage? {
-        if let image = cached(key) { return image }
-        if let load = loads[key] { return await load.value }
         let shortSide = Self.shortSide
-        let load = key.isVideo ? Task { await frames(key)?.images.first } : Task.detached(priority: .userInitiated) { () -> CGImage? in
-            guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
-            return Self.picture(at: path, shortSide: shortSide)
+        return await bitmaps.image(Self.name(of: key)) {
+            key.isVideo ? Task { await frames(key)?.images.first } : Task.detached(priority: .userInitiated) { () -> CGImage? in
+                guard let path = await WebPictures.shared.path(of: key.path) else { return nil }
+                return Self.picture(at: path, shortSide: shortSide)
+            }
         }
-        loads[key] = load
-        let image = await load.value
-        loads[key] = nil
-        if let image { bitmaps.setObject(Bitmap(image), forKey: Self.name(of: key), cost: image.bytesPerRow * image.height) }
-        return image
     }
 
     func loadIcons(of parts: SheetParts) async {
@@ -106,43 +84,35 @@ final class SpotPictureStore {
     }
 
     func cachedShape(_ key: Key, colour: String) -> Shape? {
-        shapes.object(forKey: Self.shapeName(of: key, colour: colour))
+        shapes.cached(Self.shapeName(of: key, colour: colour))
     }
 
     func shape(_ key: Key, colour: String) async -> Shape? {
-        if let shape = cachedShape(key, colour: colour) { return shape }
-        let read = await Task.detached(priority: .userInitiated) { () -> (data: Data, isTinted: Bool)? in
-            guard let path = await WebPictures.shared.path(of: key.path), let data = FileManager.default.contents(atPath: path) else { return nil }
-            guard let text = String(data: data, encoding: .utf8), text.contains(Self.currentColour) else { return (data, true) }
-            return (Data(text.replacingOccurrences(of: Self.currentColour, with: colour).utf8), false)
-        }.value
-        guard let read, let image = NSImage(data: read.data) else { return nil }
-        let shape = Shape(image, isTinted: read.isTinted)
-        shapes.setObject(shape, forKey: Self.shapeName(of: key, colour: colour), cost: read.data.count)
-        return shape
+        await shapes.value(Self.shapeName(of: key, colour: colour), cost: \.bytes) {
+            Task.detached(priority: .userInitiated) { () -> Shape? in
+                guard let path = await WebPictures.shared.path(of: key.path), let data = FileManager.default.contents(atPath: path) else { return nil }
+                guard let text = String(data: data, encoding: .utf8), text.contains(Self.currentColour) else { return NSImage(data: data).map { Shape($0, isTinted: true, bytes: data.count) } }
+                let tinted = Data(text.replacingOccurrences(of: Self.currentColour, with: colour).utf8)
+                return NSImage(data: tinted).map { Shape($0, isTinted: false, bytes: tinted.count) }
+            }
+        }
     }
 
     private nonisolated static let currentColour = "currentColor"
 
-    private static func shapeName(of key: Key, colour: String) -> NSString {
-        "\(colour)|" + (name(of: key) as String) as NSString
+    private static func shapeName(of key: Key, colour: String) -> String {
+        "\(colour)|" + name(of: key)
     }
 
     func cachedFitted(_ key: Key) -> (image: CGImage, backdrop: CGImage)? {
-        guard let image = cached(key), let backdrop = (bitmaps.object(forKey: Self.softName(of: key)) as? Bitmap)?.image else { return nil }
+        guard let image = cached(key), let backdrop: CGImage = bitmaps.cached(Self.softName(of: key)) else { return nil }
         return (image, backdrop)
     }
 
     func fitted(_ key: Key) async -> (image: CGImage, backdrop: CGImage)? {
         if let fitted = cachedFitted(key) { return fitted }
         guard let image = await image(key) else { return nil }
-        if let fitted = cachedFitted(key) { return fitted }
-        let load = softLoads[key] ?? Task.detached(priority: .userInitiated) { Self.softened(image) }
-        softLoads[key] = load
-        let backdrop = await load.value
-        softLoads[key] = nil
-        guard let backdrop else { return nil }
-        bitmaps.setObject(Bitmap(backdrop), forKey: Self.softName(of: key), cost: backdrop.bytesPerRow * backdrop.height)
+        guard let backdrop = await bitmaps.image(Self.softName(of: key), load: { Task.detached(priority: .userInitiated) { Self.softened(image) } }) else { return nil }
         return (image, backdrop)
     }
 
@@ -150,16 +120,16 @@ final class SpotPictureStore {
         image.softened(toSide: SpotTokens.peekBackdropSide, sigma: SpotTokens.peekBackdropBlur)
     }
 
-    private static func framesName(of key: Key) -> NSString {
-        "frames|" + (name(of: key) as String) as NSString
+    private static func framesName(of key: Key) -> String {
+        "frames|" + name(of: key)
     }
 
-    private static func softName(of key: Key) -> NSString {
-        "soft|" + (name(of: key) as String) as NSString
+    private static func softName(of key: Key) -> String {
+        "soft|" + name(of: key)
     }
 
-    private static func name(of key: Key) -> NSString {
-        "\(shortSide)|\(key.changed ?? 0)|\(key.path)" as NSString
+    private static func name(of key: Key) -> String {
+        "\(shortSide)|\(key.changed ?? 0)|\(key.path)"
     }
 
     private nonisolated static func picture(at path: String, shortSide: Int) -> CGImage? {
