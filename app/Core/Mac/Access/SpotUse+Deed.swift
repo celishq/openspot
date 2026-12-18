@@ -8,6 +8,27 @@ extension SpotUse {
         }
     }
 
+    var row: SpotCanDo.Row {
+        if SpotReach.readingUses.contains(self) || self == .color { return .reads }
+        return SpotReach.sendingUses.contains(self) ? .sends : .also
+    }
+
+    var object: String? {
+        switch self {
+        case .clipboardRead: "your clipboard"
+        case .screen: "your screen"
+        case .context: "what you're working on"
+        case .calendar: "your calendars"
+        case .reminders: "your reminders"
+        case .windows: "your windows"
+        case .color: "colours on your screen"
+        case .network: "any site"
+        case .browser: "your browser"
+        case .paste: "the front app"
+        default: nil
+        }
+    }
+
     var deed: String {
         switch self {
         case .app: "Changes Openspot itself"

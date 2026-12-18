@@ -8,6 +8,7 @@ public struct SpotReach: Equatable, Sendable {
     }
 
     static let readingUses: Set<SpotUse> = [.clipboardRead, .screen, .context, .calendar, .reminders, .windows]
+    static let sendingUses: Set<SpotUse> = [.network, .browser, .paste]
     static let fullCalls: Set<String> = ["state backup", "state restore", "update install"]
 
     public let folders: [String]
@@ -109,19 +110,7 @@ public struct SpotReach: Equatable, Sendable {
 
     private var read: [String] {
         folders.map { $0 == Sandbox.anywhere ? "your home folder" : ($0 as NSString).abbreviatingWithTildeInPath }
-            + Self.readingUses.filter(readUses.contains).sorted { $0.rawValue < $1.rawValue }.map(Self.noun)
-    }
-
-    private static func noun(_ use: SpotUse) -> String {
-        switch use {
-        case .clipboardRead: "your clipboard"
-        case .screen: "your screen"
-        case .context: "what you're working on"
-        case .calendar: "your calendars"
-        case .reminders: "your reminders"
-        case .windows: "your windows"
-        default: use.rawValue
-        }
+            + Self.readingUses.filter(readUses.contains).sorted { $0.rawValue < $1.rawValue }.map { $0.object ?? $0.rawValue }
     }
 
     private static func listed(_ words: [String]) -> String {

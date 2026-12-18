@@ -41,7 +41,7 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertEqual(try reach("uses = { full-access = '' }").line, "Can do everything you can. Use it only if you trust its author.")
     }
 
-    func testTheReviewLeadsWithTheLevel() throws {
+    func testTheReviewNamesWhatItReadsAndWhereItSends() throws {
         let package = try SpotPackage(naming: [
             SpotPackage.File(path: "tax.spot/tax.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
             SpotPackage.File(path: "tax.spot/spot.toml", isExecutable: false, contents: Data("title = 'Tax'\nfiles = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"\n".utf8))
@@ -50,9 +50,25 @@ final class SpotLevelTests: XCTestCase {
         let review = try ReviewSpot(spot: package, folder: folder)
 
         XCTAssertEqual(review.level, .readsAndSends)
-        XCTAssertEqual(review.lead, ReviewSentence(symbol: SpotLevel.readsAndSends.symbol, words: "Reads /tmp/openspot-taxes and sends to api.koinly.io."))
+        XCTAssertEqual(review.whatItCanDo.facts(in: .reads).map(\.words), ["/tmp/openspot-taxes"])
+        XCTAssertEqual(review.whatItCanDo.facts(in: .sends).map(\.words), ["api.koinly.io"])
         let text = try review.answer(["show"])
         XCTAssertTrue(text.contains("value=Tax\\nReads /tmp/openspot-taxes and sends to api.koinly.io.\\n"), text)
+    }
+
+    func testWhatItCanDoKeepsItsRowsInOrderAndFoldsManyFoldersIntoOne() throws {
+        let folders = (1...5).map { "/tmp/openspot-cache-\($0)" }
+        let package = try SpotPackage(naming: [
+            SpotPackage.File(path: "junk.spot/junk.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            SpotPackage.File(path: "junk.spot/spot.toml", isExecutable: false, contents: Data("title = 'Junk'\nfiles = [\(folders.map { "'\($0)'" }.joined(separator: ", "))]\nuses = { clipboard = '' }\n".utf8)),
+        ])
+
+        let canDo = try ReviewSpot(spot: package, folder: folder).whatItCanDo
+
+        XCTAssertEqual(canDo.facts.map(\.row), [.reads, .runs, .also])
+        XCTAssertEqual(canDo.facts(in: .reads).map(\.words), ["5 folders"])
+        XCTAssertEqual(canDo.facts(in: .reads).first?.detail, (folders.prefix(3) + ["and 2 more"]).joined(separator: "\n"))
+        XCTAssertEqual(canDo.facts(in: .sends), [])
     }
 
     func testABuiltViewThatOpenspotCannotCheckMakesItsSpotFullAccess() throws {
@@ -70,7 +86,7 @@ final class SpotLevelTests: XCTestCase {
 
         XCTAssertEqual(checked.level, .keepsToItself)
         XCTAssertEqual(unchecked.level, .fullAccess)
-        XCTAssertTrue(unchecked.sentences.map(\.words).contains("Draws its own view, which Openspot can't check. Use it only if you trust its author."))
+        XCTAssertTrue(unchecked.whatItCanDo.facts.map(\.words).contains("Everything you can"))
         XCTAssertEqual(unbuilt.level, .keepsToItself)
     }
 

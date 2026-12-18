@@ -370,6 +370,8 @@ extension SpotTokens {
     public static let pageTileLightEnd: CGFloat = 0.55
     public static let pageBadge: CGFloat = 18
     public static let pageRowGap: CGFloat = 10
+    public static let canDoLabel: CGFloat = 52
+    public static let canDoFactGap: CGFloat = 10
     public static let pageRim: CGFloat = 0.5
     public static let pageGroupGap: CGFloat = 8
     public static let pageTitleGap: CGFloat = 4

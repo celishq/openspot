@@ -45,8 +45,7 @@ review warns you, but it never blocks the add.
 - **Binds** lists each other spot it can call. A bound spot that isn't installed and doesn't come with Openspot shows
   as not installed.
 - **Can also** lists what the code seems to do but doesn't name: the network, `rm`, `screencapture`, `pbcopy` or
-  `pbpaste`, the microphone or camera, another program it starts, another app it drives with `osascript`, and files in
-  your home folder.
+  `pbpaste`, the microphone or camera, another program it starts, and another app it drives with `osascript`.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
 - **Draws** shows for a spot with [its own view](docs/further/views.md). Openspot builds the view from its source and
   checks that it only draws: it reads no file, reaches no site, starts no program and touches no memory directly. A view
@@ -54,9 +53,16 @@ review warns you, but it never blocks the add.
   view, so it draws the program the author built, and the spot shows as Full access. Before you install the spot,
   Openspot runs none of its view and shows the spot's plain card.
 
-A spot's page in the Hub says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
-your clipboard or Deletes only its own files, with the reason the spot gives for each use under it, and the mark of the macOS permission that a use needs. A spot with Full
-access can do everything you can, so its page doesn't list what its code does one by one.
+A spot's page in the Hub says the same facts under What It Can Do, in four rows that every spot shows in the same
+order:
+
+- **Reads** names each folder and each thing of yours the spot reads, such as your clipboard, or Nothing.
+- **Sends** names each site, server or app it sends to, or Nothing.
+- **Runs** says when it runs by itself, or Only when you use it.
+- **Also** lists everything else it does, such as Copies to your clipboard or Deletes only its own files.
+
+Each fact shows once, with the reason the spot gives for it and the mark of the macOS permission it needs. A spot with
+Full access reads everything you can and sends anywhere, so its page doesn't list what its code does one by one.
 
 ### A file Openspot can't show
 

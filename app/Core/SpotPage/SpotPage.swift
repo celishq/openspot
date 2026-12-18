@@ -6,7 +6,7 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
     public let readme: Readme
     public let shown: [ReadmeBlock]
     public let trust: [ReviewLine]
-    public let sentences: [ReviewSentence]
+    public let canDo: SpotCanDo?
     public let copy: SpotCopy
     public let samples: SpotSamples
     public let history: SignedHistory
@@ -20,7 +20,7 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
         self.readme = readme
         shown = readme.blocks(under: spot.name)
         trust = review?.lines ?? []
-        sentences = review.map { ($0.lead.words.isEmpty || spot.url.path.contains("/openspot.spot/") ? [] : [$0.lead]) + $0.sentences } ?? []
+        canDo = review?.whatItCanDo
         self.copy = copy
         samples = SpotSamples.read(of: spot, drawsViews: drawsViews)
         self.history = history

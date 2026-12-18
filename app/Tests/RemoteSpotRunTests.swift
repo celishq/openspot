@@ -312,7 +312,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
         let moved = try ReviewSpot(spot: package("two.example.com"), folder: spots)
 
         XCTAssertEqual(first.name, "Cities")
-        XCTAssertEqual(first.sentences.first, ReviewSentence(symbol: "server.rack", words: "Runs on one.example.com"))
+        XCTAssertEqual(first.whatItCanDo.facts.first, ReviewSentence(symbol: "server.rack", words: "one.example.com", detail: "Runs this spot, and gets what you give it.", row: .sends))
         XCTAssertTrue(first.canDo.contains("Runs on one.example.com"), "\(first.canDo)")
         XCTAssertTrue(first.summary.contains("Runs on\none.example.com\n"), first.summary)
         XCTAssertFalse(first.canDo.contains { moved.canDo.contains($0) }, "\(moved.canDo)")
