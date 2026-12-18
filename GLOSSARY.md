@@ -66,6 +66,8 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | live media  | A video that a spot's program pipes to `openspot media play <name>`, and that its view draws with `spot.media(name)`. |
 | chop        | The picture an account signs with, in four layers: shape, body, relief and finish. It travels with each spot the account shares. |
 | `.spot` file | One signed file that holds a spot, to share it.                                            |
+| server      | A web address that runs spots, such as `https://example.com`. `openspot spot browse` lists its portals.          |
+| portal      | One spot that a server runs, at `<server>/spots/<id>`. Each spot you make of it is a copy of its `spot.toml`, with your own name and settings, that sends each word to the portal. |
 | store       | The relay store: the relay and the Blossom server that hold the releases people publish. The Store tab lists the approved ones, and it's the only source of updates. |
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |

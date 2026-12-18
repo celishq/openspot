@@ -54,14 +54,17 @@ public struct SpotAddress: Equatable, Hashable, Sendable {
         }
     }
 
-    func manifest(from text: String) throws -> String {
+    func manifest(from text: String, title: String? = nil) throws -> String {
         var lines = text.components(separatedBy: "\n")
-        let main = "\(Manifest.mainKey) = \"\(url.absoluteString)\""
-        let top = lines.firstIndex { $0.trimmingCharacters(in: .whitespaces).hasPrefix("[") } ?? lines.endIndex
-        if let index = lines[..<top].firstIndex(where: { $0.replacingOccurrences(of: " ", with: "").hasPrefix(Manifest.mainKey + "=") }) {
-            lines[index] = main
-        } else {
-            lines.insert(main, at: 0)
+        let quoted = { (value: String) in "\"" + value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }
+        for (key, value) in [(Manifest.mainKey, url.absoluteString), ("title", title)] {
+            guard let value else { continue }
+            let top = lines.firstIndex { $0.trimmingCharacters(in: .whitespaces).hasPrefix("[") } ?? lines.endIndex
+            if let index = lines[..<top].firstIndex(where: { $0.replacingOccurrences(of: " ", with: "").hasPrefix(key + "=") }) {
+                lines[index] = "\(key) = \(quoted(value))"
+            } else {
+                lines.insert("\(key) = \(quoted(value))", at: 0)
+            }
         }
         var written = lines.joined(separator: "\n")
         if !Manifest(text: written, folder: "\(spot ?? "spot").spot").uses.contains(SpotUse.network.rawValue) {

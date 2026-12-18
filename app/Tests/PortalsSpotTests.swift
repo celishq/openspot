@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class PortalSpotTests: RepoSpotsCase {
+final class PortalsSpotTests: RepoSpotsCase {
     private func portal(in folder: URL) throws -> Spot {
         let script = """
         #!/bin/sh
@@ -12,11 +12,20 @@ final class PortalSpotTests: RepoSpotsCase {
           esac
           exit 0
         fi
+        if [ "$1 $2" = 'spot add' ]; then
+          printf '%s\\n' "$*" >> '\(folder.path)/added'
+          echo 'Added home-clocks.'
+          exit 0
+        fi
+        if [ "$1 $2" = 'panel top' ]; then
+          printf '%s\\n' "$*" >> '\(folder.path)/placed'
+          exit 0
+        fi
         \(Self.fakeOpenspot(in: folder))
 
         """
         try script.writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        return try XCTUnwrap(try scan.spots.first { $0.name == "Portal" })
+        return try XCTUnwrap(try scan.spots.first { $0.name == "Portals" })
     }
 
     @MainActor
@@ -55,17 +64,28 @@ final class PortalSpotTests: RepoSpotsCase {
         }
     }
 
-    func testThePageOfASpotNamesWhereItRunsAndItsButtonAddsItAndPutsItOnThePanel() async throws {
+    func testThePageOfAPortalNamesWhereItRunsAndOffersItsTitleAsTheName() async throws {
         try await withPrivateHome { folder in
-            let portal = try self.portal(in: folder)
+            let portals = try self.portal(in: folder)
 
-            let text = try await Self.text(portal, "show", "input.openspot.route=https://up.test/spots/cities\n")
+            let text = try await Self.text(portals, "show", "input.openspot.route=https://up.test/spots/cities\n")
             let blocks = TextBlock.blocks(in: text)
 
             XCTAssertEqual(blocks.first?.value("title"), "Cities")
             XCTAssertEqual(blocks.first { $0.fields.first == .init(key: "text", value: "about-detail") }?.value("value"), "Runs on up.test. Each word you give it, with what you type or pick, goes there.")
-            let add = try XCTUnwrap(TextBlock.blocks(in: text).first { $0.fields.first == .init(key: "button", value: "add") })
-            XCTAssertEqual(add.fields.filter { $0.key == "action" }.map(\.value), ["spot add https://up.test/spots/cities --yes", "panel top cities --select"])
+            XCTAssertEqual(blocks.first { $0.fields.first == .init(key: "field", value: "name") }?.value("value"), "Cities")
+            XCTAssertNotNil(blocks.first { $0.fields.first == .init(key: "button", value: "create") })
+        }
+    }
+
+    func testCreateMakesASpotOfThePortalUnderItsNameAndPutsItFirstOnThePanel() async throws {
+        try await withPrivateHome { folder in
+            let portals = try self.portal(in: folder)
+
+            _ = try await Self.text(portals, "create", "input.name=Home clocks\ninput.openspot.route=https://up.test/spots/cities\n")
+
+            XCTAssertEqual(try self.read("added", in: folder), "spot add https://up.test/spots/cities --name Home clocks --yes\n")
+            XCTAssertEqual(try self.read("placed", in: folder), "panel top home-clocks --select\n")
         }
     }
 }

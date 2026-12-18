@@ -29,14 +29,18 @@ search = true
 
 Before you add the spot, its review says Runs on localhost:8792, so you know where each word goes.
 
-## Add a spot from a server
+## Make a spot of a portal
 
-To add a spot that a server runs, open Portal and type the server's address, such as `http://localhost:8792`. Portal
-lists its spots. Press one to see where it runs, then press Add, which adds it and puts its card first on your panel. Portal keeps each server that answers, so its spots
-show the next time you open it.
+A spot that a server runs is a portal, at `<server>/spots/<id>`. To make a spot of one, open Portals and type the server's
+address, such as `http://localhost:8792`. Portals lists its portals. Press one to see where it runs, give your spot a
+name, then press Create, which puts its card first on your panel. Portals keeps each server that answers, so its
+portals show the next time you open it.
 
-From Terminal, `openspot spot browse <server>` lists the spots, and `openspot spot add <address>` adds one; see
-[spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
+You can make several spots of one portal, each with its own name, settings and card. Each sends its words to the same
+portal, with its own settings.
+
+From Terminal, `openspot spot browse <server>` lists the portals, and `openspot spot add <address> --name <name>` makes
+a spot of one; see [spot add](../reference/commands-spots.md#spot-add). Openspot writes the spot's `spot.toml` for you, with its address
 in `main`.
 
 ## Know what each word sends

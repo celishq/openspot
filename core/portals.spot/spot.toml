@@ -1,0 +1,15 @@
+main = "portals.sh"
+title = "Portals"
+icon = "server.rack"
+detail = "Spots that run on a server"
+
+[uses]
+network = "Lists the portals of each server you type."
+spots = "Makes a spot of the portal you choose."
+
+[actions.create]
+inputs.name = { type = "text", required = true, description = "The name of your spot" }
+
+[on]
+"openspot.sheet.open" = true
+search = true

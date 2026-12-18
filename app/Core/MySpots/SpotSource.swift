@@ -6,7 +6,7 @@ public enum SpotSource: Equatable, Sendable {
     case file(URL)
     case github(GitHubImport, spot: String)
     case relay(event: String, store: String)
-    case remote(SpotAddress)
+    case remote(SpotAddress, title: String? = nil)
 
     private static let githubPrefix = "github:"
     private static let relayPrefix = "store:"
@@ -63,7 +63,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url), .file(let url): url.path
         case .github(let store, let spot): Self.githubPrefix + store.link.recorded + "#" + spot
         case .relay(let event, let store): Self.relayPrefix + store + "#" + event
-        case .remote(let address): address.url.absoluteString
+        case .remote(let address, _): address.url.absoluteString
         }
     }
 
@@ -86,7 +86,7 @@ public enum SpotSource: Equatable, Sendable {
         case .folder(let url): Self.spotName(url.lastPathComponent)
         case .github(_, let spot): Self.spotName(spot)
         case .relay: nil
-        case .remote(let address): address.spot.map(Self.spotName)
+        case .remote(let address, let title): (title.map(NewSpot.slug) ?? address.spot).map(Self.spotName)
         case .file(let url): (try? SpotPackage(contentsOf: url).roots).flatMap { $0.count == 1 ? $0.first : nil }
         }
     }
@@ -153,9 +153,9 @@ public enum SpotSource: Equatable, Sendable {
         in work: URL, from folder: URL, at commit: String?, base: [String: String], relay: RelayStore?, network: StoreNetwork?, fetch: Fetch, naming: String?, replacing: [String]
     ) async throws -> (commit: String?, paths: [String]) {
         switch self {
-        case .remote(let address):
+        case .remote(let address, let title):
             guard let name = readFolderName() else { throw SpotError.fault("\(address.url.absoluteString) names no spot.") }
-            let text = try await address.manifest(from: address.read(Manifest.fileName, through: fetch))
+            let text = try await address.manifest(from: address.read(Manifest.fileName, through: fetch), title: title)
             try Self.checkFree([naming ?? name], in: folder, replacing: replacing)
             let spot = work.appendingPathComponent(name, isDirectory: true)
             try FileManager.default.createDirectory(at: spot, withIntermediateDirectories: true)

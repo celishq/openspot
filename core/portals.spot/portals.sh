@@ -1,10 +1,10 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# Each server whose spots were listed, one address a line.
+# Each server whose portals were listed, one address a line.
 servers="$OPENSPOT_DATA/servers"
 
-# Prints the spots of a server, each opening its own page, or an item that says why the server can't be read.
+# Prints the portals of a server, each opening its own page, or an item that says why the server can't be read.
 spots() {
   if listed=$(openspot spot browse "$1" 2>&1); then
     printf '%s\n' "$listed" | sed -e '/^frame=$/d' -e 's/^action=spot add /action=route push /'
@@ -14,7 +14,7 @@ spots() {
   return 1
 }
 
-# Prints the page of one spot on a server: what it is, where it runs, and the button that adds it and puts its card first on the panel.
+# Prints the page of a portal: what it is, where it runs, and the name of the spot that Create makes of it.
 page() {
   address=$1
   id=${address##*/}
@@ -25,12 +25,10 @@ page() {
   printf 'frame=\nclass=gap-inner\n'
   openspot_kv title "${title:-$id}"
   printf '\n'
-  openspot_words about "${detail:-A spot on $host}" "Runs on $host. Each word you give it, with what you type or pick, goes there."
-  printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n\nbutton=add\nparent=foot\nclass=bg-accent\n'
-  openspot_kv title "Add ${title:-$id}"
-  printf 'shortcut=cmd+return\nclose=false\n'
-  openspot_kv action "spot add $address --yes"
-  openspot_kv action "panel top $id --select"
+  openspot_words about "${detail:-A portal on $host}" "Runs on $host. Each word you give it, with what you type or pick, goes there."
+  printf '\nfield=name\ntitle=Name\n'
+  openspot_kv value "${title:-$id}"
+  printf '\nbox=foot\nclass=card:hidden gap-inner pt-4\n\nbutton=create\nparent=foot\nclass=bg-accent\ntitle=Create\nshortcut=cmd+return\nclose=false\n'
 }
 
 case "$1" in
@@ -49,5 +47,10 @@ case "$1" in
     case "$query" in http://* | https://*) ;; *) exit 0 ;; esac
     spots "$query" || exit 0
     grep -qxF "$query" "$servers" 2>/dev/null || printf '%s\n' "$query" >> "$servers"
+    ;;
+  create)
+    added=$(openspot spot add "$(value openspot.route)" --name "$(value name)" --yes) || exit 1
+    id=$(printf '%s' "$added" | sed -n 's/^Added \(.*\)\.$/\1/p')
+    openspot panel top "$id" --select
     ;;
 esac

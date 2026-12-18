@@ -10,7 +10,7 @@ public enum SpotCall: NounCall {
     case stats(days: Int, spot: String?, format: Stats.Form, byVersion: Bool = false)
     case show(String)
     case list(core: Bool, form: PrintForm)
-    case add(String?, isConfirmed: Bool, clash: SpotClash?)
+    case add(String?, isConfirmed: Bool, clash: SpotClash?, name: String? = nil)
     case browse(String)
     case remove(String)
     case allow(String, use: String)
@@ -49,15 +49,17 @@ public enum SpotCall: NounCall {
             "list", "[--core] [--json]") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list(core: $0.has("--core"), form: $0.form) : nil }
         },
-        CommandVerb("browse", "<server>", rule: CallRule(use: .network, used: "listed the spots of a server")) { $0.one.map(Self.browse) },
+        CommandVerb("browse", "<server>", rule: CallRule(use: .network, used: "listed the portals of a server")) { $0.one.map(Self.browse) },
         CommandVerb(
-            "add", "[git url | folder | file.spot | link to one spot | address of a spot on a server] [--yes] [--replace | --keep-both]",
+            "add", "[git url | folder | file.spot | link to one spot | address of a portal] [--name <words>] [--yes] [--replace | --keep-both]",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }
             let clash: SpotClash? = fit.has("--replace") ? .replace : fit.has("--keep-both") ? .keepBoth : nil
             guard clash == nil || fit.rest.first.map(StoreSource.namesOneSpot) == true else { return nil }
-            return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash)
+            let name = fit.value("--name")
+            guard name == nil || fit.rest.first.flatMap(SpotAddress.init(text:))?.spot != nil else { return nil }
+            return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash, name: name)
         },
         CommandVerb(
             "allow", "<id> <use>",

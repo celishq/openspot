@@ -74,6 +74,33 @@ final class PortalTests: XCTestCase {
         XCTAssertEqual(try places.lock.entries().map(\.source), [address])
     }
 
+    func testEachNamedCopyOfAPortalIsASpotOfItsOwnThatTheSameNameUpdates() async throws {
+        serve("/spots/cities/spot.toml", Self.cities)
+        let address = "\(server)/spots/cities"
+
+        let home = try await run(["spot", "add", address, "--name", "Home clocks", "--yes"])
+        let work = try await run(["spot", "add", address, "--name", "Work clocks", "--yes"])
+        let again = try await run(["spot", "add", address, "--name", "Work clocks", "--yes"])
+        try FileManager.default.createDirectory(at: spots.appendingPathComponent("mine.spot"), withIntermediateDirectories: true)
+        let taken = try await run(["spot", "add", address, "--name", "Mine", "--yes"])
+
+        XCTAssertEqual(home.code, 0, home.errors)
+        XCTAssertEqual(work.code, 0, work.errors)
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("home-clocks.spot")).title, "Home clocks")
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).title, "Work clocks")
+        XCTAssertEqual(Manifest(folder: spots.appendingPathComponent("work-clocks.spot")).address?.url.absoluteString, address)
+        XCTAssertEqual(again.code, 0, again.errors)
+        XCTAssertEqual(taken.code, 1)
+        XCTAssertTrue(taken.errors.contains("mine"), taken.errors)
+        XCTAssertEqual(Set(try places.lock.entries().map(\.name)), ["home-clocks", "work-clocks"])
+    }
+
+    func testANameIsOnlyForTheAddressOfAPortal() async throws {
+        let named = try await run(["spot", "add", root.path, "--name", "Mine"])
+
+        XCTAssertEqual(named.code, 2)
+    }
+
     func testAddOfAnAddressWhoseServerHasNoSuchSpotSaysWhyAndAddsNothing() async throws {
         serve("/spots/nope/spot.toml", #"{ "error": "This server has no spot nope." }"#, status: 404)
 
