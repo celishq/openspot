@@ -391,6 +391,7 @@
 		27E008161ACF7802E1EFCD7E /* SpotFrontApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 309F909829AFDF4A7CF6048A /* SpotFrontApp.swift */; };
 		27E4F01A46C8DC5CD7BC7CED /* SpotTileWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CEE50640BB4B4094FEC9B2 /* SpotTileWords.swift */; };
 		28192F5473BB321870432237 /* CalendarClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BF346FA7DED06460906411 /* CalendarClock.swift */; };
+		28621EE3A1D66E4328EC46A1 /* StillSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72F19C977686285AF7F2FFB /* StillSheet.swift */; };
 		287B3ACBCCF78EB27FCE6D48 /* Notice.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF189C1ED15A4C23F6B1C372 /* Notice.swift */; };
 		287E2073A66E312830426B61 /* CGPoint+Lean.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BA7195F615B889EB1CDCC96 /* CGPoint+Lean.swift */; };
 		28861129BD1907E1AC1D63CE /* TimeWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3208F97226EB590F47DF295A /* TimeWords.swift */; };
@@ -3988,6 +3989,7 @@
 		A6E0B4816FA459ABFDA4CCAF /* SpotBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotBackdrop.swift; sourceTree = "<group>"; };
 		A6EF0F99516DCD261B7D8FC1 /* NostrEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NostrEvent.swift; sourceTree = "<group>"; };
 		A71B77356DC3C3E02FC5B814 /* AccountUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountUnlock.swift; sourceTree = "<group>"; };
+		A72F19C977686285AF7F2FFB /* StillSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StillSheet.swift; sourceTree = "<group>"; };
 		A738A64497437666479F8FF9 /* UseFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UseFacts.swift; sourceTree = "<group>"; };
 		A73EE865D4CDC1AFAA41DF75 /* SpotHandleArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotHandleArea.swift; sourceTree = "<group>"; };
 		A759B5AB6116482FCC477610 /* HandleCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandleCheck.swift; sourceTree = "<group>"; };
@@ -7553,6 +7555,7 @@
 				876960A3385A95535F4D7ACB /* SheetTransition.swift */,
 				4992CFCA1BCD93F7BFAF6823 /* SpotsModel+FormKeys.swift */,
 				35F8AE10102DDC68D82A0570 /* SpotsModel+Sheet.swift */,
+				A72F19C977686285AF7F2FFB /* StillSheet.swift */,
 				29308FF61E3E5476FE787CF6 /* WebPictures.swift */,
 			);
 			path = Sheet;
@@ -9588,6 +9591,7 @@
 				C779A7C66F2F62564A6E7E0A /* StatsMetrics.swift in Sources */,
 				B64F9C8852302E5502DEF13E /* StayMode.swift in Sources */,
 				0B7207719678A66450D968D3 /* StillLoads.swift in Sources */,
+				28621EE3A1D66E4328EC46A1 /* StillSheet.swift in Sources */,
 				2F0516CBEF7C557F6593157D /* Store+Publish.swift in Sources */,
 				40E38D70C20AACC94C83C9A7 /* Store+Read.swift in Sources */,
 				B845279EF8267BE06A2BA3C3 /* Store.swift in Sources */,

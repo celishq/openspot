@@ -10,6 +10,15 @@ final class SheetLayoutTests: XCTestCase {
         try XCTUnwrap(SheetParts(output: output(text)))
     }
 
+    func testAStillSheetOfPartsAndAListEndsUnderItsLastRow() {
+        let sheet = { (rows: Int) in
+            StillSheet(output: self.output("frame=\nclass=gap-inner\n\ntext=a\nvalue=A\n\nbox=list\nrole=list\n" + (0..<rows).map { "\nitem=i\($0)\nparent=list\ntitle=I\n" }.joined())).size.height
+        }
+
+        XCTAssertLessThan(sheet(4), SpotTokens.sheetMaxHeight)
+        XCTAssertEqual(sheet(4) - sheet(3), SpotTokens.listRow + SpotTokens.listRowGap)
+    }
+
     func testOnlyAMultilineFieldWithNoHeightAndNoPlaceTakesTheFreeHeight() {
         let cases: [(field: String, grows: Bool?)] = [
             ("field=a\ntitle=Name\n", nil),

@@ -7,18 +7,19 @@ struct PlaygroundSheet: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.spotMaterial) private var material
     @State private var look: ColorScheme?
-    @State private var sample: (panel: SheetParts, list: ItemList)?
+    @State private var sample: StillSheet?
 
     private static let seed = "playground"
 
     var body: some View {
-        let list = sample?.list ?? ItemList()
         ZStack {
-            if material == .glass {
-                SpotWallpaper(seed: Self.seed)
-                sheet(list: list)
-            } else {
-                SpotPictureStage(size: SpotSheetBody.size(of: sample?.panel, list: list), radius: SpotTokens.cardRadius, seed: Self.seed) { sheet(list: list) }
+            if let sample {
+                if material == .glass {
+                    SpotWallpaper(seed: Self.seed)
+                    sheet(sample)
+                } else {
+                    SpotPictureStage(size: sample.size, radius: SpotTokens.cardRadius, seed: Self.seed) { sheet(sample) }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -28,15 +29,12 @@ struct PlaygroundSheet: View {
                 .padding(SpotTokens.padding)
         }
         .onChange(of: output, initial: true) {
-            let list = SpotSheetPicture.list(of: output)
-            var panel = SheetParts(output: output)
-            panel.fit(list)
-            sample = (panel, list)
+            sample = StillSheet(output: output)
         }
     }
 
-    private func sheet(list: ItemList) -> some View {
-        SpotSampleSheet(panel: sample?.panel, list: list) {
+    private func sheet(_ sample: StillSheet) -> some View {
+        SpotSampleSheet(sheet: sample) {
             SpotSheetTitle(title: output.root?.value("title") ?? title, subtitle: output.root?.value("detail"))
         }
     }

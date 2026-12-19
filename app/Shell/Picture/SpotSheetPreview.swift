@@ -2,17 +2,16 @@ import OpenspotCore
 import SwiftUI
 
 struct SpotSheetPreview: View {
-    let panel: SheetParts?
+    let sheet: StillSheet
     var title = "Sheet"
     var subtitle = "Preview"
     var symbol = "square.dashed"
     var onSet: (SpotPart, String) -> Void = { _, _ in }
     var onPress: (SpotPart) -> Void = { _ in }
-    var list = ItemList()
     var seed = ""
 
     var body: some View {
-        let frame = SpotSheetBody.size(of: panel, list: list)
+        let frame = sheet.size
         VStack(alignment: .leading, spacing: SpotTokens.rowGap) {
             HStack(spacing: SpotTokens.wordsGap) {
                 Image(systemName: symbol)
@@ -27,7 +26,7 @@ struct SpotSheetPreview: View {
                 Spacer()
                 SpotRoundButton(icon: .symbol("xmark"), label: "Close") {}
             }
-            SpotSheetBody(panel: panel, list: list, search: title, onSet: onSet, onPress: onPress)
+            SpotSheetBody(panel: sheet.panel, list: sheet.list, search: title, onSet: onSet, onPress: onPress)
         }
         .padding(SpotTokens.padding)
         .frame(width: frame.width, height: frame.height, alignment: .topLeading)
