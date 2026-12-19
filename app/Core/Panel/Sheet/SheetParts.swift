@@ -66,7 +66,7 @@ public struct SheetParts: Equatable, Sendable {
     }
 
     private static func height(of tree: ViewTree, shownIn variants: Set<Style.Variant>, room: CGFloat, list: CGFloat?) -> CGFloat {
-        tree.height(in: SpotTokens.partsWidth, variants: variants, list: list).map { min($0, room) } ?? room
+        tree.height(in: SpotTokens.partsWidth, variants: variants, known: KnownSizes(list: list)).map { min($0, room) } ?? room
     }
 
     mutating func fit(_ list: ItemList) {
