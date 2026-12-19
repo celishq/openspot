@@ -101,6 +101,8 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="files"></a>`files`        | List of text | None              | The only folders of yours the spot reads and writes, besides its own folders and what people give it, each starting with `/` or `~`. `["~"]` is your whole home folder. Your spot gets each one as a `setting.files=` line. See [Reach only some folders](../remember/settings.md#reach-only-some-folders). |
 | <a id="build"></a>`build`        | Text         | None              | The command line that makes `main`, such as `"make"`. See [The program](#the-program). |
 | <a id="views"></a>`views`        | List of text | None              | The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See [Draw your own view](../further/views.md). |
+| <a id="float-at"></a>`float-at`  | Text         | `"pointer"`       | Where your spot's float opens: `"pointer"`, or `"text-cursor"`, beside the text cursor of the front app, such as for a value to paste. Openspot falls back to the pointer when the app doesn't say where its cursor is. |
+| <a id="enabled"></a>`enabled`    | Bool         | `true`            | `false` installs your spot turned off, so it runs nothing and shows nowhere until people turn on Use in its Settings. The Hub lists it, marked Off. Give it to a spot that keeps what people do, such as what they copy. |
 | <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share. It stays the same when you rename the folder; see [The .spot file](spot-file.md). |
 | <a id="protocol"></a>`protocol`  | Number       | `1`               | The version of the protocol the spot speaks. Openspot refuses a newer major version and asks people to update. |
 
@@ -203,7 +205,8 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | ------------- | -------------- | -------------- | -------------- | ---- |
 | `app`         | Quit or update Openspot, and change its theme, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, and `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot` | Nothing | |
 | `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, `action add`, `remove` or `list` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
-| `screen`      | Take a screenshot or a recording. | `screen sources`, `screen shot`, `screen record start`, `screen record stop`, `screen record status` | Screen Recording for `screen shot` and `screen record start`; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
+| `screen`      | Take a screenshot. | `screen sources`, `screen shot` | Screen Recording for `screen shot` | |
+| `record`      | Record the screen. | `screen record start`, `screen record stop`, `screen record status` | Screen Recording; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
 | `windows`     | Read and move the windows of other apps. | `window frame`, `window move`, `window list` | Accessibility | Your spot may list `openspot.window.open` and `openspot.window.close` in `[on]`. |
 | `color`       | Pick a colour on the screen. | `color pick` | Nothing | |
 | `clipboard`   | Copy to the clipboard. | `clipboard copy` | Nothing | |
@@ -216,7 +219,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `display`     | List the displays, and turn one off and on. | `display list`, `display off`, `display on` | Nothing | |
 | `apps`        | Ask another app to quit. | `app quit` with a bundle ID | Nothing | |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
-| `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, and `timeline keep`, `timeline pause` and `timeline resume`, which only people make | Nothing | |
+| `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, and `timeline pause`, `timeline resume`, `timeline delete`, `timeline lock`, `timeline unlock` and `timeline open`, which only people make | Nothing | |
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
@@ -275,7 +278,8 @@ names each one, with why, and the review shows each:
 ```
 
 - `[uses.spots]` lists the ids of the spots your spot may run, read and change. A call that names another spot, such as
-  `setting get --spot <id>`, fails.
+  `setting get --spot <id>`, fails. `timeline list --all` fails too, since it reads every spot.
+- A spot with both `spots` and `timeline` can read the timelines of other spots, so its level counts it as reading.
 - `[uses.app]` lists the calls your spot makes, such as `"panel press"`. Any other call of `app` fails.
 - `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
   Full access, since these reach every spot's data or the app itself. See [A spot reads or sends](../../TRUST.md#a-spot-reads-or-sends).
@@ -354,6 +358,8 @@ A setting's table takes these keys:
 | `takes`       | The kinds of file that a `file` or `[file]` setting takes, as [`takes`](#actionsid) of an action does. `["app"]` picks apps, starting in Applications. |
 
 A setting with neither a value nor a `default` sends no line.
+
+`float` names the key of your spot's float, which people change in its Settings. It takes only a `default`, such as `float = { default = "option+cmd+v" }`, which Openspot gives the float when people turn your spot on, unless another key already uses it.
 
 ## [actions.\<id\>]
 

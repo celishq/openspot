@@ -84,24 +84,18 @@ extension SettingsView {
     }
 
     var themeForm: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
-            SettingsSheetTitle(title: "Make a theme", line: "Describe the look you want. Copy the prompt, and give it to your coding agent.")
+        Dialog(title: "Make a theme", line: "Describe the look you want. Copy the prompt, and give it to your coding agent.", symbol: SettingsPage.Section.look.symbol, color: SpotTheme.settings(.look)) {
             TextField("Warm colours, round corners, clear glass", text: $themeWish, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(SpotTokens.pageWishLines, reservesSpace: true)
                 .onChange(of: themeWish) { isThemeCopied = false }
-            HStack(spacing: SpotTokens.pageRowGap) {
-                Spacer()
-                Button("Cancel") { isThemeAsked = false }
-                    .keyboardShortcut(.cancelAction)
-                Button(isThemeCopied ? "✓ Copied" : "Copy Prompt") { copyThemePrompt() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.return, modifiers: .command)
-            }
-            .controlSize(.large)
-            .padding(.top, SpotTokens.pageSheetTop)
+        } buttons: {
+            Button("Cancel") { isThemeAsked = false }
+                .keyboardShortcut(.cancelAction)
+            Button(isThemeCopied ? "✓ Copied" : "Copy Prompt") { copyThemePrompt() }
+                .buttonStyle(.dialogMain)
+                .keyboardShortcut(.return, modifiers: .command)
         }
-        .settingsSheet()
     }
 
     private func copyThemePrompt() {

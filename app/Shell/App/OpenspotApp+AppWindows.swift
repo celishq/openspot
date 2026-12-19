@@ -18,6 +18,10 @@ extension OpenspotApp: AppWindows {
         Task { _ = await model.showStore(source: file.path) }
     }
 
+    func openTimeline(spot: String?) {
+        Task { await TimelineWindow.show(model: model, spot: spot) }
+    }
+
     func alert(_ ask: AccessGrant) {
         windows.alert(ask)
     }

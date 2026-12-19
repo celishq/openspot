@@ -225,7 +225,7 @@ public struct Spot: Equatable, Sendable {
         let commands = self.commands.filter { !$0.changes }.map { action in
             SpotRows.Key(act: .command(action.id), title: action.title ?? "", icon: action.icon ?? icon, isChangeable: isChangeable(action.id), takesTurns: action.takesTurns)
         }
-        let float = offers(.float) ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
+        let float = offers(.float) ? [SpotRows.Key(act: .float, title: self.floatsAtTextCursor ? "Float at the text cursor" : SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 
@@ -239,7 +239,8 @@ public struct Spot: Equatable, Sendable {
             keys: settingKeys,
             defaults: defaults,
             name: self.name,
-            chosen: Set(self.actions.map(\.id))
+            chosen: Set(self.actions.map(\.id)),
+            shipsOff: self.isBuiltIn ? nil : self.shipsOff
         )
         return spot
     }
@@ -291,6 +292,14 @@ public struct Spot: Equatable, Sendable {
         guard isHidden, self.isAttachmentSource else { return self }
         var spot = self
         spot.isAttachmentHidden = true
+        return spot
+    }
+
+    func turning(_ setting: String?) -> Spot {
+        let isOff = !(setting.flatMap(Bool.init) ?? !self.shipsOff)
+        guard self.host == nil, !self.isBuiltIn, isOff != self.isOff else { return self }
+        var spot = self
+        spot.isOff = isOff
         return spot
     }
 

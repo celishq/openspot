@@ -8,43 +8,33 @@ struct SettingsFormSheet: View {
     var body: some View {
         let draft = session.draft
         VStack(spacing: 0) {
+            DialogHead(title: draft.form.title, line: nil) { SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile) }
+                .padding([.horizontal, .top], SpotTokens.dialogInset)
             Form {
                 if let sole = draft.form.soleChoice {
-                    Section { picker(sole, in: draft) } header: { header(draft) }
+                    Section { picker(sole, in: draft) }
                 } else {
-                    Section { ForEach(draft.form.fields, id: \.name) { field($0, in: draft) } } header: { header(draft) }
+                    Section { ForEach(draft.form.fields, id: \.name) { field($0, in: draft) } }
                 }
             }
             .formStyle(.grouped)
             .frame(height: SpotTokens.pageFormHeight)
-            HStack(spacing: SpotTokens.pageRowGap) {
-                Spacer()
+            DialogFoot {
                 if draft.isWhole {
                     Button("Done") { model.cancelSettingsForm() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.dialogMain)
                         .keyboardShortcut(.defaultAction)
                 } else {
                     Button("Cancel") { model.cancelSettingsForm() }
                         .keyboardShortcut(.cancelAction)
                     Button("Save") { model.submitSettingsForm() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.dialogMain)
                         .keyboardShortcut(.return, modifiers: .command)
                 }
             }
-            .controlSize(.large)
-            .padding(SpotTokens.pageSheetPadding)
+            .padding([.horizontal, .bottom], SpotTokens.dialogInset)
         }
         .frame(width: SpotTokens.pageSheetWidth)
-    }
-
-    private func header(_ draft: FormDraft) -> some View {
-        HStack(spacing: SpotTokens.pageCompactGap) {
-            SpotIcon(spot: session.entry.spot, side: SpotTokens.pageRowTile)
-            Text(draft.form.title)
-                .font(SpotType.pageGroup)
-                .foregroundStyle(.primary)
-        }
-        .textCase(nil)
     }
 
     private func picker(_ field: ItemForm.Field, in draft: FormDraft) -> some View {

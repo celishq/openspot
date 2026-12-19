@@ -115,6 +115,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         }, app: ModelApp(model: model, update: update), runs: model.runs)
         self.api = api
         model.runs.api = api
+        PictureFile.sealed.withLock { $0 = model.runs.timelinePictures }
         model.runs.cache.listenForMemoryPressure()
         Task { await launch(update: update, api: api) }
     }

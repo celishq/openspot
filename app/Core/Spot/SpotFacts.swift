@@ -13,6 +13,10 @@ public struct SpotFacts: Equatable, Sendable {
     public let isAttachmentSource: Bool
     public internal(set) var isAttachmentHidden = false
     public internal(set) var isMenuHidden = false
+    public internal(set) var shipsOff = false
+    public internal(set) var floatsAtTextCursor = false
+    public internal(set) var floatKey: Trigger?
+    public internal(set) var isOff = false
     public internal(set) var order: Int
     public internal(set) var installDate: Date?
     public let host: HostSheet?

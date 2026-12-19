@@ -403,6 +403,14 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "kept")
     }
 
+    func testTheCommandOfAnAppInTheHomeFolderReadsItsOwnInfoSoItReachesThatApp() {
+        let helpers = "/h/Developer/Openspot Nightly.app/Contents/Helpers"
+
+        let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h", programs: [helpers, "/usr/bin"])
+
+        XCTAssertTrue(words.contains { $0.hasSuffix("=/h/Developer/Openspot Nightly.app/Contents/Info.plist") }, words.joined(separator: " "))
+    }
+
     func testTheHelperProcessOfAnInlineSpotWritesTheFoldersItsSpotMay() async throws {
         let bin = folder.appendingPathComponent("bin", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)

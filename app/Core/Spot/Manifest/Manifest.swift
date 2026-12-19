@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "id", "files"
+        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "float-at", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey]
     static let usesKey = "uses"
@@ -17,12 +17,16 @@ public struct Manifest: Equatable, Sendable {
     static let protocolKey = "protocol"
     static let protocolMajor = 1
     static let stayKey = "stay"
+    static let enabledKey = "enabled"
+    static let floatAtKey = "float-at"
+    static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
 
     struct Script {
         var values: [String: [String]] = [:]
         var written: [String] = []
         var settings: [Setting] = []
+        var floatKey: Trigger?
         var actions: [Action] = []
         var bindings: [Binding] = []
         var events: [Event] = []
@@ -40,8 +44,11 @@ public struct Manifest: Equatable, Sendable {
                     try takeUses(pairs.sorted { $0.key < $1.key })
                     continue
                 }
-                if key == Manifest.stayKey, case .boolean = value {} else if key == Manifest.stayKey {
-                    throw SpotError.fault("\(Manifest.fileName): stay takes true or false, such as stay = true.")
+                if key == Manifest.floatAtKey, case .string(let place) = value, !Manifest.floatPlaces.contains(place) {
+                    throw SpotError.fault("\(Manifest.fileName): float-at takes \"pointer\" or \"text-cursor\", such as float-at = \"text-cursor\".")
+                }
+                if [Manifest.stayKey, Manifest.enabledKey].contains(key), case .boolean = value {} else if [Manifest.stayKey, Manifest.enabledKey].contains(key) {
+                    throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \(key == Manifest.stayKey).")
                 }
                 written.append(key)
                 var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }
@@ -131,6 +138,9 @@ public struct Manifest: Equatable, Sendable {
     public let bindings: [Binding]
     public let events: [Event]
     public let stay: Bool?
+    public let enabled: Bool?
+    public let floatAt: String?
+    public let floatKey: Trigger?
     public let triggers: Triggers
     public let reasons: [String: String]
     public let authorizedHosts: [AuthorizedHost: String]
@@ -199,6 +209,9 @@ public struct Manifest: Equatable, Sendable {
         bindings = script.bindings
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
+        enabled = text(Self.enabledKey).flatMap(Bool.init)
+        floatAt = text(Self.floatAtKey)
+        floatKey = script.floatKey
         triggers = script.triggers
         reasons = script.reasons
         authorizedHosts = script.authorizedHosts
@@ -278,7 +291,14 @@ public struct Manifest: Equatable, Sendable {
             let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0]) || path.count == 2 && path[0] == usesKey && SpotUse(rawValue: path[1]).map(listedUses.contains) == true
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
-                script.settings += try section.keys.map { key in
+                let float = GlobalKey.Act.float.setting
+                if section.keys.contains(float) {
+                    guard case .table(let fields)? = section[float], fields.count == 1, case .string(let text)? = fields["default"], let key = Trigger(text: text) else {
+                        throw SpotError.fault("\(fileName): \(heading) \(float) takes only the key it starts with, such as \(float) = { default = \"option+cmd+v\" }.")
+                    }
+                    script.floatKey = key
+                }
+                script.settings += try section.keys.filter { $0 != float }.map { key in
                     guard Setting.isKey(key) else { throw SpotError.fault("\(fileName): \(heading) has a key with a space: \(key).") }
                     return Setting(try Parameter(name: key, value: section[key], keys: Parameter.settingKeys, place: "\(heading) \(key)"))
                 }

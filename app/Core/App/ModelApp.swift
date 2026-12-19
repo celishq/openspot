@@ -155,6 +155,10 @@ public struct ModelApp: RunningApp {
         await model.changeSetting(key, of: spot)
     }
 
+    public func openTimeline(spot: String?) async {
+        await model.showTimeline(about: spot)
+    }
+
     public func allows(_ reason: String) async -> Bool {
         await model.allows(reason)
     }

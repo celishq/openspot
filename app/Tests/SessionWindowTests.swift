@@ -130,7 +130,7 @@ final class SessionWindowTests: PanelCase {
         try await wait("the history of clips") { self.model.flow.current?.spot == "copies" && self.model.searchText.isEmpty }
     }
 
-    func testCommandYOnACardOpensTheTimelineWithTheWordOfThatSpotTyped() async throws {
+    func testCommandYOnACardOpensTheTimelineWindowFilteredToThatSpot() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -140,8 +140,8 @@ final class SessionWindowTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "y", isCommand: true)))
 
-        try await wait("the timeline of other") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText == "spot:other " }
-        XCTAssertNil(model.flow.current?.query)
+        try await wait("the Timeline window of other") { self.host.timelineSpots == ["other"] }
+        XCTAssertNil(model.flow.current)
     }
 
     func testShiftCommandYIsTheDefaultKeyOfTheTimeline() throws {
@@ -163,7 +163,7 @@ final class SessionWindowTests: PanelCase {
         XCTAssertNil(model.flow.current?.query)
     }
 
-    func testSlashTimelineAndReturnOpensTheTimelineAndKeepsThePanel() async throws {
+    func testSlashTimelineAndReturnOpensTheTimelineWindow() async throws {
         let core = folder.appendingPathComponent("core", isDirectory: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -174,10 +174,7 @@ final class SessionWindowTests: PanelCase {
         model.query = "/timeline"
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "return")))
 
-        try await wait("the timeline") { self.model.flow.current == FlowSheet(spot: SpotsModel.timelineSpot) && self.model.searchText.isEmpty }
-        try await wait("the rows of the timeline") { self.model.runsByID[SpotsModel.timelineSpot]?.list.all.isEmpty == false }
-        XCTAssertEqual(host.dismissals, 0)
-        XCTAssertNotNil(model.openSheetID)
+        try await wait("the Timeline window") { self.host.timelineOpens == 1 }
     }
 
     func testTheFirstCommandBracketOnThePanelSkipsThePlaceItShows() async throws {

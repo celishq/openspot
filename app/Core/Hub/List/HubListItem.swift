@@ -34,6 +34,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var updated: String?
     public var published: Date?
     public var isEdited = false
+    public var isOff = false
     public var search: SearchText?
 
     public var spot: Spot? {
@@ -124,6 +125,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var mark: HubMark? {
         switch kind {
         case .store: hasUpdate ? .update : isInstalled ? .installed : .get
+        case .spot where isOff: .off
         case .spot: need.map(HubMark.needsYou) ?? (hasUpdate ? .update : isChanged ? .changed : isRunning ? .running : nil)
         case .page, .row: nil
         }

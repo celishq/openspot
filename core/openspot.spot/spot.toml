@@ -458,24 +458,18 @@ offers = ["attachments"]
 inputs.url = { type = "url", required = true, description = "The link to paste into the app in front" }
 
 [scripts.timeline]
-main = "timeline.js"
+main = "timeline-window.js"
 title = "Timeline"
 icon = "clock.arrow.circlepath"
-detail = "What you copied, newest first"
+detail = "What your spots kept, over time"
 keywords = ["timeline", "history"]
-uses = { timeline = "Shows the Timeline.", spots = "Reads the timelines of other spots.", clipboard = "Copies an entry.", paste = "Types an entry into your app." }
+uses = { timeline = "Opens, pauses and deletes from your Timeline." }
 
 [scripts.timeline.on]
-"openspot.sheet.open" = true
-"openspot.sheet.text" = true
-"openspot.sheet.more" = true
-search = true
 command = ["timeline"]
 
-[scripts.timeline.actions.sessions]
-title = "Recent Sessions"
-icon = "clock"
-close = false
+[scripts.timeline.actions.open]
+title = "Open Timeline"
 
 [scripts.timeline.actions.pause]
 title = "Pause Timeline for an Hour"
@@ -483,15 +477,10 @@ title = "Pause Timeline for an Hour"
 [scripts.timeline.actions.resume]
 title = "Resume Timeline"
 
-[scripts.timeline.actions.restore]
-
-
-[scripts.timeline.settings]
-keep = { type = "choice", title = "Keep for", icon = "calendar", options = ["7 days", "30 days", "90 days", "365 days"], default = "30 days" }
-in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass", default = false }
-morning = { type = "choice", title = "Start the morning at", description = "Today's copies fold into Morning from this hour.", icon = "sunrise", options = ["4:00", "5:00", "6:00", "7:00", "8:00", "9:00"], default = "5:00" }
-afternoon = { type = "choice", title = "Start the afternoon at", description = "Today's copies fold into Afternoon from this hour.", icon = "sun.max", options = ["11:00", "12:00", "13:00", "14:00"], default = "12:00" }
-evening = { type = "choice", title = "Start the evening at", description = "Today's copies fold into Evening from this hour.", icon = "sunset", options = ["16:00", "17:00", "18:00", "19:00", "20:00"], default = "17:00" }
+[scripts.timeline.actions.delete-recent]
+title = "Delete the Last 15 Minutes"
+icon = "trash"
+confirm = "Deleting the last 15 minutes."
 
 [scripts.forget.actions.forget]
 

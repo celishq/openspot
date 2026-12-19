@@ -54,7 +54,7 @@ copy of. To take an entry out, run `openspot timeline forget <id>`, and to bring
 
 Moods adds an entry only when people press. Some spots keep what happens while nobody looks, such as each copy you
 make. A spot [gets every event](../reference/protocol.md#when-an-event-reaches-your-spot) of its `[on]`, even while the
-panel is closed, so it can add an entry for each one. The Clipboard spot keeps each copy this way:
+panel is closed, so it can add an entry for each one. Clipboard History keeps each copy this way, in JavaScript:
 
 ```sh norun
 openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline add >/dev/null ;;
@@ -63,7 +63,8 @@ openspot.clipboard.change) openspot clipboard read --blocks | openspot timeline 
 ## Read another spot's timeline
 
 A spot reads only its own timeline by default. `openspot timeline list --spot <id>` reads another spot's; see
-[List](../reference/timeline-and-sessions.md#list). [timeline list](../reference/commands-keep.md#timeline-list) says when your sheet
+[List](../reference/timeline-and-sessions.md#list). It needs [`spots`](../reference/spot-toml.md#usesspots-and-usesapp), which
+then counts as reading what you do, so name only the spots you read in `[uses.spots]`. [timeline list](../reference/commands-keep.md#timeline-list) says when your sheet
 shows it again.
 
 ## The whole spot

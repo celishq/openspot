@@ -31,6 +31,7 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     override func sendEvent(_ event: NSEvent) {
         if event.type == .flagsChanged { book?.keyboard.hold(event.pressedModifiers) }
         if record(event) || takesEvent(event) { return }
+        if event.type == .keyDown, event.actionKey == ActionKey(name: "w", isCommand: true) { return performClose(nil) }
         if event.type == .keyDown, let key = event.actionKey, !key.isCommand, !textKeeps(key) {
             if key.name == "escape", !(firstResponder is NSText), book?.recording == nil { return takesEscape() ? () : performClose(nil) }
         }

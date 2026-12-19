@@ -34,6 +34,7 @@ public final class SpotRuns {
     public nonisolated let media = LiveMediaShelf()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
+    @ObservationIgnored var timelineReader: (@MainActor () -> Void)?
     @ObservationIgnored private(set) lazy var remoteSpotSession = fetch.session()
     public nonisolated let cache: SpotCache
     @ObservationIgnored let stopPause: TimeInterval
@@ -137,11 +138,13 @@ public final class SpotRuns {
         schedule: URL? = nil,
         callers: SpotCallers = SpotCallers(),
         cache: SpotCache? = nil,
-        timeline: URL? = nil
+        timeline: URL? = nil,
+        timelineKey: TimelineKey? = nil,
+        timelineLock: TimeInterval? = nil
     ) {
         self.environment = environment
         self.cache = cache ?? .standard(environment: environment)
-        self.timeline = Timeline(folder: timeline ?? FileManager.default.temporaryDirectory.appendingPathComponent("openspot-timeline-\(UUID().uuidString)", isDirectory: true))
+        self.timeline = Timeline(folder: timeline ?? FileManager.default.temporaryDirectory.appendingPathComponent("openspot-timeline-\(UUID().uuidString)", isDirectory: true), key: timelineKey, lockAfter: timelineLock)
         self.callers = callers
         self.log = log
         usage = StatsLog(folder: stats, at: clock.now(), now: clock.now)

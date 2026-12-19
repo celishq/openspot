@@ -29,14 +29,30 @@ public struct ScreenPlace: Sendable {
         return screens.contains { $0.frame.contains(middle) } ? kept : origin(of: size, window: window, pointer: pointer)
     }
 
-    public func origin(of size: CGSize, under pointer: CGPoint) -> CGPoint? {
+    public func origin(of size: CGSize, at anchor: FloatAnchor) -> CGPoint? {
+        switch anchor {
+        case .pointer(let pointer): origin(of: size, under: pointer)
+        case .menuItem(let item): origin(ofDropdown: size, under: item)
+        case .caret(let caret): origin(ofCaret: size, under: caret)
+        }
+    }
+
+    private func origin(of size: CGSize, under pointer: CGPoint) -> CGPoint? {
         guard let area = screen(window: nil, pointer: pointer)?.area else { return nil }
         let x = min(max(pointer.x - size.width / 2, area.minX), area.maxX - size.width)
         let y = min(max(pointer.y - size.height / 2, area.minY), area.maxY - size.height)
         return CGPoint(x: x.rounded(.down), y: y.rounded(.down))
     }
 
-    public func origin(ofDropdown size: CGSize, under item: CGRect) -> CGPoint? {
+    private func origin(ofCaret size: CGSize, under caret: CGRect) -> CGPoint? {
+        guard let area = (screens.first { $0.frame.intersects(caret) } ?? screens.first)?.area else { return nil }
+        let x = min(max(caret.minX, area.minX), area.maxX - size.width)
+        let below = caret.minY - SpotTokens.dropdownGap - size.height
+        let y = below >= area.minY ? below : min(caret.maxY + SpotTokens.dropdownGap, area.maxY - size.height)
+        return CGPoint(x: x.rounded(.down), y: y.rounded(.down))
+    }
+
+    private func origin(ofDropdown size: CGSize, under item: CGRect) -> CGPoint? {
         guard let area = (screens.first { $0.frame.intersects(item) } ?? screens.first)?.area else { return nil }
         let x = min(max(item.minX, area.minX), area.maxX - size.width)
         let y = max(area.maxY - SpotTokens.dropdownGap - size.height, area.minY)

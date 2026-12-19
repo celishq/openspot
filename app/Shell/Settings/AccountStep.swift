@@ -7,20 +7,17 @@ protocol AccountStep: View {
 
 extension AccountStep {
     func title(_ title: String, _ line: String) -> some View {
-        SettingsSheetTitle(title: title, line: line)
+        DialogHead(title: title, line: line, symbol: SettingsPage.Section.account.symbol, color: SpotTheme.settings(.account))
     }
 
     func buttons<Leading: View, Main: View>(@ViewBuilder leading: () -> Leading = { EmptyView() }, cancel: String = "Cancel", @ViewBuilder _ main: () -> Main) -> some View {
-        HStack(spacing: SpotTokens.pageRowGap) {
+        DialogFoot {
             leading()
-            Spacer()
             Button(cancel) { step = nil }
                 .keyboardShortcut(.cancelAction)
             main()
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.dialogMain)
                 .keyboardShortcut(.defaultAction)
         }
-        .controlSize(.large)
-        .padding(.top, SpotTokens.pageSheetTop)
     }
 }

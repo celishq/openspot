@@ -72,6 +72,13 @@ final class FakeHost: SpotsHost {
 
     var allowsActs = true
     var asked: [String] = []
+    var timelineOpens = 0
+    var timelineSpots: [String?] = []
+
+    func openTimeline(spot: String?) {
+        timelineOpens += 1
+        timelineSpots.append(spot)
+    }
 
     var openedStores: [URL] = []
 

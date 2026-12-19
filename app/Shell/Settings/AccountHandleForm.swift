@@ -33,9 +33,7 @@ struct AccountHandleForm: View {
                         .help("How Your Account Works")
                         .accessibilityLabel("How Your Account Works")
                         .popover(isPresented: $isHowShown, arrowEdge: .bottom) {
-                            SettingsExplainer(symbol: "person.badge.key", color: SpotTheme.settings(.general), title: "How Your Account Works", line: "Openspot signs each spot you publish. There is no email, password or server.", facts: AccountStatus.about)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .settingsSheet()
+                            DialogExplanation(symbol: "person.badge.key", color: SpotTheme.settings(.general), title: "How Your Account Works", line: "Openspot signs each spot you publish. There is no email, password or server.", facts: AccountStatus.about)
                         }
                 }
                 Text("It's how people see you on the spots you share.")

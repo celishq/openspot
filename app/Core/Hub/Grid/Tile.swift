@@ -31,7 +31,7 @@ public struct Tile: Identifiable, Equatable, Sendable {
 
     public var hint: String? {
         switch mark {
-        case .needsYou, .update, .changed, .running: mark?.title
+        case .needsYou, .update, .changed, .running, .off: mark?.title
         case .get, .installed, nil: note
         }
     }

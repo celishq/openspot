@@ -19,11 +19,11 @@ public enum ScreenCall: NounCall {
         },
         CommandVerb(
             "record start", "[source] [input]... [--cursor] [--events file] [file | -]",
-            rule: CallRule(use: .screen, used: recording, inShow: .captures, flags: .events, needs: [.screen], mayNeed: [.camera, .microphone, .input])
+            rule: CallRule(use: .record, used: recording, inShow: .captures, flags: .events, needs: [.screen], mayNeed: [.camera, .microphone, .input])
         ) { words in
             ScreenCapture(words: words.rest, records: true).map(Self.recordStart)
         },
-        CommandVerb("record stop", "", rule: CallRule(use: .screen, used: recording, inShow: .captures, flags: .events)) { $0.none ? Self.recordStop : nil },
-        CommandVerb("record status", "", rule: CallRule(use: .screen, used: recording, flags: .events)) { $0.none ? Self.recordStatus : nil }
+        CommandVerb("record stop", "", rule: CallRule(use: .record, used: recording, inShow: .captures, flags: .events)) { $0.none ? Self.recordStop : nil },
+        CommandVerb("record status", "", rule: CallRule(use: .record, used: recording, flags: .events)) { $0.none ? Self.recordStatus : nil }
     ])
 }

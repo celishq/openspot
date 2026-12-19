@@ -2,20 +2,15 @@ id = "clipboard"
 main = "clipboard.sh"
 title = "Clipboard"
 icon = "doc.on.clipboard"
-detail = "Use and keep what you copy"
+detail = "Use what you just copied"
 places = ["card"]
 
 [uses]
 attachment = "Puts what you copied in the panel's field."
 clipboard-read = "Reads what you copy."
-timeline = "Keeps what you copy in the Timeline."
-
-[settings]
-history = { type = "bool", title = "Keep history", default = true }
 
 [on]
 "openspot.panel.open" = true
-"openspot.clipboard.change" = true
 
 [bindings]
 history = { spot = "clipboard-history" }

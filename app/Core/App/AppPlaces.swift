@@ -9,6 +9,7 @@ public struct AppPlaces: Sendable {
     public let defaultConfig: URL?
     public let account: AccountStore
     public let secrets: SecretStore
+    let timelineKey: TimelineKey
     public let config: ConfigFile
     public let systemKeys: SystemKeys
     public let spots: SpotsFolder
@@ -41,6 +42,7 @@ public struct AppPlaces: Sendable {
         configFolder = own ?? SpotsFolder.defaultConfig(home: home)
         account = .standard(own: own)
         secrets = .standard(own: own)
+        timelineKey = .standard(own: own)
         systemKeys = .standard(home: home)
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)

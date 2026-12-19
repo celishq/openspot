@@ -12,8 +12,12 @@ extension SpotUse {
             deed: "Runs and changes your other spots", symbol: "square.grid.2x2.fill", owner: .openspot, object: nil, row: .also
         )
         case .screen: UseFacts(
-            title: "Screen", purpose: "Take a picture or a recording of the screen.",
+            title: "Screen", purpose: "Take a picture of the screen.",
             deed: "Takes pictures of your screen", symbol: MacAccess.screen.symbol, owner: nil, object: "your screen", row: .reads
+        )
+        case .record: UseFacts(
+            title: "Recording", purpose: "Record the screen, with the microphone, the camera or the keys when it names them.",
+            deed: "Records your screen", symbol: "record.circle", owner: nil, object: "your screen", row: .reads
         )
         case .windows: UseFacts(
             title: "Windows", purpose: "Read and move the windows of other apps.",

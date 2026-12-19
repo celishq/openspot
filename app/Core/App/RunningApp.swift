@@ -29,6 +29,7 @@ public protocol RunningApp: Sendable {
     func openStore(proposal: StoreProposal) async -> Bool
     func reveal(_ id: String) async -> Bool
     func playground(at place: PlaygroundPlace?) async -> Bool
+    func openTimeline(spot: String?) async
     func changeSetting(_ key: String, of spot: String) async -> Bool
     func allows(_ reason: String) async -> Bool
     func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value
@@ -55,6 +56,8 @@ extension RunningApp {
     }
 
     public func removeAlert(_ key: PanelAlert.Key) async {}
+
+    public func openTimeline(spot: String?) async {}
 
     public func leave(_ id: String) async -> Bool {
         await pop(id, all: false)

@@ -120,6 +120,9 @@ public struct SpotFile: Equatable, Sendable {
         command.unknownKeys = unknownKeys
         command.localKeys = manifest.localKeys
         command.remoteSpot = manifest.remoteSpot
+        command.shipsOff = manifest.enabled == false
+        command.floatsAtTextCursor = manifest.floatAt == "text-cursor"
+        command.floatKey = manifest.floatKey
         self.init(id: id, spots: [command])
     }
 

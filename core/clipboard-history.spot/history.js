@@ -1,15 +1,45 @@
-/** What the Clipboard spot kept, newest first under a heading for each day, a page of 60 at a time, with the pinned
- * copies on top. The peek opens with the sheet, and the copy before your last one is selected, so Return puts it back
+/** Keeps each copy in its own timeline for Keep history, and lists your nine newest copies, newest first, for the float
+ * that opens at your text cursor. With Keep a picture of set, each copy keeps a picture of the
+ * window or the screen it came from. A password goes nowhere, and a copy of the same value moves its
+ * entry to the top, since its key is the value's hash. The peek opens with the sheet, and the copy before your last one is selected, so Return puts it back
  * on the clipboard. Return copies a row, ⌘Return pastes it into the front app, ⌘1 to ⌘9 copy the first nine, ⌘⌫ forgets
  * one with a toast that puts it back, and the last row opens the older ones in the Timeline. With Show in search on,
  * the panel's search lists the three copies that match best. A row holds at most the start of a long text, so a copy
  * pipes the whole value that `timeline get` prints into `clipboard copy`. */
 
-const limit = 60
+const limit = 9
 const shown = 3
-const pinTag = "pinned"
-const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+/** A 64-bit FNV-1a hash of a text, as 16 hex digits. */
+function hash(text) {
+  let value = 0xcbf29ce484222325n
+  for (let index = 0; index < text.length; index++) value = ((value ^ BigInt(text.charCodeAt(index))) * 0x100000001b3n) & 0xffffffffffffffffn
+  return value.toString(16).padStart(16, "0")
+}
+
+/** The screen source of each Keep a picture of choice: the front window, or the whole main display. */
+const sources = { "The window": "window:front", "The whole screen": "area:0,0,1,1" }
+
+/** The span of a Keep history choice, such as `30d` for `30 days`. */
+function keepOf(choice) {
+  return `${parseInt(String(choice || "30"), 10) || 30}d`
+}
+
+/** Adds what you copied to the timeline: the blocks that `clipboard read` printed, with the key of its value and its
+ * span in the first block, before the peek that follows it. */
+async function keep(env) {
+  const copy = (await env.clipboard.read({ blocks: true })).replace(/\n+$/, "")
+  if (!copy.trim()) return
+  const blocks = copy.split("\n\n")
+  const value = blocks[0].split("\n").filter((line) => /^(text|url|file|text\.file)=/.test(line)).join("\n")
+  blocks[0] += `\nkey=${hash(value)}\nkeep=${keepOf(env.settings.keep)}`
+  const id = String(await env.timeline.add(undefined, { stdin: blocks.join("\n\n") + "\n" })).trim()
+  const source = sources[env.settings.pictures]
+  if (!id || !source) return
+  const picture = await env.screen.shot(source, "-", { bytes: true }).catch(() => null)
+  if (picture && picture.length) await env.timeline.picture(id, undefined, { add: true, stdin: picture })
+}
 
 /** The entries that `openspot timeline list` printed, each as its keys, its files, its tags and the blocks of its kept
  * peek, which follow it as they are. */
@@ -37,20 +67,6 @@ function entry(block) {
   return entry
 }
 
-/** The date of a day, such as `2026-11-26`, in the Mac's time zone. */
-function dayOf(date) {
-  const two = (number) => String(number).padStart(2, "0")
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
-}
-
-/** The heading of a day: Today, Yesterday, or its weekday and date. */
-function dayTitle(day, now) {
-  if (day === dayOf(now)) return "Today"
-  if (day === dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return "Yesterday"
-  const [year, month, date] = day.split("-").map(Number)
-  return `${weekdays[new Date(year, month - 1, date).getDay()]}, ${months[month - 1]} ${date}`
-}
-
 /** The time of an entry, such as `10:12`. */
 function time(entry) {
   return (entry.at || "").slice(11, 16)
@@ -67,7 +83,6 @@ function row(entry, parent, when, selected) {
   if (entry.app) lines.push(`app=${entry.app}`)
   if (kind === "file") lines.push(`file=${value}`, `data.file=${value}`)
   if (selected) lines.push("selected=true")
-  lines.push(entry.tags.includes(pinTag) ? "hides=pin" : "hides=unpin")
   lines.push("", "button=press", `parent=${entry.item}`, "title=Copy")
   return lines.join("\n")
 }
@@ -75,48 +90,46 @@ function row(entry, parent, when, selected) {
 /** The weekday and time of an entry, such as `Tue 10:12`. */
 function weekdayTime(entry) {
   const [year, month, date] = (entry.at || "").slice(0, 10).split("-").map(Number)
-  return `${weekdays[new Date(year, month - 1, date).getDay()].slice(0, 3)} ${time(entry)}`
+  return `${weekdays[new Date(year, month - 1, date).getDay()]} ${time(entry)}`
 }
 
 /** The row whose Return opens what is older in the Timeline. */
-const older = ["item=older", "parent=list", "title=Older in Timeline", "detail=By day and by week", "icon=clock.arrow.circlepath", `action=spot open openspot/timeline --query ${JSON.stringify("spot:clipboard ")}`, "hides=press", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", "parent=older", "title=Open"].join("\n")
+const older = ["item=older", "parent=list", "title=Older in Timeline", "detail=In the Timeline window", "icon=clock.arrow.circlepath", "action=timeline open --spot clipboard-history", "hides=press", "hides=paste", "hides=forget", "", "button=press", "parent=older", "title=Open"].join("\n")
 
-/** The row of an empty list: what to do, and where to keep history, which its Return opens. */
+/** The row of an empty list: what to do. */
 function empty(text) {
-  if (text.trim()) return `item=empty\ntitle=Nothing you copied matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget\nhides=pin\nhides=unpin`
-  return ["item=empty", "title=Copy something, and it shows here.", "detail=Keep history must be on in the Settings of Clipboard.", "icon=doc.on.clipboard", "action=app settings --at spot/clipboard", "hides=paste", "hides=forget", "hides=pin", "hides=unpin", "", "button=press", "parent=empty", "title=Open Settings"].join("\n")
+  if (text.trim()) return `item=empty\ntitle=Nothing you copied matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget`
+  return "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget"
 }
 
-/** The frame of the copies that `timeline list` finds for the text, or the newest ones, after the entry of `after` for
- * a next page. */
-async function list(env, text, count, after) {
-  const size = Number(count) || limit
-  const found = entries(await env.timeline.list({ spot: "clipboard", limit: String(size), search: text.trim() ? text : undefined, after: after || undefined }))
-  const now = new Date()
-  const first = !text.trim() && !after
-  const pinned = first ? entries(await env.timeline.list({ spot: "clipboard", search: `tag:${pinTag} `, limit: String(limit) })) : []
-  const pins = new Set(pinned.map((entry) => entry.item))
-  const rest = found.filter((entry) => !pins.has(entry.item))
-  const blocks = after ? [] : ["frame=\ntitle=Clipboard History", "button=press\ntitle=Copy\nscope=item", "button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item", "button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false", "button=pin\ntitle=Pin\nscope=item\nclose=false", "button=unpin\ntitle=Unpin\nscope=item\nclose=false", "box=list\nrole=list\nrecents=false\nhotkeys=true\npeek=true"]
-  if (!pinned.length && !rest.length) return after ? "" : [...blocks, empty(text)].join("\n\n") + "\n"
-  const boxes = new Set()
-  const box = (id, title) => {
-    if (!boxes.has(id)) blocks.push(`text=${id}-head\nparent=list\nclass=font-section\nvalue=${title}`, `box=${id}\nparent=list`)
-    boxes.add(id)
-    return id
-  }
-  for (const entry of pinned) blocks.push(row(entry, box("pinned", "Pinned"), weekdayTime, false), ...entry.peek)
-  rest.forEach((entry, index) => {
-    const day = (entry.at || "").slice(0, 10)
-    blocks.push(row(entry, box(`day-${day}`, dayTitle(day, now)), time, first && index === 1), ...entry.peek)
-  })
-  if (found.length < size) blocks.push(older)
+/** The frame of your nine newest copies, or of the nine that best match the text, with the Timeline row last. */
+async function list(env, text) {
+  const found = entries(await env.timeline.list({ limit: String(limit), search: text.trim() ? text : undefined }))
+  const blocks = ["frame=\ntitle=Clipboard History", "button=press\ntitle=Copy\nscope=item", "button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item", "button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false", "box=list\nrole=list\nrecents=false\nhotkeys=true\npeek=true"]
+  if (!found.length) return [...blocks, empty(text)].join("\n\n") + "\n"
+  found.forEach((entry, index) => blocks.push(row(entry, "list", weekdayTime, !text.trim() && index === 1), ...entry.peek))
+  blocks.push(older)
   return blocks.join("\n\n") + "\n"
+}
+
+/** The frame of a locked timeline: one row whose Return unlocks it with Touch ID, after which the sheet shows again. */
+function locked(title) {
+  return [`frame=\ntitle=${title}`, "box=list\nrole=list\nrecents=false", "item=locked\nparent=list\ntitle=Your Timeline is locked.\ndetail=Unlock it with Touch ID to see what you copied.\nicon=lock.fill\naction=timeline unlock\nhides=press\nhides=paste\nhides=forget", "button=press\nparent=locked\ntitle=Unlock"].join("\n\n") + "\n"
+}
+
+/** What the work returns, or the locked frame when the timeline is locked. */
+async function unlessLocked(work, title) {
+  try {
+    return await work()
+  } catch (error) {
+    if (/locked/.test(String(error && error.message))) return locked(title)
+    throw error
+  }
 }
 
 /** Whether a press names a copy, not the empty row or the Timeline row. */
 function isCopy(item) {
-  return Boolean(item) && item !== "empty" && item !== "older"
+  return Boolean(item) && item !== "empty" && item !== "older" && item !== "locked"
 }
 
 /** Copies the entry of a row: its file as Finder does, or the whole text or link that `timeline get` prints. */
@@ -126,18 +139,18 @@ async function copy(input, env) {
 }
 
 export default {
+  "openspot.clipboard.change"(_, env) {
+    return keep(env)
+  },
   show(_, env) {
-    return list(env, "", limit, "")
+    return unlessLocked(() => list(env, ""), "Clipboard History")
   },
   "openspot.sheet.text"(input, env) {
-    return list(env, input["openspot.value"] || "", input.limit, "")
-  },
-  "openspot.sheet.more"(input, env) {
-    return list(env, input["openspot.value"] || "", limit, input["openspot.after"])
+    return unlessLocked(() => list(env, input["openspot.value"] || ""), "Clipboard History")
   },
   async search({ "openspot.query": text }, env) {
     if (String(env.settings["in-search"]) !== "true" || !String(text || "").trim()) return ""
-    const found = entries(await env.timeline.list({ spot: "clipboard", search: text, limit: String(shown) }))
+    const found = entries(await env.timeline.list({ search: text, limit: String(shown) }).catch(() => ""))
     return found.map((entry) => row(entry, "", (one) => `Clipboard History · ${weekdayTime(one)}`, false)).join("\n\n") + (found.length ? "\n" : "")
   },
   async press(input, env) {
@@ -161,11 +174,5 @@ export default {
     await env.cache.set("forgotten", "")
     await env.notify.remove("forgot")
     if (item) await env.timeline.restore(item)
-  },
-  async pin({ "openspot.item": item }, env) {
-    if (isCopy(item)) await env.timeline.tag(item, pinTag)
-  },
-  async unpin({ "openspot.item": item }, env) {
-    if (isCopy(item)) await env.timeline.untag(item, pinTag)
   },
 }

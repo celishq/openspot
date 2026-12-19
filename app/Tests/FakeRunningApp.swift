@@ -173,6 +173,10 @@ actor FakeRunningApp: RunningApp {
         return id != "gone"
     }
 
+    func openTimeline(spot: String?) {
+        opened.append(spot.map { "timeline \($0)" } ?? "timeline")
+    }
+
     func playground(at place: PlaygroundPlace?) -> Bool {
         opened.append("playground \(place?.place ?? "")")
         return place?.name != "gone"

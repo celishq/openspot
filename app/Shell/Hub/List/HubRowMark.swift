@@ -12,7 +12,7 @@ struct HubRowMark: View {
                 .padding(.horizontal, SpotTokens.hubRowPadding)
                 .padding(.vertical, SpotTokens.hubRowGap)
                 .background(SpotTheme.ink.opacity(SpotTheme.fill), in: Capsule())
-        case .installed:
+        case .installed, .off:
             Text(mark.title)
                 .font(SpotType.pageCap)
                 .foregroundStyle(.secondary)
