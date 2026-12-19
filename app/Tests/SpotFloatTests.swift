@@ -64,6 +64,27 @@ final class SpotFloatTests: PanelCase {
         XCTAssertEqual(host.landings, ["picker"])
     }
 
+    func testAHeldKeyLoopsFromTheLastPickBackToTheFirstAndSkipsARowItCannotPaste() async throws {
+        try script("picker", toml: "", """
+        \(TestSpot.event)
+        item=$(printf '%s\\n' "$in" | \(TestSpot.input("item")))
+        case "$1" in
+          show) printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n\\nitem=more\\ntitle=More\\nhides=press\\nhides=paste\\n\\nbutton=paste\\ntitle=Paste\\nshortcut=cmd+return\\nscope=item\\n' ;;
+          paste) \(TestSpot.notify) "Pasted $item" ;;
+          press) \(TestSpot.notify) "Copied $item" ;;
+        esac
+        """)
+        await model.reload()
+
+        model.press(try key("picker"), isHeld: true)
+        try await wait("the floating picker") { model.runsByID["picker"]?.list.shown.count == 3 }
+        model.press(try key("picker"), isHeld: true)
+        model.press(try key("picker"), isHeld: true)
+        model.releaseFloatKey()
+
+        try await wait("the paste") { host.confirms == ["Pasted a"] }
+    }
+
     func testAHeldKeyWithNoTapPastesTheFirstPickAfterAWhileAndAQuickPressStaysOpen() async throws {
         try await floatPicker()
 

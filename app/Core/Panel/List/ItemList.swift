@@ -348,6 +348,13 @@ public struct ItemList: Equatable, Sendable {
         selected = found ?? selected
     }
 
+    public mutating func cycle(through action: String) {
+        landFinding()
+        let picks = shown.indices.filter { shown[$0].isSelectable && shown[$0].hides?.contains(action) != true }
+        guard let first = picks.first else { return }
+        selected = picks.first { $0 > selected } ?? first
+    }
+
     public mutating func take(perLine: Int) {
         self.perLine = max(perLine, 1)
     }

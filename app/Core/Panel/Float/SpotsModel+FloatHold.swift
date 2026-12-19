@@ -7,7 +7,7 @@ extension SpotsModel {
 
     func tapFloat() -> Bool {
         guard var hold = floatHold, runs.floating.contains(hold.spot), let run = runsByID[hold.spot] else { return false }
-        asOnePress { run.list.move(by: 1) }
+        asOnePress { run.list.cycle(through: ScriptEntry.press.name) }
         hold.taps += 1
         floatHold = hold
         return true
