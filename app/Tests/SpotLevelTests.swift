@@ -72,6 +72,18 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertEqual(canDo.keys.filter { $0.hasPrefix("Reads") }, folders.map { "Reads: \($0)" })
     }
 
+    func testManyFoldersFoldInTheOrderOfItsFiles() throws {
+        let folders = ["z", "b", "y", "a"].map { "/tmp/openspot-\($0)" }
+        let package = try SpotPackage(naming: [
+            SpotPackage.File(path: "junk.spot/junk.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            SpotPackage.File(path: "junk.spot/spot.toml", isExecutable: false, contents: Data("title = 'Junk'\nfiles = [\(folders.map { "'\($0)'" }.joined(separator: ", "))]\n".utf8)),
+        ])
+
+        let canDo = try ReviewSpot(spot: package, folder: folder).canDo
+
+        XCTAssertEqual(canDo.facts(in: .reads).first?.detail, (folders.prefix(3) + ["and 1 more"]).joined(separator: "\n"))
+    }
+
     func testABuiltViewThatOpenspotCannotCheckMakesItsSpotFullAccess() throws {
         let view = Data("import SwiftUI\n".utf8)
         let files = [

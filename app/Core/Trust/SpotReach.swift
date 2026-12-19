@@ -52,7 +52,7 @@ public struct SpotReach: Equatable, Sendable {
             case (.nowhere, let other), (let other, .nowhere): other
             }
         }
-        self.init(folders: Array(Set(reaches.flatMap(\.folders))).sorted(), readUses: reaches.reduce(into: Set()) { $0.formUnion($1.readUses) }, sends: sends, isFull: reaches.contains(where: \.isFull), reachesAnySite: reaches.contains(where: \.reachesAnySite))
+        self.init(folders: reaches.flatMap(\.folders).reduce(into: []) { kept, folder in if !kept.contains(folder) { kept.append(folder) } }, readUses: reaches.reduce(into: Set()) { $0.formUnion($1.readUses) }, sends: sends, isFull: reaches.contains(where: \.isFull), reachesAnySite: reaches.contains(where: \.reachesAnySite))
     }
 
     public var reads: Bool {
