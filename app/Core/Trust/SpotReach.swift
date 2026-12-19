@@ -101,7 +101,7 @@ public struct SpotReach: Equatable, Sendable {
 
     private func holds(_ folder: String) -> Bool {
         folders.contains { mine in
-            mine == Sandbox.anywhere || folder == mine || folder.hasPrefix(mine.hasSuffix("/") ? mine : mine + "/")
+            mine == Sandbox.home || folder == mine || folder.hasPrefix(mine.hasSuffix("/") ? mine : mine + "/")
         }
     }
 
@@ -116,7 +116,7 @@ public struct SpotReach: Equatable, Sendable {
     }
 
     static func words(of folder: String) -> String {
-        folder == Sandbox.anywhere ? "your home folder" : (folder as NSString).abbreviatingWithTildeInPath
+        folder == Sandbox.home ? "your home folder" : (folder as NSString).abbreviatingWithTildeInPath
     }
 
     private static func listed(_ words: [String]) -> String {
