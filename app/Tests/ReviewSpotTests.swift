@@ -37,7 +37,7 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertTrue(text.contains("Authorizes as you to\nopenspot.sh\n"), text)
         XCTAssertTrue(review.canDo.facts.contains(CanDoFact(symbol: "network", words: "api.weather.test", detail: "Reads the weather.", row: .sends)), "\(review.canDo.facts)")
         XCTAssertFalse(review.canDo.facts.contains { $0.words == "Any site" }, "\(review.canDo.facts)")
-        XCTAssertTrue(review.lines.contains(ReviewLine(title: "Sends to", words: ["api.weather.test", "openspot.sh"])), "\(review.lines)")
+        XCTAssertTrue(review.lines.contains(ReviewLine(section: .sendsTo, words: ["api.weather.test", "openspot.sh"])), "\(review.lines)")
     }
 
     func testItShowsAllOfTheTextOfEachFile() throws {

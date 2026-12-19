@@ -548,7 +548,7 @@ final class StoreTests: XCTestCase {
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.id, "cups")
         XCTAssertEqual(page.copy, .missing)
-        XCTAssertEqual(page.trust.first, ReviewLine(title: "Uses", words: ["clipboard"]))
+        XCTAssertEqual(page.trust.first, ReviewLine(section: .uses, words: ["clipboard"]))
         XCTAssertEqual(page.trust.first { $0.title == "Can also" }?.words, ["Copy with pbcopy in place of openspot clipboard"])
     }
 
