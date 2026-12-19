@@ -25,6 +25,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
     public let turns: Bool?
     public let takes: [String]?
 
+    public var pick: FilePick {
+        FilePick(takes: takes ?? [])
+    }
+
     public var isSpotKey: Bool {
         kind == .key && spot != ReservedSetting.appSpot && !isPanelShortcut
     }

@@ -1558,6 +1558,7 @@
 		A6C39DD10DC99B6B4BD18078 /* ReservedSettingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C339842FDC8CE4727F0E49D /* ReservedSettingTests.swift */; };
 		A6E3484F7191615F52438097 /* NodeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B20894F0061FE86BA9107F /* NodeHost.swift */; };
 		A737DBA8853524322F68BD57 /* OpenspotApp+PictureWarmup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FD9CB256D68A263FAB7024 /* OpenspotApp+PictureWarmup.swift */; };
+		A7ED95BA52E485A31E13EAFB /* FilePick.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADCE916E4664978A5AA3FC59 /* FilePick.swift */; };
 		A8962F466FFDCD566503E69F /* SpotSpring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53132FB51D492167918A25DD /* SpotSpring.swift */; };
 		A89B71D1FB4DC0C2479EA5D5 /* FocusLoss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BB81A01C512F90D00F792F5 /* FocusLoss.swift */; };
 		A8A0ADF7E6C0B9A13E3103AC /* SettingsView+Spots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC08F2D4BB90CCD57B1CC31 /* SettingsView+Spots.swift */; };
@@ -4037,6 +4038,7 @@
 		ADA7028043C5B5AC04975469 /* SigningDemoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SigningDemoTests.swift; sourceTree = "<group>"; };
 		ADB3255277821FDDBE9B2CAB /* FoundDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundDate.swift; sourceTree = "<group>"; };
 		ADC7DF8C7DF85DDD6D84B1C3 /* EventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventsTests.swift; sourceTree = "<group>"; };
+		ADCE916E4664978A5AA3FC59 /* FilePick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilePick.swift; sourceTree = "<group>"; };
 		ADE128DA42E1E0A6F6C64C8B /* FieldValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldValues.swift; sourceTree = "<group>"; };
 		ADE80F63C2251B4BB8002982 /* ChopLeanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChopLeanTests.swift; sourceTree = "<group>"; };
 		AE67B48020CB65712DB3B5B4 /* LaunchSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchSettingsTests.swift; sourceTree = "<group>"; };
@@ -8150,6 +8152,7 @@
 				36024C87A98FC69A4AEF5777 /* AppSetting.swift */,
 				5B4000C10AA8821DE3075F39 /* AppSwitch.swift */,
 				ADE128DA42E1E0A6F6C64C8B /* FieldValues.swift */,
+				ADCE916E4664978A5AA3FC59 /* FilePick.swift */,
 				989EBF32D05FF90B49BE21B2 /* KeptSetting.swift */,
 				8C87B402601EBDEC8ED8FFB6 /* KeptSystem.swift */,
 				9690599C14AE2ADC6839AAB5 /* Manifest+Setting.swift */,
@@ -8927,6 +8930,7 @@
 				B750B401DC836D3D57F2B2A6 /* FileKinds.swift in Sources */,
 				F747FD2C201DC17D81C8F54C /* FileLock.swift in Sources */,
 				3F5C5A34CFAA1F763186E7FF /* FileManager+Program.swift in Sources */,
+				A7ED95BA52E485A31E13EAFB /* FilePick.swift in Sources */,
 				846E643D888B7A4B68B0B505 /* FileStamp.swift in Sources */,
 				66D27A3B56863E5B34F0880E /* FileStream.swift in Sources */,
 				259E6D6A10C7ED752F83B0E1 /* FirstFrame.swift in Sources */,

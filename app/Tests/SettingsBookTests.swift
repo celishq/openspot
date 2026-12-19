@@ -410,8 +410,23 @@ final class SettingsBookTests: PanelCase {
         try script("last", toml: "title = 'Last'\n[settings]\nkeep = { type = '[file]', title = 'Apps', takes = ['app'] }", "")
         await read()
 
+        let pick = try row("last/keep").pick
         XCTAssertEqual(try row("last/keep").kind, .files)
-        XCTAssertEqual(try row("last/keep").takes, ["app"])
+        XCTAssertEqual(pick.types, ["com.apple.application-bundle"])
+        XCTAssertEqual(pick.start, "/Applications")
+        XCTAssertEqual(pick.noun, "App")
+        XCTAssertEqual(pick.name(of: "/Applications/Zed.app"), "Zed")
+    }
+
+    func testAListOfFoldersPicksFolders() async throws {
+        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
+        await read()
+
+        let pick = try row("shelf/folders").pick
+        XCTAssertEqual(pick.types, [])
+        XCTAssertNil(pick.start)
+        XCTAssertEqual(pick.noun, "Folder")
+        XCTAssertEqual(pick.name(of: "/a/Downloads"), "Downloads")
     }
 
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {

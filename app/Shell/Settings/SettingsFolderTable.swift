@@ -7,22 +7,20 @@ struct SettingsFolderTable: View {
     let book: SettingsBook
     @State private var selected: String?
 
-    private static let app = "app"
-
     var body: some View {
         let paths = book.items(of: row)
-        let takesApps = row.takes?.contains(Self.app) == true
+        let pick = row.pick
         VStack(alignment: .leading, spacing: 0) {
             List(selection: $selected) {
                 ForEach(paths, id: \.self) { path in
                     HStack(spacing: SpotTokens.pageTrailingGap) {
-                        if takesApps {
+                        if pick.isApps {
                             SpotItemIcon(icon: .file(path), size: SpotTokens.listIconSize)
                         } else {
                             Image(systemName: "folder.fill")
                                 .foregroundStyle(.tint)
                         }
-                        Text(takesApps ? ((path as NSString).lastPathComponent as NSString).deletingPathExtension : (path as NSString).lastPathComponent)
+                        Text(pick.name(of: path))
                         Spacer(minLength: SpotTokens.pageTrailingGap)
                         Text((path as NSString).abbreviatingWithTildeInPath)
                             .foregroundStyle(.secondary)
@@ -36,20 +34,20 @@ struct SettingsFolderTable: View {
             .frame(height: SpotTokens.pageTableHeight)
             .overlay {
                 if paths.isEmpty {
-                    Text(takesApps ? "No Apps" : "No Folders").foregroundStyle(.secondary)
+                    Text("No \(pick.noun)s").foregroundStyle(.secondary)
                 }
             }
             HStack(spacing: 0) {
                 Button {
                     Task {
-                        let files = (row.takes ?? []).compactMap { UTType(filenameExtension: $0) }
-                        guard let folder = await SpotFolderPick.pick(files: files, in: takesApps ? URL(fileURLWithPath: "/Applications") : nil) else { return }
+                        let files = pick.types.compactMap { UTType($0) } + pick.endings.compactMap { UTType(filenameExtension: $0) }
+                        guard let folder = await SpotFolderPick.pick(files: files, in: pick.start.map { URL(fileURLWithPath: $0) }) else { return }
                         await book.add(folder.path, to: row)
                     }
                 } label: {
                     Image(systemName: "plus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
                 }
-                .accessibilityLabel(takesApps ? "Add App" : "Add Folder")
+                .accessibilityLabel("Add \(pick.noun)")
                 Divider().frame(height: SpotTokens.pageTableButton)
                 Button {
                     guard let path = selected else { return }
@@ -59,7 +57,7 @@ struct SettingsFolderTable: View {
                     Image(systemName: "minus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
                 }
                 .disabled(selected == nil)
-                .accessibilityLabel(takesApps ? "Remove App" : "Remove Folder")
+                .accessibilityLabel("Remove \(pick.noun)")
             }
             .buttonStyle(.borderless)
         }
