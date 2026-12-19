@@ -54,6 +54,7 @@ offers = ["actions on-panel, away"]
 
 [scripts.actions.actions.delete]
 title = "Move to Trash"
+destructive = true
 shortcut = "cmd+backspace"
 close = false
 offers = ["actions mine, away"]

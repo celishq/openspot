@@ -101,9 +101,10 @@ public struct CommandAction: Equatable, Sendable {
         after: AfterPress = .stay,
         confirm: String? = nil,
         placeholder: String? = nil,
-        wait: String? = nil
+        wait: String? = nil,
+        isDestructive: Bool = false
     ) {
-        self.init(kind: .frame(id), title: title, key: key, scope: scope, after: after, confirm: confirm, placeholder: placeholder, wait: wait)
+        self.init(kind: .frame(id), title: title, key: key, scope: scope, after: after, confirm: confirm, placeholder: placeholder, wait: wait, isDestructive: isDestructive)
     }
 
     private init(

@@ -99,6 +99,7 @@ final class SpotVerbTests: PanelCase {
         when = 'hasIcon'
         [actions.delete]
         title = 'Delete'
+        destructive = true
         shortcut = 'cmd+backspace'
         close = false
         offers = ['actions mine, away']
@@ -137,6 +138,17 @@ final class SpotVerbTests: PanelCase {
         let entry = try XCTUnwrap(model.entries.first { $0.id == id })
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == id }))
         return SpotsModel.Target(entry: entry, item: nil)
+    }
+
+    func testADestructiveActionThatASpotOffersOnEveryCardIsDestructiveInTheCardsMenu() async throws {
+        try script("weather", toml: "title = 'Weather'")
+        try script("wipe", toml: "title = 'Wipe'\n[actions.wipe]\ntitle = 'Wipe All'\ndestructive = true\noffers = ['actions']\n[actions.tidy]\ntitle = 'Tidy'\noffers = ['actions']")
+        _ = try await select("weather")
+
+        XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
+
+        let rows = try XCTUnwrap(model.menu).rows.flatMap { [$0] + $0.children }
+        XCTAssertEqual(rows.filter { $0.title.hasPrefix("Wipe All") || $0.title.hasPrefix("Tidy") }.map(\.isDestructive), [true, false])
     }
 
     func testTheMenuOfASpotOfThePersonOffersEachActWithItsKey() async throws {
