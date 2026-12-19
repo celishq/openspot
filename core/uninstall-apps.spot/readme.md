@@ -4,4 +4,4 @@ helpers, in your Library and in the Library of your Mac, and its crash reports. 
 the files of its installer, wait for your tick, since another app can share them. Return on a row keeps it or ticks it
 again, and Move to Trash (`⌘⏎`) at the foot quits the app, stops its background items and moves the ticked files.
 Finder moves them, so Put Back returns them, and it asks for your password for a file outside your home folder. Apps
-that come with macOS, such as Safari, aren't listed.
+that come with macOS, such as Safari, aren't listed. Uninstall… in the `⌘K` menu of an app in Apps opens the same list for that app.

@@ -8,3 +8,8 @@ places = ["search"]
 uses = { full-access = "Quits the app, stops its background items, and asks Finder to move it and its files to the Trash." }
 
 [actions.reveal]
+
+[actions.uninstall]
+title = "Uninstall…"
+takes = ["app"]
+inputs.app = { type = "[file]", required = true }

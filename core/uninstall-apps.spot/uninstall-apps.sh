@@ -89,6 +89,7 @@ case "${app:+uninstall}:$1" in
   :reveal) openspot file open --reveal "$item" ;;
   uninstall:reveal) reveal_kind ;;
   :press) start_uninstall ;;
+  :uninstall) item=$(value app) && start_uninstall ;;
   uninstall:press) openspot_toggle "$turned_kinds" "$item" ;;
   *:keep) openspot route back ;;
   uninstall:remove) remove_chosen ;;

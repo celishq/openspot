@@ -43,7 +43,7 @@ apps() {
   { echo; running; } > "$live"
   find_apps
   awk -F'\t' 'NR == FNR { live[$0] = 1; next }
-      { printf "%s\t%s\t\t%s\t%s\n", $3, $1, $3, ($3 in live ? "checked=true" : "hides=quit") }' "$live" "$app_list" |
+      { printf "%s\t%s\t\t%s\tfile=%s\t%s\n", $3, $1, $3, $3, ($3 in live ? "checked=true" : "hides=quit") }' "$live" "$app_list" |
     openspot_items
 }
 

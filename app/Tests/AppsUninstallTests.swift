@@ -48,6 +48,24 @@ final class AppsUninstallTests: RepoSpotsCase {
         return app
     }
 
+    func testTheMenuOfAnAppInAppsOffersUninstallWhichOpensTheUninstallPageOfThatApp() async throws {
+        let uninstall = try apps()
+        let listing = try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
+        try await withPrivateHome { folder in
+            let app = try Self.fullApp(in: folder)
+            let listed = try await listing.items(timeout: 60)
+            let zed = try XCTUnwrap(listed.items.first { $0.run == app.path })
+            let value = try XCTUnwrap(Thing(row: zed))
+            let action = try XCTUnwrap(uninstall.thingActions.first { $0.fits(value) })
+
+            let message = action.message(for: value)
+            try await uninstall.perform(message.handler, input: message.text, timeout: 60)
+
+            XCTAssertEqual(action.title, "Uninstall…")
+            XCTAssertEqual(try self.read("routes", in: folder), "route push uninstall:\(app.path) --title Uninstall Zed\n")
+        }
+    }
+
     func testUninstallFindsEveryFileOfTheAppAndItsPartsAndShowsThemByKindWithTheirSize() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
