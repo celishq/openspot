@@ -63,7 +63,11 @@ public struct Sandbox: Equatable, Sendable {
     }
 
     func words(in environment: [String: String]) -> [String] {
-        words(data: environment["OPENSPOT_DATA"] ?? NSTemporaryDirectory(), temp: environment["TMPDIR"] ?? NSTemporaryDirectory(), home: environment["HOME"] ?? NSHomeDirectory(), programs: (environment["PATH"] ?? "").split(separator: ":").map(String.init))
+        words(data: environment["OPENSPOT_DATA"] ?? NSTemporaryDirectory(), temp: environment["TMPDIR"] ?? NSTemporaryDirectory(), home: environment["HOME"] ?? NSHomeDirectory(), programs: (environment["PATH"] ?? "").split(separator: ":").map(String.init) + Self.app(in: environment))
+    }
+
+    private static func app(in environment: [String: String]) -> [String] {
+        environment["OPENSPOT_SH"].map { [URL(fileURLWithPath: $0).deletingLastPathComponent().deletingLastPathComponent().path] } ?? []
     }
 
     func allows(writing file: URL, data: String?, temp: String, home: String) -> Bool {
