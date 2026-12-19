@@ -25,6 +25,14 @@ final class IconSpotTests: BuiltInCase {
         try await super.tearDown()
     }
 
+    func testWithNoSpotItSaysHowToDrawAnIconAndShowsNoRow() async throws {
+        let output = try await icon.items(timeout: 60)
+
+        XCTAssertEqual(output.items, [])
+        XCTAssertEqual(output.tree.node("title")?.block.value("value"), "Draw an icon for any spot")
+        XCTAssertNotNil(output.tree.node("menu"))
+    }
+
     private func view() async throws -> TextBlock {
         let output = try await icon.items(timeout: 60)
         let board = try XCTUnwrap(output.tree.node("drawer"))

@@ -44,7 +44,7 @@ async function page(env, { message, contact = "", include = true, reason = "" })
       ...spots.map((one) => ({ option: `about-${one.item}`, title: one.title ?? one.item, value: one.item })),
     ] },
     { field: "message", class: "h-32", variant: "multiline", required: true, placeholder: "Your bug, idea or question", value: message },
-    { field: "contact", title: "Email or handle", placeholder: "Optional, if you want a reply", value: contact },
+    { field: "contact", title: "Email or handle", placeholder: "Your email or handle, if you'd like a reply", value: contact },
     { field: "details", title: "Include versions and Mac model", type: "bool", value: String(include) },
     ...(reason ? [{ text: "reason", class: "text-warn", value: reason }] : []),
     { button: "send", class: "card:hidden bg-accent", title: "Send", shortcut: "cmd+return", wait: "Sending", close: false },

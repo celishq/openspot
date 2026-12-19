@@ -74,8 +74,9 @@ form() {
     printf '\nbox=with\nparent=top\nclass=flex-col gap-0\n'
     printf '\nfield=agent\ntype=choice\nparent=with\nclass=h-8\ntitle=Agent\nvalue=%s\n' "$me"
     [ -n "$looking" ] || agent_options
-    printf '\nfield=place\ntype=choice\nparent=with\nclass=h-8\ntitle=App\nvalue=%s\n' "$at"
+    printf '\nfield=place\ntype=choice\nparent=with\nclass=h-8\ntitle=Runs in\nvalue=%s\n' "$at"
     [ -n "$looking" ] || place_options "$me"
+    [ -z "$looking" ] || printf '\ntext=looking\nparent=with\nclass=font-detail text-secondary pt-1\nvalue=Finding the agents on this Mac…\n'
     [ -z "$live" ] || runs_section
     printf '\nbox=go\nparent=form\nclass=flex-col gap-2 shrink-0\n'
     # A build in Openspot keeps the panel, which shows its progress. One in an app or a terminal hides it, since the work

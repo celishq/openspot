@@ -41,6 +41,17 @@ final class SheetAnswerHeaderTests: SpotRunsCase {
         XCTAssertNil(sheet.shownState.icon)
     }
 
+    func testAnEmptyDetailInASheetsAnswerShowsNoSubtitleUnderTheTitleOfItsSpot() async throws {
+        try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n\(TestSpot.sheet)", "printf 'frame=\\ndetail=\\n\\ntext=a\\nvalue=A\\n'")
+        let sheet = try sheet()
+
+        sheet.show(event: .sheet)
+
+        try await wait("no subtitle") { sheet.sheetState.subtitle == nil }
+        XCTAssertEqual(sheet.sheetState.title, "Later")
+        XCTAssertEqual(sheet.shownState.subtitle, "Bring it back")
+    }
+
     func testASheetWhoseAnswerNamesNoTitleKeepsTheTitleOfItsSpot() async throws {
         try script(toml: "title = 'Later'\ndetail = 'Bring it back'\n\(TestSpot.sheet)", "printf 'item=a\\ntitle=A\\n'")
         let sheet = try sheet()

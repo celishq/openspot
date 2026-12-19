@@ -30,12 +30,15 @@ final class ThemesSpotTests: BuiltInCase {
 
         let output = try await themes.items(timeout: 60)
 
-        XCTAssertEqual(output.items.first?.run, "Openspot")
-        XCTAssertEqual(output.items.last?.run, "Night")
-        XCTAssertEqual(output.items.filter(\.isOn).map(\.run), ["Night"])
-        XCTAssertEqual(Set(output.items.dropLast().map(\.subtitle)), ["Built in"])
-        XCTAssertEqual(Set(output.items.dropLast().map { $0.hides ?? [] }), [["rename", "delete", "file"]])
-        XCTAssertEqual(output.items.last?.hides ?? [], [])
+        let listed = Array(output.items.dropLast())
+        XCTAssertEqual(listed.first?.run, "Openspot")
+        XCTAssertEqual(listed.last?.run, "Night")
+        XCTAssertEqual(listed.filter(\.isOn).map(\.run), ["Night"])
+        XCTAssertEqual(Set(listed.dropLast().map(\.subtitle)), ["Built in"])
+        XCTAssertEqual(Set(listed.dropLast().map { $0.hides ?? [] }), [["rename", "delete", "file"]])
+        XCTAssertEqual(listed.last?.hides ?? [], [])
+        XCTAssertEqual(output.items.last?.title, "New theme…")
+        XCTAssertEqual(output.items.last?.fields.first { $0.key == "action" }?.value, "route push prompt:Night")
         XCTAssertEqual(output.actions.map(\.title), ["Duplicate", "Rename", "Move to Trash", "Open file", "Copy prompt"])
     }
 
@@ -57,7 +60,7 @@ final class ThemesSpotTests: BuiltInCase {
         try await themes.perform("delete", input: "input.openspot.item=Dusk\n", timeout: 60)
 
         XCTAssertEqual(form.fields.map { $0.block.value("field") }, ["name"])
-        XCTAssertEqual(renamed.items.filter { $0.subtitle != "Built in" }.map(\.run), ["Dusk"])
+        XCTAssertEqual(renamed.items.filter { $0.subtitle != "Built in" && $0.run != "new-theme" }.map(\.run), ["Dusk"])
         XCTAssertEqual(effects().dropFirst(), ["select Dusk", "notify Moved the theme Dusk to the Trash, and switched to the theme Openspot."])
         XCTAssertEqual(file.read().theme, "Openspot")
     }

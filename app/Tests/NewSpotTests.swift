@@ -96,7 +96,7 @@ final class NewSpotTests: BuiltInCase {
             try await wait("the kept list") { !places().isEmpty }
             XCTAssertFalse(places().contains("VS Code"))
             try await wait("VS Code among the apps") { places().last == "VS Code" }
-            XCTAssertEqual(run.panel?.parts.first { $0.id == "place" }?.title, "App")
+            XCTAssertEqual(run.panel?.parts.first { $0.id == "place" }?.title, "Runs in")
         }
     }
 
@@ -320,7 +320,7 @@ final class NewSpotTests: BuiltInCase {
             let parts = { run.panel?.parts ?? [] }
 
             try await wait("the form while it looks") { parts().contains { $0.id == "agent" } }
-            XCTAssertEqual(parts().map(\.id), ["describe", "agent", "place", "build-0", "copy"])
+            XCTAssertEqual(parts().map(\.id), ["describe", "agent", "place", "looking", "build-0", "copy"])
             XCTAssertEqual(options(of: "agent", in: parts()), [])
             XCTAssertEqual(options(of: "place", in: parts()), [])
 
@@ -462,7 +462,7 @@ final class NewSpotTests: BuiltInCase {
         let typed = try await newSpot().answer("describe", input: "input.describe=A timer\n", timeout: 60)
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: looks.path))
-        XCTAssertEqual(typed.parts.map(\.id), ["describe", "agent", "place", "build-0", "copy"])
+        XCTAssertEqual(typed.parts.map(\.id), ["describe", "agent", "place", "looking", "build-0", "copy"])
         XCTAssertEqual(typed.parts.first?.value, "A timer")
         XCTAssertEqual(options(of: "agent", in: typed.parts), [])
 

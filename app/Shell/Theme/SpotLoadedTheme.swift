@@ -30,7 +30,7 @@ final class SpotLoadedTheme {
         SpotTokens.take(next)
         SpotType.take(next.type)
         SheetHeader.shared = SpotType.sheetHeader
-        HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
+        TextWidth.take { SpotTextWidth.width(of: $0, in: $1) }
         viewThemes = [:]
         layout += 1
     }

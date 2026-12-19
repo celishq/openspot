@@ -28,6 +28,27 @@ move_kept() {
   rm -f "$moved"
 }
 
+# Prints one step of how remote spots work: its symbol, then its words.
+step() {
+  printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3\n' "$1"
+  printf '\npicture=%s-icon\nparent=%s\nclass=size-4 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
+  printf '\ntext=%s-words\nparent=%s\nclass=grow\nvalue=%s\n' "$1" "$1" "$3"
+}
+
+# Prints the first page while you have no server: what a remote spot is, how you add one, then Add a server.
+guide_page() {
+  printf 'frame=\ndetail=\nclass=gap-0\n'
+  printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
+  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Bring a server’s spots to your panel\n'
+  printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
+  step server network 'Add a server by its address'
+  step pick square.grid.2x2 'Choose one of the spots it runs'
+  step name character.cursor.ibeam 'Name it, and it’s your remote spot'
+  step send paperplane 'What you type goes to that server'
+  printf '\nbox=end\nclass=gap-inner pt-4\n'
+  printf '\nbutton=add\nparent=end\ntitle=Add a server\nclass=bg-accent\nshortcut=return\nclose=false\n'
+}
+
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
 # It browses every server at once, so the page waits for the slowest one alone.
 servers_page() {
@@ -52,11 +73,7 @@ servers_page() {
     fi
     openspot_kv action "route push $server"
   done < "$browsed/servers"
-  if [ -s "$browsed/servers" ]; then
-    openspot_item add "Add a server…" "" plus
-  else
-    openspot_item add "Add a server…" "A server runs spots, and each you add is a remote spot" plus
-  fi
+  openspot_item add "Add a server…" "" plus
   rm -rf "$browsed"
   printf 'action=route push add\n'
 }
@@ -115,11 +132,12 @@ case "$1" in
         printf 'field=server\ntitle=Address\nplaceholder=example.com\nrequired=true\n\n'
         printf 'field=authorize\ntitle=Authorize as you\ntype=bool\nvalue=false\n'
         ;;
-      "") servers_page ;;
+      "") if [ -n "$(kept)" ]; then servers_page; else guide_page; fi ;;
       */spots/*) spot_page "$route" ;;
       *) server_page "$route" ;;
     esac
     ;;
+  add) openspot route push add ;;
   connect)
     if ! listed=$(openspot spot browse "$(value server)" 2>&1); then
       openspot_kv error "$listed"

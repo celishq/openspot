@@ -20,6 +20,9 @@ list() {
       printf "\nitem=%s\ntitle=%s\nicon=paintpalette\n", f["item"], f["item"]
       if (f["builtin"] == "true") printf "detail=Built in\nhides=rename\nhides=delete\nhides=file\n"
       if (f["used"] == "true") printf "checked=true\n" }'
+  used=$(printf '%s\n' "$themes" | awk 'BEGIN { RS = ""; FS = "\n" } /\nused=true/ { sub(/^item=/, "", $1); print $1; exit }')
+  printf '\nitem=new-theme\ntitle=New theme…\ndetail=Describe it to your agent\nicon=plus\n'
+  printf 'hides=duplicate\nhides=rename\nhides=delete\nhides=file\nhides=prompt\naction=route push prompt:%s\n' "$used"
 }
 
 # Prints the page of theme $2 with the words $1 in its field, and the words of its button in $3.

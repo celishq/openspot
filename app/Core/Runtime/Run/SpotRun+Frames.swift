@@ -197,7 +197,8 @@ extension SpotRun {
         guard route == nil else { return }
         let title = lines.root?.value(RootKey.title)
         let icon = Icon(text: lines.root?.value(RootKey.icon))?.placed(beside: spot.url)
-        let header = title.map { SpotState.Header(title: $0, detail: lines.root?.value(RootKey.detail), icon: icon) }
+        let detail = lines.root?.fields.first { $0.key == RootKey.detail.rawValue }?.value
+        let header = title != nil || detail == "" ? SpotState.Header(title: title, detail: detail, icon: icon) : nil
         if header != answerHeader { answerHeader = header }
     }
 
