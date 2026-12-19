@@ -47,6 +47,7 @@ class RepoSpotsCase: XCTestCase {
     func withPrivateHome(_ more: [String: String] = [:], settings: [String: String] = [:], _ body: (URL) async throws -> Void) async throws {
         let folder = try temporaryFolder()
         let tools = folder.appendingPathComponent("tools")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("home"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
         for (name, script) in [
             ("pbcopy", "echo pbcopy >> '\(folder.path)/direct'; cat > '\(folder.path)/clipboard'"),
@@ -62,7 +63,7 @@ class RepoSpotsCase: XCTestCase {
             try "#!/bin/sh\n\(script)\n".writeScript(to: tool)
         }
         let home: [String: String] = [
-            "HOME": folder.path,
+            "HOME": folder.appendingPathComponent("home").path,
             "TMPDIR": folder.path + "/",
             "PATH": "\(tools.path):/usr/bin:/bin",
             "APP_FOLDERS": folder.appendingPathComponent("Applications").path
@@ -86,7 +87,7 @@ class RepoSpotsCase: XCTestCase {
         case "$1 $2" in
           'clipboard copy') cat > '\(folder.path)/clipboard' ;;
           'clipboard read') cat '\(folder.path)/clipboard' 2>/dev/null ;;
-          'clipboard paste') cp '\(folder.path)/clipboard' '\(folder.path)/pasted' ;;
+          'clipboard paste') if [ "$3" = --text ]; then printf '%s' "$4" > '\(folder.path)/pasted'; else cp '\(folder.path)/clipboard' '\(folder.path)/pasted'; fi ;;
           'setting get') cat "\(folder.path)/setting-$3" 2>/dev/null ;;
           'setting set') if [ $# -ge 4 ]; then printf '%s' "$4" > "\(folder.path)/setting-$3"; else rm -f "\(folder.path)/setting-$3"; fi ;;
           'folder pick') cat '\(folder.path)/picked' 2>/dev/null ;;
@@ -94,6 +95,7 @@ class RepoSpotsCase: XCTestCase {
           'select '*) printf '%s\\n' "$2" >> '\(folder.path)/selected' ;;
           'route '*) printf '%s\\n' "$*" >> '\(folder.path)/routes' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
+          'file open') shift 2; [ "$1" = --reveal ] && shift; echo "$1" > '\(folder.path)/opened' ;;
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;
           'timeline forget') printf '%s\\n' "$3" >> '\(folder.path)/forgotten' ;;

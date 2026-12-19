@@ -22,8 +22,8 @@ final class JunkSpotTests: RepoSpotsCase {
               'notify '*) shift; [ "$1" = --icon ] && shift 2; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
             esac
             """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
-            let npm = try cache(folder, ".npm/_cacache", megabytes: 3)
-            let brew = try cache(folder, "Library/Caches/Homebrew", megabytes: 2)
+            let npm = try cache(folder, "home/.npm/_cacache", megabytes: 3)
+            let brew = try cache(folder, "home/Library/Caches/Homebrew", megabytes: 2)
             try await TestSettings.with(["files": "\(npm.path)\n\(brew.path)", "trash": "false", "smallest": "1 MB", "keep_days": "7"]) {
                 try await body(folder, junk)
             }
@@ -58,8 +58,8 @@ final class JunkSpotTests: RepoSpotsCase {
 
             try await junk.perform("remove", timeout: 60)
 
-            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".npm/_cacache/blob").path))
-            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("Library/Caches/Homebrew/blob").path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("home/.npm/_cacache/blob").path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("home/Library/Caches/Homebrew/blob").path))
             XCTAssertEqual(self.toasts(in: folder), ["Freed 2 MB."])
         }
     }
@@ -83,8 +83,8 @@ final class JunkSpotTests: RepoSpotsCase {
             try await junk.perform("keep", timeout: 60)
 
             XCTAssertEqual(try self.read("routes", in: folder), "route close\n")
-            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".npm/_cacache/blob").path))
-            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("Library/Caches/Homebrew/blob").path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("home/.npm/_cacache/blob").path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("home/Library/Caches/Homebrew/blob").path))
         }
     }
 }

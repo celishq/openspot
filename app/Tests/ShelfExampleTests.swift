@@ -11,7 +11,7 @@ final class ShelfExampleTests: RepoSpotsCase {
     func testItKeepsDroppedFilesOnceAndForgetsWhatADragTookOut() async throws {
         let shelf = try shelf
         try await withPrivateHome { folder in
-            let files = ["a.txt", "b\\c.txt"].map { folder.appendingPathComponent($0).path }
+            let files = ["a.txt", "b\\c.txt"].map { folder.appendingPathComponent("home").appendingPathComponent($0).path }
             try files.forEach { try Data().write(to: URL(fileURLWithPath: $0)) }
 
             try await shelf.give(files, to: "keep", timeout: 60)

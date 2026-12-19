@@ -11,7 +11,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         listen(CommandAPI(mac: Mac(clipboard: board), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
-    private func openCopy(uses: String = "attachment = '', clipboard = ''") async throws {
+    private func openCopy(uses: String = "attachment = '', clipboard-read = ''") async throws {
         try script("copy", toml: "title = 'copy'\nuses = { \(uses) }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add clipboard 2>> '\(path("errors"))'; echo $? >> '\(path("done"))' ;;
@@ -56,7 +56,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         _ = try model.runs.timeline.add(Timeline.Draft(kind: .text, values: ["the older words"], title: "Older"), of: "copy", at: Date().addingTimeInterval(-30))
         board.copy("the newest words")
 
-        try await openCopy(uses: "attachment = '', clipboard = '', timeline = ''")
+        try await openCopy(uses: "attachment = '', clipboard-read = '', timeline = ''")
         try await wait("both cards") { self.chips.count == 2 && self.chips.allSatisfy { $0.value != nil } }
 
         XCTAssertEqual(chips.map(\.source), ["copy", "copy#previous"])
@@ -75,7 +75,7 @@ final class AttachmentClipboardTests: AttachmentCase {
         model.runs.listen(to: board)
         board.copy("the newest words")
 
-        try await openCopy(uses: "attachment = '', clipboard = '', timeline = ''")
+        try await openCopy(uses: "attachment = '', clipboard-read = '', timeline = ''")
         try await wait("the card") { self.chips.first?.value != nil }
 
         XCTAssertEqual(chips.map(\.source), ["copy"])
@@ -161,6 +161,6 @@ final class AttachmentClipboardTests: AttachmentCase {
 
         XCTAssertEqual(chips, [])
         XCTAssertEqual(log("done"), ["1"])
-        XCTAssertTrue(log("errors").first?.contains("needs `clipboard` in the `uses`") == true, "\(log("errors"))")
+        XCTAssertTrue(log("errors").first?.contains("needs `clipboard-read` in the `uses`") == true, "\(log("errors"))")
     }
 }

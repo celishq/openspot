@@ -53,7 +53,7 @@ public struct SpotRows: Equatable, Sendable {
 
     private func detail(of field: Manifest.Setting) -> String? {
         guard field.writes else { return field.parameter.detail }
-        return [field.parameter.detail, "\(name) writes only to these folders and the Trash."].compactMap { $0 }.joined(separator: " ")
+        return [field.parameter.detail, "\(name) reads and changes only these folders, and can move files to the Trash."].compactMap { $0 }.joined(separator: " ")
     }
 
     private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {

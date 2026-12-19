@@ -21,7 +21,7 @@ final class LastWindowSpotTests: XCTestCase {
             printf '"Musik" ASN:0x0-0x1: \\n    bundleID="%s"\\n    bundle path="/System/Applications/Music.app"\\n' "$2"
             """)
         runs = SpotRuns(
-            environment: ["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": f, "TMPDIR": f + "/", "OPENSPOT_SH": try XCTUnwrap(TestEnvironment.values["OPENSPOT_SH"])],
+            environment: ["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": f + "/home", "TMPDIR": f + "/", "OPENSPOT_SH": try XCTUnwrap(TestEnvironment.values["OPENSPOT_SH"])],
             stopPause: 0.2
         )
     }

@@ -38,7 +38,7 @@ final class SpotPageFileTests: XCTestCase {
         XCTAssertEqual(page.spot.subtitle, "Counts cups")
         XCTAssertEqual(page.history.version, 1)
         XCTAssertEqual(page.signer?.hasPrefix("@tester·"), true)
-        XCTAssertEqual(page.sentences.map(\.words), ["Reads and fills your clipboard", "Draws with its own code, outside the sandbox", "Runs only when you use it"])
+        XCTAssertEqual((page.canDo?.facts ?? []).map(\.words), ["Runs only when you use it", "Copies to your clipboard"])
         XCTAssertEqual(page.shown.count, 1)
         XCTAssertEqual(page.samples.card.state.face, .empty)
         XCTAssertTrue(page.samples.hidesView(of: "1-full.frame"))
@@ -66,7 +66,7 @@ final class SpotPageFileTests: XCTestCase {
     func testItNamesABoundSpotWithNoWordOnWhetherYouHaveIt() throws {
         let page = try read(try cups("title = 'Cups'\n\n[bindings]\ntimer = { spot = 'timer' }"))
 
-        XCTAssertEqual(page.sentences.filter { $0.words.hasPrefix("Calls the spot") }.map(\.words).allSatisfy { !$0.contains("installed") }, true)
-        XCTAssertTrue(page.sentences.contains { $0.words.hasPrefix("Calls the spot") }, "\(page.sentences.map(\.words))")
+        XCTAssertEqual((page.canDo?.facts ?? []).filter { $0.words.hasPrefix("Calls the spot") }.map(\.words).allSatisfy { !$0.contains("installed") }, true)
+        XCTAssertTrue((page.canDo?.facts ?? []).contains { $0.words.hasPrefix("Calls the spot") }, "\((page.canDo?.facts ?? []).map(\.words))")
     }
 }

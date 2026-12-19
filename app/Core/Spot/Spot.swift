@@ -141,8 +141,39 @@ public struct Spot: Equatable, Sendable {
         SpotUse.reachesAccountKey(self.uses, isBuiltIn: self.isBuiltIn)
     }
 
-    func fence(in settings: [String: [String: String]]) -> Sandbox? {
-        SpotUse.runsOutsideTheSandbox(self.uses) ? nil : Sandbox(uses: self.uses, folders: writes(in: settings))
+    func fence(in settings: [String: [String: String]], given message: Message? = nil) -> Sandbox? {
+        guard !SpotUse.runsOutsideTheSandbox(self.uses) else { return nil }
+        let reach = SpotReach(spot: self, settings: settings)
+        var sandbox = Sandbox(uses: self.uses, folders: folders(in: settings))
+        sandbox.reads = [folder.path] + (message.map(given) ?? [])
+        sandbox.sites = reach.sites
+        return sandbox
+    }
+
+    func folders(in settings: [String: [String: String]]) -> [String]? {
+        let picks = picks(in: settings)
+        return writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks)
+    }
+
+    func siteRefusal(_ host: String) -> String? {
+        guard let sites = SpotReach(spot: self).sites, !SiteProxy.allows(host, in: sites) else { return nil }
+        return "Openspot keeps \(self.name) from reaching \(host). Add it to [uses.network] in its spot.toml."
+    }
+
+    func picks(in settings: [String: [String: String]]) -> [String] {
+        self.settings.filter { $0.parameter.type.kind == .file && !$0.writes }.flatMap { field in
+            Self.paths(in: settings[self.id]?[field.id] ?? field.defaultValue ?? "")
+        }
+    }
+
+    func given(in message: Message) -> [String] {
+        let kinds: Set<ValueType.Kind> = [.file, .attachment]
+        let inputs = Set((self.actions.first { $0.id == message.handler }?.inputs ?? []).filter { kinds.contains($0.type.kind) }.map(\.name))
+        return message.inputs.filter { inputs.contains($0.key) || $0.key.hasPrefix("openspot.attachment") }.flatMap { Self.paths(in: $0.value) }
+    }
+
+    private static func paths(in value: String) -> [String] {
+        value.split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") }
     }
 
     func writes(in settings: [String: [String: String]]) -> [String]? {

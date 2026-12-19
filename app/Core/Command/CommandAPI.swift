@@ -59,9 +59,29 @@ public final class CommandAPI: @unchecked Sendable {
             Task { @MainActor in runs.refused(refusal) }
             return CommandLineCall(name: call.name, call: CallFault.undeclared(refusal))
         }
+        if let refusal = Self.unlisted(needed, arguments: request.arguments, by: caller) {
+            return CommandLineCall(name: call.name, call: CallFault.refused(refusal))
+        }
         Task { @MainActor in runs.used(needed, by: caller) }
         runs.usage.used(call.name, by: caller.id)
         return call
+    }
+
+    static func unlisted(_ needed: SpotUseCall, arguments: [String], by caller: Spot) -> String? {
+        if needed.use == .app, let calls = caller.listed[.app] {
+            let name = arguments.prefix(2).joined(separator: " ")
+            guard calls.keys.contains(name) else { return "\(caller.name) calls `openspot \(name)`, which its [uses.app] doesn't list. Add \"\(name)\" there." }
+        }
+        if needed.use == .spots, let spots = caller.listed[.spots], let target = target(in: arguments), target != caller.id, !spots.keys.contains(target) {
+            return "\(caller.name) reaches the spot \(target), which its [uses.spots] doesn't list. Add \"\(target)\" there."
+        }
+        return nil
+    }
+
+    private static func target(in arguments: [String]) -> String? {
+        if let flag = arguments.firstIndex(of: "--spot"), arguments.indices.contains(flag + 1) { return arguments[flag + 1] }
+        guard arguments.first == "spot", arguments.count > 2 else { return nil }
+        return arguments[2].hasPrefix("-") ? nil : arguments[2]
     }
 
     public func work(for request: CommandRequest, stdin: any ByteStream = DataStream(), isSandboxed: Bool = false, output: CommandOutput? = nil) -> Work? {

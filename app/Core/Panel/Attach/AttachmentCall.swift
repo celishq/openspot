@@ -32,8 +32,8 @@ enum AttachmentCall: NounCall {
         }
         switch self {
         case .clipboard(let within):
-            guard caller.spot.uses.contains(.clipboard) else {
-                return { CommandAnswer(errors: "`openspot attachment add clipboard` needs `clipboard` in the `uses` of your spot.toml. Add it, then open the panel again.\n", code: 1) }
+            guard caller.spot.uses.contains(.clipboardRead) else {
+                return { CommandAnswer(errors: "`openspot attachment add clipboard` needs `clipboard-read` in the `uses` of your spot.toml. Add it, then open the panel again.\n", code: 1) }
             }
             return Self.addClipboard(context.mac.clipboard, within: within, images: context.places.clipboard, to: runs, from: caller)
         case .add(let words): return add(words, to: runs, from: caller, stdin: context.stdin)

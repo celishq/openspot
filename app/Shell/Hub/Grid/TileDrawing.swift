@@ -71,6 +71,12 @@ struct TileDrawing: @MainActor Equatable {
     }
 
     private func drawMark() -> CGFloat {
+        let edge = drawStateMark()
+        guard let level = tile.level else { return edge }
+        return draw(note: level.title, before: edge < room.maxX ? edge : room.maxX) - SpotTokens.pageGroupGap
+    }
+
+    private func drawStateMark() -> CGFloat {
         if let area = getArea {
             NSColor(SpotTheme.ink.opacity(SpotTheme.fill).color).setFill()
             NSBezierPath(cgPath: Capsule().path(in: area).cgPath).fill()

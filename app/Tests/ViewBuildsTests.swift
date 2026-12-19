@@ -56,11 +56,38 @@ final class ViewBuildsTests: XCTestCase {
         try Data("built".utf8).write(to: carried)
         let library = ViewLibrary(cache: folder.appendingPathComponent("cache"))
 
-        let inFolder = try await ViewBuilds(library: library, places: [folder]).library(of: source)
-        let named = try await ViewBuilds(library: library, places: [source]).library(of: source)
+        let inFolder = try await ViewBuilds(library: library, places: [folder], trusted: [folder]).library(of: source)
+        let named = try await ViewBuilds(library: library, places: [source], trusted: [source]).library(of: source)
 
         XCTAssertEqual(inFolder, carried)
         XCTAssertEqual(named, carried)
+    }
+
+    func testAnAuthorsBuiltViewIsBuiltAgainFromItsSourceWhereTheToolsAre() async throws {
+        let builds = try builds(compiler: writes)
+        let source = try source()
+        let carried = URL(fileURLWithPath: ViewLibrary.path(beside: source.path, text: Data(view.utf8)))
+        try Data("carried".utf8).write(to: carried)
+
+        let library = try await builds.library(of: source)
+
+        XCTAssertNotEqual(library, carried)
+        XCTAssertEqual(try String(contentsOf: library, encoding: .utf8), "built")
+        XCTAssertEqual(count("compiles"), 1)
+    }
+
+    func testAnAuthorsBuiltViewLoadsWhereNoToolsAre() async throws {
+        let builds = try builds(selector: "exit 2", compiler: writes)
+        let source = try source()
+        let carried = URL(fileURLWithPath: ViewLibrary.path(beside: source.path, text: Data(view.utf8)))
+        try Data("carried".utf8).write(to: carried)
+
+        let first = try await builds.library(of: source)
+        let again = try await builds.library(of: source)
+
+        XCTAssertEqual(first, carried)
+        XCTAssertEqual(again, carried)
+        XCTAssertEqual(count("compiles"), 0)
     }
 
     func testAViewThatDoesNotCompileStartsNoProcessWhenItIsAskedForAgain() async throws {

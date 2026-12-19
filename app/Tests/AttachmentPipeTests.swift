@@ -26,7 +26,7 @@ final class AttachmentPipeTests: AttachmentCase {
     }
 
     private func openCopy() async throws {
-        try script("copy", toml: "title = 'copy'\nuses = { attachment = '', clipboard = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = { attachment = '', clipboard-read = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add clipboard ;;
         esac

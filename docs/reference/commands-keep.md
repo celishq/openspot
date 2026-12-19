@@ -62,7 +62,7 @@ Keeps a setting, or removes it with no value.
   a space, the stores split by commas.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
-- A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it writes to in the spot's
+- A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it reads and changes in the spot's
   Settings, or in Terminal.
 
 </details>
@@ -173,7 +173,9 @@ Removes an action and its shortcut, also an action of `spot.toml`. `openspot act
 
 Needs no use. Fails in a read. Any spot can run it.
 
-Opens each file in its app, or with `--reveal` shows them in Finder.
+Opens each file in its app, or with `--reveal` shows them in Finder. It also opens a pane of System Settings, such as
+`x-apple.systempreferences:com.apple.Localization-Settings.extension`, and no other link: a spot opens a page with
+[`browser open`](commands-work.md#browser-open).
 
 </details>
 

@@ -22,6 +22,15 @@ struct SpotPath {
         "Openspot cannot find \(given). Check the path, or copy the file again."
     }
 
+    func readRefusal(in context: CallContext) -> CommandAPI.Work? {
+        guard let fence = context.readFence() else { return nil }
+        let own = context.runs?.environment ?? ProcessInfo.processInfo.environment
+        let temp = fence.caller.dataName.map { ScriptProcess.tempFolder(base: own, dataName: $0).path } ?? own["TMPDIR"] ?? NSTemporaryDirectory()
+        guard !fence.sandbox.allows(reading: url, data: data?.path, temp: temp, home: own["HOME"] ?? NSHomeDirectory()) else { return nil }
+        let line = "Openspot keeps \(fence.caller.name) from reading \(url.path). Add its folder to `files` in its spot.toml.\n"
+        return { CommandAnswer(errors: line, code: 1) }
+    }
+
     func refusal(in context: CallContext) -> CommandAPI.Work? {
         guard let fence = context.readFence() else { return nil }
         let own = ProcessInfo.processInfo.environment

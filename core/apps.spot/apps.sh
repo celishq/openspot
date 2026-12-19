@@ -110,9 +110,9 @@ item=$(value openspot.item)
 case "${app:+uninstall}:$1" in
   :show) apps ;;
   uninstall:show) uninstall_page ;;
-  :reveal) open -R "$item" ;;
+  :reveal) openspot file open --reveal "$item" ;;
   uninstall:reveal) reveal_kind ;;
-  :press) open "$item" ;;
+  :press) openspot file open "$item" ;;
   uninstall:press) openspot_toggle "$turned_kinds" "$item" ;;
   *:quit) quit ;;
   *:uninstall) start_uninstall ;;

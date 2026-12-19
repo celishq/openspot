@@ -87,7 +87,7 @@ public struct ConfigDocument: Equatable, Sendable {
             if line.isEmpty || line.hasPrefix("#") { continue }
             guard let equals = line.unicodeScalars.firstIndex(of: "=") else { throw fault("expected a key and a value") }
             let key = String(line.unicodeScalars[..<equals]).trimmingCharacters(in: .whitespaces)
-            guard !key.isEmpty, !key.contains(" ") else { throw fault("expected a key and a value") }
+            guard !key.isEmpty, !key.contains(" ") || key.count > 1 && key.hasPrefix("\"") && key.hasSuffix("\"") else { throw fault("expected a key and a value") }
             guard let value = Self.value(line.unicodeScalars[line.unicodeScalars.index(after: equals)...]) else { throw fault("\(key) has a value that cannot be read") }
             if isInSection {
                 guard sections[sections.count - 1][key] == nil else { throw fault("\(key) is set twice") }

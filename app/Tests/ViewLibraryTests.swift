@@ -178,7 +178,7 @@ final class ViewLibraryTests: XCTestCase {
             let spot: SpotInput
 
             var body: some View {
-                let _ = Thread.detachNewThread { spot.close() }
+                let _ = Task.detached { spot.close() }
                 Text("close")
             }
         }
@@ -209,7 +209,7 @@ final class ViewLibraryTests: XCTestCase {
         let names = ["icon.swift", "dial.swift"].map { (ViewLibrary.path(beside: $0, text: Data(view.utf8)) as NSString).lastPathComponent }
         XCTAssertEqual(built.map(\.lastPathComponent), names)
         XCTAssertEqual(try Data(contentsOf: own.appendingPathComponent(names[0])), Data("both".utf8))
-        XCTAssertEqual(builds, 4)
+        XCTAssertEqual(builds, 2)
         XCTAssertFalse(FileManager.default.fileExists(atPath: own.appendingPathComponent("loose.view").path))
     }
 
@@ -248,14 +248,31 @@ final class ViewLibraryTests: XCTestCase {
         }
     }
 
-    func testALibraryBesideTheSourceIsUsedWithNoBuild() async throws {
-        let views = try tools(selector: "exit 2")
-        let file = try source()
-        try Data("carried".utf8).write(to: folder.appendingPathComponent(built))
+    func testAViewThatDoesMoreThanDrawFailsToBuild() async throws {
+        let calls = [
+            "let _ = FileManager.default.temporaryDirectory",
+            "let _ = try? String(contentsOfFile: \"/etc/hosts\", encoding: .utf8)",
+            "let _ = URLSession.shared",
+            "let _ = NSWorkspace.shared",
+            "let _ = NSPasteboard(name: .drag).types",
+        ]
+        for (index, call) in calls.enumerated() {
+            let text = view.replacingOccurrences(of: "Text(", with: "\(call)\n        return Text(")
+            do {
+                _ = try await ViewLibrary(cache: cache).library(of: try source("more\(index).swift", text))
+                XCTFail("\(call) was built")
+            } catch let fault as SpotError {
+                XCTAssertTrue(fault.reason.hasPrefix(ViewLibrary.drawFault), "\(call): \(fault.reason)")
+            }
+        }
+    }
 
-        let library = try await views.library(of: file)
-
-        XCTAssertEqual(library.lastPathComponent, built)
+    func testAViewThatTouchesMemoryOrAnotherModuleFailsBeforeItBuilds() {
+        XCTAssertEqual(ViewSymbols.refused(source: view), nil)
+        XCTAssertEqual(ViewSymbols.refused(source: "let x = unsafeBitCast(0, to: Int.self)"), "unsafe")
+        XCTAssertEqual(ViewSymbols.refused(source: "@_silgen_name(\"open\") func o()"), "_silgen_name")
+        XCTAssertEqual(ViewSymbols.refused(source: "import SwiftUI\nimport Darwin\n"), "import Darwin")
+        XCTAssertEqual(ViewSymbols.refused(source: "@preconcurrency import Network\n"), "import Network")
     }
 
     func testALibraryBesideTheSourceWhoseNameHoldsNoHashOfItIsNotLoaded() async throws {
@@ -329,12 +346,14 @@ final class ViewLibraryTests: XCTestCase {
         var files = try sharedCups.files
         files.append(.init(path: "cups.spot/\(built)", isExecutable: false, contents: Data([0xCF, 0xFA, 0xED, 0xFE, 0x00])))
 
-        let review = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder)
+        let review = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder, lacksTools: true)
+        let checked = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder)
 
+        XCTAssertNotEqual(checked.subtitle, "Holds a program that you cannot read")
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let part = try XCTUnwrap(Frame(text: try review.answer(["show"])).parts.first { $0.id == "review" })
         guard case .text(let text, _, _) = part.control else { throw SpotError.badForm }
-        XCTAssertTrue(text.hasPrefix("\(review.name)\n\nProgram that Openspot cannot show\ncups.spot/\(built)\nIt can do all that you can. Add it only if you trust the sender.\nThe source beside it may not match the program.\n\n"), text)
+        XCTAssertTrue(text.hasPrefix("\(review.name)\nCan do everything you can. Use it only if you trust its author.\n\nProgram that Openspot cannot show\ncups.spot/\(built)\nIt can do all that you can. Add it only if you trust the sender.\nThe source beside it may not match the program.\n\n"), text)
     }
 
     func testAShareLeavesOutALibraryThatDoesNotMatchItsSource() throws {

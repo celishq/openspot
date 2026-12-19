@@ -59,6 +59,9 @@ final class SpotEnv: Sendable {
             tell { $0.refused(refusal) }
             return .failed(.refused, refusal.lines.trimmingCharacters(in: .newlines))
         }
+        if let host = URL(string: url)?.host(), let refusal = spot.siteRefusal(host) {
+            return .failed(.refused, refusal)
+        }
         if let use = Fetch.use { tell { [spot] in $0.used(use, by: spot) } }
         let session = session.withLock { kept in
             if let kept { return kept }

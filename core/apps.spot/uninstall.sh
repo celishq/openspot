@@ -193,7 +193,7 @@ start_uninstall() {
 
 reveal_kind() {
   inventory_of "$app"
-  awk -F'\t' -v kind="$item" '$1 == kind { print $3 }' "$inventory" | tr '\n' '\0' | xargs -0 open -R
+  awk -F'\t' -v kind="$item" '$1 == kind { print $3 }' "$inventory" | tr '\n' '\0' | xargs -0 openspot file open --reveal
 }
 
 # Stops each background item among these files, so that it does not run on from the Trash. A daemon of the system stops

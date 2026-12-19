@@ -7,6 +7,7 @@ struct CodeFind: Equatable, Sendable {
     var coveredBy: SpotUse?
     var isQuiet = false
     var isUndeclared = false
+    var row: SpotCanDo.Row = .also
 
     func isShown(with uses: Set<SpotUse>) -> Bool {
         if isUndeclared { return true }

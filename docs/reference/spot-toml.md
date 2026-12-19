@@ -98,7 +98,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="keywords"></a>`keywords`  | List of text | None              | More words that find the spot in the panel's search.                             |
 | <a id="places"></a>`places`      | List of text | `["card"]`        | The places people can turn on: `"card"`, `"search"` and `"menubar"`.             |
 | <a id="stay"></a>`stay`          | Bool         | `false`           | `true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md). A `.js` spot can't stay, and neither can a spot with `files`. |
-| <a id="files"></a>`files`        | List of text | None              | The only folders the spot writes to outside its data folder, each starting with `/` or `~`. Your spot gets each one as a `setting.files=` line. See [Write only to some folders](../remember/settings.md#write-only-to-some-folders). |
+| <a id="files"></a>`files`        | List of text | None              | The only folders of yours the spot reads and writes, besides its own folders and what people give it, each starting with `/` or `~`. `["~"]` is your whole home folder. Your spot gets each one as a `setting.files=` line. See [Reach only some folders](../remember/settings.md#reach-only-some-folders). |
 | <a id="build"></a>`build`        | Text         | None              | The command line that makes `main`, such as `"make"`. See [The program](#the-program). |
 | <a id="views"></a>`views`        | List of text | None              | The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See [Draw your own view](../further/views.md). |
 | <a id="id"></a>`id`              | Text         | The folder's name | Openspot writes it on the first share. It stays the same when you rename the folder; see [The .spot file](spot-file.md). |
@@ -206,7 +206,8 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `screen`      | Take a screenshot or a recording. | `screen sources`, `screen shot`, `screen record start`, `screen record stop`, `screen record status` | Screen Recording for `screen shot` and `screen record start`; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
 | `windows`     | Read and move the windows of other apps. | `window frame`, `window move`, `window list` | Accessibility | Your spot may list `openspot.window.open` and `openspot.window.close` in `[on]`. |
 | `color`       | Pick a colour on the screen. | `color pick` | Nothing | |
-| `clipboard`   | Copy to and read the clipboard. | `clipboard copy`, `clipboard read` | Nothing | |
+| `clipboard`   | Copy to the clipboard. | `clipboard copy` | Nothing | |
+| `clipboard-read` | Read what you copied. It counts as reading your things. | `clipboard read`, `attachment add clipboard` | Nothing | |
 | `paste`       | Type the clipboard into the front app. | `clipboard paste` | Accessibility | |
 | `calendar`    | Read and add calendar entries. | `calendar events`, `calendar calendars`, `calendar add`, `calendar show` | Calendars; Automation for `calendar show` | |
 | `reminders`   | Read, add and tick reminders. | `reminders due`, `reminders lists`, `reminders in`, `reminders add`, `reminders move`, `reminders done`, `reminders remove`, `reminders show` | Reminders | |
@@ -219,7 +220,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
-| `network`     | Reach the network. | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
+| `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
 A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
@@ -260,16 +261,44 @@ A secret setting is read only by its own spot, with `setting get`, and changed o
 - Openspot keeps the secret in the Keychain, under the spot's id and the setting's key, never in the config.
 - It removes the secret with the spot.
 
-## [authorize]
+## [uses.spots] and [uses.app]
 
-`[authorize]` names the servers your spot authorizes to as the person, each with why:
+`spots = "why"` lets your spot reach every other spot, and `app = "why"` every call of `app`. A table in its place
+names each one, with why, and the review shows each:
 
 ```toml
-[authorize]
-"usage.example.com" = "Reads your team's usage."
+[uses.spots]
+"clipboard-history" = "Opens your clipboard history."
+
+[uses.app]
+"theme use" = "Switches to the theme you pick."
+```
+
+- `[uses.spots]` lists the ids of the spots your spot may run, read and change. A call that names another spot, such as
+  `setting get --spot <id>`, fails.
+- `[uses.app]` lists the calls your spot makes, such as `"panel press"`. Any other call of `app` fails.
+- `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
+  Full access, since these reach every spot's data or the app itself. See [A spot reads or sends](../../TRUST.md#a-spot-reads-or-sends).
+
+## [uses.network]
+
+`network = "why"` in `[uses]` lets your spot reach any site. `[uses.network]` in its place names each site it reaches,
+with why:
+
+```toml
+[uses.network]
+"api.example.com" = "Reads the price of your coins."
+"usage.example.com" = { why = "Reads your team's usage.", authorize = true }
 ```
 
 - Each key is a host, with its port when it has one, such as `"localhost:8792"`.
+- Your spot then reaches only these sites. Its program reaches them through Openspot, which sets `https_proxy` and
+  `http_proxy`, so `curl` and most tools work as they are. A tool that ignores them reaches nothing. `env.fetch`,
+  `openspot link read` and every other call refuse any other site.
+- People see "Sends to api.example.com" and your words when they add your spot. An update that adds a site asks again.
+
+`authorize = true` lets your spot sign to that site as the person:
+
 - `env.fetch(url, { authorize: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
 - A [remote spot](../further/server.md#sign-each-word-as-you) whose server is that host signs each word the same way.
 - `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [Keep a spot private](../further/server.md#keep-a-spot-private).

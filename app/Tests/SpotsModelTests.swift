@@ -699,7 +699,7 @@ final class SpotsModelTests: PanelCase {
 
     func testAReadOfTheSameRowsGivesTheGlyphsItCollectedBefore() async throws {
         let calls = folder.appendingPathComponent("calls").path
-        try script("faces", toml: "", "echo x >> '\(calls)'; printf 'frame=\\ntitle=Read %s\\n\\n' $(wc -l < '\(calls)'); for i in $(seq 1 100); do printf 'item=f%s\\ntitle=Face %s\\nicon=😀\\n\\n' $i $i; done")
+        try script("faces", toml: "files = ['\(folder.path)']", "echo x >> '\(calls)'; printf 'frame=\\ntitle=Read %s\\n\\n' $(wc -l < '\(calls)'); for i in $(seq 1 100); do printf 'item=f%s\\ntitle=Face %s\\nicon=😀\\n\\n' $i $i; done")
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
@@ -2348,7 +2348,7 @@ final class SpotsModelTests: PanelCase {
     func testAnAnswerIsAskedAgainWhenThePanelShowsAgain() async throws {
         let calls = folder.appendingPathComponent("calls").path
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ "$1" = search ] && [ -n "$t" ] && echo x >> '\#(calls)' && printf 'item=%s\ntitle=Call %s\n' "$t" "$(wc -l < '\#(calls)' | tr -d ' ')""#
-        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
+        try script("calc", toml: "title = 'Calc'\nfiles = ['\(folder.path)']\n[on]\nsearch = true", body)
         listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
         try await model.reloadOnPanel()
         model.isShown = true

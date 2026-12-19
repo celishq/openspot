@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The last screen of the game. It fills an area that is about square or wider, such as a card, and cuts the edges; in a
-/// taller area, such as a sheet, it shows the whole screen. The picture loads off `body`, once per file.
+/// taller area, such as a sheet, it shows the whole screen. The picture comes as base64 and decodes off `body`, once per
+/// screen.
 struct SpotView: View {
     let spot: SpotInput
     @State private var picture: NSImage?
@@ -22,8 +23,8 @@ struct SpotView: View {
             }
         }
         .task(id: spot["picture"]) {
-            let path = spot["picture"]
-            picture = await Task.detached { path.flatMap(NSImage.init(contentsOfFile:)) }.value
+            let text = spot["picture"]
+            picture = await Task.detached { text.flatMap { Data(base64Encoded: $0) }.flatMap(NSImage.init(data:)) }.value
         }
     }
 }

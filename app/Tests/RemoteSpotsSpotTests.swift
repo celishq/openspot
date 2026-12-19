@@ -130,7 +130,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
     func testAServerKeptWithoutItsSchemeOpensItsSpots() async throws {
         try await withPrivateHome { folder in
             let remoteSpots = try self.remoteSpots(in: folder)
-            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/remote-spots")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             try "up.test\nhttps://up.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
 
@@ -159,7 +159,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
     func testRemovingAServerWaitsForUndoThenRemovesItAndEachRemoteSpotOfIt() async throws {
         try await withPrivateHome { folder in
             let remoteSpots = try self.remoteSpots(in: folder)
-            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/remote-spots")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             try "https://up.test/\nhttps://down.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
             try "item=home-clocks\ntitle=Home clocks\nremote=https://up.test/spots/cities\n\nitem=far\ntitle=Far\nremote=https://down.test/spots/cities\n\nitem=links\ntitle=Links\n".write(to: folder.appendingPathComponent("mine"), atomically: true, encoding: .utf8)
@@ -182,7 +182,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
     func testAServerThatStopsAnsweringSaysWhyOnItsRow() async throws {
         try await withPrivateHome { folder in
             let remoteSpots = try self.remoteSpots(in: folder)
-            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/remote-spots")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             try "https://down.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
 
@@ -196,7 +196,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
     func testTheFirstPageBrowsesEachServerAtOnce() async throws {
         try await withPrivateHome { folder in
             let remoteSpots = try self.remoteSpots(in: folder)
-            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/remote-spots")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             try "one.test\ntwo.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
 
@@ -265,7 +265,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
     func testAServerThatAnEarlierBuildKeptMovesToOpenspotOnce() async throws {
         try await withPrivateHome { folder in
             let remoteSpots = try self.remoteSpots(in: folder)
-            let data = folder.appendingPathComponent(".config/openspot/data/remote-spots")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/remote-spots")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             try "up.test\n".write(to: data.appendingPathComponent("servers"), atomically: true, encoding: .utf8)
 

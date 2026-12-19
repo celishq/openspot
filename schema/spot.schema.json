@@ -365,6 +365,9 @@
         "clipboard" : {
           "type" : "string"
         },
+        "clipboard-read" : {
+          "type" : "string"
+        },
         "color" : {
           "type" : "string"
         },

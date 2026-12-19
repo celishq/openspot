@@ -7,7 +7,7 @@ final class AppsUninstallTests: RepoSpotsCase {
     }
 
     private static func library(_ folder: URL, _ path: String) throws -> URL {
-        let url = folder.appendingPathComponent("Library").appendingPathComponent(path)
+        let url = folder.appendingPathComponent("home/Library").appendingPathComponent(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data().write(to: url)
         return url
@@ -61,7 +61,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             let agent = try Self.library(folder, "LaunchAgents/dev.zed.Zed.helper.plist")
             let crash = try Self.library(folder, "Logs/DiagnosticReports/zed-2026-01-01-000000.ips")
             let support = try Self.library(folder, "Application Support/Zed/settings.json").deletingLastPathComponent()
-            let dot = folder.appendingPathComponent(".config/zed")
+            let dot = folder.appendingPathComponent("home/.config/zed")
             try FileManager.default.createDirectory(at: dot, withIntermediateDirectories: true)
             let other = try Self.library(folder, "LaunchAgents/dev.zed.Zedx.plist")
             _ = try Self.library(folder, "Caches/com.other.App/db")
@@ -78,7 +78,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             XCTAssertEqual(sheet.items.map(\.openTitle), ["Keep", "Keep", "Keep", "Keep", "Keep", "Keep", "Move to Trash", "Move to Trash"])
             XCTAssertEqual(sheet.items.first { $0.run == "caches" }?.subtitle, "1 MB · ~/Library/Caches")
             XCTAssertEqual(sheet.items.first { $0.run == "data" }?.subtitle?.hasSuffix(" · 3 items"), true)
-            XCTAssertEqual(sheet.items.first { $0.run == "installer" }?.subtitle, "4 KB · ~/usr/local/bin")
+            XCTAssertEqual(sheet.items.first { $0.run == "installer" }?.subtitle, "4 KB · \(folder.path)/usr/local/bin")
             XCTAssertEqual(sheet.part("remove")?.key, ActionKey(name: "return", isCommand: true))
             XCTAssertEqual(sheet.part("remove")?.title?.hasPrefix("Move 6 to Trash · "), true)
             XCTAssertEqual(sheet.part("keep")?.title, "Keep Zed")
@@ -142,7 +142,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             let said = folder.appendingPathComponent("osascript-args")
             try "#!/bin/sh\nif [ -f '\(said.path)' ]; then echo /usr/sbin/cfprefsd; else echo '\(app.path)/Contents/MacOS/zed'; fi\n".writeScript(to: folder.appendingPathComponent("tools/ps"))
             let preferences = try Self.library(folder, "Preferences/dev.zed.Zed.plist")
-            let agent = folder.appendingPathComponent("Library/LaunchAgents/dev.zed.Zed.helper.plist")
+            let agent = folder.appendingPathComponent("home/Library/LaunchAgents/dev.zed.Zed.helper.plist")
             try Self.plist(["Label": "dev.zed.Zed.agent"], at: agent)
             let page = "uninstall:\(app.path)"
 

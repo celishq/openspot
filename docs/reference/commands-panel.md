@@ -653,8 +653,8 @@ Needs `network`. Works in a read. Any spot can run it.
 Prints the `Authorization` header that signs one request to an `https` link as your account, a
 [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event. Give it the method and the body that you send. `--body -` reads the body from stdin.
 
-- A spot gets it only for a host of its [`[authorize]`](spot-toml.md#authorize), with no prompt.
-- Outside a spot, such as in Terminal, it signs with no prompt to a host that an installed spot names in `[authorize]`, since you agreed to it at the install. For any other host it asks for Touch ID or your password first.
+- A spot gets it only for a site that its [`[uses.network]`](spot-toml.md#usesnetwork) gives `authorize = true`, with no prompt.
+- Outside a spot, such as in Terminal, it signs with no prompt to a host that an installed spot names with `authorize = true`, since you agreed to it at the install. For any other host it asks for Touch ID or your password first.
 
 ```sh norun
 curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://usage.example.com/sql)" \

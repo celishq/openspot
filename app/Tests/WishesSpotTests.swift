@@ -211,16 +211,13 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Star ornament")
     }
 
-    func testAShopThatHidesItsPageIsReadFromAnOpenTab() throws {
+    func testAShopThatHidesItsPageIsNeverReadFromYourBrowser() throws {
         let link = "https://shop.example/p/2"
-        let context = try context(pages: [link: "<title>Just a moment...</title>", link + " tab": #"<title>Seneka moralni lysty</title><meta property="product:price:amount" content="320"><meta property="product:price:currency" content="UAH"><p>ISBN 978-617-12-0000-0</p>"#])
+        let context = try context(pages: [link: "<title>Just a moment...</title>", link + " tab": "<title>Seneka moralni lysty</title>"])
 
-        let form = try call(context, "wish", ["url": link])
+        _ = try call(context, "wish", ["url": link])
 
-        XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
-        XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "320 UAH")
-        XCTAssertEqual(form.first { $0.value("field") == "type" }?.value("value"), hex("Books"))
-        XCTAssertTrue(value(context, "calls.join('|')").contains("browser page \(link) --html"))
+        XCTAssertFalse(value(context, "calls.join('|')").contains("browser page"))
     }
 
     func testATextThatIsNoLinkOpensTheFormWithItAsTheNameAndSaveKeepsItWithNoLink() throws {

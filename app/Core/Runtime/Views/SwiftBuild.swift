@@ -14,16 +14,8 @@ struct SwiftBuild: Sendable {
     func output(of files: [File], flags: [String], kinds: [String?], toolsFault: String?, fault: String) async throws -> Data {
         if let toolsFault, !(await hasTools()) { throw SpotError.fault(toolsFault) }
         let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-build-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: place) }
-        let sources = place.appendingPathComponent("sources", isDirectory: true)
-        var paths: [String] = []
-        for file in files {
-            let url = sources.appendingPathComponent(file.name)
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try file.data.write(to: url)
-            paths.append(url.path)
-        }
+        let paths = try Self.write(files, in: place)
         var parts: [String] = []
         for kind in kinds {
             let part = place.appendingPathComponent(kind ?? "host").path
@@ -40,14 +32,50 @@ struct SwiftBuild: Sendable {
         return try Data(contentsOf: joined)
     }
 
+    func symbols(of files: [File], checking name: String, flags: [String], fault: String) async throws -> (names: [String], demangled: [String]) {
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-check-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: place) }
+        let paths = try Self.write(files, in: place)
+        do {
+            try await run("swiftc", flags + ["-c", "-working-directory", place.path] + paths)
+        } catch let error as SpotError {
+            throw SpotError.fault("\(fault) \(error.reason)")
+        }
+        let object = place.appendingPathComponent((name as NSString).deletingPathExtension + ".o")
+        let names = try await read("nm", ["-u", object.path]).split(separator: "\n").compactMap { $0.split(separator: " ").last.map(String.init) }
+        let swift = names.filter { $0.hasPrefix("_$s") }
+        let demangled = swift.isEmpty ? [] : try await read("xcrun", ["swift-demangle", "--compact"], input: swift.map { String($0.dropFirst()) }.joined(separator: "\n") + "\n").split(separator: "\n").map(String.init)
+        guard demangled.count == swift.count else { throw SpotError.fault("\(fault) Openspot cannot read the names that \(name) calls.") }
+        let texts = Dictionary(zip(swift, demangled), uniquingKeysWith: { first, _ in first })
+        return (names, names.map { texts[$0] ?? $0 })
+    }
+
+    private static func write(_ files: [File], in place: URL) throws -> [String] {
+        let sources = place.appendingPathComponent("sources", isDirectory: true)
+        var paths: [String] = []
+        for file in files {
+            let url = sources.appendingPathComponent(file.name)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try file.data.write(to: url)
+            paths.append(url.path)
+        }
+        return paths
+    }
+
     func hasTools() async -> Bool {
         (try? await run("xcode-select", ["-p"])) != nil
     }
 
     private func run(_ name: String, _ arguments: [String]) async throws {
-        let process = ScriptProcess(url: tools.appendingPathComponent(name), arguments: arguments)
+        _ = try await read(name, arguments)
+    }
+
+    private func read(_ name: String, _ arguments: [String], input: String? = nil) async throws -> String {
+        let process = ScriptProcess(url: tools.appendingPathComponent(name), arguments: arguments, mode: .once(input: input))
+        var output: [String] = []
         do {
-            for try await _ in process.start() {}
+            for try await frame in process.start() { output.append(frame) }
+            return output.joined(separator: "\n")
         } catch SpotError.failed {
             let lines = process.errors.split(separator: "\n").map(String.init)
             let line = lines.first { $0.contains("error:") } ?? lines.last ?? "\(name) failed."

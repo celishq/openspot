@@ -18,7 +18,7 @@ final class OptimizeAttachmentTests: AttachmentCase {
     func testTabOnACopiedPictureOffersOptimizeAndCopiesTheSmallerPicture() async throws {
         let picture = try TestPicture.png(width: 3000, height: 1500)
         board.copy(image: picture, kind: "png")
-        try script("copy", toml: "title = 'copy'\nuses = { attachment = '', clipboard = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
+        try script("copy", toml: "title = 'copy'\nuses = { attachment = '', clipboard-read = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add clipboard ;;
         esac

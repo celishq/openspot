@@ -4,12 +4,10 @@ title = "Wishes"
 icon = "gift"
 detail = "Your wish list"
 keywords = ["wishlist", "gifts", "shopping"]
-files = ["~"]
 
 [uses]
 network = "Reads the title and the price of a page."
 clipboard = "Copies a link."
-context = "Reads the front tab to add it."
 browser = "Opens a wish in your browser."
 
 [on]

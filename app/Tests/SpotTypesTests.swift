@@ -30,7 +30,7 @@ final class SpotTypesTests: SpotRunsCase {
         try write(("[actions.pick]\ninputs.when = 'text'\noutputs.until = { type = 'date', required = true }").naming(main: "picker.sh"), to: folder.appendingPathComponent("picker.spot/spot.toml"))
         try "#!/bin/sh\nprintf 'out=\\nuntil=2026-11-23\\n'\n".writeScript(to: folder.appendingPathComponent("picker.spot/picker.sh"))
         let toml = """
-        uses = { timer = "", clipboard = "" }
+        uses = { timer = "", clipboard = "", clipboard-read = "" }
         [settings]
         step = { type = "number", default = "1" }
         [actions.snooze]
@@ -87,7 +87,7 @@ final class SpotTypesTests: SpotRunsCase {
     func testAPipeIsBytesInTheDeclarationsAndAPipeInTheListing() async throws {
         try write(("[actions.optimize]\ninputs.picture = { type = 'pipe', required = true }\noutputs.picture = 'pipe'\noutputs.saved = 'number'").naming(main: "optimizer.sh"), to: folder.appendingPathComponent("optimizer.spot/spot.toml"))
         try "#!/bin/sh\n".writeScript(to: folder.appendingPathComponent("optimizer.spot/optimizer.sh"))
-        try write(("uses = { screen = \"\", clipboard = \"\" }\n[actions.shrink]\ninputs.picture = { type = 'pipe', required = true }\ninputs.level = 'number'\noutputs.picture = 'pipe'\n[bindings]\noptimizer = { spot = \"optimizer\" }").naming(main: "shrinker.js"), to: folder.appendingPathComponent("shrinker.spot/spot.toml"))
+        try write(("uses = { screen = \"\", clipboard = \"\", clipboard-read = \"\" }\n[actions.shrink]\ninputs.picture = { type = 'pipe', required = true }\ninputs.level = 'number'\noutputs.picture = 'pipe'\n[bindings]\noptimizer = { spot = \"optimizer\" }").naming(main: "shrinker.js"), to: folder.appendingPathComponent("shrinker.spot/spot.toml"))
         let spot = folder.appendingPathComponent("shrinker.spot/shrinker.js")
         try write("export default {}", to: spot)
 

@@ -6,16 +6,19 @@ public struct ReviewSentence: Equatable, Sendable {
     public var detail: String?
     public var access: MacAccess?
     public var owner: UseOwner?
+    public var row: SpotCanDo.Row
 
-    init(symbol: String, words: String, detail: String? = nil, access: MacAccess? = nil) {
+    init(symbol: String, words: String, detail: String? = nil, access: MacAccess? = nil, row: SpotCanDo.Row = .also) {
         self.symbol = access?.symbol ?? symbol
         self.words = words
         self.detail = detail
         self.access = access
+        self.row = row
     }
 
     init(use: SpotUse, reason: String?) {
-        self.init(symbol: use.symbol, words: use.deed, detail: reason.flatMap { $0.isEmpty ? nil : $0 }, access: MacAccess.allCases.first(where: use.needs.contains))
+        let object = use.object.map { $0.prefix(1).uppercased() + $0.dropFirst() }
+        self.init(symbol: use.symbol, words: object ?? use.deed, detail: reason.flatMap { $0.isEmpty ? nil : $0 }, access: MacAccess.allCases.first(where: use.needs.contains), row: use.row)
         owner = use.owner
     }
 }

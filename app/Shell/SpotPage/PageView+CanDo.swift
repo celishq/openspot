@@ -4,10 +4,10 @@ import SwiftUI
 extension PageView {
     @ViewBuilder
     func canDoGroup(_ page: SpotPage) -> some View {
-        if !page.sentences.isEmpty {
+        if let canDo = page.canDo {
             group("What It Can Do") {
-                ForEach(page.sentences, id: \.words) { sentence in
-                    ReviewSentenceRow(sentence: sentence)
+                ForEach(SpotCanDo.Row.allCases, id: \.self) { row in
+                    CanDoRow(row: row, facts: canDo.facts(in: row))
                 }
             }
         }

@@ -42,7 +42,7 @@ case "$1" in
       + (tone | if . then "\ncolor=\(.)" else "" end) + "\n"'
     ;;
   copy)
-    printf '%s' "$(value openspot.item)" | pbcopy
+    value openspot.item | openspot clipboard copy
     openspot notify Copied
     ;;
   press)

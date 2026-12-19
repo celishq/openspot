@@ -117,7 +117,7 @@ final class SpotFetchTests: SpotRunsCase {
 
     func testAuthorizeTrueReachesTheAppAndASpotWithNoAccountFailsAsSignedOut() async throws {
         answer("https://fetch.test/signed", body: "ok")
-        let sheet = try fetching(uses: "uses = { network = '' }\n[authorize]\n\"fetch.test\" = \"\"\n", """
+        let sheet = try fetching(uses: "[uses.network]\n\"fetch.test\" = { authorize = true }\n", """
         await env.fetch("https://fetch.test/signed", { method: "POST", body: "q", authorize: true })
         return `item=${text}\\ntitle=read\\n`
         """)

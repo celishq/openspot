@@ -129,12 +129,9 @@ function tileBlocks(now, moments, text, hasSomeday = true) {
   return blocks
 }
 
-/** The icon of a link or a text: the icon of a page's site, a link, or a quote; when cached, only an icon Openspot
- * kept. */
-async function iconOf(url, env, cached = false) {
-  if (!url) return "text.quote"
-  const read = await env.link.read(url, { cached }).catch(() => "")
-  return openspot.blocks(read)[0]?.icon || "link"
+/** The icon of a link or a text: a link, or a quote. Reminders reads your reminders, so it reaches no site. */
+async function iconOf(url) {
+  return url ? "link" : "text.quote"
 }
 
 /** What the sheet keeps: a link, a text, or the link of a reminder, with its title and the app it came from, or nil. */
@@ -156,8 +153,8 @@ function subjectOf(input) {
 /** The header of the sheet: what Return keeps and what happens to it. */
 async function header(subject, env) {
   if (subject.kind === "reminder") return { frame: "", title: `Change the date of “${subject.title}”`, detail: "Moves the reminder to the time you pick", icon: "calendar" }
-  if (subject.kind === "url" && subject.app) return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Closes the tab, and opens it again at the time you pick", icon: await iconOf(subject.url, env) }
-  if (subject.kind === "url") return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Opens the link again at the time you pick", icon: await iconOf(subject.url, env) }
+  if (subject.kind === "url" && subject.app) return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Closes the tab, and opens it again at the time you pick", icon: await iconOf(subject.url) }
+  if (subject.kind === "url") return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Opens the link again at the time you pick", icon: await iconOf(subject.url) }
   return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Reminders reminds you at the time you pick", icon: "text.quote" }
 }
 
@@ -176,7 +173,7 @@ async function waitingIn(env) {
 
 /** The row of a waiting reminder, which holds only its link. */
 async function waitingRow(reminder, env) {
-  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: await iconOf(reminder.page, env, true), url: reminder.url, "data.title": reminder.title }
+  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: await iconOf(reminder.page), url: reminder.url, "data.title": reminder.title }
 }
 
 /** The page of an empty list, as the basics page of Openspot shows its facts: a heading and its line, a fact with a

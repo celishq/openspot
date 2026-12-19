@@ -96,13 +96,13 @@ final class RemoteSpotRunTests: SpotRunsCase {
     }
 
     private func authorized(_ url: String) throws -> String {
-        "[authorize]\n\"\(try XCTUnwrap(RemoteSpot(text: url)?.host))\" = \"Shows your cities.\"\n"
+        "[uses.network]\n\"\(try XCTUnwrap(RemoteSpot(text: url)?.host))\" = { why = \"Shows your cities.\", authorize = true }\n"
     }
 
     func testAWordToAServerThatTheSpotAuthorizesToIsSignedAsYou() async throws {
         let url = address()
         serve(url, body: "item=tokyo\n")
-        let spot = try remote(url, Self.uses + (try authorized(url)))
+        let spot = try remote(url, try authorized(url))
         let key = try DemoAccount.alice.key()
         try signIn(as: key)
 
@@ -120,7 +120,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
 
     func testADebugBuildSendsAPrivateSpotOfOpenspotsApiToLocalhostSignedAsYou() async throws {
         serve("http://localhost:8792/spots/private", body: "item=a\n")
-        let spot = try remote("https://api.openspot.sh/spots/private", Self.uses + "[authorize]\n\"api.openspot.sh\" = \"Knows it is you.\"\n")
+        let spot = try remote("https://api.openspot.sh/spots/private", "[uses.network]\n\"api.openspot.sh\" = { why = \"Knows it is you.\", authorize = true }\n")
         runs.fetch = Fetch(configuration: FakeWeb.configuration, servers: .local)
         try signIn(as: try DemoAccount.alice.key())
 
@@ -134,7 +134,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
     func testASpotThatMustSignWithNoAccountSaysSoAndSendsNothing() async throws {
         let url = address()
         serve(url, body: "item=tokyo\n")
-        let spot = try remote(url, Self.uses + (try authorized(url)))
+        let spot = try remote(url, try authorized(url))
         try signIn(as: nil)
 
         let refused = await reason(spot)
@@ -146,7 +146,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
     func testAServerThatRefusesTheAccountShowsItsWhy() async throws {
         let url = address()
         serve(url, 403, body: #"{ "error": "Only the admins of this server can use it." }"#)
-        let spot = try remote(url, Self.uses + (try authorized(url)))
+        let spot = try remote(url, try authorized(url))
         try signIn(as: try DemoAccount.bob.key())
 
         let refused = await reason(spot)
@@ -312,9 +312,9 @@ final class RemoteSpotRunTests: SpotRunsCase {
         let moved = try ReviewSpot(spot: package("two.example.com"), folder: spots)
 
         XCTAssertEqual(first.name, "Cities")
-        XCTAssertEqual(first.sentences.first, ReviewSentence(symbol: "server.rack", words: "Runs on one.example.com"))
-        XCTAssertTrue(first.canDo.contains("Runs on one.example.com"), "\(first.canDo)")
+        XCTAssertEqual(first.canDo.facts.first, ReviewSentence(symbol: "server.rack", words: "one.example.com", detail: "Runs this spot, and gets what you give it.", row: .sends))
+        XCTAssertTrue(first.canDo.keys.contains("Sends: one.example.com"), "\(first.canDo.keys)")
         XCTAssertTrue(first.summary.contains("Runs on\none.example.com\n"), first.summary)
-        XCTAssertFalse(first.canDo.contains { moved.canDo.contains($0) }, "\(moved.canDo)")
+        XCTAssertFalse(moved.canDo.keys.contains("Sends: one.example.com"), "\(moved.canDo.keys)")
     }
 }

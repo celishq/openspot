@@ -179,7 +179,7 @@ Given the address of one spot, it prints that spot's `item`, with its `title` an
 its settings, named `setting.<id>`, with its `title`, `type` and default `value`, and an `option` for each choice.
 
 A read is authorized as you only to a server that you added with [`server add --authorize`](#server-add), or whose
-host is in the `[authorize]` of the spot that runs it, or, from Terminal, of one of your spots, so a server
+host is given `authorize = true` by the spot that runs it or, from Terminal, by one of your spots, so a server
 lists its private spots only to its admins. Any other read goes as anyone. See
 [Keep a spot private](../further/server.md#keep-a-spot-private).
 

@@ -112,6 +112,9 @@ public struct SpotCheck: Sendable {
             for key in script.localKeys {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) runs on a server, so its \(Manifest.fileName) takes no \(key). Remove it"))
             }
+            if SpotReach(spot: script).isUnlisted {
+                findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) reads your things and can reach any site. Name each site it sends to in [uses.network] of its \(Manifest.fileName), or let it read nothing."))
+            }
         }
         for script in scan.scripts {
             for command in script.commands where FrameCheck.calls.contains(command.id) {

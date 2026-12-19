@@ -44,12 +44,13 @@ class PanelCase: XCTestCase, FolderCase {
     }
 
     var runEnvironment: [String: String] {
-        TestEnvironment.values.merging(["OPENSPOT_CONFIG": configFolder.path, "HOME": folder.path]) { _, new in new }
+        TestEnvironment.values.merging(["OPENSPOT_CONFIG": configFolder.path, "HOME": homeFolder.path]) { _, new in new }
     }
 
     override func setUp() async throws {
         folder = try temporaryFolder(named: folderName)
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: homeFolder, withIntermediateDirectories: true)
         suite = "openspot-panel-case-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         host = FakeHost()
@@ -106,11 +107,15 @@ class PanelCase: XCTestCase, FolderCase {
     func listen(_ api: CommandAPI) {
         model.runs.api = api
         callSockets.forEach { $0.close() }
-        callSockets = [configFolder, folder.appendingPathComponent(".config/openspot")].compactMap { CommandSocket(folder: $0, api: api) }
+        callSockets = [configFolder, homeFolder.appendingPathComponent(".config/openspot")].compactMap { CommandSocket(folder: $0, api: api) }
     }
 
     var spots: URL {
         folder.appendingPathComponent("spots", isDirectory: true)
+    }
+
+    var homeFolder: URL {
+        folder.appendingPathComponent("home", isDirectory: true)
     }
 
     var configFolder: URL {

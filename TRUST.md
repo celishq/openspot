@@ -9,6 +9,27 @@ Openspot doesn't stop you with questions in daily use. Instead, it shows you wha
 it, and blocks each use the spot didn't name. A sandbox limits what the spot can reach, and a signature names who made
 each version.
 
+## A spot reads or sends
+
+Each spot reads your things or sends to the world, and to do both it names each folder it reads and each site it sends
+to. Openspot works out the spot's level from its `spot.toml`, shows it first in the review, on the spot's page and on its
+tile in the Store, and the sandbox holds the spot to it:
+
+- **Keeps to itself.** It can't read your files or reach the internet, and gets only what you give it. The Store shows
+  no mark for it.
+- **Reads.** It reads the folders it names, or your clipboard, screen, calendars, reminders, windows or what you're
+  working on. It has no way to send anything.
+- **Sends.** It can reach the internet, or only the sites it names. It can't read your files, and gets only what you
+  give it.
+- **Reads and sends.** It names each folder it reads and each site it sends to. `openspot check spots` fails on a spot
+  that reads and can reach any site.
+- **Full access.** It runs outside the sandbox, so it can do everything you can. So does a spot that may back up or
+  restore Openspot or install an update, and one whose [own view](docs/further/views.md) Openspot can't check.
+
+What you give a spot counts as neither: what you type, select, drop or paste into it, and a file or folder you pick in
+its Settings. A spot never gains power through another spot: Openspot refuses a call through a binding, and drops an
+event, between two spots that together would read and send.
+
 ## The review before an add
 
 Before you add a spot, Openspot reads its code and shows you what it can do. It reads the code, not the readme. The
@@ -20,19 +41,28 @@ review warns you, but it never blocks the add.
   with what you typed or selected, goes to that server.
 - **Permissions** lists the macOS permissions that those uses need.
 - **Authorizes as you to** lists each server the spot authorizes to with your account. That server then knows the request
-  comes from you. See [[authorize]](docs/reference/spot-toml.md#authorize).
+  comes from you. See [[uses.network]](docs/reference/spot-toml.md#usesnetwork).
 - **Binds** lists each other spot it can call. A bound spot that isn't installed and doesn't come with Openspot shows
   as not installed.
 - **Can also** lists what the code seems to do but doesn't name: the network, `rm`, `screencapture`, `pbcopy` or
-  `pbpaste`, the microphone or camera, another program it starts, another app it drives with `osascript`, and files in
-  your home folder.
+  `pbpaste`, the microphone or camera, another program it starts, and another app it drives with `osascript`.
 - **Runs by itself** says what the spot runs without you, or Runs only when you use it.
-- **Draws** shows for a spot with [its own view](docs/further/views.md). Once you install the spot, the view runs inside
-  Openspot, outside the sandbox. Before that, Openspot runs none of it and shows the spot's plain card.
+- **Draws** shows for a spot with [its own view](docs/further/views.md). Openspot builds the view from its source and
+  checks that it only draws: it reads no file, reaches no site, starts no program and touches no memory directly. A view
+  that does more fails to build and shows why. On a Mac without the Command Line Tools, Openspot can't build or check a
+  view, so it draws the program the author built, and the spot shows as Full access. Before you install the spot,
+  Openspot runs none of its view and shows the spot's plain card.
 
-A spot's page in the Hub says the same facts under What It Can Do, each as a plain sentence, such as Reads and fills
-your clipboard or Deletes only its own files, with the reason the spot gives for each use under it, and the mark of the macOS permission that a use needs. A spot with Full
-access can do everything you can, so its page doesn't list what its code does one by one.
+A spot's page in the Hub says the same facts under What It Can Do, in four rows that every spot shows in the same
+order:
+
+- **Reads** names each folder and each thing of yours the spot reads, such as your clipboard, or Nothing.
+- **Sends** names each site, server or app it sends to, or Nothing.
+- **Runs** says when it runs by itself, or Only when you use it.
+- **Also** lists everything else it does, such as Copies to your clipboard or Deletes only its own files.
+
+Each fact shows once, with the reason the spot gives for it and the mark of the macOS permission it needs. A spot with
+Full access reads everything you can and sends anywhere, so its page doesn't list what its code does one by one.
 
 ### A file Openspot can't show
 
@@ -140,15 +170,29 @@ and records it, as an update with `--yes` does. `openspot spot allow <id> <use>`
 
 ## The sandbox
 
-Each spot runs in a sandbox, which limits whether it reaches the network and where it writes.
+Each spot runs in a sandbox, which limits whether it reaches the network and which of your files it reads and writes.
 
-- A spot can't reach the network unless it names the network as a use.
-- A spot writes only to its data folder, the temporary folders, and the folders that its Settings list. While that list
+- A spot that lists its sites in `[uses.network]` reaches only those, through Openspot, and the review lists each as
+  Sends to its site.
+- A spot can't reach the network unless it names the network as a use. Without it, the spot can't look up the address
+  of a name either, since a lookup can carry what it read.
+- A spot can't run `open` unless it names `network` or `browser`, since `open` of a link sends it. It opens a file, an app
+  or a pane of System Settings with [`openspot file open`](docs/reference/commands-keep.md#file-open).
+- No spot reaches the clipboard by itself, such as with `pbcopy`. It copies and reads it with
+  [`openspot clipboard copy`](docs/reference/commands-work.md#clipboard-copy) and [`clipboard read`](docs/reference/commands-work.md#clipboard-read), which needs the use `clipboard`.
+- Each spot has its own temporary folder, as `TMPDIR`. It can't read or write the data or temporary folder of another
+  spot.
+- No spot reads or writes the vault, even one that lists your home folder in `files`: your keychains, your SSH and GPG
+  keys, the folders of wallet apps, such as Electrum, Exodus, Ledger Live, Trezor Suite, Sparrow and Bitcoin Core, and
+  the folders of browsers, where wallet extensions such as MetaMask keep their vaults, with your cookies and saved logins.
+- A spot reads nothing in your home folder or on another disk but its own folder, its data and temporary folders, the
+  folders that its Settings list, a file or folder you pick in its Settings, and the files you give it, such as a drop.
+- A spot writes only to its data folder, the temporary folders, the folders that its Settings list, and a file or folder you pick in its Settings. While that list
   holds a folder, the spot can also write to the Trash. A spot that lists your home folder can write anywhere. A spot
   that uses the screen can also write to the Desktop, Movies and the screenshots folder.
 - A spot reaches no Bluetooth device unless it names Bluetooth as a use.
 - macOS refuses each Apple event that a sandboxed spot sends, so it can't control another app with `osascript`.
-- The sandbox stops nothing else. A spot can still read your files and start programs.
+- The sandbox stops nothing else. A spot can still read the files of the system and start programs.
 
 > **Important**
 > A spot that names full access runs outside the sandbox. Its page in the Store warns you before you install it, and

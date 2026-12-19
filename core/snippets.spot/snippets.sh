@@ -109,13 +109,7 @@ case "$1" in
     ;;
   paste)
     text=$(content "$item" && printf x) || exit 1
-    previous=$(openspot clipboard read; printf x)
-    printf '%s' "${text%x}" | openspot clipboard copy
-    openspot clipboard paste || exit 1
-    sleep 0.3
-    if [ "$previous" != x ]; then
-      printf '%s' "${previous%x}" | openspot clipboard copy
-    fi
+    openspot clipboard paste --text "${text%x}" || exit 1
     ;;
   press)
     text=$(content "$item" && printf x) || exit 1

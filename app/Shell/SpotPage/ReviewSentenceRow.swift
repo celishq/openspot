@@ -5,7 +5,7 @@ struct ReviewSentenceRow: View {
     let sentence: ReviewSentence
 
     var body: some View {
-        HStack(spacing: SpotTokens.pageRowGap) {
+        HStack(alignment: .top, spacing: SpotTokens.pageRowGap) {
             let tile = IconTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.pageRowTile)
             if let owner = sentence.owner {
                 UseOwnerTile(owner: owner, fallback: tile)
@@ -20,6 +20,7 @@ struct ReviewSentenceRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .frame(minHeight: SpotTokens.pageRowTile)
             .fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -5,7 +5,9 @@ import Foundation
 extension Spot {
     private func output(_ handler: String, input: String? = nil, timeout: TimeInterval) async throws -> Frame {
         let message = (input ?? "") + TestSettings.text
-        return Frame(known: try await SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers).answer(of: self, handler, input: message.isEmpty ? nil : message, limit: timeout), kinds: self.kinds)
+        let runs = SpotRuns(environment: TestEnvironment.values, callers: TestEnvironment.callers)
+        runs.take(settings: TestSettings.values.map { KeptSetting(spot: self.id, key: $0.key, value: $0.value) })
+        return Frame(known: try await runs.answer(of: self, handler, input: message.isEmpty ? nil : message, limit: timeout), kinds: self.kinds)
     }
 
     func state(timeout: TimeInterval) async throws -> SpotState {

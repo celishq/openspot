@@ -6,6 +6,8 @@ icon = "doc.text.magnifyingglass"
 detail = "Find and open your files"
 places = ["card"]
 
+files = ["~"]
+
 [uses]
 attachment = "Puts a file in the panel's field."
 

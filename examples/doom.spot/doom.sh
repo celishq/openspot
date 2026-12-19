@@ -19,7 +19,7 @@ card() {
   newest=$(ls -t "$data"/screens/*.png 2>/dev/null | head -n 1)
   [ -n "$newest" ] || return 1
   printf 'frame=\nclass=gap-inner card:relative\n\nscreen=screen\nclass=grow card:absolute card:inset-0\n'
-  openspot_kv picture "$newest"
+  printf 'picture=%s\n' "$(base64 < "$newest" | tr -d '\n')"
   printf '\nbutton=play\nclass=card:hidden\ntitle=Play\nshortcut=return\n'
 }
 

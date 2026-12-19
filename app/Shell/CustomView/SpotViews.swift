@@ -31,7 +31,7 @@ final class SpotViews {
     }
 
     init(folder: SpotsFolder) {
-        builds = ViewBuilds(places: [folder.url, folder.core, Self.ownFile].compactMap(\.self))
+        builds = ViewBuilds(places: [folder.url, folder.core, Self.ownFile].compactMap(\.self), trusted: [folder.core, Self.ownFile].compactMap(\.self))
         for (source, make) in Self.own { phases[source] = .ready(make) }
     }
 

@@ -31,7 +31,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testAReadStartsNoCatOrLsAndAsksTheWebNothing() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let data = folder.appendingPathComponent(".config/openspot/data/links")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             try #"[{"id":"1","title":"Site","url":"https://icons.test"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
             for tool in ["cat", "ls"] {
@@ -50,7 +50,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testAnIconThatAnOlderLinksKeptStillShows() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let data = folder.appendingPathComponent(".config/openspot/data/links")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
             let icon = data.appendingPathComponent("icons/old.test.png")
             try FileManager.default.createDirectory(at: icon.deletingLastPathComponent(), withIntermediateDirectories: true)
             FileManager.default.createFile(atPath: icon.path, contents: Data("png".utf8))
@@ -64,7 +64,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testASaveReadsOnlyTheLinkItSaved() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let data = folder.appendingPathComponent(".config/openspot/data/links")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             try #"[{"id":"1","title":"Other","url":"https://other.test"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
 
@@ -123,7 +123,7 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             let edit = try await action("edit", of: links)
-            let data = folder.appendingPathComponent(".config/openspot/data/links")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/links")
             try #"[{"id":"1","title":"Site","url":"https://none.test"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
             let row = SpotItem(title: "Site", run: "1")
             let (form, page) = try await self.pushedForm(edit, of: links, item: row, in: folder)
@@ -251,7 +251,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
-            XCTAssertEqual(items.first?.iconFile, folder.path + "/Downloads")
+            XCTAssertEqual(items.first?.iconFile, folder.path + "/home/Downloads")
             XCTAssertNil(items.first?.hides)
         }
     }
@@ -288,7 +288,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testLinksOpensAFolderAndKeepsSpacesInItsPath() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let place = folder.appendingPathComponent("My Work")
+            let place = folder.appendingPathComponent("home/My Work")
             try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
             let new = try await self.action("new", of: links)
             let (form, page) = try await self.pushedForm(new, of: links, item: nil, in: folder)
@@ -316,7 +316,7 @@ final class LinksSpotTests: RepoSpotsCase {
                 try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
                 XCTFail("expected a failure")
             } catch let error as SpotError {
-                XCTAssertEqual(error.reason, "Openspot cannot find \(folder.path)/Downloads.")
+                XCTAssertEqual(error.reason, "Openspot cannot find \(folder.path)/home/Downloads.")
             }
         }
     }
@@ -324,7 +324,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testLinksShowsAFolderInFinder() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            try FileManager.default.createDirectory(at: folder.appendingPathComponent("Downloads"), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: folder.appendingPathComponent("home/Downloads"), withIntermediateDirectories: true)
             let items = try await links.items(timeout: 60).items
             let downloads = try XCTUnwrap(items.first { $0.title == "Downloads" })
 

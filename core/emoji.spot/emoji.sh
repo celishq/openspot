@@ -104,12 +104,6 @@ case "$1" in
     openspot notify Copied
     ;;
   paste)
-    previous=$(openspot clipboard read; printf x)
-    printf '%s' "$(value openspot.item)" | openspot clipboard copy
-    openspot clipboard paste || exit 1
-    sleep 0.3
-    if [ "$previous" != x ]; then
-      printf '%s' "${previous%x}" | openspot clipboard copy
-    fi
+    openspot clipboard paste --text "$(value openspot.item)" || exit 1
     ;;
 esac

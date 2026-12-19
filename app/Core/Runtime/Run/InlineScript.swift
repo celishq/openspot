@@ -59,7 +59,9 @@ final class InlineScript: @unchecked Sendable {
     private var thrown: JSValue?
 
     init(spot: Spot, api: CommandAPI?, callers: SpotCallers? = nil, limit: TimeInterval = 10, idle: TimeInterval = 30, bound: [String: Spot] = [:], base: [String: String] = ProcessInfo.processInfo.environment, env: SpotEnv? = nil, spent: @escaping @Sendable (TimeInterval) -> Void = { _ in }) {
-        sandbox = Sandbox(uses: spot.uses)
+        var sandbox = Sandbox(uses: spot.uses)
+        sandbox.reads = [spot.folder.path]
+        self.sandbox = sandbox
         url = spot.url
         name = spot.id
         self.spot = spot

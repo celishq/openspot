@@ -207,7 +207,7 @@ Pastes the clipboard into the front app, or into the app that was in front when 
 
 `openspot clipboard read [--within <age>] [--blocks]`
 
-Needs `clipboard`. Works in a read. Any spot can run it.
+Needs `clipboard-read`. Works in a read. Any spot can run it.
 
 Prints the text on the clipboard.
 
