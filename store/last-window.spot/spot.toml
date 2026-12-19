@@ -13,4 +13,4 @@ apps = "Quits that app."
 "openspot.window.close" = true
 
 [settings]
-keep = { type = "[text]", title = "Apps to keep open", description = "An app’s name, such as Music, or its bundle ID", icon = "macwindow" }
+keep = { type = "[file]", title = "Apps to keep open", takes = ["app"], icon = "macwindow" }

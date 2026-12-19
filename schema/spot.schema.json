@@ -44,17 +44,7 @@
         },
         "takes" : {
           "items" : {
-            "enum" : [
-              "image",
-              "video",
-              "audio",
-              "text",
-              "link",
-              "color",
-              "file",
-              "folder",
-              "spot"
-            ]
+            "type" : "string"
           },
           "type" : "array"
         },
@@ -286,6 +276,12 @@
           "type" : "string"
         },
         "options" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "takes" : {
           "items" : {
             "type" : "string"
           },

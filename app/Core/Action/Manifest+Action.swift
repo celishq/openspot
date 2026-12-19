@@ -56,17 +56,9 @@ extension Manifest {
                     let parameter = try Parameter(name: path[1], value: table[key], keys: Parameter.inputKeys, place: "\(section) \(key)")
                     if path[0] == Self.inputs { inputs.append(parameter) } else { outputs.append(parameter) }
                 } else if key == Self.takesKey {
-                    let words: [String] = switch table[key] {
-                    case .string(let text): [text]
-                    case .strings(let texts): texts
-                    default: throw fault("takes a list of types in takes, such as takes = [\"image\"].")
-                    }
+                    let words = try Parameter.takes(table[key], fault: fault)
                     let types = words.compactMap(Thing.ContentType.init(rawValue:))
-                    let endings = words.filter { Thing.ContentType(rawValue: $0) == nil }
-                    guard !words.isEmpty, endings.allSatisfy({ $0 == "*" || !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber } }) else {
-                        throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")), a file ending such as png, or *.")
-                    }
-                    takes = types + (endings.isEmpty || types.contains(.file) ? [] : [.file])
+                    takes = types + (words.count == types.count || types.contains(.file) ? [] : [.file])
                     takenWords = words
                 } else if key == Self.dryRunKey {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }

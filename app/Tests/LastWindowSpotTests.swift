@@ -76,7 +76,7 @@ final class LastWindowSpotTests: XCTestCase {
     }
 
     func testAnAppOfTheListStaysOpenByItsNameItsFileOrItsBundleID() async throws {
-        for keep in ["Mail\nmusic", "Musik", "com.apple.Music"] {
+        for keep in ["Mail\nmusic", "Musik", "com.apple.Music", "/System/Applications/Music.app"] {
             let calls = try await close("com.apple.Music", keeping: keep)
 
             XCTAssertEqual(calls, [], keep)
@@ -96,6 +96,6 @@ final class LastWindowSpotTests: XCTestCase {
         runs.run(for: spot).trigger(ScriptEntry.event(EventName.spotInstall).message([]), key: EventName.spotInstall) { _ in ended.fulfill() }
 
         await fulfillment(of: [ended], timeout: 60)
-        XCTAssertEqual(calls(), ["setting set keep Music", "Mail", "Messages"])
+        XCTAssertEqual(calls(), ["setting set keep /System/Applications/Music.app", "/System/Applications/Mail.app", "/System/Applications/Messages.app"])
     }
 }

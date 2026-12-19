@@ -406,6 +406,14 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.rows.ownRows(of: "diary").map(\.key), ["books"])
     }
 
+    func testAListOfFilesThatTakesAppsIsARowThatPicksApps() async throws {
+        try script("last", toml: "title = 'Last'\n[settings]\nkeep = { type = '[file]', title = 'Apps', takes = ['app'] }", "")
+        await read()
+
+        XCTAssertEqual(try row("last/keep").kind, .files)
+        XCTAssertEqual(try row("last/keep").takes, ["app"])
+    }
+
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
         await read()

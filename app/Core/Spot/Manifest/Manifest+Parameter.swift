@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Parameter: Equatable, Sendable {
         static let inputKeys: Set<String> = ["type", "required", "default", "description", "options", "pattern"]
-        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon"]
+        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon", "takes"]
 
         public let name: String
         public let type: ValueType
@@ -15,6 +15,7 @@ extension Manifest {
         public let options: [String]
         public let pattern: AnswerPattern?
         public let writes: Bool
+        public var takes: [String] = []
         var skipped: [String] = []
 
         init(name: String, value: ConfigDocument.Value?, keys: Set<String>, place: String) throws {
@@ -70,6 +71,10 @@ extension Manifest {
                 guard let parsed = AnswerPattern(text) else { throw fault("has a pattern that is not a regular expression: \(text).") }
                 pattern = parsed
             }
+            if let value = fields["takes"] {
+                guard type.kind == .file else { throw fault("has takes, which only a file takes.") }
+                takes = try Self.takes(value, fault: fault)
+            }
             self.name = name
             self.type = type
             self.isRequired = isRequired
@@ -107,6 +112,19 @@ extension Manifest {
             options = []
             pattern = nil
             writes = true
+        }
+
+        static func takes(_ value: ConfigDocument.Value?, fault: (String) -> SpotError) throws -> [String] {
+            let words: [String] = switch value {
+            case .string(let text): [text]
+            case .strings(let texts): texts
+            default: throw fault("takes a list of types in takes, such as takes = [\"image\"].")
+            }
+            let endings = words.filter { Thing.ContentType(rawValue: $0) == nil }
+            guard !words.isEmpty, endings.allSatisfy({ $0 == "*" || !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber } }) else {
+                throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")), a file ending such as png, or *.")
+            }
+            return words
         }
 
         func fault(in values: [String]) -> String? {
