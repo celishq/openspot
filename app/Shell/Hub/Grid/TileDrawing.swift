@@ -85,7 +85,7 @@ struct TileDrawing: @MainActor Equatable {
         }
         var edge = room.maxX
         switch tile.mark {
-        case .installed: edge = draw(note: HubMark.installed.title, before: edge)
+        case .installed, .off: edge = draw(note: tile.mark?.title ?? "", before: edge)
         case .needsYou: edge = drawBadge()
         case .update, .changed: edge = draw(symbol: tile.mark?.symbol ?? "")
         case .running:

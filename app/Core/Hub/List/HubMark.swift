@@ -7,6 +7,7 @@ public enum HubMark: Equatable, Sendable {
     case update
     case changed
     case running
+    case off
 
     public var title: String {
         switch self {
@@ -16,6 +17,7 @@ public enum HubMark: Equatable, Sendable {
         case .update: "Update"
         case .changed: "Changed since published"
         case .running: "Running"
+        case .off: "Off"
         }
     }
 
@@ -23,7 +25,7 @@ public enum HubMark: Equatable, Sendable {
         switch self {
         case .update: "arrow.down.circle"
         case .changed: "arrow.up.circle"
-        case .get, .installed, .needsYou, .running: nil
+        case .get, .installed, .needsYou, .running, .off: nil
         }
     }
 }

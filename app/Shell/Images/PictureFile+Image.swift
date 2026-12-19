@@ -1,11 +1,18 @@
 import AppKit
 import ImageIO
 import OpenspotCore
+import Synchronization
 
 extension PictureFile {
+    static let sealed = Mutex<(@Sendable (String) -> Data?)?>(nil)
+
+    private var source: CGImageSource? {
+        guard let id = Icon(text: path)?.timelineEntry else { return CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) }
+        return Self.sealed.withLock { $0 }?(id).flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }
+    }
+
     func image(shortSide: Int) -> CGImage? {
-        let url = URL(fileURLWithPath: path)
-        if let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 {
+        if let source, CGImageSourceGetCount(source) > 0 {
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
             let width = properties?[kCGImagePropertyPixelWidth] as? Int ?? 0
             let height = properties?[kCGImagePropertyPixelHeight] as? Int ?? 0

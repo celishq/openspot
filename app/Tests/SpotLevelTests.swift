@@ -32,6 +32,13 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertEqual(try reach("[uses.app]\n\"state backup\" = \"Backs you up.\"").level, .fullAccess)
     }
 
+    func testASpotThatReadsTheTimelineOfAnotherSpotReads() throws {
+        XCTAssertEqual(try reach("uses = { timeline = '' }").level, .keepsToItself)
+        XCTAssertEqual(try reach("uses = { spots = '' }").level, .keepsToItself)
+        XCTAssertEqual(try reach("uses = { timeline = '', spots = '', paste = '' }").level, .readsAndSends)
+        XCTAssertEqual(try reach("uses = { timeline = '', spots = '' }").line, "Reads the timelines of your other spots. It has no way to send anything.")
+    }
+
     func testEachLevelSaysWhatItMeansInOneLine() throws {
         XCTAssertEqual(try reach("").line, "Keeps to itself. It can't read your files or reach the internet, and gets only what you give it.")
         XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\nuses = { clipboard-read = '' }").line, "Reads /tmp/openspot-taxes and your clipboard. It has no way to send anything.")

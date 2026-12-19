@@ -341,6 +341,11 @@ Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its 
 - `key=` names the entry. An add with the same key moves that entry to the top with the new value.
 - `tag=` adds a tag, once for each tag.
 - `at=` sets a past time in ISO 8601. Without it, the entry takes the time of the add.
+- `picture=` keeps a picture of up to 25 MB with the entry, encrypted, such as the window it came from. `timeline list`
+  prints `picture=true`, and [timeline picture](#timeline-picture) prints the picture.
+- `keep=` ends the entry after a span, such as `keep=1h` or `keep=90d`. With none, it ends after 30 days.
+- A text that is a secret, such as an API key, a token, a card number, an IBAN or a private key, lasts an hour.
+  `timeline list` prints it masked with `secret=true`, a search never finds it, and `timeline get` prints it whole.
 - A [peek](../show/peek.md) on stdin after the value is kept with the entry, with a copy of each picture;
   [Who may call](spot-toml.md#who-may-call) says which buttons it keeps. By default, a peek over 8 KB fails, and the
   entry is kept without it.
@@ -412,7 +417,7 @@ Brings back an entry that `timeline forget` took out, within 10 minutes.
 
 Needs `timeline`. Works in a read. Any spot can run it.
 
-Adds a tag to an entry, such as `pinned`, which Keep for never removes.
+Adds a tag to an entry, such as `work`, which `tag:work` finds.
 
 - `failure` and `session` are Openspot's, and fail with exit code 2.
 
@@ -428,19 +433,6 @@ Adds a tag to an entry, such as `pinned`, which Keep for never removes.
 Needs `timeline`. Works in a read. Any spot can run it.
 
 Takes a tag away from an entry.
-
-</details>
-
-<details>
-<summary><code>timeline keep</code> — Sets how many days entries stay.</summary>
-
-## timeline keep
-
-`openspot timeline keep <days>`
-
-Needs `timeline`. Works in a read. Only you can run it.
-
-Keeps each entry for the days, 30 by default, and drops what is older.
 
 </details>
 
@@ -467,5 +459,77 @@ Adds nothing to any timeline for the age, such as `1h`.
 Needs `timeline`. Works in a read. Only you can run it.
 
 Ends a pause of the timeline.
+
+</details>
+
+<details>
+<summary><code>timeline picture</code> — Prints or keeps the picture of an entry.</summary>
+
+## timeline picture
+
+`openspot timeline picture <id> [file | -] [--add]`
+
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Writes the picture of an entry to the file, or to stdout with `-`. With `--add`, it keeps the picture on stdin with an
+entry of your own spot instead, such as one that `openspot screen shot window:front -` printed.
+
+</details>
+
+<details>
+<summary><code>timeline open</code> — Opens the Timeline window.</summary>
+
+## timeline open
+
+`openspot timeline open [--spot id]`
+
+Needs `timeline`. Fails in a read. Any spot can run it.
+
+Opens the window of the Timeline: what your spots kept over the last week, newest first, with a preview of each entry.
+`--spot` shows only that spot's entries, as `⌘Y` on its card does. `↑` and `↓` step through the entries, and Return
+copies the selected ones.
+
+</details>
+
+<details>
+<summary><code>timeline lock</code> — Locks the timeline until Touch ID unlocks it.</summary>
+
+## timeline lock
+
+`openspot timeline lock`
+
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Locks every timeline at once. While it's locked, `timeline list` and `timeline get` fail with exit code 3, and
+`timeline add` still adds. Openspot also locks it at launch and after 15 minutes with no read.
+
+</details>
+
+<details>
+<summary><code>timeline unlock</code> — Unlocks the timeline with Touch ID.</summary>
+
+## timeline unlock
+
+`openspot timeline unlock`
+
+Needs `timeline`. Works in a read. Any spot can run it.
+
+Asks for Touch ID or your login password, then unlocks every timeline for 15 minutes from its last read. Each sheet that
+reads a timeline shows again.
+
+</details>
+
+<details>
+<summary><code>timeline delete</code> — Deletes the newest entries for good.</summary>
+
+## timeline delete
+
+`openspot timeline delete <age> [--spot <id>]`
+
+Needs `timeline`. Works in a read. Only you can run it.
+
+Deletes each entry newer than the age, such as `15m`, with its files, and prints how many went. `--spot` deletes only the
+entries of one spot. A deleted entry doesn't come back, so the Timeline's Delete the Last 15 Minutes waits behind a toast
+first.
 
 </details>

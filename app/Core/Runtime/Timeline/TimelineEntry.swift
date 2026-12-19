@@ -24,9 +24,15 @@ struct TimelineEntry: Codable, Equatable, Sendable {
     var peekFile: String?
     var forgotten: Date?
     var tags: [String]?
+    var until: Date?
+    var isSecret: Bool?
+    var pictureFile: String?
 
-    var isPinned: Bool {
-        tags?.contains(Timeline.pinTag) == true
+    func moved(to spot: String, path: (String) -> String) -> TimelineEntry {
+        TimelineEntry(
+            id: id, spot: spot, at: at, kind: kind, value: value, textFile: textFile.map(path), files: files.map { File(path: $0.isKept ? path($0.path) : $0.path, original: $0.original, isKept: $0.isKept) },
+            title: title, app: app, icon: icon, detail: detail, key: key, session: session, bytes: bytes, peekFile: peekFile.map(path), forgotten: forgotten, tags: tags, until: until, isSecret: isSecret, pictureFile: pictureFile.map(path)
+        )
     }
 
     var marks: [String] {
@@ -35,7 +41,9 @@ struct TimelineEntry: Codable, Equatable, Sendable {
 
     var block: String {
         var fields = [TextBlock.Field(key: "item", value: id), .init(key: "title", value: title), .init(key: "spot", value: spot), .init(key: "at", value: Self.format(at)), .init(key: "kind", value: kind.rawValue), .init(key: "type", value: type.rawValue)]
-        fields += kind.fields(kind == .file ? files.map(\.path) : [value])
+        fields += kind.fields(kind == .file ? files.map(\.path) : [isSecret == true ? SecretShape.mask(value) : value])
+        if isSecret == true { fields.append(.init(key: "secret", value: "true")) }
+        if pictureFile != nil { fields.append(.init(key: "picture", value: "true")) }
         if let textFile { fields.append(.init(key: "text.file", value: textFile)) }
         if let app { fields.append(.init(key: "app", value: app)) }
         if let icon { fields.append(.init(key: "icon", value: icon)) }

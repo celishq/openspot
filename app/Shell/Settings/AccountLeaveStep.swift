@@ -17,8 +17,7 @@ struct AccountLeaveStep: AccountStep {
                 Button("Show My Words…") { step = .words }
             }
         }
-        HStack(spacing: SpotTokens.pageRowGap) {
-            Spacer()
+        DialogFoot {
             Button("Cancel") { step = nil }
                 .keyboardShortcut(.cancelAction)
             Button("Sign Out", role: .destructive) {
@@ -27,7 +26,5 @@ struct AccountLeaveStep: AccountStep {
             }
             .keyboardShortcut(.defaultAction)
         }
-        .controlSize(.large)
-        .padding(.top, SpotTokens.pageSheetTop)
     }
 }

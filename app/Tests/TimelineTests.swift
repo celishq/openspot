@@ -247,21 +247,186 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(days.count, 1)
     }
 
-    func testTagAddsATagThatUntagTakesAwayAndAPinnedEntryOutlivesTheKeptDays() async throws {
-        let old = ISO8601DateFormatter().string(from: clock.time.addingTimeInterval(-20 * 86_400))
-        let kept = try await add(["text=old", "at=\(old)"])
-        let other = try await add(["text=other", "at=\(old)"])
+    func testAnEntryWithItsOwnKeepIsDroppedWhenItEnds() async throws {
+        _ = try await add(["text=brief", "keep=1h"])
+        clock.advance(by: 1)
+        _ = try await add(["text=long", "keep=7d"])
+        clock.advance(by: 1)
+        _ = try await add(["text=plain"])
+        clock.advance(by: 2 * 3_600)
 
-        let tagged = try await call(["tag", kept, "pinned"])
-        _ = try await call(["tag", other, "pinned"])
-        _ = try await call(["untag", other, "pinned"])
-        let session = try await call(["tag", kept, "session"])
-        clock.advance(by: 15 * 86_400)
         let blocks = try await listed()
 
+        XCTAssertEqual(blocks.map { $0.value("text") }, ["plain", "long"])
+    }
+
+    func testAnEntryWithALongerKeepOutlivesThirtyDaysAndNoCallSetsASpanForAll() async throws {
+        _ = try await add(["text=year", "keep=90d"])
+        clock.advance(by: 1)
+        _ = try await add(["text=plain"])
+        let keep = try await call(["keep", "7"])
+        clock.advance(by: 40 * 86_400)
+
+        let blocks = try await listed()
+
+        XCTAssertEqual(blocks.map { $0.value("text") }, ["year"])
+        XCTAssertNotEqual(keep.code, 0)
+    }
+
+    func testASecretIsListedMaskedLeftOutOfSearchAndKeptAnHour() async throws {
+        let key = "sk_" + "live_51HxQ2bL8xY0aBcDeFgHiJkLmNoP"
+        let id = try await add(["text=\(key)"])
+        clock.advance(by: 1)
+        _ = try await add(["text=sk_live notes"])
+
+        let all = try await listed()
+        let found = try await listed(["--search", "sk_live"])
+        let got = try await call(["get", id])
+        clock.advance(by: 3_601)
+        let later = try await listed()
+
+        XCTAssertEqual(all.last?.value("text"), "sk_l••••••NoP")
+        XCTAssertEqual(all.last?.value("title"), "sk_l••••••NoP")
+        XCTAssertEqual(all.last?.value("secret"), "true")
+        XCTAssertEqual(found.map { $0.value("text") }, ["sk_live notes"])
+        XCTAssertEqual(got.output, key)
+        XCTAssertEqual(later.map { $0.value("text") }, ["sk_live notes"])
+    }
+
+    private func asPerson(_ words: [String]) async throws -> CommandAnswer {
+        let api = try XCTUnwrap(model.runs.api)
+        let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["timeline"] + words, folder: folder.path)))
+        return await work()
+    }
+
+    func testADeleteSinceAnAgeRemovesTheNewerEntriesForGoodAndOnlyThePersonRunsIt() async throws {
+        let old = try await add(["text=old"])
+        clock.advance(by: 30 * 60)
+        _ = try await add(["text=new"])
+        _ = try await add(["text=theirs"], of: "other")
+        clock.advance(by: 60)
+
+        let refused = try await call(["delete", "15m"])
+        let some = try await asPerson(["delete", "15m", "--spot", "other"])
+        let rest = try await asPerson(["delete", "15m"])
+        let wrong = try await asPerson(["delete", "soon"])
+
+        XCTAssertNotEqual(refused.code, 0)
+        XCTAssertEqual(some.output, "1\n", some.errors)
+        XCTAssertEqual(rest.output, "1\n")
+        XCTAssertEqual(wrong.code, 2)
+        let all = try await listed(["--all"], of: "reader")
+        XCTAssertEqual(all.map { $0.value("item") }, [old])
+        let restored = try await call(["restore", old])
+        XCTAssertNotEqual(restored.code, 0)
+    }
+
+    func testALockedTimelineReadsNothingUntilTouchIDPassesAndStillAdds() async throws {
+        let id = try await add(["text=before"])
+
+        let locked = try await call(["lock"])
+        let refused = try await call(["list"])
+        let hidden = try await call(["get", id])
+        clock.advance(by: 1)
+        let added = try await call(["add", "text=while locked"])
+        host.allowsActs = false
+        let failed = try await asPerson(["unlock"])
+        host.allowsActs = true
+        let unlocked = try await asPerson(["unlock"])
+        let open = try await listed()
+
+        XCTAssertEqual(locked.code, 0, locked.errors)
+        XCTAssertEqual(refused.code, 3)
+        XCTAssertTrue(refused.errors.contains("locked"), refused.errors)
+        XCTAssertEqual(hidden.code, 3)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertNotEqual(failed.code, 0)
+        XCTAssertEqual(unlocked.code, 0, unlocked.errors)
+        XCTAssertEqual(host.asked, ["unlock your Timeline", "unlock your Timeline"])
+        XCTAssertEqual(open.map { $0.value("text") }, ["while locked", "before"])
+    }
+
+    func testATimelineThatLocksAfterAWhileStartsLockedAndLocksAgainAfterItsQuietTime() throws {
+        let timeline = Timeline(folder: store, lockAfter: 900)
+        let now = Date()
+
+        XCTAssertTrue(timeline.isLocked(at: now))
+        timeline.unlock(at: now)
+        XCTAssertFalse(timeline.isLocked(at: now.addingTimeInterval(600)))
+        timeline.used(at: now.addingTimeInterval(600))
+        XCTAssertFalse(timeline.isLocked(at: now.addingTimeInterval(1_400)))
+        XCTAssertTrue(timeline.isLocked(at: now.addingTimeInterval(1_501)))
+    }
+
+    func testAPictureKeptWithAnEntryPrintsBackAndOnlyItsSpotAddsOne() async throws {
+        let shot = folder.appendingPathComponent("shot.png")
+        try Data("PNG window".utf8).write(to: shot)
+        let id = try await add(["text=copied", "picture=\(shot.path)"])
+        try FileManager.default.removeItem(at: shot)
+        clock.advance(by: 1)
+        let bare = try await add(["text=bare"])
+
+        let listed = try await listed()
+        let printed = try await call(["picture", id, "-"])
+        let added = try await call(["picture", bare, "--add"], input: "PNG screen")
+        let other = try await call(["picture", bare, "--add"], of: "other", input: "PNG theirs")
+        let second = try await call(["picture", bare, "-"])
+        let none = try await call(["picture", "nope", "-"])
+
+        XCTAssertEqual(listed.map { $0.value("picture") }, [nil, "true"])
+        XCTAssertEqual(printed.output, "PNG window")
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertNotEqual(other.code, 0)
+        XCTAssertEqual(second.output, "PNG screen")
+        XCTAssertNotEqual(none.code, 0)
+    }
+
+    func testTheAppDrawsThePictureOfAnEntryOnlyWhileTheTimelineIsOpen() async throws {
+        let shot = folder.appendingPathComponent("shot.png")
+        try Data("PNG window".utf8).write(to: shot)
+        let id = try await add(["text=copied", "picture=\(shot.path)"])
+        let pictures = model.runs.timelinePictures
+
+        let open = pictures(id)
+        _ = try await call(["lock"])
+        let locked = pictures(id)
+
+        XCTAssertEqual(open, Data("PNG window".utf8))
+        XCTAssertNil(locked)
+        XCTAssertNil(pictures("nope"))
+    }
+
+    func testOpenOpensTheTimelineWindowAndTakesNoWord() async throws {
+        let opened = try await call(["open"])
+        let extra = try await call(["open", "now"])
+
+        XCTAssertEqual(opened.code, 0, opened.errors)
+        XCTAssertNotEqual(extra.code, 0)
+        XCTAssertEqual(host.timelineOpens, 1)
+    }
+
+    func testAKeepThatIsNoSpanIsRefused() async throws {
+        let answer = try await call(["add", "text=a", "keep=soon"], of: "notes")
+
+        XCTAssertEqual(answer.code, 2)
+        XCTAssertTrue(answer.errors.contains("keep="), answer.errors)
+    }
+
+    func testTagAddsATagThatUntagTakesAwayAndATaggedEntryEndsWithTheKeptDays() async throws {
+        let kept = try await add(["text=kept"])
+        let other = try await add(["text=other"])
+
+        let tagged = try await call(["tag", kept, "pinned"])
+        _ = try await call(["tag", other, "work"])
+        _ = try await call(["untag", other, "work"])
+        let session = try await call(["tag", kept, "session"])
+        let blocks = try await listed()
+        clock.advance(by: 31 * 86_400)
+        let later = try await listed()
+
         XCTAssertEqual(tagged.code, 0, tagged.errors)
-        XCTAssertEqual(blocks.map { $0.value("text") }, ["old"])
-        XCTAssertEqual(blocks.first?.values("tag"), ["pinned"])
+        XCTAssertEqual(blocks.map { $0.values("tag") }.sorted { $0.count < $1.count }, [[], ["pinned"]])
+        XCTAssertEqual(later.map { $0.value("text") }, [])
         XCTAssertEqual(session.code, 2)
     }
 
@@ -424,67 +589,6 @@ final class TimelineTests: PanelCase {
         }
     }
 
-    func testThePartsOfTheDayStartAtTheHoursTheyAreGiven() throws {
-        let timeline = Timeline(folder: store)
-        let calendar = Calendar(identifier: .iso8601)
-        let time = { (hour: Int) in calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: 26, hour: hour, minute: 30))! }
-        let parts = try XCTUnwrap(DayParts(text: "9,14,20"))
-        for hour in [8, 12, 15] {
-            _ = try timeline.add(Timeline.Draft(kind: .text, values: ["\(hour)"]), of: "notes", at: time(hour))
-        }
-
-        let groups = TimelineGroup.groups(of: timeline.list(Timeline.Query(), at: time(21)) ?? [], at: time(21), each: 3, parts: parts)
-        let afternoon = TimelineSpan(text: "2026-11-26-afternoon", parts: parts)?.interval
-
-        XCTAssertEqual(groups.map(\.span.word), ["2026-11-26-afternoon", "2026-11-26-morning", "2026-11-26-night"])
-        XCTAssertEqual(afternoon, DateInterval(start: time(14).addingTimeInterval(-1_800), end: time(20).addingTimeInterval(-1_800)))
-        XCTAssertNil(DayParts(text: "14,9,20"))
-        XCTAssertEqual(CommandLineCall(arguments: ["timeline", "list", "--parts", "9,14,20"])?.value as? TimelineCall, .list(spot: nil, all: false, query: Timeline.Query(parts: parts)))
-    }
-
-    func testTheGroupsTakeAPartOfTodayADayOfThisWeekAndAWeekBefore() throws {
-        let timeline = Timeline(folder: store)
-        let calendar = Calendar(identifier: .iso8601)
-        let time = { (day: Int, hour: Int, minute: Int) in calendar.date(from: DateComponents(timeZone: .current, year: 2026, month: 11, day: day, hour: hour, minute: minute))! }
-        let now = time(26, 15, 0)
-        let safari = "/Applications/Safari.app"
-        for (title, at, spot, icon) in [
-            ("noon", time(26, 12, 30), "clipboard", safari), ("eight ten", time(26, 8, 10), "clipboard", nil), ("eight forty", time(26, 8, 40), "clipboard", nil), ("seven", time(26, 7, 30), "notes", nil),
-            ("tuesday", time(24, 10, 0), "notes", nil), ("tuesday late", time(24, 11, 0), "clipboard", nil),
-            ("sunday", time(22, 9, 0), "notes", nil), ("last tuesday", time(17, 9, 0), "notes", nil),
-        ] {
-            _ = try timeline.add(Timeline.Draft(kind: .text, values: [title], icon: icon), of: spot, at: at)
-        }
-
-        let groups = TimelineGroup.groups(of: timeline.list(Timeline.Query(), at: now) ?? [], at: now, each: 1)
-        let morning = TimelineSpan(text: "2026-11-26-morning")?.interval
-
-        XCTAssertEqual(groups.map(\.span.word), ["2026-11-26-afternoon", "2026-11-26-morning", "2026-11-24", "2026-W47"])
-        XCTAssertEqual(groups.map(\.count), [1, 3, 2, 2])
-        XCTAssertEqual(groups.map { $0.entries.map(\.value) }, [["noon"], ["eight forty"], ["tuesday late"], ["sunday"]])
-        XCTAssertEqual(groups.first?.icons, [safari])
-        XCTAssertEqual(morning, DateInterval(start: time(26, 5, 0), end: time(26, 12, 0)))
-    }
-
-    func testFoldPrintsTheRecentEntriesThenTheGroupsOfTheOlderOnesUnlessAWordSearches() async throws {
-        let older = TimelineEntry.format(clock.time.addingTimeInterval(-7 * 3_600))
-        _ = try await add(["text=old", "at=\(older)"])
-        let fresh = try await add(["text=fresh"])
-
-        let folded = TextBlock.blocks(in: try await call(["list", "--fold", "6h"]).output)
-        let searched = TextBlock.blocks(in: try await call(["list", "--fold", "6h", "--search", "old"]).output)
-        let next = try await call(["list", "--fold", "6h", "--after", fresh])
-        let past = try await call(["list", "--fold", "6h", "--after", "gone"])
-
-        XCTAssertEqual(folded.map { $0.fields.first?.key }, ["item", "group", "item"])
-        XCTAssertEqual(folded.dropFirst().first?.value("count"), "1")
-        XCTAssertEqual(folded.dropFirst().first?.values("spot"), ["notes:1"])
-        XCTAssertEqual(folded.last?.value("text"), "old")
-        XCTAssertEqual(searched.map { $0.value("text") }, ["old"])
-        XCTAssertEqual(TextBlock.blocks(in: next.output).map { $0.fields.first?.key }, ["group", "item"])
-        XCTAssertEqual([past.code, past.output.isEmpty ? 0 : 1], [0, 0])
-    }
-
     func testTheEntriesLastThroughARelaunch() throws {
         let now = Date()
         _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: ["kept"]), of: "notes", at: now)
@@ -492,6 +596,20 @@ final class TimelineTests: PanelCase {
         let entries = Timeline(folder: store).list(Timeline.Query(), at: now) ?? []
 
         XCTAssertEqual(entries.map(\.value), ["kept"])
+    }
+
+    func testTheCopiesThatTheClipboardSpotKeptMoveToClipboardHistoryWithTheirFiles() throws {
+        let now = Date()
+        let long = String(repeating: "a", count: 3_000)
+        _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: [long]), of: "clipboard", at: now)
+
+        let entries = Timeline(folder: store).list(Timeline.Query(), at: now) ?? []
+
+        XCTAssertEqual(entries.map(\.spot), ["clipboard-history"])
+        let file = try XCTUnwrap(entries.first?.textFile)
+        XCTAssertTrue(file.contains("/clipboard-history/"), file)
+        XCTAssertEqual(try String(contentsOfFile: file, encoding: .utf8), long)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.appendingPathComponent("clipboard").path))
     }
 
     func testTheTextQueryFindsEachWordFoldedAndTheLimitCuts() async throws {
@@ -567,6 +685,26 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(own.map { $0.value("text") }, ["theirs"])
         XCTAssertNotEqual(refused.code, 0)
         XCTAssertEqual(Set(all.compactMap { $0.value("text") }), ["mine", "theirs"])
+    }
+
+    func testASpotThatListsItsSpotsReadsOnlyTheirTimelines() async throws {
+        try script("lister", toml: "title = 'Lister'\nuses = { timeline = '' }\n[uses.spots]\nnotes = 'Reads your notes.'", "printf 'item=l\\ntitle=L\\n'")
+        await model.reload()
+        let mine = try await add(["text=mine"])
+        let theirs = try await add(["text=theirs"], of: "other")
+
+        let listed = try await call(["list", "--spot", "notes"], of: "lister")
+        let unlisted = try await call(["list", "--spot", "other"], of: "lister")
+        let all = try await call(["list", "--all"], of: "lister")
+        let got = try await call(["get", mine], of: "lister")
+        let refused = try await call(["get", theirs], of: "lister")
+
+        XCTAssertEqual(TextBlock.blocks(in: listed.output).map { $0.value("text") }, ["mine"])
+        XCTAssertNotEqual(unlisted.code, 0)
+        XCTAssertNotEqual(all.code, 0)
+        XCTAssertTrue(all.errors.contains("[uses.spots]"), all.errors)
+        XCTAssertEqual(got.output, "mine")
+        XCTAssertNotEqual(refused.code, 0)
     }
 
     func testAnAddOrAForgetRunsTheShowOfAnOpenSheetThatReadsTheTimeline() async throws {

@@ -18,6 +18,12 @@ final class IconTests: XCTestCase {
         XCTAssertNil(Icon(text: nil))
     }
 
+    func testThePictureOfATimelineEntryIsAnImageThatNamesItsEntry() {
+        XCTAssertEqual(Icon(text: "timeline:e1"), .image("timeline:e1"))
+        XCTAssertEqual(Icon(text: "timeline:e1")?.timelineEntry, "e1")
+        XCTAssertNil(Icon(text: "/tmp/c.png")?.timelineEntry)
+    }
+
     func testAVideoIsAPictureThatNamesItsVideo() {
         XCTAssertEqual(["/tmp/a.mov", "https://example.com/b.mp4", "/tmp/c.png", "/tmp/d.txt"].map { Icon(text: $0)?.video }, ["/tmp/a.mov", "https://example.com/b.mp4", nil, nil])
     }

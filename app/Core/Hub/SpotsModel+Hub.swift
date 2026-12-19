@@ -336,7 +336,7 @@ extension SpotsModel {
         let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
         let updates = Set(hubStore?.updates.map(\.id) ?? [])
         let mine = hubStore?.mine ?? [:]
-        let yours = entries
+        var yours = entries
             .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
             .sorted { $0.spot.comesBefore($1.spot) }
             .map { entry in
@@ -357,6 +357,17 @@ extension SpotsModel {
                 item.search = Self.foundItem(entry).searchText
                 return item
             }
+        let listed = Set(yours.map(\.id))
+        let turnedOff = lastScan.spots
+            .filter { $0.isOff && !listed.contains($0.id) && [.mine, .core].contains(origin(of: $0)) }
+            .sorted { $0.comesBefore($1) }
+            .map { spot in
+                var item = HubListItem(id: spot.id, kind: .spot(spot), title: spot.name, line: spot.subtitle ?? "")
+                item.location = origin(of: spot) == .core ? .openspot : .yours
+                item.isOff = true
+                return item
+            }
+        yours += turnedOff
         let had = Dictionary(yours.map { ($0.id, $0) }) { first, _ in first }
         let offered = (hubStore?.offered ?? []).map { card in
             var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")

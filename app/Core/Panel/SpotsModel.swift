@@ -387,6 +387,7 @@ public final class SpotsModel {
     @ObservationIgnored public let files: AppPlaces
     @ObservationIgnored public let settingsBook = SettingsBook()
     @ObservationIgnored private(set) var assignedKeys = SharedKeys()
+    @ObservationIgnored var floatHold: FloatHold?
 
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host
@@ -402,7 +403,9 @@ public final class SpotsModel {
             stats: files.stats,
             timers: files.timers,
             schedule: files.schedule,
-            timeline: files.timeline
+            timeline: files.timeline,
+            timelineKey: files.timelineKey,
+            timelineLock: Timeline.lockAfter
         )
         self.runs = runs
         panelSeen = files.readPanelSeen()
@@ -526,17 +529,18 @@ public final class SpotsModel {
         let unreviewed = scan.spots.filter { spot in
             spot.triggers.runsAlone && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
         }
-        runs.take(scan, menuBar: scan.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
+        let live = scan.live
+        runs.take(live, menuBar: live.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
         lastScan = scan
         loaded = (load.stamp, hosted, allowed)
         let others = ids.map { ids in { (stamps: [String: FileStamp]) in stamps.filter { !ids.contains($0.key) } } }
         let isOnlyNamed = others.map { $0(stamps) == $0(fileStamps) } ?? false
-        let isInstalledSetChanged = Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) || stamps != fileStamps
+        let isInstalledSetChanged = Set(live.spots.map(\.url)) != Set(scanned.map(\.url)) || stamps != fileStamps
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
         if let store = hubStore, isInstalledSetChanged { Task { await store.read() } }
-        scanned = scan.spots
+        scanned = live.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
         settingsBook.refresh()

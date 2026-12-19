@@ -23,6 +23,10 @@ final class ClipboardHistorySpotTests: BuiltInCase {
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: real)
         try fake("openspot", """
         case "$1 $2" in
+          "clipboard read") cat '\(root.appendingPathComponent("copied").path)'; exit 0 ;;
+          "timeline add") { cat; echo; } >> '\(root.appendingPathComponent("added").path)'; echo e1; exit 0 ;;
+          "screen shot") echo "$*" >> '\(log.path)'; printf 'PNG'; exit 0 ;;
+          "timeline picture") printf 'timeline picture %s %s|%s\n' "$3" "$4" "$(cat)" >> '\(log.path)'; exit 0 ;;
           "clipboard copy") printf 'clipboard copy %s|%s\\n' "$3" "$(cat)" >> '\(log.path)'; exit 0 ;;
           "timeline get") printf 'whole of %s' "$3"; exit 0 ;;
           "setting get") echo "$*" >> '\(log.path)'; echo false; exit 0 ;;
@@ -35,10 +39,10 @@ final class ClipboardHistorySpotTests: BuiltInCase {
 
     @discardableResult
     private func add(_ value: String, at: Date = Date()) throws -> String {
-        try XCTUnwrap(try runs.timeline.add(Timeline.Draft(kind: .text, values: [value]), of: "clipboard", at: at)).id
+        try XCTUnwrap(try runs.timeline.add(Timeline.Draft(kind: .text, values: [value]), of: "clipboard-history", at: at)).id
     }
 
-    func testTheCopiesListFlatNewestFirstWithTheCopyBeforeTheLastSelectedThePeekOpenAndTheTimelineLast() async throws {
+    func testTheNineNewestCopiesListFlatWithTheCopyBeforeTheLastSelectedThePeekOpenAndTheTimelineLast() async throws {
         let now = Date()
         for day in 0..<10 { try add("old \(day)", at: now.addingTimeInterval(-Double(10 + day) * 86_400)) }
         try add("before", at: now.addingTimeInterval(-60))
@@ -48,32 +52,79 @@ final class ClipboardHistorySpotTests: BuiltInCase {
 
         XCTAssertEqual(frame.items.prefix(3).map(\.title), ["last", "before", "old 0"])
         XCTAssertEqual(frame.items.filter(\.startsSelected).map(\.title), ["before"])
-        XCTAssertEqual(frame.items.prefix(2).map(\.section), ["Today", "Today"])
-        XCTAssertEqual(frame.items.count, 13)
+        XCTAssertEqual(Set(frame.items.map(\.section)), [nil])
+        XCTAssertEqual(frame.items.count, 10)
+        XCTAssertNil(frame.items.dropLast().last { $0.title == "old 7" })
         XCTAssertEqual(frame.items.last?.title, "Older in Timeline")
         XCTAssertTrue(frame.opensPeek)
         XCTAssertTrue(frame.hotkeys)
         XCTAssertTrue(try history.isFound)
     }
 
-    func testAPinnedCopyListsOnTop() async throws {
-        let pinned = try add("keep me", at: Date().addingTimeInterval(-3_600))
-        _ = runs.timeline.tag(pinned, "pinned", isOn: true)
-        try add("last")
-
-        let frame = try await history.items(timeout: 60)
-
-        XCTAssertEqual(frame.items.map(\.title), ["keep me", "last", "Older in Timeline"])
-        XCTAssertEqual(frame.items.first?.section, "Pinned")
+    func testClipboardHistoryOffersNoPinAndNoNextPage() throws {
+        XCTAssertNil(try history.actions.first { $0.id == "pin" || $0.id == "unpin" })
+        XCTAssertFalse(try history.triggers.events.contains("openspot.sheet.more"))
     }
 
-    func testAnEmptyHistorySaysToCopyAndWhereToKeepHistoryWithNoSettingOfAnotherSpotRead() async throws {
+    func testAnEmptyHistorySaysToCopyWithNoSettingOfAnotherSpotRead() async throws {
         let empty = try await history.items(timeout: 60)
 
         XCTAssertEqual(empty.items.map(\.title), ["Copy something, and it shows here."])
-        XCTAssertEqual(empty.items.first?.subtitle, "Keep history must be on in the Settings of Clipboard.")
-        XCTAssertEqual(empty.items.first?.openTitle, "Open Settings")
         XCTAssertEqual(effects, [])
+    }
+
+    func testItShipsOffAndReadsTheClipboardItself() throws {
+        let spot = try history
+
+        XCTAssertTrue(spot.shipsOff)
+        XCTAssertTrue(spot.uses.contains(.clipboardRead))
+        XCTAssertFalse(spot.uses.contains(.spots))
+    }
+
+    private var added: [TextBlock] {
+        TextBlock.blocks(in: (try? String(contentsOf: root.appendingPathComponent("added"), encoding: .utf8)) ?? "")
+    }
+
+    private func copy(_ blocks: String, keep: String = "30 days", pictures: String = "None") async throws {
+        try blocks.write(to: root.appendingPathComponent("copied"), atomically: true, encoding: .utf8)
+        _ = try await history.answer("openspot.clipboard.change", input: "setting.keep=\(keep)\nsetting.pictures=\(pictures)\n", timeout: 60)
+    }
+
+    func testACopyKeepsAPictureOfTheWindowOrTheScreenOnlyWhenChosen() async throws {
+        try await copy("text=a\n")
+        try await copy("text=b\n", pictures: "The window")
+        try await copy("text=c\n", pictures: "The whole screen")
+
+        XCTAssertEqual(effects, ["screen shot window:front -", "timeline picture e1 --add|PNG", "screen shot area:0,0,1,1 -", "timeline picture e1 --add|PNG"])
+        XCTAssertTrue(try history.uses.contains(.screen))
+    }
+
+    func testACopyGoesToTheTimelineWithItsKeyAndKeepInTheValueAndItsPeekAfterIt() async throws {
+        try await copy("text=#FF3B30\n\nbox=color\nrole=peek\n\ntext=hex\nparent=color\nvalue=#FF3B30\n", keep: "7 days")
+
+        XCTAssertEqual(added.map(\.firstLine), ["text=#FF3B30", "box=color", "text=hex"])
+        XCTAssertEqual(added.first?.value("key")?.count, 16)
+        XCTAssertEqual(added.first?.value("keep"), "7d")
+        XCTAssertNil(added.last?.value("key"))
+    }
+
+    func testTheSameValueCopiedInTwoAppsHasOneKeyAndAPasswordGoesNowhere() async throws {
+        try await copy("text=hi\napp=com.apple.Safari\n")
+        try await copy("text=hi\napp=ru.keepcoder.Telegram\n")
+        try await copy("")
+
+        XCTAssertEqual(added.map { $0.value("app") }, ["com.apple.Safari", "ru.keepcoder.Telegram"])
+        XCTAssertEqual(Set(added.map { $0.value("key") }).count, 1)
+    }
+
+    func testALockedTimelineShowsOneRowWhoseReturnUnlocksIt() async throws {
+        try add("hidden")
+        runs.timeline.lock()
+
+        let frame = try await history.items(timeout: 60)
+
+        XCTAssertEqual(frame.items.map(\.title), ["Your Timeline is locked."])
+        XCTAssertEqual(frame.items.first?.openTitle, "Unlock")
     }
 
     func testReturnCopiesTheWholeValueAndCommandReturnPastesIt() async throws {
@@ -93,5 +144,13 @@ final class ClipboardHistorySpotTests: BuiltInCase {
         XCTAssertTrue(off.items.isEmpty)
         XCTAssertEqual(on.items.count, 3)
         XCTAssertTrue(on.items.allSatisfy { $0.title.hasPrefix("tea") && $0.subtitle?.hasPrefix("Clipboard History · ") == true })
+    }
+
+    func testItNeedsScreenRecordingAndPasteAndMayAskForNoCamera() throws {
+        let spot = try XCTUnwrap(try SpotsFolder(url: temporaryFolder().appendingPathComponent("none"), core: repoSpots).scan().spots.first { $0.id == "clipboard-history" })
+
+        let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
+
+        XCTAssertEqual(standing.accesses, [.accessibility, .screen])
     }
 }

@@ -15,14 +15,16 @@ public struct SpotReach: Equatable, Sendable {
     public let readUses: Set<SpotUse>
     public let sends: Sends
     public let isFull: Bool
+    let readsTimelines: Bool
     let reachesAnySite: Bool
     var sites: [String]?
 
-    init(folders: [String], readUses: Set<SpotUse>, sends: Sends, isFull: Bool, reachesAnySite: Bool = false) {
+    init(folders: [String], readUses: Set<SpotUse>, sends: Sends, isFull: Bool, readsTimelines: Bool = false, reachesAnySite: Bool = false) {
         self.folders = folders
         self.readUses = readUses
         self.sends = sends
         self.isFull = isFull
+        self.readsTimelines = readsTimelines
         self.reachesAnySite = reachesAnySite
     }
 
@@ -39,6 +41,7 @@ public struct SpotReach: Equatable, Sendable {
             readUses: uses.intersection(Self.readingUses),
             sends: sends,
             isFull: uses.contains(.fullAccess) || isFullCall || (drawsUnchecked && !spot.isBuiltIn && !spot.views.isEmpty),
+            readsTimelines: uses.isSuperset(of: [.timeline, TimelineCall.othersUse]),
             reachesAnySite: uses.contains(.network) && spot.listed[.network] == nil
         )
         sites = spot.listed[.network].map { $0.keys.sorted() }
@@ -52,11 +55,11 @@ public struct SpotReach: Equatable, Sendable {
             case (.nowhere, let other), (let other, .nowhere): other
             }
         }
-        self.init(folders: reaches.flatMap(\.folders).reduce(into: []) { kept, folder in if !kept.contains(folder) { kept.append(folder) } }, readUses: reaches.reduce(into: Set()) { $0.formUnion($1.readUses) }, sends: sends, isFull: reaches.contains(where: \.isFull), reachesAnySite: reaches.contains(where: \.reachesAnySite))
+        self.init(folders: reaches.flatMap(\.folders).reduce(into: []) { kept, folder in if !kept.contains(folder) { kept.append(folder) } }, readUses: reaches.reduce(into: Set()) { $0.formUnion($1.readUses) }, sends: sends, isFull: reaches.contains(where: \.isFull), readsTimelines: reaches.contains(where: \.readsTimelines), reachesAnySite: reaches.contains(where: \.reachesAnySite))
     }
 
     public var reads: Bool {
-        !folders.isEmpty || !readUses.isEmpty
+        !folders.isEmpty || !readUses.isEmpty || readsTimelines
     }
 
     public var level: SpotLevel {
@@ -91,7 +94,7 @@ public struct SpotReach: Equatable, Sendable {
     func covers(_ other: SpotReach) -> Bool {
         if isFull { return true }
         if other.isFull { return false }
-        guard other.readUses.isSubset(of: readUses), other.folders.allSatisfy(holds) else { return false }
+        guard other.readUses.isSubset(of: readUses), !other.readsTimelines || readsTimelines, other.folders.allSatisfy(holds) else { return false }
         switch (other.sends, sends) {
         case (.nowhere, _), (_, .anywhere): return true
         case (.sites(let theirs), .sites(let mine)): return theirs.isSubset(of: mine)
@@ -113,6 +116,7 @@ public struct SpotReach: Equatable, Sendable {
     private var read: [String] {
         folders.map(Self.words(of:))
             + Self.readingUses.filter(readUses.contains).sorted { $0.rawValue < $1.rawValue }.map { $0.object ?? $0.rawValue }
+            + (readsTimelines ? ["the timelines of your other spots"] : [])
     }
 
     static func words(of folder: String) -> String {

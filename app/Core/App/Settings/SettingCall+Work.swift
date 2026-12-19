@@ -22,15 +22,21 @@ extension SettingCall {
                 if caller != nil, Self.isWrites(key, of: spot, in: places) {
                     throw SpotError.failed(1, "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row.")
                 }
-                let config = try places.config.change { $0.set(setting: key, of: spot, to: value) }
-                await app?.configChanged([ReservedSetting.icon, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+                let suggested = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts.first { $0.id == spot }?.floatKey : nil
+                let config = try places.config.change { config in
+                    config.set(setting: key, of: spot, to: value)
+                    if let suggested, !config.keys.contains(where: { $0.trigger == suggested || ($0.spot == spot && $0.act == .float) }) {
+                        config.assign(suggested, to: spot, act: .float)
+                    }
+                }
+                await app?.configChanged([ReservedSetting.icon, ReservedSetting.enabled, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
                 return ""
             }
         case .remove(let spot, let key):
             CommandAnswer.work {
                 if try secrets.read()[spot]?[key] != nil { try secrets.keep(nil, key: key, of: spot) }
                 let config = try places.config.change { $0.set(setting: key, of: spot, to: nil) }
-                await app?.configChanged([ReservedSetting.icon, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+                await app?.configChanged([ReservedSetting.icon, ReservedSetting.enabled, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
                 return ""
             }
         case .list(let spot, let form):

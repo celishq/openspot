@@ -30,6 +30,52 @@ final class SpotsModelConfigTests: PanelCase {
         XCTAssertEqual(model.runs.byID["a"]?.spot.uses, [.clipboard])
     }
 
+    func testASpotThatShipsOffRunsNothingAndItsSettingsTurnItOn() async throws {
+        try script("d", toml: "title = 'd'\nenabled = false", ":")
+        try model.files.config.change { $0.assign(try XCTUnwrap(Trigger(text: "ctrl+option+d")), to: "d", act: .open) }
+        await model.reload()
+        takeCalls()
+        let api = try XCTUnwrap(model.runs.api)
+
+        XCTAssertNil(model.runs.byID["d"])
+        XCTAssertFalse(model.entries.contains { $0.id == "d" })
+        XCTAssertFalse(model.assignedKeys.all.contains { $0.spot == "d" })
+        let rows = await api.work(for: CommandRequest.test(["setting", "list", "--spot", "d"], in: model.files.environment))?()
+        XCTAssertTrue(rows?.output.contains("enabled") == true, rows?.output ?? "")
+
+        let answer = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "d", "enabled", "true"], in: model.files.environment))?()
+        XCTAssertEqual(answer?.code, 0, answer?.errors ?? "")
+        try await wait("the spot runs") { self.model.runs.byID["d"] != nil }
+        XCTAssertTrue(model.entries.contains { $0.id == "d" })
+    }
+
+    func testTurningOnASpotGivesItTheFloatKeyItSuggestsWhenTheKeyIsFree() async throws {
+        try script("d", toml: "title = 'd'\nenabled = false\nplaces = ['float']\n\n[settings]\nfloat = { default = 'option+cmd+v' }", ":")
+        try script("e", toml: "title = 'e'\nenabled = false\nplaces = ['float']\n\n[settings]\nfloat = { default = 'option+cmd+e' }", ":")
+        try model.files.config.change { $0.assign(try XCTUnwrap(Trigger(text: "option+cmd+e")), to: "a", act: .open) }
+        await model.reload()
+        takeCalls()
+        let api = try XCTUnwrap(model.runs.api)
+
+        _ = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "d", "enabled", "true"], in: model.files.environment))?()
+        _ = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "e", "enabled", "true"], in: model.files.environment))?()
+
+        let keys = model.files.config.read().keys
+        XCTAssertEqual(keys.first { $0.spot == "d" && $0.act == .float }?.trigger.text, Trigger(text: "option+cmd+v")?.text)
+        XCTAssertFalse(keys.contains { $0.spot == "e" })
+    }
+
+    func testASpotThatIsTurnedOffStopsRunning() async throws {
+        takeCalls()
+        let api = try XCTUnwrap(model.runs.api)
+
+        let answer = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "a", "enabled", "false"], in: model.files.environment))?()
+
+        XCTAssertEqual(answer?.code, 0, answer?.errors ?? "")
+        try await wait("the spot stops") { self.model.runs.byID["a"] == nil }
+        XCTAssertNotNil(model.runs.byID["b"])
+    }
+
     func testASectionThatAChangeDoesNotNameIsNotLost() async throws {
         try model.files.config.change { $0.set(columns: 6) }
 

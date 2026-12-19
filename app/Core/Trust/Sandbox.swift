@@ -87,7 +87,8 @@ public struct Sandbox: Equatable, Sendable {
 
     private func readable(data: String?, temp: String, home: String, programs: [String] = []) -> [(name: String, path: String)]? {
         guard self.folders?.contains(Self.home) != true else { return nil }
-        let given = (self.folders ?? []) + reads + programs + [data, temp].compactMap { $0 }
+        let infos = programs.filter { $0.hasSuffix(Self.helpers) }.map { String($0.dropLast(Self.helpers.count)) + "/Contents/Info.plist" }
+        let given = (self.folders ?? []) + reads + programs + infos + [data, temp].compactMap { $0 }
         return given.filter { $0.hasPrefix("/") }.enumerated().map { ("READS\($0.offset)", Self.real($0.element)) }
     }
 
@@ -98,12 +99,13 @@ public struct Sandbox: Equatable, Sendable {
         if let writes = self.folders, !writes.isEmpty {
             folders += writes.enumerated().map { ("WRITES\($0.offset)", $0.element) } + [("TRASH", home + "/.Trash")]
         }
-        if uses.contains(.screen) {
+        if uses.contains(.screen) || uses.contains(.record) {
             folders += [("SHOTS", Self.screenshots(home: home)), ("DESKTOP", home + "/Desktop"), ("MOVIES", home + "/Movies")]
         }
         return folders.map { ($0.0, Self.real($0.1)) }
     }
 
+    private static let helpers = "/Contents/Helpers"
     private static let cache = folder(_CS_DARWIN_USER_CACHE_DIR)
     private static let userTemp = folder(_CS_DARWIN_USER_TEMP_DIR)
 

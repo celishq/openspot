@@ -38,6 +38,22 @@ final class HubActsTests: PanelCase {
         model.arrange()
     }
 
+    func testASpotThatShipsOffIsListedMarkedOffAndTurningItOnRunsIt() async throws {
+        try script("quiet", toml: "title = 'Quiet'\nenabled = false", "")
+        try await arrange()
+
+        let off = try XCTUnwrap(hub.installed.first { $0.id == "quiet" })
+        XCTAssertEqual(off.mark, .off)
+        XCTAssertNil(model.runsByID["quiet"])
+        takeCalls()
+        model.settingsBook.refresh()
+        try await wait("its Use row") { self.model.settingsBook.rows.rows(of: "quiet").contains { $0.key == "enabled" } }
+        let api = try XCTUnwrap(model.runs.api)
+        _ = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "quiet", "enabled", "true"], in: model.files.environment))?()
+        try await wait("the spot runs") { self.model.runsByID["quiet"] != nil }
+        try await wait("its mark goes") { self.hub.installed.first { $0.id == "quiet" }?.mark != .off }
+    }
+
     func testCommandClickAddsARowShiftClickPicksARangeAndAClickPicksOne() async throws {
         try await arrange()
 

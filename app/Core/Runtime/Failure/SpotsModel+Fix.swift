@@ -10,7 +10,7 @@ extension SpotsModel {
             case .settings(let place): _ = openSettings(at: place)
             case .schedule(let id): runs.allowSchedule(of: id)
             case .unhide(let row): changeSearch(.unhide(spot: row.spot, run: row.run))
-            case .failures(let id): showTimeline(about: id, tag: Timeline.failureTag)
+            case .failures(let id): showTimeline(about: id)
             case .wait: break
             }
         }

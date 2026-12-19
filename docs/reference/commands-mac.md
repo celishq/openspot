@@ -277,7 +277,7 @@ Takes a picture and prints its path. With `-`, it writes the picture to stdout a
 
 `openspot screen record start [source] [input]... [--cursor] [--events file] [file | -]`
 
-Needs `screen`. Fails in a read. Any spot can run it.
+Needs `record`. Fails in a read. Any spot can run it.
 
 Starts a recording to `.mp4` or `.mov`, or with `-` streams it to stdout as fragmented MP4.
 
@@ -290,7 +290,7 @@ Starts a recording to `.mp4` or `.mov`, or with `-` streams it to stdout as frag
 
 `openspot screen record stop`
 
-Needs `screen`. Fails in a read. Any spot can run it.
+Needs `record`. Fails in a read. Any spot can run it.
 
 Ends the recording and prints each file, the video first. A streamed video prints no file.
 
@@ -303,7 +303,7 @@ Ends the recording and prints each file, the video first. A streamed video print
 
 `openspot screen record status`
 
-Needs `screen`. Works in a read. Any spot can run it.
+Needs `record`. Works in a read. Any spot can run it.
 
 Prints `state=recording` with its files, or `stream=stdout`, and seconds, or `state=idle`.
 

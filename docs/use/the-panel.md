@@ -89,7 +89,8 @@ outlines where the float opens; click Try to open it. Search, Items in Search, S
 moment on the panel beside the page. Pointing changes nothing.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
-  in other apps.
+  in other apps. To pick a row fast, hold the shortcut's modifier keys: each press of its last key moves down one row,
+  and letting go runs the main action of the row. A hold with no extra press runs the first row after a moment.
 - A spot that adds actions to the menu of a link, text or a file has a Context Menu switch on its page. For example,
   Links adds Add to Links. When you turn the switch off, those actions leave every such menu, and the spot stays on.
 

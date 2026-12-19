@@ -18,6 +18,7 @@ public struct SpotRows: Equatable, Sendable {
     let defaults: SpotChoices
     let name: String
     var chosen: Set<String> = []
+    var shipsOff: Bool?
 
     private func kept(in config: Config) -> [KeptSetting] {
         config.settings.filter { value in
@@ -48,7 +49,11 @@ public struct SpotRows: Equatable, Sendable {
         let panelRows = config.arrangement.key(of: spot, over: defaults).map { key in
             [SettingRow(spot: spot, name: name, key: ReservedSetting.panelShortcut, title: "Open in the panel", value: key.text, kind: .key, section: nil, icon: self.keys.first { $0.act == .open }?.icon ?? Self.valueIcon, default: defaults.key(of: spot)?.text)]
         } ?? []
-        return fieldRows + keptRows + keyRows + panelRows + placeRows
+        let chosenUse = config.setting(ReservedSetting.enabled, of: spot)
+        let enabledRows = shipsOff.flatMap { $0 || chosenUse != nil ? $0 : nil }.map { shipsOff in
+            [SettingRow(spot: spot, name: name, key: ReservedSetting.enabled, title: "Use \(name)", value: chosenUse ?? String(!shipsOff), kind: .toggle, section: nil, icon: "power", default: String(!shipsOff))]
+        } ?? []
+        return enabledRows + fieldRows + keptRows + keyRows + panelRows + placeRows
     }
 
     private func detail(of field: Manifest.Setting) -> String? {

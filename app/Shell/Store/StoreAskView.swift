@@ -37,22 +37,23 @@ struct StoreAskView: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        Dialog(title: title, line: line) {
             if let item {
-                HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageSheetIcon)
-                    .padding([.top, .leading], SpotTokens.pageSheetPadding)
+                HubItemIcon(model: model, kind: item.kind, side: SpotTokens.dialogTile)
                     .accessibilityHidden(true)
+            } else {
+                IconTile(symbol: "bag", color: SpotTheme.settings(.general), side: SpotTokens.dialogTile)
             }
-            StoreSheet(title: title, line: line) {
-                if !warnings.isEmpty {
-                    VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
-                        ForEach(warnings, id: \.words) { CanDoFactRow(fact: $0) }
+        } content: {
+            if !warnings.isEmpty {
+                VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
+                    ForEach(warnings, id: \.words) { fact in
+                        DialogRow { CanDoFactRow(fact: fact).tile } words: { CanDoFactRow(fact: fact).words }
                     }
                 }
-            } buttons: {
-                Spacer(minLength: 0)
-                buttons
             }
+        } buttons: {
+            buttons
         }
     }
 
@@ -62,22 +63,28 @@ struct StoreAskView: View {
         case .install(let review):
             cancel("Cancel")
             Button("Review") { model.reviewAsked() }
+                .buttonStyle(DialogButtonStyle(isMain: review.isRisky))
                 .keyboardShortcut(review.isRisky ? .defaultAction : nil)
             Button("Add") { Task { await store.confirm() } }
+                .buttonStyle(DialogButtonStyle(isMain: !review.isRisky))
                 .keyboardShortcut(review.isRisky ? nil : .defaultAction)
         case .clash(let review):
             cancel("Stop")
             Button("Keep Both") { Task { await store.confirm(.keepBoth) } }
+                .buttonStyle(DialogButtonStyle(isMain: review.isByAnother))
                 .keyboardShortcut(review.isByAnother ? .defaultAction : nil)
             Button("Replace") { Task { await store.confirm(.replace) } }
+                .buttonStyle(DialogButtonStyle(isMain: !review.isByAnother))
                 .keyboardShortcut(review.isByAnother ? nil : .defaultAction)
         case .update:
             cancel("Cancel")
             Button("Update") { Task { await store.confirm() } }
+                .buttonStyle(.dialogMain)
                 .keyboardShortcut(.defaultAction)
         case .revert:
             cancel("Cancel")
             Button("Replace") { Task { await store.confirm(.replace) } }
+                .buttonStyle(.dialogMain)
                 .keyboardShortcut(.defaultAction)
         }
     }

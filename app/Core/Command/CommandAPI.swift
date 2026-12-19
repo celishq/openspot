@@ -72,6 +72,9 @@ public final class CommandAPI: @unchecked Sendable {
             let name = arguments.prefix(2).joined(separator: " ")
             guard calls.keys.contains(name) else { return "\(caller.name) calls `openspot \(name)`, which its [uses.app] doesn't list. Add \"\(name)\" there." }
         }
+        if needed.use == .spots, caller.listed[.spots] != nil, arguments.first == "timeline", arguments.contains("--all") {
+            return "\(caller.name) reads the timeline of every spot, but its [uses.spots] lists only some. Read each one with --spot <id>."
+        }
         if needed.use == .spots, let spots = caller.listed[.spots], let target = target(in: arguments), target != caller.id, !spots.keys.contains(target) {
             return "\(caller.name) reaches the spot \(target), which its [uses.spots] doesn't list. Add \"\(target)\" there."
         }

@@ -179,6 +179,9 @@
         "edits" : {
           "$ref" : "#/$defs/texts"
         },
+        "enabled" : {
+          "type" : "boolean"
+        },
         "events" : {
           "additionalProperties" : {
             "additionalProperties" : {
@@ -193,6 +196,13 @@
             "type" : "string"
           },
           "type" : "array"
+        },
+        "float-at" : {
+          "enum" : [
+            "pointer",
+            "text-cursor"
+          ],
+          "type" : "string"
         },
         "icon" : {
           "$ref" : "#/$defs/texts"
@@ -385,6 +395,9 @@
         "power" : {
           "type" : "string"
         },
+        "record" : {
+          "type" : "string"
+        },
         "reminders" : {
           "type" : "string"
         },
@@ -437,6 +450,9 @@
     "edits" : {
       "$ref" : "#/$defs/texts"
     },
+    "enabled" : {
+      "type" : "boolean"
+    },
     "events" : {
       "additionalProperties" : {
         "additionalProperties" : {
@@ -451,6 +467,13 @@
         "type" : "string"
       },
       "type" : "array"
+    },
+    "float-at" : {
+      "enum" : [
+        "pointer",
+        "text-cursor"
+      ],
+      "type" : "string"
     },
     "icon" : {
       "$ref" : "#/$defs/texts"
