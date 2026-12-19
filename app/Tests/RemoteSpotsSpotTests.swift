@@ -88,8 +88,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             let added = try await Self.text(remoteSpots, "connect", "input.server=up.test/\n")
             let servers = try await Self.answer(remoteSpots, "show", "")
 
-            XCTAssertEqual(empty.items.map(\.title), ["Add a server…"])
-            XCTAssertEqual(empty.items.first?.subtitle, "A server runs spots, and each you add is a remote spot")
+            XCTAssertEqual(empty.items, [])
             XCTAssertEqual(added, "")
             XCTAssertEqual(try self.read("routes", in: folder), "route push up.test --replace\n")
             XCTAssertEqual(servers.items.map(\.title), ["up.test", "Add a server…"])
@@ -215,7 +214,21 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             let listed = try await Self.answer(remoteSpots, "show", "")
 
             XCTAssertEqual(refused, "error=down.test cannot be reached: Could not connect to the server.\n")
-            XCTAssertEqual(listed.items.map(\.title), ["Add a server…"])
+            XCTAssertEqual(listed.items, [])
+        }
+    }
+
+    func testWithNoServerTheFirstPageSaysHowRemoteSpotsWorkAndAddOpensTheForm() async throws {
+        try await withPrivateHome { folder in
+            let remoteSpots = try self.remoteSpots(in: folder)
+
+            let empty = try await Self.answer(remoteSpots, "show", "")
+            let opened = try await Self.text(remoteSpots, "add", "")
+
+            XCTAssertEqual(empty.parts.first { $0.id == "add" }?.label, "Add a server")
+            XCTAssertTrue(empty.parts.contains { $0.id == "title" })
+            XCTAssertEqual(opened, "")
+            XCTAssertEqual(try self.read("routes", in: folder), "route push add\n")
         }
     }
     func testThePageOfASpotOnAServerNamesWhereItRunsAndOffersItsTitleAsTheName() async throws {
