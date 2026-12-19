@@ -311,7 +311,7 @@ public struct ReviewSpot: Equatable, Sendable {
     }
 
     private static func folders(_ folders: [String]) -> [CanDoFact] {
-        folders.map { CanDoFact(symbol: SpotCanDo.folder, words: $0 == Sandbox.anywhere ? "Your home folder" : ($0 as NSString).abbreviatingWithTildeInPath, row: .reads) }
+        folders.map(SpotReach.words(of:)).map { CanDoFact(symbol: SpotCanDo.folder, words: $0.prefix(1).uppercased() + $0.dropFirst(), row: .reads) }
     }
 
     private static func listed(_ words: [String]) -> String {

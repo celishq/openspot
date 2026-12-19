@@ -111,8 +111,12 @@ public struct SpotReach: Equatable, Sendable {
     }
 
     private var read: [String] {
-        folders.map { $0 == Sandbox.anywhere ? "your home folder" : ($0 as NSString).abbreviatingWithTildeInPath }
+        folders.map(Self.words(of:))
             + Self.readingUses.filter(readUses.contains).sorted { $0.rawValue < $1.rawValue }.map { $0.object ?? $0.rawValue }
+    }
+
+    static func words(of folder: String) -> String {
+        folder == Sandbox.anywhere ? "your home folder" : (folder as NSString).abbreviatingWithTildeInPath
     }
 
     private static func listed(_ words: [String]) -> String {
