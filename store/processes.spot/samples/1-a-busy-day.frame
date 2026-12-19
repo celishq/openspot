@@ -381,7 +381,7 @@ confirm=Killing the app. Unsaved work in it is lost.
 close=false
 
 box=foot
-class=hidden sheet:flex gap-inner pt-4
+class=card:hidden gap-inner pt-4
 
 button=kill-ticked
 parent=foot
