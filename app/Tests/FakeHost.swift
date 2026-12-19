@@ -3,6 +3,7 @@ import Foundation
 
 @MainActor
 final class FakeHost: SpotsHost {
+    var restarts = 0
     var dismissals = 0
     var rowsAtDismissal: [[String]] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
@@ -319,5 +320,14 @@ final class FakeHost: SpotsHost {
             completion()
             if self?.heldRemovals != nil { self?.heldRemovals?.append(removal) } else { removal() }
         }
+    }
+
+    func restart() -> Bool {
+        restarts += 1
+        return true
+    }
+
+    func showPlayground(at place: PlaygroundPlace?) async -> Bool {
+        true
     }
 }

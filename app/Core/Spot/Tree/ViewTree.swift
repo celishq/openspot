@@ -9,6 +9,7 @@ public struct ViewTree: Equatable, Sendable {
     public private(set) var nodes: [String: ViewNode] = [:]
     public private(set) var faults: [String] = []
     public private(set) var places: Set<Style.Variant> = []
+    private var drawnSizes: Set<SpotSize> = []
     public private(set) var listed: Set<String> = []
     public private(set) var holdsItems = false
     public private(set) var holdsScroll = false
@@ -32,7 +33,7 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     public func draws(on size: SpotSize) -> Bool {
-        !places.isDisjoint(with: Style.Variant.card(size))
+        drawnSizes.contains(size)
     }
 
     func drawsView(on size: SpotSize) -> Bool {
@@ -219,5 +220,11 @@ public struct ViewTree: Equatable, Sendable {
             }
         }
         places.formUnion(self.style.named)
+        drawnSizes = Set(SpotSize.all.filter { size in
+            !places.isDisjoint(with: Style.Variant.card(size)) && shown(in: Style.Variant.card(size)).contains { id in
+                guard let node = nodes[id] else { return false }
+                return node.kind != .box && node.kind != .items && !listed.contains(id)
+            }
+        })
     }
 }

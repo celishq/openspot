@@ -10,6 +10,15 @@ final class SheetLayoutTests: XCTestCase {
         try XCTUnwrap(SheetParts(output: output(text)))
     }
 
+    func testAStillSheetOfPartsAndAListEndsUnderItsLastRow() {
+        let sheet = { (rows: Int) in
+            StillSheet(output: self.output("frame=\nclass=gap-inner\n\ntext=a\nvalue=A\n\nbox=list\nrole=list\n" + (0..<rows).map { "\nitem=i\($0)\nparent=list\ntitle=I\n" }.joined())).size.height
+        }
+
+        XCTAssertLessThan(sheet(4), SpotTokens.sheetMaxHeight)
+        XCTAssertEqual(sheet(4) - sheet(3), SpotTokens.listRow + SpotTokens.listRowGap)
+    }
+
     func testOnlyAMultilineFieldWithNoHeightAndNoPlaceTakesTheFreeHeight() {
         let cases: [(field: String, grows: Bool?)] = [
             ("field=a\ntitle=Name\n", nil),
@@ -28,11 +37,11 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testRowsFitTheRoomTheyAreGivenNotTheWholeSheet() {
-        let three = SpotTokens.rowsHeight(rows: 3)
+        let three = ListLines(rows: 3).rowsHeight
 
-        XCTAssertTrue(SpotTokens.rowsFit(rows: 3))
-        XCTAssertFalse(SpotTokens.rowsFit(rows: 3, in: three - 1))
-        XCTAssertGreaterThan(SpotTokens.sheetRect(rows: 3).height, three)
+        XCTAssertTrue(ListLines(rows: 3).fits())
+        XCTAssertFalse(ListLines(rows: 3).fits(in: three - 1))
+        XCTAssertGreaterThan(SpotTokens.sheetRect(ListLines(rows: 3)).height, three)
     }
 
     func testASheetWithRowsKeepsNoRoomOverItsPartsForAPlacedSearch() throws {

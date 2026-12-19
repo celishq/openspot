@@ -12,7 +12,7 @@ extension ViewTree {
         var faults = accents.count > 1 ? ["only one button can use bg-accent"] : []
         var words = Dictionary(parts.compactMap { part in Self.wordsWidth(of: part, isText: nodes[part.id].map { BlockKind.wordsKinds.contains($0.kind) } ?? false).map { (part.id, $0) } }) { first, _ in first }
         for node in nodes.values where node.isMark { words[node.id] = node.style.resolved(for: [.sheet]).width?.points(of: 0) ?? SpotTokens.listIconSize }
-        let frames = frames(in: SpotTokens.partsWidth, room: SpotTokens.partsMaxHeight, words: words)
+        let frames = frames(in: SpotTokens.partsWidth, room: SpotTokens.partsMaxHeight, known: KnownSizes(words: words))
         for id in shown(in: [.sheet]) {
             guard let node = nodes[id], let frame = frames[id] else { continue }
             let style = node.style.resolved(for: [.sheet])

@@ -96,18 +96,18 @@ final class AccessGrantTests: PanelCase {
 
     func testAStepMovesOnWhenItsAccessTurnsOnAndWaitsForThePressToTakeTheNext() async throws {
         _ = try await call(["access", "grant", "standup"])
-        ModelApp.restarts = 0
+        host.restarts = 0
 
         try await turn(.calendars)
 
         try await wait("the next step") { self.model.grant?.step == .screen }
-        XCTAssertEqual(ModelApp.restarts, 0)
+        XCTAssertEqual(self.host.restarts, 0)
         _ = try await call(["access", "grant", "--next"])
         try await wait("System Settings at the screen's switch") { self.accesses.asks == [.screen] }
-        XCTAssertEqual(ModelApp.restarts, 0)
+        XCTAssertEqual(self.host.restarts, 0)
         XCTAssertEqual(model.grant?.allow, "Quit & Reopen")
         _ = try await call(["access", "grant", "--next"])
-        try await wait("the restart for the screen") { ModelApp.restarts == 1 }
+        try await wait("the restart for the screen") { self.host.restarts == 1 }
         XCTAssertEqual(accesses.asks, [.screen])
         XCTAssertEqual(clock.tolerances.first ?? nil, .milliseconds(250))
     }
@@ -116,14 +116,14 @@ final class AccessGrantTests: PanelCase {
         _ = try await call(["access", "grant", "standup"])
         try await turn(.calendars)
         try await wait("the screen step") { self.model.grant?.step == .screen }
-        ModelApp.restarts = 0
+        host.restarts = 0
         XCTAssertEqual(model.grant?.allow, "Open System Settings")
 
         _ = try await call(["access", "grant", "--next"])
 
         try await wait("the ask for the screen") { self.accesses.asks == [.screen] }
         try await wait("the restart offered") { self.model.grant?.allow == "Quit & Reopen" }
-        XCTAssertEqual(ModelApp.restarts, 0)
+        XCTAssertEqual(self.host.restarts, 0)
         model.endGrant()
         _ = try await call(["access", "grant", "screen"])
         XCTAssertEqual(model.grant?.allow, "Quit & Reopen")
@@ -133,11 +133,11 @@ final class AccessGrantTests: PanelCase {
         _ = try await call(["access", "grant", "standup"])
         try await turn(.calendars)
         try await wait("the screen step") { self.model.grant?.step == .screen }
-        ModelApp.restarts = 0
+        host.restarts = 0
         _ = try await call(["access", "grant", "--next"])
         try await wait("the restart offered") { self.model.grant?.allow == "Quit & Reopen" }
         _ = try await call(["access", "grant", "--next"])
-        try await wait("the restart for the screen") { ModelApp.restarts == 1 }
+        try await wait("the restart for the screen") { self.host.restarts == 1 }
 
         clock = FakeClock()
         host = FakeHost()

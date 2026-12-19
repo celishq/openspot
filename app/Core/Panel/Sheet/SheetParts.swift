@@ -24,6 +24,7 @@ public struct SheetParts: Equatable, Sendable {
     public private(set) var placesSearch: Bool
     public private(set) var tree: ViewTree
     public private(set) var height: CGFloat
+    private var listHeight: CGFloat?
     public private(set) var pictureTimes: [String: Double]
     public private(set) var rows: [[String]]
     public private(set) var picks: [String: SpotItem]
@@ -64,13 +65,20 @@ public struct SheetParts: Equatable, Sendable {
         return times
     }
 
-    private static func height(of tree: ViewTree, shownIn variants: Set<Style.Variant>, room: CGFloat) -> CGFloat {
-        tree.height(in: SpotTokens.partsWidth, variants: variants).map { min($0, room) } ?? room
+    private static func height(of tree: ViewTree, shownIn variants: Set<Style.Variant>, room: CGFloat, list: CGFloat?) -> CGFloat {
+        tree.height(in: SpotTokens.partsWidth, variants: variants, known: KnownSizes(list: list)).map { min($0, room) } ?? room
+    }
+
+    mutating func fit(_ list: ItemList) {
+        let height = list.lines.height
+        guard tree.holdsItems, height != listHeight else { return }
+        listHeight = height
+        place()
     }
 
     mutating func place(top: SheetTop? = nil) {
         if let top { self.top = top }
-        height = holdsParts ? Self.height(of: tree, shownIn: variants, room: self.top.partsRoom) : 0
+        height = holdsParts ? Self.height(of: tree, shownIn: variants, room: self.top.partsRoom, list: listHeight) : 0
         focusLines = FocusLines(of: tree, parts: Set(shown), in: variants)
     }
 

@@ -137,7 +137,7 @@ struct SpotsView: View {
     }
 
     private func rect(of id: String?) -> CGRect {
-        model.runsByID[id ?? ""]?.sheetRect ?? SpotTokens.sheetRect(rows: 0)
+        model.runsByID[id ?? ""]?.sheetRect ?? SpotTokens.sheetRect()
     }
 
     private var panelPush: CGFloat {

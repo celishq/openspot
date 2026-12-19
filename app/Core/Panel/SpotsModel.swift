@@ -551,6 +551,10 @@ public final class SpotsModel {
         }
     }
 
+    public func showPlayground(at place: PlaygroundPlace?) async -> Bool {
+        await host.showPlayground(at: place)
+    }
+
     public func reveal(_ id: String) async -> Bool {
         await reload()
         return showCard(id)

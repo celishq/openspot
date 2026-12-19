@@ -112,7 +112,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         parts.reads = SpotReads(frontApp: { [weak self] in self?.frontApp })
         let api = CommandAPI(mac: parts, places: model.files, raise: { [model] event in
             await MainActor.run { model.runs.raise(event) }
-        }, app: SpotRunningApp(model: model, update: update), runs: model.runs)
+        }, app: ModelApp(model: model, update: update), runs: model.runs)
         self.api = api
         model.runs.api = api
         model.runs.cache.listenForMemoryPressure()
