@@ -15,6 +15,25 @@ picture() {
   printf '</svg>\n'
 }
 
+# Prints one step of how to start: its symbol, then its words.
+step() {
+  printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3\n' "$1"
+  printf '\npicture=%s-icon\nparent=%s\nclass=size-4 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
+  printf '\ntext=%s-words\nparent=%s\nclass=grow\nvalue=%s\n' "$1" "$1" "$3"
+}
+
+# Prints the page while no spot is chosen: what Icon does and how to start it from a card.
+guide() {
+  printf 'frame=\nclass=gap-0\n'
+  printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
+  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Draw an icon for any spot\n'
+  printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\nvalue=%s\n' "Give a card a look of its own, square by square."
+  printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
+  step menu command 'Select a card and press ⌘K'
+  step change paintbrush 'Choose Change Icon › Draw…'
+  step save square.grid.3x3 'Fill the squares, then press Save'
+}
+
 # Takes the spot's own icon back.
 reset() {
   rm -f "$data/$name".*.svg "$data/$name".*.picture.* "$data/$name.dots" "$data/$name.draft"
@@ -43,7 +62,7 @@ case "$1" in
     openspot setting set --spot "$target" icon "$file"
     ;;
   show)
-    [ -n "$target" ] || { printf 'item=none\ntitle=No spot\ndetail=Choose Change Icon › Draw… in the menu of a card\n'; exit 0; }
+    [ -n "$target" ] || { guide; exit 0; }
     dots=$(cat "$data/$name.draft" 2>/dev/null || cat "$data/$name.dots" 2>/dev/null)
     [ ${#dots} -eq 81 ] || dots=$empty
     printf 'frame=\ntitle=%s\nclass=gap-inner\n\n' "$target"

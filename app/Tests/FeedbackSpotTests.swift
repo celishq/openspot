@@ -84,6 +84,7 @@ final class FeedbackSpotTests: BuiltInCase {
         let page = try await run("show")
 
         XCTAssertEqual(page.fields.map { $0.block.value("field") }, ["about", "message", "contact", "details"])
+        XCTAssertEqual(page.fields.first { $0.block.value("field") == "contact" }?.block.value("placeholder"), "Your email or handle, if you'd like a reply")
     }
 
     func testItsOnlyButtonIsSend() async throws {

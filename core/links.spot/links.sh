@@ -141,6 +141,7 @@ case "$1" in
           | "item=\(.id | esc)\ntitle=\(.title | esc)\ndetail=\($host | esc)\nhides=reveal\n"
           + (if $kept[.url] then "icon=\($kept[.url] | esc)\n" elif ($found | index($host + ".png")) then "icon=\("\($icons)/\($host).png" | esc)\n" else "icon=link\n" end)
         end' "$data" --args "$@"
+    printf '\nitem=new-link\ntitle=New link…\nicon=plus\nhides=copy\nhides=reveal\nhides=edit\nhides=delete\naction=route push new:{}\n'
     ;;
   add)
     keep_link
