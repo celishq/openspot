@@ -14,6 +14,6 @@ public struct StillSheet: Equatable, Sendable {
     }
 
     public var size: CGSize {
-        panel.holdsParts ? SpotTokens.panelRect(panel).size : SpotTokens.floatSize(list.lines)
+        SpotTokens.sheetRect(list.lines, parts: panel, top: panel.holdsParts ? panel.top : .bare).size
     }
 }

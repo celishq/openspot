@@ -201,7 +201,6 @@ public final class SpotRun {
     }
     public private(set) var lines = ListLines.none
     public private(set) var isWaiting = false
-    public private(set) var partsRect: CGRect?
     public private(set) var takesKeys = true
     public private(set) var sheetRect = SpotTokens.sheetRect()
     public private(set) var showsField = true
@@ -363,11 +362,9 @@ public final class SpotRun {
             placed.fit(rows)
             panel = placed
         }
-        let rect = panel.flatMap { $0.holdsParts ? SpotTokens.panelRect($0) : nil }
-        if rect != partsRect { partsRect = rect }
         let keys = panel?.showsRows != false
         if keys != takesKeys { takesKeys = keys }
-        let sheet = rect ?? SpotTokens.sheetRect(next, top: nextTop)
+        let sheet = SpotTokens.sheetRect(next, parts: panel, top: nextTop)
         if sheet != sheetRect { sheetRect = sheet }
     }
 

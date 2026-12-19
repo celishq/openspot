@@ -22,12 +22,12 @@ final class SheetHeaderTests: XCTestCase {
     func testTheSecondLineGrowsTheSheetAndTakesItsRoomFromTheParts() throws {
         let text = "frame=\nclass=gap-inner\n\nnumber=cpu\nvariant=series\nvalue=1\nvalue=2\n\nbox=list\nrole=list\n\ntext=a\nparent=list\nvalue=A\n"
         var panel = try XCTUnwrap(SheetParts(output: Frame(text: text)))
-        let flat = SpotTokens.panelRect(panel).height
+        let flat = SpotTokens.sheetRect(parts: panel, top: panel.top).height
 
         panel.place(top: SheetTop(header: line, hasField: false))
 
         XCTAssertEqual(panel.height, SpotTokens.partsMaxHeight - line)
-        XCTAssertEqual(SpotTokens.panelRect(panel).height, flat)
+        XCTAssertEqual(SpotTokens.sheetRect(parts: panel, top: panel.top).height, flat)
         XCTAssertEqual(SpotTokens.sheetRect(ListLines(rows: 1), top: SheetTop(header: line, hasField: true)).height - SpotTokens.sheetRect(ListLines(rows: 1)).height, line)
     }
 }

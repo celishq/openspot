@@ -51,8 +51,9 @@ extension SpotTokens {
 
     public static var listRoom: CGFloat { sheetMaxHeight - sheetRowsTop - padding }
 
-    public static func sheetRect(_ lines: ListLines = .none, top: SheetTop = .plain) -> CGRect {
-        let height = top.rowsTop + lines.height + padding
+    public static func sheetRect(_ lines: ListLines = .none, parts: SheetParts? = nil, top: SheetTop = .plain) -> CGRect {
+        let content = parts.flatMap { $0.holdsParts ? $0.height : nil } ?? lines.height
+        let height = top.contentTop + content + padding
         return CGRect(x: halo, y: halo, width: panelWidth, height: min(height, sheetMaxHeight))
     }
 
@@ -64,16 +65,6 @@ extension SpotTokens {
 
     public static var windowSize: CGSize { CGSize(width: width(columns: windowColumns) + 2 * padding, height: sheetWindowHeight) }
 
-    public static func floatSize(_ lines: ListLines, parts: SheetParts? = nil) -> CGSize {
-        let content = parts.flatMap { $0.holdsParts ? $0.height : nil } ?? lines.height
-        return CGSize(width: panelWidth, height: min(sheetFieldDrop + content + padding, sheetMaxHeight))
-    }
-
-    public static func panelRect(_ panel: SheetParts) -> CGRect {
-        let field = panel.top.hasField ? SpotTokens.partFieldRoom : 0
-        let height = panel.top.fieldY + field + panel.height + padding
-        return CGRect(x: halo, y: halo, width: panelWidth, height: min(height, sheetMaxHeight))
-    }
 
     public static func formRect(_ form: ItemForm) -> CGRect {
         let height = sheetFieldDrop + formFieldsHeight(form) + formFieldGap + listRow + padding

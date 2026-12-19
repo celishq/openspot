@@ -37,7 +37,7 @@ struct SpotFloatView: View {
         guard entry.kind.opensSheet else {
             return CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
         }
-        return SpotTokens.floatSize(run.lines, parts: run.panel)
+        return SpotTokens.sheetRect(run.lines, parts: run.panel, top: .bare).size
     }
 
     private func sheet(_ entry: SpotsModel.Entry, _ run: SpotRun, size: CGSize) -> some View {

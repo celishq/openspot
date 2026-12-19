@@ -173,8 +173,7 @@ final class SpotRunTests: XCTestCase {
         XCTAssertTrue(run.showsField)
         XCTAssertTrue(run.takesKeys)
         XCTAssertEqual(run.panel?.holdsParts, false)
-        XCTAssertNil(run.partsRect)
-        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
+                XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
         XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(ListLines(rows: 1)).height + 9)
     }
 
@@ -223,11 +222,11 @@ final class SpotRunTests: XCTestCase {
         sheet.open {}
         try await wait("the parts") { sheet.panel != nil }
         let part = try XCTUnwrap(sheet.panel?.parts.first)
-        XCTAssertEqual(sheet.partsRect, sheet.panel.map { SpotTokens.panelRect($0) })
+        XCTAssertEqual(sheet.sheetRect, SpotTokens.sheetRect(parts: sheet.panel, top: sheet.top))
         XCTAssertFalse(sheet.takesKeys)
         nonisolated(unsafe) var changed = false
         withObservationTracking {
-            _ = sheet.partsRect
+            _ = sheet.sheetRect
             _ = sheet.takesKeys
         } onChange: {
             changed = true
