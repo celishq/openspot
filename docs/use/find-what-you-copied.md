@@ -27,7 +27,7 @@ clipboard. To find an older copy, type its words, or open the Timeline.
 
 - The peek of the selected copy opens beside the list. To close it, press `⌘P`.
 - To paste as you type, hold `⌥⌘` and press `V` until the copy you want is selected, then let go to paste it. After
-  the last copy, the next press goes back to the first. Press `⌥⌘V` once to keep the float open.
+  the last item, the next press goes back to the first. Press `⌥⌘V` once to keep the float open.
 - To see older copies, choose the last item, Older in Timeline. It opens the Timeline window with only your copies.
 - To see copies in the panel's results, turn on Show in search in Clipboard's Settings. The three copies that
   best match your search show there.
