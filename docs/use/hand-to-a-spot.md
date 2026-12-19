@@ -6,7 +6,7 @@ The attachments come from three spots. Nothing happens to them until you press T
 
 - Active App shows the app in front, and Tab reads what you work on there: the files you selected in Finder, the text
   you selected, or else your browser's front tab.
-- Clipboard shows what you copied in the last 2 minutes, and the copy before it as a second attachment.
+- Clipboard, once you turn it on, shows what you copied in the last 2 minutes, and the copy before it as a second attachment.
 - Files shows a new download, screenshot or file in a watched folder for 2 minutes. Its Settings choose the folders.
 
 To hand an attachment to a spot, press Tab, choose an action, and press Return.

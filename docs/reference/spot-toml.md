@@ -271,7 +271,7 @@ names each one, with why, and the review shows each:
 
 ```toml
 [uses.spots]
-"clipboard-history" = "Opens your clipboard history."
+"clipboard" = "Opens your clipboard."
 
 [uses.app]
 "theme use" = "Switches to the theme you pick."
@@ -473,7 +473,7 @@ runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't
 [Talk to other spots](../connect/other-spots.md).
 
 A spot bound as `history` opens on `⌘Y` in place of the Timeline, such as
-`history = { spot = "clipboard-history" }`.
+`history = { spot = "reminders" }`.
 
 ## [events.\<name\>]
 
