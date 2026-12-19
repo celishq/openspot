@@ -3,7 +3,7 @@ import SwiftUI
 
 struct CanDoRow: View {
     let row: SpotCanDo.Row
-    let facts: [ReviewSentence]
+    let facts: [CanDoFact]
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: SpotTokens.pageRowGap) {
@@ -19,7 +19,7 @@ struct CanDoRow: View {
                     }
                 }
                 ForEach(facts, id: \.words) { fact in
-                    ReviewSentenceRow(sentence: fact)
+                    CanDoFactRow(fact: fact)
                 }
             }
             Spacer(minLength: 0)

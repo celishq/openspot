@@ -1,20 +1,20 @@
 import OpenspotCore
 import SwiftUI
 
-struct ReviewSentenceRow: View {
-    let sentence: ReviewSentence
+struct CanDoFactRow: View {
+    let fact: CanDoFact
 
     var body: some View {
         HStack(alignment: .top, spacing: SpotTokens.pageRowGap) {
-            let tile = IconTile(symbol: sentence.symbol, color: sentence.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.pageRowTile)
-            if let owner = sentence.owner {
+            let tile = IconTile(symbol: fact.symbol, color: fact.access.map(SpotTheme.settings) ?? SpotTheme.settings(.general), side: SpotTokens.pageRowTile)
+            if let owner = fact.owner {
                 UseOwnerTile(owner: owner, fallback: tile)
             } else {
                 tile
             }
             VStack(alignment: .leading, spacing: SpotType.lineGap) {
-                Text(sentence.words)
-                if let detail = sentence.detail {
+                Text(fact.words)
+                if let detail = fact.detail {
                     Text(detail)
                         .font(SpotType.detail)
                         .foregroundStyle(.secondary)

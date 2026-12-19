@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ReviewSentence: Equatable, Sendable {
+public struct CanDoFact: Equatable, Sendable {
     public let symbol: String
     public let words: String
     public var detail: String?

@@ -14,10 +14,10 @@ public struct SpotCanDo: Equatable, Sendable {
 
     static let foldersShown = 3
 
-    public let facts: [ReviewSentence]
+    public let facts: [CanDoFact]
     public let keys: [String]
 
-    init(_ facts: [ReviewSentence], besides uses: [ReviewSentence] = []) {
+    init(_ facts: [CanDoFact], besides uses: [CanDoFact] = []) {
         let ordered = Row.allCases.flatMap { row in facts.filter { $0.row == row } }
         keys = ordered.filter { !uses.contains($0) }.map { "\($0.row.rawValue): \($0.words)" }
         let folders = ordered.filter(Self.isFolder)
@@ -27,7 +27,7 @@ public struct SpotCanDo: Equatable, Sendable {
         }
         let named = folders.prefix(Self.foldersShown).map(\.words) + ["and \(folders.count - Self.foldersShown) more"]
         var folded = ordered.filter { !Self.isFolder($0) }
-        folded.insert(ReviewSentence(symbol: Self.folder, words: "\(folders.count) folders", detail: named.joined(separator: "\n"), row: .reads), at: first)
+        folded.insert(CanDoFact(symbol: Self.folder, words: "\(folders.count) folders", detail: named.joined(separator: "\n"), row: .reads), at: first)
         self.facts = folded
     }
 
@@ -47,11 +47,11 @@ public struct SpotCanDo: Equatable, Sendable {
         Row.allCases.contains { text.hasPrefix("\($0.rawValue): ") }
     }
 
-    private static func isFolder(_ fact: ReviewSentence) -> Bool {
+    private static func isFolder(_ fact: CanDoFact) -> Bool {
         fact.row == .reads && fact.symbol == folder
     }
 
-    public func facts(in row: Row) -> [ReviewSentence] {
+    public func facts(in row: Row) -> [CanDoFact] {
         facts.filter { $0.row == row }
     }
 }

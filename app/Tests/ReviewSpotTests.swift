@@ -31,11 +31,11 @@ final class ReviewSpotTests: XCTestCase {
     func testItSaysEachHostTheSpotSignsInToAsYouWithItsReason() throws {
         let review = try review("[uses.network]\n\"openspot.sh\" = { why = \"Reads your team's usage.\", authorize = true }\n\"api.weather.test\" = \"Reads the weather.\"\n")
 
-        XCTAssertTrue(review.canDo.facts.contains(ReviewSentence(symbol: "person.badge.key", words: "openspot.sh, signed in as you", detail: "Reads your team's usage.", row: .sends)), "\(review.canDo.facts)")
+        XCTAssertTrue(review.canDo.facts.contains(CanDoFact(symbol: "person.badge.key", words: "openspot.sh, signed in as you", detail: "Reads your team's usage.", row: .sends)), "\(review.canDo.facts)")
         XCTAssertTrue(review.canDo.keys.contains("Sends: openspot.sh, signed in as you"), "\(review.canDo.keys)")
         let text = try shown(review)
         XCTAssertTrue(text.contains("Authorizes as you to\nopenspot.sh\n"), text)
-        XCTAssertTrue(review.canDo.facts.contains(ReviewSentence(symbol: "network", words: "api.weather.test", detail: "Reads the weather.", row: .sends)), "\(review.canDo.facts)")
+        XCTAssertTrue(review.canDo.facts.contains(CanDoFact(symbol: "network", words: "api.weather.test", detail: "Reads the weather.", row: .sends)), "\(review.canDo.facts)")
         XCTAssertFalse(review.canDo.facts.contains { $0.words == "Any site" }, "\(review.canDo.facts)")
         XCTAssertTrue(review.lines.contains(ReviewLine(title: "Sends to", words: ["api.weather.test", "openspot.sh"])), "\(review.lines)")
     }

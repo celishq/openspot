@@ -15,7 +15,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let lines: [ReviewLine]
     public let level: SpotLevel
     public let canDo: SpotCanDo
-    public let warnings: [ReviewSentence]
+    public let warnings: [CanDoFact]
     private let text: String
 
     public init(spot: SpotPackage, scan: ScanResult? = nil, folder: URL?, core: URL? = nil, lacksTools: Bool = false, chains: KnownChains? = nil) throws {
@@ -88,27 +88,27 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(title: Self.levelTitle, words: [reach.level.title])
         ].filter { !$0.words.isEmpty }
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
-        warnings = uses.filter { $0 == .fullAccess }.map { ReviewSentence(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
+        warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
         let isFull = uses.contains(.fullAccess) || reach.isFull
-        let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads }.map { ReviewSentence(use: $0, reason: reasons[$0]) }
-        let reached = isFull ? [] : remoteSpots.map { ReviewSentence(symbol: "server.rack", words: $0.host, detail: "Runs this spot, and gets what you give it.", row: .sends) }
+        let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+        let reached = isFull ? [] : remoteSpots.map { CanDoFact(symbol: "server.rack", words: $0.host, detail: "Runs this spot, and gets what you give it.", row: .sends) }
             + uses.filter { $0.row == .sends }.flatMap { use in
                 use == .network && sites != nil
-                    ? (sites ?? [:]).sorted { $0.key < $1.key }.map { ReviewSentence(symbol: "network", words: $0.key, detail: $0.value.isEmpty ? nil : $0.value, row: .sends) }
-                    : [ReviewSentence(use: use, reason: reasons[use])]
+                    ? (sites ?? [:]).sorted { $0.key < $1.key }.map { CanDoFact(symbol: "network", words: $0.key, detail: $0.value.isEmpty ? nil : $0.value, row: .sends) }
+                    : [CanDoFact(use: use, reason: reasons[use])]
             }
-            + hosts.map { ReviewSentence(symbol: "person.badge.key", words: "\($0.text), signed in as you", detail: authorizedHosts[$0].flatMap { $0.isEmpty ? nil : $0 }, row: .sends) }
+            + hosts.map { CanDoFact(symbol: "person.badge.key", words: "\($0.text), signed in as you", detail: authorizedHosts[$0].flatMap { $0.isEmpty ? nil : $0 }, row: .sends) }
         let everything = isFull ? [
-            ReviewSentence(symbol: SpotLevel.fullAccess.symbol, words: "Everything you can", detail: reasons[.fullAccess].flatMap { $0.isEmpty ? nil : $0 }, row: .reads),
-            ReviewSentence(symbol: SpotLevel.fullAccess.symbol, words: "Anywhere", row: .sends),
+            CanDoFact(symbol: SpotLevel.fullAccess.symbol, words: "Everything you can", detail: reasons[.fullAccess].flatMap { $0.isEmpty ? nil : $0 }, row: .reads),
+            CanDoFact(symbol: SpotLevel.fullAccess.symbol, words: "Anywhere", row: .sends),
         ] : []
-        let running = ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
-        let also = uses.filter { $0.row == .also && $0 != .fullAccess }.map { ReviewSentence(use: $0, reason: reasons[$0]) }
-            + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
-            + (drawing.isEmpty || !isUnchecked || isFull ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])
-            + bindings.map { ReviewSentence(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
-        let findings = found.filter { $0.isShown(with: Set(uses)) }.map { ReviewSentence(symbol: $0.symbol, words: $0.sentence, row: $0.row) }
-        canDo = SpotCanDo(everything + shown + reached + running + also + findings, besides: uses.map { ReviewSentence(use: $0, reason: reasons[$0]) })
+        let running = ran.map { CanDoFact(symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
+        let also = uses.filter { $0.row == .also && $0 != .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+            + (needs.isEmpty ? [] : [CanDoFact(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
+            + (drawing.isEmpty || !isUnchecked || isFull ? [] : [CanDoFact(symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])
+            + bindings.map { CanDoFact(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
+        let findings = found.filter { $0.isShown(with: Set(uses)) }.map { CanDoFact(symbol: $0.symbol, words: $0.sentence, row: $0.row) }
+        canDo = SpotCanDo(everything + shown + reached + running + also + findings, besides: uses.map { CanDoFact(use: $0, reason: reasons[$0]) })
         text = [
             ([primary.name, reach.line] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
@@ -201,7 +201,7 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, warning: ReviewSentence?)] {
+    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, warning: CanDoFact?)] {
         let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in
             var moments: [String] = switch script.mode {
             case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : inUse]
@@ -220,7 +220,7 @@ public struct ReviewSpot: Equatable, Sendable {
             let sentence = said.hasPrefix("keeps") ? said : "runs by itself \(said)"
             let alone = run.moments.filter { !$0.hasPrefix("keeps") }.joined(separator: ", ")
             let words = alone.isEmpty ? said : "runs by itself"
-            let warning = run.moments == [inUse] ? nil : ReviewSentence(
+            let warning = run.moments == [inUse] ? nil : CanDoFact(
                 symbol: "clock.arrow.circlepath", words: runs.count > 1 ? "\(run.name) \(words)" : words.prefix(1).uppercased() + words.dropFirst(),
                 detail: alone.isEmpty ? nil : alone.prefix(1).uppercased() + alone.dropFirst()
             )
@@ -310,8 +310,8 @@ public struct ReviewSpot: Equatable, Sendable {
         return lines
     }
 
-    private static func folders(_ folders: [String]) -> [ReviewSentence] {
-        folders.map { ReviewSentence(symbol: SpotCanDo.folder, words: $0 == Sandbox.anywhere ? "Your home folder" : ($0 as NSString).abbreviatingWithTildeInPath, row: .reads) }
+    private static func folders(_ folders: [String]) -> [CanDoFact] {
+        folders.map { CanDoFact(symbol: SpotCanDo.folder, words: $0 == Sandbox.anywhere ? "Your home folder" : ($0 as NSString).abbreviatingWithTildeInPath, row: .reads) }
     }
 
     private static func listed(_ words: [String]) -> String {
