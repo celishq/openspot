@@ -1,6 +1,5 @@
 #!/bin/sh
 data=$OPENSPOT_DATA
-app_list="$data/apps"
 . "$OPENSPOT_SH"
 . "$(dirname "$0")/uninstall.sh"
 
@@ -13,11 +12,6 @@ is_running() {
   running | grep -Fxq "$1"
 }
 
-# Runs find with these tests over the folders that hold apps.
-in_app_folders() {
-  find /Applications "$HOME/Applications" "$@" 2>/dev/null
-}
-
 # Whether an app is part of macOS: its path, or the path its link leads to, is in /System.
 of_macos() {
   case "$1" in /System/*) return 0 ;; esac
@@ -26,16 +20,11 @@ of_macos() {
   return 1
 }
 
-# Keeps each app that is no part of macOS in the app list as its name and its path, split by a tab and sorted by name.
-# It looks for the apps again only when a folder that holds them changed since the last look started.
-find_apps() {
-  if [ ! -s "$app_list" ] || [ ! -f "$app_list.looked" ] || [ -n "$(in_app_folders -maxdepth 2 -name '*.app' -prune -o -type d -newer "$app_list.looked" -print -quit)" ]; then
-    : >"$app_list.looked.$$"
-    in_app_folders -maxdepth 3 -name '*.app' -prune | awk -F/ '{ name = $NF; sub(/\.app$/, "", name); print name "\t" $0 }' \
-      | sort -f -u | while IFS='	' read -r name path; do
-        of_macos "$path" || printf '%s\t%s\n' "$name" "$path"
-      done > "$app_list.$$" && mv "$app_list.$$" "$app_list" && mv "$app_list.looked.$$" "$app_list.looked"
-  fi
+# Prints each app that Apps lists and that is no part of macOS, as its name and its path, split by a tab.
+own_apps() {
+  openspot run apps.list --out apps | while read -r path; do
+    of_macos "$path" || printf '%s\t%s\n' "$(basename "$path" .app)" "$path"
+  done
 }
 
 plist_value() {
@@ -71,8 +60,7 @@ quit_and_wait() {
 
 apps() {
   printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
-  find_apps
-  awk -F'\t' '{ printf "%s\t%s\t\t%s\twait=Finding its files…\n", $2, $1, $2 }' "$app_list" | openspot_items
+  own_apps | awk -F'\t' '{ printf "%s\t%s\t\t%s\twait=Finding its files…\n", $2, $1, $2 }' | openspot_items
 }
 
 # The page of an uninstall is uninstall:<path of the app>, and the list of apps has no route.

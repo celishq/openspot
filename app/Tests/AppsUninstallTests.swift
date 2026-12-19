@@ -223,13 +223,14 @@ final class AppsUninstallTests: RepoSpotsCase {
     func testAnAppThatLinksIntoTheSystemIsPartOfMacOSSoItIsNotListedAndCannotBeUninstalled() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
-            _ = try AppsSpotTests.fakeApp(in: folder, running: false)
+            let zed = try AppsSpotTests.fakeApp(in: folder, running: false)
             let safari = folder.appendingPathComponent("Applications/Safari.app")
             try FileManager.default.createSymbolicLink(atPath: safari.path, withDestinationPath: "/System/Applications/Notes.app")
-            try "#!/bin/sh\nprintf '%s\\n' '\(safari.path)'\n".writeScript(to: folder.appendingPathComponent("tools/find"))
+            try "#!/bin/sh\nprintf '%s\\n' '\(safari.path)' '\(zed.path)'\n".writeScript(to: folder.appendingPathComponent("tools/find"))
 
             let lines = try await apps.items(timeout: 60)
 
+            XCTAssertEqual(lines.items.map(\.run), [zed.path])
             XCTAssertNil(lines.items.first { $0.title == "Safari" })
             do {
                 try await apps.handle(SpotItem(title: "", run: safari.path), timeout: 60)

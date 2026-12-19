@@ -53,5 +53,10 @@ case "$1" in
   show) apps ;;
   reveal) openspot file open --reveal "$item" ;;
   press) openspot file open "$item" ;;
+  list)
+    find_apps
+    printf 'out=\n'
+    awk -F'\t' '{ print "apps=" $3 }' "$app_list"
+    ;;
   quit) quit ;;
 esac

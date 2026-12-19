@@ -12,6 +12,9 @@ apps = "Quits an app you choose."
 [on]
 "openspot.panel.open" = true
 
+[actions.list]
+outputs.apps = "[file]"
+
 [actions.quit]
 
 [actions.reveal]
