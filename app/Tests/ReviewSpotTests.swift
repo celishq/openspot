@@ -168,7 +168,7 @@ final class ReviewSpotTests: XCTestCase {
             if let starts = test.starts { XCTAssertTrue(text.hasPrefix(starts), text) }
             XCTAssertTrue(text.contains(test.holds), text)
         }
-        XCTAssertEqual(try review("title = 'Weather'").lines.first?.words, ["No Mac features"])
+        XCTAssertNil(try review("title = 'Weather'").lines.first { $0.title == "Uses" })
         XCTAssertFalse(try shown(review("title = 'Weather'")).contains("Runs by itself"))
     }
 
@@ -201,10 +201,10 @@ final class ReviewSpotTests: XCTestCase {
             folder: folder
         )
 
-        XCTAssertEqual(review.lines.first { $0.title == "Uses" }?.words, ["None declared"])
+        XCTAssertNil(review.lines.first { $0.title == "Uses" })
         XCTAssertEqual(
             review.lines.first { $0.title == "Can also" }?.words,
-            ["Record from the microphone or camera", "Start other programs", "Control other apps with `osascript`"]
+            ["Record from the microphone or camera", "Start other programs", "Control other apps with osascript"]
         )
     }
 
@@ -299,7 +299,7 @@ final class ReviewSpotTests: XCTestCase {
         )
 
         XCTAssertNil(review.lines.first { $0.title == "Can also" })
-        XCTAssertEqual(review.lines.first { $0.title == "Uses" }?.words, ["No Mac features"])
+        XCTAssertNil(review.lines.first { $0.title == "Uses" })
     }
 
     func testItShowsTheUsesThatTheHeaderNames() throws {

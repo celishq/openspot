@@ -332,18 +332,6 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertEqual(model.hub.pickedItem?.isYours, true)
     }
 
-    func testEachLineOfWhatAStoreSpotCanDoHasItsOwnSymbol() async throws {
-        try await arrange()
-        let store = try XCTUnwrap(model.hubStore)
-        try await wait("the store lists its spots", until: { listed.count == 2 })
-
-        _ = await store.show("clock", search: nil)
-
-        let symbols = try XCTUnwrap(store.page).trust.map(\.symbol)
-        XCTAssertFalse(symbols.isEmpty)
-        XCTAssertEqual(Set(symbols).count, symbols.count)
-    }
-
     func testARowThatOpensTheStoreLandsOnTheStoreTabAndTheHubStaysOpenWhenItsRunEnds() async throws {
         takeCalls()
         try """

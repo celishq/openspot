@@ -56,19 +56,10 @@ public struct ReviewSpot: Equatable, Sendable {
         let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
         let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
         let found = Self.canAlso(spot, uses: Set(uses), id: primary.id)
-        let marked = found.map(\.line)
-        let canAlso = marked.map { $0.replacingOccurrences(of: "`", with: "") }
+        let canAlso = found.map { $0.line.replacingOccurrences(of: "`", with: "") }
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
         let rows = spot.sampleText.map { Frame(text: $0, kinds: primary.kinds).items.map(\.title) } ?? []
-        trust = [
-            Self.section(Self.serverTitle, remoteSpots.map(\.host)),
-            Self.section("Uses", uses.isEmpty ? [] : [uses.map(\.rawValue).joined(separator: ", ")]),
-            Self.section(Self.authorizesTitle, hosts.map(\.text)),
-            Self.section("Binds", bindings.map(\.shown)),
-            Self.section("Can also", canAlso),
-            Self.section("Runs by itself", runs)
-        ].compactMap { $0 }.joined()
         let needs = lacksTools && spot.needsCompile ? ["The Command Line Tools, to build its views. Run `xcode-select --install`."] : []
         let switches = MacAccess.allCases.filter { access in scan.scripts.contains { $0.needs.contains { $0.access == access } } }
         let drawing = scan.scripts.allSatisfy(\.views.isEmpty) ? [] : [isUnchecked ? "Its own view, which Openspot can't check" : "Its own view, checked to draw and do nothing else"]
@@ -76,17 +67,18 @@ public struct ReviewSpot: Equatable, Sendable {
         lines = [
             ReviewLine(title: ReviewLine.needsTitle, words: needs),
             ReviewLine(title: Self.serverTitle, words: remoteSpots.map(\.host)),
-            ReviewLine(title: ReviewLine.usesTitle, words: [uses.isEmpty ? (canAlso.isEmpty ? "No Mac features" : "None declared") : uses.map(\.rawValue).joined(separator: ", ")]),
+            ReviewLine(title: ReviewLine.usesTitle, words: uses.isEmpty ? [] : [uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(title: ReviewLine.asksTitle, words: asks),
             ReviewLine(title: Self.sendsTitle, words: (sites ?? [:]).keys.sorted()),
             ReviewLine(title: Self.authorizesTitle, words: hosts.map(\.text)),
             ReviewLine(title: Self.drawsTitle, words: drawing),
-            ReviewLine(title: Self.runsTitle, words: runs.isEmpty ? [quiet] : runs),
-            ReviewLine(title: "Can also", words: marked),
-            ReviewLine(title: "Binds", words: bindings.map(\.shown)),
+            ReviewLine(title: Self.bindsTitle, words: bindings.map(\.shown)),
+            ReviewLine(title: Self.canAlsoTitle, words: canAlso),
+            ReviewLine(title: Self.runsTitle, words: runs),
             ReviewLine(title: ReviewLine.filesTitle, words: spot.files.map(\.path)),
             ReviewLine(title: Self.levelTitle, words: [reach.level.title])
         ].filter { !$0.words.isEmpty }
+        trust = Self.sections(of: lines, titled: [Self.serverTitle, ReviewLine.usesTitle, Self.authorizesTitle, Self.bindsTitle, Self.canAlsoTitle, Self.runsTitle])
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
         warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
         let isFull = uses.contains(.fullAccess) || reach.isFull
@@ -116,15 +108,10 @@ public struct ReviewSpot: Equatable, Sendable {
                 programs + ["It can do all that you can. Add it only if you trust the sender."]
                     + (programs.contains(where: SpotFiles(package: spot).isBuilt) ? ["The source beside it may not match the program."] : [])
             ),
-            Self.section("Needs", needs),
-            Self.section(Self.serverTitle, remoteSpots.map(\.host)),
-            uses.isEmpty ? "Uses nothing\n\n" : Self.section("Uses", [uses.map(\.rawValue).joined(separator: ", ")]),
-            Self.section(ReviewLine.asksTitle, asks),
-            Self.section(Self.authorizesTitle, hosts.map(\.text)),
-            Self.section(Self.drawsTitle, drawing),
-            Self.section("Binds", bindings.map(\.shown)),
-            Self.section("Can also", canAlso),
-            runs.isEmpty ? "\(quiet)\n\n" : Self.section("Runs by itself", runs),
+            Self.sections(of: lines, titled: [ReviewLine.needsTitle, Self.serverTitle]),
+            uses.isEmpty ? "Uses nothing\n\n" : nil,
+            Self.sections(of: lines, titled: [ReviewLine.usesTitle, ReviewLine.asksTitle, Self.authorizesTitle, Self.drawsTitle, Self.bindsTitle, Self.canAlsoTitle, Self.runsTitle]),
+            runs.isEmpty ? "\(quiet)\n\n" : nil,
             Self.section("Replaces, and moves the old file to the Trash", replaced),
             Self.section("Changes what other spots call", folder.map { BoundChange.lines(of: scan.scripts, in: $0) } ?? []),
             Self.section("Will not load", scan.refused.map { "\($0.file): \($0.reason)" }),
@@ -186,6 +173,8 @@ public struct ReviewSpot: Equatable, Sendable {
     private static let missing = ", which is not installed"
     private static let inUse = "keeps running while it is in use"
     static let runsTitle = "Runs by itself"
+    private static let bindsTitle = "Binds"
+    private static let canAlsoTitle = "Can also"
 
     private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
         guard let proof else { return ([], false) }
@@ -316,6 +305,10 @@ public struct ReviewSpot: Equatable, Sendable {
 
     private static func listed(_ words: [String]) -> String {
         words.count < 2 ? words.joined() : "\(words.dropLast().joined(separator: ", ")) and \(words.last ?? "")"
+    }
+
+    private static func sections(of lines: [ReviewLine], titled titles: [String]) -> String {
+        lines.filter { titles.contains($0.title) }.compactMap { section($0.title, $0.words) }.joined()
     }
 
     private static func section(_ title: String, _ lines: [String]) -> String? {
