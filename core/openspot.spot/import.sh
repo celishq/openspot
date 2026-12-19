@@ -5,8 +5,8 @@
 # reads the folder or fetches the link once, and nothing updates what you install from it.
 
 page() {
-  printf 'frame=\nclass=gap-section\n\nbox=ask\nclass=flex-row gap-inner\n\n'
-  printf 'field=from\nparent=ask\nclass=grow\nplaceholder=A folder, or a GitHub link such as github.com/owner/repo/tree/main/spots\n'
+  printf 'frame=\nclass=gap-section\n\nbox=ask\nclass=flex-col gap-inner\n\n'
+  printf 'field=from\nparent=ask\nvariant=multiline\nclass=h-24\nplaceholder=A folder, or a GitHub link such as github.com/owner/repo/tree/main/spots\n'
   printf '\nbutton=look\nparent=ask\ntitle=Find Spots\nclass=bg-accent\nshortcut=cmd+return\nclose=false\nwait=Finding spots…\n'
 }
 
