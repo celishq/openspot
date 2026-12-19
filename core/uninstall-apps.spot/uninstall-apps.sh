@@ -59,11 +59,11 @@ case "$route" in
 esac
 item=$(value openspot.item)
 
-case "${app:+uninstall}:$1" in
-  uninstall:show) uninstall_page ;;
-  uninstall:reveal) reveal_kind ;;
-  :uninstall) item=$(value app) && start_uninstall ;;
-  uninstall:press) openspot_toggle "$turned_kinds" "$item" ;;
-  *:keep) openspot route back ;;
-  uninstall:remove) remove_chosen ;;
+case "$1" in
+  show) [ -z "$app" ] || uninstall_page ;;
+  uninstall) item=$(value app) && start_uninstall ;;
+  reveal) reveal_kind ;;
+  press) openspot_toggle "$turned_kinds" "$item" ;;
+  keep) openspot route back ;;
+  remove) remove_chosen ;;
 esac
