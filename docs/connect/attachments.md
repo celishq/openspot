@@ -40,8 +40,8 @@ esac
 
 ## How it takes it
 
-Page Title never names Active App, the source that attaches the tab. Openspot matches the two by the kind of value: an
-action shows under the attachment when it has a `title` and one required input of the attachment's kind:
+Page Title never names Active App, the source that attaches the tab. Openspot matches the two by the kind of value: a
+[taking action](../../GLOSSARY.md), one with a `title` and one required input of the attachment's kind, shows under the attachment:
 
 - `url` for a link
 - `text` for words

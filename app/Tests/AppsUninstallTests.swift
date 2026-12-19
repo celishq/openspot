@@ -56,7 +56,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             let listed = try await listing.items(timeout: 60)
             let zed = try XCTUnwrap(listed.items.first { $0.run == app.path })
             let value = try XCTUnwrap(Thing(row: zed))
-            let action = try XCTUnwrap(uninstall.thingActions.first { $0.fits(value) })
+            let action = try XCTUnwrap(uninstall.takingActions.first { $0.fits(value) })
 
             let message = action.message(for: value)
             try await uninstall.perform(message.handler, input: message.text, timeout: 60)

@@ -182,7 +182,7 @@ extension SpotsModel {
 
     private func takes(of value: Thing, from id: String) -> [CommandAction] {
         indexSpots()
-        return commands.thingActions(of: value, order: actionOrder(of: value)).filter { $0.spot != id }.map { CommandAction.take($0.action, by: $0.spot) }
+        return commands.takingActions(of: value, order: actionOrder(of: value)).filter { $0.spot != id }.map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func holdOption(_ isHeld: Bool) {

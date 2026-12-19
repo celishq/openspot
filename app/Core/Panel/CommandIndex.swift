@@ -6,8 +6,8 @@ struct CommandIndex {
     private var buttons: [String: CommandAction] = [:]
     private var items: [String: SpotItem] = [:]
     private var spots: [String: Spot] = [:]
-    private var thingActions: [(spot: String, action: ThingAction)] = []
-    private var fitting: (value: Thing, actions: [(spot: String, action: ThingAction)])?
+    private var takingActions: [(spot: String, action: TakingAction)] = []
+    private var fitting: (value: Thing, actions: [(spot: String, action: TakingAction)])?
     private(set) var fits = 0
 
     init() {}
@@ -36,13 +36,13 @@ struct CommandIndex {
             }
         }
         list.replace(rows)
-        thingActions = cards.filter { $0.spot.fault == nil }.flatMap { card in card.spot.thingActions.map { (spot: card.id, action: $0) } }
+        takingActions = cards.filter { $0.spot.fault == nil }.flatMap { card in card.spot.takingActions.map { (spot: card.id, action: $0) } }
     }
 
-    mutating func thingActions(of value: Thing, order: [String] = []) -> [(spot: String, action: ThingAction)] {
+    mutating func takingActions(of value: Thing, order: [String] = []) -> [(spot: String, action: TakingAction)] {
         if fitting?.value != value {
             fits += 1
-            fitting = (value, thingActions.filter { $0.action.fits(value) })
+            fitting = (value, takingActions.filter { $0.action.fits(value) })
         }
         let rows = fitting?.actions ?? []
         let ranked = rows.filter(\.action.isPatterned) + rows.filter { !$0.action.isPatterned }

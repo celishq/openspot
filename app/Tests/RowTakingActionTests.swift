@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class RowThingActionTests: AttachmentCase {
+final class RowTakingActionTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
 
     private func openHistory(_ rows: String) async throws {
@@ -140,7 +140,7 @@ final class RowThingActionTests: AttachmentCase {
         XCTAssertEqual(destructive, ["Move to Trash"])
     }
 
-    func testAThingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
+    func testATakingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
         try script("copier", toml: "title = 'Copier'\n[actions.copy]\ntitle = 'Open'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
         try taker(takes: "'url'")
         try await openHistory("item=a\ntitle=A page\nurl=https://a.com\n")
