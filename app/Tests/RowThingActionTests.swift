@@ -109,6 +109,27 @@ final class RowThingActionTests: AttachmentCase {
         XCTAssertEqual(titles.filter { $0.hasPrefix("Take ") }, (1...6).map { "Take \($0)" })
     }
 
+    func testAnActionOfASpotWithNoPlaceThatPushesAPageOpensItsSheetFromTheMenuOfASearchRow() async throws {
+        try script("gone", toml: "title = 'Gone'\nplaces = []\n[actions.uninstall]\ntitle = 'Uninstall…'\ntakes = ['app']\ninputs.app = { type = '[file]', required = true }\n", """
+        route=$(grep '^input\\.openspot\\.route=' | sed 's/^input\\.openspot\\.route=//')
+        case "$1:$route" in
+          uninstall:*) '\(client.path)' route push files --title 'Uninstall Zed' ;;
+          show:files) printf 'item=app\\ntitle=Zed\\n\\nitem=caches\\ntitle=Caches\\n' ;;
+        esac
+        """)
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=/x/Zed.app\\ntitle=Zed\\nfile=/x/Zed.app\\n'")
+        await open()
+        model.query = "zed"
+        try await wait("the row") { self.model.visible.contains { $0.id == "apps\n/x/Zed.app" } }
+        XCTAssertFalse(model.visible.contains { $0.spot.id == "gone" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "apps\n/x/Zed.app" }))
+        model.openMenu(on: try XCTUnwrap(model.target))
+
+        try pressAction("Uninstall…")
+
+        try await wait("the page of files") { self.model.openSheetID == "gone" && self.titles == ["Zed", "Caches"] }
+    }
+
     func testAThingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
         try script("copier", toml: "title = 'Copier'\n[actions.copy]\ntitle = 'Open'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
         try taker(takes: "'url'")

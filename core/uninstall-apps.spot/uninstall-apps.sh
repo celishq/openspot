@@ -20,13 +20,6 @@ of_macos() {
   return 1
 }
 
-# Prints each app that Apps lists and that is no part of macOS, as its name and its path, split by a tab.
-own_apps() {
-  openspot run apps.list --out apps | while read -r path; do
-    of_macos "$path" || printf '%s\t%s\n' "$(basename "$path" .app)" "$path"
-  done
-}
-
 plist_value() {
   /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null
 }
@@ -58,12 +51,7 @@ quit_and_wait() {
   ! is_running "$1"
 }
 
-apps() {
-  printf 'button=reveal\ntitle=Show in Finder\nshortcut=cmd+return\n\n'
-  own_apps | awk -F'\t' '{ printf "%s\t%s\t\t%s\twait=Finding its files…\n", $2, $1, $2 }' | openspot_items
-}
-
-# The page of an uninstall is uninstall:<path of the app>, and the list of apps has no route.
+# The page of an uninstall is uninstall:<path of the app>.
 route=$(value openspot.route)
 app=
 case "$route" in
@@ -72,11 +60,8 @@ esac
 item=$(value openspot.item)
 
 case "${app:+uninstall}:$1" in
-  :show) apps ;;
   uninstall:show) uninstall_page ;;
-  :reveal) openspot file open --reveal "$item" ;;
   uninstall:reveal) reveal_kind ;;
-  :press) start_uninstall ;;
   :uninstall) item=$(value app) && start_uninstall ;;
   uninstall:press) openspot_toggle "$turned_kinds" "$item" ;;
   *:keep) openspot route back ;;
