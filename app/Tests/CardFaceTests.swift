@@ -36,6 +36,13 @@ final class CardFaceTests: XCTestCase {
         XCTAssertEqual(face.parts.map(\.id), ["time", "power", "date"])
     }
 
+    func testABlockHiddenOnTheCardLeavesTheCardToItsHead() {
+        let frame = Frame(text: "frame=\ndetail=node · 98%\n\nbox=list\nrole=list\n\nitem=a\nparent=list\ntitle=A\n\nbox=foot\nclass=card:hidden\n\nbutton=kill\nparent=foot\ntitle=Kill\n")
+
+        XCTAssertFalse(frame.face.draws(on: .wide))
+        XCTAssertFalse(frame.face.draws(on: .small))
+    }
+
     func testACardWiderThanFourColumnsDrawsAsTheFourColumnCardOfItsHeight() {
         let face = Frame(text: clock).face
 

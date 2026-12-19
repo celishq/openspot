@@ -78,6 +78,10 @@ public struct ItemList: Equatable, Sendable {
         perLine == 1 ? sectionStarts.count : 0
     }
 
+    public var lines: ListLines {
+        ListLines(rows: lineCount, perLine: perLine, setsApart: setsApart, sections: sectionCount)
+    }
+
     public func run(at index: Int) -> String? {
         shown.indices.contains(index) ? shown[index].run : nil
     }

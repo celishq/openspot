@@ -5,58 +5,62 @@ extension ViewTree {
     private static let letterShare: CGFloat = 0.5
     private static let headingLetterShare: CGFloat = 0.6
 
-    public func height(in width: CGFloat, variants: Set<Style.Variant> = [.sheet]) -> CGFloat? {
+    public func height(in width: CGFloat, variants: Set<Style.Variant> = [.sheet], known: KnownSizes = .none) -> CGFloat? {
         let shown = Set(shown(in: variants))
         let root = style.resolved(for: variants)
         let fills = shown.contains { id in
             guard let node = nodes[id] else { return false }
             let holder = node.parent.flatMap { nodes[$0] }?.style.resolved(for: variants) ?? root
             let style = node.style.resolved(for: variants)
-            return node.kind == .items || style.grows == true && ((holder.arrangement ?? .column) == .column || style.isAbsolute)
+            if node.kind == .items { return known.list == nil }
+            return style.grows == true && ((holder.arrangement ?? .column) == .column || style.isAbsolute)
         }
         guard !fills else { return nil }
-        return measure(children, style: root, in: variants, shown: shown, words: [:], width: width).height
+        return measure(children, style: root, in: variants, shown: shown, known: known, width: width).height
     }
 
-    func frames(in width: CGFloat, room: CGFloat, words: [String: CGFloat]) -> [String: CGRect] {
+    func frames(in width: CGFloat, room: CGFloat, known: KnownSizes) -> [String: CGRect] {
         let variants: Set<Style.Variant> = [.sheet]
         let shown = Set(shown(in: variants))
         let root = style.resolved(for: variants)
-        let height = height(in: width) ?? max(measure(children, style: root, in: variants, shown: shown, words: words, width: width).height, room)
+        let height = height(in: width) ?? max(measure(children, style: root, in: variants, shown: shown, known: known, width: width).height, room)
         var frames: [String: CGRect] = [:]
-        lay(children, style: root, in: variants, shown: shown, words: words, size: CGSize(width: width, height: height), into: &frames)
+        lay(children, style: root, in: variants, shown: shown, known: known, size: CGSize(width: width, height: height), into: &frames)
         return frames
     }
 
-    private func lay(_ ids: [String], style: Style, in variants: Set<Style.Variant>, shown: Set<String>, words: [String: CGFloat], size: CGSize, into frames: inout [String: CGRect]) {
+    private func lay(_ ids: [String], style: Style, in variants: Set<Style.Variant>, shown: Set<String>, known: KnownSizes, size: CGSize, into frames: inout [String: CGRect]) {
         let placed = ids.filter(shown.contains).compactMap { nodes[$0] }
         let children = placed.map { node in
-            BoxLayout.Child(style: node.style.resolved(for: variants)) { width, _ in measure(node, in: variants, shown: shown, words: words, width: width) }
+            BoxLayout.Child(style: node.style.resolved(for: variants)) { width, _ in measure(node, in: variants, shown: shown, known: known, width: width) }
         }
         let room = CGSize(width: size.width - style.insets.width, height: size.height - style.insets.height)
         let layout = BoxLayout(style: style).place(children, width: room.width, height: room.height)
         for (node, frame) in zip(placed, layout.frames) {
             frames[node.id] = frame
             guard node.kind != .items, node.kind == .box || !node.children.isEmpty else { continue }
-            lay(node.children, style: node.style.resolved(for: variants), in: variants, shown: shown, words: words, size: frame.size, into: &frames)
+            lay(node.children, style: node.style.resolved(for: variants), in: variants, shown: shown, known: known, size: frame.size, into: &frames)
         }
     }
 
-    private func measure(_ ids: [String], style: Style, in variants: Set<Style.Variant>, shown: Set<String>, words: [String: CGFloat], width: CGFloat?) -> CGSize {
+    private func measure(_ ids: [String], style: Style, in variants: Set<Style.Variant>, shown: Set<String>, known: KnownSizes, width: CGFloat?) -> CGSize {
         let insets = style.insets
         let children = ids.filter(shown.contains).compactMap { nodes[$0] }.map { node in
-            BoxLayout.Child(style: node.style.resolved(for: variants)) { width, _ in measure(node, in: variants, shown: shown, words: words, width: width) }
+            BoxLayout.Child(style: node.style.resolved(for: variants)) { width, _ in measure(node, in: variants, shown: shown, known: known, width: width) }
         }
         let size = BoxLayout(style: style).place(children, width: width.map { $0 - insets.width }, height: nil).size
         return CGSize(width: size.width + insets.width, height: size.height + insets.height)
     }
 
-    private func measure(_ node: ViewNode, in variants: Set<Style.Variant>, shown: Set<String>, words: [String: CGFloat], width: CGFloat?) -> CGSize {
+    private func measure(_ node: ViewNode, in variants: Set<Style.Variant>, shown: Set<String>, known: KnownSizes, width: CGFloat?) -> CGSize {
         let style = node.style.resolved(for: variants)
-        if node.kind != .items, node.kind == .box || !node.children.isEmpty {
-            return measure(node.children, style: style, in: variants, shown: shown, words: words, width: width)
+        if node.kind == .items, let list = known.list {
+            return CGSize(width: width ?? 0, height: list + style.insets.height)
         }
-        return CGSize(width: width ?? (words[node.id] ?? 0) + style.insets.width, height: leafHeight(node, style, width: width))
+        if node.kind != .items, node.kind == .box || !node.children.isEmpty {
+            return measure(node.children, style: style, in: variants, shown: shown, known: known, width: width)
+        }
+        return CGSize(width: width ?? (known.words[node.id] ?? 0) + style.insets.width, height: leafHeight(node, style, width: width))
     }
 
     func leafHeight(_ node: ViewNode, _ style: Style, width: CGFloat?) -> CGFloat {

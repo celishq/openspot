@@ -22,10 +22,6 @@ struct SpotSheetBody: View {
     var shakes: (String) -> Int = { _ in 0 }
     var room = SpotTokens.listRoom
 
-    static func size(of panel: SheetParts?, list: ItemList) -> CGSize {
-        panel.flatMap { $0.holdsParts ? SpotTokens.panelRect($0).size : nil } ?? SpotTokens.floatSize(list: list)
-    }
-
     var body: some View {
         if let panel, panel.holdsParts {
             if let search, panel.top.hasField { SpotSheetSearchRow(title: search) }

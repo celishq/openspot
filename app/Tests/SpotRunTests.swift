@@ -173,9 +173,24 @@ final class SpotRunTests: XCTestCase {
         XCTAssertTrue(run.showsField)
         XCTAssertTrue(run.takesKeys)
         XCTAssertEqual(run.panel?.holdsParts, false)
-        XCTAssertNil(run.partsRect)
-        XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
-        XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(rows: 1).height + 9)
+                XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
+        XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(ListLines(rows: 1)).height + 9)
+    }
+
+    func testASheetOfPartsAndAListEndsUnderItsLastRow() async throws {
+        func height(rows: Int) async throws -> CGFloat {
+            let items = (0..<rows).map { "\\nitem=i\($0)\\nparent=list\\ntitle=I\($0)\\n" }.joined()
+            let sheet = try make(name: "rows\(rows)", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n\\nbox=list\\nrole=list\\n\(items)'")
+            sheet.open {}
+            try await wait("the parts and rows") { sheet.panel?.holdsParts == true && sheet.list.all.count == rows && !sheet.isShowing }
+            return sheet.sheetRect.height
+        }
+
+        let three = try await height(rows: 3)
+        let four = try await height(rows: 4)
+
+        XCTAssertLessThan(four, SpotTokens.sheetMaxHeight)
+        XCTAssertEqual(four - three, SpotTokens.listRow + SpotTokens.listRowGap)
     }
 
     func testANewPanelTakesTheTopOfTheRunWhenTheRunsTopStaysTheSame() async throws {
@@ -207,11 +222,11 @@ final class SpotRunTests: XCTestCase {
         sheet.open {}
         try await wait("the parts") { sheet.panel != nil }
         let part = try XCTUnwrap(sheet.panel?.parts.first)
-        XCTAssertEqual(sheet.partsRect, sheet.panel.map { SpotTokens.panelRect($0) })
+        XCTAssertEqual(sheet.sheetRect, SpotTokens.sheetRect(parts: sheet.panel, top: sheet.top))
         XCTAssertFalse(sheet.takesKeys)
         nonisolated(unsafe) var changed = false
         withObservationTracking {
-            _ = sheet.partsRect
+            _ = sheet.sheetRect
             _ = sheet.takesKeys
         } onChange: {
             changed = true
@@ -605,10 +620,10 @@ final class SpotRunTests: XCTestCase {
         let sheet = try holding("printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n'", pause: 30)
         sheet.show()
         try await wait("the rows") { sheet.list.shown.count == 2 }
-        XCTAssertEqual(sheet.shape, SpotRun.Shape(rows: 2, perLine: 1))
+        XCTAssertEqual(sheet.lines, ListLines(rows: 2))
         nonisolated(unsafe) var changed = false
         withObservationTracking {
-            _ = sheet.shape
+            _ = sheet.lines
             _ = sheet.isWaiting
         } onChange: {
             changed = true

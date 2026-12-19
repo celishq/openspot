@@ -6,6 +6,7 @@ public struct SheetTop: Equatable, Sendable {
     public let hasField: Bool
 
     public static let plain = SheetTop(header: 0, hasField: true)
+    public static let bare = SheetTop(header: 0, hasField: false)
 
     public init(header: CGFloat, hasField: Bool) {
         self.header = header
@@ -20,8 +21,8 @@ public struct SheetTop: Equatable, Sendable {
         SpotTokens.sheetFieldDrop + header
     }
 
-    public var rowsTop: CGFloat {
-        SpotTokens.sheetRowsTop + header - (hasField ? 0 : SpotTokens.listRow + SpotTokens.rowGap)
+    public var contentTop: CGFloat {
+        fieldY + (hasField ? SpotTokens.partFieldRoom : 0)
     }
 
     public var partsRoom: CGFloat {
