@@ -2,15 +2,11 @@ import XCTest
 @testable import OpenspotCore
 
 final class LinksSpotTests: RepoSpotsCase {
-    private static func saved(in links: Spot) async throws -> [SpotItem] {
-        try await links.items(timeout: 60).items.filter { $0.run != "new-link" }
-    }
-
     func testLinksShowsTheIconThatOpenspotKeptForItsSite() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             try await self.savedLink("https://icons.test/deep/page", in: links)
-            let items = try await Self.saved(in: links)
+            let items = try await links.items(timeout: 60).items
             let site = items.first { $0.title == "Site" }
 
             XCTAssertEqual(site?.image, folder.appendingPathComponent("link-cache/icons.test.png").path)
@@ -22,7 +18,7 @@ final class LinksSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try await self.savedLink("https://none.test", in: links)
             let before = try self.read("fetched", in: folder)
-            let items = try await Self.saved(in: links)
+            let items = try await links.items(timeout: 60).items
             let site = items.first { $0.title == "Site" }
             try await self.readsEnded(of: links)
 
@@ -42,7 +38,7 @@ final class LinksSpotTests: RepoSpotsCase {
                 try "#!/bin/sh\necho \(tool) >> '\(folder.path)/started'\nexec /bin/\(tool) \"$@\"\n".writeScript(to: folder.appendingPathComponent("tools/\(tool)"))
             }
 
-            let items = try await Self.saved(in: links)
+            let items = try await links.items(timeout: 60).items
             try await self.readsEnded(of: links)
 
             XCTAssertEqual(items.map(\.title), ["Site"])
@@ -60,7 +56,7 @@ final class LinksSpotTests: RepoSpotsCase {
             FileManager.default.createFile(atPath: icon.path, contents: Data("png".utf8))
             try #"[{"id":"1","title":"Old","url":"https://old.test/a"}]"#.write(to: data.appendingPathComponent("links.json"), atomically: true, encoding: .utf8)
 
-            let items = try await Self.saved(in: links)
+            let items = try await links.items(timeout: 60).items
 
             XCTAssertEqual(items.first?.image, icon.path)
         }
@@ -105,7 +101,7 @@ final class LinksSpotTests: RepoSpotsCase {
         try await withPrivateHome { folder in
             try await self.savedLink("https://unreachable.test/a", in: links)
             try await self.savedLink("https://unreachable.test/b", in: links)
-            let items = try await Self.saved(in: links)
+            let items = try await links.items(timeout: 60).items
 
             XCTAssertEqual(try self.read("fetched", in: folder), "https://unreachable.test/a\nhttps://unreachable.test/b\n")
             XCTAssertEqual(items.suffix(2).map(\.symbol), ["link", "link"])
@@ -172,7 +168,7 @@ final class LinksSpotTests: RepoSpotsCase {
             draft.set(" github.com/a/b ", for: "url")
             _ = try await links.submit(new, item: nil, draft: draft, page: page, timeout: 60)
 
-            let saved = try await Self.saved(in: links)
+            let saved = try await links.items(timeout: 60).items
             let item = try XCTUnwrap(saved.first { $0.title == "Docs" })
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title New link\nroute back\n")
             XCTAssertEqual(try self.read("selected", in: folder), item.run + "\n")
@@ -197,7 +193,7 @@ final class LinksSpotTests: RepoSpotsCase {
             draft.set("github.com/a/b", for: "url")
             _ = try await links.submit(new, item: nil, draft: draft, page: page, timeout: 60)
 
-            let saved = try await Self.saved(in: links)
+            let saved = try await links.items(timeout: 60).items
             let row = try XCTUnwrap(saved.last)
             XCTAssertEqual(row.title, "https://github.com/a/b")
 
@@ -208,7 +204,7 @@ final class LinksSpotTests: RepoSpotsCase {
             change.set("example.com", for: "url")
             _ = try await links.submit(edit, item: nil, draft: change, page: edited.page, timeout: 60)
 
-            let changed = try await Self.saved(in: links)
+            let changed = try await links.items(timeout: 60).items
             XCTAssertEqual(changed.last?.title, "https://example.com")
         }
     }
@@ -221,7 +217,7 @@ final class LinksSpotTests: RepoSpotsCase {
             try await links.perform("add", input: "input.url=https://github.com/a/b\ninput.title=Docs\n", timeout: 60)
             try await links.perform("add", input: "input.url=https://example.com/c\n", timeout: 60)
 
-            let saved = try await Self.saved(in: links)
+            let saved = try await links.items(timeout: 60).items
             XCTAssertEqual(saved.suffix(2).map(\.title), ["Docs", "https://example.com/c"])
             XCTAssertEqual(saved.suffix(2).map(\.subtitle), ["github.com", "example.com"])
             XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("routes").path))
@@ -253,8 +249,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             XCTAssertTrue(frame.hotkeys)
 
-            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents", "New link…"])
-            XCTAssertEqual(items.last?.fields.first { $0.key == "action" }?.value, "route push new:{}")
+            XCTAssertEqual(items.map(\.title), ["Downloads", "Documents"])
             XCTAssertEqual(items.first?.subtitle, "~/Downloads")
             XCTAssertEqual(items.first?.iconFile, folder.path + "/home/Downloads")
             XCTAssertNil(items.first?.hides)
@@ -265,7 +260,7 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             let delete = try await self.action("delete", of: links)
-            let items = try await Self.saved(in: links)
+            let items = try await links.items(timeout: 60).items
             try """
             #!/bin/sh
             case "$*" in
@@ -285,7 +280,7 @@ final class LinksSpotTests: RepoSpotsCase {
             async let second: Void = links.perform(delete.id, input: "input.openspot.item=\(items[1].run)\n", timeout: 60)
             _ = try await (first, second)
 
-            let left = try await Self.saved(in: links)
+            let left = try await links.items(timeout: 60).items
             XCTAssertEqual(left.map(\.title), [])
         }
     }
@@ -302,7 +297,7 @@ final class LinksSpotTests: RepoSpotsCase {
             draft.set("~/My Work", for: "url")
             _ = try await links.submit(new, item: nil, draft: draft, page: page, timeout: 60)
             let run = try self.read("selected", in: folder).trimmingCharacters(in: .newlines)
-            let all = try await Self.saved(in: links)
+            let all = try await links.items(timeout: 60).items
             let item = try XCTUnwrap(all.first { $0.run == run })
 
             try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
@@ -315,7 +310,7 @@ final class LinksSpotTests: RepoSpotsCase {
     func testLinksSaysWhenAFolderIsGone() async throws {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
-            let downloads = try await Self.saved(in: links).first { $0.title == "Downloads" }
+            let downloads = try await links.items(timeout: 60).items.first { $0.title == "Downloads" }
             do {
                 let item = try XCTUnwrap(downloads)
                 try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
@@ -330,7 +325,7 @@ final class LinksSpotTests: RepoSpotsCase {
         let links = try XCTUnwrap(try scan.spots.first { $0.name == "Links" })
         try await withPrivateHome { folder in
             try FileManager.default.createDirectory(at: folder.appendingPathComponent("home/Downloads"), withIntermediateDirectories: true)
-            let items = try await Self.saved(in: links)
+            let items = try await links.items(timeout: 60).items
             let downloads = try XCTUnwrap(items.first { $0.title == "Downloads" })
 
             try await links.perform("reveal", input: "input.openspot.item=\(downloads.run)\n", timeout: 60)

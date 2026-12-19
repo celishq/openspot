@@ -39,12 +39,11 @@ step() {
 guide_page() {
   printf 'frame=\nclass=gap-0\n'
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
-  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Use spots that run on a server\n'
-  printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\nvalue=%s\n' "A server runs spots for you. Each one you add is a remote spot."
+  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Bring a server’s spots to your panel\n'
   printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
   step server network 'Add a server by its address'
   step pick square.grid.2x2 'Choose one of the spots it runs'
-  step name character.cursor.ibeam 'Name it, and it shows on your panel'
+  step name character.cursor.ibeam 'Name it, and it’s your remote spot'
   step send paperplane 'What you type goes to that server'
   printf '\nbox=end\nclass=gap-inner pt-4\n'
   printf '\nbutton=add\nparent=end\ntitle=Add a server\nclass=bg-accent\nshortcut=return\nclose=false\n'
