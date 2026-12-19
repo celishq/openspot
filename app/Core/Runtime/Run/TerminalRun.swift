@@ -95,7 +95,7 @@ public struct TerminalRun {
     }
 
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
-        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: SpotRuns.showLimit, base: environment ?? ProcessInfo.processInfo.environment)
+        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: environment ?? ProcessInfo.processInfo.environment)
         defer { script.end() }
         let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil)
         script.send(call)

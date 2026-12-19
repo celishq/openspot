@@ -52,7 +52,7 @@ public struct SpotReach: Equatable, Sendable {
             case (.nowhere, let other), (let other, .nowhere): other
             }
         }
-        self.init(folders: Array(Set(reaches.flatMap(\.folders))).sorted(), readUses: reaches.reduce(into: Set()) { $0.formUnion($1.readUses) }, sends: sends, isFull: reaches.contains(where: \.isFull), reachesAnySite: reaches.contains(where: \.reachesAnySite))
+        self.init(folders: reaches.flatMap(\.folders).reduce(into: []) { kept, folder in if !kept.contains(folder) { kept.append(folder) } }, readUses: reaches.reduce(into: Set()) { $0.formUnion($1.readUses) }, sends: sends, isFull: reaches.contains(where: \.isFull), reachesAnySite: reaches.contains(where: \.reachesAnySite))
     }
 
     public var reads: Bool {
@@ -101,7 +101,7 @@ public struct SpotReach: Equatable, Sendable {
 
     private func holds(_ folder: String) -> Bool {
         folders.contains { mine in
-            mine == Sandbox.anywhere || folder == mine || folder.hasPrefix(mine.hasSuffix("/") ? mine : mine + "/")
+            mine == Sandbox.home || folder == mine || folder.hasPrefix(mine.hasSuffix("/") ? mine : mine + "/")
         }
     }
 
@@ -111,8 +111,12 @@ public struct SpotReach: Equatable, Sendable {
     }
 
     private var read: [String] {
-        folders.map { $0 == Sandbox.anywhere ? "your home folder" : ($0 as NSString).abbreviatingWithTildeInPath }
+        folders.map(Self.words(of:))
             + Self.readingUses.filter(readUses.contains).sorted { $0.rawValue < $1.rawValue }.map { $0.object ?? $0.rawValue }
+    }
+
+    static func words(of folder: String) -> String {
+        folder == Sandbox.home ? "your home folder" : (folder as NSString).abbreviatingWithTildeInPath
     }
 
     private static func listed(_ words: [String]) -> String {

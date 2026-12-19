@@ -191,6 +191,21 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "documents list system own")
     }
 
+    func testASpotReadsTheAppItRunsFromWhenTheAppLivesInYourHome() async throws {
+        let resources = URL(fileURLWithPath: home).appendingPathComponent("Applications/Openspot.app/Contents/Resources", isDirectory: true)
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        try "app=yes\n".write(to: resources.appendingPathComponent("openspot.sh"), atomically: true, encoding: .utf8)
+        runs = runs(environment: environment.merging(["OPENSPOT_SH": resources.appendingPathComponent("openspot.sh").path]) { _, new in new })
+        try script(toml: "uses = { network = '' }", """
+        app=$(cat "$OPENSPOT_SH" 2>/dev/null)
+        printf 'text=t\\nvalue=%s\\n' "${app:-app=no}"
+        """)
+
+        let result = try await result(of: sheet())
+
+        XCTAssertEqual(result, "app=yes")
+    }
+
     func testAFolderPickedInTheSpotsSettingsCountsAsGiven() async throws {
         let result = try await result(of: reading(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }"))
 
@@ -386,5 +401,23 @@ final class SandboxTests: SpotRunsCase {
         let result = try await result(of: sheet)
 
         XCTAssertEqual(result, "kept")
+    }
+
+    func testTheHelperProcessOfAnInlineSpotWritesTheFoldersItsSpotMay() async throws {
+        let bin = folder.appendingPathComponent("bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
+        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        runs.quit()
+        runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
+        let script = folder.spotFile("script", extension: "js")
+        try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "export default { async show(_, env) { return `text=t\\nvalue=${(await env.version()).trim()}\\n` } }\n"
+            .writeInline(to: script, toml: "files = ['\(outside.path)']")
+        let sheet = try sheet()
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "files")
     }
 }

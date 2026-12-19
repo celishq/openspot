@@ -49,7 +49,7 @@ public struct Manifest: Equatable, Sendable {
                     if let wrong = texts.first(where: { !$0.hasPrefix("/") && !$0.hasPrefix("~") }) {
                         throw SpotError.fault("\(Manifest.fileName): files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got \(wrong).")
                     }
-                    texts = texts.map { $0 == Sandbox.anywhere ? $0 : NSString(string: $0).expandingTildeInPath }
+                    texts = texts.map { $0 == Sandbox.home ? $0 : NSString(string: $0).expandingTildeInPath }
                 }
                 values[key, default: []] += texts
             }

@@ -2,7 +2,7 @@ import Foundation
 
 public struct Sandbox: Equatable, Sendable {
     private static let program = "/usr/bin/sandbox-exec"
-    static let anywhere = "~"
+    static let home = "~"
     private static let bluetoothServices = ["com.apple.server.bluetooth.le.att.xpc", "com.apple.server.bluetooth.le.pipe.xpc"]
     private static let names = "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"
     private static let launch = ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\") (global-name \"com.apple.coreservices.launchservicesd\"))"]
@@ -63,7 +63,11 @@ public struct Sandbox: Equatable, Sendable {
     }
 
     func words(in environment: [String: String]) -> [String] {
-        words(data: environment["OPENSPOT_DATA"] ?? NSTemporaryDirectory(), temp: environment["TMPDIR"] ?? NSTemporaryDirectory(), home: environment["HOME"] ?? NSHomeDirectory(), programs: (environment["PATH"] ?? "").split(separator: ":").map(String.init))
+        words(data: environment["OPENSPOT_DATA"] ?? NSTemporaryDirectory(), temp: environment["TMPDIR"] ?? NSTemporaryDirectory(), home: environment["HOME"] ?? NSHomeDirectory(), programs: (environment["PATH"] ?? "").split(separator: ":").map(String.init) + Self.app(in: environment))
+    }
+
+    private static func app(in environment: [String: String]) -> [String] {
+        environment["OPENSPOT_SH"].map { [URL(fileURLWithPath: $0).deletingLastPathComponent().deletingLastPathComponent().path] } ?? []
     }
 
     func allows(writing file: URL, data: String?, temp: String, home: String) -> Bool {
@@ -82,13 +86,13 @@ public struct Sandbox: Equatable, Sendable {
     }
 
     private func readable(data: String?, temp: String, home: String, programs: [String] = []) -> [(name: String, path: String)]? {
-        guard self.folders?.contains(Self.anywhere) != true else { return nil }
+        guard self.folders?.contains(Self.home) != true else { return nil }
         let given = (self.folders ?? []) + reads + programs + [data, temp].compactMap { $0 }
         return given.filter { $0.hasPrefix("/") }.enumerated().map { ("READS\($0.offset)", Self.real($0.element)) }
     }
 
     private func writable(data: String?, temp: String, home: String) -> [(name: String, path: String)]? {
-        guard self.folders?.contains(Self.anywhere) != true else { return nil }
+        guard self.folders?.contains(Self.home) != true else { return nil }
         var folders = [("TEMP", temp), ("USERTEMP", Self.userTemp), ("CACHE", Self.cache), ("TMP", "/private/tmp"), ("DEV", "/dev")]
         if let data { folders.insert(("DATA", data), at: 0) }
         if let writes = self.folders, !writes.isEmpty {

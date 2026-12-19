@@ -24,7 +24,7 @@ struct StoreAskView: View {
         }
     }
 
-    private var warnings: [ReviewSentence] {
+    private var warnings: [CanDoFact] {
         if case .install(let review) = ask { review.warnings } else { [] }
     }
 
@@ -46,7 +46,7 @@ struct StoreAskView: View {
             StoreSheet(title: title, line: line) {
                 if !warnings.isEmpty {
                     VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
-                        ForEach(warnings, id: \.words) { ReviewSentenceRow(sentence: $0) }
+                        ForEach(warnings, id: \.words) { CanDoFactRow(fact: $0) }
                     }
                 }
             } buttons: {

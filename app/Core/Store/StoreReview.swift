@@ -6,7 +6,7 @@ public struct StoreReview: Equatable, Sendable {
     public let updated: String?
     public let lines: [ReviewLine]
     public let author: String?
-    public let warnings: [ReviewSentence]
+    public let warnings: [CanDoFact]
     public let isRisky: Bool
     let install: SpotInstall
     let clashes: Bool

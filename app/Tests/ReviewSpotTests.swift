@@ -31,13 +31,13 @@ final class ReviewSpotTests: XCTestCase {
     func testItSaysEachHostTheSpotSignsInToAsYouWithItsReason() throws {
         let review = try review("[uses.network]\n\"openspot.sh\" = { why = \"Reads your team's usage.\", authorize = true }\n\"api.weather.test\" = \"Reads the weather.\"\n")
 
-        XCTAssertTrue(review.canDo.facts.contains(ReviewSentence(symbol: "person.badge.key", words: "openspot.sh, signed in as you", detail: "Reads your team's usage.", row: .sends)), "\(review.canDo.facts)")
-        XCTAssertTrue(review.canDo.keys.contains("Sends: openspot.sh, signed in as you"), "\(review.canDo.keys)")
+        XCTAssertTrue(review.canDo.facts.contains(CanDoFact("signed-in.openspot.sh", symbol: "person.badge.key", words: "openspot.sh, signed in as you", detail: "Reads your team's usage.", row: .sends)), "\(review.canDo.facts)")
+        XCTAssertTrue(review.canDo.keys.contains("sends.signed-in.openspot.sh"), "\(review.canDo.keys)")
         let text = try shown(review)
         XCTAssertTrue(text.contains("Authorizes as you to\nopenspot.sh\n"), text)
-        XCTAssertTrue(review.canDo.facts.contains(ReviewSentence(symbol: "network", words: "api.weather.test", detail: "Reads the weather.", row: .sends)), "\(review.canDo.facts)")
+        XCTAssertTrue(review.canDo.facts.contains(CanDoFact("site.api.weather.test", symbol: "network", words: "api.weather.test", detail: "Reads the weather.", row: .sends)), "\(review.canDo.facts)")
         XCTAssertFalse(review.canDo.facts.contains { $0.words == "Any site" }, "\(review.canDo.facts)")
-        XCTAssertTrue(review.lines.contains(ReviewLine(title: "Sends to", words: ["api.weather.test", "openspot.sh"])), "\(review.lines)")
+        XCTAssertTrue(review.lines.contains(ReviewLine(section: .sendsTo, words: ["api.weather.test", "openspot.sh"])), "\(review.lines)")
     }
 
     func testItShowsAllOfTheTextOfEachFile() throws {
@@ -168,7 +168,7 @@ final class ReviewSpotTests: XCTestCase {
             if let starts = test.starts { XCTAssertTrue(text.hasPrefix(starts), text) }
             XCTAssertTrue(text.contains(test.holds), text)
         }
-        XCTAssertEqual(try review("title = 'Weather'").lines.first?.words, ["No Mac features"])
+        XCTAssertNil(try review("title = 'Weather'").lines.first { $0.title == "Uses" })
         XCTAssertFalse(try shown(review("title = 'Weather'")).contains("Runs by itself"))
     }
 
@@ -201,29 +201,29 @@ final class ReviewSpotTests: XCTestCase {
             folder: folder
         )
 
-        XCTAssertEqual(review.lines.first { $0.title == "Uses" }?.words, ["None declared"])
+        XCTAssertNil(review.lines.first { $0.title == "Uses" })
         XCTAssertEqual(
             review.lines.first { $0.title == "Can also" }?.words,
-            ["Record from the microphone or camera", "Start other programs", "Control other apps with `osascript`"]
+            ["Record from the microphone or camera", "Start other programs", "Control other apps with osascript"]
         )
     }
 
     func testWhatItCanDoSaysEachFactAsAPlainSentence() throws {
         let quiet = try review("title = 'Copy'\nuses = { clipboard = '' }", body: "rm \"$OPENSPOT_DATA/old\"\n")
-        XCTAssertEqual(quiet.canDo.facts.map(\.words), ["Runs only when you use it", "Copies to your clipboard"])
+        XCTAssertEqual(quiet.canDo.facts.map(\.words), ["Copies to your clipboard"])
         XCTAssertEqual(quiet.canDo.facts(in: .also).first?.symbol, SpotUse.clipboard.symbol)
 
         let busy = try review("title = 'Standup'\nuses = { screen = '' }\n\n[on]\n\"openspot.app.launch\" = true", body: "rm /tmp/x\n")
-        XCTAssertEqual(busy.canDo.facts.map(\.words), ["Your screen", "Runs by itself when Openspot starts", "Deletes files"])
+        XCTAssertEqual(busy.canDo.facts.map(\.words), ["Your screen", "When Openspot starts", "Deletes files"])
         XCTAssertFalse(busy.canDo.facts.contains { $0.words.contains("`") })
 
-        XCTAssertEqual(try review("title = 'Weather'").canDo.facts.map(\.words), ["Runs only when you use it"])
+        XCTAssertEqual(try review("title = 'Weather'").canDo.facts.map(\.words), [])
     }
 
     func testWhatItCanDoNamesFullAccessWithItsReasonAndFoldsWhatTheCodeDoesIntoIt() throws {
         let apps = try review("title = 'Apps'\nuses = { full-access = 'Quits your apps.' }", body: "rm -rf \"$HOME/x\"\nosascript -e 'quit app \"Mail\"'\n")
 
-        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere", "Runs only when you use it"])
+        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere"])
         XCTAssertEqual(apps.canDo.facts.first?.detail, "Quits your apps.")
     }
 
@@ -232,11 +232,11 @@ final class ReviewSpotTests: XCTestCase {
         let apps = try review("title = 'Apps'\nviews = ['liquid.swift']\nuses = { full-access = '' }")
 
         XCTAssertEqual(cups.level, .keepsToItself)
-        XCTAssertEqual(cups.canDo.facts.map(\.words), ["Runs only when you use it"])
+        XCTAssertEqual(cups.canDo.facts.map(\.words), [])
         XCTAssertEqual(cups.lines.first { $0.title == "Draws" }?.words, ["Its own view, checked to draw and do nothing else"])
         XCTAssertTrue(try shown(cups).contains("Draws\nIts own view, checked to draw and do nothing else\n\n"))
         XCTAssertEqual(cups.warnings, [])
-        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere", "Runs only when you use it"])
+        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere"])
     }
 
     func testWhatItCanDoGivesEachDeclaredUseItsReason() throws {
@@ -260,7 +260,7 @@ final class ReviewSpotTests: XCTestCase {
     func testWhatItCanDoNamesNoPermissionApartFromTheUseThatNeedsIt() throws {
         let emoji = try review("title = 'Emoji'\nuses = { paste = 'Types the emoji into your app.' }")
 
-        XCTAssertEqual(emoji.canDo.facts.map(\.words), ["The front app", "Runs only when you use it"])
+        XCTAssertEqual(emoji.canDo.facts.map(\.words), ["The front app"])
         XCTAssertEqual(emoji.canDo.facts.first?.access, .accessibility)
     }
 
@@ -280,13 +280,13 @@ final class ReviewSpotTests: XCTestCase {
     func testWhatItCanDoSaysNoUseTwiceAndNamesNoEvent() throws {
         let copy = try review("title = 'Copy'\nuses = { clipboard = '' }\n\n[on]\n\"openspot.sheet.more\" = true", body: "printf x | pbcopy\n")
 
-        XCTAssertEqual(copy.canDo.facts.map(\.words), ["Runs only when you use it", "Copies to your clipboard"])
+        XCTAssertEqual(copy.canDo.facts.map(\.words), ["Copies to your clipboard"])
     }
 
     func testWhatItCanDoSaysWhatItDoesWithYourDataFirstWithTheMarkOfItsPermission() throws {
         let plan = try review("title = 'Plan'\nuses = { timer = '', calendar = '', network = '' }")
 
-        XCTAssertEqual(Array(plan.canDo.facts.map(\.words).prefix(3)), ["Your calendars", "Any site", "Runs only when you use it"])
+        XCTAssertEqual(Array(plan.canDo.facts.map(\.words).prefix(2)), ["Your calendars", "Any site"])
         XCTAssertEqual(plan.canDo.facts.first?.access, .calendars)
         XCTAssertEqual(plan.canDo.facts.first?.symbol, MacAccess.calendars.symbol)
         XCTAssertNil(plan.canDo.facts.first { $0.words == "Keeps its own timers" }?.access)
@@ -299,7 +299,7 @@ final class ReviewSpotTests: XCTestCase {
         )
 
         XCTAssertNil(review.lines.first { $0.title == "Can also" })
-        XCTAssertEqual(review.lines.first { $0.title == "Uses" }?.words, ["No Mac features"])
+        XCTAssertNil(review.lines.first { $0.title == "Uses" })
     }
 
     func testItShowsTheUsesThatTheHeaderNames() throws {
@@ -317,7 +317,7 @@ final class ReviewSpotTests: XCTestCase {
 
         XCTAssertTrue(text.hasPrefix("Snooze\nKeeps to itself. It can't read your files or reach the internet, and gets only what you give it.\n\nUses\ntimer\n\nBinds\npicker: time-picker\nmail: mailer, which is not installed\n\n"), text)
         XCTAssertEqual(review.trust, "Uses\ntimer\n\nBinds\npicker: time-picker\nmail: mailer, which is not installed\n\n")
-        XCTAssertEqual(review.canDo.keys, ["Also: Calls the spot time-picker", "Also: Calls the spot mailer, which is not installed"])
+        XCTAssertEqual(review.canDo.keys, ["also.binds.time-picker", "also.binds.mailer"])
     }
 
     func testABindingToASpotThatComesWithOpenspotIsNotMissing() throws {

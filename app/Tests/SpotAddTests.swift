@@ -593,8 +593,18 @@ final class SpotAddTests: XCTestCase {
         let refused = try await answer(["spot", "add", repo.url.path])
 
         XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "This version can do more.\nRuns: Runs by itself every 60 seconds\nAlso: Deletes files\nOpenspot kept the one you have. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to update it.\n")
+        XCTAssertEqual(refused.errors, "This version can do more.\nRuns: Every 60 seconds\nAlso: Deletes files\nOpenspot kept the one you have. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to update it.\n")
         XCTAssertEqual(try files(in: spots), before)
+    }
+
+    func testTheLockKeepsEachFactByAKeyOfWhatItIsAndNotByItsWords() async throws {
+        let repo = try repo()
+        try repo.commit(["coffee.sh": "#!/bin/sh\nrm -f /tmp/x\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nfiles = ['/tmp/openspot-coffee']\n\n[on]\nevery = 60"])
+
+        _ = try await answer(["spot", "add", repo.url.path, "--yes"])
+
+        let entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("spots.lock"))) as? [[String: Any]])
+        XCTAssertEqual(entries[0]["canDo"] as? [String], ["reads.folder./tmp/openspot-coffee", "runs.coffee:every.60", "also.code.rm"])
     }
 
     func testAnUpdateOverALockWrittenBeforeTheRowsComparesOnlyItsUses() async throws {
@@ -605,6 +615,21 @@ final class SpotAddTests: XCTestCase {
         entries[0]["canDo"] = ["Can also: Copy to the clipboard"]
         try JSONSerialization.data(withJSONObject: entries).write(to: lock)
         try repo.commit(["coffee.sh": "#!/bin/sh\nrm -f /tmp/x\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n"])
+
+        let updated = try await answer(["spot", "add", repo.url.path])
+
+        XCTAssertEqual(updated.code, 0, updated.errors)
+    }
+
+    func testAnUpdateOverALockThatWordedItsRunsTheOldWayAsksNothingForTheSameRuns() async throws {
+        let repo = try repo()
+        try repo.commit(["coffee.sh": "#!/bin/sh\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n\n[on]\nevery = 60"])
+        _ = try await answer(["spot", "add", repo.url.path, "--yes"])
+        let lock = root.appendingPathComponent("spots.lock")
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: lock)) as? [[String: Any]])
+        entries[0]["canDo"] = ["Runs: Runs by itself every 60 seconds"]
+        try JSONSerialization.data(withJSONObject: entries).write(to: lock)
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n\n[on]\nevery = 60"])
 
         let updated = try await answer(["spot", "add", repo.url.path])
 

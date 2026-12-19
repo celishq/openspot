@@ -5,8 +5,6 @@ detail = "Keep your Mac awake"
 size = "small"
 places = ["card", "menubar"]
 
-files = ["~"]
-
 [uses]
 power = "Keeps the Mac awake with its lid closed."
 
