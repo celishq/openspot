@@ -6,16 +6,18 @@ struct CanDoRow: View {
     let facts: [ReviewSentence]
 
     var body: some View {
-        HStack(alignment: .top, spacing: SpotTokens.pageRowGap) {
+        HStack(alignment: .firstTextBaseline, spacing: SpotTokens.pageRowGap) {
             Text(row.rawValue)
-                .font(SpotType.strong)
                 .foregroundStyle(.secondary)
-                .frame(width: SpotTokens.canDoLabel, height: SpotTokens.pageRowTile, alignment: .leading)
+                .frame(width: SpotTokens.canDoLabel, alignment: .leading)
             VStack(alignment: .leading, spacing: SpotTokens.canDoFactGap) {
                 if facts.isEmpty {
-                    Text(SpotCanDo.nothing)
-                        .foregroundStyle(.secondary)
-                        .frame(height: SpotTokens.pageRowTile)
+                    HStack(spacing: SpotTokens.pageRowGap) {
+                        Color.clear
+                            .frame(width: SpotTokens.pageRowTile, height: SpotTokens.pageRowTile)
+                        Text(SpotCanDo.nothing)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 ForEach(facts, id: \.words) { fact in
                     ReviewSentenceRow(sentence: fact)
