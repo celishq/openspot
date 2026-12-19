@@ -28,7 +28,10 @@ struct PlaygroundSheet: View {
                 .padding(SpotTokens.padding)
         }
         .onChange(of: output, initial: true) {
-            sample = (SheetParts(output: output), SpotSheetPicture.list(of: output))
+            let list = SpotSheetPicture.list(of: output)
+            var panel = SheetParts(output: output)
+            panel.fit(list)
+            sample = (panel, list)
         }
     }
 

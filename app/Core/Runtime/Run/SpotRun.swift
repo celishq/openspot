@@ -372,8 +372,9 @@ public final class SpotRun {
         let header = SheetHeader.shared.extra(for: shownState.subtitle)
         let nextTop = SheetTop(showsRows: panel.map { $0.showsRows && !$0.placesSearch } ?? true, search: rows.search, header: header)
         if nextTop != top { top = nextTop }
-        if var placed = panel, placed.top != nextTop {
-            placed.place(top: nextTop)
+        if var placed = panel {
+            if placed.top != nextTop { placed.place(top: nextTop) }
+            placed.fit(rows)
             panel = placed
         }
         let rect = panel.flatMap { $0.holdsParts ? SpotTokens.panelRect($0) : nil }

@@ -178,6 +178,22 @@ final class SpotRunTests: XCTestCase {
         XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(rows: 1).height + 9)
     }
 
+    func testASheetOfPartsAndAListEndsUnderItsLastRow() async throws {
+        func height(rows: Int) async throws -> CGFloat {
+            let items = (0..<rows).map { "\\nitem=i\($0)\\nparent=list\\ntitle=I\($0)\\n" }.joined()
+            let sheet = try make(name: "rows\(rows)", "printf 'frame=\\nclass=gap-inner\\n\\ntext=a\\nvalue=A\\n\\nbox=list\\nrole=list\\n\(items)'")
+            sheet.open {}
+            try await wait("the parts and rows") { sheet.panel?.holdsParts == true && sheet.list.all.count == rows && !sheet.isShowing }
+            return sheet.sheetRect.height
+        }
+
+        let three = try await height(rows: 3)
+        let four = try await height(rows: 4)
+
+        XCTAssertLessThan(four, SpotTokens.sheetMaxHeight)
+        XCTAssertEqual(four - three, SpotTokens.listRow + SpotTokens.listRowGap)
+    }
+
     func testANewPanelTakesTheTopOfTheRunWhenTheRunsTopStaysTheSame() async throws {
         let kept = SheetHeader.shared
         SheetHeader.shared = SheetHeader(width: { $0.count > 10 ? .infinity : 0 }, secondLine: 9)

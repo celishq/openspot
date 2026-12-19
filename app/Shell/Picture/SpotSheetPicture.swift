@@ -19,12 +19,13 @@ enum SpotSheetPicture {
         SpotViews.ownFile = file
         let kinds = spot?.kinds ?? file.map { BlockKind.kinds(views: [$0.deletingPathExtension().lastPathComponent: $0.path]) } ?? BlockKind.all
         let output = Frame(text: text, kinds: kinds)
-        let panel = SheetParts(output: output, variants: [.sheet, isLight ? .light : .dark])
+        var panel = SheetParts(output: output, variants: [.sheet, isLight ? .light : .dark])
         guard panel.holdsParts || !output.items.isEmpty else {
             FileHandle.standardError.write(Data("The sheet has no blocks and no items.\n".utf8))
             exit(1)
         }
         let list = Self.list(of: output)
+        panel.fit(list)
         let size = SpotSheetBody.size(of: panel, list: list)
         let named = output.root?.value("title")
         let title = named ?? spot?.name ?? "Sheet"
