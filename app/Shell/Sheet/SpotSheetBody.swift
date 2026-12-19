@@ -23,7 +23,7 @@ struct SpotSheetBody: View {
     var room = SpotTokens.listRoom
 
     static func size(of panel: SheetParts?, list: ItemList) -> CGSize {
-        panel.flatMap { $0.holdsParts ? SpotTokens.panelRect($0).size : nil } ?? SpotTokens.floatSize(list: list)
+        panel.flatMap { $0.holdsParts ? SpotTokens.panelRect($0).size : nil } ?? SpotTokens.floatSize(list.lines)
     }
 
     var body: some View {

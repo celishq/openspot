@@ -70,7 +70,7 @@ public struct SheetParts: Equatable, Sendable {
     }
 
     public mutating func fit(_ list: ItemList) {
-        let height = SpotTokens.listHeight(rows: list.lineCount, perLine: list.perLine, setsApart: list.setsApart, sections: list.sectionCount)
+        let height = list.lines.height
         guard tree.holdsItems, height != listHeight else { return }
         listHeight = height
         place()

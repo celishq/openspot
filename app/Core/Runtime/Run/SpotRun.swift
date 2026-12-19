@@ -199,11 +199,11 @@ public final class SpotRun {
     var showsSheet: Bool {
         !places.isEmpty
     }
-    public private(set) var shape = Shape(rows: 0, perLine: 1)
+    public private(set) var lines = ListLines.none
     public private(set) var isWaiting = false
     public private(set) var partsRect: CGRect?
     public private(set) var takesKeys = true
-    public private(set) var sheetRect = SpotTokens.sheetRect(rows: 0)
+    public private(set) var sheetRect = SpotTokens.sheetRect()
     public private(set) var showsField = true
     public private(set) var top = SheetTop.plain
     @ObservationIgnored var heardRows: Bool? {
@@ -339,20 +339,6 @@ public final class SpotRun {
         spot.showsState && !hasAsked
     }
 
-    public struct Shape: Equatable, Sendable {
-        public let rows: Int
-        public let perLine: Int
-        public let setsApart: Bool
-        public let sections: Int
-
-        public init(rows: Int, perLine: Int, setsApart: Bool = false, sections: Int = 0) {
-            self.rows = rows
-            self.sections = sections
-            self.perLine = perLine
-            self.setsApart = setsApart
-        }
-    }
-
     func layOut() {
         if var next = parts {
             next.place(top: top)
@@ -362,8 +348,8 @@ public final class SpotRun {
     }
 
     func settle() {
-        let next = Shape(rows: rows.lineCount, perLine: rows.perLine, setsApart: rows.setsApart, sections: rows.sectionCount)
-        if next != shape { shape = next }
+        let next = rows.lines
+        if next != lines { lines = next }
         let waits = heardRows == nil && showsSheet && answered == nil && panel?.holdsParts != true && rows.search == .local && rows.isLoading && !rows.holdsItems
         if waits != isWaiting { isWaiting = waits }
         let showsRows = heardRows ?? (!waits && panel?.showsRows != false)
@@ -381,7 +367,7 @@ public final class SpotRun {
         if rect != partsRect { partsRect = rect }
         let keys = panel?.showsRows != false
         if keys != takesKeys { takesKeys = keys }
-        let sheet = rect ?? SpotTokens.sheetRect(rows: next.rows, perLine: next.perLine, setsApart: next.setsApart, sections: next.sections, top: nextTop)
+        let sheet = rect ?? SpotTokens.sheetRect(next, top: nextTop)
         if sheet != sheetRect { sheetRect = sheet }
     }
 

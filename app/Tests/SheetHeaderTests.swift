@@ -28,6 +28,6 @@ final class SheetHeaderTests: XCTestCase {
 
         XCTAssertEqual(panel.height, SpotTokens.partsMaxHeight - line)
         XCTAssertEqual(SpotTokens.panelRect(panel).height, flat)
-        XCTAssertEqual(SpotTokens.sheetRect(rows: 1, top: SheetTop(header: line, hasField: true)).height - SpotTokens.sheetRect(rows: 1).height, line)
+        XCTAssertEqual(SpotTokens.sheetRect(ListLines(rows: 1), top: SheetTop(header: line, hasField: true)).height - SpotTokens.sheetRect(ListLines(rows: 1)).height, line)
     }
 }

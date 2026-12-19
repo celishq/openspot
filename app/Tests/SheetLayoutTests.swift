@@ -28,11 +28,11 @@ final class SheetLayoutTests: XCTestCase {
     }
 
     func testRowsFitTheRoomTheyAreGivenNotTheWholeSheet() {
-        let three = SpotTokens.rowsHeight(rows: 3)
+        let three = ListLines(rows: 3).rowsHeight
 
-        XCTAssertTrue(SpotTokens.rowsFit(rows: 3))
-        XCTAssertFalse(SpotTokens.rowsFit(rows: 3, in: three - 1))
-        XCTAssertGreaterThan(SpotTokens.sheetRect(rows: 3).height, three)
+        XCTAssertTrue(ListLines(rows: 3).fits())
+        XCTAssertFalse(ListLines(rows: 3).fits(in: three - 1))
+        XCTAssertGreaterThan(SpotTokens.sheetRect(ListLines(rows: 3)).height, three)
     }
 
     func testASheetWithRowsKeepsNoRoomOverItsPartsForAPlacedSearch() throws {

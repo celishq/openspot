@@ -175,7 +175,7 @@ final class SpotRunTests: XCTestCase {
         XCTAssertEqual(run.panel?.holdsParts, false)
         XCTAssertNil(run.partsRect)
         XCTAssertEqual(run.top, SheetTop(header: 9, hasField: true))
-        XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(rows: 1).height + 9)
+        XCTAssertEqual(run.sheetRect.height, SpotTokens.sheetRect(ListLines(rows: 1)).height + 9)
     }
 
     func testASheetOfPartsAndAListEndsUnderItsLastRow() async throws {
@@ -621,10 +621,10 @@ final class SpotRunTests: XCTestCase {
         let sheet = try holding("printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n'", pause: 30)
         sheet.show()
         try await wait("the rows") { sheet.list.shown.count == 2 }
-        XCTAssertEqual(sheet.shape, SpotRun.Shape(rows: 2, perLine: 1))
+        XCTAssertEqual(sheet.lines, ListLines(rows: 2))
         nonisolated(unsafe) var changed = false
         withObservationTracking {
-            _ = sheet.shape
+            _ = sheet.lines
             _ = sheet.isWaiting
         } onChange: {
             changed = true

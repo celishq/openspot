@@ -57,14 +57,14 @@ final class SpotTokensTests: XCTestCase {
     func testAFloatingListHoldsAShortLineForEachSectionTitle() {
         let list = ItemList(items: Frame(text: "box=devices\nrole=list\n\ntext=heading\nparent=devices\nvalue=Nearby\n\nbox=nearby\nparent=devices\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n").items)
 
-        XCTAssertEqual(SpotTokens.floatSize(list: list), SpotTokens.floatSize(rows: 3, perLine: 1, sections: 1))
-        XCTAssertEqual(SpotTokens.floatSize(rows: 3, perLine: 1).height - SpotTokens.floatSize(list: list).height, SpotTokens.listRow - SpotTokens.listSection)
+        XCTAssertEqual(SpotTokens.floatSize(list.lines), SpotTokens.floatSize(ListLines(rows: 3, perLine: 1, sections: 1)))
+        XCTAssertEqual(SpotTokens.floatSize(ListLines(rows: 3, perLine: 1)).height - SpotTokens.floatSize(list.lines).height, SpotTokens.listRow - SpotTokens.listSection)
     }
 
     func testAFloatingSheetWithRowsSetApartHoldsTheRuleAsThePanelDoes() {
-        let plain = SpotTokens.floatSize(rows: 6, perLine: 1)
-        let apart = SpotTokens.floatSize(rows: 6, perLine: 1, setsApart: true)
-        let panel = SpotTokens.sheetRect(rows: 6, setsApart: true).height - SpotTokens.sheetRect(rows: 6).height
+        let plain = SpotTokens.floatSize(ListLines(rows: 6, perLine: 1))
+        let apart = SpotTokens.floatSize(ListLines(rows: 6, perLine: 1, setsApart: true))
+        let panel = SpotTokens.sheetRect(ListLines(rows: 6, setsApart: true)).height - SpotTokens.sheetRect(ListLines(rows: 6)).height
 
         XCTAssertEqual(apart.height - plain.height, panel)
         XCTAssertGreaterThan(panel, 0)
