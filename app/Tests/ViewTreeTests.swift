@@ -324,6 +324,15 @@ final class ViewTreeTests: XCTestCase {
         XCTAssertEqual(height, 2 * (CGFloat(SpotTokens.leadFace) + SpotTokens.leadLeading))
     }
 
+    func testABodyTextBesideASymbolCountsTheLinesItsLettersDraw() throws {
+        TextWidth.take { SpotTextWidth.width(of: $0, in: $1) }
+        defer { TextWidth.take(nil) }
+
+        let text = "frame=\n\nbox=row\nclass=flex-row items-center gap-3 px-1.5\n\npicture=icon\nparent=row\nclass=size-4 shrink-0\nvalue=gearshape\n\ntext=a\nparent=row\nclass=grow\nvalue=Name it, and it shows on your panel\n"
+        let height = try XCTUnwrap(Frame(text: text).tree.height(in: SpotTokens.partsWidth))
+        XCTAssertEqual(height, CGFloat(SpotTokens.layout.type.body) + SpotTokens.textLeading)
+    }
+
     func testATextCountsEachLineItsWordsWrapTo() throws {
         let short = "frame=\n\ntext=a\nvalue=One line\n"
         let long = "frame=\n\ntext=a\nvalue=\(Array(repeating: "words", count: 60).joined(separator: " "))\n"
