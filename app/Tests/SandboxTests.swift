@@ -402,4 +402,22 @@ final class SandboxTests: SpotRunsCase {
 
         XCTAssertEqual(result, "kept")
     }
+
+    func testTheHelperProcessOfAnInlineSpotWritesTheFoldersItsSpotMay() async throws {
+        let bin = folder.appendingPathComponent("bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
+        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        runs.quit()
+        runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
+        let script = folder.spotFile("script", extension: "js")
+        try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "export default { async show(_, env) { return `text=t\\nvalue=${(await env.version()).trim()}\\n` } }\n"
+            .writeInline(to: script, toml: "files = ['\(outside.path)']")
+        let sheet = try sheet()
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "files")
+    }
 }

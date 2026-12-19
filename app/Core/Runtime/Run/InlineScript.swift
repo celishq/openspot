@@ -42,7 +42,7 @@ final class InlineScript: @unchecked Sendable {
     private let api: CommandAPI?
     private let callers: SpotCallers?
     private let caller: SpotCaller?
-    private let sandbox: Sandbox
+    private let sandbox: Sandbox?
     private let limit: TimeInterval
     private let idle: TimeInterval
     private let spent: @Sendable (TimeInterval) -> Void
@@ -58,10 +58,8 @@ final class InlineScript: @unchecked Sendable {
     private var context: JSContext?
     private var thrown: JSValue?
 
-    init(spot: Spot, api: CommandAPI?, callers: SpotCallers? = nil, limit: TimeInterval = 10, idle: TimeInterval = 30, bound: [String: Spot] = [:], base: [String: String] = ProcessInfo.processInfo.environment, env: SpotEnv? = nil, spent: @escaping @Sendable (TimeInterval) -> Void = { _ in }) {
-        var sandbox = Sandbox(uses: spot.uses)
-        sandbox.reads = [spot.folder.path]
-        self.sandbox = sandbox
+    init(spot: Spot, api: CommandAPI?, callers: SpotCallers? = nil, limit: TimeInterval = 10, idle: TimeInterval = 30, bound: [String: Spot] = [:], settings: [String: [String: String]] = [:], base: [String: String] = ProcessInfo.processInfo.environment, env: SpotEnv? = nil, spent: @escaping @Sendable (TimeInterval) -> Void = { _ in }) {
+        sandbox = spot.fence(in: settings)
         url = spot.url
         name = spot.id
         self.spot = spot
