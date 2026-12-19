@@ -4,7 +4,10 @@ icon = "/System/Applications/Apps.app"
 detail = "Open your apps"
 places = ["card", "search"]
 
-uses = { full-access = "Quits your apps, stops the background items of an app you uninstall, and asks Finder to move it and its files to the Trash." }
+files = ["~/Applications"]
+
+[uses]
+apps = "Quits an app you choose."
 
 [on]
 "openspot.panel.open" = true
@@ -12,5 +15,3 @@ uses = { full-access = "Quits your apps, stops the background items of an app yo
 [actions.quit]
 
 [actions.reveal]
-
-[actions.uninstall]

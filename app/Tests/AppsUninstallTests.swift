@@ -3,7 +3,7 @@ import XCTest
 
 final class AppsUninstallTests: RepoSpotsCase {
     private func apps() throws -> Spot {
-        try XCTUnwrap(try scan.spots.first { $0.name == "Apps" })
+        try XCTUnwrap(try scan.spots.first { $0.name == "Uninstall Apps" })
     }
 
     private static func library(_ folder: URL, _ path: String) throws -> URL {
@@ -67,7 +67,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             _ = try Self.library(folder, "Caches/com.other.App/db")
             let page = "uninstall:\(app.path)"
 
-            try await apps.handle("uninstall", [app.path], timeout: 60)
+            try await apps.handle(SpotItem(title: "", run: app.path), timeout: 60)
             let sheet = try await apps.items(page: page, timeout: 60)
 
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\n")
@@ -202,7 +202,7 @@ final class AppsUninstallTests: RepoSpotsCase {
         }
     }
 
-    func testAnAppThatLinksIntoTheSystemIsPartOfMacOSAndCannotBeUninstalled() async throws {
+    func testAnAppThatLinksIntoTheSystemIsPartOfMacOSSoItIsNotListedAndCannotBeUninstalled() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
             _ = try AppsSpotTests.fakeApp(in: folder, running: false)
@@ -212,9 +212,9 @@ final class AppsUninstallTests: RepoSpotsCase {
 
             let lines = try await apps.items(timeout: 60)
 
-            XCTAssertEqual(lines.items.first { $0.title == "Safari" }?.hides, ["quit", "uninstall"])
+            XCTAssertNil(lines.items.first { $0.title == "Safari" })
             do {
-                try await apps.handle("uninstall", [safari.path], timeout: 60)
+                try await apps.handle(SpotItem(title: "", run: safari.path), timeout: 60)
                 XCTFail("An app of macOS was taken for deletion")
             } catch SpotError.failed(_, let message, _) {
                 XCTAssertEqual(message, "Safari is part of macOS, so it cannot be uninstalled.")
@@ -229,7 +229,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             _ = try AppsSpotTests.fakeApp(in: folder, running: false)
 
             do {
-                try await apps.handle("uninstall", ["/System/Applications/Notes.app"], timeout: 60)
+                try await apps.handle(SpotItem(title: "", run: "/System/Applications/Notes.app"), timeout: 60)
                 XCTFail("A system app was taken for deletion")
             } catch SpotError.failed(_, let message, _) {
                 XCTAssertEqual(message, "Notes is part of macOS, so it cannot be uninstalled.")
