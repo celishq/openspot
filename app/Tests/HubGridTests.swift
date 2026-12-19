@@ -77,6 +77,14 @@ final class HubGridTests: PanelCase {
         XCTAssertFalse(hub.groups[0].items.contains { $0.id == "beta" })
     }
 
+    func testASpotThatWorksInTheBackgroundIsListedLastInTheBackground() async throws {
+        try TestSpot(toml: "title = 'Last'\nplaces = []\nuses = { windows = '' }\n[on]\n\"openspot.window.close\" = true", body: "").write(to: spots.spotFile("last"))
+        try await arrange()
+
+        XCTAssertEqual(hub.groups.last?.title, "In the Background")
+        XCTAssertEqual(hub.groups.last?.items.map(\.id), ["last"])
+    }
+
     func testASpotThatLivesOnlyInTheSearchFieldIsListedInSearchAfterOffThePanelAndCannotGoOnThePanel() async throws {
         try script("sum", toml: "title = 'Sum'\nplaces = []\n[on]\nsearch = true", "")
         try await arrange()

@@ -3,6 +3,7 @@ main = "last-window.sh"
 title = "Last Window"
 icon = "xmark.app"
 detail = "Quit apps with no window left"
+places = []
 
 [uses]
 windows = "Sees when an app has no window left."

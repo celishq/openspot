@@ -78,6 +78,16 @@ final class HubDetailsTests: PanelCase {
         XCTAssertEqual(HubListItem(id: "clock", kind: .store(answers), title: "Clock", line: "").stage, .card)
     }
 
+    func testASpotWithNoPlaceAndNoTitledActionWorksInTheBackground() {
+        var quiet = Spot(id: "last", name: "Last", url: folder)
+        quiet.places = []
+
+        let item = HubListItem(id: "last", kind: .spot(quiet), title: "Last", line: "")
+
+        XCTAssertEqual(item.stage, .background)
+        XCTAssertEqual(item.note, "Works in the background. It has no card for the panel.")
+    }
+
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
         try await arrange()
         model.show(tab: .store)

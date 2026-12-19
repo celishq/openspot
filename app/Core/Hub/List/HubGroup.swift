@@ -3,6 +3,7 @@ import Foundation
 public struct HubGroup: Identifiable, Equatable, Sendable {
     public static let offPanel = "Off the Panel"
     public static let inSearch = "In Search"
+    public static let inBackground = "In the Background"
     static let pages = "pages"
     static let settings = "Settings"
 

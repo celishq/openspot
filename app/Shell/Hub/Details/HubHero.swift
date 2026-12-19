@@ -62,6 +62,8 @@ struct HubHero: PageView {
             case .searchField(let place):
                 SettingsPlacePicture(place: place, spot: spot, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper)
                     .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
+            case .background:
+                EmptyView()
             }
         case .store(let spot):
             if let store = model.hubStore, let page = store.page, page.id == item.id {
