@@ -378,4 +378,47 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertThrowsError(try file.begin(naming: ["a"]))
         XCTAssertEqual(try Data(contentsOf: file.url), bytes)
     }
+
+    func testClipboardHistoryMergesIntoClipboardWithItsSwitchSettingsAndKey() {
+        let config = Config(text: """
+        [[settings]]
+        spot = "clipboard"
+        key = "enabled"
+        value = "true"
+
+        [[settings]]
+        spot = "clipboard"
+        key = "attachment"
+        value = "false"
+
+        [[settings]]
+        spot = "clipboard-history"
+        key = "enabled"
+        value = "false"
+
+        [[settings]]
+        spot = "clipboard-history"
+        key = "keep"
+        value = "7 days"
+
+        [[keys]]
+        spot = "clipboard-history"
+        key = "ctrl+option+v"
+
+        [[spots]]
+        id = "clipboard-history"
+        """)
+
+        XCTAssertEqual(config.faults, [])
+        XCTAssertEqual(config.settings.map { "\($0.spot) \($0.key) \($0.value)" }, ["clipboard attachment false", "clipboard enabled false", "clipboard keep 7 days"])
+        XCTAssertEqual(config.keys.map(\.spot), ["clipboard"])
+        XCTAssertFalse(config.arrangement.choices.contains { $0.id == "clipboard-history" })
+        XCTAssertFalse(config.text.contains("clipboard-history"))
+    }
+
+    func testClipboardStaysOffWhenClipboardHistoryWasNeverOn() {
+        let config = Config(text: "[[settings]]\nspot = \"clipboard\"\nkey = \"enabled\"\nvalue = \"true\"\n\n[[settings]]\nspot = \"clipboard-history\"\nkey = \"keep\"\nvalue = \"7 days\"\n")
+
+        XCTAssertNil(config.setting("enabled", of: "clipboard"))
+    }
 }

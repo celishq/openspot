@@ -1,16 +1,35 @@
 id = "clipboard"
-main = "clipboard.sh"
+main = "clipboard.js"
 title = "Clipboard"
 icon = "doc.on.clipboard"
-detail = "Use what you just copied"
-places = ["card"]
+detail = "Your copies, now and later"
+keywords = ["clipboard", "history", "copies", "paste"]
+enabled = false
+float-at = "text-cursor"
 
 [uses]
-attachment = "Puts what you copied in the panel's field."
 clipboard-read = "Reads what you copy."
+attachment = "Puts what you copied in the panel's field."
+timeline = "Keeps and forgets your copies."
+screen = "Keeps a picture of the window or the screen you copied from, when you choose it."
+clipboard = "Copies an entry."
+paste = "Types an entry into your app."
 
 [on]
 "openspot.panel.open" = true
+"openspot.clipboard.change" = true
+"openspot.sheet.open" = true
+"openspot.sheet.text" = true
+search = true
 
-[bindings]
-history = { spot = "clipboard-history" }
+[settings]
+float = { default = "option+cmd+v" }
+keep = { type = "choice", title = "Keep history", icon = "calendar", options = ["Never", "1 day", "7 days", "30 days", "90 days", "365 days"], default = "30 days" }
+pictures = { type = "choice", title = "Keep a picture of", icon = "macwindow", description = "Keeps it with each copy, to show where it came from", options = ["None", "The window", "The whole screen"], default = "None" }
+in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass", default = false }
+
+[actions.restore]
+
+[actions.paste]
+
+[actions.forget]

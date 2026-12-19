@@ -1,4 +1,5 @@
-/** Keeps each copy in its own timeline for Keep history, and lists your nine newest copies, newest first, for the float
+/** Puts what you copied in the last 2 minutes in the panel's field when the panel opens, so Tab hands it to a spot.
+ * Keeps each copy in its own timeline for Keep history, unless it is Never, and lists your nine newest copies, newest first, for the float
  * that opens at your text cursor. With Keep a picture of set, each copy keeps a picture of the
  * window or the screen it came from. A password goes nowhere, and a copy of the same value moves its
  * entry to the top, since its key is the value's hash. The peek opens with the sheet, and the copy before your last one is selected, so Return puts it back
@@ -29,6 +30,7 @@ function keepOf(choice) {
 /** Adds what you copied to the timeline: the blocks that `clipboard read` printed, with the key of its value and its
  * span in the first block, before the peek that follows it. */
 async function keep(env) {
+  if (env.settings.keep === "Never") return
   const copy = (await env.clipboard.read({ blocks: true })).replace(/\n+$/, "")
   if (!copy.trim()) return
   const blocks = copy.split("\n\n")
@@ -94,10 +96,11 @@ function weekdayTime(entry) {
 }
 
 /** The row whose Return opens what is older in the Timeline. */
-const older = ["item=older", "parent=list", "title=Older in Timeline", "detail=In the Timeline window", "icon=clock.arrow.circlepath", "action=timeline open --spot clipboard-history", "hides=press", "hides=paste", "hides=forget", "", "button=press", "parent=older", "title=Open"].join("\n")
+const older = ["item=older", "parent=list", "title=Older in Timeline", "detail=In the Timeline window", "icon=clock.arrow.circlepath", "action=timeline open --spot clipboard", "hides=press", "hides=paste", "hides=forget", "", "button=press", "parent=older", "title=Open"].join("\n")
 
 /** The row of an empty list: what to do. */
-function empty(text) {
+function empty(text, keep) {
+  if (keep === "Never") return "item=empty\ntitle=Clipboard keeps nothing.\ndetail=Set Keep history in its Settings.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget"
   if (text.trim()) return `item=empty\ntitle=Nothing you copied matches “${text.trim()}”.\nicon=magnifyingglass\nhides=press\nhides=paste\nhides=forget`
   return "item=empty\ntitle=Copy something, and it shows here.\nicon=doc.on.clipboard\nhides=press\nhides=paste\nhides=forget"
 }
@@ -105,8 +108,8 @@ function empty(text) {
 /** The frame of your nine newest copies, or of the nine that best match the text, with the Timeline row last. */
 async function list(env, text) {
   const found = entries(await env.timeline.list({ limit: String(limit), search: text.trim() ? text : undefined }))
-  const blocks = ["frame=\ntitle=Clipboard History", "button=press\ntitle=Copy\nscope=item", "button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item", "button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false", "box=list\nrole=list\nrecents=false\nhotkeys=true\npeek=true"]
-  if (!found.length) return [...blocks, empty(text)].join("\n\n") + "\n"
+  const blocks = ["frame=\ntitle=Clipboard", "button=press\ntitle=Copy\nscope=item", "button=paste\ntitle=Paste\nshortcut=cmd+return\nscope=item", "button=forget\ntitle=Forget\nshortcut=cmd+backspace\nscope=item\nclose=false", "box=list\nrole=list\nrecents=false\nhotkeys=true\npeek=true"]
+  if (!found.length) return [...blocks, empty(text, env.settings.keep)].join("\n\n") + "\n"
   found.forEach((entry, index) => blocks.push(row(entry, "list", weekdayTime, !text.trim() && index === 1), ...entry.peek))
   blocks.push(older)
   return blocks.join("\n\n") + "\n"
@@ -142,16 +145,17 @@ export default {
   "openspot.clipboard.change"(_, env) {
     return keep(env)
   },
-  show(_, env) {
-    return unlessLocked(() => list(env, ""), "Clipboard History")
+  async show(input, env) {
+    if (input["openspot.event"] === "openspot.panel.open") return env.attachment.addClipboard({ within: "2m" }).then(() => "")
+    return unlessLocked(() => list(env, ""), "Clipboard")
   },
   "openspot.sheet.text"(input, env) {
-    return unlessLocked(() => list(env, input["openspot.value"] || ""), "Clipboard History")
+    return unlessLocked(() => list(env, input["openspot.value"] || ""), "Clipboard")
   },
   async search({ "openspot.query": text }, env) {
     if (String(env.settings["in-search"]) !== "true" || !String(text || "").trim()) return ""
     const found = entries(await env.timeline.list({ search: text, limit: String(shown) }).catch(() => ""))
-    return found.map((entry) => row(entry, "", (one) => `Clipboard History · ${weekdayTime(one)}`, false)).join("\n\n") + (found.length ? "\n" : "")
+    return found.map((entry) => row(entry, "", (one) => `Clipboard · ${weekdayTime(one)}`, false)).join("\n\n") + (found.length ? "\n" : "")
   },
   async press(input, env) {
     if (!isCopy(input["openspot.item"])) return
