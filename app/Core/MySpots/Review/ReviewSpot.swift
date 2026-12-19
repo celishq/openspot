@@ -25,7 +25,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let spots = scan.files.flatMap(\.spots)
         let primary = spot.files.lazy.compactMap { file in spots.first { $0.url.path.hasSuffix("/\(file.path)") } }.first
         guard let primary else { throw SpotError.fault("This file holds no spot.") }
-        let ran = Self.selfRuns(in: scan)
+        let ran = SelfRun.all(in: scan)
         let runs = ran.map(\.line)
         self.shared = spot
         name = primary.name
@@ -55,7 +55,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let installedRemoteHosts = Set(manifests.compactMap { $0.1.remoteSpot?.host })
         let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
         let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
-        let found = Self.canAlso(spot, uses: Set(uses), id: primary.id)
+        let found = CodeFind.finds(in: spot, uses: Set(uses), id: primary.id)
         let canAlso = found.map { $0.line.replacingOccurrences(of: "`", with: "") }
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
@@ -163,7 +163,6 @@ public struct ReviewSpot: Equatable, Sendable {
 
     static let quiet = "Runs only when you use it"
     private static let missing = ", which is not installed"
-    private static let inUse = "keeps running while it is in use"
 
     private static func release(_ proof: SpotProof?, over installed: SpotProof?) -> (lines: [String], isOtherAccount: Bool) {
         guard let proof else { return ([], false) }
@@ -179,43 +178,6 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, warning: CanDoFact?, subject: String)] {
-        let runs: [(name: String, moments: [String], causes: [String])] = scan.scripts.compactMap { script in
-            var moments: [String] = []
-            var causes: [String] = []
-            if script.mode == .stay {
-                moments.append(script.showsAtLaunch ? "keeps running while Openspot runs" : inUse)
-                causes.append(script.showsAtLaunch ? "stay.launch" : "stay")
-            }
-            for event in script.triggers.events where SpotEvent.named(event).map({ $0.words != nil }) ?? true {
-                if event == EventName.appLaunch, script.mode == .stay, script.showsAtLaunch { continue }
-                moments.append(SpotEvent.named(event)?.words ?? "on \(event)")
-                causes.append(event)
-            }
-            moments += script.triggers.aloneEvents.map { SpotEvent.named($0)?.words ?? "on \($0)" }
-            causes += script.triggers.aloneEvents
-            if let every = script.triggers.every {
-                moments.append("every \(every) seconds")
-                causes.append("every.\(every)")
-            }
-            return moments.isEmpty ? nil : (script.name, moments, ["\(script.id):"] + causes)
-        }
-        return runs.map { run in
-            let said = run.moments.joined(separator: ", ")
-            let sentence = said.hasPrefix("keeps") ? said : "runs by itself \(said)"
-            let alone = run.moments.filter { !$0.hasPrefix("keeps") }.joined(separator: ", ")
-            let words = alone.isEmpty ? said : "runs by itself"
-            let subject = run.causes[0] + run.causes.dropFirst().joined(separator: ",")
-            let warning = run.moments == [inUse] ? nil : CanDoFact(
-                subject, symbol: "clock.arrow.circlepath", words: runs.count > 1 ? "\(run.name) \(words)" : words.prefix(1).uppercased() + words.dropFirst(),
-                detail: alone.isEmpty ? nil : alone.prefix(1).uppercased() + alone.dropFirst()
-            )
-            return runs.count > 1
-                ? ("\(run.name): \(said)", "\(run.name) \(sentence)", warning, subject)
-                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst(), warning, subject)
-        }
-    }
-
     private static func bindings(in scan: ScanResult, folder: URL?, core: URL?) -> [(binding: Manifest.Binding, shown: String, isMissing: Bool)] {
         let own = Set(scan.scripts.map(\.id))
         var seen: [Manifest.Binding] = []
@@ -226,85 +188,11 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static let removal = try! NSRegularExpression(pattern: #"(?<![\w./-])rm(?![\w-])([^;&|')\n]*)"#)
-    private static let assignment = try! NSRegularExpression(pattern: #"(?<![\w$])(\w+)=("[^"]*"|'[^']*'|[^\s;]*)"#)
-    private static let reference = try! NSRegularExpression(pattern: #"^\$(?:\{(\w+)(?::[^}]*)?\}|(\w+))([/.].*)?$"#)
-
-    private static func removesOnlyOwnData(_ text: String, inFolder: Bool) -> Bool {
-        func groups(of match: NSTextCheckingResult) -> [String] {
-            (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
-        }
-        let whole = NSRange(text.startIndex..., in: text)
-        var values: [String: [String]] = [:]
-        for match in assignment.matches(in: text, range: whole) {
-            let found = groups(of: match)
-            values[found[0], default: []].append(found[1])
-        }
-        var own: Set<String> = ["OPENSPOT_DATA"]
-        func isOwn(_ word: String, also: String? = nil) -> Bool {
-            let plain = word.replacingOccurrences(of: "\"", with: "")
-            if plain.hasPrefix("$(mktemp") { return true }
-            if inFolder, !plain.contains(".."), !"/~$".contains(plain.first ?? "/") { return true }
-            guard !plain.contains(".."), let match = reference.firstMatch(in: plain, range: NSRange(plain.startIndex..., in: plain)) else { return false }
-            let name = [1, 2].compactMap { Range(match.range(at: $0), in: plain).map { String(plain[$0]) } }.first
-            return name.map { own.contains($0) || $0 == also } ?? false
-        }
-        var grew = true
-        while grew {
-            let added = values.filter { name, words in !own.contains(name) && words.allSatisfy { isOwn($0, also: name) } }.map(\.key)
-            own.formUnion(added)
-            grew = !added.isEmpty
-        }
-        return removal.matches(in: text, range: whole).allSatisfy { match in
-            let words = groups(of: match)[0].split(whereSeparator: \.isWhitespace).map(String.init)
-                .filter { !$0.hasPrefix("-") && $0.range(of: #"^\d*[<>]"#, options: .regularExpression) == nil }
-            return !words.isEmpty && words.allSatisfy { isOwn($0) }
-        }
-    }
-
-    private static func canAlso(_ spot: SpotPackage, uses: Set<SpotUse>, id: String) -> [CodeFind] {
-        let shipped = spot.files.filter(\.runs)
-        let texts = shipped.compactMap(\.text)
-        func has(_ pattern: String) -> Bool {
-            let found = try? NSRegularExpression(pattern: pattern)
-            return texts.contains { found?.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
-        }
-        func found(_ tools: [String]) -> [String] {
-            tools.filter { tool in
-                let word = try? NSRegularExpression(pattern: "(?<![\\w./-])\(tool)(?![\\w-])")
-                return texts.contains { word?.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
-            }
-        }
-        var lines: [CodeFind] = []
-        let network = found(["curl", "wget", "nc"])
-        if !network.isEmpty, !uses.contains(.network) { lines.append(CodeFind(subject: "network", line: "Reach the network with \(listed(network.map { "`\($0)`" }))", sentence: "Any site", symbol: "network", row: .sends)) }
-        if !found(["rm"]).isEmpty {
-            let own = shipped.allSatisfy { file in file.text.map { removesOnlyOwnData($0, inFolder: file.path.hasSuffix("/\(Manifest.fileName)")) } ?? true }
-            lines.append(own ? CodeFind(subject: "rm-own", line: "Delete only its own files with `rm`", sentence: "Deletes only its own files", symbol: "trash", isQuiet: true) : CodeFind(subject: "rm", line: "Delete files with `rm`", sentence: "Deletes files", symbol: "trash"))
-        }
-        if !found(["screencapture"]).isEmpty { lines.append(CodeFind(subject: "screencapture", line: "Take screenshots with `screencapture` in place of `openspot screen`", sentence: "Your screen", symbol: "camera.viewfinder", coveredBy: .screen, row: .reads)) }
-        if !found(["pbcopy"]).isEmpty { lines.append(CodeFind(subject: "pbcopy", line: "Copy with `pbcopy` in place of `openspot clipboard`", sentence: "Fills your clipboard", symbol: "doc.on.clipboard", coveredBy: .clipboard)) }
-        if !found(["pbpaste"]).isEmpty { lines.append(CodeFind(subject: "pbpaste", line: "Read the clipboard with `pbpaste` in place of `openspot clipboard`", sentence: "Your clipboard", symbol: "doc.on.clipboard", coveredBy: .clipboardRead, row: .reads)) }
-        if has(#"\bAV(AudioEngine|AudioRecorder|CaptureDevice|CaptureSession)\b"#) { lines.append(CodeFind(subject: "capture", line: "Record from the microphone or camera", sentence: "The microphone or camera", symbol: "mic", row: .reads)) }
-        if has(#"\bProcess\(\)|\bNSTask\b|\bposix_spawn\b"#) { lines.append(CodeFind(subject: "process", line: "Start other programs", sentence: "Starts other programs", symbol: "terminal")) }
-        if !found(["osascript"]).isEmpty { lines.append(CodeFind(subject: "osascript", line: "Control other apps with `osascript`", sentence: "Controls your other apps", symbol: "applescript")) }
-        for arguments in texts.flatMap(WrittenCalls.calls) {
-            guard let needed = SpotUseCall(arguments: arguments, of: id), !uses.contains(needed.use) else { continue }
-            let line = "Call `openspot \(arguments.prefix(2).joined(separator: " "))` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
-            if !lines.contains(where: { $0.line == line }) { lines.append(CodeFind(subject: "undeclared.\(needed.use.rawValue)", line: line, sentence: "\(needed.use.deed) without saying so", symbol: "exclamationmark.triangle", isUndeclared: true)) }
-        }
-        return lines
-    }
-
     private static func folders(_ folders: [String]) -> [CanDoFact] {
         folders.map { folder in
             let words = SpotReach.words(of: folder)
             return CanDoFact("folder.\(folder)", symbol: SpotCanDo.folder, words: words.prefix(1).uppercased() + words.dropFirst(), row: .reads)
         }
-    }
-
-    private static func listed(_ words: [String]) -> String {
-        words.count < 2 ? words.joined() : "\(words.dropLast().joined(separator: ", ")) and \(words.last ?? "")"
     }
 
     private static func sections(of lines: [ReviewLine], in sections: [ReviewSection]) -> String {
