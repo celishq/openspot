@@ -2,13 +2,13 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class CaffeinateSpotTests: XCTestCase {
-    private var folder: URL!
-    private var runs: SpotRuns!
-    private var environment: [String: String] = [:]
+final class CaffeinateSpotTests: SpotRunsCase {
+    override var environment: [String: String] {
+        super.environment.merging(["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "TMPDIR": folder.path + "/", "OPENSPOT_SH": TestEnvironment.values["OPENSPOT_SH"] ?? ""]) { _, new in new }
+    }
 
     override func setUp() async throws {
-        folder = try temporaryFolder()
+        try await super.setUp()
         let f = folder.path
         try fake("caffeinate", """
             echo "$$ $*" >> '\(f)/awake'
@@ -36,8 +36,6 @@ final class CaffeinateSpotTests: XCTestCase {
         try fake("ioreg", """
             [ -f '\(f)/desk' ] || echo '  | "AppleClamshellState" = No'
             """)
-        environment = ["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": f + "/home", "TMPDIR": f + "/", "OPENSPOT_SH": try XCTUnwrap(TestEnvironment.values["OPENSPOT_SH"])]
-        runs = SpotRuns(environment: environment, stopPause: 0.2)
     }
 
     private func fake(_ name: String, _ body: String) throws {
@@ -85,6 +83,7 @@ final class CaffeinateSpotTests: XCTestCase {
     override func tearDown() async throws {
         runs.quit()
         for pid in awake() + lidHolders() { kill(pid, SIGKILL) }
+        try await super.tearDown()
     }
 
     private func spot() throws -> Spot {
