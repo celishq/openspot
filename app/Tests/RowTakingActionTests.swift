@@ -130,6 +130,22 @@ final class RowTakingActionTests: AttachmentCase {
         try await wait("the page of files") { self.model.openSheetID == "gone" && self.titles == ["Zed", "Caches"] }
     }
 
+    func testATakingActionThatKeepsThePanelRunsFromTheMenuOfASearchRow() async throws {
+        try script("keeper", toml: "title = 'Keeper'\n[actions.keep]\ntitle = 'Keep It'\nclose = false\ninputs.app = { type = '[file]', required = true }\n", "{ echo \"$1\"; grep '^input.app='; } >> '\(path("keeper-log"))'")
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=/x/Zed.app\\ntitle=Zed\\nfile=/x/Zed.app\\n'")
+        await open()
+        model.query = "zed"
+        try await wait("the row") { self.model.visible.contains { $0.id == "apps\n/x/Zed.app" } }
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "apps\n/x/Zed.app" }))
+        model.openMenu(on: try XCTUnwrap(model.target))
+
+        try pressAction("Keep It")
+
+        try await wait("the run of the action") { self.log("keeper-log").contains("input.app=/x/Zed.app") }
+        XCTAssertEqual(log("keeper-log").first, "keep")
+        XCTAssertEqual(host.dismissals, 0)
+    }
+
     func testOnlyADestructiveActionThatTakesTheRowsValueShowsAsDestructiveInItsMenu() async throws {
         try script("trash", toml: "title = 'Trash'\n[actions.bin]\ntitle = 'Move to Trash'\ndestructive = true\ninputs.url = { type = 'url', required = true }\n[actions.keep]\ntitle = 'Keep'\ninputs.url = { type = 'url', required = true }\n", "true")
         try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")

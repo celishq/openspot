@@ -110,7 +110,7 @@ openspot timer add <time> keep page.url=https://example.com
 
 ## Open your sheet on the value
 
-Use `close = false` on the action when people should choose before it runs. Return then opens your sheet on the value instead of running the action.
+Use `close = false` on the action when people should choose before it runs. Return then opens your sheet on the value instead of running the action. A spot with no sheet runs the action and leaves the panel open.
 
 - Until the sheet closes, each of its calls gets the value as the action would, and the attachment's app as
   `input.openspot.app=`.
