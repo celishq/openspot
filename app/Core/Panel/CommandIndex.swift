@@ -49,7 +49,7 @@ struct CommandIndex {
         thingActions.replace(chipRows)
     }
 
-    mutating func thingActions(of value: Thing, matching query: SearchQuery?, limit: Int, order: [String] = []) -> [(spot: String, action: ThingAction)] {
+    mutating func thingActions(of value: Thing, matching query: SearchQuery?, order: [String] = []) -> [(spot: String, action: ThingAction)] {
         let list = thingActions
         if fitting?.value != value {
             fits += 1
@@ -58,7 +58,7 @@ struct CommandIndex {
         let runs = fitting?.runs ?? []
         let rows = (query.map { $0.matching(in: [list]).map(\.item) } ?? list.all).filter { runs.contains($0.run) }.compactMap { thingActionRows[$0.run] }
         let ranked = rows.filter(\.action.isPatterned) + rows.filter { !$0.action.isPatterned }
-        return Array(ActionOrder.ranked(ranked, by: order) { ActionOrder.id(of: $0.action.name, in: $0.spot) }.prefix(limit))
+        return ActionOrder.ranked(ranked, by: order) { ActionOrder.id(of: $0.action.name, in: $0.spot) }
     }
 
     func entries(matching query: SearchQuery, text: String, limit: Int) -> [SpotsModel.Entry] {

@@ -250,8 +250,6 @@ extension SpotsModel {
         isAttachmentHidden = isHidden
     }
 
-    static let thingActionLimit = 5
-
     func runChipFix() {
         guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }
         run(fix)
