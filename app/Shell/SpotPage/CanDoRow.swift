@@ -8,7 +8,6 @@ struct CanDoRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: SpotTokens.pageRowGap) {
             Text(row.rawValue)
-                .foregroundStyle(.secondary)
                 .frame(width: SpotTokens.canDoLabel, alignment: .leading)
             VStack(alignment: .leading, spacing: SpotTokens.canDoFactGap) {
                 if facts.isEmpty {
