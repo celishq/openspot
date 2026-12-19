@@ -50,10 +50,10 @@ app_rows() {
         }
         if (mark[key] == "ticked") { picked++; freed += kb[key]; names[picked] = name[key]; given = given (picked > 1 ? "\\n" : "") text(key) }
       }
-      printf "\nbutton=kill\ntitle=Kill\nicon=xmark.octagon\nscope=item\nshortcut=cmd+backspace\nconfirm=Killing the app. Unsaved work in it is lost.\nclose=false\n"
+      printf "\nbutton=kill\nclass=card:hidden\ntitle=Kill\nicon=xmark.octagon\nscope=item\nshortcut=cmd+backspace\nconfirm=Killing the app. Unsaved work in it is lost.\nclose=false\n"
       if (picked) {
         all = picked > 3 ? picked " apps" : names[1] (picked == 3 ? ", " names[2] : "") (picked > 1 ? " and " names[picked] : "")
-        printf "\nbox=foot\nclass=card:hidden gap-inner pt-4\n"
+        printf "\nbox=foot\nclass=hidden sheet:flex gap-inner pt-4\n"
         printf "\nbutton=kill-ticked\nparent=foot\nclass=bg-accent\ntitle=Kill %d · about %s\nshortcut=cmd+return\nconfirm=Killing %s. Unsaved work is lost.\naction=kill\ndata.app=%s\nclose=false\n", picked, size(freed), text(all), given
         printf "\nbutton=untick\nparent=foot\ntitle=Untick all\nclose=false\n"
       }

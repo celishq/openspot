@@ -2,7 +2,7 @@
 . "$OPENSPOT_SH"
 data=$OPENSPOT_DATA
 here=$(dirname "$0")
-for part in "$here"/gauges/*.sh "$here"/apps/*.sh; do . "$part"; done
+for part in "$here"/gauges/*.sh; do . "$part"; done
 
 # Prints the number block on stdin inside the gauges twice: as a ring with the classes $1, and as a bar with the
 # classes $2, named with -bar after it. Each place shows one of them, and the menu bar neither. The lines of $3 go to the
@@ -47,56 +47,35 @@ bar() {
     }'
 }
 
-# Answers each call. The first sheet lists your apps, and a press ticks one. The sheet of the devices opens the Bluetooth
-# settings. Every other read draws the card and the sheet. An open of the panel, or a read after a pause, starts anew: it
-# sorts the apps and takes their marks off.
+# Answers each call. The CPU and the memory open Processes, sorted by them, and a device opens the Bluetooth settings.
+# Every other read draws the card, the menu bar and the sheet: the gauges, then the devices.
 main() {
   event=$1
   case $event in
     show | openspot.system.load | openspot.power.change | openspot.device.connect | openspot.disk.mount) ;;
-    press) tick_app "$(value openspot.item.data.app)"; return 0 ;;
-    untick) rm -f "$data/marks"; return 0 ;;
-    kill) value openspot.item.data.app | kill_apps; return 0 ;;
-    sort)
-      value openspot.item.data.by | openspot_keep "$data/sort"
-      rm -f "$data/order"
-      return 0
-      ;;
     bluetooth) open "x-apple.systempreferences:com.apple.BluetoothSettings"; return 0 ;;
     *) return 0 ;;
   esac
-  if [ "$(value openspot.route)" = devices ]; then
-    devices > /dev/null
-    printf 'frame=\n\nbox=list\nrole=list\nrecents=false\n'
-    device_rows
-    return 0
-  fi
-  if paused; then rm -f "$data/history" "$data/order" "$data/marks"
-  elif [ "$(value openspot.event)" = openspot.panel.open ]; then rm -f "$data/order" "$data/marks"
-  fi
-  read_apps
-  read_order
-  printf 'frame=\nclass=gap-inner\n\nbox=gauges\nclass=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2\n\n'
+  printf 'frame=\nclass=gap-inner\n\nbox=gauges\nclass=grid grid-cols-5 gap-inner wide:grow square:grow strip:grow large:grow wide:flex-row wide:justify-between square:grid-cols-2 strip:grid-cols-2 large:grid-cols-2 sheet:grid-cols-2\n\n'
   charge=$(battery)
   use=$(cpu)
   held=$(memory)
   {
-    printf '%s\n' "$use" | gauge 'sheet:h-20 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex' "$(printf 'selectable=true\naction=sort\ndata.by=cpu\nclose=false')"
+    printf '%s\n' "$use" | gauge 'sheet:h-32 wide:aspect-square large:hidden strip:hidden' 'hidden large:flex strip:flex' "$(printf 'selectable=true\naction=spot push processes cpu --title Processes\nclose=false')"
     printf '\n'
-    printf '%s\n' "$held" | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex' "$(printf 'selectable=true\naction=sort\ndata.by=memory\nclose=false')"
+    printf '%s\n' "$held" | gauge 'sheet:h-32 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex' "$(printf 'selectable=true\naction=spot push processes memory --title Processes\nclose=false')"
     printf '\n'
-    devices | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex' "$(printf 'selectable=true\naction=route push devices --title Devices\nclose=false')"
+    devices | gauge 'sheet:hidden wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
     printf '\n'
-    printf '%s\n' "$charge" | gauge 'sheet:h-20 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex'
+    printf '%s\n' "$charge" | gauge 'sheet:h-32 wide:aspect-square large:row-span-4 strip:hidden' 'hidden strip:flex'
     printf '\n'
-    disk | gauge 'sheet:h-20 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
+    disk | gauge 'sheet:h-32 wide:hidden square:hidden strip:hidden large:hidden' 'hidden large:flex'
   } | rings_first
   printf '%s\n\n%s\n\n%s\n' "$charge" "$use" "$held" | bar
+  [ -s "$data/devices.levels" ] || return 0
   printf '\nbox=list\nrole=list\nrecents=false\nclass=card:hidden\n'
-  if [ "$(sorted_by)" = cpu ]; then head="Apps by CPU" other=Memory by=memory; else head="Apps by Memory · Swap $(swap)" other=CPU by=cpu; fi
-  openspot_group apps "$head" list
-  app_rows
-  printf '\nbutton=sort\ntitle=Sort by %s\ndata.by=%s\nicon=arrow.up.arrow.down\nscope=spot\nshortcut=cmd+s\nclose=false\n' "$other" "$by"
+  openspot_group device-list Devices list
+  device_rows
 }
 
 openspot_serve main "$@"

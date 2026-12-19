@@ -21,7 +21,7 @@ struct ModelApp: RunningApp {
     func open(_ page: FlowSheet) async -> Bool { await model.open(page) }
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool { await model.present(FlowSheet(spot: id, title: title), from: caller) }
     func leave(_ id: String) async -> Bool { await model.leave(id) }
-    func push(_ id: String, route: String?, title: String?, replace: Bool) async -> Bool { false }
+    func push(_ id: String, route: String?, title: String?, replace: Bool) async -> Bool { await model.present(FlowSheet(spot: id, route: route, title: title), replace: replace) }
     func pop(_ id: String, all: Bool) async -> Bool { await all ? model.pop(in: id, all: true) : model.pop(in: id) }
     func openSession(_ id: String) async -> Bool { await model.openSession(id) }
     func take(_ act: PanelAct) async -> Bool { await model.take(act) }
