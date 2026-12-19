@@ -102,7 +102,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewSentence(symbol: SpotLevel.fullAccess.symbol, words: "Everything you can", detail: reasons[.fullAccess].flatMap { $0.isEmpty ? nil : $0 }, row: .reads),
             ReviewSentence(symbol: SpotLevel.fullAccess.symbol, words: "Anywhere", row: .sends),
         ] : []
-        let running = ran.isEmpty ? [ReviewSentence(symbol: "hand.tap", words: quiet, row: .runs)] : ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.sentence, row: .runs) }
+        let running = ran.map { ReviewSentence(symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
         let also = uses.filter { $0.row == .also && $0 != .fullAccess }.map { ReviewSentence(use: $0, reason: reasons[$0]) }
             + (needs.isEmpty ? [] : [ReviewSentence(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (drawing.isEmpty || !isUnchecked || isFull ? [] : [ReviewSentence(symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])

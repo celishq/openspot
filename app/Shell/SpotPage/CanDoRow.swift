@@ -14,7 +14,7 @@ struct CanDoRow: View {
                     HStack(spacing: SpotTokens.pageRowGap) {
                         Color.clear
                             .frame(width: SpotTokens.pageRowTile, height: SpotTokens.pageRowTile)
-                        Text(SpotCanDo.nothing)
+                        Text(row.none)
                             .foregroundStyle(.secondary)
                     }
                 }

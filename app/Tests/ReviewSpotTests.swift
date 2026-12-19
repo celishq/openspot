@@ -210,20 +210,20 @@ final class ReviewSpotTests: XCTestCase {
 
     func testWhatItCanDoSaysEachFactAsAPlainSentence() throws {
         let quiet = try review("title = 'Copy'\nuses = { clipboard = '' }", body: "rm \"$OPENSPOT_DATA/old\"\n")
-        XCTAssertEqual(quiet.canDo.facts.map(\.words), ["Runs only when you use it", "Copies to your clipboard"])
+        XCTAssertEqual(quiet.canDo.facts.map(\.words), ["Copies to your clipboard"])
         XCTAssertEqual(quiet.canDo.facts(in: .also).first?.symbol, SpotUse.clipboard.symbol)
 
         let busy = try review("title = 'Standup'\nuses = { screen = '' }\n\n[on]\n\"openspot.app.launch\" = true", body: "rm /tmp/x\n")
-        XCTAssertEqual(busy.canDo.facts.map(\.words), ["Your screen", "Runs by itself when Openspot starts", "Deletes files"])
+        XCTAssertEqual(busy.canDo.facts.map(\.words), ["Your screen", "When Openspot starts", "Deletes files"])
         XCTAssertFalse(busy.canDo.facts.contains { $0.words.contains("`") })
 
-        XCTAssertEqual(try review("title = 'Weather'").canDo.facts.map(\.words), ["Runs only when you use it"])
+        XCTAssertEqual(try review("title = 'Weather'").canDo.facts.map(\.words), [])
     }
 
     func testWhatItCanDoNamesFullAccessWithItsReasonAndFoldsWhatTheCodeDoesIntoIt() throws {
         let apps = try review("title = 'Apps'\nuses = { full-access = 'Quits your apps.' }", body: "rm -rf \"$HOME/x\"\nosascript -e 'quit app \"Mail\"'\n")
 
-        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere", "Runs only when you use it"])
+        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere"])
         XCTAssertEqual(apps.canDo.facts.first?.detail, "Quits your apps.")
     }
 
@@ -232,11 +232,11 @@ final class ReviewSpotTests: XCTestCase {
         let apps = try review("title = 'Apps'\nviews = ['liquid.swift']\nuses = { full-access = '' }")
 
         XCTAssertEqual(cups.level, .keepsToItself)
-        XCTAssertEqual(cups.canDo.facts.map(\.words), ["Runs only when you use it"])
+        XCTAssertEqual(cups.canDo.facts.map(\.words), [])
         XCTAssertEqual(cups.lines.first { $0.title == "Draws" }?.words, ["Its own view, checked to draw and do nothing else"])
         XCTAssertTrue(try shown(cups).contains("Draws\nIts own view, checked to draw and do nothing else\n\n"))
         XCTAssertEqual(cups.warnings, [])
-        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere", "Runs only when you use it"])
+        XCTAssertEqual(apps.canDo.facts.map(\.words), ["Everything you can", "Anywhere"])
     }
 
     func testWhatItCanDoGivesEachDeclaredUseItsReason() throws {
@@ -260,7 +260,7 @@ final class ReviewSpotTests: XCTestCase {
     func testWhatItCanDoNamesNoPermissionApartFromTheUseThatNeedsIt() throws {
         let emoji = try review("title = 'Emoji'\nuses = { paste = 'Types the emoji into your app.' }")
 
-        XCTAssertEqual(emoji.canDo.facts.map(\.words), ["The front app", "Runs only when you use it"])
+        XCTAssertEqual(emoji.canDo.facts.map(\.words), ["The front app"])
         XCTAssertEqual(emoji.canDo.facts.first?.access, .accessibility)
     }
 
@@ -280,13 +280,13 @@ final class ReviewSpotTests: XCTestCase {
     func testWhatItCanDoSaysNoUseTwiceAndNamesNoEvent() throws {
         let copy = try review("title = 'Copy'\nuses = { clipboard = '' }\n\n[on]\n\"openspot.sheet.more\" = true", body: "printf x | pbcopy\n")
 
-        XCTAssertEqual(copy.canDo.facts.map(\.words), ["Runs only when you use it", "Copies to your clipboard"])
+        XCTAssertEqual(copy.canDo.facts.map(\.words), ["Copies to your clipboard"])
     }
 
     func testWhatItCanDoSaysWhatItDoesWithYourDataFirstWithTheMarkOfItsPermission() throws {
         let plan = try review("title = 'Plan'\nuses = { timer = '', calendar = '', network = '' }")
 
-        XCTAssertEqual(Array(plan.canDo.facts.map(\.words).prefix(3)), ["Your calendars", "Any site", "Runs only when you use it"])
+        XCTAssertEqual(Array(plan.canDo.facts.map(\.words).prefix(2)), ["Your calendars", "Any site"])
         XCTAssertEqual(plan.canDo.facts.first?.access, .calendars)
         XCTAssertEqual(plan.canDo.facts.first?.symbol, MacAccess.calendars.symbol)
         XCTAssertNil(plan.canDo.facts.first { $0.words == "Keeps its own timers" }?.access)

@@ -65,11 +65,22 @@ final class SpotLevelTests: XCTestCase {
 
         let canDo = try ReviewSpot(spot: package, folder: folder).canDo
 
-        XCTAssertEqual(canDo.facts.map(\.row), [.reads, .runs, .also])
+        XCTAssertEqual(canDo.facts.map(\.row), [.reads, .also])
         XCTAssertEqual(canDo.facts(in: .reads).map(\.words), ["5 folders"])
         XCTAssertEqual(canDo.facts(in: .reads).first?.detail, (folders.prefix(3) + ["and 2 more"]).joined(separator: "\n"))
         XCTAssertEqual(canDo.facts(in: .sends), [])
         XCTAssertEqual(canDo.keys.filter { $0.hasPrefix("Reads") }, folders.map { "Reads: \($0)" })
+    }
+
+    func testTheRunsRowSaysWhenTheSpotRunsWithoutSayingRunsAgain() throws {
+        let package = try SpotPackage(naming: [
+            SpotPackage.File(path: "tick.spot/tick.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            SpotPackage.File(path: "tick.spot/spot.toml", isExecutable: false, contents: Data("title = 'Tick'\n[on]\n\"openspot.panel.open\" = true\n".utf8)),
+        ])
+
+        let canDo = try ReviewSpot(spot: package, folder: folder).canDo
+
+        XCTAssertEqual(canDo.facts(in: .runs).map(\.words), ["When the panel opens"])
     }
 
     func testManyFoldersFoldInTheOrderOfItsFiles() throws {

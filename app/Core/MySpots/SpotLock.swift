@@ -236,7 +236,8 @@ public struct SpotLock: Equatable, Sendable {
     private static func refuseGrowth(from uses: [SpotUse], _ canDo: [String], to new: Facts, confirm: String) throws {
         let added = new.uses.filter { !uses.contains($0) }
         let isOld = !canDo.isEmpty && !canDo.contains(where: SpotCanDo.isKey)
-        let more = isOld ? [] : new.canDo.filter { !canDo.contains($0) }
+        let kept = canDo.map(SpotCanDo.key(fromOld:))
+        let more = isOld ? [] : new.canDo.filter { !kept.contains($0) }
         guard !added.isEmpty || !more.isEmpty else { return }
         let head = added.isEmpty ? "This version can do more." : "This version adds: \(added.map(\.rawValue).joined(separator: ", "))."
         throw SpotError.fault(([head] + more + ["Openspot kept the one you have. Run `\(confirm)` to update it."]).joined(separator: "\n"))
