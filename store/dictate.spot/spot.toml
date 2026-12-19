@@ -10,7 +10,7 @@ places = ["card"]
 [uses]
 clipboard = "Copies what you said."
 paste = "Types what you said into your app."
-network = "Downloads its speech model once."
+network = "Downloads its speech model from Hugging Face once, then works offline."
 timeline = "Keeps each dictation in the Timeline."
 
 [actions.dictate]
