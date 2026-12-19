@@ -83,23 +83,23 @@ public struct ReviewSpot: Equatable, Sendable {
         warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
         let isFull = uses.contains(.fullAccess) || reach.isFull
         let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads }.map { CanDoFact(use: $0, reason: reasons[$0]) }
-        let reached = isFull ? [] : remoteSpots.map { CanDoFact(symbol: "server.rack", words: $0.host, detail: "Runs this spot, and gets what you give it.", row: .sends) }
+        let reached = isFull ? [] : remoteSpots.map { CanDoFact("remote.\($0.host)", symbol: "server.rack", words: $0.host, detail: "Runs this spot, and gets what you give it.", row: .sends) }
             + uses.filter { $0.row == .sends }.flatMap { use in
                 use == .network && sites != nil
-                    ? (sites ?? [:]).sorted { $0.key < $1.key }.map { CanDoFact(symbol: "network", words: $0.key, detail: $0.value.isEmpty ? nil : $0.value, row: .sends) }
+                    ? (sites ?? [:]).sorted { $0.key < $1.key }.map { CanDoFact("site.\($0.key)", symbol: "network", words: $0.key, detail: $0.value.isEmpty ? nil : $0.value, row: .sends) }
                     : [CanDoFact(use: use, reason: reasons[use])]
             }
-            + hosts.map { CanDoFact(symbol: "person.badge.key", words: "\($0.text), signed in as you", detail: authorizedHosts[$0].flatMap { $0.isEmpty ? nil : $0 }, row: .sends) }
+            + hosts.map { CanDoFact("signed-in.\($0.text)", symbol: "person.badge.key", words: "\($0.text), signed in as you", detail: authorizedHosts[$0].flatMap { $0.isEmpty ? nil : $0 }, row: .sends) }
         let everything = isFull ? [
-            CanDoFact(symbol: SpotLevel.fullAccess.symbol, words: "Everything you can", detail: reasons[.fullAccess].flatMap { $0.isEmpty ? nil : $0 }, row: .reads),
-            CanDoFact(symbol: SpotLevel.fullAccess.symbol, words: "Anywhere", row: .sends),
+            CanDoFact("full", symbol: SpotLevel.fullAccess.symbol, words: "Everything you can", detail: reasons[.fullAccess].flatMap { $0.isEmpty ? nil : $0 }, row: .reads),
+            CanDoFact("full", symbol: SpotLevel.fullAccess.symbol, words: "Anywhere", row: .sends),
         ] : []
-        let running = ran.map { CanDoFact(symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
+        let running = ran.map { CanDoFact($0.subject, symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
         let also = uses.filter { $0.row == .also && $0 != .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
-            + (needs.isEmpty ? [] : [CanDoFact(symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
-            + (drawing.isEmpty || !isUnchecked || isFull ? [] : [CanDoFact(symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])
-            + bindings.map { CanDoFact(symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
-        let findings = found.filter { $0.isShown(with: Set(uses)) }.map { CanDoFact(symbol: $0.symbol, words: $0.sentence, row: $0.row) }
+            + (needs.isEmpty ? [] : [CanDoFact("needs-tools", symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
+            + (drawing.isEmpty || !isUnchecked || isFull ? [] : [CanDoFact("draws-unchecked", symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])
+            + bindings.map { CanDoFact("binds.\($0.binding.spot)", symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
+        let findings = found.filter { $0.isShown(with: Set(uses)) }.map { CanDoFact("code.\($0.subject)", symbol: $0.symbol, words: $0.sentence, row: $0.row) }
         canDo = SpotCanDo(everything + shown + reached + running + also + findings, besides: uses.map { CanDoFact(use: $0, reason: reasons[$0]) })
         text = [
             ([primary.name, reach.line] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
@@ -179,32 +179,40 @@ public struct ReviewSpot: Equatable, Sendable {
         }
     }
 
-    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, warning: CanDoFact?)] {
-        let runs: [(name: String, moments: [String])] = scan.scripts.compactMap { script in
-            var moments: [String] = switch script.mode {
-            case .stay: [script.showsAtLaunch ? "keeps running while Openspot runs" : inUse]
-            case .once, .inline, .remoteSpot: []
+    private static func selfRuns(in scan: ScanResult) -> [(line: String, sentence: String, warning: CanDoFact?, subject: String)] {
+        let runs: [(name: String, moments: [String], causes: [String])] = scan.scripts.compactMap { script in
+            var moments: [String] = []
+            var causes: [String] = []
+            if script.mode == .stay {
+                moments.append(script.showsAtLaunch ? "keeps running while Openspot runs" : inUse)
+                causes.append(script.showsAtLaunch ? "stay.launch" : "stay")
             }
             for event in script.triggers.events where SpotEvent.named(event).map({ $0.words != nil }) ?? true {
                 if event == EventName.appLaunch, script.mode == .stay, script.showsAtLaunch { continue }
                 moments.append(SpotEvent.named(event)?.words ?? "on \(event)")
+                causes.append(event)
             }
             moments += script.triggers.aloneEvents.map { SpotEvent.named($0)?.words ?? "on \($0)" }
-            if let every = script.triggers.every { moments.append("every \(every) seconds") }
-            return moments.isEmpty ? nil : (script.name, moments)
+            causes += script.triggers.aloneEvents
+            if let every = script.triggers.every {
+                moments.append("every \(every) seconds")
+                causes.append("every.\(every)")
+            }
+            return moments.isEmpty ? nil : (script.name, moments, ["\(script.id):"] + causes)
         }
         return runs.map { run in
             let said = run.moments.joined(separator: ", ")
             let sentence = said.hasPrefix("keeps") ? said : "runs by itself \(said)"
             let alone = run.moments.filter { !$0.hasPrefix("keeps") }.joined(separator: ", ")
             let words = alone.isEmpty ? said : "runs by itself"
+            let subject = run.causes[0] + run.causes.dropFirst().joined(separator: ",")
             let warning = run.moments == [inUse] ? nil : CanDoFact(
-                symbol: "clock.arrow.circlepath", words: runs.count > 1 ? "\(run.name) \(words)" : words.prefix(1).uppercased() + words.dropFirst(),
+                subject, symbol: "clock.arrow.circlepath", words: runs.count > 1 ? "\(run.name) \(words)" : words.prefix(1).uppercased() + words.dropFirst(),
                 detail: alone.isEmpty ? nil : alone.prefix(1).uppercased() + alone.dropFirst()
             )
             return runs.count > 1
-                ? ("\(run.name): \(said)", "\(run.name) \(sentence)", warning)
-                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst(), warning)
+                ? ("\(run.name): \(said)", "\(run.name) \(sentence)", warning, subject)
+                : (said.prefix(1).uppercased() + said.dropFirst(), sentence.prefix(1).uppercased() + sentence.dropFirst(), warning, subject)
         }
     }
 
@@ -269,27 +277,30 @@ public struct ReviewSpot: Equatable, Sendable {
         }
         var lines: [CodeFind] = []
         let network = found(["curl", "wget", "nc"])
-        if !network.isEmpty, !uses.contains(.network) { lines.append(CodeFind(line: "Reach the network with \(listed(network.map { "`\($0)`" }))", sentence: "Any site", symbol: "network", row: .sends)) }
+        if !network.isEmpty, !uses.contains(.network) { lines.append(CodeFind(subject: "network", line: "Reach the network with \(listed(network.map { "`\($0)`" }))", sentence: "Any site", symbol: "network", row: .sends)) }
         if !found(["rm"]).isEmpty {
             let own = shipped.allSatisfy { file in file.text.map { removesOnlyOwnData($0, inFolder: file.path.hasSuffix("/\(Manifest.fileName)")) } ?? true }
-            lines.append(own ? CodeFind(line: "Delete only its own files with `rm`", sentence: "Deletes only its own files", symbol: "trash", isQuiet: true) : CodeFind(line: "Delete files with `rm`", sentence: "Deletes files", symbol: "trash"))
+            lines.append(own ? CodeFind(subject: "rm-own", line: "Delete only its own files with `rm`", sentence: "Deletes only its own files", symbol: "trash", isQuiet: true) : CodeFind(subject: "rm", line: "Delete files with `rm`", sentence: "Deletes files", symbol: "trash"))
         }
-        if !found(["screencapture"]).isEmpty { lines.append(CodeFind(line: "Take screenshots with `screencapture` in place of `openspot screen`", sentence: "Your screen", symbol: "camera.viewfinder", coveredBy: .screen, row: .reads)) }
-        if !found(["pbcopy"]).isEmpty { lines.append(CodeFind(line: "Copy with `pbcopy` in place of `openspot clipboard`", sentence: "Fills your clipboard", symbol: "doc.on.clipboard", coveredBy: .clipboard)) }
-        if !found(["pbpaste"]).isEmpty { lines.append(CodeFind(line: "Read the clipboard with `pbpaste` in place of `openspot clipboard`", sentence: "Your clipboard", symbol: "doc.on.clipboard", coveredBy: .clipboardRead, row: .reads)) }
-        if has(#"\bAV(AudioEngine|AudioRecorder|CaptureDevice|CaptureSession)\b"#) { lines.append(CodeFind(line: "Record from the microphone or camera", sentence: "The microphone or camera", symbol: "mic", row: .reads)) }
-        if has(#"\bProcess\(\)|\bNSTask\b|\bposix_spawn\b"#) { lines.append(CodeFind(line: "Start other programs", sentence: "Starts other programs", symbol: "terminal")) }
-        if !found(["osascript"]).isEmpty { lines.append(CodeFind(line: "Control other apps with `osascript`", sentence: "Controls your other apps", symbol: "applescript")) }
+        if !found(["screencapture"]).isEmpty { lines.append(CodeFind(subject: "screencapture", line: "Take screenshots with `screencapture` in place of `openspot screen`", sentence: "Your screen", symbol: "camera.viewfinder", coveredBy: .screen, row: .reads)) }
+        if !found(["pbcopy"]).isEmpty { lines.append(CodeFind(subject: "pbcopy", line: "Copy with `pbcopy` in place of `openspot clipboard`", sentence: "Fills your clipboard", symbol: "doc.on.clipboard", coveredBy: .clipboard)) }
+        if !found(["pbpaste"]).isEmpty { lines.append(CodeFind(subject: "pbpaste", line: "Read the clipboard with `pbpaste` in place of `openspot clipboard`", sentence: "Your clipboard", symbol: "doc.on.clipboard", coveredBy: .clipboardRead, row: .reads)) }
+        if has(#"\bAV(AudioEngine|AudioRecorder|CaptureDevice|CaptureSession)\b"#) { lines.append(CodeFind(subject: "capture", line: "Record from the microphone or camera", sentence: "The microphone or camera", symbol: "mic", row: .reads)) }
+        if has(#"\bProcess\(\)|\bNSTask\b|\bposix_spawn\b"#) { lines.append(CodeFind(subject: "process", line: "Start other programs", sentence: "Starts other programs", symbol: "terminal")) }
+        if !found(["osascript"]).isEmpty { lines.append(CodeFind(subject: "osascript", line: "Control other apps with `osascript`", sentence: "Controls your other apps", symbol: "applescript")) }
         for arguments in texts.flatMap(WrittenCalls.calls) {
             guard let needed = SpotUseCall(arguments: arguments, of: id), !uses.contains(needed.use) else { continue }
             let line = "Call `openspot \(arguments.prefix(2).joined(separator: " "))` without `\(needed.use.rawValue)` in the uses of its `spot.toml`"
-            if !lines.contains(where: { $0.line == line }) { lines.append(CodeFind(line: line, sentence: "\(needed.use.deed) without saying so", symbol: "exclamationmark.triangle", isUndeclared: true)) }
+            if !lines.contains(where: { $0.line == line }) { lines.append(CodeFind(subject: "undeclared.\(needed.use.rawValue)", line: line, sentence: "\(needed.use.deed) without saying so", symbol: "exclamationmark.triangle", isUndeclared: true)) }
         }
         return lines
     }
 
     private static func folders(_ folders: [String]) -> [CanDoFact] {
-        folders.map(SpotReach.words(of:)).map { CanDoFact(symbol: SpotCanDo.folder, words: $0.prefix(1).uppercased() + $0.dropFirst(), row: .reads) }
+        folders.map { folder in
+            let words = SpotReach.words(of: folder)
+            return CanDoFact("folder.\(folder)", symbol: SpotCanDo.folder, words: words.prefix(1).uppercased() + words.dropFirst(), row: .reads)
+        }
     }
 
     private static func listed(_ words: [String]) -> String {

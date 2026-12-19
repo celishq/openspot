@@ -1,6 +1,7 @@
 import Foundation
 
 struct CodeFind: Equatable, Sendable {
+    let subject: String
     let line: String
     let sentence: String
     let symbol: String

@@ -597,6 +597,16 @@ final class SpotAddTests: XCTestCase {
         XCTAssertEqual(try files(in: spots), before)
     }
 
+    func testTheLockKeepsEachFactByAKeyOfWhatItIsAndNotByItsWords() async throws {
+        let repo = try repo()
+        try repo.commit(["coffee.sh": "#!/bin/sh\nrm -f /tmp/x\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nfiles = ['/tmp/openspot-coffee']\n\n[on]\nevery = 60"])
+
+        _ = try await answer(["spot", "add", repo.url.path, "--yes"])
+
+        let entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("spots.lock"))) as? [[String: Any]])
+        XCTAssertEqual(entries[0]["canDo"] as? [String], ["reads.folder./tmp/openspot-coffee", "runs.coffee:every.60", "also.code.rm"])
+    }
+
     func testAnUpdateOverALockWrittenBeforeTheRowsComparesOnlyItsUses() async throws {
         let repo = try repo()
         _ = try await answer(["spot", "add", repo.url.path])

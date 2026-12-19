@@ -69,7 +69,7 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertEqual(canDo.facts(in: .reads).map(\.words), ["5 folders"])
         XCTAssertEqual(canDo.facts(in: .reads).first?.detail, (folders.prefix(3) + ["and 2 more"]).joined(separator: "\n"))
         XCTAssertEqual(canDo.facts(in: .sends), [])
-        XCTAssertEqual(canDo.keys.filter { $0.hasPrefix("Reads") }, folders.map { "Reads: \($0)" })
+        XCTAssertEqual(canDo.keys.filter { $0.hasPrefix("reads.") }, folders.map { "reads.folder.\($0)" })
     }
 
     func testTheRunsRowSaysWhenTheSpotRunsWithoutSayingRunsAgain() throws {
