@@ -52,7 +52,7 @@ public struct CommandAction: Equatable, Sendable {
     public static let hide = CommandAction(kind: .hide, title: "Hide from Search", scope: .item, after: .stay)
 
     public static func command(_ offer: Manifest.Action) -> CommandAction {
-        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, after: offer.after, confirm: offer.confirm, isDestructive: offer.isDestructive)
+        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, of: offer)
     }
 
     public static func word(_ name: String, shown word: String? = nil) -> CommandAction {
@@ -60,7 +60,7 @@ public struct CommandAction: Equatable, Sendable {
     }
 
     static func take(_ action: ThingAction, by spot: String) -> CommandAction {
-        CommandAction(kind: .take(spot: spot, action: action.name), title: action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm, isDestructive: action.isDestructive)
+        CommandAction(kind: .take(spot: spot, action: action.name), title: action.title, key: action.key, scope: .item, of: action.source)
     }
 
     static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
@@ -105,6 +105,10 @@ public struct CommandAction: Equatable, Sendable {
         isDestructive: Bool = false
     ) {
         self.init(kind: .frame(id), title: title, key: key, scope: scope, after: after, confirm: confirm, placeholder: placeholder, wait: wait, isDestructive: isDestructive)
+    }
+
+    init(kind: Kind, title: String, key: ActionKey? = nil, scope: Scope, of action: Manifest.Action) {
+        self.init(kind: kind, title: title, key: key, scope: scope, after: action.after, confirm: action.confirm, isDestructive: action.isDestructive)
     }
 
     private init(

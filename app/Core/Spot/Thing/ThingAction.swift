@@ -5,10 +5,8 @@ struct ThingAction: Equatable, Sendable {
     let title: String
     let detail: String?
     let icon: String?
-    let confirm: String?
-    let isDestructive: Bool
     let key: ActionKey?
-    let after: AfterPress
+    let source: Manifest.Action
     private let input: Manifest.Parameter
     private let types: [Thing.ContentType]
     let drop: DropKinds?
@@ -24,10 +22,8 @@ struct ThingAction: Equatable, Sendable {
         title = action.title ?? action.id
         detail = spot
         icon = action.icon
-        confirm = action.confirm
-        isDestructive = action.isDestructive
         key = action.shortcut.flatMap { ActionKey(text: $0) }
-        after = action.after
+        source = action
         self.input = input
         drop = action.files
         pipesOut = action.pipeOutput != nil

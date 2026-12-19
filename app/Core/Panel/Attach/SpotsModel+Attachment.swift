@@ -190,7 +190,7 @@ extension SpotsModel {
     }
 
     private func hand(_ value: Thing, stream: (any ByteStream)? = nil, to id: String, by offer: ThingAction) {
-        if offer.after == .stay {
+        if offer.source.after == .stay {
             runsByID[id]?.take(subject: value, of: offer, stream: stream)
             guard isShown else {
                 leaveAttachment()

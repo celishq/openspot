@@ -43,10 +43,7 @@ public struct OfferedAction: Equatable, Sendable {
                 throw SpotError.fault("\(name) offers \(command.section), which shows in the submenu of \(parent.action.id) and takes its place. Remove its offers")
             }
             let when = try Self.when(of: command, name: name, isInline: isInline)
-            let menuAction = CommandAction(
-                id: command.id, title: title, key: key ?? nil, scope: .spot, after: command.after,
-                confirm: command.confirm, isDestructive: command.isDestructive
-            )
+            let menuAction = CommandAction(kind: .frame(command.id), title: title, key: key ?? nil, scope: .spot, of: command)
             let words = Self.words(String((line ?? place).dropFirst(place.count)))
             let origins = try parent?.origins ?? Self.origins(words.filter { CardCondition(rawValue: $0) == nil && $0 != searchWord && !(isApp && MenuSection.words[$0] != nil) }, of: name)
             let conditions = parent?.conditions ?? Set(words.compactMap(CardCondition.init))

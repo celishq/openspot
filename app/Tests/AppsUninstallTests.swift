@@ -62,7 +62,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             try await uninstall.perform(message.handler, input: message.text, timeout: 60)
 
             XCTAssertEqual(action.title, "Uninstall…")
-            XCTAssertTrue(action.isDestructive)
+            XCTAssertTrue(action.source.isDestructive)
             XCTAssertEqual(try self.read("routes", in: folder), "route push uninstall:\(app.path) --title Uninstall Zed\n")
         }
     }
