@@ -78,9 +78,10 @@ extension ViewTree {
         guard let face else { return SpotTokens.listRow }
         let room = width.map { node.icon?.symbol == nil ? $0 : $0 - SpotTokens.listIconSize - SpotTokens.partLineGap }
         let limit = style.truncates ? 1 : style.lineLimit
-        let measure = style.font == .heading ? HeadingWidth.measure : nil
-        let share = style.font == .heading ? Self.headingLetterShare : Self.letterShare
-        let width: (Substring) -> CGFloat = { word in measure?(String(word)) ?? CGFloat(word.count) * CGFloat(face) * share }
+        let font = style.font
+        let measure = font == .heading || font == .lead ? TextWidth.measure : nil
+        let share = font == .heading ? Self.headingLetterShare : Self.letterShare
+        let width: (Substring) -> CGFloat = { word in font.flatMap { measure?(String(word), $0) } ?? CGFloat(word.count) * CGFloat(face) * share }
         let titleLines = (node.title ?? node.value).map { Self.lines(of: $0, width: width, room: room, limit: limit) } ?? 1
         let leading: CGFloat = switch style.font {
         case .heading: SpotTokens.headingLeading
