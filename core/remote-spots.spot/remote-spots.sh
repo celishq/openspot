@@ -37,7 +37,7 @@ step() {
 
 # Prints the first page while you have no server: what a remote spot is, how you add one, then Add a server.
 guide_page() {
-  printf 'frame=\nclass=gap-0\n'
+  printf 'frame=\ndetail=\nclass=gap-0\n'
   printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
   printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Bring a server’s spots to your panel\n'
   printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'

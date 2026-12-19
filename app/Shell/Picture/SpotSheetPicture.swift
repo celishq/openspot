@@ -28,7 +28,8 @@ enum SpotSheetPicture {
         let size = SpotSheetBody.size(of: panel, list: list)
         let named = output.root?.value("title")
         let title = named ?? spot?.name ?? "Sheet"
-        let subtitle = named == nil ? spot?.subtitle ?? (spot == nil ? "Preview" : "") : output.root?.value("detail") ?? ""
+        let detail = output.root?.fields.first { $0.key == RootKey.detail.rawValue }?.value
+        let subtitle = named == nil && detail != "" ? spot?.subtitle ?? (spot == nil ? "Preview" : "") : detail ?? ""
         let preview = SpotSheetPreview(panel: panel, title: title, subtitle: subtitle, symbol: spot?.symbol ?? "square.dashed", list: list, seed: URL(fileURLWithPath: path).lastPathComponent)
         let picture = SpotPicture(of: preview.padding(margin), size: CGSize(width: size.width + 2 * margin, height: size.height + 2 * margin), path: path)
         Task { @MainActor in

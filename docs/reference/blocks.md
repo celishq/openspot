@@ -62,7 +62,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | Key        | Value            | Default          | Is                                              |
 | ---------- | ---------------- | ---------------- | ----------------------------------------------- |
 | `title`    | text             | the spot's title | The title of the card and of the sheet.         |
-| `detail`   | text             | none             | The line under that title.                      |
+| `detail`   | text             | the spot's `detail` | The line under that title. Empty, as `detail=`, shows none. |
 | `icon`     | an icon          | the spot's icon  | The icon of the sheet's header and of the card. |
 | `class`    | classes          | none             | The classes of the whole sheet.                 |
 | `active`   | bool             | `false`          | `true` while your spot's thing is on, such as a timer. With no value, it is `true` while a program that your spot left running in the background runs. |
