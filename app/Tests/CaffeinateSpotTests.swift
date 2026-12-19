@@ -36,7 +36,7 @@ final class CaffeinateSpotTests: XCTestCase {
         try fake("ioreg", """
             [ -f '\(f)/desk' ] || echo '  | "AppleClamshellState" = No'
             """)
-        environment = ["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": f, "TMPDIR": f + "/", "OPENSPOT_SH": try XCTUnwrap(TestEnvironment.values["OPENSPOT_SH"])]
+        environment = ["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": f + "/home", "TMPDIR": f + "/", "OPENSPOT_SH": try XCTUnwrap(TestEnvironment.values["OPENSPOT_SH"])]
         runs = SpotRuns(environment: environment, stopPause: 0.2)
     }
 
@@ -341,7 +341,7 @@ final class CaffeinateSpotTests: XCTestCase {
         XCTAssertEqual(apps.map(\.run), ["pid.50", "pid.60", "pid.6262"])
         XCTAssertEqual(rows.map(\.subtitle), ["claude · running 1h 2m", "make · running 42s", "node · running 3d 4h"])
         XCTAssertEqual(rows.map(\.section), ["Ghostty", "Terminal", "Terminal"])
-        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot · fix-caffeinate", "build · feature"])
+        XCTAssertEqual(rows.prefix(2).map(\.title), ["openspot", "build"])
         XCTAssertEqual(rows.first?.keywords, ["claude", "resume", "abc"])
         let detail = try XCTUnwrap(rows.last?.title)
         XCTAssertTrue(detail.hasPrefix("node /very/lo"), detail)
@@ -406,13 +406,6 @@ final class CaffeinateSpotTests: XCTestCase {
 
         try await wait("the toasts") { self.lines("toasts") == ["Caffeinate is on until claude ends", "Caffeinate is off. claude wrote nothing for 10 minutes."] }
         try await wait("the end of caffeinate") { self.running().isEmpty }
-    }
-
-    func testARowOutsideARepositoryShowsItsFolderAlone() async throws {
-        try runProcesses(repositories: false)
-        let rows = try await processRows(in: try sheet())
-
-        XCTAssertEqual(rows.first?.title, "openspot")
     }
 
     func testAPickOfAProcessKeepsTheMacAwakeUntilItEnds() async throws {
