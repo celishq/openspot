@@ -12,6 +12,7 @@ extension Manifest {
         static let usesKey = "uses"
         static let dryRunKey = "dry-run"
         static let changesKey = "changes"
+        static let destructiveKey = "destructive"
 
         public let id: String
         public private(set) var title: String?
@@ -26,6 +27,7 @@ extension Manifest {
         let reasons: [String: String]
         public private(set) var value: String?
         public let changes: Bool
+        public let isDestructive: Bool
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -50,6 +52,7 @@ extension Manifest {
             var skipped: [String] = []
             var dryRun = false
             var changes = false
+            var isDestructive = false
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -66,6 +69,9 @@ extension Manifest {
                 } else if key == Self.changesKey {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in changes.") }
                     changes = isOn
+                } else if key == Self.destructiveKey {
+                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in destructive.") }
+                    isDestructive = isOn
                 } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
                     let pairs: [(String, ConfigDocument.Value)] = switch table[key] {
                     case .table(let table) where path.count == 1: table.sorted { $0.key < $1.key }
@@ -105,6 +111,7 @@ extension Manifest {
             value = texts["value"]
             self.dryRun = dryRun
             self.changes = changes
+            self.isDestructive = isDestructive
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []

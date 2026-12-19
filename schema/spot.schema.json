@@ -12,6 +12,9 @@
         "confirm" : {
           "type" : "string"
         },
+        "destructive" : {
+          "type" : "boolean"
+        },
         "detail" : {
           "type" : "string"
         },

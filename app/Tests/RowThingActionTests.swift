@@ -130,6 +130,16 @@ final class RowThingActionTests: AttachmentCase {
         try await wait("the page of files") { self.model.openSheetID == "gone" && self.titles == ["Zed", "Caches"] }
     }
 
+    func testOnlyADestructiveActionThatTakesTheRowsValueShowsAsDestructiveInItsMenu() async throws {
+        try script("trash", toml: "title = 'Trash'\n[actions.bin]\ntitle = 'Move to Trash'\ndestructive = true\ninputs.url = { type = 'url', required = true }\n[actions.keep]\ntitle = 'Keep'\ninputs.url = { type = 'url', required = true }\n", "true")
+        try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")
+        _ = try menuOnTheRow()
+
+        let destructive = model.menu?.shown.filter(\.isDestructive).map(\.title)
+
+        XCTAssertEqual(destructive, ["Move to Trash"])
+    }
+
     func testAThingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
         try script("copier", toml: "title = 'Copier'\n[actions.copy]\ntitle = 'Open'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
         try taker(takes: "'url'")

@@ -19,7 +19,7 @@ public struct ActionMenu: Equatable, Sendable {
         }
 
         public var isDestructive: Bool {
-            section == .away && owner != nil && action?.id == CardAct.delete.rawValue
+            action?.isDestructive == true || section == .away && owner != nil && action?.id == CardAct.delete.rawValue
         }
     }
 

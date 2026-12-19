@@ -6,6 +6,7 @@ struct ThingAction: Equatable, Sendable {
     let detail: String?
     let icon: String?
     let confirm: String?
+    let isDestructive: Bool
     let key: ActionKey?
     let after: AfterPress
     private let input: Manifest.Parameter
@@ -24,6 +25,7 @@ struct ThingAction: Equatable, Sendable {
         detail = spot
         icon = action.icon
         confirm = action.confirm
+        isDestructive = action.isDestructive
         key = action.shortcut.flatMap { ActionKey(text: $0) }
         after = action.after
         self.input = input

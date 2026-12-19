@@ -57,11 +57,11 @@ public enum ManifestSchema {
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
             Manifest.Action.takesKey: ["type": "array", "items": ["type": "string"]],
             Manifest.Action.dryRunKey: ["type": "boolean"],
-            Manifest.Action.changesKey: ["type": "boolean"], "value": ["type": "string"]
+            Manifest.Action.changesKey: ["type": "boolean"], Manifest.Action.destructiveKey: ["type": "boolean"], "value": ["type": "string"]
         ]
         let settingKeys = Manifest.Parameter.settingKeys
         let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
-        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.dryRunKey, Manifest.Action.changesKey]), from: fields)
+        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.dryRunKey, Manifest.Action.changesKey, Manifest.Action.destructiveKey]), from: fields)
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
         actionProperties[Manifest.Action.inputs] = table(reference("parameter"))
         actionProperties[Manifest.Action.outputs] = table(reference("parameter"))
