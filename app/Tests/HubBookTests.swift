@@ -14,6 +14,16 @@ final class HubBookTests: PanelCase {
         model.arrange()
     }
 
+    func testAnArrowPastAnEndOfTheListGoesRound() async throws {
+        try await arrange()
+        let rows = hub.groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
+
+        _ = model.movePick(by: -1)
+        XCTAssertEqual(hub.picked, rows.last)
+        _ = model.movePick(by: 1)
+        XCTAssertEqual(hub.picked, rows.first)
+    }
+
     func testArrangeOpensManageWithTheFirstRowPicked() async throws {
         try await arrange()
 

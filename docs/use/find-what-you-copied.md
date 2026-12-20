@@ -1,24 +1,35 @@
 # Find what you copied
 
-Clipboard History keeps what you copy, so you can paste it again later. It's off until you turn it on.
+Clipboard hands what you just copied to a spot, and keeps your copies so you can paste them again later. It's off
+until you turn it on. While it's off, Openspot never reads your clipboard.
 
-To turn it on, open the Hub, select Clipboard History, which is marked Off, and turn on Use Clipboard History. To stop keeping copies, turn it off
+To turn it on, open the Hub, select Clipboard, which is marked Off, and turn on Use Clipboard. To stop it, turn it off
 again. What it kept stays in the Timeline until Keep history ends.
 
-Two places list your copies. Clipboard History lists only what you copied. The Timeline lists what you copied, and what your
+Once it's on, Clipboard works in two places:
+
+- In the panel, what you copied in the last 2 minutes shows beside the search field. To hand it to a spot, press Tab; see
+  [Hand what you work on to a spot](hand-to-a-spot.md).
+- In any app, `⌥⌘V` lists your copies under your text cursor.
+
+To use only the first, set Keep history to Never.
+
+Two places list your copies. Clipboard lists only what you copied. The Timeline lists what you copied, and what your
 spots kept.
 
 ## Get back a copy
 
-To get back a recent copy, press `⌥⌘V` in any app, or search for Clipboard History and press Return. The float opens
+To get back a recent copy, press `⌥⌘V` in any app, or search for Clipboard and press Return. The float opens
 under your text cursor.
 
 Your nine newest copies show newest first. The copy before your last one is selected, so Return puts it back on the
 clipboard. To find an older copy, type its words, or open the Timeline.
 
 - The peek of the selected copy opens beside the list. To close it, press `⌘P`.
+- To paste as you type, hold `⌥⌘` and press `V` until the copy you want is selected, then let go to paste it. After
+  the last item, the next press goes back to the first. Press `⌥⌘V` once to keep the float open.
 - To see older copies, choose the last item, Older in Timeline. It opens the Timeline window with only your copies.
-- To see copies in the panel's results, turn on Show in search in Clipboard History's Settings. The three copies that
+- To see copies in the panel's results, turn on Show in search in Clipboard's Settings. The three copies that
   best match your search show there.
 
 | Key        | Does                                                                  |
@@ -60,27 +71,24 @@ sign on a card, or its failure message.
 
 ## Change the Timeline
 
-- To choose how long your copies stay, set Keep history in Clipboard History's Settings. It's 30 days by default.
+- To choose how long your copies stay, set Keep history in Clipboard's Settings. It's 30 days by default.
 - To stop keeping for a while, choose Pause Timeline for an Hour in its `⌘K` menu. Resume Timeline starts it again.
 - To delete what you just copied or did, choose Delete the Last 15 Minutes in its `⌘K` menu. To keep it, click the toast
   before its ring empties.
 
 ## What the Timeline keeps
 
-Clipboard History keeps each copy, even while the panel is closed. It keeps nothing that a password manager copied.
+Clipboard keeps each copy, even while the panel is closed. It keeps nothing that a password manager copied.
 
 - A copied secret, such as an API key, a token, a card number or an IBAN, shows masked, never shows in a search, and
   goes after an hour.
-
-- To paste a copy as you type, hold `⌥⌘` and press `V` until the copy you want is selected, then let go to paste it.
-  Press `⌥⌘V` once to keep the float open. To change the key, set Float in Clipboard History's Settings.
+- To change the key of the float, set Float in Clipboard's Settings.
 - To see where a copy came from, set Keep a picture of in its Settings to The window or The whole screen. It's None by
   default. Openspot asks for Screen Recording the first time.
-- To choose how long it keeps a copy, set Keep history in its Settings: from 1 day to 365 days, 30 days by default. Keep
-  for in the Timeline's Settings ends it sooner when it's shorter.
-
+- To choose how long it keeps a copy, set Keep history in its Settings: from Never to 365 days, 30 days by default.
+  Never keeps no new copy. Keep for in the Timeline's Settings ends it sooner when it's shorter.
 - It locks when Openspot starts and after 15 minutes that you don't look. To see your copies again, click View Timeline,
-  or press Return on Your Timeline is locked in Clipboard History, and use Touch ID or your login password.
+  or press Return on Your Timeline is locked in Clipboard, and use Touch ID or your login password.
 - It encrypts each copy with a key that only your Mac keeps, so other apps and your backups can't read it. A long text,
   a picture and a file stay as they are for now.
 - It keeps its own copy of a picture, or of a file up to 25 MB, so the entry still pastes after you delete the file.

@@ -157,10 +157,14 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertNil(command(kind: .slider).openTitle(hasItem: false))
     }
 
-    func testMovingStopsAtEachEnd() throws {
+    func testAMovePastAnEndGoesRoundAndAHeldKeyStops() throws {
         var menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
 
-        menu.move(by: -3)
+        menu.move(by: -1, isRepeat: true)
+        XCTAssertEqual(menu.selected, 0)
+        menu.move(by: -1)
+        XCTAssertEqual(menu.selected, 3)
+        menu.move(by: 1)
         XCTAssertEqual(menu.selected, 0)
         menu.move(by: 30)
         XCTAssertEqual(menu.selected, 3)

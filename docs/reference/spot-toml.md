@@ -220,7 +220,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `apps`        | Ask another app to quit. | `app quit` with a bundle ID | Nothing | |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, and `timeline pause`, `timeline resume`, `timeline delete`, `timeline lock`, `timeline unlock` and `timeline open`, which only people make | Nothing | |
-| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
+| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add`, `attachment add clipboard` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
 | `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
@@ -271,7 +271,7 @@ names each one, with why, and the review shows each:
 
 ```toml
 [uses.spots]
-"clipboard-history" = "Opens your clipboard history."
+"clipboard" = "Opens your clipboard."
 
 [uses.app]
 "theme use" = "Switches to the theme you pick."
@@ -474,7 +474,7 @@ runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't
 [Talk to other spots](../connect/other-spots.md).
 
 A spot bound as `history` opens on `⌘Y` in place of the Timeline, such as
-`history = { spot = "clipboard-history" }`.
+`history = { spot = "reminders" }`.
 
 ## [events.\<name\>]
 

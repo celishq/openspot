@@ -560,7 +560,7 @@ final class Timeline: Sendable {
         calendar.startOfDay(for: date).addingTimeInterval(Double(days) * 86_400)
     }
 
-    private static let moved = ["clipboard": "clipboard-history"]
+    private static let moved = ["clipboard-history": "clipboard"]
     static let secretAge: TimeInterval = 3_600
     static let lockAfter: TimeInterval = 900
 

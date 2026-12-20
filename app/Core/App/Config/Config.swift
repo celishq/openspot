@@ -72,6 +72,7 @@ public struct Config: Equatable, Sendable {
             guard let store = store(of: table) else { continue }
             if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
         }
+        for (old, new) in Self.merged { merge(old, into: new) }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
@@ -117,6 +118,24 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: faults.append("config.toml: columns is 4, 6 or 8.")
         }
+    }
+
+    private static let merged = ["clipboard-history": "clipboard"]
+
+    private mutating func merge(_ old: String, into new: String) {
+        guard settings.contains(where: { $0.spot == old }) || keys.contains(where: { $0.spot == old }) || arrangement.choices.contains(where: { $0.id == old }) || actions.contains(where: { $0.spot == old }) else { return }
+        let taken = Set(settings.filter { $0.spot == old }.map(\.key)).union([ReservedSetting.enabled])
+        settings = settings.compactMap { setting in
+            if setting.spot == new, taken.contains(setting.key) { return nil }
+            return setting.spot == old ? KeptSetting(spot: new, key: setting.key, value: setting.value) : setting
+        }
+        let acts = Set(keys.filter { $0.spot == old }.map(\.act))
+        keys = keys.compactMap { key in
+            if key.spot == new, acts.contains(key.act) { return nil }
+            return key.spot == old ? GlobalKey(spot: new, act: key.act, trigger: key.trigger) : key
+        }
+        arrangement = SpotChoices(choices: arrangement.choices.filter { $0.id != old })
+        actions.removeAll { $0.spot == old }
     }
 
     public var text: String {
