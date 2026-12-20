@@ -43,7 +43,7 @@ extension OpenspotApp: PanelRoom {
 
     func drawPaneStill() {
         guard let hub else { return }
-        paneStudio.draw(beside: hub)
+        paneCamera.shoot(hub)
     }
 
     func standAside(_ isAside: Bool) {
