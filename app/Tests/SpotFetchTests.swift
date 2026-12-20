@@ -127,6 +127,19 @@ final class SpotFetchTests: SpotRunsCase {
         XCTAssertEqual(title, "no-account")
     }
 
+    func testAFetchOfOpenspotsApiReachesTheApiOfTheBuild() async throws {
+        runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, servers: .local)
+        answer("http://localhost:8792/alerts/senders", body: "item=CI\n")
+        let sheet = try fetching(uses: "[uses.network]\n\"api.openspot.sh\" = \"Reads your senders.\"\n", """
+        const answer = await env.fetch("https://api.openspot.sh/alerts/senders")
+        return `item=${text}\\ntitle=${(await answer.text()).trim()} ${answer.url}\\n`
+        """)
+
+        let title = try await titled(sheet, "api")
+
+        XCTAssertEqual(title, "item=CI http://localhost:8792/alerts/senders")
+    }
+
     func testAnAuthorizeThatIsNotABooleanIsATypeError() async throws {
         let sheet = try fetching("""
         try {

@@ -69,7 +69,9 @@ final class SpotEnv: Sendable {
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil)
+        let declared = URL(string: url)
+        let reached = declared.map(fetching.servers.reached)?.absoluteString ?? url
+        return await fetching.answer(reached, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil, declared: declared)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

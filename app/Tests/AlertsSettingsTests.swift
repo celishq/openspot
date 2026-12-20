@@ -9,11 +9,6 @@ final class AlertsSettingsTests: PanelCase {
         Repo.root.appendingPathComponent("app/defaults.toml")
     }
 
-    override func places() -> AppPlaces {
-        let servers = OpenspotServers(store: OpenspotServers.local.store, registry: OpenspotServers.local.registry, api: api)
-        return AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk, fetch: Fetch(configuration: FakeWeb.configuration, wait: 30, servers: servers), network: storeNetwork)
-    }
-
     override func setUpFolder() throws {
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("core/alerts.spot"), to: core.appendingPathComponent("alerts.spot"))
@@ -22,6 +17,7 @@ final class AlertsSettingsTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try model.files.account.keep(try DemoAccount.alice.key())
+        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, servers: OpenspotServers(store: OpenspotServers.local.store, registry: OpenspotServers.local.registry, api: api))
         serve("/alerts", body: "")
         let used = Date().addingTimeInterval(-7200).formatted(.iso8601)
         serve("/alerts/senders", body: "item=CI\nmade=2026-12-20T10:00:00Z\nused=\(used)\nnotify=true\n\nitem=Home server\nmade=2026-12-19T10:00:00Z\nnotify=false\n")
@@ -67,13 +63,15 @@ final class AlertsSettingsTests: PanelCase {
 
     func testSettingsListTheSendersOfTheServerEachWithItsNotifySwitchAndSayHowThisMacReads() async throws {
         try await wait("this Mac") { self.titles("delivery") == ["This Mac"] }
+        let read = try XCTUnwrap(asked("/alerts/senders").first)
+        XCTAssertTrue(read.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
 
         XCTAssertEqual(try item("CI").isOn, true)
         XCTAssertEqual(try item("Home server").isOn, false)
         XCTAssertEqual(try item("CI").subtitle, "Sent 2h ago")
         XCTAssertEqual(try item("Home server").subtitle, "Never sent")
         XCTAssertEqual(try row("senders").detail?.isEmpty, false)
-        XCTAssertEqual(book.given["alerts/delivery"]?.items.first?.subtitle, "Every minute")
+        XCTAssertEqual(book.given["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
         XCTAssertNil(book.given["alerts/delivery"]?.remove)
         XCTAssertEqual(book.given["alerts/senders"]?.remove?.id, "revoke")
         XCTAssertNotNil(book.given["alerts/senders"]?.new)

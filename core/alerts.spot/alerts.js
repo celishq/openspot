@@ -17,6 +17,15 @@ const answersKey = "answers"
 /** The cache key of the alert and the button whose form is open. */
 const askingKey = "asking"
 
+/** The cache key of whether your account has a sender, so that Alerts reads the server. */
+const sendersKey = "senders"
+
+/** The cache key of each answer to an alert of the server that the server has not taken yet, by its key. */
+const unsentKey = "unsent"
+
+/** The address of Openspot's api, which keeps your senders and the alerts they send. */
+const api = "https://api.openspot.sh/alerts"
+
 /** The most alerts that wait at once, and the most answers kept. */
 const limit = 20
 
@@ -79,7 +88,7 @@ function isQuestion(alert) {
 
 /** The card's id of an alert. */
 function keyOf(alert) {
-  return `local.${alert.id}`
+  return alert.remote ? `remote.${alert.remote}` : `local.${alert.id}`
 }
 
 /** An alert as the card and the sheet show it: its buttons, whether it waits, and its seconds left. */
@@ -128,12 +137,93 @@ async function remember(alert, words, icon, env) {
   await env.timeline.add({ text: alert.title, title: alert.title, detail, icon, key: alert.id }).catch(() => {})
 }
 
-/** Ends an alert: it leaves the card, its answer is kept, and the Timeline says how it ended. */
+/** Ends an alert: it leaves the card, its answer is kept or sent to the server, and the Timeline says how it ended. */
 async function end(alert, answer, words, env) {
   const alerts = await kept(env, alertsKey, [])
   await keep(env, alertsKey, alerts.filter((one) => keyOf(one) !== keyOf(alert)))
-  await keepAnswer(alert.id, answer, env)
+  if (alert.remote) await post(alert.remote, answer, env)
+  else await keepAnswer(alert.id, answer, env)
   await remember(alert, words, "bell", env)
+}
+
+/** A call to the api, signed as your account, that gives back its answer or throws with the server's reason. */
+async function call(path, env, method = "GET", body) {
+  const answer = await env.fetch(api + path, { method, body, headers: body ? { "Content-Type": "text/plain; charset=utf-8" } : {}, authorize: true })
+  if (answer.ok || answer.status === 404 || answer.status === 409) return answer
+  const why = await answer.json().then((refusal) => refusal.error, () => "")
+  throw new Error(why || `The server answered ${answer.status}.`)
+}
+
+/** Lines of `key=value`, each new line in a value written as `\n`. */
+function lines(values) {
+  return Object.entries(values).map(([key, value]) => `${key}=${String(value).replace(/\n/g, "\\n")}\n`).join("")
+}
+
+/** A part of a path, such as the name of a sender. */
+function part(name) {
+  return encodeURIComponent(name)
+}
+
+/** Sends the answer to an alert of the server, or keeps it to send again when the server can't be reached. */
+async function post(key, answer, env) {
+  const unsent = await kept(env, unsentKey, {})
+  try {
+    await call(`/${part(key)}/answer`, env, "POST", lines(answer))
+    if (!unsent[key]) return
+    delete unsent[key]
+  } catch {
+    unsent[key] = answer
+  }
+  await keep(env, unsentKey, unsent)
+}
+
+/** An alert of the server, from an item that `GET /alerts` gives. */
+function remoteAlert(block) {
+  const alert = Object.fromEntries(["id", "title", "detail", "icon", "from", "approve", "reject", "form", "view"].map((key) => [key, block[key] || undefined]))
+  return { ...alert, remote: block.item, notify: block.notify === "true", due: Date.parse(block.due) }
+}
+
+/** Reads the alerts of the server once your account has a sender: sends each answer it hasn't taken yet, then puts
+ * each of its alerts on the card in place of the ones it no longer has. */
+async function read(env) {
+  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== "true") return
+  let listed
+  try {
+    listed = openspot.blocks(await (await call("", env)).text()).filter((block) => block.item && block.title && block.due).map(remoteAlert)
+  } catch {
+    return
+  }
+  const keys = new Set(listed.map((alert) => alert.remote))
+  const unsent = await kept(env, unsentKey, {})
+  const answered = new Set(Object.keys(unsent))
+  for (const key of answered) if (keys.has(key)) await post(key, unsent[key], env)
+  const now = Date.now()
+  const alerts = await kept(env, alertsKey, [])
+  const fresh = listed.filter((alert) => alert.due > now && !answered.has(alert.remote))
+  const gone = alerts.filter((alert) => alert.remote && !fresh.some((one) => one.remote === alert.remote))
+  const arrived = fresh.filter((alert) => !alerts.some((one) => one.remote === alert.remote))
+  let next = alerts.filter((alert) => !gone.includes(alert)).map((alert) => (alert.remote ? fresh.find((one) => one.remote === alert.remote) : alert))
+  for (const alert of arrived) next = placed(next, alert)
+  if (JSON.stringify(next) !== JSON.stringify(alerts)) await keep(env, alertsKey, next)
+  const left = await kept(env, unsentKey, {})
+  const listedUnsent = Object.fromEntries(Object.entries(left).filter(([key]) => keys.has(key)))
+  if (Object.keys(listedUnsent).length !== Object.keys(left).length) await keep(env, unsentKey, listedUnsent)
+  for (const alert of gone) await remember(alert, "Closed", "bell", env)
+  for (const alert of arrived) await remember(alert, buttonsOf(alert).length ? "Waiting" : null, "bell.badge", env)
+  const notified = arrived.filter((alert) => alert.notify)
+  if (notified.length && !(await panelOpen(env))) return tell(notified[0], env, true)
+  if (arrived.length) await tell(arrived[0], env)
+}
+
+/** Whether the panel is open. */
+async function panelOpen(env) {
+  return openspot.blocks(await env.panel.state().catch(() => ""))[0]?.open === "true"
+}
+
+/** Keeps whether your account has a sender, so that Alerts reads the server only then. */
+async function keepSenders(has, env) {
+  const value = has ? "true" : ""
+  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== value) await env.cache.set(sendersKey, value)
 }
 
 /** The alerts that wait, after each one whose time ran out has ended. */
@@ -156,9 +246,9 @@ async function pressed(input, env) {
   return (await waiting(env, Date.now())).find((alert) => keyOf(alert) === key)
 }
 
-/** The alert with the id, which a program sent. */
+/** The alert with the id, which a program on this Mac sent. */
 function byID(alerts, id) {
-  return alerts.find((alert) => alert.id === id)
+  return alerts.find((alert) => !alert.remote && alert.id === id)
 }
 
 /** Whether the Alerts card is on the panel. */
@@ -167,9 +257,9 @@ async function onPanel(env) {
   return listed.find((spot) => spot.item === "alerts")?.panel === "true"
 }
 
-/** Shows a notification of an alert that arrived while the card is off the panel. */
-async function tell(alert, env) {
-  if (await onPanel(env)) return
+/** Shows a notification of an alert that arrived while the card is off the panel, or always when it must. */
+async function tell(alert, env, always = false) {
+  if (!always && (await onPanel(env))) return
   await env.notify(alert.title, { detail: alert.from ? `From ${alert.from}` : undefined }).catch(() => {})
 }
 
@@ -292,8 +382,12 @@ async function formOf(alert, button, env) {
   return `form=save\ntitle=${alert.title.replace(/\n/g, " ")}\n${alert.detail ? `detail=${alert.detail.replace(/\n/g, " ")}\n` : ""}\n${alert.form}`
 }
 
-/** The frame of the card or the sheet. */
-async function frame(input, env) {
+/** The events of an open of the panel, at which Alerts reads the server. */
+const openings = ["openspot.panel.open", "openspot.spot.want"]
+
+/** The frame of the card or the sheet, after a read of the server at each open of the panel and each minute. */
+async function frame(input, env, reads) {
+  if (reads || openings.includes(input["openspot.event"])) await read(env)
   const now = Date.now()
   const alerts = (await waiting(env, now)).map((alert) => shown(alert, now))
   if (!alerts.length && (await sheetShows(input, env))) return emptyPage()
@@ -313,7 +407,11 @@ function lastSent(used, now) {
 /** The senders of your account as the rows of the Senders setting, each with when it last sent and its notify switch,
  * or none when the server can't be read. */
 async function senderRows(env) {
-  const listed = openspot.blocks(await env.alert.senderList().catch(() => ""))
+  let listed = []
+  try {
+    listed = openspot.blocks(await (await call("/senders", env)).text()).filter((block) => block.item)
+    await keepSenders(listed.length > 0, env)
+  } catch {}
   const now = new Date()
   return [
     { frame: "" },
@@ -349,7 +447,7 @@ export default {
     return frame(input, env)
   },
   async every(input, env) {
-    return frame(input, env)
+    return frame(input, env, true)
   },
   async send(input, env) {
     const { alert, lasts } = given(input)
@@ -396,7 +494,7 @@ export default {
     await end(alert, { status: "closed" }, "Closed", env)
   },
   async list(input, env) {
-    return { id: (await waiting(env, Date.now())).map((alert) => alert.id) }
+    return { id: (await waiting(env, Date.now())).filter((alert) => !alert.remote).map((alert) => alert.id) }
   },
   async choose(input, env) {
     const alert = await pressed(input, env)
@@ -423,22 +521,25 @@ export default {
     return [
       { frame: "" },
       { box: "list", role: "list" },
-      { item: "mac", parent: "list", title: "This Mac", detail: "Every minute", icon: "laptopcomputer" },
+      { item: "mac", parent: "list", title: "This Mac", detail: "When you open the panel", icon: "laptopcomputer" },
     ]
   },
   async add(input, env) {
     const name = (input.name || "").trim()
     if (!name) return nameForm()
-    const added = openspot.blocks(await env.alert.senderAdd(name))[0] || {}
-    return tokenForm(name, added.url)
+    const answer = await call("/senders", env, "POST", lines({ name }))
+    const token = openspot.blocks(await answer.text())[0]?.token
+    if (!token) throw new Error(`The server gave no token for ${name}.`)
+    await keepSenders(true, env)
+    return tokenForm(name, `${answer.url.replace(/\/senders$/, "")}/${token}`)
   },
   async copy(input, env) {
     await env.clipboard.copy(undefined, { stdin: input.command })
   },
   async revoke(input, env) {
-    await env.alert.senderRemove(input["openspot.item"])
+    await call(`/senders/${part(input["openspot.item"])}`, env, "DELETE")
   },
   async notify(input, env) {
-    await env.alert.senderNotify(input["openspot.item.data.name"], input["openspot.value"] === "true" ? "on" : "off")
+    await call(`/senders/${part(input["openspot.item.data.name"])}`, env, "POST", lines({ notify: input["openspot.value"] === "true" }))
   },
 }

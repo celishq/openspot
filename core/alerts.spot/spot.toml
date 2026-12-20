@@ -7,9 +7,12 @@ size = ["strip", "large"]
 places = ["card"]
 
 [uses]
-app = "Reads and answers the alerts that programs send."
+app = "Sees whether its card is on the open panel, and opens its Settings."
 timeline = "Keeps each alert and how it ended."
 clipboard = "Copies the command that sends an alert."
+
+[uses.network]
+"api.openspot.sh" = { why = "Keeps your senders, and reads and answers the alerts they send.", authorize = true }
 
 [on]
 "openspot.panel.open" = true
