@@ -1,5 +1,6 @@
-/** The alerts that programs send with `openspot alert`. The card shows a page for each alert that waits on the panel,
- * in the order `openspot alert list` gives, and takes no room when none waits. A page is the default view of the
+/** The alerts that programs send with `openspot spot run alerts send`, and that spots that bind Alerts send with
+ * `alerts.send`. Alerts keeps each alert in its cache until it ends, and keeps each answer for `answer` to read. The card
+ * shows a page for each alert, an ask before a tell, and takes no room when none waits. A page is the default view of the
  * alert's words and buttons, or the sender's own view, never a mix. Return presses the main button and ⌫ the other
  * one, or Dismiss on an alert that only tells, and the hint says the time left and who it is from. A button of an
  * alert with a form opens the form, and Save answers with its fields. The sheet lists the same alerts, or, with none,
@@ -7,11 +8,25 @@
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
  * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ revokes one, and each has a Notify switch. */
 
-/** The cache key of what the spot remembers of each alert it has seen, by id. */
-const seenKey = "seen"
+/** The cache key of the alerts that wait, in the order the card shows them. */
+const alertsKey = "alerts"
+
+/** The cache key of the answer of each alert that ended, by its id. */
+const answersKey = "answers"
 
 /** The cache key of the alert and the button whose form is open. */
 const askingKey = "asking"
+
+/** The most alerts that wait at once, and the most answers kept. */
+const limit = 20
+
+/** How long an ask and a tell stay without a timeout, and the longest timeout, in seconds. */
+const askTime = 3600
+const tellTime = 86400
+const longest = 86400
+
+/** The most buttons of an alert. */
+const buttonLimit = 3
 
 /** The words of a button that dismisses an alert that only tells. */
 const dismissTitle = "Dismiss"
@@ -19,19 +34,8 @@ const dismissTitle = "Dismiss"
 /** The words of the alert that a new sender's command sends. */
 const exampleTitle = "Hello from curl"
 
-/** The alerts that `openspot alert list` printed, each with its buttons in order. */
-async function pending(env) {
-  return openspot.blocks(await env.alert.list()).map((block) => ({
-    ...block,
-    waits: block.waits === "true",
-    question: block.question === "true",
-    notify: block.notify === "true",
-    buttons: Object.keys(block).filter((key) => key.startsWith("button.")).map((key) => {
-      const id = key.slice("button.".length)
-      return { id, title: block[key], shortcut: block[`shortcut.${id}`] }
-    }),
-  }))
-}
+/** The seconds of each unit of a timeout. */
+const units = { s: 1, m: 60, h: 3600, d: 86400 }
 
 /** A value kept in the spot's cache, or the fallback. */
 async function kept(env, key, fallback) {
@@ -41,6 +45,132 @@ async function kept(env, key, fallback) {
   } catch {
     return fallback
   }
+}
+
+/** Keeps a value in the spot's cache. */
+async function keep(env, key, value) {
+  await env.cache.set(key, JSON.stringify(value))
+}
+
+/** The seconds of a timeout, such as `90s`, `10m` or `2h`, up to a day. */
+function secondsOf(text) {
+  const match = /^([1-9][0-9]*)([smhd])$/.exec(text)
+  const seconds = match ? Number(match[1]) * units[match[2]] : NaN
+  if (!(seconds <= longest)) throw new Error(`timeout takes a time of up to 24 hours, such as 90s, 10m or 2h: ${text}`)
+  return seconds
+}
+
+/** The buttons of an alert in order, each with its key: Return on the last, ⌫ on the first unless it asks a question. */
+function buttonsOf(alert) {
+  const pressed = alert.view
+    ? openspot.blocks(alert.view).filter((block) => block.button !== undefined).map((block) => ({ id: block.button, title: block.title || block.button }))
+    : [["reject", alert.reject], ["approve", alert.approve]].filter(([, title]) => title).map(([id, title]) => ({ id, title }))
+  const question = isQuestion(alert)
+  return pressed.map((button, place) => ({
+    ...button,
+    shortcut: place === pressed.length - 1 ? "return" : place === 0 && !question ? "backspace" : undefined,
+  }))
+}
+
+/** Whether the form of an alert asks a question: a field with a choice, or one that is required. */
+function isQuestion(alert) {
+  return alert.form ? openspot.blocks(alert.form).some((block) => block.field !== undefined && (String(block.type || "").includes("choice") || block.required === "true")) : false
+}
+
+/** The card's id of an alert. */
+function keyOf(alert) {
+  return `local.${alert.id}`
+}
+
+/** An alert as the card and the sheet show it: its buttons, whether it waits, and its seconds left. */
+function shown(alert, now) {
+  const buttons = buttonsOf(alert)
+  return { ...alert, item: keyOf(alert), buttons, waits: buttons.length > 0, left: Math.max(0, Math.ceil((alert.due - now) / 1000)) }
+}
+
+/** The alert that `send` was given, or why it can't show. */
+function given(input) {
+  const alert = Object.fromEntries(["title", "detail", "icon", "from", "approve", "reject", "form", "view"].map((key) => [key, input[key] || undefined]))
+  if (input.id !== undefined && !/^[A-Za-z0-9._-]{1,64}$/.test(input.id)) throw new Error(`An id takes 1 to 64 letters, digits, ., - or _: ${input.id}`)
+  if (alert.view && (alert.approve || alert.reject)) throw new Error("A view holds its own buttons, such as a button=approve block, so leave out approve and reject.")
+  if (alert.reject && !alert.approve) throw new Error("An alert with reject needs approve too.")
+  const buttons = buttonsOf(alert)
+  if (buttons.length > buttonLimit) throw new Error(`An alert takes up to ${buttonLimit} buttons.`)
+  if (alert.form && !buttons.length) throw new Error("An alert with a form needs approve, or a button in its view, which sends the answer.")
+  return { alert, lasts: input.timeout ? secondsOf(input.timeout) : null }
+}
+
+/** A short random id for an alert that names none. */
+function newID() {
+  return Math.random().toString(36).slice(2, 10)
+}
+
+/** The alerts with an ask before each tell, with the alert put at its place. */
+function placed(alerts, alert) {
+  if (!buttonsOf(alert).length) return [...alerts, alert]
+  const first = alerts.findIndex((one) => !buttonsOf(one).length)
+  return first < 0 ? [...alerts, alert] : [...alerts.slice(0, first), alert, ...alerts.slice(first)]
+}
+
+/** Keeps the answer of an alert for `answer` to read, the newest ones only. */
+async function keepAnswer(id, answer, env) {
+  const answers = await kept(env, answersKey, {})
+  delete answers[id]
+  answers[id] = answer
+  const ids = Object.keys(answers)
+  for (const old of ids.slice(0, Math.max(0, ids.length - limit))) delete answers[old]
+  await keep(env, answersKey, answers)
+}
+
+/** Adds a Timeline entry of an alert that arrived or ended. */
+async function remember(alert, words, icon, env) {
+  const detail = [alert.from ? `From ${alert.from}` : null, words].filter(Boolean).join(" · ")
+  await env.timeline.add({ text: alert.title, title: alert.title, detail, icon, key: alert.id }).catch(() => {})
+}
+
+/** Ends an alert: it leaves the card, its answer is kept, and the Timeline says how it ended. */
+async function end(alert, answer, words, env) {
+  const alerts = await kept(env, alertsKey, [])
+  await keep(env, alertsKey, alerts.filter((one) => keyOf(one) !== keyOf(alert)))
+  await keepAnswer(alert.id, answer, env)
+  await remember(alert, words, "bell", env)
+}
+
+/** The alerts that wait, after each one whose time ran out has ended. */
+async function waiting(env, now) {
+  const alerts = await kept(env, alertsKey, [])
+  const ended = alerts.filter((alert) => alert.due <= now)
+  if (!ended.length) return alerts
+  const left = alerts.filter((alert) => alert.due > now)
+  await keep(env, alertsKey, left)
+  for (const alert of ended) {
+    await keepAnswer(alert.id, { status: "timeout" }, env)
+    await remember(alert, "The time ran out", "bell", env)
+  }
+  return left
+}
+
+/** The alert that a card's button names. */
+async function pressed(input, env) {
+  const key = input["openspot.item.data.alert"]
+  return (await waiting(env, Date.now())).find((alert) => keyOf(alert) === key)
+}
+
+/** The alert with the id, which a program sent. */
+function byID(alerts, id) {
+  return alerts.find((alert) => alert.id === id)
+}
+
+/** Whether the Alerts card is on the panel. */
+async function onPanel(env) {
+  const listed = openspot.blocks(await env.panel.list().catch(() => ""))
+  return listed.find((spot) => spot.item === "alerts")?.panel === "true"
+}
+
+/** Shows a notification of an alert that arrived while the card is off the panel. */
+async function tell(alert, env) {
+  if (await onPanel(env)) return
+  await env.notify(alert.title, { detail: alert.from ? `From ${alert.from}` : undefined }).catch(() => {})
 }
 
 /** The time left of an alert, from its seconds, such as `9m left` or `2h left`. */
@@ -64,7 +194,7 @@ function buttonBlocks(alert, parent) {
     parent,
     class: place === alert.buttons.length - 1 ? "grow bg-accent" : "grow",
     title: button.title,
-    action: "answer",
+    action: "choose",
     shortcut: button.shortcut,
     close: "false",
     "data.alert": alert.item,
@@ -100,7 +230,7 @@ function ownPage(alert) {
     const { [kind]: _, parent, ...rest } = block
     const own = { [kind]: `${id}.${name}`, parent: parent ? `${id}.${parent}` : id, ...rest }
     if (kind !== "button") return own
-    return { ...own, action: "answer", shortcut: keys[name], close: "false", "data.alert": id, "data.button": name }
+    return { ...own, action: "choose", shortcut: keys[name], close: "false", "data.alert": id, "data.button": name }
   })
 }
 
@@ -132,8 +262,8 @@ function stackFrame(alerts) {
 /** The sheet with no alert: three things to try, and a button that opens the senders. */
 function emptyPage() {
   const facts = [
-    ["terminal", "terminal", "Run openspot alert \"Done\" to try it"],
-    ["ask", "questionmark.bubble", "Add --approve to ask and wait"],
+    ["terminal", "terminal", "Run `openspot spot run alerts send title=Done`"],
+    ["ask", "questionmark.bubble", "Add `approve=Yes` to ask and wait"],
     ["anywhere", "cloud", "Add a sender to send from anywhere"],
   ]
   return [
@@ -156,67 +286,16 @@ async function sheetShows(input, env) {
   return openspot.blocks(await env.panel.state())[0]?.sheet === "alerts"
 }
 
-/** Whether the Alerts card is on the panel. */
-async function onPanel(env) {
-  const listed = openspot.blocks(await env.panel.list().catch(() => ""))
-  return listed.find((spot) => spot.item === "alerts")?.panel === "true"
-}
-
-/** Whether the panel is open. */
-async function panelOpen(env) {
-  return openspot.blocks(await env.panel.state().catch(() => ""))[0]?.open === "true"
-}
-
-/** How an alert that left ended: the answer the spot gave, its time running out, or a close. */
-function outcome(alert, now) {
-  if (alert.answer) return alert.answer
-  return alert.due <= now.getTime() ? "The time ran out" : "Closed"
-}
-
-/** Keeps a Timeline entry for each alert that arrives and each that leaves, with how it ended, and shows a
- * notification for one that arrives while the card is off the panel, or from a sender that notifies while the panel
- * is closed. */
-async function keep(alerts, now, isChange, env) {
-  const seen = await kept(env, seenKey, {})
-  const ids = new Set(alerts.map((alert) => alert.item))
-  const arrived = alerts.filter((alert) => !seen[alert.item])
-  const left = Object.entries(seen).filter(([id]) => !ids.has(id))
-  if (!arrived.length && !left.length) return
-  for (const alert of arrived) {
-    seen[alert.item] = { title: alert.title, from: alert.from, due: now.getTime() + Number(alert.left) * 1000 }
-    await env.timeline.add({ text: alert.title, title: alert.title, detail: alert.from ? `From ${alert.from}` : "Waiting", icon: "bell.badge", key: alert.item }).catch(() => {})
-  }
-  for (const [id, alert] of left) {
-    delete seen[id]
-    const detail = [alert.from ? `From ${alert.from}` : null, outcome(alert, now)].filter(Boolean).join(" · ")
-    await env.timeline.add({ text: alert.title, title: alert.title, detail, icon: "bell", key: id }).catch(() => {})
-  }
-  await env.cache.set(seenKey, JSON.stringify(seen))
-  if (!isChange || !arrived.length) return
-  const notified = !(await onPanel(env)) ? arrived : (await panelOpen(env)) ? [] : arrived.filter((alert) => alert.notify)
-  const first = notified[0]
-  if (first) await env.notify(first.title, { detail: first.from ? `From ${first.from}` : undefined }).catch(() => {})
-}
-
-/** Remembers how the spot answered an alert, for its Timeline entry. */
-async function remember(id, answer, env) {
-  const seen = await kept(env, seenKey, {})
-  if (!seen[id]) return
-  seen[id].answer = answer
-  await env.cache.set(seenKey, JSON.stringify(seen))
-}
-
 /** The form of an alert, which Save sends with the pressed button. */
 async function formOf(alert, button, env) {
   await env.cache.set(askingKey, JSON.stringify({ alert: alert.item, button: button.id, title: button.title }))
   return `form=save\ntitle=${alert.title.replace(/\n/g, " ")}\n${alert.detail ? `detail=${alert.detail.replace(/\n/g, " ")}\n` : ""}\n${alert.form}`
 }
 
-/** The frame of the card or the sheet, after keeping what arrived and left. */
-async function frame(input, env, isChange) {
-  const now = new Date()
-  const alerts = await pending(env)
-  await keep(alerts, now, isChange, env)
+/** The frame of the card or the sheet. */
+async function frame(input, env) {
+  const now = Date.now()
+  const alerts = (await waiting(env, now)).map((alert) => shown(alert, now))
   if (!alerts.length && (await sheetShows(input, env))) return emptyPage()
   return stackFrame(alerts)
 }
@@ -267,28 +346,75 @@ function tokenForm(name, url) {
 
 export default {
   async show(input, env) {
-    return frame(input, env, false)
+    return frame(input, env)
   },
   async every(input, env) {
-    return frame(input, env, false)
+    return frame(input, env)
   },
-  async "openspot.alert.change"(input, env) {
-    return frame(input, env, true)
+  async send(input, env) {
+    const { alert, lasts } = given(input)
+    const now = Date.now()
+    const alerts = await waiting(env, now)
+    const id = input.id || newID()
+    const old = byID(alerts, id)
+    const waits = buttonsOf(alert).length > 0
+    const due = lasts ? now + lasts * 1000 : old && buttonsOf(old).length > 0 === waits ? old.due : now + (waits ? askTime : tellTime) * 1000
+    const fresh = { ...alert, id, due }
+    const others = alerts.filter((one) => one !== old)
+    if (old && buttonsOf(old).length > 0 === waits) {
+      await keep(env, alertsKey, alerts.map((one) => (one === old ? fresh : one)))
+      return { id }
+    }
+    if (old) {
+      await keep(env, alertsKey, placed(others, fresh))
+      return { id }
+    }
+    let room = others
+    if (room.length >= limit) {
+      const oldest = waits ? room.find((one) => !buttonsOf(one).length) : undefined
+      if (!oldest) throw new Error(`${limit} alerts already wait. Try again when one has left.`)
+      room = room.filter((one) => one !== oldest)
+    }
+    await keep(env, alertsKey, placed(room, fresh))
+    const answers = await kept(env, answersKey, {})
+    if (answers[id]) {
+      delete answers[id]
+      await keep(env, answersKey, answers)
+    }
+    await remember(fresh, waits ? "Waiting" : null, "bell.badge", env)
+    await tell(fresh, env)
+    return { id }
   },
   async answer(input, env) {
-    const id = input["openspot.item.data.alert"]
-    const pressed = input["openspot.item.data.button"]
-    const alert = (await pending(env)).find((one) => one.item === id)
-    const button = alert?.buttons.find((one) => one.id === pressed)
+    const id = input.id
+    if (byID(await waiting(env, Date.now()), id)) throw new Error(`The alert ${id} still waits for an answer.`)
+    return (await kept(env, answersKey, {}))[id] || { status: "closed" }
+  },
+  async close(input, env) {
+    const alert = byID(await waiting(env, Date.now()), input.id)
+    if (!alert) throw new Error(`No alert waits with the id ${input.id}.`)
+    await end(alert, { status: "closed" }, "Closed", env)
+  },
+  async list(input, env) {
+    return { id: (await waiting(env, Date.now())).map((alert) => alert.id) }
+  },
+  async choose(input, env) {
+    const alert = await pressed(input, env)
+    const button = alert && buttonsOf(alert).find((one) => one.id === input["openspot.item.data.button"])
     if (!button) return
-    if (alert.form) return formOf(alert, button, env)
-    await env.alert.answer(id, pressed)
-    await remember(id, `You chose ${button.title}`, env)
+    if (alert.form) return formOf(shown(alert, Date.now()), button, env)
+    await end(alert, { button: button.id }, `You chose ${button.title}`, env)
   },
   async dismiss(input, env) {
-    const id = input["openspot.item.data.alert"]
-    await env.alert.close(id)
-    await remember(id, "Dismissed", env)
+    const alert = await pressed(input, env)
+    if (alert) await end(alert, { status: "closed" }, "Dismissed", env)
+  },
+  async save(input, env) {
+    const asking = await kept(env, askingKey, null)
+    const alert = asking && (await waiting(env, Date.now())).find((one) => keyOf(one) === asking.alert)
+    if (!alert) return
+    const fields = Object.fromEntries(Object.entries(input).filter(([key]) => !key.startsWith("openspot.")).map(([key, value]) => [key, [].concat(value).join("\n")]).filter(([, value]) => value !== ""))
+    await end(alert, { button: asking.button, ...fields }, `You chose ${asking.title}`, env)
   },
   async senders(input, env) {
     return senderRows(env)
@@ -314,12 +440,5 @@ export default {
   },
   async notify(input, env) {
     await env.alert.senderNotify(input["openspot.item.data.name"], input["openspot.value"] === "true" ? "on" : "off")
-  },
-  async save(input, env) {
-    const asking = await kept(env, askingKey, null)
-    if (!asking) return
-    const fields = Object.fromEntries(Object.entries(input).filter(([key]) => !key.startsWith("openspot.")).map(([key, value]) => [key, [].concat(value).join("\n")]))
-    await env.alert.answer(asking.alert, asking.button, fields)
-    await remember(asking.alert, `You chose ${asking.title}`, env)
   },
 }

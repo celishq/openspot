@@ -104,25 +104,9 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(asked, [])
     }
 
-    func testOutsideASpotTheAuthorizationOfARequestNeedsTouchID() async throws {
+    func testOutsideASpotTheAuthorizationOfARequestToAnyHostSignsWithNoPrompt() async throws {
         let key = try store.keyMadeOnce()
         await app.set(allows: false)
-        let refused = try await call(["account", "authorize", "https://usage.test/"])
-        await app.set(allows: true)
-
-        let signed = try await call(["account", "authorize", "https://usage.test/"])
-
-        XCTAssertNotEqual(refused.code, 0)
-        XCTAssertEqual(refused.output, "")
-        XCTAssertEqual(try event(of: signed.output).publicKey, key.publicKey)
-        let asked = await app.asked
-        XCTAssertEqual(asked, ["authorize as you to usage.test", "authorize as you to usage.test"])
-    }
-
-    func testOutsideASpotAHostThatAnInstalledSpotNamesIsSignedWithNoPrompt() async throws {
-        let key = try store.keyMadeOnce()
-        await app.set(allows: false)
-        try "export default { show() { return [] } }\n".writeInline(to: folder.appendingPathComponent("spots").spotFile("usage", extension: "js"), toml: "[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n")
 
         let signed = try await call(["account", "authorize", "https://usage.test/"])
 

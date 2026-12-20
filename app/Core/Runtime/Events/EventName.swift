@@ -25,7 +25,6 @@ public enum EventName {
     public static let macWake = "openspot.mac.wake"
     public static let displaySleep = "openspot.display.sleep"
     public static let displayWake = "openspot.display.wake"
-    public static let alertChange = "openspot.alert.change"
 
     public static let sheetOpen = "openspot.sheet.open"
     public static let panelOpen = "openspot.panel.open"

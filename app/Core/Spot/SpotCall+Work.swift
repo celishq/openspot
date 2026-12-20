@@ -219,7 +219,7 @@ extension SpotCall {
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
                 callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun,
-                clock: runs?.clock ?? RunClock(), account: context.account
+                clock: runs?.clock ?? RunClock(), fetch: await runs?.fetch ?? Fetch(), account: context.account, runs: runs, api: await runs?.api
             )
             let begin = Date()
             var first = true

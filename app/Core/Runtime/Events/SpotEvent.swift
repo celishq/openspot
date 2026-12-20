@@ -45,7 +45,6 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.macWake, takesValue: false, words: "when the Mac wakes", runsAlone: true),
         SpotEvent(name: EventName.displaySleep, takesValue: true, words: "when a display goes dark", runsAlone: true),
         SpotEvent(name: EventName.displayWake, takesValue: true, words: "when a display lights", runsAlone: true),
-        SpotEvent(name: EventName.alertChange, takesValue: false, words: "when an alert comes, changes or leaves")
     ]
 
     public static func named(_ name: String) -> SpotEvent? {

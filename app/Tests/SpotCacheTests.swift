@@ -134,6 +134,24 @@ final class SpotCacheTests: SpotRunsCase {
         try await wait("the sheet after the set") { sheet.list.all.first?.title == "new" }
     }
 
+    func testASetShowsTheCardOnTheOpenPanelAgain() async throws {
+        let card = try inline(toml: "places = ['card']\n[on]\n\"openspot.panel.open\" = true", """
+        export default {
+          async show(_, env) {
+            const word = await env.cache.get("word")
+            return [{ frame: "", class: "gap-inner" }, { text: "word", value: word ? word.value : "none" }]
+          },
+        }
+        """)
+        runs.take(panel: ["script"])
+        runs.panelOpened()
+        try await wait("the first card") { card.state.face.node("word")?.block.value("value") == "none" }
+
+        try SpotEnv(spot: card.spot, cache: cache, runs: runs, clock: clock.value).keep("new", as: "word")
+
+        try await wait("the card after the set") { card.state.face.node("word")?.block.value("value") == "new" }
+    }
+
     func testTheAgeOfAKeptValueAndItsFillComeFromTheClockOfTheRuns() throws {
         let spot = try filling("1m").spot
         let env = SpotEnv(spot: spot, cache: cache, clock: clock.value)

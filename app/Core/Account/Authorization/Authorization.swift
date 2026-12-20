@@ -18,16 +18,9 @@ struct Authorization: Sendable {
         self.key = key
     }
 
-    init(caller: Spot?, account: Account?, installed: Set<AuthorizedHost> = []) {
-        let local = OpenspotServers.of() == .local
-        let unasked = Self.unaskedHosts(of: caller, installed: installed)
-        if let caller {
-            self.init(reach: .hosts(unasked, spot: caller.name), local: local) { _ in try account?.signInKey() }
-        } else {
-            self.init(reach: .anyHost, local: local) { host in
-                unasked.contains(host) ? try account?.signInKey() : try await account?.signing(to: "authorize as you to \(host.text)")
-            }
-        }
+    init(caller: Spot?, account: Account?) {
+        let reach = caller.map { Reach.hosts(Set($0.authorizedHosts.keys), spot: $0.name) } ?? .anyHost
+        self.init(reach: reach, local: OpenspotServers.of() == .local) { _ in try account?.signInKey() }
     }
 
     static func reading(_ hosts: Set<AuthorizedHost>, as account: AccountStore?) -> Authorization {

@@ -14,14 +14,37 @@ clipboard = "Copies the command that sends an alert."
 [on]
 "openspot.panel.open" = true
 "openspot.sheet.open" = true
-"openspot.alert.change" = true
 every = 60
 
 [settings]
 senders = { type = "[item]", title = "Senders", icon = "paperplane", description = "A sender lets a server, a CI job or any app send you alerts over the web. Add one, copy its command, and run it where your program runs." }
 delivery = { type = "[item]", title = "Delivery" }
 
+[actions.send]
+inputs.title = { type = "text", required = true }
+inputs.detail = "text"
+inputs.icon = "text"
+inputs.from = "text"
+inputs.approve = "text"
+inputs.reject = "text"
+inputs.form = "text"
+inputs.view = "text"
+inputs.id = "text"
+inputs.timeout = "text"
+outputs.id = "text"
+
 [actions.answer]
+inputs.id = { type = "text", required = true }
+outputs.button = "text"
+outputs.status = "text"
+
+[actions.close]
+inputs.id = { type = "text", required = true }
+
+[actions.list]
+outputs.id = "[text]"
+
+[actions.choose]
 
 [actions.dismiss]
 

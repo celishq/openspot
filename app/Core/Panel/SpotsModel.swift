@@ -165,8 +165,6 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
-    public let alerts: Alerts
-    @ObservationIgnored let alertDevice: AlertDevice
     public let waitLine: WaitLine
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
@@ -406,8 +404,6 @@ public final class SpotsModel {
         self.runs = runs
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
-        alerts = Alerts(clock: runs.clock)
-        alertDevice = AlertDevice(server: AlertServer(fetch: files.fetch, account: files.account), alerts: alerts, defaults: files.defaults, clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
         attachmentPose = DueWatch(clock: runs.clock)
@@ -420,7 +416,6 @@ public final class SpotsModel {
             bringParts(of: id, bring)
         }
         settingsBook.model = self
-        alerts.changed = { [weak self] in self?.runs.raise(.named(EventName.alertChange, value: nil)) }
     }
 
     public var config: Config {
@@ -501,7 +496,6 @@ public final class SpotsModel {
         loading = task
         await task.value
         readLocks()
-        alertDevice.start()
     }
 
     @concurrent
@@ -664,7 +658,6 @@ public final class SpotsModel {
             selection = firstCard
             openAttachment()
             askAnswers()
-            alertDevice.readNow()
             host.nextFrame { [weak self] in
                 self?.isShown = true
                 self?.recordAskedField()
@@ -725,7 +718,6 @@ public final class SpotsModel {
 
     public func quit() {
         settingsBook.forgetCopiedSecret()
-        alertDevice.stop()
         runs.quit()
         switch changeAtQuit {
         case .forget: try? AppState(places: files).forget()

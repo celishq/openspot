@@ -42,12 +42,6 @@ public protocol RunningApp: Sendable {
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
-    func answer(to alert: PanelAlert) async -> AlertEnd
-    func removeAlert(_ key: PanelAlert.Key) async
-    func alerts() async -> [PanelAlert]
-    func answerAlert(_ id: PanelAlert.ID, pressing button: String, values: [String: String]) async throws
-    func closeAlert(_ id: PanelAlert.ID) async throws
-    func keepAlertSenders(_ hasSenders: Bool, of account: String) async
 }
 
 extension RunningApp {
@@ -55,27 +49,7 @@ extension RunningApp {
         await open(FlowSheet(spot: id))
     }
 
-    public func answer(to alert: PanelAlert) async -> AlertEnd {
-        .stopped
-    }
-
-    public func removeAlert(_ key: PanelAlert.Key) async {}
-
-    public func alerts() async -> [PanelAlert] {
-        []
-    }
-
-    public func answerAlert(_ id: PanelAlert.ID, pressing button: String, values: [String: String]) async throws {
-        throw SpotError.failed(1, "No alert has the id \(id.uuidString.lowercased()).")
-    }
-
-    public func closeAlert(_ id: PanelAlert.ID) async throws {
-        throw SpotError.failed(1, "No alert has the id \(id.uuidString.lowercased()).")
-    }
-
     public func openTimeline(spot: String?) async {}
-
-    public func keepAlertSenders(_ hasSenders: Bool, of account: String) async {}
 
     public func leave(_ id: String) async -> Bool {
         await pop(id, all: false)

@@ -23,13 +23,17 @@ public struct TerminalRun {
     let clock: RunClock
     let fetch: Fetch
     let account: Account?
+    let runs: SpotRuns?
+    let api: CommandAPI?
 
     public init(spot: Spot, handler: String?, input: String?) {
         self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch(), account: Account? = nil) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch(), account: Account? = nil, runs: SpotRuns? = nil, api: CommandAPI? = nil) {
         self.account = account
+        self.runs = runs
+        self.api = api
         self.clock = clock
         self.fetch = fetch
         self.usage = usage
@@ -95,7 +99,9 @@ public struct TerminalRun {
     }
 
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
-        let script = InlineScript(spot: spot, api: nil, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: environment ?? ProcessInfo.processInfo.environment)
+        let base = environment ?? ProcessInfo.processInfo.environment
+        let env = SpotEnv(spot: spot, cache: runs?.cache ?? .standard(environment: base), fetch: fetch, runs: runs, clock: clock, authorization: Authorization(caller: spot, account: account))
+        let script = InlineScript(spot: spot, api: api, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: base, env: env)
         defer { script.end() }
         let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil)
         script.send(call)

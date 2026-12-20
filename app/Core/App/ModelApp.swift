@@ -21,30 +21,6 @@ public struct ModelApp: RunningApp {
         await MainActor.run { (model.actCount, model.isFirstLaunch) }
     }
 
-    public func answer(to alert: PanelAlert) async -> AlertEnd {
-        await model.alerts.wait(for: alert)
-    }
-
-    public func removeAlert(_ key: PanelAlert.Key) async {
-        await model.alerts.remove(key)
-    }
-
-    public func alerts() async -> [PanelAlert] {
-        await model.alerts.pending
-    }
-
-    public func answerAlert(_ id: PanelAlert.ID, pressing button: String, values: [String: String]) async throws {
-        try await model.alerts.answer(id, pressing: button, values: values)
-    }
-
-    public func closeAlert(_ id: PanelAlert.ID) async throws {
-        try await model.alerts.close(id)
-    }
-
-    public func keepAlertSenders(_ hasSenders: Bool, of account: String) async {
-        await model.alertDevice.keep(hasSenders: hasSenders, of: account)
-    }
-
     public func slowMotion(_ isOn: Bool?) async -> Bool? {
         await MainActor.run { model.slowMotion(isOn) }
     }

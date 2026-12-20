@@ -123,33 +123,4 @@ final class AlertsSettingsTests: PanelCase {
         try await wait("the switch") { self.asked("/alerts/senders/Home%20server").first?.httpMethod == "POST" }
         XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/senders/Home%20server").first)), "notify=true\n")
     }
-
-    func testAnAlertFromASenderThatNotifiesShowsANotificationWhileThePanelIsClosed() async throws {
-        host.heldFrames = []
-        model.panelWillShow()
-        host.passFrame()
-        host.heldFrames = nil
-        try await wait("the open panel") { self.model.isShown && self.model.runsByID["alerts"]?.answered != nil }
-        model.panelWillHide()
-        let due = Date().addingTimeInterval(600).formatted(.iso8601)
-        serve("/alerts", body: "item=k1\nfrom=Home server\nnotify=false\ntitle=Disk is full\ndue=\(due)\n\nitem=k2\nfrom=CI\nnotify=true\ntitle=Build passed\ndue=\(due)\n")
-
-        model.alertDevice.readNow()
-
-        try await wait("the notification") { self.model.toasts.queue.contains { $0.note.words == "Build passed" } }
-        XCTAssertFalse(model.toasts.queue.contains { $0.note.words == "Disk is full" })
-        XCTAssertEqual(model.panelState.values["open"], "false")
-    }
-
-    func testAnAlertFromASenderThatNotifiesShowsNoNotificationWhileThePanelIsOpen() async throws {
-        model.panelWillShow()
-        try await wait("the open panel") { self.model.isShown && self.model.runsByID["alerts"]?.answered != nil }
-        let due = Date().addingTimeInterval(600).formatted(.iso8601)
-        serve("/alerts", body: "item=k2\nfrom=CI\nnotify=true\ntitle=Build passed\ndue=\(due)\n")
-
-        model.alertDevice.readNow()
-
-        try await wait("the entry of the alert") { self.model.runs.timeline.list(Timeline.Query(spots: ["alerts"]), at: Date())?.isEmpty == false }
-        XCTAssertFalse(model.toasts.queue.contains { $0.note.words == "Build passed" })
-    }
 }
