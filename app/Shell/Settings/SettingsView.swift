@@ -44,7 +44,7 @@ struct SettingsView: PageView {
         }
         .pageSheet(isPresented: $isAboutShown) { about }
         .pageSheet(isPresented: $isThemeAsked) { themeForm }
-        .pageSheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
+        .sheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
             if let session = model.settingsForm { SettingsFormSheet(model: model, session: session) }
         }
         .pageSheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }

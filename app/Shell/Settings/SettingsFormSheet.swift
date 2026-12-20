@@ -7,14 +7,11 @@ struct SettingsFormSheet: View {
 
     var body: some View {
         let draft = session.draft
-        VStack(spacing: 0) {
-            DialogHead(title: draft.form.title, line: nil) { SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile) }
-                .padding([.horizontal, .top], SpotTokens.dialogInset)
+        Dialog(title: draft.form.title, line: nil) {
+            SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile)
+        } content: {
             if draft.form.isStacked {
-                VStack(alignment: .leading, spacing: SpotTokens.dialogInset) {
-                    ForEach(draft.form.fields, id: \.name) { stacked($0, in: draft) }
-                }
-                .padding(SpotTokens.dialogInset)
+                ForEach(draft.form.fields, id: \.name) { stacked($0, in: draft) }
             } else {
                 Form {
                     if let sole = draft.form.soleChoice {
@@ -26,22 +23,19 @@ struct SettingsFormSheet: View {
                 .formStyle(.grouped)
                 .frame(height: SpotTokens.pageFormHeight)
             }
-            DialogFoot {
-                if draft.isWhole {
-                    Button("Done") { model.cancelSettingsForm() }
-                        .buttonStyle(.dialogMain)
-                        .keyboardShortcut(.defaultAction)
-                } else {
-                    Button(draft.escapeWords) { model.cancelSettingsForm() }
-                        .keyboardShortcut(.cancelAction)
-                    Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
-                        .buttonStyle(.dialogMain)
-                        .keyboardShortcut(.return, modifiers: .command)
-                }
+        } buttons: {
+            if draft.isWhole {
+                Button("Done") { model.cancelSettingsForm() }
+                    .buttonStyle(.dialogMain)
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button(draft.escapeWords) { model.cancelSettingsForm() }
+                    .keyboardShortcut(.cancelAction)
+                Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
+                    .buttonStyle(.dialogMain)
+                    .keyboardShortcut(.return, modifiers: .command)
             }
-            .padding([.horizontal, .bottom], SpotTokens.dialogInset)
         }
-        .frame(width: SpotTokens.pageSheetWidth)
     }
 
     private func stacked(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
