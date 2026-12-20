@@ -41,6 +41,10 @@ public struct ModelApp: RunningApp {
         try await model.alerts.close(id)
     }
 
+    public func keepAlertSenders(_ hasSenders: Bool, of account: String) async {
+        await model.alertDevice.keep(hasSenders: hasSenders, of: account)
+    }
+
     public func slowMotion(_ isOn: Bool?) async -> Bool? {
         await MainActor.run { model.slowMotion(isOn) }
     }

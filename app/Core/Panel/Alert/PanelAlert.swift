@@ -29,6 +29,8 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
     public let icon: Icon?
     let view: String?
     let form: String?
+    let remote: String?
+    let notifies: Bool
     private let hasTime: Bool
     let fields: [TextBlock]
 
@@ -37,8 +39,10 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         let (view, pressed, fields) = try source.blocks()
         buttons = Self.buttons(of: pressed, isQuestion: Self.isQuestion(fields))
         let lasts = try source.notice.lasts()
-        hasTime = lasts != nil
-        due = now.addingTimeInterval(lasts ?? (buttons.isEmpty ? Self.readTime : Self.answerTime))
+        hasTime = lasts != nil || source.due != nil
+        due = source.due ?? now.addingTimeInterval(lasts ?? (buttons.isEmpty ? Self.readTime : Self.answerTime))
+        remote = source.remote
+        notifies = source.notifies
         key = source.key
         sender = source.spot?.name ?? source.sender
         self.title = title

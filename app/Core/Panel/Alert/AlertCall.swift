@@ -55,13 +55,20 @@ enum AlertCall: NounCall {
         case .addSender(let name):
             return CommandAnswer.work {
                 let token = try await server.addSender(name)
+                if let account = try server.readAccount() { await app.keepAlertSenders(true, of: account) }
                 return "token=\(token)\nurl=\(server.address(of: token))\n"
             }
         case .senders(let form):
-            return CommandAnswer.work { try form.text(of: try await server.senders()) }
+            return CommandAnswer.work {
+                let senders = try await server.senders()
+                if let account = try server.readAccount() { await app.keepAlertSenders(!senders.isEmpty, of: account) }
+                return try form.text(of: senders)
+            }
         case .removeSender(let name):
             return CommandAnswer.work {
                 try await server.removeSender(name)
+                let senders = try await server.senders()
+                if let account = try server.readAccount() { await app.keepAlertSenders(!senders.isEmpty, of: account) }
                 return ""
             }
         case .notify(let name, let isOn):

@@ -47,6 +47,7 @@ public protocol RunningApp: Sendable {
     func alerts() async -> [PanelAlert]
     func answerAlert(_ id: PanelAlert.ID, pressing button: String, values: [String: String]) async throws
     func closeAlert(_ id: PanelAlert.ID) async throws
+    func keepAlertSenders(_ hasSenders: Bool, of account: String) async
 }
 
 extension RunningApp {
@@ -73,6 +74,8 @@ extension RunningApp {
     }
 
     public func openTimeline(spot: String?) async {}
+
+    public func keepAlertSenders(_ hasSenders: Bool, of account: String) async {}
 
     public func leave(_ id: String) async -> Bool {
         await pop(id, all: false)

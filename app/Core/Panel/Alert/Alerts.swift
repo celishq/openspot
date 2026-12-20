@@ -13,6 +13,7 @@ public final class Alerts {
         didSet { if queue != oldValue { changed() } }
     }
     var changed: () -> Void = {}
+    var answered: (PanelAlert, String) -> Void = { _, _ in }
     private var live: [PanelAlert.ID: Live] = [:]
     private let clock: RunClock
 
@@ -58,6 +59,24 @@ public final class Alerts {
         end(try pending(id).id, .closed)
     }
 
+    func take(remote alerts: [PanelAlert]) {
+        let keys = Set(alerts.compactMap(\.remote))
+        for gone in queue.alerts where gone.remote.map({ !keys.contains($0) }) == true { end(gone.id, .stopped) }
+        for alert in alerts {
+            guard let old = queue.alerts.first(where: { $0.remote == alert.remote }) else {
+                _ = add(alert)
+                continue
+            }
+            let new = alert.taking(placeOf: old)
+            guard new != old else { continue }
+            if new.due != old.due {
+                live[new.id]?.limit.cancel()
+                live[new.id]?.limit = limit(of: new)
+            }
+            queue.replace(new)
+        }
+    }
+
     private func pending(_ id: PanelAlert.ID) throws -> PanelAlert {
         guard let alert = queue.alerts.first(where: { $0.id == id }) else {
             throw SpotError.failed(1, "No alert has the id \(id.uuidString.lowercased()). Run `openspot alert list` for the ids.")
@@ -100,6 +119,13 @@ public final class Alerts {
         guard let ended = live.removeValue(forKey: id) else { return }
         ended.limit.cancel()
         ended.program?.resume(returning: end)
+        let alert = queue.alerts.first { $0.id == id }
         queue.remove([id])
+        guard let alert, alert.remote != nil else { return }
+        switch end {
+        case .answered(let answer): answered(alert, answer)
+        case .closed: answered(alert, "status=closed\n")
+        default: break
+        }
     }
 }

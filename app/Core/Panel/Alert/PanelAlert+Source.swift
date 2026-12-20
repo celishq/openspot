@@ -12,6 +12,9 @@ extension PanelAlert {
         var form: String?
         var sender: String?
         var spot: Spot?
+        var remote: String?
+        var notifies = false
+        var due: Date?
 
         var key: Key? {
             notice.id.map { Key(spot: spot?.id, id: $0) }
