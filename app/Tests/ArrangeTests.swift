@@ -104,29 +104,6 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.raisePanel())
     }
 
-    func testEachPressWhileTheHubIsInFrontAsksForAStillOfTheCopyAndTheRaiseDrawsNone() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        try await openHub()
-        let draws = host.paneDraws
-        model.show(tab: .spots)
-        XCTAssertEqual(host.paneDraws, draws + 1)
-        let context = try XCTUnwrap(CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        let still = try XCTUnwrap(context.makeImage())
-        model.keepPaneStill(still)
-
-        model.raisePanel()
-
-        XCTAssertEqual(host.paneFinishes, [true])
-        XCTAssertEqual(host.paneDraws, draws + 1)
-        XCTAssertTrue(model.hub.paneStill === still)
-        model.keepPaneStill(try XCTUnwrap(context.makeImage()))
-        XCTAssertTrue(model.hub.paneStill === still)
-        model.panelWillHide()
-        XCTAssertTrue(model.hub.paneStill === still)
-        XCTAssertEqual(host.paneDraws, draws + 2)
-    }
-
     func testThePanelRaisedOverTheHubOpensThroughItsOwnShowSoItFadesIn() async throws {
         try await spots(["a"])
         model.isShown = true

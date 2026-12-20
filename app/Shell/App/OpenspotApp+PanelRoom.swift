@@ -41,16 +41,6 @@ extension OpenspotApp: PanelRoom {
         if panel?.isVisible == true { panel?.orderFrontRegardless() }
     }
 
-    func drawPaneStill() {
-        guard let hub else { return }
-        paneCamera.shoot(hub)
-    }
-
-    func finishPaneStill() {
-        guard let hub else { return }
-        paneCamera.finish(hub)
-    }
-
     func standAside(_ isAside: Bool) {
         if isAside, let hub {
             panel?.contentView?.alphaValue = 0

@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 
 extension SpotsModel {
@@ -24,7 +23,6 @@ extension SpotsModel {
 
     func showHubWindow(at tab: HubTab) {
         openHub(at: tab)
-        if hub.paneStill != nil { hub.paneStill = nil }
         isShowingHub = true
     }
 
@@ -32,7 +30,6 @@ extension SpotsModel {
     public func raisePanel() -> Bool {
         asOnePress {
             guard isHubOpen else { return false }
-            host.finishPaneStill()
             leaveMenu()
             stopDragWait()
             hub.settlePane()
@@ -44,11 +41,6 @@ extension SpotsModel {
             isRaising = true
             return true
         }
-    }
-
-    public func keepPaneStill(_ still: CGImage) {
-        guard isHubOpen else { return }
-        hub.paneStill = still
     }
 
     func bringPanel() {

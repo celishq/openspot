@@ -242,18 +242,6 @@ final class FakeHost: SpotsHost {
     var rooms: [String] = []
 
     var hintsAtStow: [HintWords] = []
-    var paneDraws = 0
-
-    var paneFinishes: [Bool] = []
-
-    func drawPaneStill() {
-        paneDraws += 1
-    }
-
-    func finishPaneStill() {
-        paneFinishes.append(model?.isHubOpen == true)
-    }
-
     func standAside(_ isAside: Bool) {
         stows.append(isAside)
         if let hint = model?.panelHint { hintsAtStow.append(hint) }

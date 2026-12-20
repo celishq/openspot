@@ -24,7 +24,6 @@ extension SpotsModel {
                     host.standAside(true)
                 }
             }
-            if pressDepth == 1, isHubOpen { host.drawPaneStill() }
             pressDepth -= 1
             if pressDepth == 0 { pressChange = nil }
         }

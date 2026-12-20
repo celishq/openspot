@@ -46,7 +46,6 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private(set) lazy var unlock = AccountUnlock(fault: { [weak self] in self?.model.toast(.failure($0)) })
     private(set) var menuBar: SpotMenuBar?
     var hub: SpotSheetWindow?
-    private(set) lazy var paneCamera = PaneCamera(model: model)
     private var fileChooser: SpotFileChooser?
     private var submenu: SpotSubmenuWindow?
     #if OPENSPOT_TOOLS
