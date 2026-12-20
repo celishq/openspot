@@ -18,6 +18,7 @@ public final class Alerts {
     @ObservationIgnored private var live: [PanelAlert.ID: Live] = [:]
     @ObservationIgnored private var seen = Date.distantPast
     @ObservationIgnored private let clock: RunClock
+    @ObservationIgnored var changed: () -> Void = {}
 
     init(clock: RunClock) {
         self.clock = clock
@@ -40,6 +41,36 @@ public final class Alerts {
 
     public func remove(_ key: PanelAlert.Key) {
         if let alert = alert(of: key) { end(alert.id, .stopped) }
+    }
+
+    public var pending: [PanelAlert] {
+        stack.alerts.filter { isLive($0.id) }
+    }
+
+    func answer(_ id: PanelAlert.ID, pressing button: String, values: [String: String]) throws {
+        let alert = try live(id)
+        guard alert.buttons.contains(where: { $0.id == button }) else {
+            throw SpotError.failed(1, "The alert has no button \(button). Its buttons are: \(alert.buttons.map(\.id).joined(separator: ", ")).")
+        }
+        let names = Set(alert.fields.map(PanelAlert.name))
+        if let unknown = values.keys.sorted().first(where: { !names.contains($0) }) {
+            throw SpotError.failed(1, "The alert has no field \(unknown).")
+        }
+        if let empty = alert.fields.first(where: { $0.flag("required") == true && (values[PanelAlert.name(of: $0)] ?? "").allSatisfy(\.isWhitespace) }) {
+            throw SpotError.failed(1, "Fill in \(empty.value("title") ?? PanelAlert.name(of: empty)) first.")
+        }
+        end(id, .answered(alert.answer(pressing: button, values: values)))
+    }
+
+    func close(_ id: PanelAlert.ID) throws {
+        end(try live(id).id, .closed)
+    }
+
+    private func live(_ id: PanelAlert.ID) throws -> PanelAlert {
+        guard let alert = pending.first(where: { $0.id == id }) else {
+            throw SpotError.failed(1, "No alert has the id \(id.uuidString.lowercased()). Run `openspot alert list` for the ids.")
+        }
+        return alert
     }
 
     private func alert(of key: PanelAlert.Key) -> PanelAlert? {
@@ -114,6 +145,7 @@ public final class Alerts {
         ended.limit.cancel()
         ended.program?.resume(returning: end)
         surface?.alertEnded(id)
+        changed()
     }
 
     func openSheet() -> AlertSheet? {
@@ -140,8 +172,9 @@ public final class Alerts {
 
     private func take(_ next: AlertStack) {
         guard next != stack else { return }
+        let moves = next.alerts != stack.alerts
         if next.shown != shown { see() }
-        guard let surface else { return stack = next }
-        surface.turnAlerts { stack = next }
+        if let surface { surface.turnAlerts { stack = next } } else { stack = next }
+        if moves { changed() }
     }
 }

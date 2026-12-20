@@ -344,6 +344,70 @@ Takes your alert with the id away. A call that waits for its answer ends with `1
 
 </details>
 
+<details>
+<summary><code>alert list</code> — Prints each alert that waits on the panel.</summary>
+
+### alert list
+
+`openspot alert list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints each alert as an item, in the order the Alerts card shows them, with every fact its card needs:
+
+```text
+item=3f2a9c4e-8b1d-4e5f-9a7c-2d6b8e1f0a3c
+title=Promote build 412 to production?
+detail=14 commits, 2 migrations.
+from=deploy.sh
+waits=true
+due=2026-12-20T15:40:00Z
+button.reject=Cancel
+shortcut.reject=backspace
+button.approve=Promote
+shortcut.approve=return
+```
+
+- `item` is the id that `alert answer` and `alert close` take.
+- `waits=true` marks an alert that asks, and `due` is when its time runs out.
+- Each `button.<id>` gives a button's title, in order, and `shortcut.<id>` its key.
+- `icon` comes with `--icon`, `question=true` with a choice or a `required=true` field, `view` with `--view`, and
+  `form` with `--form`, each as the alert's blocks.
+- `openspot.alert.change` reaches each spot that lists it in [`[on]`](spot-toml.md#on) when an alert comes, changes
+  or leaves.
+
+</details>
+
+<details>
+<summary><code>alert answer</code> — Answers an alert by its button.</summary>
+
+### alert answer
+
+`openspot alert answer <id> <button> [<field>=<value>...]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Answers the alert with the id, as a press of the button does, with the values of its form. The program that waits gets
+the button and the fields, and the alert leaves.
+
+- Only the first answer counts. A later one fails with `1`.
+- It fails with `1` when the alert has no such button or field, or a `required=true` field is empty.
+
+</details>
+
+<details>
+<summary><code>alert close</code> — Closes an alert with no answer.</summary>
+
+### alert close
+
+`openspot alert close <id>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Closes the alert with the id. The program that waits ends with `4`, and an alert with no buttons is dismissed.
+
+</details>
+
 ## Live media
 
 <details>

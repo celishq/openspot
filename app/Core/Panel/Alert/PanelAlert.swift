@@ -27,6 +27,9 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
     public let buttons: [Button]
     public private(set) var due: Date
     public let face: AlertFace
+    public let icon: Icon?
+    let view: String?
+    let form: String?
     private let hasTime: Bool
     let fields: [TextBlock]
 
@@ -42,6 +45,9 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         self.title = title
         detail = source.notice.detail
         self.fields = fields
+        icon = source.icon
+        self.view = view == nil ? nil : source.notice.view
+        form = fields.isEmpty ? nil : source.form
         face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: sender, title: title, detail: detail, icon: source.icon, hasButtons: !buttons.isEmpty)
     }
 
@@ -62,6 +68,11 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
             let id = name(of: block)
             return Button(id: id, title: block.value("title") ?? id, isMain: isMain, key: isMain ? ActionKey(name: "return") : place == 0 && !isQuestion ? ActionKey(name: "backspace") : nil)
         }
+    }
+
+    static func id(of text: String) throws -> ID {
+        guard let id = UUID(uuidString: text) else { throw SpotError.failed(1, "No alert has the id \(text). Run `openspot alert list` for the ids.") }
+        return id
     }
 
     static func name(of block: TextBlock) -> String {

@@ -424,6 +424,7 @@ public final class SpotsModel {
         }
         settingsBook.model = self
         alerts.surface = self
+        alerts.changed = { [weak self] in self?.runs.raise(.named(EventName.alertChange, value: nil)) }
     }
 
     public var config: Config {

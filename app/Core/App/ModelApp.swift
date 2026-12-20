@@ -29,6 +29,18 @@ public struct ModelApp: RunningApp {
         await model.alerts.remove(key)
     }
 
+    public func alerts() async -> [PanelAlert] {
+        await model.alerts.pending
+    }
+
+    public func answerAlert(_ id: PanelAlert.ID, pressing button: String, values: [String: String]) async throws {
+        try await model.alerts.answer(id, pressing: button, values: values)
+    }
+
+    public func closeAlert(_ id: PanelAlert.ID) async throws {
+        try await model.alerts.close(id)
+    }
+
     public func slowMotion(_ isOn: Bool?) async -> Bool? {
         await MainActor.run { model.slowMotion(isOn) }
     }

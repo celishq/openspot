@@ -144,6 +144,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.mac.wake`         | act  | When the Mac wakes in full. |
 | `openspot.display.sleep`    | act  | When a display goes dark: asleep, unplugged or turned off. |
 | `openspot.display.wake`     | act  | When a display lights and a person is there. |
+| `openspot.alert.change`     | act  | When an alert comes, changes or leaves; [`alert list`](commands-show.md#alert-list) prints them. |
 | `<binding>.<event>`         | act  | When a spot you bind sends the event. |
 
 #### Repeats, bursts and missed times
