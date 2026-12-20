@@ -335,6 +335,9 @@ Each setting, input, output, value of an event and [field](blocks.md#fields) tak
 A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated. `pipe`
 has no list.
 
+Only a setting takes `[item]`: a list whose rows your spot gives, as the items that the action of the setting's name
+prints. See [Keep a list of your own](../remember/settings.md#keep-a-list-of-your-own).
+
 ## [settings]
 
 Each setting is one choice people make in your spot's Settings. Write it as a type alone or as a table:
@@ -358,6 +361,20 @@ A setting's table takes these keys:
 | `takes`       | The kinds of file that a `file` or `[file]` setting takes, as [`takes`](#actionsid) of an action does. `["app"]` picks apps, starting in Applications. |
 
 A setting with neither a value nor a `default` sends no line.
+
+#### `[item]`: the rows your spot gives
+
+An `[item]` setting is a section of your spot's Settings, titled by its `title`, with a row for each item that the
+action of its name prints, such as `[actions.senders]` for `senders`. Openspot keeps no value of it, and sends no line.
+
+- A row shows the item's `icon`, `title` and `detail`, and the switch of a `field` with `type=bool` whose `parent` is the
+  item.
+- `new=<action>` on the `role=list` box adds a last row titled by that action, and a click runs it. It may show a
+  [form](../act/forms.md) in Settings.
+- A `button` with `shortcut=cmd+backspace` and `scope=item` removes a row. `⌘⌫` on the row under the pointer, or its
+  remove button, runs it with the item, after a toast of its `confirm` that you can undo.
+- Openspot runs the action again when the page opens, after each of these runs, and when your spot
+  [keeps a cache value](commands-keep.md#cache-set) that changed.
 
 `float` names the key of your spot's float, which people change in its Settings. It takes only a `default`, such as `float = { default = "option+cmd+v" }`, which Openspot gives the float when people turn your spot on, unless another key already uses it.
 
