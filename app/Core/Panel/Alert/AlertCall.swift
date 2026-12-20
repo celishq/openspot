@@ -6,9 +6,15 @@ enum AlertCall: NounCall {
     case list(PrintForm)
     case answer(String, button: String, values: [TextBlock.Field])
     case close(String)
+    case addSender(String)
+    case senders(PrintForm)
+    case removeSender(String)
+    case notify(String, Bool)
 
     private static let reads = CallRule(use: .app, used: "read your alerts", flags: .needsApp)
     private static let answers = CallRule(use: .app, used: "answered an alert", inShow: .changes("answers an alert"), flags: .needsApp)
+    private static let readsSenders = CallRule(use: .app, used: "read your alert senders", flags: .needsApp)
+    private static let changesSenders = CallRule(use: .app, used: "changed your alert senders", inShow: .changes("changes your alert senders"), flags: .needsApp)
 
     static let noun = CommandNoun("alert", verbs: [
         CommandVerb("--remove", "<id>", rule: CallRule(flags: .needsApp)) { $0.one.map(Self.remove) },
@@ -24,6 +30,15 @@ enum AlertCall: NounCall {
             }
         },
         CommandVerb("close", "<id>", rule: answers) { $0.one.map(Self.close) },
+        CommandVerb("sender add", "<name>", rule: changesSenders) { $0.one.map(Self.addSender) },
+        CommandVerb("sender list", "[--json]", rule: readsSenders) { words in
+            words.fit.flatMap { $0.rest.isEmpty ? Self.senders($0.form) : nil }
+        },
+        CommandVerb("sender remove", "<name>", rule: changesSenders) { $0.one.map(Self.removeSender) },
+        CommandVerb("sender notify", "<name> on|off", rule: changesSenders) { words in
+            guard words.rest.count == 2, let isOn = ["on": true, "off": false][words.rest[1]] else { return nil }
+            return Self.notify(words.rest[0], isOn)
+        },
         CommandVerb(
             "", "[--approve <words>] [--reject <words>] [--form <blocks>] [--from <name>] \(Notice.form) [<title>]", rule: CallRule(inShow: .waits, flags: .needsApp)
         ) { words in
@@ -35,7 +50,25 @@ enum AlertCall: NounCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         guard let app = context.app, let runs = context.runs else { return CommandAnswer.notRunning("alert") }
         let caller = context.caller
+        let server = AlertServer(fetch: context.places.fetch, account: context.places.account)
         switch self {
+        case .addSender(let name):
+            return CommandAnswer.work {
+                let token = try await server.addSender(name)
+                return "token=\(token)\nurl=\(server.address(of: token))\n"
+            }
+        case .senders(let form):
+            return CommandAnswer.work { try form.text(of: try await server.senders()) }
+        case .removeSender(let name):
+            return CommandAnswer.work {
+                try await server.removeSender(name)
+                return ""
+            }
+        case .notify(let name, let isOn):
+            return CommandAnswer.work {
+                try await server.notify(isOn, of: name)
+                return ""
+            }
         case .list(let form):
             return CommandAnswer.work {
                 let now = runs.clock.now()
