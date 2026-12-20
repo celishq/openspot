@@ -145,6 +145,20 @@ final class PlacePreviewTests: PanelCase {
         XCTAssertNil(model.menuDemo)
     }
 
+    func testTheContextMenuSelectsTheRowOfTheSpotWhosePageIsOpen() async throws {
+        let save = "[actions.save]\ntitle = 'Save Link'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }"
+        try script("links", toml: "title = 'Links'\nplaces = ['menu']\n" + save, "")
+        try await arrange()
+
+        model.previewPlace(.menu)
+        XCTAssertEqual(model.menuDemo?.menu.selectedRow?.title, "Keep Fruit")
+        model.previewPlace(nil)
+        model.pick("links")
+        model.previewPlace(.menu)
+
+        XCTAssertEqual(model.menuDemo?.menu.selectedRow?.title, "Save Link")
+    }
+
     func testTheMenuBarShowsTheSpotsIconWithAPulseUntilThePointerLeavesUnlessItsSwitchIsOn() async throws {
         try await arrange()
         let config = configText

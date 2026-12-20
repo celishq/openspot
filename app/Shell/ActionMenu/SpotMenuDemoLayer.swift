@@ -19,7 +19,7 @@ struct SpotMenuDemoLayer: View {
                     .frame(width: card.width, height: card.height)
                     .offset(x: card.minX, y: card.minY)
                 SpotSurface(rect: SpotMenuLayer.rect(shown, scaledBy: scale, from: corner), radius: SpotActionMenuView.radius * scale, glass: demo.isGrown ? 1 : 0)
-                SpotActionMenuView(menu: demo.menu, frame: frame, onPress: { _ in }, selection: { 0 })
+                SpotActionMenuView(menu: demo.menu, frame: frame, onPress: { _ in }, selection: { [model] in model.menuDemo?.menu.selected ?? 0 })
                     .id(demo.menu.shown.map(\.title))
                     .scaleEffect(scale, anchor: corner)
                     .spotShown(demo.isGrown)
