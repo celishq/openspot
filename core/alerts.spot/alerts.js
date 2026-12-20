@@ -3,7 +3,7 @@
  * alert's words and buttons, or the sender's own view, never a mix. Return presses the main button and ⌫ the other
  * one, or Dismiss on an alert that only tells, and the hint says the time left and who it is from. A button of an
  * alert with a form opens the form, and Save answers with its fields. The sheet lists the same alerts, or, with none,
- * says how to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
+ * says what to try. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
  * send alerts from anywhere: Add names one and shows its token once, ⌘⌫ revokes one, and each has a Notify switch. */
 
@@ -129,27 +129,20 @@ function stackFrame(alerts) {
   ]
 }
 
-/** The sheet with no alert: what an alert is, how to send one, and a button that copies an example. */
+/** The sheet with no alert: three things to try, and a button that opens the senders. */
 function emptyPage() {
   const facts = [
-    ["terminal", "terminal", "From Terminal or a script", "openspot alert \"Done\""],
-    ["ask", "questionmark.bubble", "Ask with buttons", "Add --approve, and the command waits for your answer"],
-    ["anywhere", "cloud", "From anywhere", "Add a sender, then send with curl"],
-    ["away", "bell", "When the card is off the panel", "A notification brings you here"],
+    ["terminal", "terminal", "Run openspot alert \"Done\" to try it"],
+    ["ask", "questionmark.bubble", "Add --approve to ask and wait"],
+    ["anywhere", "cloud", "Add a sender to send from anywhere"],
   ]
   return [
-    { frame: "", class: "gap-0" },
-    { box: "head", class: "gap-1.5 px-1.5 pt-2", children: [
-      { text: "title", class: "font-heading", value: "Nothing waiting" },
-      { text: "line", class: "font-subheading text-secondary", value: "Programs ask or tell you here." },
-    ] },
-    { box: "facts", class: "gap-4 px-1.5 pt-4", children: facts.map(([id, icon, title, detail]) => (
+    { frame: "", detail: "", class: "gap-0" },
+    { text: "title", class: "font-heading px-1.5 pt-2", value: "Nothing waiting" },
+    { box: "facts", class: "gap-3 px-1.5 pt-4", children: facts.map(([id, icon, words]) => (
       { box: id, class: "flex-row items-center gap-3", children: [
         { picture: `${id}-icon`, class: "size-4 shrink-0 text-accent", value: icon },
-        { box: `${id}-words`, class: "grow", children: [
-          { text: `${id}-title`, value: title },
-          { text: `${id}-detail`, class: "font-detail text-secondary", value: detail },
-        ] },
+        { text: `${id}-words`, class: "grow", value: words },
       ] })) },
     { box: "foot", class: "gap-2 px-1.5 pt-6", children: [
       { button: "settings", title: "Add a Sender…", action: "app settings --at spot/alerts", close: "false" },

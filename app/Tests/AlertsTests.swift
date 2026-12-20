@@ -159,6 +159,11 @@ final class AlertsTests: PanelCase {
         model.press("alerts")
 
         try await wait("the empty page") { self.run?.panel?.tree.node("title")?.block.value("value") == "Nothing waiting" }
+        let tree = try XCTUnwrap(run?.panel?.tree)
+        XCTAssertNil(run?.sheetState.subtitle)
+        XCTAssertNil(tree.node("line"))
+        XCTAssertEqual(tree.node("facts")?.children.count, 3)
+        XCTAssertNotNil(tree.node("settings"))
     }
 
     func testAnAlertShowsANotificationWhileTheCardIsOffThePanel() async throws {
