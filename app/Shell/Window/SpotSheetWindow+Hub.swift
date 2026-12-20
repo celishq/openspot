@@ -43,10 +43,7 @@ extension SpotSheetWindow {
                 if turn == .focus { heldKey = event }
                 return true
             }
-            if model.handleKey(key, editing: editing) { return true }
-            guard key == ActionKey(name: "w", isCommand: true) else { return false }
-            performClose(nil)
-            return true
+            return model.handleKey(key, editing: editing)
         case .leftMouseDown:
             heldKey = nil
         case .rightMouseDown:

@@ -26,6 +26,7 @@ extension SpotsModel {
 
     public func handleKey(_ key: ActionKey, editing: HubEditing) -> Bool {
         guard !isHubOpen || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
+        guard key != ActionKey(name: "w", isCommand: true) || hasHubPage else { return false }
         return takeZoomKey(key) || handleKey(key)
     }
 

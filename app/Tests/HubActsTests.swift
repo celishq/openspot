@@ -126,6 +126,15 @@ final class HubActsTests: PanelCase {
         XCTAssertFalse(model.hasSpot("beta"))
     }
 
+    func testCommandWInTheHubIsLeftToItsWindowAlsoWhileThePanelIsRaisedOverIt() async throws {
+        try await arrange()
+        let close = ActionKey(name: "w", isCommand: true)
+
+        XCTAssertFalse(model.handleKey(close, editing: .none))
+        model.raisePanel()
+        XCTAssertFalse(model.handleKey(close, editing: .none))
+    }
+
     func testASpotThatComesWithOpenspotStaysWhenTheChoiceMovesTheRestToTheTrash() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: core.spotFile("cups"), toml: "title = 'Cups'")
         try await arrange()
