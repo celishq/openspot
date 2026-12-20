@@ -416,7 +416,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
 | <a id="value"></a>`value`                 | Text                        | None            | What each press hands your spot as `input.openspot.value`, such as a size. Actions that have one can [share a shortcut](../act/actions.md#let-people-add-actions). |
 | <a id="changes"></a>`changes`             | Bool                        | `false`         | `true` lets this action change each action that has a `value`, or that your spot [adds](commands-keep.md#action-add), and add new ones. See [Let people add actions](../act/actions.md#let-people-add-actions). |
-| <a id="wait"></a>`wait`                   | Text                        | None            | How long a call may wait for its answer, up to `24h`, such as `"10m"`. See [`wait`: an answer that comes later](#wait-an-answer-that-comes-later). |
+| <a id="wait"></a>`wait`                   | Text                        | None            | How long a call may wait for its answer, up to `24h`, such as `"10m"`. |
 | `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
 #### `pipe` inputs and outputs

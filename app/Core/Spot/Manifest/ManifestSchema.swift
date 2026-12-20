@@ -56,11 +56,11 @@ public enum ManifestSchema {
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
             "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "detail": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
-            Manifest.Action.takesKey: ["type": "array", "items": ["type": "string"]], "value": ["type": "string"]
+            Manifest.Action.takesKey: ["type": "array", "items": ["type": "string"]], "value": ["type": "string"], Manifest.Action.waitKey: ["type": "string"]
         ].merging(Manifest.Action.flags.map { ($0, ["type": "boolean"]) }) { field, _ in field }
         let settingKeys = Manifest.Parameter.settingKeys
         let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
-        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey]).union(Manifest.Action.flags), from: fields)
+        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.waitKey]).union(Manifest.Action.flags), from: fields)
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
         actionProperties[Manifest.Action.inputs] = table(reference("parameter"))
         actionProperties[Manifest.Action.outputs] = table(reference("parameter"))

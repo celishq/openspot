@@ -67,6 +67,7 @@ A program that lost its call reads the answer with `openspot spot run alerts ans
 
 - It fails with exit code 1 while the alert waits.
 - It prints `button=`, `status=` and each field. `status` is `answered`, `closed` or `timeout`.
+- `fields=` holds every field, one `name=value` per line.
 - An id that Alerts doesn't know prints `status=closed`.
 
 ## Send an alert from a spot
