@@ -190,8 +190,7 @@ extension SpotsModel {
     }
 
     private func hand(_ value: Thing, stream: (any ByteStream)? = nil, to id: String, by offer: TakingAction) {
-        let keepsPanel = offer.source.after == .stay
-        if keepsPanel, entry(id)?.spot.showsInSheet == true {
+        if offer.source.after == .stay {
             runsByID[id]?.take(subject: value, of: offer, stream: stream)
             guard isShown else {
                 leaveAttachment()
@@ -200,7 +199,7 @@ extension SpotsModel {
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
         leaveAttachment()
-        if isShown, !keepsPanel { host.dismiss() }
+        if isShown { host.dismiss() }
         runsByID[id]?.run(offer, with: value, stream: stream)
     }
 
