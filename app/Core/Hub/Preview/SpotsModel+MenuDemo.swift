@@ -20,7 +20,7 @@ extension SpotsModel {
             return
         }
         guard menuDemo == nil else { return takeDemoMenu() }
-        menuDemo = MenuDemo(type: order.type, menu: ActionMenu.preview(of: order))
+        menuDemo = MenuDemo(type: order.type, menu: demoMenu(of: order))
         host.nextFrame { [weak self] in self?.growDemo() }
     }
 
@@ -29,9 +29,18 @@ extension SpotsModel {
         change(.grow(isOpen: true)) { menuDemo?.isGrown = true }
     }
 
+    private func demoMenu(of order: ContextMenuOrder) -> ActionMenu {
+        var menu = ActionMenu.preview(of: order)
+        guard case .place(let id, .menu)? = panePreview, let row = menu.shown.first(where: { row in
+            if case .take(let spot, _)? = row.action?.kind { spot == id } else { false }
+        }), let action = row.action else { return menu }
+        menu.select(action)
+        return menu
+    }
+
     func takeDemoMenu() {
         guard let demo = menuDemo, let order = demoOrder else { return }
-        let menu = ActionMenu.preview(of: order)
+        let menu = demoMenu(of: order)
         if demo.type != order.type || demo.menu != menu { menuDemo = MenuDemo(type: order.type, menu: menu, isGrown: demo.isGrown) }
     }
 }
