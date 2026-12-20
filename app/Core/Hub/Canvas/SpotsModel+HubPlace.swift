@@ -13,10 +13,4 @@ extension SpotsModel {
         host.snap { hub.keep(canvas: pane) }
     }
 
-    func fillHub() {
-        asOnePress {
-            guard isHubOpen, !hub.isFilled else { return }
-            snap { hub.isFilled = true }
-        }
-    }
 }

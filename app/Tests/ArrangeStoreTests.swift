@@ -40,12 +40,11 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertTrue(model.hubStore === store)
         XCTAssertEqual(Set(listed), ["clock", "paste"])
         XCTAssertEqual(Set(model.hub.store.map(\.id)), ["clock", "paste"])
-        try await wait("the copy shows", until: { model.hub.isFilled })
         XCTAssertEqual(store.reads, 1)
         XCTAssertEqual(writes, 0)
     }
 
-    func testAfterThePressOnlyTheFillReachesTheHub() async throws {
+    func testAfterThePressNothingMoreReachesTheHub() async throws {
         try TestSpot(toml: "title = 'Notes'", body: "").write(to: spots.spotFile("notes"))
         await model.reload()
         listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
@@ -76,10 +75,8 @@ final class ArrangeStoreTests: PanelCase {
         let builds = book.builds
         let reads = store.reads
 
-        try await wait("the window's content fills", until: { self.model.hub.isFilled })
-
         XCTAssertEqual(pressMotions, [nil])
-        XCTAssertEqual(host.motions, [nil, nil])
+        XCTAssertEqual(host.motions, [nil])
         XCTAssertEqual(told, [])
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(store.reads, reads)

@@ -18,7 +18,7 @@ final class PaneStudio {
         wait?.cancel()
         wait = Task { [weak self, weak window] in
             try? await Task.sleep(for: Self.pause, tolerance: Self.pause)
-            guard let self, let window, !Task.isCancelled, model.isHubOpen, model.hub.isFilled else { return }
+            guard let self, let window, !Task.isCancelled, model.isHubOpen else { return }
             shoot(beside: window)
         }
     }

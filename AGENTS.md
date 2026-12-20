@@ -263,8 +263,6 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   (`SpringEnd`). It reports its logical end on the same frame as the plain spring, and its removal comes sooner.
 - Content that reaches a surface during its open or close motion is applied when the motion ends. A close that cuts an open
   short holds the content to the close's end.
-- The Hub shows a light frame at the press, as the panel leaves the screen, and fills its content, its toolbar's controls and the pane's copy
-  in one cut on the next frame (`HubFilled`, `HubToolbar`), so the press does not wait for the Hub to build.
 - A sheet opens and closes by one rule, whatever its source (`SheetMorph.Source`): a card in sight, or the field for any
   other sheet. The source shows its own look and words, and they fade over the first half of the motion. The sheet's
   content, its title too, fades in from `MotionTokens.contentStart`, softened by `MotionTokens.contentSoftness`, and fades

@@ -225,29 +225,15 @@ final class ArrangeTests: PanelCase {
         model.closeHub()
         model.arrange()
 
-        try await wait("the content fills", until: { model.hub.isFilled })
         XCTAssertEqual(host.arranged, [true, false, true])
         XCTAssertTrue(model.isHubOpen)
-    }
-
-    func testTheHubOpensLightAndFillsItsContentInOneCutOnTheFrameAfter() async throws {
-        try await spots(["a"])
-        model.isShown = true
-        try await openHub()
-        model.closeHub()
-
-        model.arrange()
-
-        XCTAssertEqual(host.rooms.suffix(2), ["open hub", "stow"])
-        XCTAssertFalse(model.hub.isFilled)
-        try await wait("the content fills on the frame after", until: { model.hub.isFilled })
     }
 
     private let content = CGRect(x: 200, y: 100, width: 1400, height: 800)
 
     private func openHub() async throws {
         model.arrange()
-        try await wait("the content fills on the frame after the window opens", until: { model.hub.isFilled })
+        XCTAssertTrue(model.isHubOpen)
     }
 
     func testACardDraggedFromThePaneTakesTheCanvasScaleInsideThePaneAndItsRealSizeOutside() async throws {
@@ -286,7 +272,6 @@ final class ArrangeTests: PanelCase {
         }, onChange: { writes += 1 })
 
         XCTAssertTrue(model.hub.items.contains { $0.id == "a" })
-        try await wait("the copy shows", until: { model.hub.isFilled })
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(writes, 0)
     }

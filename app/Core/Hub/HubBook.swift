@@ -29,7 +29,6 @@ public final class HubBook {
     @ObservationIgnored var paneMotion: Int?
     @ObservationIgnored var paneMotions = 0
     public internal(set) var shownColumns = HubColumns()
-    public internal(set) var isFilled = false
     public internal(set) var paneStill: CGImage?
     public internal(set) var isListShown = true
     public internal(set) var canvas = HubCanvas()

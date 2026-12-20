@@ -24,11 +24,9 @@ extension SpotsModel {
 
     func showHubWindow(at tab: HubTab) {
         openHub(at: tab)
-        if hub.isFilled { hub.isFilled = false }
         if hub.paneStill != nil { hub.paneStill = nil }
         host.showHub(true)
         host.standAside(true)
-        host.nextFrame { [self] in fillHub() }
     }
 
     @discardableResult
