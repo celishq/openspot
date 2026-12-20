@@ -12,9 +12,9 @@ public struct HintWords: Hashable, Sendable {
     public let groups: [Group]
     public let due: Date?
 
-    public init(_ text: String, due: Date? = nil) {
+    public init(_ text: String, due: Date? = nil, lead: [String] = []) {
         self.due = due
-        groups = text.components(separatedBy: "  ").compactMap { group in
+        groups = lead.map { Group(key: nil, words: $0) } + text.components(separatedBy: "  ").compactMap { group in
             let words = group.split(separator: " ").map(String.init)
             guard let first = words.first else { return nil }
             let rest = words.dropFirst().joined(separator: " ")

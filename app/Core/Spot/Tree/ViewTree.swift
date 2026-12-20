@@ -18,6 +18,7 @@ public struct ViewTree: Equatable, Sendable {
     private var colors: [String: PartColor] = [:]
     private var headings: [String: String] = [:]
     public private(set) var headingIDs: Set<String> = []
+    public private(set) var stack: CardStack?
 
     private struct Row: Equatable, Sendable {
         let parent: String?
@@ -50,7 +51,7 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     public func partIDs(shownIn places: [Set<Style.Variant>]) -> [String] {
-        let shown = Set(places.flatMap(shown(in:)))
+        let shown = Set(places.flatMap { shown(in: $0) })
         return order.filter { id in
             guard shown.contains(id), let node = nodes[id], node.part != nil else { return false }
             return node.kind == .choice || isWritten && !listed.contains(id)
@@ -82,7 +83,7 @@ public struct ViewTree: Equatable, Sendable {
         places.contains(.menubar)
     }
 
-    public func shown(in active: Set<Style.Variant>) -> [String] {
+    public func shown(in active: Set<Style.Variant>, page: Int? = nil) -> [String] {
         guard style.resolved(for: active).isHidden != true else { return [] }
         var shown: [String] = []
         var next = Array(children.reversed())
@@ -90,9 +91,20 @@ public struct ViewTree: Equatable, Sendable {
             if let row = rows[id], row.style.style.resolved(for: active).isHidden != true { shown.append(id) }
             guard let node = nodes[id], node.style.resolved(for: active).isHidden != true else { continue }
             shown.append(id)
-            next += node.children.reversed()
+            if let page, let stack, stack.id == id {
+                next += stack.pages.indices.contains(page) ? [stack.pages[page]] : []
+            } else {
+                next += node.children.reversed()
+            }
         }
         return shown
+    }
+
+    public func words(in place: Style.Variant, page: Int) -> [String] {
+        shown(in: [place], page: page).compactMap { id in
+            guard let node = nodes[id], node.kind == .text || node.kind == .item, node.style.named.contains(place) else { return nil }
+            return node.title ?? node.value
+        }
     }
 
     static func id(of block: TextBlock, in kinds: [BlockKind]) -> String? {
@@ -220,6 +232,7 @@ public struct ViewTree: Equatable, Sendable {
             }
         }
         places.formUnion(self.style.named)
+        stack = CardStack(order: order, nodes: nodes)
         drawnSizes = Set(SpotSize.all.filter { size in
             !places.isDisjoint(with: Style.Variant.card(size)) && shown(in: Style.Variant.card(size)).contains { id in
                 guard let node = nodes[id] else { return false }

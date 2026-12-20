@@ -18,14 +18,14 @@ extension SpotsModel {
             return [run, "⇥ Next", "⌘, Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
         }
         if let slashHint { return slashHint }
-        if let mainHint { return mainHint }
+        if let mainHint { return withCardKeys(mainHint) }
         let keys = target.flatMap { target in
             actionMenu(on: target)?.hint(
                 stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
                 second: [peekRow.hint, settingsRow.hint].compactMap { $0 }
             )
         } ?? escape
-        let shown = selectedGlyphTitle.map { "\($0)  \(keys)" } ?? keys
+        let shown = selectedGlyphTitle.map { "\($0)  \(withCardKeys(keys))" } ?? withCardKeys(keys)
         return attachmentHint.map { "\($0)   \(shown)" } ?? shown
     }
 
@@ -49,7 +49,7 @@ extension SpotsModel {
 
     func takeHint() {
         hintIsStale = false
-        place(withObservationTracking { HintWords(hint, due: hintDue) } onChange: { [weak self] in
+        place(withObservationTracking { HintWords(hint, due: hintDue, lead: hintLead) } onChange: { [weak self] in
             MainActor.assumeIsolated { self?.staleHint() }
         })
     }

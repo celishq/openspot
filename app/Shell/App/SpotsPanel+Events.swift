@@ -151,7 +151,9 @@ extension SpotsPanel {
     }
 
     func takeSwipe(_ event: NSEvent) -> Bool {
-        guard let model, NSEvent.isSwipeTrackingFromScrollEventsEnabled || model.isOnAlerts, model.openSheetID != nil || model.isOnAlerts, event.momentumPhase.isEmpty else { return false }
+        guard let model, event.momentumPhase.isEmpty else { return false }
+        let turns = model.isOnAlerts || model.turnsPages
+        guard NSEvent.isSwipeTrackingFromScrollEventsEnabled || turns, model.openSheetID != nil || turns else { return false }
         let phase: FlowSwipe.Phase
         if event.phase.contains(.began) {
             phase = .began
@@ -164,8 +166,8 @@ extension SpotsPanel {
         }
         let dx = Double(event.scrollingDeltaX) * (event.isDirectionInvertedFromDevice ? 1 : -1)
         switch swipe.take(dx: dx, dy: Double(event.scrollingDeltaY), phase: phase) {
-        case .back: return model.stepAlert(by: -1) || model.back()
-        case .forward: return model.stepAlert(by: 1) || model.forward()
+        case .back: return model.stepAlert(by: -1) || model.stepPage(by: -1) || model.back()
+        case .forward: return model.stepAlert(by: 1) || model.stepPage(by: 1) || model.forward()
         case nil: return false
         }
     }

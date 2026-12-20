@@ -143,6 +143,8 @@ extension SpotsModel {
         [
             KeyRow("return") { [self] key in pressAlert(with: key) ? true : nil },
             KeyRow("backspace") { [self] key in pressAlert(with: key) ? true : nil },
+            KeyRow("return") { [self] key in pressCardButton(with: key) ? true : nil },
+            KeyRow("backspace") { [self] key in pressCardButton(with: key) ? true : nil },
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
         ] + Arrow.allCases.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: nil) { key in
