@@ -9,7 +9,7 @@ public final class SettingsBook {
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
-    public internal(set) var given: [String: SettingItems] = [:]
+    public internal(set) var settingItems: [String: SettingItems] = [:]
     private(set) var listDefaults: [String: [String]] = [:]
     public internal(set) var author: Author?
     private var settledAuthor: String?

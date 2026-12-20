@@ -56,7 +56,7 @@ final class AlertsServerTests: PanelCase {
     private func haveSender() async throws {
         serve("/alerts/senders", body: "item=CI\nmade=2026-12-20T10:00:00Z\nnotify=false\n")
         model.openSettings(at: .page(.spotOf("alerts")))
-        try await wait("the senders") { self.model.settingsBook.given["alerts/senders"]?.items.map(\.title) == ["CI"] }
+        try await wait("the senders") { self.model.settingsBook.settingItems["alerts/senders"]?.items.map(\.title) == ["CI"] }
         model.closeHub()
     }
 

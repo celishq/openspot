@@ -29,7 +29,7 @@ final class SettingItemsTests: PanelCase {
     }
 
     private var names: [String] {
-        book.given["senders/senders"]?.items.map(\.title) ?? []
+        book.settingItems["senders/senders"]?.items.map(\.title) ?? []
     }
 
     override func setUp() async throws {
@@ -59,7 +59,7 @@ final class SettingItemsTests: PanelCase {
     }
 
     private func item(_ title: String) throws -> SpotItem {
-        try XCTUnwrap(book.given["senders/senders"]?.items.first { $0.title == title })
+        try XCTUnwrap(book.settingItems["senders/senders"]?.items.first { $0.title == title })
     }
 
     func testTheSpotPageListsTheItemsThatTheActionOfTheSettingPrints() async throws {
@@ -69,8 +69,8 @@ final class SettingItemsTests: PanelCase {
         XCTAssertEqual(try row().kind, .items)
         XCTAssertEqual(try item("CI").subtitle, "Sends alerts")
         XCTAssertEqual(try item("CI").picture, .symbol("paperplane"))
-        XCTAssertEqual(book.given["senders/senders"]?.new?.title, "Add a Sender…")
-        XCTAssertEqual(book.given["senders/senders"]?.remove?.id, "revoke")
+        XCTAssertEqual(book.settingItems["senders/senders"]?.new?.title, "Add a Sender…")
+        XCTAssertEqual(book.settingItems["senders/senders"]?.remove?.id, "revoke")
     }
 
     func testAddRunsTheActionThatTheListNamesAndTheRowsReadAgain() async throws {

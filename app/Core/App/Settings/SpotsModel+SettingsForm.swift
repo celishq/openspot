@@ -22,28 +22,28 @@ extension SpotsModel {
     }
 
     public func addItem(to row: SettingRow) {
-        guard let entry = entry(row.spot), let run = runsByID[row.spot], let new = settingsBook.given[row.item]?.new else { return }
+        guard let entry = entry(row.spot), let run = runsByID[row.spot], let new = settingsBook.settingItems[row.item]?.new else { return }
         asOnePress {
             openForm(of: entry, for: new) { [settingsBook] in
                 let answer = try await run.change(action: new, item: nil)
-                settingsBook.readGiven(of: row.spot)
+                settingsBook.readSettingItems(of: row.spot)
                 return answer
             }
         }
     }
 
     public func remove(_ item: SpotItem, from row: SettingRow) {
-        guard let run = runsByID[row.spot], let remove = settingsBook.given[row.item]?.remove else { return }
+        guard let run = runsByID[row.spot], let remove = settingsBook.settingItems[row.item]?.remove else { return }
         asOnePress {
             let words = remove.confirm ?? run.spot.commands.first { $0.id == remove.callName }?.confirm ?? "Removing \(item.title)."
-            wait(words, of: row.spot) { [settingsBook] in run.run(remove, item: item) { settingsBook.readGiven(of: row.spot) } }
+            wait(words, of: row.spot) { [settingsBook] in run.run(remove, item: item) { settingsBook.readSettingItems(of: row.spot) } }
         }
     }
 
     public func flip(_ item: SpotItem, of row: SettingRow) {
         guard let run = runsByID[row.spot] else { return }
         asOnePress {
-            run.pick(item) { [settingsBook] _ in settingsBook.readGiven(of: row.spot) }
+            run.pick(item) { [settingsBook] _ in settingsBook.readSettingItems(of: row.spot) }
         }
     }
 
@@ -99,7 +99,7 @@ extension SpotsModel {
                 let answer = try await settingsBook.change(actionsOf: form.entry.id, named: Self.change(of: form.item, by: form.action)) {
                     try await run.submit(form.action, item: form.item, draft: form.draft)
                 }
-                settingsBook.readGiven(of: form.entry.id)
+                settingsBook.readSettingItems(of: form.entry.id)
                 guard settingsForm?.id == form.id else { return }
                 if case .form(let next) = answer {
                     settingsForm?.draft = FormDraft(form: next, after: form.draft)

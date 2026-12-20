@@ -50,11 +50,11 @@ final class AlertsSettingsTests: PanelCase {
     }
 
     private func titles(_ setting: String) -> [String] {
-        book.given["alerts/\(setting)"]?.items.map(\.title) ?? []
+        book.settingItems["alerts/\(setting)"]?.items.map(\.title) ?? []
     }
 
     private func item(_ title: String) throws -> SpotItem {
-        try XCTUnwrap(book.given["alerts/senders"]?.items.first { $0.title == title })
+        try XCTUnwrap(book.settingItems["alerts/senders"]?.items.first { $0.title == title })
     }
 
     private func row(_ setting: String) throws -> SettingRow {
@@ -71,10 +71,10 @@ final class AlertsSettingsTests: PanelCase {
         XCTAssertEqual(try item("CI").subtitle, "Sent 2h ago")
         XCTAssertEqual(try item("Home server").subtitle, "Never sent")
         XCTAssertEqual(try row("senders").detail?.isEmpty, false)
-        XCTAssertEqual(book.given["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
-        XCTAssertNil(book.given["alerts/delivery"]?.remove)
-        XCTAssertEqual(book.given["alerts/senders"]?.remove?.id, "sender-revoke")
-        XCTAssertNotNil(book.given["alerts/senders"]?.new)
+        XCTAssertEqual(book.settingItems["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
+        XCTAssertNil(book.settingItems["alerts/delivery"]?.remove)
+        XCTAssertEqual(book.settingItems["alerts/senders"]?.remove?.id, "sender-revoke")
+        XCTAssertNotNil(book.settingItems["alerts/senders"]?.new)
     }
 
     func testAddAsksForANameThenShowsTheTokenOnceAndCopiesACommandThatSendsAnAlert() async throws {

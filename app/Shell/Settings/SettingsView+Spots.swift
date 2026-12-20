@@ -21,7 +21,7 @@ extension SettingsView {
         case .settings:
             ForEach(book.rows.ownGroups(of: standing.id), id: \.[0].item) { rows in
                 if rows[0].kind == .items {
-                    group(rows[0].title) { SettingsItemList(model: model, row: rows[0], items: book.given[rows[0].item]) }
+                    group(rows[0].title) { SettingItemsView(model: model, row: rows[0], items: book.settingItems[rows[0].item]) }
                 } else {
                     group(SettingRows.ownGroup) { lines(rows) { settingLine($0) } }
                 }

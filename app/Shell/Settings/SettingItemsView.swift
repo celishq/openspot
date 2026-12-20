@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct SettingsItemList: View {
+struct SettingItemsView: View {
     let model: SpotsModel
     let row: SettingRow
     let items: SettingItems?

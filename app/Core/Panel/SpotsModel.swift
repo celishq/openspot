@@ -744,7 +744,7 @@ public final class SpotsModel {
                 if mayMove(id) { updateVisible() }
             }
         case .dataChange:
-            if settingsBook.isOpen { settingsBook.readGiven(of: id) }
+            if settingsBook.isOpen { settingsBook.readSettingItems(of: id) }
         case .answered:
             if holdsRows { asOnePress { updateVisible() } }
         case .parts:

@@ -418,7 +418,7 @@ extension SpotsModel {
         case .row(let row): settingsBook.reveal(row)
         case .spot:
             settingsBook.show(page ?? .spotOf(item.id))
-            settingsBook.readGiven(of: item.id)
+            settingsBook.readSettingItems(of: item.id)
             readAbout(item.id)
             storeWatch?.see(item.id)
         case .store: showAbout(item.id)
