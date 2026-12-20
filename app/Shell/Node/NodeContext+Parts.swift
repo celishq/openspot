@@ -7,11 +7,11 @@ extension NodeContext {
     }
 
     @MainActor func set(_ part: SpotPart, to value: String) {
-        if isCard { host.slot(part.id, value) } else { host.set(part, to: value) }
+        if isCard { host.setCardPart(part.id, to: value) } else { host.set(part, to: value) }
     }
 
     @MainActor func press(_ part: SpotPart) {
-        if isCard { host.slot(part.id, nil) } else { host.press(part) }
+        if isCard { host.pressCardPart(part.id) } else { host.press(part) }
     }
 
     @MainActor func call(of part: SpotPart) -> ScriptCall? {

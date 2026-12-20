@@ -6,7 +6,7 @@ extension SpotsModel {
     func pressCardButton(with key: ActionKey) -> Bool {
         guard let run = selectedCardRun, let button = cardButtons(of: run).first(where: { $0.key == key }) else { return false }
         guard !key.isRepeat else { return true }
-        setCardPart(run.spot.id, button.id, to: nil)
+        pressCardPart(run.spot.id, button.id)
         return true
     }
 

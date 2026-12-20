@@ -82,7 +82,7 @@ final class WireTests: SpotRunsCase {
         let run = try await sent("remove", by: sheet) { sheet.run(action, item: item) }
         let answer = try await sent("remove", by: sheet) { _ = await sheet.answer(to: action, item: item) }
         let send = try await sent("note", by: sheet) { sheet.setCardPart("note", to: "hi") }
-        let ping = try await sent("ping", by: sheet) { sheet.setCardPart("ping", to: nil) }
+        let ping = try await sent("ping", by: sheet) { sheet.pressCardPart("ping") }
         let global = try await sent("go", by: sheet) { sheet.pressKey("go") }
         let call = try await sent("go", by: sheet) { _ = try await sheet.call("go", inputs: [.init(key: "x", value: "1")]) }
         let drag = try await sent("drag", by: sheet) { sheet.dragged([SpotItem(title: "A", run: "a"), SpotItem(title: "B", run: "b")]) }

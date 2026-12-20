@@ -71,12 +71,13 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(undo: before))
     }
 
-    public func setCardPart(_ id: String, to value: String?) {
-        guard let value else {
-            let node = state.face.node(id)
-            if let act = node?.part?.act, case .commands = act { return perform(act) }
-            return act(Message(node?.part?.act?.word ?? id, inputs: stackPageInputs + (node?.block.carried ?? [])), key: Self.key(part: id))
-        }
+    public func pressCardPart(_ id: String) {
+        let node = state.face.node(id)
+        if let act = node?.part?.act, case .commands = act { return perform(act) }
+        act(Message(node?.part?.act?.word ?? id, inputs: stackPageInputs + (node?.block.carried ?? [])), key: Self.key(part: id))
+    }
+
+    public func setCardPart(_ id: String, to value: String) {
         state = state.setting(value, of: id)
         act(Self.setting(id, to: value), key: Self.key(part: id))
     }
