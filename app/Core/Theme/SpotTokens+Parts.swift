@@ -500,6 +500,8 @@ extension SpotTokens {
     public static let hubSlotRing: CGFloat = 1
     public static let hubSlotDash: CGFloat = 2
     public static let hubSlotInset: CGFloat = 4
+    public static let emptyCardRing: CGFloat = 1
+    public static let emptyCardDash: CGFloat = 3
     public static let hubSlotOfferWidth: CGFloat = 240
     public static let hubSlotOfferHeight: CGFloat = 260
     public static let pageTileBleed: CGFloat = 10

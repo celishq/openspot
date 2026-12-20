@@ -78,6 +78,9 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 - With `class`, the frame has a layout.
 - With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
 - `rows` keeps the width of the card's [size](spot-toml.md#size). The card grows or shrinks when a frame changes it.
+- A `frame=` with no `title`, `detail` or `icon`, and no block after it, takes no room on the panel. Arrange shows the
+  card as a dashed outline. [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something)
+  shows one.
 - When several blocks show on the card or in the menu bar, the first one leads.
 
 ## Selected blocks

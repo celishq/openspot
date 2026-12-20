@@ -58,6 +58,47 @@ final class CardShapeTests: PanelCase {
         XCTAssertNil(Frame(text: "frame=\nrows=0\n").room.rows)
     }
 
+    func testAFrameWithNoBlocksTakesNoRoomAndTheCardsAfterItCloseUp() async throws {
+        let shown = folder.appendingPathComponent("shown")
+        try "".write(to: shown, atomically: true, encoding: .utf8)
+        try script("alerts", toml: "title = 'Alerts'\nsize = ['strip', 'large']", "if [ -s '\(shown.path)' ]; then printf 'frame=\\nrows=2\\n\\ntext=t\\nvalue=Hi\\n'; else printf 'frame=\\nrows=2\\n'; fi")
+        try script("after", toml: "title = 'After'\nsize = 'strip'", "")
+        try placeInOrder(["alerts", "after"])
+        try await model.reloadOnPanel()
+        model.runsByID["alerts"]?.show(need: .change)
+
+        try await wait("the empty card to leave") { self.placement(of: "alerts") == nil }
+        XCTAssertEqual(placement(of: "after")?.row, 0)
+        XCTAssertEqual(model.visible.map(\.id), ["after"])
+
+        try "yes".write(to: shown, atomically: true, encoding: .utf8)
+        model.runsByID["alerts"]?.show(need: .change)
+
+        try await wait("the card to come back") { self.placement(of: "alerts")?.size == SpotSize(columns: 4, rows: 2) }
+        XCTAssertEqual(placement(of: "after")?.row, 2)
+    }
+
+    func testArrangeShowsAnEmptyCardAtItsPlace() async throws {
+        try script("alerts", toml: "title = 'Alerts'\nsize = ['strip', 'large']", "printf 'frame=\\n'")
+        try script("after", toml: "title = 'After'\nsize = 'strip'", "")
+        try placeInOrder(["alerts", "after"])
+        try await model.reloadOnPanel()
+        model.runsByID["alerts"]?.show(need: .change)
+        try await wait("the empty card to leave") { self.placement(of: "alerts") == nil }
+
+        model.arrange()
+
+        XCTAssertEqual(placement(of: "alerts")?.row, 0)
+        XCTAssertEqual(placement(of: "after")?.row, 1)
+    }
+
+    func testATitleKeepsTheCardOnThePanel() {
+        XCTAssertTrue(Frame(text: "frame=\nrows=2\nclass=gap-inner\n").room.isEmpty)
+        XCTAssertFalse(Frame(text: "frame=\ntitle=Alerts\n").room.isEmpty)
+        XCTAssertFalse(Frame(text: "frame=\n\ntext=t\nvalue=Hi\n").room.isEmpty)
+        XCTAssertFalse(Frame(text: "").room.isEmpty)
+    }
+
     private func placeInOrder(_ ids: [String]) throws {
         let choices = ids.enumerated().map { row, id in
             var choice = SpotChoices.Choice(id: id)

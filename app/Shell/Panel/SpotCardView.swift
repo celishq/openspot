@@ -22,6 +22,23 @@ struct SpotCardView: View, @MainActor Equatable {
     }
 
     var body: some View {
+        if entry.spot.room.isEmpty, model.isArranging {
+            emptyCard
+        } else {
+            card
+        }
+    }
+
+    private var emptyCard: some View {
+        words.padding(SpotTokens.padding)
+            .frame(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
+            .background(SpotTheme.slotDash.dashedRing(of: shape, width: SpotTokens.emptyCardRing, dash: SpotTokens.emptyCardDash))
+            .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape)).allowsHitTesting(false))
+            .contentShape(shape)
+            .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
+    }
+
+    private var card: some View {
         ZStack(alignment: .topLeading) { content }
             .environment(\.spotIsOnSolid, isSolid)
             .environment(\.spotViewPlace, SpotViewPlace(model: model))

@@ -89,4 +89,30 @@ final class PanelLayoutTests: XCTestCase {
         let placements = layout.list(Array(repeating: layout.row, count: 9) + [.small])
         XCTAssertEqual(placements.map(\.row), Array(0..<10))
     }
+
+    func testAnEmptyCardTakesNoRoomAndTheRowsUnderItCloseUp() {
+        let placements = layout.place([
+            PanelSpot(size: .small, cell: PanelCell(row: 0, column: 0)),
+            PanelSpot(size: .large, cell: PanelCell(row: 1, column: 0)),
+            PanelSpot(size: .strip, cell: PanelCell(row: 3, column: 0))
+        ])
+
+        let closed = layout.closing(placements, dropping: [1])
+
+        XCTAssertEqual(closed.map(\.index), [0, 2])
+        XCTAssertEqual(closed.map(\.row), [0, 1])
+    }
+
+    func testAnEmptyCardBesideAnotherKeepsTheRowsItShares() {
+        let placements = layout.place([
+            PanelSpot(size: .square, cell: PanelCell(row: 0, column: 0)),
+            PanelSpot(size: .small, cell: PanelCell(row: 0, column: 2)),
+            PanelSpot(size: .strip, cell: PanelCell(row: 2, column: 0))
+        ])
+
+        let closed = layout.closing(placements, dropping: [0])
+
+        XCTAssertEqual(closed.map(\.index), [1, 2])
+        XCTAssertEqual(closed.map(\.row), [0, 1])
+    }
 }

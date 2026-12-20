@@ -82,6 +82,44 @@ class=hidden square:flex large:flex
 
 [Prefixes](../reference/classes.md#prefixes) lists every prefix.
 
+## Show the card only when it has something
+
+A card can wait out of sight until it has news, such as a build that needs you. A frame whose head holds no `title`,
+`detail` or `icon`, with no block after it, takes no room on the panel, and the cards after it close up. Arrange shows
+it as a dashed outline, so that people can still move it.
+
+`build.spot/spot.toml`:
+
+```toml
+main = "build.sh"
+title = "Build"
+icon = "hammer"
+size = ["strip", "large"]
+
+[on]
+"openspot.panel.open" = true
+```
+
+`build.spot/build.sh`:
+
+```sh
+#!/bin/sh
+case "$1" in
+  show)
+    failed=$(cat "$HOME/.build-failed" 2>/dev/null)
+    if [ -z "$failed" ]; then
+      printf 'frame=\n'
+      exit 0
+    fi
+    printf 'frame=\nrows=2\n\ntext=failed\nclass=card:flex\nvalue=%s failed\n' "$failed"
+    ;;
+esac
+```
+
+The list in [`size`](../reference/spot-toml.md#size) keeps the card four cells wide, and `rows=2` on the head makes it
+two rows high while a build has failed. The card grows from nothing when the file appears, the next time the panel
+opens.
+
 ## Show it in the menu bar
 
 Use the menu bar when people want the value in sight while they work. Add `"menubar"` to
