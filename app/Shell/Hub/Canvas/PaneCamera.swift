@@ -16,9 +16,20 @@ final class PaneCamera {
         wait?.cancel()
         wait = Task { [weak self, weak window] in
             try? await Task.sleep(for: Self.pause, tolerance: Self.pause)
-            guard let self, let window, !Task.isCancelled, model.isHubOpen, window.isVisible else { return }
-            guard let still = window.still(of: model.hub.paneFrame) else { return }
-            model.keepPaneStill(still)
+            guard let self, let window, !Task.isCancelled else { return }
+            take(window)
         }
+    }
+
+    func finish(_ window: NSWindow) {
+        guard wait != nil else { return }
+        take(window)
+    }
+
+    private func take(_ window: NSWindow) {
+        wait?.cancel()
+        wait = nil
+        guard model.isHubOpen, window.isVisible, let still = window.still(of: model.hub.paneFrame) else { return }
+        model.keepPaneStill(still)
     }
 }

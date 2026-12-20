@@ -33,6 +33,7 @@ extension SpotsModel {
     public func raisePanel() -> Bool {
         asOnePress {
             guard isHubOpen else { return false }
+            host.finishPaneStill()
             leaveMenu()
             stopDragWait()
             hub.settlePane()

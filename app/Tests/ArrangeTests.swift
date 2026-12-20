@@ -117,6 +117,7 @@ final class ArrangeTests: PanelCase {
 
         model.raisePanel()
 
+        XCTAssertEqual(host.paneFinishes, [true])
         XCTAssertEqual(host.paneDraws, draws + 1)
         XCTAssertTrue(model.hub.paneStill === still)
         model.keepPaneStill(try XCTUnwrap(context.makeImage()))
