@@ -64,6 +64,43 @@ final class SpotFloatTests: PanelCase {
         XCTAssertEqual(host.landings, ["picker"])
     }
 
+    func testAHeldKeyStopsOnEachRowAndLoopsFromTheLastBackToTheFirst() async throws {
+        try script("picker", toml: "", """
+        \(TestSpot.event)
+        item=$(printf '%s\\n' "$in" | \(TestSpot.input("item")))
+        case "$1" in
+          show) printf 'item=a\\ntitle=A\\n\\nitem=b\\ntitle=B\\n\\nitem=more\\ntitle=More\\nhides=press\\nhides=paste\\n\\nbutton=paste\\ntitle=Paste\\nshortcut=cmd+return\\nscope=item\\n' ;;
+          paste) \(TestSpot.notify) "Pasted $item" ;;
+          press) \(TestSpot.notify) "Copied $item" ;;
+        esac
+        """)
+        await model.reload()
+
+        model.press(try key("picker"), isHeld: true)
+        try await wait("the floating picker") { model.runsByID["picker"]?.list.shown.count == 3 }
+        model.press(try key("picker"), isHeld: true)
+        model.press(try key("picker"), isHeld: true)
+        XCTAssertEqual(model.runsByID["picker"]?.list.selectedItem?.title, "More")
+        model.press(try key("picker"), isHeld: true)
+        model.releaseFloatKey()
+
+        try await wait("the paste") { host.confirms == ["Pasted a"] }
+    }
+
+    func testAnArrowPastTheEndOfAFloatGoesRoundAndAHeldArrowStops() async throws {
+        try await floatPicker()
+        model.press(try key("picker"))
+        try await wait("the floating picker") { model.runsByID["picker"]?.list.shown.count == 3 }
+        let list = { self.model.runsByID["picker"]?.list.selectedItem?.title }
+
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "up"), in: "picker"))
+        XCTAssertEqual(list(), "C")
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "down", isRepeat: true), in: "picker"))
+        XCTAssertEqual(list(), "C")
+        XCTAssertTrue(model.handleFloatKey(ActionKey(name: "down"), in: "picker"))
+        XCTAssertEqual(list(), "A")
+    }
+
     func testAHeldKeyWithNoTapPastesTheFirstPickAfterAWhileAndAQuickPressStaysOpen() async throws {
         try await floatPicker()
 

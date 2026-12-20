@@ -44,7 +44,7 @@ extension SpotsModel {
                 if key.isCommand {
                     spotRun.list.moveLine(by: step, toEdge: true)
                 } else {
-                    spotRun.list.move(by: step)
+                    spotRun.list.moveOrScroll(by: step, isRepeat: key.isRepeat)
                 }
             }
         }

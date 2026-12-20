@@ -598,18 +598,18 @@ final class TimelineTests: PanelCase {
         XCTAssertEqual(entries.map(\.value), ["kept"])
     }
 
-    func testTheCopiesThatTheClipboardSpotKeptMoveToClipboardHistoryWithTheirFiles() throws {
+    func testTheCopiesThatClipboardHistoryKeptMoveToClipboardWithTheirFiles() throws {
         let now = Date()
         let long = String(repeating: "a", count: 3_000)
-        _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: [long]), of: "clipboard", at: now)
+        _ = try Timeline(folder: store).add(Timeline.Draft(kind: .text, values: [long]), of: "clipboard-history", at: now)
 
         let entries = Timeline(folder: store).list(Timeline.Query(), at: now) ?? []
 
-        XCTAssertEqual(entries.map(\.spot), ["clipboard-history"])
+        XCTAssertEqual(entries.map(\.spot), ["clipboard"])
         let file = try XCTUnwrap(entries.first?.textFile)
-        XCTAssertTrue(file.contains("/clipboard-history/"), file)
+        XCTAssertTrue(file.contains("/clipboard/"), file)
         XCTAssertEqual(try String(contentsOfFile: file, encoding: .utf8), long)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: store.appendingPathComponent("clipboard").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.appendingPathComponent("clipboard-history").path))
     }
 
     func testTheTextQueryFindsEachWordFoldedAndTheLimitCuts() async throws {

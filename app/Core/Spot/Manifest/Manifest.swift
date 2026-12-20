@@ -110,7 +110,7 @@ public struct Manifest: Equatable, Sendable {
     static func listedFault(_ use: SpotUse) -> String {
         switch use {
         case .network: "\(fileName): [uses.network] is a table of the sites your spot reaches, each with why, such as \"api.example.com\" = \"Reads your usage.\", or { why = \"Reads your usage.\", authorize = true } to sign to it as the person."
-        case .spots: "\(fileName): [uses.spots] is a table of the spots your spot reaches, each with why, such as \"clipboard-history\" = \"Opens your clipboard history.\""
+        case .spots: "\(fileName): [uses.spots] is a table of the spots your spot reaches, each with why, such as \"clipboard\" = \"Opens your clipboard.\""
         default: "\(fileName): [uses.app] is a table of the openspot calls your spot makes, each with why, such as \"panel press\" = \"Presses the card you pick.\""
         }
     }

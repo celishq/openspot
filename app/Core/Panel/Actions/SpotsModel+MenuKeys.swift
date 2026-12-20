@@ -23,7 +23,7 @@ extension SpotsModel {
             return true
         }
         let move = { [self] (step: Int) -> @MainActor (ActionKey) -> Void in
-            { [self] key in menu?.move(by: step, toEdge: key.isCommand) }
+            { [self] key in menu?.move(by: step, toEdge: key.isCommand, isRepeat: key.isRepeat) }
         }
         return (isChipMenu ? chipMenuRows : []) + [
             KeyRow("k", command: true, act: close),

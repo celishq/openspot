@@ -336,11 +336,13 @@ public final class HubBook {
     }
 
     @discardableResult
-    func move(by step: Int) -> Bool {
+    func move(by step: Int, isRepeat: Bool = false) -> Bool {
         let list = groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
         guard !list.isEmpty else { return false }
         let index = picked.flatMap { list.firstIndex(of: $0) } ?? 0
-        return pick(list[min(max(index + step, 0), list.count - 1)])
+        let target = min(max(index + step, 0), list.count - 1)
+        guard target == index, !isRepeat else { return pick(list[target]) }
+        return pick(list[step > 0 ? 0 : list.count - 1])
     }
 
     var chosenItems: [HubListItem] {
