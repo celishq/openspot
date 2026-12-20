@@ -140,6 +140,7 @@ final class AlertsServerTests: PanelCase {
         try await wait("the empty card") { self.pages().isEmpty }
 
         serve("/alerts", body: "")
+        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
         model.panelWillHide()
         try await openPanel()
         try await wait("the second read") { self.asked("/alerts").count == 2 }
@@ -160,11 +161,12 @@ final class AlertsServerTests: PanelCase {
         try await wait("the empty card") { self.pages().isEmpty }
 
         serve("/alerts/k1/answer")
+        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
         model.panelWillHide()
         try await openPanel()
 
         try await wait("the second try") { self.asked("/alerts/k1/answer").count == 2 }
-        XCTAssertEqual(body(of: asked("/alerts/k1/answer")[1]), "button=approve\n")
+        XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/k1/answer").last)), "button=approve\n")
         try await wait("the end of each call") { self.run?.calls.isEmpty == true }
         XCTAssertEqual(pages(), [])
     }
@@ -176,6 +178,7 @@ final class AlertsServerTests: PanelCase {
         try await wait("the alert of the server") { self.pages() == ["remote.k1"] }
 
         serve("/alerts", body: "")
+        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
         model.panelWillHide()
         try await openPanel()
 
