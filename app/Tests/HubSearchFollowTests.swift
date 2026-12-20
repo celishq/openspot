@@ -13,19 +13,19 @@ final class HubSearchFollowTests: PanelCase {
         model.hub
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         for name in ["alpha", "alps", "alto", "beta"] {
             try script(name, toml: "title = '\(name.capitalized)'", "")
         }
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.pick("beta")
     }
 
     func testKeysTypedInARowChangeOnlyTheListAndTheDetailsFollowTheFirstResultOnceAfterAPause() async throws {
         let meter = HubMeter()
         try await HubMeter.$meter.withValue(meter) {
-            try await arrange()
+            try await openHub()
             try await wait("the Store to list the spots of the person") { self.model.hubStore?.mine.count == 4 }
             let loads = meter.pageLoads
 
@@ -49,7 +49,7 @@ final class HubSearchFollowTests: PanelCase {
     }
 
     func testAnArrowOrReturnFollowsTheFirstResultAtOnce() async throws {
-        try await arrange()
+        try await openHub()
 
         model.searchHub("alt")
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "down"), editing: .none), .follow)
@@ -63,7 +63,7 @@ final class HubSearchFollowTests: PanelCase {
     }
 
     func testAPickWhileTheSearchWaitsKeepsThePick() async throws {
-        try await arrange()
+        try await openHub()
 
         model.searchHub("al")
         model.pick("alto")
@@ -76,7 +76,7 @@ final class HubSearchFollowTests: PanelCase {
     func testEachKeyFoldsOnlyTheQueryAndTheItemsOnlyOnceWhenTheListLoads() async throws {
         let meter = HubMeter()
         try await HubMeter.$meter.withValue(meter) {
-            try await arrange()
+            try await openHub()
             let lists = meter.listBuilds
             let folds = meter.queryFolds
 
@@ -91,7 +91,7 @@ final class HubSearchFollowTests: PanelCase {
     }
 
     func testClearingTheSearchKeepsThePick() async throws {
-        try await arrange()
+        try await openHub()
         model.searchHub("al")
         model.pick("alto")
 
@@ -104,11 +104,11 @@ final class HubSearchFollowTests: PanelCase {
     }
 
     func testClosingWithinThePauseLeavesThePick() async throws {
-        try await arrange()
+        try await openHub()
         let session = model.hub.session
         model.searchHub("alt")
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertFalse(session.follow.isPending)
         XCTAssertEqual(hub.picked, "beta")

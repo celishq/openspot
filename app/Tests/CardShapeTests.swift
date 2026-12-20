@@ -86,7 +86,7 @@ final class CardShapeTests: PanelCase {
         model.runsByID["alerts"]?.show(need: .change)
         try await wait("the empty card to leave") { self.placement(of: "alerts") == nil }
 
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(placement(of: "alerts")?.row, 0)
         XCTAssertEqual(placement(of: "after")?.row, 1)

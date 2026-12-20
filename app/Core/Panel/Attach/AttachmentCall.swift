@@ -10,9 +10,9 @@ enum AttachmentCall: NounCall {
         CommandVerb(
             "add", "[--id <id>] [--for <time>] [input...]",
             rule: rule
-        ) { words in
-            guard words.rest.first == "clipboard" else { return Self.add(words.rest) }
-            return ClipboardCall.within(in: ClipboardCall.withinForm.fit(Array(words.rest.dropFirst()))).map(Self.clipboard)
+        ) { Self.add($0.rest) },
+        CommandVerb("add clipboard", "[--within <age>]", rule: rule) { words in
+            ClipboardCall.within(in: ClipboardCall.withinForm.fit(words.rest)).map(Self.clipboard)
         }
     ])
 

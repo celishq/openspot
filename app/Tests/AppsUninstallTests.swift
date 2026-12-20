@@ -56,14 +56,22 @@ final class AppsUninstallTests: RepoSpotsCase {
             let listed = try await listing.items(timeout: 60)
             let zed = try XCTUnwrap(listed.items.first { $0.run == app.path })
             let value = try XCTUnwrap(Thing(row: zed))
-            let action = try XCTUnwrap(uninstall.thingActions.first { $0.fits(value) })
+            let action = try XCTUnwrap(uninstall.takingActions.first { $0.fits(value) })
 
             let message = action.message(for: value)
             try await uninstall.perform(message.handler, input: message.text, timeout: 60)
 
             XCTAssertEqual(action.title, "Uninstall…")
+            XCTAssertTrue(action.source.isDestructive)
             XCTAssertEqual(try self.read("routes", in: folder), "route push uninstall:\(app.path) --title Uninstall Zed\n")
         }
+    }
+
+    func testUninstallAppsShowsNowhereButTheMenuOfAnApp() throws {
+        let uninstall = try apps()
+
+        XCTAssertFalse(uninstall.offers(.search))
+        XCTAssertFalse(uninstall.offers(.panel))
     }
 
     func testUninstallFindsEveryFileOfTheAppAndItsPartsAndShowsThemByKindWithTheirSize() async throws {
@@ -85,7 +93,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             _ = try Self.library(folder, "Caches/com.other.App/db")
             let page = "uninstall:\(app.path)"
 
-            try await apps.handle(SpotItem(title: "", run: app.path), timeout: 60)
+            try await apps.perform("uninstall", input: "input.app=\(app.path)\n", timeout: 60)
             let sheet = try await apps.items(page: page, timeout: 60)
 
             XCTAssertEqual(try self.read("routes", in: folder), "route push \(page) --title Uninstall Zed\n")
@@ -220,20 +228,15 @@ final class AppsUninstallTests: RepoSpotsCase {
         }
     }
 
-    func testAnAppThatLinksIntoTheSystemIsPartOfMacOSSoItIsNotListedAndCannotBeUninstalled() async throws {
+    func testAnAppThatLinksIntoTheSystemIsPartOfMacOSSoItCannotBeUninstalled() async throws {
         let apps = try apps()
         try await withPrivateHome { folder in
-            let zed = try AppsSpotTests.fakeApp(in: folder, running: false)
+            _ = try AppsSpotTests.fakeApp(in: folder, running: false)
             let safari = folder.appendingPathComponent("Applications/Safari.app")
             try FileManager.default.createSymbolicLink(atPath: safari.path, withDestinationPath: "/System/Applications/Notes.app")
-            try "#!/bin/sh\nprintf '%s\\n' '\(safari.path)' '\(zed.path)'\n".writeScript(to: folder.appendingPathComponent("tools/find"))
 
-            let lines = try await apps.items(timeout: 60)
-
-            XCTAssertEqual(lines.items.map(\.run), [zed.path])
-            XCTAssertNil(lines.items.first { $0.title == "Safari" })
             do {
-                try await apps.handle(SpotItem(title: "", run: safari.path), timeout: 60)
+                try await apps.perform("uninstall", input: "input.app=\(safari.path)\n", timeout: 60)
                 XCTFail("An app of macOS was taken for deletion")
             } catch SpotError.failed(_, let message, _) {
                 XCTAssertEqual(message, "Safari is part of macOS, so it cannot be uninstalled.")
@@ -248,7 +251,7 @@ final class AppsUninstallTests: RepoSpotsCase {
             _ = try AppsSpotTests.fakeApp(in: folder, running: false)
 
             do {
-                try await apps.handle(SpotItem(title: "", run: "/System/Applications/Notes.app"), timeout: 60)
+                try await apps.perform("uninstall", input: "input.app=/System/Applications/Notes.app\n", timeout: 60)
                 XCTFail("A system app was taken for deletion")
             } catch SpotError.failed(_, let message, _) {
                 XCTAssertEqual(message, "Notes is part of macOS, so it cannot be uninstalled.")

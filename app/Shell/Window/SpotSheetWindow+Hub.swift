@@ -29,6 +29,7 @@ extension SpotSheetWindow {
     }
 
     private func take(_ event: NSEvent, in model: SpotsModel) -> Bool {
+        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type) { model.returnToHub() }
         switch event.type {
         case .flagsChanged:
             model.hold(event.keyModifiers)

@@ -146,7 +146,7 @@ files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
 The spot can then read and write these folders, and people see them when they add your spot.
-[The sandbox](../../TRUST.md#the-sandbox) says what else they open. Only people change the list, in your spot's Settings; see [setting set](../reference/commands-keep.md#setting-set).
+[The sandbox](../reference/sandbox.md) says what else they open. Only people change the list, in your spot's Settings; see [setting set](../reference/commands-keep.md#setting-set).
 [`files`](../reference/spot-toml.md#files) says how your spot gets it.
 
 ## See also

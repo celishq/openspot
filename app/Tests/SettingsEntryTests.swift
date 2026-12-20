@@ -26,7 +26,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings")
         _ = model.handleKey(ActionKey(name: "return", isCommand: true))
 
-        XCTAssertNotEqual(model.arranging, .hub)
+        XCTAssertFalse(model.isHubOpen)
     }
 
     func testCommandCommaOnACardOpensSettingsAtItsSpot() async throws {
@@ -35,7 +35,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
@@ -57,7 +57,7 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(book.page, .spotOf("draw"))
     }
 
@@ -81,9 +81,18 @@ final class SettingsEntryTests: PanelCase {
 
         XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(book.page, .spotOf("draw"))
         XCTAssertNil(model.openSheetID)
+    }
+
+    func testTheWindowOpensOnTheSettingsPageItWasAskedFor() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        await model.reload()
+
+        XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
+
+        XCTAssertEqual(host.hubOpenings, [FakeHost.hubLook(of: model)])
     }
 
     func testOpeningTheSheetOfASpotOfCommandsWithNoSheetOpensSettingsAtItsSpot() async throws {
@@ -158,7 +167,7 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertEqual(row.state.subtitle, "Settings › Weather")
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.item?.run == "weather/city" }))
         model.runSelected()
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         try await wait("Settings at the row") { self.book.page == .spotOf("weather") && self.book.target == "weather/city" }
     }
 

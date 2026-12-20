@@ -220,13 +220,13 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `apps`        | Ask another app to quit. | `app quit` with a bundle ID | Nothing | |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, and `timeline pause`, `timeline resume`, `timeline delete`, `timeline lock`, `timeline unlock` and `timeline open`, which only people make | Nothing | |
-| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
+| `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add`, `attachment add clipboard` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
 | `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
-A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
+A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](sandbox.md) says what `network`
 and `files` open. A spot needs a permission when a call of one of its own uses needs it. When a call only may need a
 permission, Openspot asks for it at the first use, and it never stops the spot.
 
@@ -242,7 +242,7 @@ answers you in Terminal and such a spot, and refuses any other spot.
 
 A call whose use `spot.toml` doesn't name fails. Openspot tells people once a day for each spot and use. Until they
 allow it, the spot shows Needs permission in Settings; see
-[Let a spot use what it was refused](../../TRUST.md#let-a-spot-use-what-it-was-refused).
+[A use the spot didn't name](sandbox.md#a-use-the-spot-didnt-name).
 
 `openspot check spots` can't find such a call, because only a run shows it. `openspot spot stats` lists each one.
 
@@ -271,7 +271,7 @@ names each one, with why, and the review shows each:
 
 ```toml
 [uses.spots]
-"clipboard-history" = "Opens your clipboard history."
+"clipboard" = "Opens your clipboard."
 
 [uses.app]
 "theme use" = "Switches to the theme you pick."
@@ -282,7 +282,7 @@ names each one, with why, and the review shows each:
 - A spot with both `spots` and `timeline` can read the timelines of other spots, so its level counts it as reading.
 - `[uses.app]` lists the calls your spot makes, such as `"panel press"`. Any other call of `app` fails.
 - `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
-  Full access, since these reach every spot's data or the app itself. See [A spot reads or sends](../../TRUST.md#a-spot-reads-or-sends).
+  Full Access, since these reach every spot's data or the app itself. See [What each level means](../../TRUST.md#what-each-level-means).
 
 ## [uses.network]
 
@@ -409,6 +409,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="outputsname"></a>`outputs.<name>`  | A type or an [input](#an-input) table | None  | A value the action gives back, as a key of its [`out=` answer](protocol.md#the-answer). |
 | `close`                                   | Bool                        | `true`          | `false` keeps the panel open after the action runs.       |
 | <a id="confirm"></a>`confirm`             | Text                        | None            | The words of a toast that waits before the action runs, written as what will happen. |
+| `destructive`                             | Bool                        | `false`         | `true` shows the action in red in the `⌘K` menu, for an action that deletes or removes, such as Uninstall…. |
 | <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` lets an agent run the action as a read first, to see what it would do. |
 | `takes`                                   | List of text                | None            | The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
 | <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
@@ -493,7 +494,7 @@ runs `picker.<action>` and hears `picker.<event>`. It reaches no spot it doesn't
 [Talk to other spots](../connect/other-spots.md).
 
 A spot bound as `history` opens on `⌘Y` in place of the Timeline, such as
-`history = { spot = "clipboard-history" }`.
+`history = { spot = "reminders" }`.
 
 ## [events.\<name\>]
 

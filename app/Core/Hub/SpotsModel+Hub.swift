@@ -95,7 +95,7 @@ extension SpotsModel {
     public func openPage(ofSpot id: String) {
         asOnePress {
             guard hasSpot(id) else { return }
-            arrange()
+            openHub()
             guard isHubOpen else { return }
             hub.session.hasListFocus = false
             hub.open(picking: id)
@@ -104,7 +104,7 @@ extension SpotsModel {
 
     public func openStorePage(_ id: String) {
         asOnePress {
-            arrange()
+            openHub()
             guard isHubOpen else { return }
             hub.open(picking: id, in: hub.store.contains { $0.id == id } ? .store : .spots)
         }
@@ -161,7 +161,7 @@ extension SpotsModel {
 
     public func showStore(_ id: String?, search text: String?) async -> Bool {
         asOnePress {
-            arrange(at: .store)
+            openHub(at: .store)
             if id == nil, text == nil { openStore() }
         }
         guard id != nil || text != nil else { return hubStore != nil }
@@ -186,14 +186,14 @@ extension SpotsModel {
 
     public func showStore(source text: String) async -> Bool {
         let wasOpen = isHubOpen
-        arrange()
+        openHub()
         guard let store = hubStore, await store.show(source: text), let id = store.page?.id else { return false }
         return openFresh(id, wasOpen: wasOpen)
     }
 
     public func showStore(proposal: StoreProposal) async -> Bool {
         let wasOpen = isHubOpen
-        arrange()
+        openHub()
         guard let store = hubStore, await store.show(proposal: proposal), let id = store.page?.id else { return false }
         return openFresh(id, wasOpen: wasOpen)
     }
@@ -244,7 +244,7 @@ extension SpotsModel {
 
     public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
         if let list { hub.keep(list: list) }
-        if let pane, !hubDock.isMoving { hub.keep(pane: pane) }
+        if let pane { hub.keep(pane: pane) }
     }
 
     func readColumns() {
@@ -263,7 +263,6 @@ extension SpotsModel {
             change(.move, {
                 motion = hub.showPane(isShown)
             }, completion: { [hub] in hub.settlePane(motion) })
-            if !isShown, hubDock == .movingIn || hubDock == .landed { settleDock() }
             if !isShown, tip != nil { tip = nil }
         }
     }
@@ -283,7 +282,19 @@ extension SpotsModel {
     private static let columnsKey = "hubColumns"
 
 
-    func openHub(at tab: HubTab) {
+    public func keepHub(window content: CGRect) {
+        hub.keep(window: content)
+    }
+
+    public func keepHubPanel(corner: CGPoint) {
+        hub.keep(panelCorner: corner)
+    }
+
+    public func keepCanvas(pane: CGRect) {
+        host.snap { hub.keep(canvas: pane) }
+    }
+
+    func loadHub(at tab: HubTab) {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeHubItems()
         hub.reopen(in: HubSession(clock: runs.clock), at: tab)

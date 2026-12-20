@@ -17,9 +17,6 @@ final class SpotsPanel: NSPanel {
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
-    var flight: PanelFlight?
-    var dockPane: DockFrame?
-    private(set) var hosting: NSView?
     private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
         self?.ignoresMouseEvents = !inside
     }
@@ -40,11 +37,6 @@ final class SpotsPanel: NSPanel {
     }
 
     override var canBecomeKey: Bool { true }
-
-    override func orderOut(_ sender: Any?) {
-        super.orderOut(sender)
-        flight?.land()
-    }
 
     func warm(then done: @escaping () -> Void) {
         hold()
@@ -143,48 +135,22 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func stow(_ isStowed: Bool) {
+    func standAside(_ isAside: Bool) {
         pointer.check()
-        guard !isStowed else {
+        guard !isAside else {
             orderOut(nil)
             screenBackdrop?.orderOut(nil)
             contentView?.alphaValue = 1
             return
         }
         NSApp.activate()
-        guard model?.isShown == true, model?.isWarming != true else { return show() }
+        guard model?.isShown == true, model?.isWarming != true else { return isVisible ? makeKey() : show() }
         orderFrontRegardless()
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
         CATransaction.flush()
         screenBackdrop?.show(on: screen, below: self)
         makeKey()
-    }
-
-    func dock(at pane: DockFrame) {
-        dockPane = pane
-        hold(in: panelFrame.dock(frame: frame, at: pane.frame))
-    }
-
-    func undock() {
-        endFlight()
-        guard let rest = panelFrame.undock() else { return }
-        hold(in: rest)
-        hosting?.frame = contentView?.bounds ?? .zero
-        hosting?.autoresizingMask = [.width, .height]
-        if place.left != 0 { place.left = 0 }
-        if place.top != 0 { place.top = 0 }
-    }
-
-    private func hold(in span: NSRect) {
-        guard let hosting else { return resize(to: span) }
-        let shown = convertToScreen(hosting.convert(hosting.bounds, to: nil))
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        hosting.autoresizingMask = []
-        setFrame(span, display: false)
-        hosting.frame = convertFromScreen(shown)
-        CATransaction.commit()
     }
 
     func apply(_ change: PanelFrame.Change?) {
@@ -256,7 +222,7 @@ final class SpotsPanel: NSPanel {
     override func resignKey() {
         super.resignKey()
         pressWatch?.cancel()
-        guard model?.isShown == true, model?.holdsFocus != true, panelFrame.docked == nil else { return }
+        guard model?.isShown == true, model?.holdsFocus != true else { return }
         let loss = FocusLoss(dragCount: NSPasteboard(name: .drag).changeCount)
         guard !take(step(of: loss)) else { return }
         pressWatch = Task { @MainActor [weak self] in
@@ -351,7 +317,6 @@ final class SpotsPanel: NSPanel {
         root.addSubview(hosting)
         panel.contentView = root
         hosting.frame = root.bounds
-        panel.hosting = hosting
         panel.watchFrontApp(model: model)
         panel.watchInputSource(model: model)
         panel.center()

@@ -75,6 +75,10 @@ final class FeedbackSpotTests: BuiltInCase {
         page.fields.first { $0.block.value("field") == field }?.block.value("value")
     }
 
+    func testItSendsOnlyToOpenspot() throws {
+        XCTAssertEqual(SpotReach(spot: try feedback).sends, .sites(["api.openspot.sh"]))
+    }
+
     func testItIsFoundInSearchAndOffersNoRowToTheMenuOfACard() throws {
         XCTAssertTrue(try feedback.isFound)
         XCTAssertEqual(try feedback.offeredActions, [])

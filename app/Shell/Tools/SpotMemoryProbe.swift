@@ -44,7 +44,7 @@ final class SpotMemoryProbe {
         for window in NSApp.windows.compactMap({ $0 as? SpotSheetWindow }) where window.isVisible {
             window.close()
         }
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         try? await Task.sleep(for: Self.pause)
         read("\(name) closed")
     }

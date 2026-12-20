@@ -309,18 +309,16 @@ public final class SpotsModel {
     public internal(set) var settingsForm: FormSession?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
-    public internal(set) var arranging: ArrangeMode? {
-        didSet {
-            guard isArranging != (oldValue != nil) else { return }
-            takeMode()
-            takePlacements()
-        }
+    public internal(set) var hubState = HubState.closed {
+        didSet { takeArranging(wasArranging: oldValue == .front || isQuickArranging) }
     }
-    public var isArranging: Bool { arranging != nil }
-    public var isHubOpen: Bool { arranging == .hub }
-    @ObservationIgnored var dockFlights = 0
-    @ObservationIgnored var isCopyDrawn = false
-    public internal(set) var hubDock = HubDock.away
+    public internal(set) var isQuickArranging = false {
+        didSet { takeArranging(wasArranging: oldValue || hubState == .front) }
+    }
+    public var isArranging: Bool { isHubOpen || isQuickArranging }
+    public var isHubOpen: Bool { hubState == .front }
+    public var isPanelOverHub: Bool { hubState == .underPanel }
+    @ObservationIgnored var frontAtEnd: FrontSurface?
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -568,7 +566,7 @@ public final class SpotsModel {
         guard let entry = card(id: id) else { return false }
         closeMenu()
         form = nil
-        endArranging(moving: false)
+        bringPanel()
         if openSheetID != nil { closeSheet(moving: false) }
         showWindow()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)
@@ -677,7 +675,7 @@ public final class SpotsModel {
     public func panelWillHide() {
         asOnePress {
             if cardsPlay, !newCards.isEmpty || !usedCards.isEmpty { seePanel() }
-            parkPanel()
+            if !isPanelOverHub { parkPanel() }
             dropPeekNow()
             holdCommand(false)
             endSpread()
@@ -687,9 +685,17 @@ public final class SpotsModel {
             stopRecording()
             closeMenu()
             endArranging(moving: false)
+            if isPanelOverHub { return lowerPanel() }
+            shutHub()
             isShown = false
             takeEntryKey()
         }
+    }
+
+    private func takeArranging(wasArranging: Bool) {
+        guard isArranging != wasArranging else { return }
+        takeMode()
+        takePlacements()
     }
 
     public func waitForShows() async {

@@ -102,7 +102,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let findings = found.filter { $0.isShown(with: Set(uses)) }.map { CanDoFact("code.\($0.subject)", symbol: $0.symbol, words: $0.sentence, row: $0.row) }
         canDo = SpotCanDo(everything + shown + reached + running + also + findings, besides: uses.map { CanDoFact(use: $0, reason: reasons[$0]) })
         text = [
-            ([primary.name, reach.line] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
+            ([primary.name, reach.line(runsByItself: !ran.isEmpty)] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
                 "Program that Openspot cannot show",
                 programs + ["It can do all that you can. Add it only if you trust the sender."]

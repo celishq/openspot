@@ -9,7 +9,7 @@ public enum ReviewSection: String, Equatable, Sendable {
     case authorizes = "Authorizes as you to"
     case draws = "Draws"
     case binds = "Binds"
-    case canAlso = "Can also"
+    case canAlso = "Also does"
     case runs = "Runs by itself"
     case files = "Files"
     case level = "Level"

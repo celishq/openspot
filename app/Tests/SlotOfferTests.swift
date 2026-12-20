@@ -11,7 +11,7 @@ final class SlotOfferTests: PanelCase {
             for id in off { config.arrangement.set(isOnPanel: false, of: id) }
         }
         await model.reload()
-        model.arrange()
+        model.openHub()
     }
 
     private func place(of id: String) -> SpotPlacement? {

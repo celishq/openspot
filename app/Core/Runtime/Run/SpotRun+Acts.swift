@@ -201,18 +201,18 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: ThingAction, with value: Thing, stream: (any ByteStream)? = nil) {
+    func run(_ offer: TakingAction, with value: Thing, stream: (any ByteStream)? = nil) {
         guard offer.takesPipe else { return press(offer.message(for: value)) }
         press(offer.message(for: value), pipe: pipe(for: offer, stream: stream ?? value.stream))
     }
 
-    func take(subject value: Thing, of offer: ThingAction, stream: (any ByteStream)?) {
-        take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
+    func take(subject value: Thing, of offer: TakingAction, stream: (any ByteStream)?) {
+        take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: TakingAction.appInput, value: $0)] } ?? []))
         guard offer.takesPipe else { return }
         subjectPipe = (offer.name, pipe(for: offer, stream: stream ?? value.stream))
     }
 
-    private func pipe(for offer: ThingAction, stream: any ByteStream) -> CallPipe {
+    private func pipe(for offer: TakingAction, stream: any ByteStream) -> CallPipe {
         let copy = offer.pipesOut ? ClipboardOutput() : nil
         let board = runs.api?.mac.clipboard
         return CallPipe(input: stream, output: copy?.output) { end in

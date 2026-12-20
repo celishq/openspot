@@ -23,6 +23,9 @@ final class SourceSpotTests: AttachmentCase {
     private func copy(_ name: String) throws {
         let source = try XCTUnwrap(Repo.spotFolders.map { Repo.root.appendingPathComponent("\($0)/\(name).spot") }.first { FileManager.default.fileExists(atPath: $0.path) })
         try FileManager.default.copyItem(at: source, to: spots.appendingPathComponent("\(name).spot"))
+        let config = ConfigFile(url: configFolder.appendingPathComponent("config.toml"))
+        try FileManager.default.createDirectory(at: configFolder, withIntermediateDirectories: true)
+        try config.change { $0.set(setting: "enabled", of: name, to: "true") }
     }
 
     private func state(of id: String) -> AttachmentChip.State? {

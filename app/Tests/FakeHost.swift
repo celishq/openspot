@@ -225,37 +225,38 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
-    var docksAtClose: [HubDock] = []
+    private var isHubShown = false
 
-    func showHub(_ isShown: Bool) {
-        if !isShown { docksAtClose.append(model?.hubDock ?? .away) }
-        arranged.append(isShown)
-        rooms.append(isShown ? "open hub" : "close hub")
-        if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
+    func bringFront(_ front: FrontSurface) {
+        if front == .hub, !isHubShown {
+            isHubShown = true
+            arranged.append(true)
+            rooms.append("open hub")
+            heldDuringArranges.append(model?.holdsFocus ?? false)
+            hubOpenings.append(model.map(Self.hubLook) ?? "")
+        }
+        asides.append(front == .hub)
+        if let hint = model?.panelHint { hintsAtAside.append(hint) }
+        rooms.append(front == .hub ? "aside" : "show")
     }
 
-    var stows: [Bool] = []
+    func closeHubWindow() {
+        isHubShown = false
+        arranged.append(false)
+        rooms.append("close hub")
+    }
+
+    var hubOpenings: [String] = []
+
+    static func hubLook(of model: SpotsModel) -> String {
+        "\(model.hub.tab) \(model.hub.picked ?? "-") \(String(describing: model.settingsBook.page))"
+    }
+
+    var asides: [Bool] = []
     var rooms: [String] = []
 
-    var docks: [DockFrame] = []
+    var hintsAtAside: [HintWords] = []
 
-    func dock(at pane: DockFrame) {
-        docks.append(pane)
-        rooms.append("dock")
-    }
-
-    var docksAtStow: [HubDock] = []
-    func stow(_ isStowed: Bool) {
-        stows.append(isStowed)
-        docksAtStow.append(model?.hubDock ?? .away)
-        rooms.append(isStowed ? "stow" : "show")
-    }
-
-    func undock() {
-        rooms.append("undock")
-    }
-
-    var flights: [Bool] = []
     var heldFrames: [@MainActor () -> Void]?
 
     func nextFrame(_ body: @escaping @MainActor () -> Void) {
@@ -266,17 +267,6 @@ final class FakeHost: SpotsHost {
         let bodies = heldFrames ?? []
         heldFrames = []
         bodies.forEach { $0() }
-    }
-
-    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
-        flights.append(isOpen)
-        if heldEnds != nil { heldEnds?.append(landed) } else { landed() }
-    }
-
-    var hubFocuses = 0
-
-    func focusHub() {
-        hubFocuses += 1
     }
 
     func resetPlace() {

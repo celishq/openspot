@@ -56,7 +56,7 @@ itself, so a `tag` or an `untag` of them fails with exit code 2.
 
 ## Keep and pause
 
-Openspot keeps each entry for as long as its `keep=` says, such as Keep history in the Settings of Clipboard History,
+Openspot keeps each entry for as long as its `keep=` says, such as Keep history in the Settings of Clipboard,
 or 30 days when it says nothing, then drops it with its day. By default, a file of up to 25 MB on the disk of the home folder is kept as a copy, and `file=` of the
 entry names the copy. A larger file, a folder, or a file on another disk keeps only its path. The timeline stays within
 2 GB in all by default, and past that its oldest entries go first.

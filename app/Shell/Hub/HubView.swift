@@ -10,14 +10,14 @@ struct HubView: View {
         let hub = model.hub
         let split = hub.split
         NavigationSplitView(columnVisibility: Binding(get: { hub.isListShown ? .all : .detailOnly }, set: { [model] in model.showList($0 != .detailOnly) })) {
-            HubFilled(model: model, content: HubListColumn(model: model))
+            HubListColumn(model: model)
                 .toolbar { HubListToolbar(model: model) }
                 .toolbar(removing: .sidebarToggle)
                 .environment(\.spotMaterial, material)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(list: $0) }
                 .navigationSplitViewColumnWidth(min: HubColumns.listWidths.lowerBound, ideal: split.list, max: HubColumns.listWidths.upperBound)
         } detail: {
-            HubFilled(model: model, content: HubDetails(model: model))
+            HubDetails(model: model)
                 .navigationSplitViewColumnWidth(min: HubColumns.detailsWidths.lowerBound, ideal: split.details, max: HubColumns.detailsWidths.upperBound)
                 .toolbar { HubDetailsToolbar(model: model) }
                 .environment(\.spotMaterial, material)

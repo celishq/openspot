@@ -35,7 +35,7 @@ final class HubActsTests: PanelCase {
             _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: name) }
         }
         await model.reload()
-        model.arrange()
+        model.openHub()
     }
 
     func testASpotThatShipsOffIsListedMarkedOffAndTurningItOnRunsIt() async throws {
@@ -244,7 +244,7 @@ final class HubActsTests: PanelCase {
         XCTAssertFalse(try XCTUnwrap(model.menu).rows.map(\.title).contains("Reset to Defaults"))
         let entry = try XCTUnwrap(model.entries.first { $0.id == "beta" })
         model.closeMenu()
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         let card = try XCTUnwrap(model.actionMenu(on: SpotsModel.Target(entry: entry, item: nil)))
         XCTAssertEqual(found("reset to defaults", card), [])
     }

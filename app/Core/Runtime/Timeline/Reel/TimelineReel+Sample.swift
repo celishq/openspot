@@ -27,13 +27,13 @@ extension TimelineReel {
             var draft = Timeline.Draft(kind: copy.value.hasPrefix("https://") ? .url : .text, values: [copy.value], app: copy.app)
             draft.icon = sampleIcons[copy.app]
             if copy.app == "Figma" || copy.app == "Safari" { draft.picture = samplePicture(copy.app == "Safari") }
-            _ = try? timeline.add(draft, of: "clipboard-history", at: now.addingTimeInterval(-copy.hoursAgo * 3600))
+            _ = try? timeline.add(draft, of: "clipboard", at: now.addingTimeInterval(-copy.hoursAgo * 3600))
         }
         let shot = folder.appendingPathComponent("Screenshot.png")
         if let data = samplePicture(true) { try? data.write(to: shot) }
         _ = try? timeline.add(Timeline.Draft(kind: .text, values: ["The weather service answered 401: the API key in Settings is missing or wrong."], title: "Weather failed", icon: "exclamationmark.triangle.fill", tags: [Timeline.failureTag]), of: "weather", at: now.addingTimeInterval(-0.01 * 3600))
-        _ = try? timeline.add(Timeline.Draft(kind: .file, values: [shot.path], app: "Finder", icon: "/System/Library/CoreServices/Finder.app"), of: "clipboard-history", at: now.addingTimeInterval(-0.05 * 3600))
-        _ = try? timeline.add(Timeline.Draft(kind: .file, values: ["/System/Applications/Notes.app", "/System/Applications/Mail.app"], app: "Finder", icon: "/System/Library/CoreServices/Finder.app"), of: "clipboard-history", at: now.addingTimeInterval(-12 * 3600))
+        _ = try? timeline.add(Timeline.Draft(kind: .file, values: [shot.path], app: "Finder", icon: "/System/Library/CoreServices/Finder.app"), of: "clipboard", at: now.addingTimeInterval(-0.05 * 3600))
+        _ = try? timeline.add(Timeline.Draft(kind: .file, values: ["/System/Applications/Notes.app", "/System/Applications/Mail.app"], app: "Finder", icon: "/System/Library/CoreServices/Finder.app"), of: "clipboard", at: now.addingTimeInterval(-12 * 3600))
         for note in sampleNotes {
             _ = try? timeline.add(Timeline.Draft(kind: .text, values: [note.value]), of: note.spot, at: now.addingTimeInterval(-note.hoursAgo * 3600))
         }

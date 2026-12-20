@@ -14,13 +14,13 @@ struct HubCanvasView: View {
             Color.clear
                 .frame(width: content.width, height: content.height)
                 .overlay(alignment: .topLeading) {
-                    if model.hub.isFilled {
-                        SpotsView(model: model, drawsMenu: false)
-                            .animation(nil) { $0.spotShown(model.hubDock.showsCopy) }
-                            .frame(width: panel.width, height: panel.height)
-                            .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
-                            .offset(x: SpotTokens.hubMargin, y: SpotTokens.hubTop)
-                    }
+                    SpotsView(model: model, drawsMenu: false)
+                        .animation(nil) { $0.spotShown(!model.isPanelOverHub) }
+                        .disabled(model.isPanelOverHub)
+                        .frame(width: panel.width, height: panel.height)
+                        .overlay { HubPanelPlaceholder(model: model) }
+                        .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
+                        .offset(x: SpotTokens.hubMargin, y: SpotTokens.hubTop)
                 }
                 .clipShape(Rectangle().inset(by: -SpotTokens.halo))
                 .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { [model] corner in

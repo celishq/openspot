@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class RowThingActionTests: AttachmentCase {
+final class RowTakingActionTests: AttachmentCase {
     private let tab = ActionKey(name: "tab")
 
     private func openHistory(_ rows: String) async throws {
@@ -99,7 +99,48 @@ final class RowThingActionTests: AttachmentCase {
         XCTAssertFalse(titles.contains("words"))
     }
 
-    func testAThingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
+    func testCommandKOnARowListsEveryActionThatTakesItsValue() async throws {
+        let six = (1...6).map { "[actions.a\($0)]\ntitle = 'Take \($0)'\ninputs.url = { type = 'url', required = true }\n" }.joined()
+        try script("takers", toml: "title = 'Takers'\n\(six)", "true")
+        try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")
+
+        let titles = try menuOnTheRow()
+
+        XCTAssertEqual(titles.filter { $0.hasPrefix("Take ") }, (1...6).map { "Take \($0)" })
+    }
+
+    func testAnActionOfASpotWithNoPlaceThatPushesAPageOpensItsSheetFromTheMenuOfASearchRow() async throws {
+        try script("gone", toml: "title = 'Gone'\nplaces = []\n[actions.uninstall]\ntitle = 'Uninstall…'\ntakes = ['app']\ninputs.app = { type = '[file]', required = true }\n", """
+        route=$(grep '^input\\.openspot\\.route=' | sed 's/^input\\.openspot\\.route=//')
+        case "$1:$route" in
+          uninstall:*) '\(client.path)' route push files --title 'Uninstall Zed' ;;
+          show:files) printf 'item=app\\ntitle=Zed\\n\\nitem=caches\\ntitle=Caches\\n' ;;
+        esac
+        """)
+        try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=/x/Zed.app\\ntitle=Zed\\nfile=/x/Zed.app\\n'")
+        await open()
+        model.query = "zed"
+        try await wait("the row") { self.model.visible.contains { $0.id == "apps\n/x/Zed.app" } }
+        XCTAssertFalse(model.visible.contains { $0.spot.id == "gone" })
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "apps\n/x/Zed.app" }))
+        model.openMenu(on: try XCTUnwrap(model.target))
+
+        try pressAction("Uninstall…")
+
+        try await wait("the page of files") { self.model.openSheetID == "gone" && self.titles == ["Zed", "Caches"] }
+    }
+
+    func testOnlyADestructiveActionThatTakesTheRowsValueShowsAsDestructiveInItsMenu() async throws {
+        try script("trash", toml: "title = 'Trash'\n[actions.bin]\ntitle = 'Move to Trash'\ndestructive = true\ninputs.url = { type = 'url', required = true }\n[actions.keep]\ntitle = 'Keep'\ninputs.url = { type = 'url', required = true }\n", "true")
+        try await openHistory("item=a\\ntitle=A page\\nurl=https://a.com\\n")
+        _ = try menuOnTheRow()
+
+        let destructive = model.menu?.shown.filter(\.isDestructive).map(\.title)
+
+        XCTAssertEqual(destructive, ["Move to Trash"])
+    }
+
+    func testATakingActionWithTheTitleOfAnActOfTheRowShowsOnce() async throws {
         try script("copier", toml: "title = 'Copier'\n[actions.copy]\ntitle = 'Open'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "true")
         try taker(takes: "'url'")
         try await openHistory("item=a\ntitle=A page\nurl=https://a.com\n")
