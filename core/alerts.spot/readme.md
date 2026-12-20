@@ -4,4 +4,4 @@ Return presses the main button of the shown alert and `⌫` the other one, or Di
 
 Its sheet lists every alert that waits, and says what to try when none does. While the card is off your panel, a notification shows each alert that arrives. The Timeline keeps each alert and how it ended.
 
-Its Settings list the senders of your account, which send alerts from anywhere, such as a server or a CI job. Add a Sender… names one and shows its token once, with Copy Command for a ready `curl` line. `⌘⌫` revokes a sender, and its Notify switch shows a notification for its alerts while the panel is closed. This Mac reads them when you open the panel and every minute.
+Its Settings list the senders of your account, which send alerts from anywhere, such as a server or a CI job. `+` names one and shows its `curl` command once, with its token, and Copy Command copies it. `−` or `⌘⌫` revokes a sender, and its Notify switch shows a notification for its alerts while the panel is closed. This Mac reads them when you open the panel and every minute.

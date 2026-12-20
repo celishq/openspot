@@ -367,12 +367,15 @@ A setting with neither a value nor a `default` sends no line.
 An `[item]` setting is a section of your spot's Settings, titled by its `title`, with a row for each item that the
 action of its name prints, such as `[actions.senders]` for `senders`. Openspot keeps no value of it, and sends no line.
 
+- Its `description` shows above the rows.
 - A row shows the item's `icon`, `title` and `detail`, and the switch of a `field` with `type=bool` whose `parent` is the
   item.
-- `new=<action>` on the `role=list` box adds a last row titled by that action, and a click runs it. It may show a
-  [form](../act/forms.md) in Settings.
-- A `button` with `shortcut=cmd+backspace` and `scope=item` removes a row. `⌘⌫` on the row under the pointer, or its
-  remove button, runs it with the item, after a toast of its `confirm` that you can undo.
+- `new=<action>` on the `role=list` box adds a + button under the rows, which runs that action. It may show a
+  [form](../act/forms.md) in Settings. A form of only text fields stacks each title above its field, and a `readonly`
+  field shows its value as code that people can select.
+- A `button` with `shortcut=cmd+backspace` and `scope=item` adds a − button. It, or `⌘⌫`, runs that action with the
+  selected row, after a toast of its `confirm` that you can undo.
+- With neither, the rows show with no table.
 - Openspot runs the action again when the page opens, after each of these runs, and when your spot
   [keeps a cache value](commands-keep.md#cache-set) that changed.
 

@@ -5,7 +5,7 @@
  * alert with a form opens the form, and Save answers with its fields. The sheet lists the same alerts, or, with none,
  * says what to try. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
- * send alerts from anywhere: Add names one and shows its token once, ⌘⌫ revokes one, and each has a Notify switch. */
+ * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ revokes one, and each has a Notify switch. */
 
 /** The cache key of what the spot remembers of each alert it has seen, by id. */
 const seenKey = "seen"
@@ -221,16 +221,27 @@ async function frame(input, env, isChange) {
   return stackFrame(alerts)
 }
 
-/** The senders of your account as the rows of the Senders setting, each with its notify switch, or none when the
- * server can't be read. */
+/** How long ago a sender last sent, such as `Sent 2h ago`, or `Never sent`. */
+function lastSent(used, now) {
+  if (!used) return "Never sent"
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(used).getTime()) / 60000))
+  if (minutes < 1) return "Sent just now"
+  if (minutes < 60) return `Sent ${minutes}m ago`
+  if (minutes < 60 * 24) return `Sent ${Math.floor(minutes / 60)}h ago`
+  return `Sent ${Math.floor(minutes / (60 * 24))}d ago`
+}
+
+/** The senders of your account as the rows of the Senders setting, each with when it last sent and its notify switch,
+ * or none when the server can't be read. */
 async function senderRows(env) {
   const listed = openspot.blocks(await env.alert.senderList().catch(() => ""))
+  const now = new Date()
   return [
     { frame: "" },
     { box: "list", role: "list", new: "add" },
     { button: "revoke", title: "Revoke", shortcut: "cmd+backspace", scope: "item", confirm: "Revoking the sender." },
     ...listed.flatMap((sender) => [
-      { item: sender.item, parent: "list", title: sender.item, detail: sender.used ? "Has sent alerts" : "Hasn't sent yet", icon: "paperplane", "data.name": sender.item },
+      { item: sender.item, parent: "list", title: sender.item, detail: lastSent(sender.used, now), "data.name": sender.item },
       { field: "notify", parent: sender.item, type: "bool", title: "Notify", value: sender.notify === "false" ? "false" : "true" },
     ]),
   ]
@@ -240,16 +251,16 @@ async function senderRows(env) {
 function nameForm() {
   return [
     { form: "add", title: "Add a Sender", wait: "Adding the sender" },
-    { field: "name", title: "Name", placeholder: "CI", required: "true" },
+    { field: "name", title: "Name", placeholder: "Such as CI or Home server", required: "true" },
+    { button: "add", title: "Add" },
   ]
 }
 
-/** The form that shows a new sender's token once, and copies a command that sends an alert with it. */
-function tokenForm(name, token, url) {
+/** The form that shows a new sender's command once, with its token in it, and copies it. */
+function tokenForm(name, url) {
   return [
     { form: "copy", title: `Send alerts as ${name}` },
-    { field: "token", title: "Token", value: token, readonly: "true" },
-    { field: "command", title: "Command", value: `curl -d 'title=${exampleTitle}' ${url}`, readonly: "true" },
+    { field: "command", title: "Copy it now. It holds the token and shows only once.", value: `curl -d 'title=${exampleTitle}' ${url}`, readonly: "true" },
     { button: "copy", title: "Copy Command", shortcut: "cmd+return" },
   ]
 }
@@ -293,7 +304,7 @@ export default {
     const name = (input.name || "").trim()
     if (!name) return nameForm()
     const added = openspot.blocks(await env.alert.senderAdd(name))[0] || {}
-    return tokenForm(name, added.token, added.url)
+    return tokenForm(name, added.url)
   },
   async copy(input, env) {
     await env.clipboard.copy(undefined, { stdin: input.command })

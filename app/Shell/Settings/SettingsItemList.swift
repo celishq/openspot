@@ -5,22 +5,55 @@ struct SettingsItemList: View {
     let model: SpotsModel
     let row: SettingRow
     let items: SettingItems?
-    @State private var pointed: String?
+    @State private var selected: String?
 
     var body: some View {
-        if let items {
-            ForEach(items.items, id: \.run) { line($0, remove: items.remove) }
-            if let new = items.new {
-                Button(new.title.isEmpty ? "Add…" : new.title) { model.addItem(to: row) }
-            }
+        if let items, items.new == nil, items.remove == nil {
+            description
+            ForEach(items.items, id: \.run) { line($0, side: SpotTokens.pageRowTile) }
         } else {
-            SettingsWaitMark()
+            table
         }
     }
 
-    private func line(_ item: SpotItem, remove: CommandAction?) -> some View {
-        HStack(spacing: SpotTokens.pageValueGap) {
-            SpotItemIcon(icon: item.picture, size: SpotTokens.pageRowTile)
+    @ViewBuilder
+    private var description: some View {
+        if let detail = row.detail, !detail.isEmpty {
+            Text(detail)
+                .font(SpotType.pageLine)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var table: some View {
+        VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
+            description
+            VStack(alignment: .leading, spacing: 0) {
+                List(selection: $selected) {
+                    ForEach(items?.items ?? [], id: \.run) { line($0, side: SpotTokens.listIconSize).tag($0.run) }
+                }
+                .listStyle(.bordered(alternatesRowBackgrounds: true))
+                .frame(height: SpotTokens.pageTableHeight)
+                .overlay {
+                    if items == nil {
+                        SettingsWaitMark()
+                    } else if items?.items.isEmpty == true {
+                        Text("No \(row.title)").foregroundStyle(.secondary)
+                    }
+                }
+                if let items {
+                    buttons(items)
+                }
+            }
+        }
+    }
+
+    private func line(_ item: SpotItem, side: CGFloat) -> some View {
+        HStack(spacing: SpotTokens.pageTrailingGap) {
+            if item.picture != nil {
+                SpotItemIcon(icon: item.picture, size: side)
+            }
             VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                 Text(item.title)
                     .lineLimit(1)
@@ -28,7 +61,7 @@ struct SettingsItemList: View {
                     Text(detail)
                         .font(SpotType.pageLine)
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
             }
             Spacer(minLength: SpotTokens.pageTrailingGap)
@@ -36,30 +69,36 @@ struct SettingsItemList: View {
                 Toggle(item.title, isOn: Binding(get: { item.isOn }, set: { _ in model.flip(item, of: row) }))
                     .toggleStyle(.switch)
                     .labelsHidden()
-                    .controlSize(.small)
-            }
-            if let remove {
-                removeButton(item, remove, takesKey: pointed == item.run)
+                    .controlSize(.mini)
             }
         }
-        .modifier(PointedRow(isPointed: { pointed == item.run }, point: { isOver in
-            if isOver { pointed = item.run } else if pointed == item.run { pointed = nil }
-        }))
     }
 
-    @ViewBuilder
-    private func removeButton(_ item: SpotItem, _ remove: CommandAction, takesKey: Bool) -> some View {
-        let button = Button { model.remove(item, from: row) } label: {
-            Image(systemName: "minus.circle")
-                .foregroundStyle(.secondary)
+    private func buttons(_ items: SettingItems) -> some View {
+        HStack(spacing: 0) {
+            if let new = items.new {
+                Button { model.addItem(to: row) } label: {
+                    Image(systemName: "plus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
+                }
+                .help(new.title.isEmpty ? "Add" : new.title)
+                .accessibilityLabel(new.title.isEmpty ? "Add" : new.title)
+                Divider().frame(height: SpotTokens.pageTableButton)
+            }
+            if let remove = items.remove {
+                let item = items.items.first { $0.run == selected }
+                Button {
+                    guard let item else { return }
+                    selected = nil
+                    model.remove(item, from: row)
+                } label: {
+                    Image(systemName: "minus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
+                }
+                .disabled(item == nil)
+                .keyboardShortcut(.delete, modifiers: .command)
+                .help("\(remove.title) (⌘⌫)")
+                .accessibilityLabel(remove.title)
+            }
         }
-        .buttonStyle(.plain)
-        .help("\(remove.title) \(item.title) (⌘⌫)")
-        .accessibilityLabel("\(remove.title) \(item.title)")
-        if takesKey {
-            button.keyboardShortcut(.delete, modifiers: .command)
-        } else {
-            button
-        }
+        .buttonStyle(.borderless)
     }
 }

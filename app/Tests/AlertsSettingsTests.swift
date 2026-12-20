@@ -23,7 +23,8 @@ final class AlertsSettingsTests: PanelCase {
         try await super.setUp()
         try model.files.account.keep(try DemoAccount.alice.key())
         serve("/alerts", body: "")
-        serve("/alerts/senders", body: "item=CI\nmade=2026-12-20T10:00:00Z\nnotify=true\n\nitem=Home server\nmade=2026-12-19T10:00:00Z\nnotify=false\n")
+        let used = Date().addingTimeInterval(-7200).formatted(.iso8601)
+        serve("/alerts/senders", body: "item=CI\nmade=2026-12-20T10:00:00Z\nused=\(used)\nnotify=true\n\nitem=Home server\nmade=2026-12-19T10:00:00Z\nnotify=false\n")
         takeCalls(mac: Mac(clipboard: board))
         await model.reload()
         model.openSettings(at: .page(.spotOf("alerts")))
@@ -69,6 +70,8 @@ final class AlertsSettingsTests: PanelCase {
 
         XCTAssertEqual(try item("CI").isOn, true)
         XCTAssertEqual(try item("Home server").isOn, false)
+        XCTAssertEqual(try item("CI").subtitle, "Sent 2h ago")
+        XCTAssertEqual(try item("Home server").subtitle, "Never sent")
         XCTAssertEqual(book.given["alerts/delivery"]?.items.first?.subtitle, "Every minute")
         XCTAssertNil(book.given["alerts/delivery"]?.remove)
         XCTAssertEqual(book.given["alerts/senders"]?.remove?.id, "revoke")
@@ -81,12 +84,16 @@ final class AlertsSettingsTests: PanelCase {
 
         model.addItem(to: try row("senders"))
         try await wait("the name form") { self.model.settingsForm?.draft.form.fields.map(\.name) == ["name"] }
+        XCTAssertEqual(model.settingsForm?.draft.form.save, "Add")
         model.setSettingsFormValue("Deploys", for: "name")
         model.submitSettingsForm()
 
         try await wait("the token") { self.model.settingsForm?.draft.form.save == "Copy Command" }
         let draft = try XCTUnwrap(model.settingsForm?.draft)
-        XCTAssertEqual(draft.values["token"], "abc.def")
+        XCTAssertEqual(draft.form.fields.map(\.name), ["command"])
+        XCTAssertTrue(draft.form.isReadOnly)
+        XCTAssertEqual(draft.escapeWords, "Done")
+        XCTAssertTrue(draft.values["command"]?.hasSuffix("/alerts/abc.def") == true)
         model.submitSettingsForm()
 
         try await wait("the copy") { self.board.text().hasPrefix("curl ") }

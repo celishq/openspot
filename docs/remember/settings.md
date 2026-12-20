@@ -75,7 +75,7 @@ which runs that change; see [setting change](../reference/commands-keep.md#setti
 ## Keep a list of your own
 
 Use an `[item]` setting for a list that your spot makes and keeps, such as the senders that may reach it, each made by a
-server. Your Settings page then shows a section of rows that your spot gives, with Add at the end and `⌘⌫` on each row.
+server. Your Settings page then shows a table of rows that your spot gives, with + and − under it.
 
 Senders keeps a name on each line of a file, and declares the list with an action of the same name:
 
@@ -118,9 +118,9 @@ case "$1" in
 esac
 ```
 
-Openspot runs `senders` when people open the page, and shows a row for each item. Add a Sender… runs `add`, which may
-ask for a name in a [form](../act/forms.md). `⌘⌫` on a row shows Revoking the sender., and once the time to undo ends,
-runs `revoke` with the row's item. After each, Openspot runs `senders` again.
+Openspot runs `senders` when people open the page, and shows a row for each item. + runs `add`, which may ask for a
+name in a [form](../act/forms.md). − or `⌘⌫` on the selected row shows Revoking the sender., and once the time to undo
+ends, runs `revoke` with the row's item. After each, Openspot runs `senders` again.
 [`[item]`](../reference/spot-toml.md#item-the-rows-your-spot-gives) says what else reads the rows again.
 
 ## Set up after an install

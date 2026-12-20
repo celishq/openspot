@@ -23,6 +23,26 @@ final class FormDraftTests: XCTestCase {
         XCTAssertEqual(draft.picks(of: keep), ["b", "c"])
     }
 
+    func testAFormOfOnlyReadOnlyFieldsShowsThemAndClosesWithDone() throws {
+        let form = try XCTUnwrap(ItemForm(output: Frame(text: "form=copy\ntitle=Token\n\nfield=command\ntitle=Command\nvalue=curl x\nreadonly=true\n")))
+        let draft = FormDraft(form: form)
+
+        XCTAssertEqual(form.fields.map(\.isReadOnly), [true])
+        XCTAssertEqual(draft.values["command"], "curl x")
+        XCTAssertNil(draft.focusedField)
+        XCTAssertEqual(draft.returnAct, .save)
+        XCTAssertEqual(draft.escapeWords, "Done")
+        XCTAssertEqual(FormDraft(form: self.form).escapeWords, "Cancel")
+    }
+
+    func testAFormOfOnlyLinesOfTextStacksEachLabelAboveItsField() {
+        let name = ItemForm(title: "Add", fields: [.init(name: "name", label: "Name")])
+        let shown = ItemForm(title: "Token", fields: [.init(name: "command", label: "Command", type: .multiline, isReadOnly: true)])
+        let kind = ItemForm(title: "Kind", fields: [.init(name: "name", label: "Name"), .init(name: "on", label: "On", type: .switch)])
+
+        XCTAssertEqual([name, shown, kind, form].map(\.isStacked), [true, true, false, false])
+    }
+
     func testAFormThatComesBackAfterSaveFocusesItsFirstTextField() {
         var sent = FormDraft(form: form)
         sent.focus(on: .save)

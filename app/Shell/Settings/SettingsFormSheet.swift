@@ -10,22 +10,29 @@ struct SettingsFormSheet: View {
         VStack(spacing: 0) {
             DialogHead(title: draft.form.title, line: nil) { SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile) }
                 .padding([.horizontal, .top], SpotTokens.dialogInset)
-            Form {
-                if let sole = draft.form.soleChoice {
-                    Section { picker(sole, in: draft) }
-                } else {
-                    Section { ForEach(draft.form.fields, id: \.name) { field($0, in: draft) } }
+            if draft.form.isStacked {
+                VStack(alignment: .leading, spacing: SpotTokens.dialogInset) {
+                    ForEach(draft.form.fields, id: \.name) { stacked($0, in: draft) }
                 }
+                .padding(SpotTokens.dialogInset)
+            } else {
+                Form {
+                    if let sole = draft.form.soleChoice {
+                        Section { picker(sole, in: draft) }
+                    } else {
+                        Section { ForEach(draft.form.fields, id: \.name) { field($0, in: draft) } }
+                    }
+                }
+                .formStyle(.grouped)
+                .frame(height: SpotTokens.pageFormHeight)
             }
-            .formStyle(.grouped)
-            .frame(height: SpotTokens.pageFormHeight)
             DialogFoot {
                 if draft.isWhole {
                     Button("Done") { model.cancelSettingsForm() }
                         .buttonStyle(.dialogMain)
                         .keyboardShortcut(.defaultAction)
                 } else {
-                    Button("Cancel") { model.cancelSettingsForm() }
+                    Button(draft.escapeWords) { model.cancelSettingsForm() }
                         .keyboardShortcut(.cancelAction)
                     Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
                         .buttonStyle(.dialogMain)
@@ -35,6 +42,28 @@ struct SettingsFormSheet: View {
             .padding([.horizontal, .bottom], SpotTokens.dialogInset)
         }
         .frame(width: SpotTokens.pageSheetWidth)
+    }
+
+    private func stacked(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
+        let value = draft.values[field.name] ?? ""
+        return VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
+            Text(field.label)
+                .font(SpotType.pageLine)
+                .foregroundStyle(.secondary)
+            if field.isReadOnly {
+                Text(value)
+                    .font(SpotType.code)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(SpotTokens.pageNotePadding)
+                    .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.pageRecordCorner))
+            } else {
+                self.field(field, in: draft)
+                    .labelsHidden()
+                    .onSubmit { model.submitSettingsForm() }
+            }
+        }
     }
 
     private func picker(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
