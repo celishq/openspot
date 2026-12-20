@@ -78,21 +78,12 @@ function secondsOf(text) {
   return seconds
 }
 
-/** The buttons of an alert in order, each with its key: Return on the last, ⌫ on the first unless it asks a question. */
+/** The buttons of an alert in order, each with its key: Return on the last, and ⌫ on the first. */
 function buttonsOf(alert) {
   const pressed = alert.view
     ? openspot.blocks(alert.view).filter((block) => block.button !== undefined).map((block) => ({ id: block.button, title: block.title || block.button }))
     : [["reject", alert.reject], ["approve", alert.approve]].filter(([, title]) => title).map(([id, title]) => ({ id, title }))
-  const question = isQuestion(alert)
-  return pressed.map((button, place) => ({
-    ...button,
-    shortcut: place === pressed.length - 1 ? "return" : place === 0 && !question ? "backspace" : undefined,
-  }))
-}
-
-/** Whether the form of an alert asks a question: a field with a choice, or one that is required. */
-function isQuestion(alert) {
-  return alert.form ? openspot.blocks(alert.form).some((block) => block.field !== undefined && (String(block.type || "").includes("choice") || block.required === "true")) : false
+  return pressed.map((button, place) => ({ ...button, shortcut: place === pressed.length - 1 ? "return" : place === 0 ? "backspace" : undefined }))
 }
 
 /** The card's id of an alert. */
@@ -367,6 +358,11 @@ function lacksField(alert) {
   return alert.form ? openspot.blocks(alert.form).some((block) => block.field !== undefined && block.required === "true" && !alert.draft[block.field]) : false
 }
 
+/** The key of a button of an alert: none for ⌫ on the alert's sheet page, where ⌫ edits its fields. */
+function shortcutOf(alert, button) {
+  return alert.page && button.shortcut === "backspace" ? undefined : button.shortcut
+}
+
 /** The data of a button of an alert, and whether it shows on the alert's own sheet page. */
 function buttonData(alert, button) {
   return { close: "false", "data.alert": alert.item, "data.button": button.id, "data.page": alert.page ? "true" : undefined }
@@ -388,7 +384,7 @@ function buttonBlocks(alert, parent) {
     const isMain = button === main
     const sends = alert.form && button.shortcut !== "backspace"
     const style = [isMain ? "grow bg-accent" : "grow", sends ? sheetOnly : null, isMain && lacksField(alert) ? "opacity-40" : null].filter(Boolean).join(" ")
-    return { button: `${alert.item}.${button.id}`, parent, class: style, title: button.title, action: "choose", shortcut: button.shortcut, ...buttonData(alert, button) }
+    return { button: `${alert.item}.${button.id}`, parent, class: style, title: button.title, action: "choose", shortcut: shortcutOf(alert, button), ...buttonData(alert, button) }
   })
   return alert.form ? [...blocks, answerBlock(alert, main, parent, "grow bg-accent")] : blocks
 }
@@ -422,8 +418,9 @@ function ownPage(alert) {
     const { [kind]: _, parent, ...rest } = block
     const own = { [kind]: `${id}.${name}`, parent: parent ? `${id}.${parent}` : id, ...rest }
     if (kind !== "button") return own
-    if (alert.form && keys[name] !== "backspace") return { ...own, class: [own.class, sheetOnly].filter(Boolean).join(" "), action: "choose", shortcut: keys[name], ...buttonData(alert, { id: name }) }
-    return { ...own, action: "choose", shortcut: keys[name], ...buttonData(alert, { id: name }) }
+    const shortcut = shortcutOf(alert, { shortcut: keys[name] })
+    if (alert.form && keys[name] !== "backspace") return { ...own, class: [own.class, sheetOnly].filter(Boolean).join(" "), action: "choose", shortcut, ...buttonData(alert, { id: name }) }
+    return { ...own, action: "choose", shortcut, ...buttonData(alert, { id: name }) }
   }).concat(alert.form ? [...fieldBlocks(alert, id), answerBlock(alert, alert.buttons[alert.buttons.length - 1], id, "bg-accent")] : [])
 }
 
