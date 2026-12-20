@@ -21,10 +21,45 @@ extension SpotsModel {
         arrange(at: tab ?? hub.tab)
     }
 
-    public func focusHub() -> Bool {
-        guard isHubOpen else { return false }
-        host.focusHub()
-        return true
+    @discardableResult
+    public func raisePanel() -> Bool {
+        asOnePress {
+            guard isHubOpen else { return false }
+            leaveMenu()
+            stopDragWait()
+            hub.settlePane()
+            saveColumns()
+            snap {
+                isPanelOverHub = true
+                arranging = nil
+                tip = nil
+                gesture = nil
+                landing = nil
+                carry = nil
+                pointerMove = nil
+                selection = .card(0)
+                forgetArrangements()
+                updateVisible()
+            }
+            takePanePreview()
+            host.stow(false)
+            return true
+        }
+    }
+
+    func lowerPanel() {
+        if openSheetID != nil { closeSheet(moving: false) }
+        if form != nil { form = nil }
+        snap {
+            isPanelOverHub = false
+            arranging = .hub
+            query = ""
+            selection = .card(0)
+            forgetArrangements()
+            updateVisible()
+        }
+        takePanePreview()
+        host.stow(true)
     }
 
     private func begin(_ mode: ArrangeMode, at tab: HubTab = .spots) {
@@ -35,6 +70,7 @@ extension SpotsModel {
             if mode == .hub { openHubStore() }
             letGo = nil
             change(mode == .hub ? nil : .move) {
+                if mode == .hub, isPanelOverHub { isPanelOverHub = false }
                 arranging = mode
                 query = ""
                 forgetArrangements()
@@ -101,9 +137,24 @@ extension SpotsModel {
 
     public func closeHub() {
         asOnePress {
+            if isPanelOverHub { return leaveHubUnder() }
             guard isHubOpen else { return }
             endArranging(moving: false, showsPanel: false)
         }
+    }
+
+    private func leaveHubUnder() {
+        isPanelOverHub = false
+        hub.close()
+        host.showHub(false)
+        closeHubData()
+        readHubAhead()
+    }
+
+    private func closeHubData() {
+        hubStore?.dismissAsk()
+        hubStore = nil
+        if settingsBook.isOpen { settingsBook.closed() }
     }
 
     public func endArranging(moving: Bool = true, showsPanel: Bool = true) {
@@ -133,9 +184,7 @@ extension SpotsModel {
             pointerMove = nil
             selection = .card(0)
             forgetArrangements()
-            hubStore?.dismissAsk()
-            hubStore = nil
-            if settingsBook.isOpen { settingsBook.closed() }
+            if !isPanelOverHub { closeHubData() }
             updateVisible()
         }
         takePanePreview()

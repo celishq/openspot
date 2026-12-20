@@ -89,12 +89,6 @@ final class SpotSheetWindow: NSWindow, NSWindowDelegate {
     }
     #endif
 
-    func focus() {
-        guard isPresent else { return }
-        NSApp.activate(ignoringOtherApps: true)
-        makeKey()
-    }
-
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
         book?.undo
     }

@@ -222,7 +222,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             showsAtLaunch.toggle()
             return
         }
-        if model.focusHub() { return }
+        if model.raisePanel() { return }
         if model.isShown, !model.isWarming {
             panel?.hide()
         } else {

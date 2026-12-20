@@ -47,21 +47,17 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true])
     }
 
-    func testThePanelKeyFocusesAnOpenHubAndAnActThatNeedsThePanelGivesItBack() async throws {
+    func testAnActThatNeedsThePanelEndsTheHubAndGivesThePanelBack() async throws {
         try await spots(["a"])
         model.isShown = true
-        XCTAssertFalse(model.focusHub())
-
         try await openHub()
-        XCTAssertTrue(model.focusHub())
-        XCTAssertEqual(host.hubFocuses, 1)
 
         model.endArranging(moving: false)
+
         XCTAssertEqual(host.arranged, [true, false])
         XCTAssertEqual(host.stows, [true, false])
         XCTAssertTrue(model.isShown)
-        XCTAssertFalse(model.focusHub())
-        XCTAssertEqual(host.hubFocuses, 1)
+        XCTAssertFalse(model.raisePanel())
     }
 
     func testTheHubOpensAsAWindowAndThePanelLeavesInThePressWithNoMotion() async throws {
@@ -90,6 +86,57 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isShown)
         XCTAssertNil(model.arranging)
         XCTAssertEqual(model.menuHome, .panel)
+    }
+
+    func testThePanelKeyOverAnOpenHubRaisesThePanelOutOfArrangeAndKeepsTheHubOpen() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        try await openHub()
+        host.rooms = []
+
+        XCTAssertTrue(model.raisePanel())
+
+        XCTAssertTrue(model.isPanelOverHub)
+        XCTAssertFalse(model.isHubOpen)
+        XCTAssertFalse(model.isArranging)
+        XCTAssertEqual(host.rooms, ["show"])
+        XCTAssertEqual(model.menuHome, .panel)
+        XCTAssertTrue(model.isShown)
+        XCTAssertFalse(model.raisePanel())
+    }
+
+    func testHidingThePanelOverTheHubTakesTheHubBackWithThePanelsSearchGone() async throws {
+        try await spots(["a", "b"])
+        model.isShown = true
+        try await openHub()
+        model.raisePanel()
+        model.query = "b"
+        host.rooms = []
+
+        model.panelWillHide()
+
+        XCTAssertTrue(model.isHubOpen)
+        XCTAssertFalse(model.isPanelOverHub)
+        XCTAssertEqual(model.query, "")
+        XCTAssertEqual(Set(order), ["a", "b"])
+        XCTAssertEqual(host.rooms, ["stow"])
+        XCTAssertTrue(model.isShown)
+    }
+
+    func testClosingTheHubUnderThePanelLeavesThePanelUp() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        try await openHub()
+        model.raisePanel()
+        host.rooms = []
+
+        model.closeHub()
+
+        XCTAssertEqual(host.rooms, ["close hub"])
+        XCTAssertFalse(model.isPanelOverHub)
+        XCTAssertEqual(host.dismissals, 0)
+        XCTAssertTrue(model.isShown)
+        XCTAssertNil(model.arranging)
     }
 
     func testAReopenRightAfterACloseOpensTheHubAgain() async throws {

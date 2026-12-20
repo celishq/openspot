@@ -320,6 +320,7 @@ public final class SpotsModel {
     }
     public var isArranging: Bool { arranging != nil }
     public var isHubOpen: Bool { arranging == .hub }
+    public internal(set) var isPanelOverHub = false
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -674,7 +675,7 @@ public final class SpotsModel {
     public func panelWillHide() {
         asOnePress {
             if cardsPlay, !newCards.isEmpty || !usedCards.isEmpty { seePanel() }
-            parkPanel()
+            if !isPanelOverHub { parkPanel() }
             dropPeekNow()
             holdCommand(false)
             endSpread()
@@ -683,6 +684,10 @@ public final class SpotsModel {
             pendingAsk = nil
             stopRecording()
             closeMenu()
+            if isPanelOverHub {
+                endArranging(moving: false)
+                return lowerPanel()
+            }
             endArranging(moving: false)
             isShown = false
             takeEntryKey()

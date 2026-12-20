@@ -57,10 +57,6 @@ extension OpenspotApp: PanelRoom {
         panel.makeKey()
     }
 
-    func focusHub() {
-        hub?.focus()
-    }
-
     func resetPlace() {
         panel?.resetPlace()
     }

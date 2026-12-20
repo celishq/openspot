@@ -251,12 +251,6 @@ final class FakeHost: SpotsHost {
         bodies.forEach { $0() }
     }
 
-    var hubFocuses = 0
-
-    func focusHub() {
-        hubFocuses += 1
-    }
-
     func resetPlace() {
         placeResets += 1
     }
