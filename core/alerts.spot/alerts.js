@@ -245,7 +245,7 @@ function fieldBlocks(alert, parent) {
     if (block.field !== undefined) {
       const { field, parent: _, class: style, ...rest } = block
       const value = alert.draft[field] ?? rest.value
-      return [{ field: `${id}.field.${field}`, parent, ...rest, class: [sheetOnly, style].filter(Boolean).join(" "), value, action: "type" }]
+      return [{ field: `${id}.field.${field}`, parent, ...rest, class: [sheetOnly, style].filter(Boolean).join(" "), value, action: "draft" }]
     }
     if (block.option !== undefined && block.parent !== undefined) {
       const { option, parent: field, ...rest } = block
@@ -632,7 +632,7 @@ export default {
     await end(alert, { button: button.id, status: "answered", fields }, `You chose ${button.title}`, env)
     if (input["openspot.item.data.page"] === "true") await env.route.close().catch(() => {})
   },
-  async type(input, env) {
+  async draft(input, env) {
     const drafts = await kept(env, draftsKey, {})
     let changed = false
     for (const alert of await kept(env, alertsKey, [])) {

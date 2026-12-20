@@ -123,7 +123,7 @@ The sender takes the same inputs as `add`, one per line, such as `title=`, `appr
 
 - Your Mac reads new alerts when you open the panel, and each minute while it's open.
 - An answer goes back to the sender, and the alert leaves each of your Macs.
-- To stop a sender, select it and click −, or press `⌘⌫`. Its token stops working.
+- To remove a sender, select it and click −, or press `⌘⌫`. Its token stops working.
 
 A sender waits for your answer in the same way:
 
@@ -132,7 +132,7 @@ A sender waits for your answer in the same way:
 - Then read the answer at the same address, with `/<id>` after it. It answers `202` again until you answer.
 - A closed alert answers `status=closed`, and one whose time ran out `status=timeout`.
 - With the header `Accept: application/json`, the answer is JSON, such as
-  `{ "button": "approve", "status": "answered", "fields": { "note": "Ship it" } }`. A wait is `{ "id": "<id>" }`.
+  `{ "button": "approve", "status": "answered", "fields": { "note": "Ship it" } }`. A `202` is `{ "id": "<id>" }`.
 
 ## Ask before an agent runs a risky command
 

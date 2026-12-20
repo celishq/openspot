@@ -63,7 +63,7 @@ outputs.id = "[text]"
 
 [actions.choose]
 
-[actions.type]
+[actions.draft]
 
 [actions.senders]
 

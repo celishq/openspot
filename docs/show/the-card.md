@@ -198,8 +198,8 @@ FRAME
 esac
 ```
 
-- `←` and `→` step the pages while the card is selected, and leave the stack at its ends. A swipe and a click on a dot
-  step them too.
+- `←` and `→` turn the pages while the card is selected, and leave the stack at its ends. A swipe and a click on a dot
+  turn them too.
 - Return presses Promote and `⌫` presses Cancel, since each names its key with `shortcut`. The hint names both keys.
 - `class=hidden hint:flex` shows "9m left" in the hint while the page shows. Builds prints the frame again every minute,
   so the words count down.

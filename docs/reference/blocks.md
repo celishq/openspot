@@ -165,8 +165,8 @@ detail=postgres
 
 - `role=stack` makes each child `box` a page of the card. The card shows one page at a time, with a dot for each page
   under it.
-- While the card is selected, `←` and `→` step the pages, and leave the stack at its first and last page for the next
-  card. A swipe with two fingers and a click on a dot step them too.
+- While the card is selected, `←` and `→` turn the pages, and leave the stack at its first and last page for the next
+  card. A swipe with two fingers and a click on a dot turn them too.
 - A frame holds one stack, and a stack shows its first 20 pages.
 - A page keeps its place when your spot prints the frame again, as long as its `box` keeps its id.
 - A button, a key and a [`hint:`](classes.md#prefixes) block of a page work only while the page shows. A press of a
