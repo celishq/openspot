@@ -4,7 +4,8 @@
  * one, or Dismiss on an alert that only tells, and the hint says the time left and who it is from. A button of an
  * alert with a form opens the form, and Save answers with its fields. The sheet lists the same alerts, or, with none,
  * says how to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
- * the sheet, and the Timeline keeps each alert and how it ended. */
+ * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
+ * send alerts from anywhere: Add names one and shows its token once, ⌘⌫ revokes one, and each has a Notify switch. */
 
 /** The cache key of what the spot remembers of each alert it has seen, by id. */
 const seenKey = "seen"
@@ -15,8 +16,8 @@ const askingKey = "asking"
 /** The words of a button that dismisses an alert that only tells. */
 const dismissTitle = "Dismiss"
 
-/** The example that the empty sheet copies. */
-const example = 'openspot alert --from CI --title "Nightly build passed"'
+/** The words of the alert that a new sender's command sends. */
+const exampleTitle = "Hello from curl"
 
 /** The alerts that `openspot alert list` printed, each with its buttons in order. */
 async function pending(env) {
@@ -24,6 +25,7 @@ async function pending(env) {
     ...block,
     waits: block.waits === "true",
     question: block.question === "true",
+    notify: block.notify === "true",
     buttons: Object.keys(block).filter((key) => key.startsWith("button.")).map((key) => {
       const id = key.slice("button.".length)
       return { id, title: block[key], shortcut: block[`shortcut.${id}`] }
@@ -132,6 +134,7 @@ function emptyPage() {
   const facts = [
     ["terminal", "terminal", "From Terminal or a script", "openspot alert \"Done\""],
     ["ask", "questionmark.bubble", "Ask with buttons", "Add --approve, and the command waits for your answer"],
+    ["anywhere", "cloud", "From anywhere", "Add a sender, then send with curl"],
     ["away", "bell", "When the card is off the panel", "A notification brings you here"],
   ]
   return [
@@ -149,7 +152,7 @@ function emptyPage() {
         ] },
       ] })) },
     { box: "foot", class: "gap-2 px-1.5 pt-6", children: [
-      { button: "copy", title: "Copy Example", action: `clipboard copy --text '${example}'`, close: "false" },
+      { button: "settings", title: "Add a Sender…", action: "app settings --at spot/alerts", close: "false" },
     ] },
   ]
 }
@@ -166,6 +169,11 @@ async function onPanel(env) {
   return listed.find((spot) => spot.item === "alerts")?.panel === "true"
 }
 
+/** Whether the panel is open. */
+async function panelOpen(env) {
+  return openspot.blocks(await env.panel.state().catch(() => ""))[0]?.open === "true"
+}
+
 /** How an alert that left ended: the answer the spot gave, its time running out, or a close. */
 function outcome(alert, now) {
   if (alert.answer) return alert.answer
@@ -173,7 +181,8 @@ function outcome(alert, now) {
 }
 
 /** Keeps a Timeline entry for each alert that arrives and each that leaves, with how it ended, and shows a
- * notification for each that arrives while the card is off the panel. */
+ * notification for one that arrives while the card is off the panel, or from a sender that notifies while the panel
+ * is closed. */
 async function keep(alerts, now, isChange, env) {
   const seen = await kept(env, seenKey, {})
   const ids = new Set(alerts.map((alert) => alert.item))
@@ -190,10 +199,10 @@ async function keep(alerts, now, isChange, env) {
     await env.timeline.add({ text: alert.title, title: alert.title, detail, icon: "bell", key: id }).catch(() => {})
   }
   await env.cache.set(seenKey, JSON.stringify(seen))
-  if (isChange && arrived.length && !(await onPanel(env))) {
-    const first = arrived[0]
-    await env.notify(first.title, { detail: first.from ? `From ${first.from}` : undefined }).catch(() => {})
-  }
+  if (!isChange || !arrived.length) return
+  const notified = !(await onPanel(env)) ? arrived : (await panelOpen(env)) ? [] : arrived.filter((alert) => alert.notify)
+  const first = notified[0]
+  if (first) await env.notify(first.title, { detail: first.from ? `From ${first.from}` : undefined }).catch(() => {})
 }
 
 /** Remembers how the spot answered an alert, for its Timeline entry. */
@@ -217,6 +226,39 @@ async function frame(input, env, isChange) {
   await keep(alerts, now, isChange, env)
   if (!alerts.length && (await sheetShows(input, env))) return emptyPage()
   return stackFrame(alerts)
+}
+
+/** The senders of your account as the rows of the Senders setting, each with its notify switch, or none when the
+ * server can't be read. */
+async function senderRows(env) {
+  const listed = openspot.blocks(await env.alert.senderList().catch(() => ""))
+  return [
+    { frame: "" },
+    { box: "list", role: "list", new: "add" },
+    { button: "revoke", title: "Revoke", shortcut: "cmd+backspace", scope: "item", confirm: "Revoking the sender." },
+    ...listed.flatMap((sender) => [
+      { item: sender.item, parent: "list", title: sender.item, detail: sender.used ? "Has sent alerts" : "Hasn't sent yet", icon: "paperplane", "data.name": sender.item },
+      { field: "notify", parent: sender.item, type: "bool", title: "Notify", value: sender.notify === "false" ? "false" : "true" },
+    ]),
+  ]
+}
+
+/** The form that asks for the name of a new sender. */
+function nameForm() {
+  return [
+    { form: "add", title: "Add a Sender", wait: "Adding the sender" },
+    { field: "name", title: "Name", placeholder: "CI", required: "true" },
+  ]
+}
+
+/** The form that shows a new sender's token once, and copies a command that sends an alert with it. */
+function tokenForm(name, token, url) {
+  return [
+    { form: "copy", title: `Send alerts as ${name}` },
+    { field: "token", title: "Token", value: token, readonly: "true" },
+    { field: "command", title: "Command", value: `curl -d 'title=${exampleTitle}' ${url}`, readonly: "true" },
+    { button: "copy", title: "Copy Command", shortcut: "cmd+return" },
+  ]
 }
 
 export default {
@@ -243,6 +285,31 @@ export default {
     const id = input["openspot.item.data.alert"]
     await env.alert.close(id)
     await remember(id, "Dismissed", env)
+  },
+  async senders(input, env) {
+    return senderRows(env)
+  },
+  async delivery() {
+    return [
+      { frame: "" },
+      { box: "list", role: "list" },
+      { item: "mac", parent: "list", title: "This Mac", detail: "Every minute", icon: "laptopcomputer" },
+    ]
+  },
+  async add(input, env) {
+    const name = (input.name || "").trim()
+    if (!name) return nameForm()
+    const added = openspot.blocks(await env.alert.senderAdd(name))[0] || {}
+    return tokenForm(name, added.token, added.url)
+  },
+  async copy(input, env) {
+    await env.clipboard.copy(undefined, { stdin: input.command })
+  },
+  async revoke(input, env) {
+    await env.alert.senderRemove(input["openspot.item"])
+  },
+  async notify(input, env) {
+    await env.alert.senderNotify(input["openspot.item.data.name"], input["openspot.value"] === "true" ? "on" : "off")
   },
   async save(input, env) {
     const asking = await kept(env, askingKey, null)

@@ -27,7 +27,7 @@ struct SettingsFormSheet: View {
                 } else {
                     Button("Cancel") { model.cancelSettingsForm() }
                         .keyboardShortcut(.cancelAction)
-                    Button("Save") { model.submitSettingsForm() }
+                    Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
                         .buttonStyle(.dialogMain)
                         .keyboardShortcut(.return, modifiers: .command)
                 }

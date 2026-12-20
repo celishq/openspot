@@ -9,7 +9,7 @@ places = ["card"]
 [uses]
 app = "Reads and answers the alerts that programs send."
 timeline = "Keeps each alert and how it ended."
-clipboard = "Copies an example command."
+clipboard = "Copies the command that sends an alert."
 
 [on]
 "openspot.panel.open" = true
@@ -17,8 +17,27 @@ clipboard = "Copies an example command."
 "openspot.alert.change" = true
 every = 60
 
+[settings]
+senders = { type = "[item]", title = "Senders", icon = "paperplane" }
+delivery = { type = "[item]", title = "Delivery" }
+
 [actions.answer]
 
 [actions.dismiss]
 
 [actions.save]
+
+[actions.senders]
+
+[actions.delivery]
+
+[actions.add]
+title = "Add a Sender…"
+
+[actions.copy]
+title = "Copy Command"
+
+[actions.revoke]
+title = "Revoke"
+
+[actions.notify]
