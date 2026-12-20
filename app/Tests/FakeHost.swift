@@ -225,10 +225,7 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
-    var docksAtClose: [HubDock] = []
-
     func showHub(_ isShown: Bool) {
-        if !isShown { docksAtClose.append(model?.hubDock ?? .away) }
         arranged.append(isShown)
         rooms.append(isShown ? "open hub" : "close hub")
         if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
@@ -237,25 +234,11 @@ final class FakeHost: SpotsHost {
     var stows: [Bool] = []
     var rooms: [String] = []
 
-    var docks: [DockFrame] = []
-
-    func dock(at pane: DockFrame) {
-        docks.append(pane)
-        rooms.append("dock")
-    }
-
-    var docksAtStow: [HubDock] = []
     func stow(_ isStowed: Bool) {
         stows.append(isStowed)
-        docksAtStow.append(model?.hubDock ?? .away)
         rooms.append(isStowed ? "stow" : "show")
     }
 
-    func undock() {
-        rooms.append("undock")
-    }
-
-    var flights: [Bool] = []
     var heldFrames: [@MainActor () -> Void]?
 
     func nextFrame(_ body: @escaping @MainActor () -> Void) {
@@ -266,11 +249,6 @@ final class FakeHost: SpotsHost {
         let bodies = heldFrames ?? []
         heldFrames = []
         bodies.forEach { $0() }
-    }
-
-    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
-        flights.append(isOpen)
-        if heldEnds != nil { heldEnds?.append(landed) } else { landed() }
     }
 
     var hubFocuses = 0

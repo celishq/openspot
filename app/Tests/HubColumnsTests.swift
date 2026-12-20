@@ -195,7 +195,6 @@ final class HubColumnsTests: PanelCase {
         withObservationTracking {
             _ = hub.isPaneShown
             _ = hub.items
-            _ = model.hubDock
         } onChange: { isWindowTold = true }
         withObservationTracking { _ = hub.panelOrigin } onChange: { isOriginTold = true }
 

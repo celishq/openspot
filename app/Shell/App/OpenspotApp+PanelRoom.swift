@@ -27,22 +27,18 @@ extension OpenspotApp: PanelRoom {
         let window = hub ?? SpotSheetWindow.make(hub: model, content: HubView(model: model))
         window.shouldClose = { [weak self] in
             guard let self, model.isHubOpen else { return true }
-            model.endArranging()
+            model.closeHub()
             return false
         }
         window.closed = { [weak self] in
             guard let self else { return }
-            model.endArranging()
+            model.closeHub()
             hub = nil
         }
         hub = window
         window.show()
         window.moved()
         if panel?.isVisible == true { panel?.orderFrontRegardless() }
-    }
-
-    func dock(at pane: DockFrame) {
-        panel?.dock(at: pane)
     }
 
     func stow(_ isStowed: Bool) {
@@ -53,16 +49,6 @@ extension OpenspotApp: PanelRoom {
             CATransaction.flush()
         }
         panel?.stow(isStowed)
-    }
-
-    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
-        guard let panel else { return landed() }
-        panel.fly(isOpen: isOpen, landed: landed)
-    }
-
-    func undock() {
-        panel?.undock()
-        if panel?.isVisible == true { panel?.makeKey() }
     }
 
     private func focusPanel() {

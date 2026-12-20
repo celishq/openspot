@@ -42,15 +42,10 @@ extension SpotsModel {
             }
             if mode == .hub {
                 openHub(at: tab)
-                endUndock()
                 if hub.isFilled { hub.isFilled = false }
-                isCopyDrawn = false
-                if hub.isPlaced { dock() }
                 host.showHub(true)
-                host.nextFrame { [self] in
-                    dock()
-                    fillHub()
-                }
+                host.stow(true)
+                host.nextFrame { [self] in fillHub() }
             }
             hideAttachments()
         }
@@ -104,32 +99,32 @@ extension SpotsModel {
         }
     }
 
-    public func endArranging(moving: Bool = true) {
+    public func closeHub() {
+        asOnePress {
+            guard isHubOpen else { return }
+            endArranging(moving: false, showsPanel: false)
+        }
+    }
+
+    public func endArranging(moving: Bool = true, showsPanel: Bool = true) {
         asOnePress {
             guard isArranging else { return }
             stopDragWait()
             let wasHub = isHubOpen
-            let isStowed = hubDock == .inHub
-            let wasDocked = hubDock != .away
-            var next = HubDock.away
             if wasHub {
                 hub.settlePane()
                 saveColumns()
-                next = undock()
                 hub.close()
                 host.showHub(false)
+                if showsPanel { host.stow(false) }
             }
-            if isStowed { host.stow(false) }
-            leave(to: next, motion: moving && !wasDocked ? .move : nil, flies: moving && next == .movingOut, wasHub: wasHub)
+            leave(motion: moving && !wasHub ? .move : nil, wasHub: wasHub)
+            if wasHub, !showsPanel, isShown { host.dismiss() }
         }
     }
 
-    private func leave(to leaving: HubDock, motion: PanelMotion?, flies: Bool, wasHub: Bool) {
-        dockFlights += 1
-        let flight = dockFlights
-        let landed: @MainActor () -> Void = { [self] in if flight == dockFlights { endUndock() } }
-        let body = { [self] in
-            if hubDock != leaving { hubDock = leaving }
+    private func leave(motion: PanelMotion?, wasHub: Bool) {
+        change(motion) { [self] in
             arranging = nil
             tip = nil
             gesture = nil
@@ -142,12 +137,6 @@ extension SpotsModel {
             hubStore = nil
             if settingsBook.isOpen { settingsBook.closed() }
             updateVisible()
-        }
-        if flies {
-            snap(body)
-            host.fly(isOpen: false, landed: landed)
-        } else {
-            change(motion, body, completion: landed)
         }
         takePanePreview()
         if wasHub { readHubAhead() }

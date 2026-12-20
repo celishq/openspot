@@ -41,7 +41,7 @@ extension SpotsModel {
             switch turn {
             case .focus: hub.focusSearch()
             case .clear: searchHub("")
-            case .close: endArranging()
+            case .close: closeHub()
             case .follow: followSearch()
             }
         }

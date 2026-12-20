@@ -19,10 +19,6 @@ extension HubBook {
         !place.content.isEmpty
     }
 
-    public var dockFrame: DockFrame {
-        place.dock(on: canvas)
-    }
-
     func take(_ next: HubColumns) {
         paneMotion = nil
         lay(next)

@@ -320,9 +320,6 @@ public final class SpotsModel {
     }
     public var isArranging: Bool { arranging != nil }
     public var isHubOpen: Bool { arranging == .hub }
-    @ObservationIgnored var dockFlights = 0
-    @ObservationIgnored var isCopyDrawn = false
-    public internal(set) var hubDock = HubDock.away
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []

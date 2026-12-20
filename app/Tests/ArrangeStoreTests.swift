@@ -40,15 +40,12 @@ final class ArrangeStoreTests: PanelCase {
         XCTAssertTrue(model.hubStore === store)
         XCTAssertEqual(Set(listed), ["clock", "paste"])
         XCTAssertEqual(Set(model.hub.store.map(\.id)), ["clock", "paste"])
-        try await wait("the move has started", until: { model.hubDock == .movingIn })
-        host.heldEnds?.forEach { $0() }
-        host.heldEnds = nil
-        try await wait("the copy shows", until: { model.hubDock == .inHub })
+        try await wait("the copy shows", until: { model.hub.isFilled })
         XCTAssertEqual(store.reads, 1)
         XCTAssertEqual(writes, 0)
     }
 
-    func testAfterThePressOnlyTheEndOfTheMoveReachesTheHub() async throws {
+    func testAfterThePressOnlyTheFillReachesTheHub() async throws {
         try TestSpot(toml: "title = 'Notes'", body: "").write(to: spots.spotFile("notes"))
         await model.reload()
         listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
@@ -61,7 +58,6 @@ final class ArrangeStoreTests: PanelCase {
         host.motions = []
         model.arrange()
         let pressMotions = host.motions
-        try await wait("the dock starts on the frame after the window opens", until: { model.hubDock == .movingIn })
         nonisolated(unsafe) var told: [String] = []
         func watch(_ name: String, _ read: @escaping @MainActor () -> Void) {
             withObservationTracking(read, onChange: { told.append(name) })
@@ -77,19 +73,14 @@ final class ArrangeStoreTests: PanelCase {
             _ = store.sources
         }
         watch("move") { _ = self.model.arranging }
-        watch("landing") { _ = self.model.hubDock }
         let builds = book.builds
         let reads = store.reads
 
-        try await wait("the move is under way and the window's content has faded in", until: { host.heldEnds?.isEmpty == false && self.model.hub.isFilled })
-        XCTAssertEqual(told, [])
-        host.heldEnds?.forEach { $0() }
-        host.heldEnds = nil
+        try await wait("the window's content fills", until: { self.model.hub.isFilled })
 
         XCTAssertEqual(pressMotions, [nil])
-        XCTAssertEqual(host.motions, [nil, nil, nil])
-        XCTAssertEqual(host.flights, [true])
-        XCTAssertEqual(told, ["landing"])
+        XCTAssertEqual(host.motions, [nil, nil])
+        XCTAssertEqual(told, [])
         XCTAssertEqual(book.builds, builds)
         XCTAssertEqual(store.reads, reads)
     }
@@ -99,7 +90,6 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the store reads ahead", until: { model.storeAhead?.reads == 1 })
         model.arrange()
         model.endArranging()
-        try await wait("the panel is home", until: { model.hubDock == .away })
         let store = try XCTUnwrap(model.storeAhead)
         try await wait("the store reads its shelves and pages ahead", until: { store.reads > 0 && store.kept("clock") != nil && store.kept("paste") != nil })
         model.arrange()

@@ -2080,7 +2080,7 @@ final class SpotsModelTests: PanelCase {
         let joined = host.joinedHints.count
 
         model.endArranging()
-        try await wait("the flight home starts", until: { model.arranging == nil })
+        try await wait("arrange ends", until: { model.arranging == nil })
 
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])

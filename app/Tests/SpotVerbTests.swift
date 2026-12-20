@@ -476,7 +476,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
         model.arrange()
-        try await wait("the copy shows in the pane", until: { model.hubDock == .inHub })
+        try await wait("the copy shows in the pane", until: { model.hub.isFilled })
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))
@@ -497,7 +497,6 @@ final class SpotVerbTests: PanelCase {
         host.heldEnds = []
 
         model.arrange()
-        model.hubDock = .inHub
 
         XCTAssertEqual(model.menuSession?.phase, .closing)
         XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .panel)
@@ -509,7 +508,7 @@ final class SpotVerbTests: PanelCase {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
         model.arrange()
-        try await wait("the copy shows in the pane", until: { model.hubDock == .inHub })
+        try await wait("the copy shows in the pane", until: { model.hub.isFilled })
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))
@@ -518,7 +517,6 @@ final class SpotVerbTests: PanelCase {
         model.closeMenu()
         model.endArranging()
 
-        XCTAssertEqual(model.hubDock, .movingOut)
         XCTAssertEqual(model.menuSession?.phase, .closing)
         XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .hub)
     }

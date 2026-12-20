@@ -244,7 +244,7 @@ extension SpotsModel {
 
     public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
         if let list { hub.keep(list: list) }
-        if let pane, !hubDock.isMoving { hub.keep(pane: pane) }
+        if let pane { hub.keep(pane: pane) }
     }
 
     func readColumns() {
@@ -263,7 +263,6 @@ extension SpotsModel {
             change(.move, {
                 motion = hub.showPane(isShown)
             }, completion: { [hub] in hub.settlePane(motion) })
-            if !isShown, hubDock == .movingIn || hubDock == .landed { settleDock() }
             if !isShown, tip != nil { tip = nil }
         }
     }

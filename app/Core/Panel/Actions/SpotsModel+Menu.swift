@@ -40,7 +40,7 @@ extension SpotsModel {
     }
 
     public var menuHome: MenuHome {
-        hubDock == .inHub ? .hub : .panel
+        isHubOpen ? .hub : .panel
     }
 
     public func pointSubmenu(row: Int) {
