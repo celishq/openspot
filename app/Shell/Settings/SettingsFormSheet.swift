@@ -7,9 +7,12 @@ struct SettingsFormSheet: View {
 
     var body: some View {
         let draft = session.draft
-        Dialog(title: draft.form.title, line: nil) {
-            SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile)
-        } content: {
+        VStack(alignment: .leading, spacing: SpotTokens.promptGap) {
+            HStack(spacing: SpotTokens.pageTrailingGap) {
+                SpotIcon(spot: session.entry.spot, side: SpotTokens.pageRowTile)
+                Text(draft.form.title)
+                    .font(SpotType.strong)
+            }
             if draft.form.isStacked {
                 ForEach(draft.form.fields, id: \.name) { stacked($0, in: draft) }
             } else {
@@ -23,19 +26,22 @@ struct SettingsFormSheet: View {
                 .formStyle(.grouped)
                 .frame(height: SpotTokens.pageFormHeight)
             }
-        } buttons: {
-            if draft.isWhole {
-                Button("Done") { model.cancelSettingsForm() }
-                    .buttonStyle(.dialogMain)
-                    .keyboardShortcut(.defaultAction)
-            } else {
-                Button(draft.escapeWords) { model.cancelSettingsForm() }
-                    .keyboardShortcut(.cancelAction)
-                Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
-                    .buttonStyle(.dialogMain)
-                    .keyboardShortcut(.return, modifiers: .command)
+            HStack {
+                Spacer()
+                if draft.isWhole {
+                    Button("Done") { model.cancelSettingsForm() }
+                        .keyboardShortcut(.defaultAction)
+                } else {
+                    Button(draft.escapeWords) { model.cancelSettingsForm() }
+                        .keyboardShortcut(.cancelAction)
+                    Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.return, modifiers: .command)
+                }
             }
         }
+        .padding(SpotTokens.promptInset)
+        .frame(width: SpotTokens.pageSheetWidth)
     }
 
     private func stacked(_ field: ItemForm.Field, in draft: FormDraft) -> some View {

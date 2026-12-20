@@ -448,6 +448,8 @@ extension SpotTokens {
     public static let pageSheetWidth: CGFloat = 460
     public static let pageSheetPadding: CGFloat = 24
     public static let pageSheetGap: CGFloat = 14
+    public static let promptInset: CGFloat = 20
+    public static let promptGap: CGFloat = 16
     public static let pageWordsGapX: CGFloat = 24
     public static let pageWordsGapY: CGFloat = 8
     public static let pageWordsNumber: CGFloat = 18
