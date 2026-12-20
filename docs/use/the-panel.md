@@ -67,29 +67,7 @@ and who sent the alert.
 
 An alert leaves when you answer or dismiss it, or when its time runs out. One that needs an answer also leaves when its
 program stops. The Timeline keeps each alert and how it ended.
-[`openspot alert`](../reference/commands-show.md#alert) sends one.
-
-### Get alerts from anywhere
-
-A server, a script or a service, such as a CI job, can send you an alert through a sender of your account. You need an
-account; see Settings.
-
-1. Open the Settings of Alerts, and click Add a Sender….
-2. Type a name, such as CI, and click Save. The token shows once.
-3. Click Copy Command, or press `⌘` Return, and run the command where the alerts come from:
-
-```sh norun
-curl -d 'title=Promote build 412 to production?
-approve=Promote
-reject=Cancel' https://api.openspot.sh/alerts/$TOKEN
-```
-
-Your Mac reads the alerts of your senders when you open the panel and every minute, and the Alerts card shows them as it
-shows the others. An answer goes back to the sender, and the alert leaves each of your Macs. With the Notify switch of a
-sender on, its alerts show a notification while the panel is closed.
-
-- To stop a sender, select it in the Settings of Alerts and press `⌘⌫`.
-- [`openspot alert sender`](../reference/commands-show.md#alert-sender-add) does the same from Terminal.
+[Let your programs ask you](alerts.md) says how a program, a server or a CI job sends one.
 
 ## Move the panel
 

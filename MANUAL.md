@@ -9,6 +9,7 @@ Each card on the panel is a spot, such as Clipboard or Links.
 - [Use the keys of a spot](docs/use/keys.md): the keys that work the same on every card.
 - [Hand what you work on to a spot](docs/use/hand-to-a-spot.md): pass a file, a link or a copy to a spot.
 - [Find what you copied](docs/use/find-what-you-copied.md): get back a copy, and search the Timeline.
+- [Let your programs ask you](docs/use/alerts.md): answer an agent, a script or a server, from anywhere.
 
 ## Make it yours
 
