@@ -9,7 +9,7 @@ struct NodeStack: View {
 
     var body: some View {
         let pages = stack?.pages ?? []
-        let index = min(host.cardPage, max(pages.count - 1, 0))
+        let index = min(host.stackPage, max(pages.count - 1, 0))
         NodeBox(children: pages.indices.contains(index) ? [pages[index]] : [], style: style, tree: tree)
     }
 }

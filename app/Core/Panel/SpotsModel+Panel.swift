@@ -60,7 +60,7 @@ extension SpotsModel {
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
-        if dy == 0, !toEdge, stepPage(by: dx) { return }
+        if dy == 0, !toEdge, turnPage(by: dx) { return }
         guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {

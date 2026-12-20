@@ -7,10 +7,10 @@ struct CardDots: View {
     let count: Int
 
     var body: some View {
-        let index = model.runsByID[spot]?.cardPage ?? 0
+        let index = model.runsByID[spot]?.stackPage ?? 0
         HStack(spacing: 0) {
             ForEach(0..<count, id: \.self) { place in
-                Button { model.showPage(place, of: spot) } label: {
+                Button { model.turnPage(to: place, of: spot) } label: {
                     Circle()
                         .fill(SpotTheme.ink.opacity(place == index ? 1 : SpotTheme.stackDotDim))
                         .frame(width: SpotTokens.stackDot, height: SpotTokens.stackDot)

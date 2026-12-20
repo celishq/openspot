@@ -22,7 +22,7 @@ extension SpotsModel {
     private func cardButtons(of run: SpotRun) -> [SpotPart] {
         let face = run.state.face
         guard let size = placements.first(where: { $0.index == selection.card })?.size, face.draws(on: size) else { return [] }
-        let parts = face.shown(in: Style.Variant.card(size), page: run.cardPage).compactMap { id in face.node(id).flatMap { $0.kind == .button ? $0.part : nil } }
+        let parts = face.shown(in: Style.Variant.card(size), page: run.stackPage).compactMap { id in face.node(id).flatMap { $0.kind == .button ? $0.part : nil } }
         return Self.cardKeys.compactMap { key in parts.first { $0.key == key } }
     }
 }

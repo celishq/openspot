@@ -187,7 +187,7 @@ public final class SpotRun {
         return parts?.selectedPart
     }
     public internal(set) var nudge = SheetParts.Nudge.rest
-    var shownCardPage: CardStack.Shown?
+    var turnedPage: CardStack.Shown?
     public internal(set) var menuOpening: SheetParts.MenuOpening?
     public var isOpen: Bool {
         runs.openID == spot.id

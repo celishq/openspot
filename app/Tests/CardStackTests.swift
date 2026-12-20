@@ -45,18 +45,18 @@ final class CardStackTests: PanelCase {
         let card = model.selection
 
         XCTAssertTrue(key("right"))
-        XCTAssertEqual(run?.cardPage, 1)
+        XCTAssertEqual(run?.stackPage, 1)
         XCTAssertEqual(model.selection, card)
         XCTAssertTrue(key("right"))
-        XCTAssertEqual(run?.cardPage, 2)
+        XCTAssertEqual(run?.stackPage, 2)
         XCTAssertTrue(key("right"))
         XCTAssertNotEqual(model.selection, card)
-        XCTAssertEqual(run?.cardPage, 2)
+        XCTAssertEqual(run?.stackPage, 2)
 
         model.selection = card
-        XCTAssertTrue(model.stepPage(by: -2))
-        XCTAssertEqual(run?.cardPage, 0)
-        XCTAssertFalse(model.stepPage(by: -1))
+        XCTAssertTrue(model.turnPage(by: -2))
+        XCTAssertEqual(run?.stackPage, 0)
+        XCTAssertFalse(model.turnPage(by: -1))
         XCTAssertTrue(key("left"))
         XCTAssertNotEqual(model.selection, card)
     }
@@ -64,11 +64,11 @@ final class CardStackTests: PanelCase {
     func testADotShowsItsPageAndAPageKeepsItsPlaceWhenTheFrameChanges() async throws {
         try await openPanel()
 
-        model.showPage(1, of: "alerts")
-        XCTAssertEqual(run?.cardPage, 1)
+        model.turnPage(to: 1, of: "alerts")
+        XCTAssertEqual(run?.stackPage, 1)
         run?.state = run!.state.with(face: Frame(text: "frame=\nclass=gap-inner\n\nbox=pages\nrole=stack\nclass=card:flex\n\nbox=new\nparent=pages\n\nbox=disk\nparent=pages\n").face)
-        XCTAssertEqual(run?.cardPage, 1)
-        XCTAssertEqual(run?.state.face.stack?.pages[run?.cardPage ?? 0], "disk")
+        XCTAssertEqual(run?.stackPage, 1)
+        XCTAssertEqual(run?.state.face.stack?.pages[run?.stackPage ?? 0], "disk")
     }
 
     func testReturnAndBackspacePressTheButtonsOfTheShownPageWithThePage() async throws {

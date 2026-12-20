@@ -17,8 +17,8 @@ struct CardHost: NodeHost, @MainActor Equatable {
         model.setCardPart(spot, id, to: value)
     }
 
-    var cardPage: Int {
-        model.runsByID[spot]?.cardPage ?? 0
+    var stackPage: Int {
+        model.runsByID[spot]?.stackPage ?? 0
     }
 
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool {
