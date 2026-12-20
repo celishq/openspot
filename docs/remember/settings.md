@@ -84,7 +84,7 @@ title = "Senders"
 icon = "paperplane"
 
 [settings]
-senders = { type = "[item]", title = "Senders" }
+senders = { type = "[item]", title = "Senders", description = "Each sender may send you alerts." }
 
 [actions.senders]
 

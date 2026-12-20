@@ -18,7 +18,7 @@ clipboard = "Copies the command that sends an alert."
 every = 60
 
 [settings]
-senders = { type = "[item]", title = "Senders", icon = "paperplane" }
+senders = { type = "[item]", title = "Senders", icon = "paperplane", description = "A sender lets a server, a CI job or any app send you alerts over the web. Add one, copy its command, and run it where your program runs." }
 delivery = { type = "[item]", title = "Delivery" }
 
 [actions.answer]

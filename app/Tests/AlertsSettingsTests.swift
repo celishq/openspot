@@ -72,6 +72,7 @@ final class AlertsSettingsTests: PanelCase {
         XCTAssertEqual(try item("Home server").isOn, false)
         XCTAssertEqual(try item("CI").subtitle, "Sent 2h ago")
         XCTAssertEqual(try item("Home server").subtitle, "Never sent")
+        XCTAssertEqual(try row("senders").detail?.isEmpty, false)
         XCTAssertEqual(book.given["alerts/delivery"]?.items.first?.subtitle, "Every minute")
         XCTAssertNil(book.given["alerts/delivery"]?.remove)
         XCTAssertEqual(book.given["alerts/senders"]?.remove?.id, "revoke")
