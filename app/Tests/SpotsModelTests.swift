@@ -2023,7 +2023,7 @@ final class SpotsModelTests: PanelCase {
         let joined = host.joinedHints.count
 
         let begin = await hintTakes { model.arrange() }
-        let end = await hintTakes { model.endArranging() }
+        let end = await hintTakes { model.closeHub(givesPanel: true) }
 
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
@@ -2037,7 +2037,7 @@ final class SpotsModelTests: PanelCase {
 
         model.arrange()
         XCTAssertFalse(model.showsBackdrop)
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertTrue(model.showsBackdrop)
     }
@@ -2063,7 +2063,7 @@ final class SpotsModelTests: PanelCase {
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
 
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
@@ -2079,7 +2079,7 @@ final class SpotsModelTests: PanelCase {
 
         let joined = host.joinedHints.count
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         try await wait("arrange ends", until: { model.arranging == nil })
 
         XCTAssertEqual(host.hintWrites.count, writes)

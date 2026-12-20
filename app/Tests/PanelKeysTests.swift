@@ -57,7 +57,7 @@ final class PanelKeysTests: PanelCase {
         model.toggleRecording(id: "alpha")
         XCTAssertEqual(model.mode, .recording)
         model.stopRecording()
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         XCTAssertEqual(model.mode, .panel)
 
         try await openList()
@@ -78,7 +78,7 @@ final class PanelKeysTests: PanelCase {
 
         model.arrange()
         XCTAssertFalse(model.cardsPlay)
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         XCTAssertTrue(model.cardsPlay)
 
         model.isShown = false

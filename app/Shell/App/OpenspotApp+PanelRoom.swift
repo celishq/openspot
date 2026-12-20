@@ -42,17 +42,17 @@ extension OpenspotApp: PanelRoom {
     }
 
     func paneStill() -> CGImage? {
-        hub?.still(of: model.hub.place.view)
+        hub?.still(of: model.hub.paneFrame)
     }
 
-    func stow(_ isStowed: Bool) {
-        if isStowed, let hub {
+    func standAside(_ isAside: Bool) {
+        if isAside, let hub {
             panel?.contentView?.alphaValue = 0
             hub.contentView?.layoutSubtreeIfNeeded()
             hub.displayIfNeeded()
             CATransaction.flush()
         }
-        panel?.stow(isStowed)
+        panel?.standAside(isAside)
     }
 
     private func focusPanel() {

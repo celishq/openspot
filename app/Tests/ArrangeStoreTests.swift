@@ -89,7 +89,7 @@ final class ArrangeStoreTests: PanelCase {
         model.panelWillShow()
         try await wait("the store reads ahead", until: { model.storeAhead?.reads == 1 })
         model.arrange()
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         let store = try XCTUnwrap(model.storeAhead)
         try await wait("the store reads its shelves and pages ahead", until: { store.reads > 0 && store.kept("clock") != nil && store.kept("paste") != nil })
         model.arrange()
@@ -236,7 +236,7 @@ final class ArrangeStoreTests: PanelCase {
         try await arrange()
         try await wait("the store lists its spots", until: { !listed.isEmpty })
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
 
         XCTAssertNil(model.hubStore)
     }
@@ -356,7 +356,7 @@ final class ArrangeStoreTests: PanelCase {
     func testArrangingAfterTheStoreClosedOpensTheSpotsTab() async throws {
         try await arrange()
         _ = await model.showStore(nil, search: nil)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
 
         model.arrange()
 

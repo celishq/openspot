@@ -151,7 +151,7 @@ final class HubHistoryTests: PanelCase {
         let meter = HubMeter()
         try await HubMeter.$meter.withValue(meter) {
             _ = try await arrange()
-            model.endArranging()
+            model.closeHub(givesPanel: true)
             let loads = meter.pageLoads
 
             model.openPage(ofSpot: "gamma")

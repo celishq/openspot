@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 import Observation
 
@@ -8,82 +7,7 @@ extension SpotsModel {
         entry.item == nil ? SpotSize.all : [entry.size]
     }
 
-    public func arrange(at tab: HubTab = .spots) {
-        asOnePress {
-            if isPanelOverHub {
-                returnToHub()
-                host.showHub(true)
-                show(tab: tab)
-                return
-            }
-            guard !isHubOpen else { return }
-            if openSheetID != nil { closeSheet(moving: false) }
-            showWindow()
-            if !hub.isPlaced { readColumns() }
-            begin(.hub, at: tab)
-        }
-    }
-
-    public func reopenHub(at tab: HubTab?) {
-        arrange(at: tab ?? hub.tab)
-    }
-
-    @discardableResult
-    public func raisePanel() -> Bool {
-        asOnePress {
-            guard isHubOpen else { return false }
-            leaveMenu()
-            stopDragWait()
-            hub.settlePane()
-            saveColumns()
-            snap { hub.isPaneFlat = true }
-            let still = host.paneStill()
-            snap {
-                isPanelOverHub = true
-                arranging = nil
-                tip = nil
-                gesture = nil
-                landing = nil
-                carry = nil
-                pointerMove = nil
-                selection = .card(0)
-                hub.paneStill = still
-                forgetArrangements()
-                updateVisible()
-            }
-            takePanePreview()
-            isRaising = true
-            return true
-        }
-    }
-
-    func bringPanel() {
-        if isHubOpen { raisePanel() } else { endArranging(moving: false) }
-    }
-
-    public func returnToHub() {
-        guard isPanelOverHub else { return }
-        panelWillHide()
-    }
-
-    func lowerPanel() {
-        if openSheetID != nil { closeSheet(moving: false) }
-        if form != nil { form = nil }
-        snap {
-            isPanelOverHub = false
-            hub.paneStill = nil
-            hub.isPaneFlat = false
-            arranging = .hub
-            query = ""
-            selection = .card(0)
-            forgetArrangements()
-            updateVisible()
-        }
-        takePanePreview()
-        host.stow(true)
-    }
-
-    private func begin(_ mode: ArrangeMode, at tab: HubTab = .spots) {
+    func begin(_ mode: ArrangeMode, at tab: HubTab = .spots) {
         asOnePress {
             guard openSheetID == nil else { return }
             leaveMenu()
@@ -91,19 +15,12 @@ extension SpotsModel {
             if mode == .hub { openHubStore() }
             letGo = nil
             change(mode == .hub ? nil : .move) {
-                arranging = mode
+                if mode == .hub { hubState = .front } else { isQuickArranging = true }
                 query = ""
                 forgetArrangements()
                 updateVisible()
             }
-            if mode == .hub {
-                openHub(at: tab)
-                if hub.isFilled { hub.isFilled = false }
-                if hub.isPaneFlat { hub.isPaneFlat = false }
-                host.showHub(true)
-                host.stow(true)
-                host.nextFrame { [self] in fillHub() }
-            }
+            if mode == .hub { showHubWindow(at: tab) }
             hideAttachments()
         }
     }
@@ -123,13 +40,13 @@ extension SpotsModel {
     func spoilCommand(by key: ActionKey) {
         guard key.isCommand, command != .up else { return }
         if command != .spoiled { command = .spoiled }
-        guard arranging == .quick else { return }
+        guard isQuickArranging else { return }
         if gesture != nil { dropGesture() }
         endArranging(moving: false)
     }
 
     func endQuickArranging() {
-        guard arranging == .quick, command == .up, gesture == nil, landing == nil else { return }
+        guard isQuickArranging, command == .up, gesture == nil, landing == nil else { return }
         endArranging()
     }
 
@@ -156,49 +73,17 @@ extension SpotsModel {
         }
     }
 
-    public func closeHub() {
+    public func endArranging(moving: Bool = true) {
         asOnePress {
-            if isPanelOverHub { return leaveHubUnder() }
-            guard isHubOpen else { return }
-            endArranging(moving: false, showsPanel: false)
-        }
-    }
-
-    private func leaveHubUnder() {
-        isPanelOverHub = false
-        hub.paneStill = nil
-        hub.close()
-        host.showHub(false)
-        closeHubData()
-        readHubAhead()
-    }
-
-    private func closeHubData() {
-        hubStore?.dismissAsk()
-        hubStore = nil
-        if settingsBook.isOpen { settingsBook.closed() }
-    }
-
-    public func endArranging(moving: Bool = true, showsPanel: Bool = true) {
-        asOnePress {
-            guard isArranging else { return }
+            guard isQuickArranging else { return }
             stopDragWait()
-            let wasHub = isHubOpen
-            if wasHub {
-                hub.settlePane()
-                saveColumns()
-                hub.close()
-                host.showHub(false)
-                if showsPanel { host.stow(false) }
-            }
-            leave(motion: moving && !wasHub ? .move : nil, wasHub: wasHub)
-            if wasHub, !showsPanel, isShown { host.dismiss() }
+            leave(motion: moving ? .move : nil) { isQuickArranging = false }
         }
     }
 
-    private func leave(motion: PanelMotion?, wasHub: Bool) {
+    func leave(motion: PanelMotion?, ending: () -> Void) {
         change(motion) { [self] in
-            arranging = nil
+            ending()
             tip = nil
             gesture = nil
             landing = nil
@@ -206,11 +91,9 @@ extension SpotsModel {
             pointerMove = nil
             selection = .card(0)
             forgetArrangements()
-            if !isPanelOverHub { closeHubData() }
             updateVisible()
         }
         takePanePreview()
-        if wasHub { readHubAhead() }
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {

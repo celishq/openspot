@@ -39,12 +39,12 @@ final class HubTabTests: PanelCase {
         model.show(tab: .store)
         XCTAssertEqual(hub.picked, "paste")
         XCTAssertEqual(hub.listStart, .offset(40))
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
         XCTAssertEqual(hub.tab, .spots)
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(80))
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange(at: .store)
         XCTAssertEqual(hub.tab, .store)
         XCTAssertEqual(hub.picked, "paste")
@@ -68,12 +68,12 @@ final class HubTabTests: PanelCase {
     func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
         try await arrange()
         model.show(tab: .store)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
 
         model.reopenHub(at: nil)
 
         XCTAssertEqual(hub.tab, .store)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.reopenHub(at: .settings)
         XCTAssertEqual(hub.tab, .settings)
     }
@@ -105,7 +105,7 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.items.map(\.id), pages)
         XCTAssertEqual(hub.groups.map(\.title), ["", "", "", "", ""])
         model.show(tab: .spots)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         XCTAssertTrue(model.openSettings())
         XCTAssertEqual(hub.tab, .settings)
         XCTAssertEqual(hub.picked, "openspot:general")

@@ -30,11 +30,11 @@ final class HubStoreCheckTests: PanelCase {
         let start = clock.time
         model.arrange()
         try await wait("the open Hub keeps a copy", until: { store.copy.readRecord()?.checked == start })
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         clock.advance(by: 29)
         model.arrange()
         try await wait("the Hub reads its kept store", until: { (self.model.hubStore?.reads ?? 0) > 0 })
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         clock.advance(by: 2)
         model.arrange()
         try await wait("the Hub asks again past 30 s", until: { store.copy.readRecord()?.checked == start.addingTimeInterval(31) })

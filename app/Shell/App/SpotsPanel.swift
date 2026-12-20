@@ -135,9 +135,9 @@ final class SpotsPanel: NSPanel {
         takeBackdrop()
     }
 
-    func stow(_ isStowed: Bool) {
+    func standAside(_ isAside: Bool) {
         pointer.check()
-        guard !isStowed else {
+        guard !isAside else {
             orderOut(nil)
             screenBackdrop?.orderOut(nil)
             contentView?.alphaValue = 1

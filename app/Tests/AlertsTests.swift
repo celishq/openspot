@@ -209,7 +209,7 @@ final class AlertsTests: PanelCase {
         XCTAssertTrue(model.showsAlerts)
         model.arrange()
         XCTAssertFalse(model.showsAlerts)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         XCTAssertTrue(model.showsAlerts)
 
         task.cancel()

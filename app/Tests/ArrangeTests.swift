@@ -52,7 +52,7 @@ final class ArrangeTests: PanelCase {
         model.isShown = true
         try await openHub()
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
 
         XCTAssertEqual(host.arranged, [true, false])
         XCTAssertEqual(host.stows, [true, false])
@@ -119,7 +119,8 @@ final class ArrangeTests: PanelCase {
 
         XCTAssertEqual(host.flatAtStill, [true])
         XCTAssertEqual(host.hintsAtStow, [HintWords(model.hint)])
-        XCTAssertTrue(model.hub.paneStill === still)
+        guard case .taken(let taken)? = model.hub.paneStill else { return XCTFail("no still") }
+        XCTAssertTrue(taken === still)
         XCTAssertTrue(model.hub.isPaneFlat)
         model.panelWillHide()
         XCTAssertNil(model.hub.paneStill)
@@ -345,7 +346,7 @@ final class ArrangeTests: PanelCase {
         nonisolated(unsafe) var told = false
         withObservationTracking({ _ = model.hub.session }, onChange: { told = true })
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertFalse(told)
     }
@@ -355,7 +356,7 @@ final class ArrangeTests: PanelCase {
         model.dragSpot("a", by: CGSize(width: 2, height: 0))
         XCTAssertTrue(model.hub.session.showsHideDrop)
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
 
         XCTAssertFalse(model.hub.session.showsHideDrop)
@@ -368,7 +369,7 @@ final class ArrangeTests: PanelCase {
         let home = try XCTUnwrap(place(of: "a")).rect
         let panel = SpotTokens.panelOrigin()
         let onList = CGSize(width: 200 - (600 + panel.x + home.midX), height: 0)
-        let area = model.hub.dropArea(in: CGSize(width: model.hub.place.width, height: 700))
+        let area = model.hub.dropArea(in: CGSize(width: model.hub.windowWidth, height: 700))
         let onDetails = CGSize(width: area.maxX + 40 - (600 + panel.x + home.midX), height: 0)
         XCTAssertFalse(model.hub.session.showsHideDrop)
 
@@ -497,7 +498,7 @@ final class ArrangeTests: PanelCase {
         model.moveSpot("b", to: moved)
         XCTAssertTrue(model.settingsBook.undo.canUndo)
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
         model.undoArrange()
 

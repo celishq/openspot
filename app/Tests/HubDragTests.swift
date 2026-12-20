@@ -237,7 +237,7 @@ final class HubDragTests: PanelCase {
         XCTAssertEqual(model.placeDemo?.rows.map(\.id), ["wide"])
         model.dragItem("wide", to: away)
         XCTAssertEqual(model.hub.session.lifted, "wide")
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         model.arrange()
         XCTAssertNil(model.hub.session.lifted)
         XCTAssertNil(model.placeDemo)
@@ -246,7 +246,7 @@ final class HubDragTests: PanelCase {
         model.dragItem("clock", to: point(at: cell))
         model.dropItem(at: point(at: cell))
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         model.arrange()
 
         try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
@@ -527,7 +527,7 @@ final class HubDragTests: PanelCase {
         _ = try await dropWatch()
         let store = model.hubStore
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertNil(store?.ask)
         XCTAssertNil(place(of: "watch"))

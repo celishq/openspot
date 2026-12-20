@@ -165,7 +165,7 @@ final class SpotMotionProbe: NSObject {
 
     private func edit(left: Int) {
         guard left > 0 else { return end() }
-        if left % 2 == 0 { model.arrange() } else { model.endArranging() }
+        if left % 2 == 0 { model.arrange() } else { model.closeHub(givesPanel: true) }
         DispatchQueue.main.asyncAfter(deadline: .now() + pause) { self.edit(left: left - 1) }
     }
 
@@ -288,7 +288,7 @@ final class SpotMotionProbe: NSObject {
             ("tip", 1, { self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from panel") } }),
             (nil, 1.5, {
                 self.model.tip = nil
-                self.model.endArranging()
+                self.model.closeHub(givesPanel: true)
             }),
             ("rows", 2, { self.model.press("rows") }),
             (nil, 1.5, { self.model.closeSheet(moving: false) }),
@@ -370,7 +370,7 @@ final class SpotMotionProbe: NSObject {
     }
 
     private func shootEnd(into folder: String) {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             self.save(to: "\(folder)/ended.png")
             self.model.arrange()

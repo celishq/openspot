@@ -15,7 +15,7 @@ extension SpotsModel {
             if pressDepth == 1, hintIsStale { takeHint() }
             if pressDepth == 1, isRaising {
                 isRaising = false
-                host.stow(false)
+                host.standAside(false)
             }
             pressDepth -= 1
             if pressDepth == 0 { pressChange = nil }

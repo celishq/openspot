@@ -310,17 +310,16 @@ public final class SpotsModel {
     public internal(set) var settingsForm: FormSession?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
-    public internal(set) var arranging: ArrangeMode? {
-        didSet {
-            takeAlertRoom()
-            guard isArranging != (oldValue != nil) else { return }
-            takeMode()
-            takePlacements()
-        }
+    public internal(set) var hubState = HubState.closed {
+        didSet { takeArranging(wasArranging: oldValue == .front || isQuickArranging) }
     }
+    public internal(set) var isQuickArranging = false {
+        didSet { takeArranging(wasArranging: oldValue || hubState == .front) }
+    }
+    public var arranging: ArrangeMode? { isHubOpen ? .hub : isQuickArranging ? .quick : nil }
     public var isArranging: Bool { arranging != nil }
-    public var isHubOpen: Bool { arranging == .hub }
-    public internal(set) var isPanelOverHub = false
+    public var isHubOpen: Bool { hubState == .front }
+    public var isPanelOverHub: Bool { hubState == .underPanel }
     @ObservationIgnored var isRaising = false
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
@@ -685,14 +684,19 @@ public final class SpotsModel {
             pendingAsk = nil
             stopRecording()
             closeMenu()
-            if isPanelOverHub {
-                endArranging(moving: false)
-                return lowerPanel()
-            }
             endArranging(moving: false)
+            if isPanelOverHub { return lowerPanel() }
+            shutHub()
             isShown = false
             takeEntryKey()
         }
+    }
+
+    private func takeArranging(wasArranging: Bool) {
+        takeAlertRoom()
+        guard isArranging != wasArranging else { return }
+        takeMode()
+        takePlacements()
     }
 
     public func waitForShows() async {

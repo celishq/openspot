@@ -204,7 +204,7 @@ final class PlacePreviewTests: PanelCase {
         model.pick("fruit")
         model.previewPlace(.menuBar)
         XCTAssertTrue(marks.contains("fruit"))
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         XCTAssertFalse(marks.contains("fruit"))
         XCTAssertNil(model.placeDemo)
     }

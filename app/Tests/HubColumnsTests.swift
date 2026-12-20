@@ -96,7 +96,7 @@ final class HubColumnsTests: PanelCase {
         model.keepColumns(list: 410, pane: 380)
         model.togglePane()
         XCTAssertFalse(model.hub.isPaneShown)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         relaunch()
         await model.reload()
         model.arrange()
@@ -110,7 +110,7 @@ final class HubColumnsTests: PanelCase {
         await model.reload()
         model.arrange()
         model.togglePane()
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         model.arrange()
 
@@ -152,7 +152,7 @@ final class HubColumnsTests: PanelCase {
         host.heldEnds = nil
         ends.forEach { $0() }
         model.keepColumns(pane: 40)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
 
         XCTAssertFalse(model.hub.isPaneShown)
@@ -170,7 +170,7 @@ final class HubColumnsTests: PanelCase {
 
         model.togglePane()
         model.keepColumns(pane: 90)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         let late = host.heldEnds ?? []
         host.heldEnds = nil
         model.arrange()

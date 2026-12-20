@@ -244,10 +244,10 @@ final class FakeHost: SpotsHost {
         return still
     }
 
-    func stow(_ isStowed: Bool) {
-        stows.append(isStowed)
+    func standAside(_ isAside: Bool) {
+        stows.append(isAside)
         if let hint = model?.panelHint { hintsAtStow.append(hint) }
-        rooms.append(isStowed ? "stow" : "show")
+        rooms.append(isAside ? "stow" : "show")
     }
 
     var heldFrames: [@MainActor () -> Void]?

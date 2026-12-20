@@ -108,7 +108,7 @@ final class HubSearchFollowTests: PanelCase {
         let session = model.hub.session
         model.searchHub("alt")
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertFalse(session.follow.isPending)
         XCTAssertEqual(hub.picked, "beta")

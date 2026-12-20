@@ -28,7 +28,7 @@ final class HubGridTests: PanelCase {
 
         model.show(layout: .icon)
         model.show(grouping: .location)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
 
         XCTAssertEqual(hub.layout, .icon)

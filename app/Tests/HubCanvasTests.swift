@@ -120,7 +120,7 @@ final class HubCanvasTests: PanelCase {
         model.zoomCanvas(.threeQuarters)
         model.keepCanvas(pane: CGRect(x: 0, y: 0, width: 420, height: 900))
         XCTAssertEqual(model.hub.scale, 0.75)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         relaunch()
         await model.reload()
         model.arrange()

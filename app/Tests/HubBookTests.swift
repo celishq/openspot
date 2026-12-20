@@ -75,12 +75,12 @@ final class HubBookTests: PanelCase {
         model.pick("beta")
         hub.keep(listOffset: 120)
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
 
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(120))
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.openPage(ofSpot: "alpha")
         XCTAssertEqual(hub.picked, "alpha")
         XCTAssertEqual(hub.listStart, .row("alpha"))
@@ -90,12 +90,12 @@ final class HubBookTests: PanelCase {
         try await arrange()
         hub.keep(listOffset: 0)
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
 
         XCTAssertEqual(hub.listStart, .top)
         hub.keep(listOffset: -12)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         model.arrange()
         XCTAssertEqual(hub.listStart, .top)
     }
@@ -270,7 +270,7 @@ final class HubBookTests: PanelCase {
         try await arrange()
         model.pick("beta")
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
 
         XCTAssertFalse(model.settingsBook.isOpen)
         model.arrange()

@@ -515,7 +515,7 @@ final class SpotVerbTests: PanelCase {
         host.heldEnds = []
 
         model.closeMenu()
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertEqual(model.menuSession?.phase, .closing)
         XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .hub)

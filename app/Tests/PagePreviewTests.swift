@@ -60,7 +60,7 @@ final class PagePreviewTests: PanelCase {
         show(.contextMenu)
         XCTAssertNotNil(model.menuDemo)
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertNil(model.menuDemo)
     }
