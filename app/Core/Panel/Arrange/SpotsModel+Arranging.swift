@@ -28,19 +28,16 @@ extension SpotsModel {
         arrange(at: tab ?? hub.tab)
     }
 
-    public func flattenPane() {
-        guard isHubOpen, !hub.isPaneFlat else { return }
-        snap { hub.isPaneFlat = true }
-    }
-
     @discardableResult
-    public func raisePanel(still: CGImage? = nil) -> Bool {
-        let isRaised = asOnePress {
+    public func raisePanel() -> Bool {
+        asOnePress {
             guard isHubOpen else { return false }
             leaveMenu()
             stopDragWait()
             hub.settlePane()
             saveColumns()
+            snap { hub.isPaneFlat = true }
+            let still = host.paneStill()
             snap {
                 isPanelOverHub = true
                 arranging = nil
@@ -55,10 +52,13 @@ extension SpotsModel {
                 updateVisible()
             }
             takePanePreview()
+            isRaising = true
             return true
         }
-        if isRaised { host.stow(false) }
-        return isRaised
+    }
+
+    func bringPanel() {
+        if isHubOpen { raisePanel() } else { endArranging(moving: false) }
     }
 
     public func returnToHub() {

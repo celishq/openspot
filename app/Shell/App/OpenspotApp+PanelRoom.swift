@@ -41,6 +41,10 @@ extension OpenspotApp: PanelRoom {
         if panel?.isVisible == true { panel?.orderFrontRegardless() }
     }
 
+    func paneStill() -> CGImage? {
+        hub?.still(of: model.hub.place.view)
+    }
+
     func stow(_ isStowed: Bool) {
         if isStowed, let hub {
             panel?.contentView?.alphaValue = 0

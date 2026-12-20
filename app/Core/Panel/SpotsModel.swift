@@ -321,6 +321,7 @@ public final class SpotsModel {
     public var isArranging: Bool { arranging != nil }
     public var isHubOpen: Bool { arranging == .hub }
     public internal(set) var isPanelOverHub = false
+    @ObservationIgnored var isRaising = false
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -566,7 +567,7 @@ public final class SpotsModel {
         guard let entry = card(id: id) else { return false }
         closeMenu()
         form = nil
-        endArranging(moving: false)
+        bringPanel()
         if openSheetID != nil { closeSheet(moving: false) }
         showWindow()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)

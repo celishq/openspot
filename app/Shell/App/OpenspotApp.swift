@@ -249,8 +249,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     func raiseOverHub() -> Bool {
         guard model.isHubOpen else { return false }
         recordFront()
-        model.flattenPane()
-        return model.raisePanel(still: hub?.still(of: model.hub.place.view))
+        return model.raisePanel()
     }
 
     @discardableResult

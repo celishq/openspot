@@ -47,7 +47,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.arranged, [true])
     }
 
-    func testAnActThatNeedsThePanelEndsTheHubAndGivesThePanelBack() async throws {
+    func testEndingArrangeFromInsideGivesThePanelBack() async throws {
         try await spots(["a"])
         model.isShown = true
         try await openHub()
@@ -113,10 +113,11 @@ final class ArrangeTests: PanelCase {
         let context = try XCTUnwrap(CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         let still = try XCTUnwrap(context.makeImage())
         host.hintsAtStow = []
+        host.still = still
 
-        model.flattenPane()
-        model.raisePanel(still: still)
+        model.raisePanel()
 
+        XCTAssertEqual(host.flatAtStill, [true])
         XCTAssertEqual(host.hintsAtStow, [HintWords(model.hint)])
         XCTAssertTrue(model.hub.paneStill === still)
         XCTAssertTrue(model.hub.isPaneFlat)
@@ -159,6 +160,31 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isPanelOverHub)
         XCTAssertEqual(model.query, "")
         XCTAssertTrue(model.hub.session === session)
+    }
+
+    func testARevealFromTheHubRaisesThePanelOverItAndLeavesTheHubOpen() async throws {
+        try await spots(["a", "b"])
+        model.isShown = true
+        try await openHub()
+        host.rooms = []
+
+        XCTAssertTrue(model.showCard("b"))
+
+        XCTAssertTrue(model.isPanelOverHub)
+        XCTAssertEqual(host.rooms, ["show"])
+        XCTAssertEqual(model.visible[model.selection.card ?? -1].id, "b")
+    }
+
+    func testAPageASpotPushesFromTheHubRaisesThePanelOverIt() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        try await openHub()
+        host.rooms = []
+
+        XCTAssertTrue(model.push(FlowSheet(spot: "a")))
+
+        XCTAssertTrue(model.isPanelOverHub)
+        XCTAssertEqual(host.rooms, ["show"])
     }
 
     func testClosingTheHubUnderThePanelLeavesThePanelUp() async throws {

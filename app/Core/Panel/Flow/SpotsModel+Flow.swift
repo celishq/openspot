@@ -35,7 +35,7 @@ extension SpotsModel {
         }
         let moves = isShown
         if !moves { showWindow() }
-        endArranging(moving: false)
+        bringPanel()
         guard let route = sheet.route else {
             pushFirst(sheet.spot, moving: moves, title: sheet.title, source: sheet.source, query: sheet.query)
             return true
