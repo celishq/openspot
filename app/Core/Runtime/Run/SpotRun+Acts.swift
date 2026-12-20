@@ -393,4 +393,8 @@ extension SpotRun {
         guard let output = try await answer(to: message, key: "call:\(action)", isPressed: false) else { return [] }
         return output.outputs
     }
+
+    func frame(of action: String) async -> Frame? {
+        try? await answer(to: Message(action), key: "call:\(action)", isPressed: false)
+    }
 }

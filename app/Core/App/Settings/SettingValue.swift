@@ -21,7 +21,7 @@ public enum SettingValue: Equatable, Sendable {
         case .secret: .secret
         case .field, .text, .choice, .form: .text(text)
         case .files: .paths(text.split(separator: "\n").map(String.init))
-        case .list: .values(text.split(separator: "\n").map(String.init))
+        case .list, .items: .values(text.split(separator: "\n").map(String.init))
         }
     }
 

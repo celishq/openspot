@@ -341,7 +341,8 @@
         "[choice]",
         "attachment",
         "[attachment]",
-        "pipe"
+        "pipe",
+        "[item]"
       ]
     },
     "uses" : {
