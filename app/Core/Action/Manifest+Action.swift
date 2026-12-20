@@ -13,6 +13,7 @@ extension Manifest {
         static let dryRunKey = "dry-run"
         static let changesKey = "changes"
         static let destructiveKey = "destructive"
+        static let waitKey = "wait"
         static let flags: Set<String> = [dryRunKey, changesKey, destructiveKey]
 
         public let id: String
@@ -29,6 +30,7 @@ extension Manifest {
         public private(set) var value: String?
         public let changes: Bool
         public let isDestructive: Bool
+        public let wait: TimeInterval?
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -52,6 +54,7 @@ extension Manifest {
             var reasons: [String: String] = [:]
             var skipped: [String] = []
             var flags: [String: Bool] = [:]
+            var wait: TimeInterval?
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
@@ -62,6 +65,11 @@ extension Manifest {
                     let types = words.compactMap(Thing.ContentType.init(rawValue:))
                     takes = types + (words.count == types.count || types.contains(.file) ? [] : [.file])
                     takenWords = words
+                } else if key == Self.waitKey {
+                    guard case .string(let text)? = table[key], let seconds = Manifest.Triggers.age(text), seconds <= Timeout.longest else {
+                        throw fault("takes a time of up to 24 hours in wait, such as \"10m\" or \"24h\".")
+                    }
+                    wait = seconds
                 } else if Self.flags.contains(key) {
                     guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in \(key).") }
                     flags[key] = isOn
@@ -105,6 +113,7 @@ extension Manifest {
             dryRun = flags[Self.dryRunKey] ?? false
             changes = flags[Self.changesKey] ?? false
             isDestructive = flags[Self.destructiveKey] ?? false
+            self.wait = wait
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []

@@ -101,12 +101,14 @@ public struct TerminalRun {
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
         let base = environment ?? ProcessInfo.processInfo.environment
         let env = SpotEnv(spot: spot, cache: runs?.cache ?? .standard(environment: base), fetch: fetch, runs: runs, clock: clock, authorization: Authorization(caller: spot, account: account))
-        let script = InlineScript(spot: spot, api: api, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: base, env: env)
-        defer { script.end() }
-        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil)
+        let kept = await runs?.script(of: spot)
+        let script = kept ?? InlineScript(spot: spot, api: api, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: base, env: env)
+        defer { if kept == nil { script.end() } }
+        let limit = isInShow ? SpotRuns.showLimit : spot.wait(of: called)
+        let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: limit)
         script.send(call)
         let outcome = await withTaskCancellationHandler {
-            await call.outcome(limit: isInShow ? SpotRuns.showLimit : nil, clock: clock)
+            await call.outcome(limit: limit, clock: clock)
         } onCancel: {
             call.stop()
         }
@@ -115,7 +117,8 @@ public struct TerminalRun {
             if !text.isEmpty { frame(text) }
             return End(code: 0, errors: "")
         case .failed(let error):
-            return end(of: error, errors: "")
+            let code: Int32 = if case .failed(let status, _, _)? = error as? SpotError { status } else { 1 }
+            return end(of: error, errors: "", code: code)
         case .dropped:
             return End(code: 1, errors: "\(spot.name) ended before it answered.\n")
         }

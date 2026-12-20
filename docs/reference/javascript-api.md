@@ -150,4 +150,21 @@ group, and `{ item: id, children: [{ button: "press", title }] }` gives an item 
 - It reaches the network only with [`env.fetch`](#envfetch).
 - A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
   code itself runs for 10 seconds at most.
-- A call that waits on a promise that no command or fetch will settle fails after 30 seconds.
+- A call that waits on a promise that no command or fetch will settle fails after 30 seconds. An action with
+  [`wait`](spot-toml.md#wait) waits up to that long, so a later call can settle it:
+
+```js norun
+let opened
+export default {
+  async knock() { return new Promise((resolve) => { opened = resolve }) },
+  async open(input) { opened({ who: input.who }) },
+}
+```
+
+- Each call of your spot shares the file's top-level values while Openspot runs.
+- A thrown error with a `code` ends the call with that exit code, such as `4` for closed; see
+  [How a command ends](commands.md#how-a-command-ends):
+
+```js norun
+throw Object.assign(new Error("You closed the alert."), { code: 4 })
+```

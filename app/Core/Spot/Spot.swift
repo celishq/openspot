@@ -192,6 +192,10 @@ public struct Spot: Equatable, Sendable {
         throw SpotError.fault("\(self.name) has no action \(id). " + (names.isEmpty ? "It declares no [actions]." : "Name one of its [actions]: \(names.joined(separator: ", "))."))
     }
 
+    func wait(of handler: String) -> TimeInterval? {
+        self.actions.first { $0.id == handler }?.wait
+    }
+
     public func icon(of command: String) -> Icon {
         Icon(text: self.commands.first { $0.id == command }?.icon) ?? .symbol(self.symbol)
     }

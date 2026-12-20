@@ -13,6 +13,7 @@ final class InlineScript: @unchecked Sendable {
     private struct Waiting {
         let call: InlineCall
         let caller: SpotCaller?
+        let waits: Bool
         var spent: TimeInterval = 0
         var asks = 0
     }
@@ -117,7 +118,7 @@ final class InlineScript: @unchecked Sendable {
             var idleEnd = Date().addingTimeInterval(idle)
             while calls.isEmpty, settles.isEmpty, !isEnded {
                 if condition.wait(until: idleEnd) { continue }
-                for (token, held) in waiting where held.call.isStopped || held.call.isDone || held.asks == 0 {
+                for (token, held) in waiting where held.call.isStopped || held.call.isDone || held.asks == 0 && !held.waits {
                     waiting[token] = nil
                     if let caller = held.caller { callers?.release(caller) }
                     held.call.finish(.failed(SpotError.failed(1, "\(held.call.arguments.first ?? "A handler") of \(spot.name) waits for a promise that nothing settles, so Openspot ended it.")))
@@ -240,10 +241,10 @@ final class InlineScript: @unchecked Sendable {
         nextToken += 1
         let caller = callers?.issue(for: spot, reason: call.reason)
         caller?.attach(call.opened, as: call.request)
-        waiting[token] = Waiting(call: call, caller: caller)
-        let done: @convention(block) (JSValue, JSValue) -> Void = { [weak self] isDone, text in
+        waiting[token] = Waiting(call: call, caller: caller, waits: spot.wait(of: name) != nil)
+        let done: @convention(block) (JSValue, JSValue, JSValue) -> Void = { [weak self] isDone, text, code in
             let text = text.toString() ?? ""
-            self?.finish(token, isDone.toBool() ? .frame(text) : .failed(SpotError.failed(1, text)))
+            self?.finish(token, isDone.toBool() ? .frame(text) : .failed(SpotError.failed(code.isNumber ? code.toInt32() : 1, text)))
         }
         let openspot = context.objectForKeyedSubscript("openspot")
         slice(token) {

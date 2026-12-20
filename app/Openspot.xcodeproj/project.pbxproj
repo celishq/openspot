@@ -2336,6 +2336,7 @@
 		F43E5481DCC23A77FE3CD74B /* SpotSubmenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF90695FE5675499484242F7 /* SpotSubmenuView.swift */; };
 		F46C0274AA306738AC012321 /* SpotCalendarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C1EEC4277D8DD01CEEEE19 /* SpotCalendarApp.swift */; };
 		F47AFCA6328D08EE6D3CED18 /* ActionMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028C7EC04A0B94099B32A50F /* ActionMenu.swift */; };
+		F490A4935EC60FD74BFE133C /* ActionWaitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7883FBA36AAAB20E44E2713 /* ActionWaitTests.swift */; };
 		F498D65E7CA1495C469F32BD /* SpotsModel+Hub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E85709439375A9F3D0EFCC /* SpotsModel+Hub.swift */; };
 		F4B0180212850DF7FF5EB4D8 /* KeptFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84C05ABCA274566932C83D69 /* KeptFile.swift */; };
 		F4B54A2812508A8AEACBA9C3 /* TestPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D9A98CCEF5AD68BFDAB165 /* TestPicture.swift */; };
@@ -4582,6 +4583,7 @@
 		E762C91602F73F6719500879 /* SpotsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotsModel.swift; sourceTree = "<group>"; };
 		E76354C922F962CBD9C03ACA /* HubRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubRow.swift; sourceTree = "<group>"; };
 		E7833100EF5883DD2A0E7F2E /* SpotsModel+Resize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Resize.swift"; sourceTree = "<group>"; };
+		E7883FBA36AAAB20E44E2713 /* ActionWaitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionWaitTests.swift; sourceTree = "<group>"; };
 		E7B19CBBADD4908C55B2A2A5 /* SpotPublishTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPublishTests.swift; sourceTree = "<group>"; };
 		E7B886397C19798D6A36AB5E /* FocusLossTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLossTests.swift; sourceTree = "<group>"; };
 		E7C41061E8E0826229FEF2E8 /* HubScroll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubScroll.swift; sourceTree = "<group>"; };
@@ -6157,6 +6159,7 @@
 				473ABE23A29349EDAFCF3A9D /* ActionMenuTests.swift */,
 				8701B0F8B4D614F89325FA0D /* ActionOrderTests.swift */,
 				3FCC9F874B325C807A9A62EC /* ActionsSpotTests.swift */,
+				E7883FBA36AAAB20E44E2713 /* ActionWaitTests.swift */,
 				E56B1374967B8FD6160AB461 /* AgendaExampleTests.swift */,
 				50F4220BE5A4D4FC319E038B /* AgentNoteTests.swift */,
 				BA6D60F1DB7C2E21A932ACCC /* AlertsServerTests.swift */,
@@ -10471,6 +10474,7 @@
 				8EDE1C9035C78561CC6F8237 /* ActionMenuFrameTests.swift in Sources */,
 				8576E53217F70EE7691689E7 /* ActionMenuTests.swift in Sources */,
 				E58FD258F01EB9D5CD480758 /* ActionOrderTests.swift in Sources */,
+				F490A4935EC60FD74BFE133C /* ActionWaitTests.swift in Sources */,
 				6F408AB775E20FF30C614282 /* ActionsSpotTests.swift in Sources */,
 				14BFEA593853F66E984EFF0A /* AgendaExampleTests.swift in Sources */,
 				F0D8034BB2F943967DD56AB3 /* AgentNoteTests.swift in Sources */,

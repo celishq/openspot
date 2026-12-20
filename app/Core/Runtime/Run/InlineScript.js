@@ -3,7 +3,7 @@ openspot.value = function value(key, text) {
   return String(text || "").split("\n").filter((line) => line.startsWith(key + "=")).map((line) => read(line.slice(key.length + 1))).join("\n")
 }
 openspot.handle = function handle(handlers, name, input, env, done) {
-  const fail = (error) => done(false, error && error.message !== undefined ? String(error.message) : String(error))
+  const fail = (error) => done(false, error && error.message !== undefined ? String(error.message) : String(error), error && Number.isInteger(error.code) && error.code > 1 && error.code < 126 ? error.code : 1)
   let result
   try { result = handlers[name](input, env) } catch (error) { return fail(error) }
   Promise.resolve(result).then(openspot.answer).then((text) => done(true, text), fail)
