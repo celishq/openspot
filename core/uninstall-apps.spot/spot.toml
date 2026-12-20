@@ -3,16 +3,14 @@ main = "uninstall-apps.sh"
 title = "Uninstall Apps"
 icon = "trash.square"
 detail = "Remove an app and the files it left"
-places = ["search"]
+places = []
 
 uses = { full-access = "Quits the app, stops its background items, and asks Finder to move it and its files to the Trash." }
-
-[bindings]
-apps = { spot = "apps" }
 
 [actions.reveal]
 
 [actions.uninstall]
 title = "Uninstall…"
+destructive = true
 takes = ["app"]
 inputs.app = { type = "[file]", required = true }

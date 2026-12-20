@@ -5,15 +5,15 @@ public struct Spot: Equatable, Sendable {
     @usableFromInline
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
-        let thingActions: [ThingAction]
-        let drops: [ThingAction]
+        let takingActions: [TakingAction]
+        let drops: [TakingAction]
         let needs: [AccessNeed]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
             needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, reasons: facts.reasons)
-            thingActions = facts.actions.filter { $0.title != nil }.compactMap { ThingAction($0, of: facts.name) }
-            drops = facts.actions.filter { $0.files != nil }.compactMap { ThingAction($0, of: facts.name) }
+            takingActions = facts.actions.filter { $0.title != nil }.compactMap { TakingAction($0, of: facts.name) }
+            drops = facts.actions.filter { $0.files != nil }.compactMap { TakingAction($0, of: facts.name) }
         }
     }
 
@@ -362,7 +362,7 @@ public struct Spot: Equatable, Sendable {
         case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
-        case .offers: return !self.isBuiltIn && !(header.thingActions.isEmpty && self.offeredActions.isEmpty)
+        case .offers: return !self.isBuiltIn && !(header.takingActions.isEmpty && self.offeredActions.isEmpty)
         case .sheet: return self.hasSheet
         }
     }
@@ -395,12 +395,12 @@ public struct Spot: Equatable, Sendable {
         header.drops.contains { $0.fits(value) }
     }
 
-    func dropActions(_ value: Thing) -> [ThingAction] {
+    func dropActions(_ value: Thing) -> [TakingAction] {
         header.drops.filter { $0.fits(value) }
     }
 
-    var thingActions: [ThingAction] {
-        self.isMenuHidden ? [] : header.thingActions
+    var takingActions: [TakingAction] {
+        self.isMenuHidden ? [] : header.takingActions
     }
 
     public var attachmentIcon: Icon? {
@@ -408,7 +408,7 @@ public struct Spot: Equatable, Sendable {
     }
 
     func offers(_ value: Thing) -> Bool {
-        self.thingActions.contains { $0.fits(value) }
+        self.takingActions.contains { $0.fits(value) }
     }
 
     public var newAction: CommandAction? {

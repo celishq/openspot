@@ -7,7 +7,7 @@ extension SpotsModel {
         heldArrivals = []
         let wasOn = attachments.isOn
         let front = isWarming ? nil : host.frontApp
-        let feeds = !isWarming && entries.contains { !$0.spot.thingActions.isEmpty }
+        let feeds = !isWarming && entries.contains { !$0.spot.takingActions.isEmpty }
         let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.stablySorted { $0.spot.order } : []
         endSpread()
         var next = attachments
@@ -173,7 +173,7 @@ extension SpotsModel {
         menuSession = next
     }
 
-    func give(_ value: Thing, to id: String, by offer: ThingAction, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
+    func give(_ value: Thing, to id: String, by offer: TakingAction, while holds: @escaping @MainActor () -> Bool = { true }, failing: @escaping @MainActor (String) -> Void) {
         guard !value.isWhole else { return hand(value, to: id, by: offer) }
         let board = runs.api?.mac.clipboard
         Task { [weak self] in
@@ -189,8 +189,8 @@ extension SpotsModel {
         }
     }
 
-    private func hand(_ value: Thing, stream: (any ByteStream)? = nil, to id: String, by offer: ThingAction) {
-        if offer.after == .stay {
+    private func hand(_ value: Thing, stream: (any ByteStream)? = nil, to id: String, by offer: TakingAction) {
+        if offer.source.after == .stay {
             runsByID[id]?.take(subject: value, of: offer, stream: stream)
             guard isShown else {
                 leaveAttachment()
@@ -249,8 +249,6 @@ extension SpotsModel {
         guard isAttachmentHidden != isHidden else { return }
         isAttachmentHidden = isHidden
     }
-
-    static let thingActionLimit = 5
 
     func runChipFix() {
         guard case .failed(let failure) = attachments.selectedChip?.state, let fix = failure.fix else { return }
