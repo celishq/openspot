@@ -24,16 +24,14 @@ public struct TerminalRun {
     let fetch: Fetch
     let account: Account?
     let runs: SpotRuns?
-    let api: CommandAPI?
 
     public init(spot: Spot, handler: String?, input: String?) {
         self.init(spot: spot, handler: handler, input: input, inputs: [], settings: [], chosen: [:], callers: nil, environment: nil, folder: nil)
     }
 
-    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch(), account: Account? = nil, runs: SpotRuns? = nil, api: CommandAPI? = nil) {
+    init(spot: Spot, handler: String?, input: String?, inputs: [TextBlock.Field], settings: [TextBlock.Field], chosen: [String: [String: String]], callers: SpotCallers?, environment: [String: String]?, folder: URL?, usage: StatsLog? = nil, isDryRun: Bool = false, clock: RunClock = RunClock(), fetch: Fetch = Fetch(), account: Account? = nil, runs: SpotRuns? = nil) {
         self.account = account
         self.runs = runs
-        self.api = api
         self.clock = clock
         self.fetch = fetch
         self.usage = usage
@@ -99,11 +97,8 @@ public struct TerminalRun {
     }
 
     private func inline(isolation: isolated (any Actor)? = #isolation, isInShow: Bool, frame: (String) -> Void) async -> End {
-        let base = environment ?? ProcessInfo.processInfo.environment
-        let env = SpotEnv(spot: spot, cache: runs?.cache ?? .standard(environment: base), fetch: fetch, runs: runs, clock: clock, authorization: Authorization(caller: spot, account: account))
-        let kept = await runs?.script(of: spot)
-        let script = kept ?? InlineScript(spot: spot, api: api, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: base, env: env)
-        defer { if kept == nil { script.end() } }
+        let script = await runs?.script(of: spot) ?? ownScript()
+        defer { if runs == nil { script.end() } }
         let limit = isInShow ? SpotRuns.showLimit : spot.timeout(of: called)
         let call = InlineCall(arguments: [called], variables: ["OPENSPOT_ID": spot.id], input: message(isInShow: isInShow).text, reason: reason(isInShow: isInShow), limit: limit)
         script.send(call)
@@ -122,6 +117,12 @@ public struct TerminalRun {
         case .dropped:
             return End(code: 1, errors: "\(spot.name) ended before it answered.\n")
         }
+    }
+
+    private func ownScript() -> InlineScript {
+        let base = environment ?? ProcessInfo.processInfo.environment
+        let env = SpotEnv(spot: spot, cache: .standard(environment: base), fetch: fetch, clock: clock, authorization: Authorization(caller: spot, account: account))
+        return InlineScript(spot: spot, api: nil, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: base, env: env)
     }
 
     private func answer(isolation: isolated (any Actor)? = #isolation, of call: RemoteSpotCall, limit: TimeInterval, frame: (String) -> Void) async -> End {
