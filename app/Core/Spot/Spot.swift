@@ -26,7 +26,7 @@ public struct Spot: Equatable, Sendable {
     public private(set) var pick: AfterPress
     public private(set) var keepsRecent = true
     public private(set) var newActionID: String?
-    public private(set) var room = CardRoom()
+    public private(set) var shape = CardShape()
     public internal(set) var isAdded = false
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
@@ -427,7 +427,7 @@ public struct Spot: Equatable, Sendable {
         command.pick = output.pick
         command.keepsRecent = output.keepsRecent
         command.newActionID = output.newActionID
-        command.room = output.room
+        command.shape = output.shape
         if showsState { command.kind = output.kind }
         return command
     }

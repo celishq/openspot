@@ -122,7 +122,7 @@ extension SpotsModel {
         let placedAll = isFixed
             ? panel.place(next.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
             : panel.list(next.map(searchSize))
-        let empty = isFixed ? Set(placedAll.map(\.index).filter { hidesEmpty(next[$0]) }) : []
+        let empty = isFixed ? Set(placedAll.map(\.index).filter { hasEmptyShape(next[$0]) }) : []
         let laid = empty.isEmpty ? placedAll : panel.closing(placedAll, dropping: empty)
         let shown = laid.map { next[$0.index] }
         if shown != visible { visible = shown }
@@ -159,7 +159,7 @@ extension SpotsModel {
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
         guard !trimmedQuery.isEmpty else {
-            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && hidesEmpty(entry))
+            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && hasEmptyShape(entry))
         }
         return entry.isFound || entry.spot.joinsSearch
     }

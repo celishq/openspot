@@ -751,7 +751,7 @@ public final class SpotsModel {
             if id == openSheetID { recordAskedField() }
         case .frame:
             markFound(id)
-            takeRoom(of: id)
+            takeShape(of: id)
             if id == openSheetID { takeKeyField() }
         case .landed:
             host.land(id)

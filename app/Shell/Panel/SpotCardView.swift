@@ -22,7 +22,7 @@ struct SpotCardView: View, @MainActor Equatable {
     }
 
     var body: some View {
-        if entry.spot.room.isEmpty, model.isArranging {
+        if entry.spot.shape.isEmpty, model.isArranging {
             emptyCard
         } else {
             card

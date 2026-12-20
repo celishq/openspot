@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CardRoom: Equatable, Sendable {
+public struct CardShape: Equatable, Sendable {
     public static let rowRange = 1...4
     static let keys: Set<String> = [RootKey.frame.rawValue, RootKey.rows.rawValue, RootKey.classes.rawValue]
 

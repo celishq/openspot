@@ -55,7 +55,7 @@ final class CardShapeTests: PanelCase {
     func testRowsOutsideOneToFourIsAFault() {
         XCTAssertEqual(FrameCheck(text: "frame=\nrows=5\n\ntext=t\nvalue=Hi\n").partFaults, ["the root has rows=5, which takes a whole number from 1 to 4"])
         XCTAssertEqual(FrameCheck(text: "frame=\nrows=4\n\ntext=t\nvalue=Hi\n").partFaults, [])
-        XCTAssertNil(Frame(text: "frame=\nrows=0\n").room.rows)
+        XCTAssertNil(Frame(text: "frame=\nrows=0\n").shape.rows)
     }
 
     func testAFrameWithNoBlocksTakesNoRoomAndTheCardsAfterItCloseUp() async throws {
@@ -93,10 +93,10 @@ final class CardShapeTests: PanelCase {
     }
 
     func testATitleKeepsTheCardOnThePanel() {
-        XCTAssertTrue(Frame(text: "frame=\nrows=2\nclass=gap-inner\n").room.isEmpty)
-        XCTAssertFalse(Frame(text: "frame=\ntitle=Alerts\n").room.isEmpty)
-        XCTAssertFalse(Frame(text: "frame=\n\ntext=t\nvalue=Hi\n").room.isEmpty)
-        XCTAssertFalse(Frame(text: "").room.isEmpty)
+        XCTAssertTrue(Frame(text: "frame=\nrows=2\nclass=gap-inner\n").shape.isEmpty)
+        XCTAssertFalse(Frame(text: "frame=\ntitle=Alerts\n").shape.isEmpty)
+        XCTAssertFalse(Frame(text: "frame=\n\ntext=t\nvalue=Hi\n").shape.isEmpty)
+        XCTAssertFalse(Frame(text: "").shape.isEmpty)
     }
 
     private func placeInOrder(_ ids: [String]) throws {
