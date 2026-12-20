@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class ActionWaitTests: PanelCase {
+final class ActionTimeoutTests: PanelCase {
     private let clock = FakeClock()
 
     override var runClock: RunClock {
@@ -33,7 +33,7 @@ final class ActionWaitTests: PanelCase {
         """.writeInline(to: spots.spotFile("door", extension: "js"), toml: """
         title = 'Door'
         [actions.knock]
-        wait = '1h'
+        timeout = '1h'
         inputs.by = 'text'
         outputs.who = 'text'
         [actions.hang]
@@ -61,7 +61,7 @@ final class ActionWaitTests: PanelCase {
         return knock
     }
 
-    func testACallOfAnActionWithWaitOutlivesTheIdleAndAnswersWhenALaterCallSettlesItsPromise() async throws {
+    func testACallOfAnActionWithATimeoutOutlivesTheIdleAndAnswersWhenALaterCallSettlesItsPromise() async throws {
         takeCalls()
         let knock = try await knock(by: "Bob")
 
@@ -86,10 +86,10 @@ final class ActionWaitTests: PanelCase {
         XCTAssertEqual(answer.errors, "The door stayed shut.\n")
     }
 
-    func testACallThatOutwaitsItsWaitEndsAsTimedOut() async throws {
+    func testACallThatOutlivesItsTimeoutEndsAsTimedOut() async throws {
         takeCalls()
         let knock = try await knock(by: "Bob")
-        try await wait("the wait's limit") { self.clock.hasTimer(dueIn: 3600) }
+        try await wait("the timeout") { self.clock.hasTimer(dueIn: 3600) }
 
         clock.advance(by: 3600)
 

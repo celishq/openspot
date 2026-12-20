@@ -51,6 +51,9 @@
           },
           "type" : "array"
         },
+        "timeout" : {
+          "type" : "string"
+        },
         "title" : {
           "type" : "string"
         },
@@ -58,9 +61,6 @@
           "$ref" : "#/$defs/uses"
         },
         "value" : {
-          "type" : "string"
-        },
-        "wait" : {
           "type" : "string"
         },
         "when" : {

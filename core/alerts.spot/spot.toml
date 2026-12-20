@@ -31,7 +31,7 @@ status = "text"
 fields = "text"
 
 [actions.add]
-wait = "24h"
+timeout = "24h"
 inputs.title = { type = "text", required = true }
 inputs.detail = "text"
 inputs.icon = "text"

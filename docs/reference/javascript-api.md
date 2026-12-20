@@ -151,7 +151,7 @@ group, and `{ item: id, children: [{ button: "press", title }] }` gives an item 
 - A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
   code itself runs for 10 seconds at most.
 - A call that waits on a promise that no command or fetch will settle fails after 30 seconds. An action with
-  [`wait`](spot-toml.md#wait) waits up to that long, so a later call can settle it:
+  [`timeout`](spot-toml.md#timeout) waits up to that long, so a later call can settle it:
 
 ```js norun
 let opened

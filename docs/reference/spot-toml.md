@@ -416,7 +416,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
 | <a id="value"></a>`value`                 | Text                        | None            | What each press hands your spot as `input.openspot.value`, such as a size. Actions that have one can [share a shortcut](../act/actions.md#let-people-add-actions). |
 | <a id="changes"></a>`changes`             | Bool                        | `false`         | `true` lets this action change each action that has a `value`, or that your spot [adds](commands-keep.md#action-add), and add new ones. See [Let people add actions](../act/actions.md#let-people-add-actions). |
-| <a id="wait"></a>`wait`                   | Text                        | None            | How long a call may wait for its answer, up to `24h`, such as `"10m"`. |
+| <a id="timeout"></a>`timeout`             | Text                        | None            | How long a call may wait for its answer, up to `24h`, such as `"10m"`. |
 | `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
 #### `pipe` inputs and outputs
@@ -451,20 +451,20 @@ openspot spot run cleanup purge --dry-run
 An act that can be undone, such as a move to the Trash, takes no dry-run: it just happens and names what it moved;
 see [Show what it would do first](../act/actions.md#show-what-it-would-do-first).
 
-#### `wait`: an answer that comes later
+#### `timeout`: an answer that comes later
 
-A call of an action with `wait` may take that long to answer. Use it for an answer that a later act gives, such as a
+A call of an action with `timeout` may take that long to answer. Use it for an answer that a later act gives, such as a
 press on your card:
 
 ```toml
 [actions.add]
-wait = "24h"
+timeout = "24h"
 ```
 
-- The call's run has `wait` as its limit, in place of 60 seconds.
+- The call's run has `timeout` as its limit, in place of 60 seconds.
 - In JavaScript, the action returns a promise, and a later call settles it; see [Limits](javascript-api.md#limits).
 - The caller keeps waiting, such as `openspot spot run` in a terminal.
-- A call that outwaits `wait` ends with exit code 124.
+- A call that outlives `timeout` ends with exit code 124.
 
 #### `offers`: the order of actions under an attachment
 

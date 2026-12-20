@@ -439,7 +439,7 @@ public final class SpotRuns {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, in: spot, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name && spot.wait(of: message.handler) == nil
+        process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name && spot.timeout(of: message.handler) == nil
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()
@@ -448,7 +448,7 @@ public final class SpotRuns {
     }
 
     func limit(of handler: String, in spot: Spot, given: TimeInterval?) -> TimeInterval {
-        given ?? (handler == ScriptEntry.show.name ? showLimit : spot.wait(of: handler) ?? runLimit)
+        given ?? (handler == ScriptEntry.show.name ? showLimit : spot.timeout(of: handler) ?? runLimit)
     }
 
     func variables(of spot: Spot, given: [String: String]) -> [String: String] {
