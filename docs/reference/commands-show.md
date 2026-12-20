@@ -375,6 +375,7 @@ shortcut.approve=return
 - Each `button.<id>` gives a button's title, in order, and `shortcut.<id>` its key.
 - `icon` comes with `--icon`, `question=true` with a choice or a `required=true` field, `view` with `--view`, and
   `form` with `--form`, each as the alert's blocks.
+- `notify=true` marks an alert from a [sender](#alert-sender-add) that notifies.
 - `openspot.alert.change` reaches each spot that lists it in [`[on]`](spot-toml.md#on) when an alert comes, changes
   or leaves.
 
@@ -407,6 +408,68 @@ the button and the fields, and the alert leaves.
 Needs `app`. Fails in a read. Any spot can run it.
 
 Closes the alert with the id. The program that waits ends with `4`, and an alert with no buttons is dismissed.
+
+</details>
+
+<details>
+<summary><code>alert sender add</code> — Makes a sender that sends you alerts from anywhere.</summary>
+
+### alert sender add
+
+`openspot alert sender add <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Makes a sender of your account with the name, and prints its token once, with the address that takes its alerts:
+
+```text
+token=7f3c…
+url=https://api.openspot.sh/alerts/7f3c…
+```
+
+- Anything that has the token can send you an alert, so keep it as a secret. The server keeps only its hash.
+- Once your account has a sender, this Mac reads its alerts when you open the panel and every minute.
+- It fails with `1` when a sender already has the name, or when Openspot has no account.
+
+</details>
+
+<details>
+<summary><code>alert sender list</code> — Prints each sender of your account.</summary>
+
+### alert sender list
+
+`openspot alert sender list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints each sender as an item: `item=` its name, `made=` and `used=`, when it last sent, in ISO 8601, and `notify=true`
+or `false`.
+
+</details>
+
+<details>
+<summary><code>alert sender remove</code> — Revokes a sender.</summary>
+
+### alert sender remove
+
+`openspot alert sender remove <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Revokes the sender with the name. Its alerts leave, and its token answers `410` from then on.
+
+</details>
+
+<details>
+<summary><code>alert sender notify</code> — Turns the notification of a sender on or off.</summary>
+
+### alert sender notify
+
+`openspot alert sender notify <name> on|off`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+With `on`, each alert of the sender shows a notification while the panel is closed. A new sender notifies.
 
 </details>
 

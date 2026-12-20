@@ -401,6 +401,8 @@ confirm=Clearing all.
 - A button is an action of the `⌘K` menu when it has a `scope`, sits in the list or a peek, or is in a frame with no
   layout. Anywhere else, it draws where the layout puts it.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
+- In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`; see
+  [Name Save](../act/forms.md#name-save).
 - A press sends each `data.<key>` as `input.openspot.item.data.<key>`, after the data of the selected item. With
   `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the wait.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
