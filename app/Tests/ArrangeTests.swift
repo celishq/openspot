@@ -55,7 +55,7 @@ final class ArrangeTests: PanelCase {
         model.closeHub(givesPanel: true)
 
         XCTAssertEqual(host.arranged, [true, false])
-        XCTAssertEqual(host.stows, [true, false])
+        XCTAssertEqual(host.asides, [true, false])
         XCTAssertTrue(model.isShown)
         XCTAssertFalse(model.raisePanel())
     }
@@ -68,7 +68,7 @@ final class ArrangeTests: PanelCase {
 
         model.arrange()
 
-        XCTAssertEqual(host.rooms, ["open hub", "stow"])
+        XCTAssertEqual(host.rooms, ["open hub", "aside"])
         XCTAssertEqual(host.motions, [nil])
         XCTAssertEqual(model.menuHome, .hub)
     }
@@ -131,7 +131,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isPanelOverHub)
         XCTAssertEqual(model.query, "")
         XCTAssertEqual(Set(order), ["a", "b"])
-        XCTAssertEqual(host.rooms, ["stow"])
+        XCTAssertEqual(host.rooms, ["aside"])
         XCTAssertTrue(model.isShown)
     }
 
@@ -146,7 +146,7 @@ final class ArrangeTests: PanelCase {
 
         model.arrange(at: .spots)
 
-        XCTAssertEqual(host.rooms, ["stow", "open hub"])
+        XCTAssertEqual(host.rooms, ["aside"])
         XCTAssertTrue(model.isHubOpen)
         XCTAssertFalse(model.isPanelOverHub)
         XCTAssertEqual(model.query, "")

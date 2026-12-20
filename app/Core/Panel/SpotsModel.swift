@@ -320,8 +320,7 @@ public final class SpotsModel {
     public var isArranging: Bool { arranging != nil }
     public var isHubOpen: Bool { hubState == .front }
     public var isPanelOverHub: Bool { hubState == .underPanel }
-    @ObservationIgnored var isRaising = false
-    @ObservationIgnored var isShowingHub = false
+    @ObservationIgnored var frontAtEnd: FrontSurface?
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []

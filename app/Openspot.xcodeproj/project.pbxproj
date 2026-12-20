@@ -2048,6 +2048,7 @@
 		D632D62767821D69C7C74AC4 /* PanelSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6BDECA9D783B43EEB663A85 /* PanelSnapshot.swift */; };
 		D63E732906F0C9B44BA3A2F0 /* SpotsModel+Sheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35F8AE10102DDC68D82A0570 /* SpotsModel+Sheet.swift */; };
 		D63EEDEA2420866FFF7B8AF7 /* AppSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36024C87A98FC69A4AEF5777 /* AppSetting.swift */; };
+		D656666F28CB5E8F3B738558 /* FrontSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A4082D17E844592548B68BF /* FrontSurface.swift */; };
 		D65CCF25DB8D614A325A6C90 /* MacEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BFAE45DB4CFB6DEEBA2F0BE /* MacEvents.swift */; };
 		D68EE69AC364B9DC85D5E9C3 /* NodeContext+Parts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B73B3559A40B0F233DC4D6 /* NodeContext+Parts.swift */; };
 		D6BB773EEBAA823FC5CCB838 /* ShortcutPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91C3F690438C191593B72582 /* ShortcutPageTests.swift */; };
@@ -2659,6 +2660,7 @@
 		0A21B348084B35252A42BE92 /* SheetHeldAnswerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetHeldAnswerTests.swift; sourceTree = "<group>"; };
 		0A327692287C96D447A56249 /* KeyLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyLayoutTests.swift; sourceTree = "<group>"; };
 		0A33A7188607030B560E3319 /* SheetStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetStep.swift; sourceTree = "<group>"; };
+		0A4082D17E844592548B68BF /* FrontSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrontSurface.swift; sourceTree = "<group>"; };
 		0A55EF4C3775B06E30D4C7B4 /* HubHidePill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubHidePill.swift; sourceTree = "<group>"; };
 		0A6EF3E58A41F0B576F8F314 /* WindowFoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowFoot.swift; sourceTree = "<group>"; };
 		0A78E7144BC05B596963B1EF /* FolderCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderCall.swift; sourceTree = "<group>"; };
@@ -5897,6 +5899,7 @@
 		55B2EF193203C9F8D9B1B557 /* Hub */ = {
 			isa = PBXGroup;
 			children = (
+				0A4082D17E844592548B68BF /* FrontSurface.swift */,
 				28B6D8DCB2A825C1CD01D8CE /* HubBook.swift */,
 				FA482D5329991B63DF6F5BA7 /* HubBook+Canvas.swift */,
 				BEF019E6D5ECA5E54524B7FD /* HubBook+Search.swift */,
@@ -9095,6 +9098,7 @@
 				312B14E939F6FA72F9BEC5C2 /* FrameSyntax.swift in Sources */,
 				03F5FC41649182A9A1160F19 /* FrontApp.swift in Sources */,
 				AD01D1627A6CAF1AC13F07BE /* FrontCall.swift in Sources */,
+				D656666F28CB5E8F3B738558 /* FrontSurface.swift in Sources */,
 				49647AED7225676CE535F16F /* GitHubImport.swift in Sources */,
 				5451874BB9C4E3E0639814DC /* GitHubLink.swift in Sources */,
 				ADA7AB48EAFC37DE35164359 /* GlobalKey.swift in Sources */,

@@ -5,7 +5,6 @@ extension SpotsModel {
         asOnePress {
             if isPanelOverHub {
                 returnToHub()
-                host.showHub(true)
                 show(tab: tab)
                 return
             }
@@ -23,7 +22,7 @@ extension SpotsModel {
 
     func showHubWindow(at tab: HubTab) {
         openHub(at: tab)
-        isShowingHub = true
+        frontAtEnd = .hub
     }
 
     @discardableResult
@@ -38,7 +37,7 @@ extension SpotsModel {
                 hubState = .underPanel
                 isShown = false
             }
-            isRaising = true
+            frontAtEnd = .panel
             return true
         }
     }
@@ -63,7 +62,7 @@ extension SpotsModel {
             updateVisible()
         }
         takePanePreview()
-        host.standAside(true)
+        frontAtEnd = .hub
     }
 
     public func closeHub(givesPanel: Bool = false) {
@@ -74,13 +73,13 @@ extension SpotsModel {
             case .underPanel:
                 hubState = .closed
                 hub.close()
-                host.showHub(false)
+                host.closeHubWindow()
                 closeHubData()
                 readHubAhead()
             case .front:
                 shutHub()
                 if givesPanel {
-                    host.standAside(false)
+                    frontAtEnd = .panel
                 } else if isShown {
                     host.dismiss()
                 }
@@ -94,7 +93,7 @@ extension SpotsModel {
         hub.settlePane()
         saveColumns()
         hub.close()
-        host.showHub(false)
+        host.closeHubWindow()
         leave(motion: nil) {
             hubState = .closed
             closeHubData()

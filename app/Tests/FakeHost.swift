@@ -225,11 +225,25 @@ final class FakeHost: SpotsHost {
 
     var heldDuringArranges: [Bool] = []
 
-    func showHub(_ isShown: Bool) {
-        arranged.append(isShown)
-        rooms.append(isShown ? "open hub" : "close hub")
-        if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
-        if isShown { hubOpenings.append(model.map(Self.hubLook) ?? "") }
+    private var isHubShown = false
+
+    func bringFront(_ front: FrontSurface) {
+        if front == .hub, !isHubShown {
+            isHubShown = true
+            arranged.append(true)
+            rooms.append("open hub")
+            heldDuringArranges.append(model?.holdsFocus ?? false)
+            hubOpenings.append(model.map(Self.hubLook) ?? "")
+        }
+        asides.append(front == .hub)
+        if let hint = model?.panelHint { hintsAtAside.append(hint) }
+        rooms.append(front == .hub ? "aside" : "show")
+    }
+
+    func closeHubWindow() {
+        isHubShown = false
+        arranged.append(false)
+        rooms.append("close hub")
     }
 
     var hubOpenings: [String] = []
@@ -238,15 +252,10 @@ final class FakeHost: SpotsHost {
         "\(model.hub.tab) \(model.hub.picked ?? "-") \(String(describing: model.settingsBook.page))"
     }
 
-    var stows: [Bool] = []
+    var asides: [Bool] = []
     var rooms: [String] = []
 
-    var hintsAtStow: [HintWords] = []
-    func standAside(_ isAside: Bool) {
-        stows.append(isAside)
-        if let hint = model?.panelHint { hintsAtStow.append(hint) }
-        rooms.append(isAside ? "stow" : "show")
-    }
+    var hintsAtAside: [HintWords] = []
 
     var heldFrames: [@MainActor () -> Void]?
 

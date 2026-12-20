@@ -5,17 +5,17 @@ import Foundation
 public protocol PanelRoom: AnyObject {
     func layOut(_ layout: Theme.Layout)
     func widen()
-    func showHub(_ isShown: Bool)
-    func standAside(_ isAside: Bool)
+    func bringFront(_ front: FrontSurface)
+    func closeHubWindow()
     func resetPlace()
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool
     func reach(_ rect: CGRect?)
 }
 
 extension PanelRoom {
-    public func showHub(_ isShown: Bool) {}
+    public func bringFront(_ front: FrontSurface) {}
 
-    public func standAside(_ isAside: Bool) {}
+    public func closeHubWindow() {}
 
     public func resetPlace() {}
 }
