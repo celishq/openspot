@@ -41,7 +41,6 @@ A call ends with one of these exit codes:
 | `2`       | `openspot` doesn't take its words: an unknown verb, binding or action, or an input of the wrong type. |
 | `3`       | It needs the app, and no app answered.                                                         |
 | `4`       | The person closed what it showed, such as the form of an action that `run` runs. It's not a failure. |
-| `5`       | The time ran out before the person answered, as in [`alert`](commands-show.md#alert).          |
 
 - Words that `openspot` doesn't take print the verbs of the noun they name, or the command they're closest to.
 - `--help` after a noun or a verb prints what `openspot help` prints for it. `openspot help --json` prints each verb

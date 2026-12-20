@@ -203,7 +203,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 
 | Use           | Lets your spot | Calls it opens | macOS asks for | Also |
 | ------------- | -------------- | -------------- | -------------- | ---- |
-| `app`         | Quit or update Openspot, and change its theme, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, `alert list`, `alert answer`, `alert close`, `alert sender add`, `alert sender list`, `alert sender remove`, `alert sender notify`, and `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot` | Nothing | |
+| `app`         | Quit or update Openspot, and change its theme, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, and `setting set` of `menubar`, `open`, `float`, `key.<action>` or of the spot `openspot` | Nothing | |
 | `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, `action add`, `remove` or `list` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
 | `screen`      | Take a screenshot. | `screen sources`, `screen shot` | Screen Recording for `screen shot` | |
 | `record`      | Record the screen. | `screen record start`, `screen record stop`, `screen record status` | Screen Recording; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
@@ -307,6 +307,7 @@ with why:
 - A [remote spot](../further/server.md#sign-each-word-as-you) whose server is that host signs each word the same way.
 - `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [Keep a spot private](../further/server.md#keep-a-spot-private).
 - Openspot signs only to `https`. A Debug build also signs to `http://localhost`.
+- A Debug build sends each fetch to `api.openspot.sh` to its own local server, and signs it as to `api.openspot.sh`.
 - A fetch without `authorize: true` is never signed.
 - A shell spot gets the same header from [`openspot account authorize`](commands-panel.md#account-authorize), such as for `curl`.
 - People see "Authorizes as you to usage.example.com" and your words when they add your spot. An update that adds a host asks again.
@@ -578,7 +579,6 @@ Openspot sends these events. [The words](protocol.md#the-words) says when each w
 | `openspot.mac.wake`         |
 | `openspot.display.sleep`    |
 | `openspot.display.wake`     |
-| `openspot.alert.change`     |
 
 ## Reserved words
 

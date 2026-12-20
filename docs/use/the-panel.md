@@ -65,8 +65,8 @@ and who sent the alert.
   waits.
 - When you take the card off the panel, a notification shows each alert that arrives. Click it to open the sheet.
 
-An alert leaves when you answer or dismiss it, or when its time runs out. One that needs an answer also leaves when its
-program stops. The Timeline keeps each alert and how it ended.
+An alert leaves when you answer or dismiss it, or when its time runs out. The Timeline keeps each alert and how it
+ended.
 [Let your programs ask you](alerts.md) says how a program, a server or a CI job sends one.
 
 ## Move the panel
