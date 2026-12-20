@@ -8,7 +8,9 @@
  * whose fields keep what you type and whose main button answers with them. The sheet lists the same alerts, or, with
  * none, says what to try. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
- * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ revokes one, and each has a Notify switch. */
+ * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch. */
+
+// Alerts
 
 /** The cache key of the alerts that wait, in the order the card shows them. */
 const alertsKey = "alerts"
@@ -18,15 +20,6 @@ const answersKey = "answers"
 
 /** The cache key of what you typed in the fields of each alert, by its card id. */
 const draftsKey = "drafts"
-
-/** The cache key of whether your account has a sender, so that Alerts reads the server. */
-const sendersKey = "senders"
-
-/** The cache key of each answer to an alert of the server that the server has not taken yet, by its key. */
-const unsentKey = "unsent"
-
-/** The address of Openspot's api, which keeps your senders and the alerts they send. */
-const api = "https://api.openspot.sh/alerts"
 
 /** The most alerts that wait at once, and the most answers kept. */
 const limit = 20
@@ -41,9 +34,6 @@ const buttonLimit = 3
 
 /** The words of a button that dismisses an alert that only tells. */
 const dismissTitle = "Dismiss"
-
-/** The words of the alert that a new sender's command sends. */
-const exampleTitle = "Hello from curl"
 
 /** The seconds of each unit of a timeout. */
 const units = { s: 1, m: 60, h: 3600, d: 86400 }
@@ -97,7 +87,7 @@ function shown(alert, now) {
   return { ...alert, item: keyOf(alert), buttons, waits: buttons.length > 0, left: Math.max(0, Math.ceil((alert.due - now) / 1000)) }
 }
 
-/** The alert that `send` was given, or why it can't show. */
+/** The alert that `add` was given, or why it can't show. */
 function given(input) {
   const alert = Object.fromEntries(["title", "detail", "icon", "from", "approve", "reject", "form", "view"].map((key) => [key, input[key] || undefined]))
   if (input.id !== undefined && !/^[A-Za-z0-9._-]{1,64}$/.test(input.id)) throw new Error(`An id takes 1 to 64 letters, digits, ., - or _: ${input.id}`)
@@ -124,11 +114,6 @@ function placed(alerts, alert) {
 /** The fields of an answer as lines of `name=value`. */
 function fieldLines(fields) {
   return Object.entries(fields || {}).map(([name, value]) => `${name}=${value}`).join("\n")
-}
-
-/** The answer of an alert as the server takes it: the button and each field, or the status. */
-function wire(answer) {
-  return answer.button ? { button: answer.button, ...answer.fields } : { status: answer.status }
 }
 
 /** Ends the call of `add` that waits for the alert with the id: with the button and the fields, or with exit code 4 or 5. */
@@ -188,89 +173,6 @@ async function end(alert, answer, words, env) {
   }
   await announce(alert, answer, env)
   await remember(alert, words, "bell", env)
-}
-
-/** A call to the api, signed as your account, that gives back its answer or throws with the server's reason. */
-async function call(path, env, method = "GET", body) {
-  const answer = await env.fetch(api + path, { method, body, headers: body ? { "Content-Type": "text/plain; charset=utf-8" } : {}, authorize: true })
-  if (answer.ok || answer.status === 404 || answer.status === 409) return answer
-  const why = await answer.json().then((refusal) => refusal.error, () => "")
-  throw new Error(why || `The server answered ${answer.status}.`)
-}
-
-/** Lines of `key=value`, each new line in a value written as `\n`. */
-function lines(values) {
-  return Object.entries(values).map(([key, value]) => `${key}=${String(value).replace(/\n/g, "\\n")}\n`).join("")
-}
-
-/** A part of a path, such as the name of a sender. */
-function part(name) {
-  return encodeURIComponent(name)
-}
-
-/** Sends the answer to an alert of the server, or keeps it to send again when the server can't be reached. */
-async function post(key, answer, env) {
-  const unsent = await kept(env, unsentKey, {})
-  try {
-    await call(`/${part(key)}/answer`, env, "POST", lines(answer))
-    if (!unsent[key]) return
-    delete unsent[key]
-  } catch {
-    unsent[key] = answer
-  }
-  await keep(env, unsentKey, unsent)
-}
-
-/** An alert of the server, from an item that `GET /alerts` gives. */
-function remoteAlert(block) {
-  const alert = Object.fromEntries(["id", "title", "detail", "icon", "from", "approve", "reject", "form", "view"].map((key) => [key, block[key] || undefined]))
-  return { ...alert, remote: block.item, notify: block.notify === "true", due: Date.parse(block.due) }
-}
-
-/** Reads the alerts of the server once your account has a sender: sends each answer it hasn't taken yet, then puts
- * each of its alerts on the card in place of the ones it no longer has. */
-async function read(env) {
-  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== "true") return
-  let listed
-  try {
-    listed = openspot.blocks(await (await call("", env)).text()).filter((block) => block.item && block.title && block.due).map(remoteAlert)
-  } catch {
-    return
-  }
-  const keys = new Set(listed.map((alert) => alert.remote))
-  const unsent = await kept(env, unsentKey, {})
-  const answered = new Set(Object.keys(unsent))
-  for (const key of answered) if (keys.has(key)) await post(key, unsent[key], env)
-  const now = Date.now()
-  const alerts = await kept(env, alertsKey, [])
-  const fresh = listed.filter((alert) => alert.due > now && !answered.has(alert.remote))
-  const gone = alerts.filter((alert) => alert.remote && !fresh.some((one) => one.remote === alert.remote))
-  const arrived = fresh.filter((alert) => !alerts.some((one) => one.remote === alert.remote))
-  let next = alerts.filter((alert) => !gone.includes(alert)).map((alert) => (alert.remote ? fresh.find((one) => one.remote === alert.remote) : alert))
-  for (const alert of arrived) next = placed(next, alert)
-  if (JSON.stringify(next) !== JSON.stringify(alerts)) await keep(env, alertsKey, next)
-  const left = await kept(env, unsentKey, {})
-  const listedUnsent = Object.fromEntries(Object.entries(left).filter(([key]) => keys.has(key)))
-  if (Object.keys(listedUnsent).length !== Object.keys(left).length) await keep(env, unsentKey, listedUnsent)
-  for (const alert of gone) {
-    await dropDraft(alert, env)
-    await remember(alert, "Closed", "bell", env)
-  }
-  for (const alert of arrived) await remember(alert, buttonsOf(alert).length ? "Waiting" : null, "bell.badge", env)
-  const notified = arrived.filter((alert) => alert.notify)
-  if (notified.length && !(await panelOpen(env))) return tell(notified[0], env, true)
-  if (arrived.length) await tell(arrived[0], env)
-}
-
-/** Whether the panel is open. */
-async function panelOpen(env) {
-  return openspot.blocks(await env.panel.state().catch(() => ""))[0]?.open === "true"
-}
-
-/** Keeps whether your account has a sender, so that Alerts reads the server only then. */
-async function keepSenders(has, env) {
-  const value = has ? "true" : ""
-  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== value) await env.cache.set(sendersKey, value)
 }
 
 /** The alerts that wait, after each one whose time ran out has ended. */
@@ -377,7 +279,7 @@ function answerBlock(alert, button, parent, style) {
  * with a form, each button but the one of ⌫ shows on its sheet page, and the card shows Answer… in their place. */
 function buttonBlocks(alert, parent) {
   if (!alert.buttons.length) {
-    return [{ button: `${alert.item}.dismiss`, parent, class: "grow", title: dismissTitle, action: "dismiss", shortcut: "backspace", close: "false", "data.alert": alert.item }]
+    return [{ button: `${alert.item}.dismiss`, parent, class: "grow", title: dismissTitle, action: "choose", shortcut: "backspace", close: "false", "data.alert": alert.item }]
   }
   const main = alert.buttons[alert.buttons.length - 1]
   const blocks = alert.buttons.map((button) => {
@@ -476,9 +378,6 @@ async function sheetShows(input, env) {
   return openspot.blocks(await env.panel.state())[0]?.sheet === "alerts"
 }
 
-/** The events of an open of the panel, at which Alerts reads the server. */
-const openings = ["openspot.panel.open", "openspot.spot.want"]
-
 /** The frame of the card or the sheet, after a read of the server at each open of the panel and each minute. The
  * sheet page of one alert, whose route is its card id, shows only that alert. */
 async function frame(input, env, reads) {
@@ -503,6 +402,11 @@ function typed(alert, input, drafts) {
   return Object.fromEntries(Object.entries({ ...(drafts[keyOf(alert)] || {}), ...sentFields(alert, input) }).filter(([, value]) => value !== ""))
 }
 
+// Senders
+
+/** The words of the alert that a new sender's command sends. */
+const exampleTitle = "Hello from curl"
+
 /** How long ago a sender last sent, such as `Sent 2h ago`, or `Never sent`. */
 function lastSent(used, now) {
   if (!used) return "Never sent"
@@ -525,7 +429,7 @@ async function senderRows(env) {
   return [
     { frame: "" },
     { box: "list", role: "list", new: "sender-add" },
-    { button: "sender-revoke", title: "Revoke", shortcut: "cmd+backspace", scope: "item", confirm: "Revoking the sender." },
+    { button: "sender-remove", title: "Remove", shortcut: "cmd+backspace", scope: "item", confirm: "Removing the sender." },
     ...listed.flatMap((sender) => [
       { item: sender.item, parent: "list", title: sender.item, detail: lastSent(sender.used, now), "data.name": sender.item },
       { field: "sender-notify", parent: sender.item, type: "bool", title: "Notify", value: sender.notify === "false" ? "false" : "true" },
@@ -550,6 +454,108 @@ function tokenForm(name, url) {
     { button: "copy", title: "Copy Command", shortcut: "cmd+return" },
   ]
 }
+
+// Server
+
+/** The cache key of whether your account has a sender, so that Alerts reads the server. */
+const sendersKey = "senders"
+
+/** The cache key of each answer to an alert of the server that the server has not taken yet, by its key. */
+const unsentKey = "unsent"
+
+/** The address of Openspot's api, which keeps your senders and the alerts they send. */
+const api = "https://api.openspot.sh/alerts"
+
+/** The answer of an alert as the server takes it: the button and each field, or the status. */
+function wire(answer) {
+  return answer.button ? { button: answer.button, ...answer.fields } : { status: answer.status }
+}
+
+/** A call to the api, signed as your account, that gives back its answer or throws with the server's reason. */
+async function call(path, env, method = "GET", body) {
+  const answer = await env.fetch(api + path, { method, body, headers: body ? { "Content-Type": "text/plain; charset=utf-8" } : {}, authorize: true })
+  if (answer.ok || answer.status === 404 || answer.status === 409) return answer
+  const why = await answer.json().then((refusal) => refusal.error, () => "")
+  throw new Error(why || `The server answered ${answer.status}.`)
+}
+
+/** Lines of `key=value`, each new line in a value written as `\n`. */
+function lines(values) {
+  return Object.entries(values).map(([key, value]) => `${key}=${String(value).replace(/\n/g, "\\n")}\n`).join("")
+}
+
+/** A part of a path, such as the name of a sender. */
+function part(name) {
+  return encodeURIComponent(name)
+}
+
+/** Sends the answer to an alert of the server, or keeps it to send again when the server can't be reached. */
+async function post(key, answer, env) {
+  const unsent = await kept(env, unsentKey, {})
+  try {
+    await call(`/${part(key)}/answer`, env, "POST", lines(answer))
+    if (!unsent[key]) return
+    delete unsent[key]
+  } catch {
+    unsent[key] = answer
+  }
+  await keep(env, unsentKey, unsent)
+}
+
+/** An alert of the server, from an item that `GET /alerts` gives. */
+function remoteAlert(block) {
+  const alert = Object.fromEntries(["id", "title", "detail", "icon", "from", "approve", "reject", "form", "view"].map((key) => [key, block[key] || undefined]))
+  return { ...alert, remote: block.item, notify: block.notify === "true", due: Date.parse(block.due) }
+}
+
+/** Reads the alerts of the server once your account has a sender: sends each answer it hasn't taken yet, then puts
+ * each of its alerts on the card in place of the ones it no longer has. */
+async function read(env) {
+  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== "true") return
+  let listed
+  try {
+    listed = openspot.blocks(await (await call("", env)).text()).filter((block) => block.item && block.title && block.due).map(remoteAlert)
+  } catch {
+    return
+  }
+  const keys = new Set(listed.map((alert) => alert.remote))
+  const unsent = await kept(env, unsentKey, {})
+  const answered = new Set(Object.keys(unsent))
+  for (const key of answered) if (keys.has(key)) await post(key, unsent[key], env)
+  const now = Date.now()
+  const alerts = await kept(env, alertsKey, [])
+  const fresh = listed.filter((alert) => alert.due > now && !answered.has(alert.remote))
+  const gone = alerts.filter((alert) => alert.remote && !fresh.some((one) => one.remote === alert.remote))
+  const arrived = fresh.filter((alert) => !alerts.some((one) => one.remote === alert.remote))
+  let next = alerts.filter((alert) => !gone.includes(alert)).map((alert) => (alert.remote ? fresh.find((one) => one.remote === alert.remote) : alert))
+  for (const alert of arrived) next = placed(next, alert)
+  if (JSON.stringify(next) !== JSON.stringify(alerts)) await keep(env, alertsKey, next)
+  const left = await kept(env, unsentKey, {})
+  const listedUnsent = Object.fromEntries(Object.entries(left).filter(([key]) => keys.has(key)))
+  if (Object.keys(listedUnsent).length !== Object.keys(left).length) await keep(env, unsentKey, listedUnsent)
+  for (const alert of gone) {
+    await dropDraft(alert, env)
+    await remember(alert, "Closed", "bell", env)
+  }
+  for (const alert of arrived) await remember(alert, buttonsOf(alert).length ? "Waiting" : null, "bell.badge", env)
+  const notified = arrived.filter((alert) => alert.notify)
+  if (notified.length && !(await panelOpen(env))) return tell(notified[0], env, true)
+  if (arrived.length) await tell(arrived[0], env)
+}
+
+/** Whether the panel is open. */
+async function panelOpen(env) {
+  return openspot.blocks(await env.panel.state().catch(() => ""))[0]?.open === "true"
+}
+
+/** Keeps whether your account has a sender, so that Alerts reads the server only then. */
+async function keepSenders(has, env) {
+  const value = has ? "true" : ""
+  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== value) await env.cache.set(sendersKey, value)
+}
+
+/** The events of an open of the panel, at which Alerts reads the server. */
+const openings = ["openspot.panel.open", "openspot.spot.want"]
 
 export default {
   async show(input, env) {
@@ -615,10 +621,13 @@ export default {
   },
   async choose(input, env) {
     const alert = await pressed(input, env)
-    const button = alert && buttonsOf(alert).find((one) => one.id === input["openspot.item.data.button"])
+    if (!alert) return
+    const buttons = buttonsOf(alert)
+    if (!buttons.length) return end(alert, { status: "closed", fields: {} }, "Dismissed", env)
+    const button = buttons.find((one) => one.id === input["openspot.item.data.button"])
     if (!button) return
     const fields = typed(alert, input, await kept(env, draftsKey, {}))
-    const main = buttonsOf(alert).at(-1)
+    const main = buttons.at(-1)
     if (button === main && lacksField({ ...alert, draft: fields })) return
     await end(alert, { button: button.id, status: "answered", fields }, `You chose ${button.title}`, env)
     if (input["openspot.item.data.page"] === "true") await env.route.close().catch(() => {})
@@ -635,10 +644,6 @@ export default {
       changed = true
     }
     if (changed) await keep(env, draftsKey, drafts)
-  },
-  async dismiss(input, env) {
-    const alert = await pressed(input, env)
-    if (alert) await end(alert, { status: "closed", fields: {} }, "Dismissed", env)
   },
   async senders(input, env) {
     return senderRows(env)
@@ -662,7 +667,7 @@ export default {
   async copy(input, env) {
     await env.clipboard.copy(undefined, { stdin: input.command })
   },
-  async "sender-revoke"(input, env) {
+  async "sender-remove"(input, env) {
     await call(`/senders/${part(input["openspot.item"])}`, env, "DELETE")
   },
   async "sender-notify"(input, env) {

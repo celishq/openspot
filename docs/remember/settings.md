@@ -91,8 +91,8 @@ senders = { type = "[item]", title = "Senders", description = "Each sender may s
 [actions.add]
 title = "Add a Sender…"
 
-[actions.revoke]
-title = "Revoke"
+[actions.remove]
+title = "Remove"
 ```
 
 ```sh
@@ -103,14 +103,14 @@ touch "$file"
 case "$1" in
   senders)
     printf 'box=list\nrole=list\nnew=add\n\n'
-    printf 'button=revoke\ntitle=Revoke\nshortcut=cmd+backspace\nscope=item\nconfirm=Revoking the sender.\n\n'
+    printf 'button=remove\ntitle=Remove\nshortcut=cmd+backspace\nscope=item\nconfirm=Removing the sender.\n\n'
     while read -r name; do printf 'item=%s\nparent=list\ntitle=%s\nicon=paperplane\n\n' "$name" "$name"; done < "$file"
     ;;
   add)
     { cat "$file"; echo "Sender $(($(wc -l < "$file") + 1))"; } > "$file.new"
     mv "$file.new" "$file"
     ;;
-  revoke)
+  remove)
     name=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p')
     grep -vx "$name" "$file" > "$file.new"
     mv "$file.new" "$file"
@@ -119,8 +119,8 @@ esac
 ```
 
 Openspot runs `senders` when people open the page, and shows a row for each item. + runs `add`, which may ask for a
-name in a [form](../act/forms.md). − or `⌘⌫` on the selected row shows Revoking the sender., and once the time to undo
-ends, runs `revoke` with the row's item. After each, Openspot runs `senders` again.
+name in a [form](../act/forms.md). − or `⌘⌫` on the selected row shows Removing the sender., and once the time to undo
+ends, runs `remove` with the row's item. After each, Openspot runs `senders` again.
 [`[item]`](../reference/spot-toml.md#item-the-rows-your-spot-gives) says what else reads the rows again.
 
 ## Set up after an install

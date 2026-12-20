@@ -11,8 +11,8 @@ final class SettingItemsTests: PanelCase {
     [actions.senders]
     [actions.add]
     title = 'Add a Sender…'
-    [actions.revoke]
-    title = 'Revoke'
+    [actions.remove]
+    title = 'Remove'
     [actions.notify]
     """
 
@@ -42,10 +42,10 @@ final class SettingItemsTests: PanelCase {
         echo "$1" >> '\(folder.appendingPathComponent("calls").path)'
         case "$1" in
           senders)
-            printf 'frame=\\n\\nbox=list\\nrole=list\\nnew=add\\n\\nbutton=revoke\\ntitle=Revoke\\nshortcut=cmd+backspace\\nscope=item\\nconfirm=Revoking the sender.\\n\\n'
+            printf 'frame=\\n\\nbox=list\\nrole=list\\nnew=add\\n\\nbutton=remove\\ntitle=Remove\\nshortcut=cmd+backspace\\nscope=item\\nconfirm=Removing the sender.\\n\\n'
             while read -r name; do printf 'item=%s\\nparent=list\\ntitle=%s\\ndetail=Sends alerts\\nicon=paperplane\\ndata.name=%s\\n\\nfield=notify\\nparent=%s\\ntype=bool\\ntitle=Notify\\nvalue=%s\\n\\n' "$name" "$name" "$name" "$name" "$([ -f "$list.$name" ] && echo true || echo false)"; done < "$list" ;;
           add) echo New >> "$list" ;;
-          revoke) id=$(printf '%s\\n' "$in" | \(TestSpot.input("item"))); grep -vx "$id" "$list" > "$list.next"; mv "$list.next" "$list" ;;
+          remove) id=$(printf '%s\\n' "$in" | \(TestSpot.input("item"))); grep -vx "$id" "$list" > "$list.next"; mv "$list.next" "$list" ;;
           notify) id=$(printf '%s\\n' "$in" | \(TestSpot.input("item.data.name"))); touch "$list.$id" ;;
         esac
         """)
@@ -70,7 +70,7 @@ final class SettingItemsTests: PanelCase {
         XCTAssertEqual(try item("CI").subtitle, "Sends alerts")
         XCTAssertEqual(try item("CI").picture, .symbol("paperplane"))
         XCTAssertEqual(book.settingItems["senders/senders"]?.new?.title, "Add a Sender…")
-        XCTAssertEqual(book.settingItems["senders/senders"]?.remove?.id, "revoke")
+        XCTAssertEqual(book.settingItems["senders/senders"]?.remove?.id, "remove")
     }
 
     func testAddRunsTheActionThatTheListNamesAndTheRowsReadAgain() async throws {
@@ -88,8 +88,8 @@ final class SettingItemsTests: PanelCase {
         model.remove(try item("CI"), from: try row())
 
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
-        XCTAssertEqual(toast.note.words, "Revoking the sender.")
-        XCTAssertFalse(calls.contains("revoke"), calls)
+        XCTAssertEqual(toast.note.words, "Removing the sender.")
+        XCTAssertFalse(calls.contains("remove"), calls)
         model.toasts.dismiss(toast.id)
         try await wait("the sender is gone") { self.names == ["Home"] }
     }

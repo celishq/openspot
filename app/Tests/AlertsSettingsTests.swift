@@ -73,7 +73,7 @@ final class AlertsSettingsTests: PanelCase {
         XCTAssertEqual(try row("senders").detail?.isEmpty, false)
         XCTAssertEqual(book.settingItems["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
         XCTAssertNil(book.settingItems["alerts/delivery"]?.remove)
-        XCTAssertEqual(book.settingItems["alerts/senders"]?.remove?.id, "sender-revoke")
+        XCTAssertEqual(book.settingItems["alerts/senders"]?.remove?.id, "sender-remove")
         XCTAssertNotNil(book.settingItems["alerts/senders"]?.new)
     }
 
@@ -100,12 +100,13 @@ final class AlertsSettingsTests: PanelCase {
         try await wait("the form closes") { self.model.settingsForm == nil }
     }
 
-    func testRemoveRevokesTheSenderAfterItsToast() async throws {
+    func testRemoveRemovesTheSenderAfterItsToast() async throws {
         serve("/alerts/senders/Home%20server")
         try await wait("the rows") { self.book.rows.row("alerts/senders") != nil }
 
         model.remove(try item("Home server"), from: try row("senders"))
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
+        XCTAssertEqual(toast.note.words, "Removing the sender.")
         XCTAssertTrue(asked("/alerts/senders/Home%20server").isEmpty)
         model.toasts.dismiss(toast.id)
 

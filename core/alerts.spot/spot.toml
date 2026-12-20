@@ -65,8 +65,6 @@ outputs.id = "[text]"
 
 [actions.type]
 
-[actions.dismiss]
-
 [actions.senders]
 
 [actions.delivery]
@@ -77,7 +75,7 @@ title = "Add a Sender…"
 [actions.copy]
 title = "Copy Command"
 
-[actions.sender-revoke]
-title = "Revoke"
+[actions.sender-remove]
+title = "Remove"
 
 [actions.sender-notify]
