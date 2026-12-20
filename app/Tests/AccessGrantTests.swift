@@ -77,6 +77,21 @@ final class AccessGrantTests: PanelCase {
         XCTAssertEqual(accesses.asks, [])
     }
 
+    func testAGrantAskedWhileThePanelIsOverTheHubWalksInTheHubAndKeepsItsStep() async throws {
+        model.isShown = true
+        model.arrange()
+        model.raisePanel()
+
+        let answer = try await call(["access", "grant", "standup"])
+
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        XCTAssertEqual(model.grant?.inWindow, true)
+        XCTAssertEqual(model.grant?.step, .calendars)
+        XCTAssertTrue(model.isHubOpen)
+        XCTAssertFalse(model.isPanelOverHub)
+        XCTAssertNotEqual(model.openSheetID, ask)
+    }
+
     func testTheButtonOfTheAskAsksMacOSForItsStep() async throws {
         _ = try await call(["access", "grant", "standup"])
 

@@ -123,6 +123,24 @@ final class ArrangeTests: PanelCase {
         XCTAssertTrue(model.isShown)
     }
 
+    func testOpeningSettingsFromThePanelOverTheHubTakesTheHubBackAsItWas() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        try await openHub()
+        let session = model.hub.session
+        model.raisePanel()
+        model.query = "a"
+        host.rooms = []
+
+        model.arrange(at: .spots)
+
+        XCTAssertEqual(host.rooms, ["stow", "open hub"])
+        XCTAssertTrue(model.isHubOpen)
+        XCTAssertFalse(model.isPanelOverHub)
+        XCTAssertEqual(model.query, "")
+        XCTAssertTrue(model.hub.session === session)
+    }
+
     func testClosingTheHubUnderThePanelLeavesThePanelUp() async throws {
         try await spots(["a"])
         model.isShown = true

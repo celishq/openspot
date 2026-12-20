@@ -9,6 +9,12 @@ extension SpotsModel {
 
     public func arrange(at tab: HubTab = .spots) {
         asOnePress {
+            if isPanelOverHub {
+                returnToHub()
+                host.showHub(true)
+                show(tab: tab)
+                return
+            }
             guard !isHubOpen else { return }
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
@@ -47,6 +53,11 @@ extension SpotsModel {
         }
     }
 
+    public func returnToHub() {
+        guard isPanelOverHub else { return }
+        panelWillHide()
+    }
+
     func lowerPanel() {
         if openSheetID != nil { closeSheet(moving: false) }
         if form != nil { form = nil }
@@ -70,7 +81,6 @@ extension SpotsModel {
             if mode == .hub { openHubStore() }
             letGo = nil
             change(mode == .hub ? nil : .move) {
-                if mode == .hub, isPanelOverHub { isPanelOverHub = false }
                 arranging = mode
                 query = ""
                 forgetArrangements()

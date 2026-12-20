@@ -17,6 +17,7 @@ struct HubCanvasView: View {
                     if model.hub.isFilled {
                         SpotsView(model: model, drawsMenu: false)
                             .animation(nil) { $0.spotShown(!model.isPanelOverHub) }
+                            .disabled(model.isPanelOverHub)
                             .frame(width: panel.width, height: panel.height)
                             .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
                             .offset(x: SpotTokens.hubMargin, y: SpotTokens.hubTop)
