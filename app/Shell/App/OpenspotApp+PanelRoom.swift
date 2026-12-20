@@ -12,67 +12,44 @@ extension OpenspotApp: PanelRoom {
         panel?.layOut()
     }
 
-    func showHub(_ isShown: Bool) {
-        guard isShown else {
-            guard let window = hub else { return }
-            hub = nil
-            window.closed = {}
-            window.orderOut(nil)
-            DispatchQueue.main.async { [weak self] in
-                window.close()
-                self?.focusPanel()
-            }
-            return
-        }
+    func bringFront(_ front: FrontSurface) {
+        guard front == .hub else { return panel?.standAside(false) ?? () }
         let window = hub ?? SpotSheetWindow.make(hub: model, content: HubView(model: model))
         window.shouldClose = { [weak self] in
             guard let self, model.isHubOpen else { return true }
-            model.endArranging()
+            model.closeHub()
             return false
         }
         window.closed = { [weak self] in
             guard let self else { return }
-            model.endArranging()
+            model.closeHub()
             hub = nil
         }
         hub = window
         window.show()
         window.moved()
-        if panel?.isVisible == true { panel?.orderFrontRegardless() }
+        panel?.contentView?.alphaValue = 0
+        window.contentView?.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        CATransaction.flush()
+        panel?.standAside(true)
     }
 
-    func dock(at pane: DockFrame) {
-        panel?.dock(at: pane)
-    }
-
-    func stow(_ isStowed: Bool) {
-        if isStowed, let hub {
-            panel?.contentView?.alphaValue = 0
-            hub.contentView?.layoutSubtreeIfNeeded()
-            hub.displayIfNeeded()
-            CATransaction.flush()
+    func closeHubWindow() {
+        guard let window = hub else { return }
+        hub = nil
+        window.closed = {}
+        window.orderOut(nil)
+        DispatchQueue.main.async { [weak self] in
+            window.close()
+            self?.focusPanel()
         }
-        panel?.stow(isStowed)
-    }
-
-    func fly(isOpen: Bool, landed: @escaping @MainActor () -> Void) {
-        guard let panel else { return landed() }
-        panel.fly(isOpen: isOpen, landed: landed)
-    }
-
-    func undock() {
-        panel?.undock()
-        if panel?.isVisible == true { panel?.makeKey() }
     }
 
     private func focusPanel() {
         guard model.isShown, let panel, panel.isVisible else { return }
         NSApp.activate()
         panel.makeKey()
-    }
-
-    func focusHub() {
-        hub?.focus()
     }
 
     func resetPlace() {

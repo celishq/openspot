@@ -52,12 +52,12 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertEqual(model.mode, .panel)
 
-        model.arrange()
+        model.openHub()
         XCTAssertEqual(model.mode, .arrange)
         model.toggleRecording(id: "alpha")
         XCTAssertEqual(model.mode, .recording)
         model.stopRecording()
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         XCTAssertEqual(model.mode, .panel)
 
         try await openList()
@@ -76,9 +76,9 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.handleKey(escape))
         XCTAssertTrue(model.cardsPlay)
 
-        model.arrange()
+        model.openHub()
         XCTAssertFalse(model.cardsPlay)
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         XCTAssertTrue(model.cardsPlay)
 
         model.isShown = false
@@ -104,7 +104,7 @@ final class PanelKeysTests: PanelCase {
         try await showPanel()
         model.hold([.command])
         model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         let rows = model.keyRows(of: .arrange)
 
         XCTAssertEqual(KeyRow.hint(of: rows), "⇧ Arrows Move   Esc Done")
@@ -352,7 +352,7 @@ final class PanelKeysTests: PanelCase {
 
     func testArrangeOpensNoMenuNorSheetAndEscKeepsItOpen() async throws {
         try await showPanel()
-        model.arrange()
+        model.openHub()
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
         for key in [enter, tab, actions, settings, history] { _ = model.handleKey(key) }

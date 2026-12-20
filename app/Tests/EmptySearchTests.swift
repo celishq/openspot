@@ -80,7 +80,7 @@ final class EmptySearchTests: PanelCase {
         await open()
 
         search("timezone")
-        model.arrange()
+        model.openHub()
         model.panelDidHide()
 
         XCTAssertEqual(searches, [:])

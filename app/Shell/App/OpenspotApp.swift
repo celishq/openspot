@@ -222,7 +222,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             showsAtLaunch.toggle()
             return
         }
-        if model.focusHub() { return }
+        if raiseOverHub() { return }
         if model.isShown, !model.isWarming {
             panel?.hide()
         } else {
@@ -244,6 +244,12 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     func openSettings() {
         show()
         model.openSettings()
+    }
+
+    func raiseOverHub() -> Bool {
+        guard model.isHubOpen else { return false }
+        recordFront()
+        return model.raisePanel()
     }
 
     @discardableResult

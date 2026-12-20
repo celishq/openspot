@@ -35,7 +35,7 @@ final class SpotsModelDragTests: PanelCase {
         }
         try await model.reloadOnPanel()
         model.dragRest = .zero
-        model.arrange()
+        model.openHub()
     }
 
     private var order: [String] {
@@ -183,7 +183,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     private func holdEditing() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         model.hold([.command])
         model.point(at: pointOnPanel)
     }
@@ -201,8 +201,8 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testArrangeOffersItsKeysAndNoHideKey() {
-        model.endArranging()
-        model.arrange()
+        model.closeHub(givesPanel: true)
+        model.openHub()
         XCTAssertEqual(model.hint, "All your spots are on the panel.   ⇧ Arrows Move")
     }
 
@@ -247,7 +247,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testThePanelHoldsSevenRowsAndASpotWithNoRoomIsLeftForSearch() async throws {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
@@ -266,7 +266,7 @@ final class SpotsModelDragTests: PanelCase {
         model.cancelDrag()
 
         model.tip = SpotTip(id: "b", anchor: .leadingCorner, text: "Turn off")
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         XCTAssertNil(model.tip)
     }
 
@@ -428,13 +428,13 @@ final class SpotsModelDragTests: PanelCase {
         let rows = SpotPlacement.height(of: model.placements)
         XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: model.panel.height, room: 0))
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertEqual(model.panelHeight, SpotTokens.contentHeight(panelHeight: rows, room: 0))
     }
 
     func testAHeldCommandAloneStartsNoEditing() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         model.hold([.command])
 
@@ -442,7 +442,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testAPointerMoveOverThePanelWithCommandHeldStartsEditingAndTheReleaseEndsIt() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         let placements = model.placements
 
         model.hold([.command])
@@ -455,7 +455,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testACommandReleasedDuringADragEndsEditingOnceTheCardLands() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         host.heldEnds = []
         model.hold([.command])
         model.point(at: pointOnPanel)
@@ -473,8 +473,8 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testArrangeStaysWhenCommandIsReleased() {
-        model.endArranging()
-        model.arrange()
+        model.closeHub(givesPanel: true)
+        model.openHub()
 
         model.hold([.command])
         model.hold([])
@@ -483,7 +483,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testACommandHeldOverThePanelWhileASearchShowsStartsNoEditing() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         model.query = "a"
 
         model.hold([.command])
@@ -493,12 +493,12 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     private func fillThePanel() async throws {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         for index in 0..<26 {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
         try await model.reloadOnPanel()
-        model.arrange()
+        model.openHub()
     }
 
     func testALiveDragStillPushesWhenASpotIsLeftOut() async throws {
@@ -535,7 +535,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testAKeyWithCommandEndsTheEditOfAHeldCommandAndAnotherMoveStartsNone() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         model.hold([.command])
         model.point(at: pointOnPanel)
         XCTAssertTrue(model.isArranging)
@@ -553,7 +553,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testAHideForgetsAHeldCommand() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
         model.hold([.command])
 
         model.panelWillHide()
@@ -600,7 +600,7 @@ final class SpotsModelDragTests: PanelCase {
     }
 
     func testNoCardLiftsOutsideEditSpots() {
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         model.dragSpot("d", by: move("d", to: row0))
         model.resizeSpot("c", by: down)

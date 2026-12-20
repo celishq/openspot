@@ -13,6 +13,7 @@ extension OpenspotApp: PanelPresence {
     }
 
     func show() {
+        if raiseOverHub() { return }
         if !model.isShown || model.isWarming { showWindow() }
     }
 

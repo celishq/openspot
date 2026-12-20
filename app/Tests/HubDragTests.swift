@@ -10,13 +10,13 @@ final class HubDragTests: PanelCase {
         try keepStore()
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         model.dragRest = .zero
         try TestSpot(toml: "title = 'Wide'\nsize = 'wide'", body: "").write(to: spots.spotFile("wide"))
         try script("alpha", toml: "title = 'Alpha'", "")
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "wide") }
         await model.reload()
-        model.arrange()
+        model.openHub()
     }
 
     private func keepTile(of id: String, at origin: CGPoint, width: CGFloat) throws -> CGRect {
@@ -43,7 +43,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testADragThatStartsWhileThePreviewIsClosedOpensItAndADragWhileItShowsLeavesIt() async throws {
-        try await arrange()
+        try await openHub()
         model.showPane(false)
         XCTAssertFalse(model.hub.isPaneShown)
 
@@ -57,7 +57,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAPointOfATileFindsItsCardOnlyWhereTheCardLies() async throws {
-        try await arrange()
+        try await openHub()
         model.show(layout: .icon)
         let tile = try keepTile(of: "wide", at: CGPoint(x: 40, y: 60), width: 180)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
@@ -69,7 +69,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testASpotOffThePanelDroppedOnItLandsOnTheCellUnderThePointerAtItsOwnSize() async throws {
-        try await arrange()
+        try await openHub()
         let cell = try freeCell
 
         model.dragItem("wide", to: point(at: cell))
@@ -86,7 +86,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testATileLiftsTheCardItShowsFromItsOwnPlaceAtItsOwnSizeAndGrowsToItsSizeOverThePanel() async throws {
-        try await arrange()
+        try await openHub()
         model.show(layout: .icon)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
@@ -121,7 +121,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {
-        try await arrange()
+        try await openHub()
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
         XCTAssertNil(model.hub.session.lifted)
 
@@ -133,7 +133,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testADropOffThePanelLeavesTheSpotOffIt() async throws {
-        try await arrange()
+        try await openHub()
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
 
         model.dragItem("wide", to: away)
@@ -146,7 +146,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAStoreSpotDroppedOnThePanelInstallsAndLandsOnTheCellUnderThePointer() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         let cell = try freeCell
         model.show(tab: .store)
@@ -159,7 +159,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testTwoStoreSpotsDroppedWhileTheFirstInstallsEachLandOnTheirOwnCell() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
         let wide = try freeCell
         let small = try XCTUnwrap(model.freeCells.first { $0 != wide && $0 != PanelCell(row: wide.row, column: wide.column + 1) })
@@ -174,7 +174,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAStoreSpotDraggedOnThePanelLiftsLightsAndLandsAsYourOwnSpotOfItsSizeDoes() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
         let cell = try freeCell
 
@@ -196,7 +196,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAStepInsideTheSameCellTellsNoReaderOfTheCarryOrTheLight() async throws {
-        try await arrange()
+        try await openHub()
         let cell = try freeCell
         let start = point(at: cell)
         model.dragItem("wide", to: start)
@@ -215,7 +215,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testEscapeDropsTheCarriedSpotAndTheRestOfTheDragDoesNothing() async throws {
-        try await arrange()
+        try await openHub()
         let cell = try freeCell
         model.dragItem("wide", to: point(at: cell))
 
@@ -228,7 +228,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAClosedAndReopenedHubHasNoLiftedRowAndNoPlacePreviewAndADropStillLandsInItsSlot() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         let cell = try freeCell
         let away = CGPoint(x: SpotTokens.panelOrigin().x - 2 * SpotTokens.cell, y: 40)
@@ -237,8 +237,8 @@ final class HubDragTests: PanelCase {
         XCTAssertEqual(model.placeDemo?.rows.map(\.id), ["wide"])
         model.dragItem("wide", to: away)
         XCTAssertEqual(model.hub.session.lifted, "wide")
-        model.endArranging()
-        model.arrange()
+        model.closeHub(givesPanel: true)
+        model.openHub()
         XCTAssertNil(model.hub.session.lifted)
         XCTAssertNil(model.placeDemo)
         model.show(tab: .store)
@@ -246,14 +246,14 @@ final class HubDragTests: PanelCase {
         model.dragItem("clock", to: point(at: cell))
         model.dropItem(at: point(at: cell))
 
-        model.endArranging()
-        model.arrange()
+        model.closeHub(givesPanel: true)
+        model.openHub()
 
         try await wait("clock lands in its slot", until: { place(of: "clock")?.cell == cell })
     }
 
     func testADropFromTheStoreLeavesThePageThatWasOpen() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
         let cell = try freeCell
         model.show(tab: .store)
@@ -270,7 +270,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testASpotThatInstallsCannotBeDraggedAgain() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         let cell = try freeCell
         model.show(tab: .store)
@@ -289,7 +289,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAMissedDropFliesBackToWhereTheCardWasPickedUpAndKeepsItsSlotEmptyUntilItLands() async throws {
-        try await arrange()
+        try await openHub()
         model.show(layout: .icon)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
@@ -314,7 +314,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testACardGrabbedInTheDetailsStaysUnderThePointerAndAMissFliesItBackToItsPlace() async throws {
-        try await arrange()
+        try await openHub()
         let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
         let card = CGRect(x: 700, y: 120, width: full.width, height: full.height)
         model.hub.keep(detailsCard: "wide", at: card)
@@ -332,7 +332,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAMissFliesToWhereTheDetailsCardLiesNowWhenItMovedDuringTheDrag() async throws {
-        try await arrange()
+        try await openHub()
         let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
         let card = CGRect(x: 700, y: 120, width: full.width, height: full.height)
         let moved = card.offsetBy(dx: -90, dy: 0)
@@ -348,7 +348,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testCardsOfThePanelMakeRoomForACardFromTheListAndGoBackWhenItLeaves() async throws {
-        try await arrange()
+        try await openHub()
         let home = try XCTUnwrap(place(of: "alpha"))
 
         model.dragItem("wide", to: point(at: home.cell))
@@ -362,7 +362,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAStoreCardWaitsInItsSlotUntilItsSpotIsInstalled() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         let cell = try XCTUnwrap(place(of: "alpha")).cell
         model.show(tab: .store)
@@ -379,7 +379,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testATileOfACardOnThePanelMovesThatCardAndAMissLeavesItWhereItWas() async throws {
-        try await arrange()
+        try await openHub()
         let home = try XCTUnwrap(place(of: "alpha")).cell
         let cell = try freeCell
 
@@ -397,7 +397,7 @@ final class HubDragTests: PanelCase {
     func testACardMovedWhileAStoreCardHoldsAnotherCardsPlaceIsTheOneThatMoves() async throws {
         try script("beta", toml: "title = 'Beta'", "")
         try script("gamma", toml: "title = 'Gamma'", "")
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         let last = PanelCell(row: model.panel.rows - 1, column: model.panel.columns - 1)
         model.moveSpot("alpha", to: last)
@@ -422,7 +422,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testAnInstalledCardShowsWhileAnotherCardIsStillCarried() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "ticker" } })
         let wide = try freeCell
         model.moveSpot("alpha", to: try XCTUnwrap(model.freeCells.first))
@@ -440,7 +440,7 @@ final class HubDragTests: PanelCase {
     }
 
     func testACardPickedUpWhileAnotherFliesHomeGivesThatOneItsTileBack() async throws {
-        try await arrange()
+        try await openHub()
         host.heldEnds = []
         model.dragItem("wide", to: away)
         model.dropItem(at: away)
@@ -455,7 +455,7 @@ final class HubDragTests: PanelCase {
     }
 
     private func dropWatch() async throws -> PanelCell {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { model.hub.store.contains { $0.id == "watch" } })
         let cell = try freeCell
         model.show(tab: .store)
@@ -527,7 +527,7 @@ final class HubDragTests: PanelCase {
         _ = try await dropWatch()
         let store = model.hubStore
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertNil(store?.ask)
         XCTAssertNil(place(of: "watch"))

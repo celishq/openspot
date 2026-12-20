@@ -32,8 +32,8 @@ struct SpotFieldFocus: View {
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
                 if note.object is SpotsPanel { takeKeys() }
             }
-            .onChange(of: model.hubDock == .away) { _, isHome in
-                if isHome { takeKeys() }
+            .onChange(of: model.isHubOpen) { _, isOpen in
+                if !isOpen { takeKeys() }
             }
     }
 

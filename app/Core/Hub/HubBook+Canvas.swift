@@ -12,15 +12,15 @@ extension HubBook {
     public var split: HubSplit {
         var columns = shownColumns
         columns.list = keptColumns.list
-        return columns.split(in: place.width)
+        return columns.split(in: windowWidth)
+    }
+
+    var windowWidth: CGFloat {
+        windowContent.isEmpty ? SpotTokens.hubWindowSize.width : windowContent.width
     }
 
     var isPlaced: Bool {
-        !place.content.isEmpty
-    }
-
-    public var dockFrame: DockFrame {
-        place.dock(on: canvas)
+        !windowContent.isEmpty
     }
 
     func take(_ next: HubColumns) {
@@ -40,7 +40,7 @@ extension HubBook {
 
     func keep(canvas pane: CGRect) {
         guard paneMotion == nil, isPaneShown, pane.width > 0, pane.height > 0 else { return }
-        place.view = pane
+        paneFrame = pane
         lay(HubCanvas(pane: pane.size, zoom: keptColumns.zoom))
     }
 
@@ -57,15 +57,15 @@ extension HubBook {
         let isScaled = next.scale != scale
         if next != canvas { canvas = next }
         guard isScaled else { return }
-        keep(panelCorner: place.corner)
+        keep(panelCorner: panelCorner)
     }
 
     func paneHolds(_ point: CGPoint) -> Bool {
-        place.view.isEmpty || place.view.contains(CGPoint(x: panelOrigin.x + point.x * scale, y: panelOrigin.y + point.y * scale))
+        paneFrame.isEmpty || paneFrame.contains(CGPoint(x: panelOrigin.x + point.x * scale, y: panelOrigin.y + point.y * scale))
     }
 
     func dropHolds(_ point: CGPoint) -> Bool {
-        panelOrigin.x + point.x * scale < dropArea(in: CGSize(width: place.width, height: place.content.height)).maxX
+        panelOrigin.x + point.x * scale < dropArea(in: CGSize(width: windowWidth, height: windowContent.height)).maxX
     }
 
     public func panelPoint(of point: CGPoint) -> CGPoint {
@@ -88,7 +88,7 @@ extension HubBook {
     func settlePane(_ motion: Int? = nil) {
         guard motion == nil || motion == paneMotion else { return }
         paneMotion = nil
-        keep(panelCorner: place.corner)
+        keep(panelCorner: panelCorner)
     }
 
     private func lay(_ next: HubColumns) {
@@ -98,13 +98,13 @@ extension HubBook {
     }
 
     func keep(window content: CGRect) {
-        place.content = content
+        windowContent = content
     }
 
     func keep(panelCorner corner: CGPoint) {
-        place.corner = corner
+        panelCorner = corner
         guard paneMotion == nil else { return }
-        let origin = place.origin(at: scale)
+        let origin = CGPoint(x: corner.x - SpotTokens.halo * scale, y: corner.y - SpotTokens.halo * scale)
         if origin != panelOrigin { panelOrigin = origin }
     }
 

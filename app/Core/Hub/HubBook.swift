@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -21,12 +22,13 @@ public final class HubBook {
     @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
-    @ObservationIgnored public internal(set) var place = HubPlace()
+    @ObservationIgnored var windowContent = CGRect.zero
+    @ObservationIgnored var panelCorner = CGPoint.zero
+    @ObservationIgnored public internal(set) var paneFrame = CGRect.zero
     @ObservationIgnored public internal(set) var keptColumns = HubColumns()
     @ObservationIgnored var paneMotion: Int?
     @ObservationIgnored var paneMotions = 0
     public internal(set) var shownColumns = HubColumns()
-    public internal(set) var isFilled = false
     public internal(set) var isListShown = true
     public internal(set) var canvas = HubCanvas()
     @ObservationIgnored public private(set) var listStart = HubListStart.top

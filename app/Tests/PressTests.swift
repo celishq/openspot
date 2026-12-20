@@ -91,7 +91,7 @@ final class PressTests: PanelCase {
         ]
 
         for test in presses {
-            if test.inArrange, !model.isArranging { model.arrange() }
+            if test.inArrange, !model.isArranging { model.openHub() }
             let takes = await takes(stale: true, of: test.press)
 
             XCTAssertEqual(takes, [1, 1], test.name)

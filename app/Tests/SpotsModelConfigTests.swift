@@ -112,7 +112,7 @@ final class SpotsModelConfigTests: PanelCase {
     }
 
     func testAColumnSwitchWidensThePanelOnceAndLaysOutNoTheme() {
-        model.arrange()
+        model.openHub()
         let layOuts = host.layOuts.count
 
         model.set(columns: 8)
@@ -124,7 +124,7 @@ final class SpotsModelConfigTests: PanelCase {
     func testAnEditKeyReadsNoConfigFromTheDisk() throws {
         model.hold([.command])
         model.point(at: .panel(CGPoint(x: model.placements[0].rect.midX, y: model.placements[0].rect.midY)))
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         let reads = disk.reads
         var writes = disk.writes
         let wrote = { () -> Bool in
@@ -147,7 +147,7 @@ final class SpotsModelConfigTests: PanelCase {
     }
 
     func testAFailedWriteLeavesThePanelAsItWasAndShowsAToast() throws {
-        model.arrange()
+        model.openHub()
         let order = model.visible.map(\.id)
         let config = model.config
         disk.fail(true)
@@ -166,7 +166,7 @@ final class SpotsModelConfigTests: PanelCase {
     }
 
     func testAChangeThatArrivesLateDoesNotPutBackAnOldConfig() throws {
-        model.arrange()
+        model.openHub()
         let trigger = try XCTUnwrap(Trigger(text: "ctrl+option+l"))
         let early = try model.files.config.change { $0.assign(trigger, to: "a", act: .float) }
         let first = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "x") }
@@ -189,7 +189,7 @@ final class SpotsModelConfigTests: PanelCase {
     }
 
     func testAnEditKeepsTheChangeOfAnotherCallerThatTheModelHasNotSeen() throws {
-        model.arrange()
+        model.openHub()
         try model.files.config.change { $0.arrangement.set(isInMenuBar: true, of: "z") }
 
         model.prefer(.small, for: "a")

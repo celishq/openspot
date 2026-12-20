@@ -46,7 +46,7 @@ final class ArrangeHoldTests: PanelCase {
         try await spots(["a"], off: ["b"])
         holdOverThePanel()
 
-        model.arrange()
+        model.openHub()
         model.hold([])
 
         XCTAssertTrue(model.isHubOpen)
@@ -56,7 +56,7 @@ final class ArrangeHoldTests: PanelCase {
     func testUndoInAHeldArrangeTakesBackAMoveThroughTheHubsUndo() async throws {
         try await spots(["a", "b"], off: [])
         holdOverThePanel()
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         let home = model.placements.map(\.cell)
 
         model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
@@ -69,7 +69,7 @@ final class ArrangeHoldTests: PanelCase {
     func testAHeldCommandOverTheSearchFieldArrangesOnlyWithNoTextAndNoKey() async throws {
         try await spots(["a"], off: [])
         holdOverTheField()
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         model.hold([])
 
         model.search("a")

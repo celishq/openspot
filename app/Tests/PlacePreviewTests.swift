@@ -7,12 +7,12 @@ final class PlacePreviewTests: PanelCase {
         (try? String(contentsOf: folder.appendingPathComponent("config/config.toml"), encoding: .utf8)) ?? ""
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         let keep = "[actions.keep]\ntitle = 'Keep Fruit'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }"
         try script("fruit", toml: "title = 'Fruit'\nplaces = ['card', 'search', 'menubar', 'menu']\n" + keep, "printf 'item=a\\ntitle=Apple pie\\n\\nitem=b\\ntitle=Apple tart\\n\\nitem=c\\ntitle=Banana\\n'")
         try script("beta", toml: "title = 'Beta'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.pick("fruit")
     }
 
@@ -26,7 +26,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testSearchShowsTheFieldWithTheSpotsNameTypedAndItsRowOverAHiddenPanelUntilThePointerLeaves() async throws {
-        try await arrange()
+        try await openHub()
         let placements = model.placements
         let config = configText
 
@@ -47,7 +47,7 @@ final class PlacePreviewTests: PanelCase {
 
     func testThePanelRowOfASpotOnThePanelShowsThePlainPanelAndMarksItself() async throws {
         try script("sum", toml: "title = 'Sum'\nplaces = ['card', 'search']", "")
-        try await arrange()
+        try await openHub()
         model.pick("sum")
         model.setOnPanel(true, of: ["sum"])
 
@@ -62,7 +62,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testThePanelRowOfASpotOffThePanelShowsThePanelWithItsCardWhereTurningItOnPutsIt() async throws {
-        try await arrange()
+        try await openHub()
         model.setOnPanel(false, of: ["fruit"])
         try await wait("fruit to leave the panel") { !self.model.visible.contains { $0.id == "fruit" } }
         let config = configText
@@ -81,7 +81,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testSearchRowsTypeTheStartOfAnItemAndShowTheSpotsItemsThatHoldIt() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("the items to load") { self.model.runsByID["fruit"]?.list.shown.count == 3 }
 
         model.previewPlace(.searchItems)
@@ -91,7 +91,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testTheSearchFieldPlaceShowsTheSpotsChipInTheFieldAndHidesNoCard() async throws {
-        try await arrange()
+        try await openHub()
 
         model.previewPlace(.attachment)
 
@@ -103,7 +103,7 @@ final class PlacePreviewTests: PanelCase {
 
     func testAPickOfASpotThatWorksOnlyFromTheSearchShowsItsNameTypedAndItsRowUntilAnotherPick() async throws {
         try script("sum", toml: "title = 'Sum'\nplaces = ['search']", "")
-        try await arrange()
+        try await openHub()
 
         model.pick("sum")
 
@@ -119,7 +119,7 @@ final class PlacePreviewTests: PanelCase {
 
     func testAPickOrAPreviewThatShowsSomethingNewInThePaneOpensItWhenHidden() async throws {
         try script("sum", toml: "title = 'Sum'\nplaces = ['search']", "")
-        try await arrange()
+        try await openHub()
         model.togglePane()
 
         model.previewPlace(.menuBar)
@@ -135,7 +135,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testTheContextMenuGrowsTheMenuOfAThingTheSpotTakesWithItsAction() async throws {
-        try await arrange()
+        try await openHub()
 
         model.previewPlace(.menu)
 
@@ -148,7 +148,7 @@ final class PlacePreviewTests: PanelCase {
     func testTheContextMenuSelectsTheRowOfTheSpotWhosePageIsOpen() async throws {
         let save = "[actions.save]\ntitle = 'Save Link'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }"
         try script("links", toml: "title = 'Links'\nplaces = ['menu']\n" + save, "")
-        try await arrange()
+        try await openHub()
 
         model.previewPlace(.menu)
         XCTAssertEqual(model.menuDemo?.menu.selectedRow?.title, "Keep Fruit")
@@ -160,7 +160,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testTheMenuBarShowsTheSpotsIconWithAPulseUntilThePointerLeavesUnlessItsSwitchIsOn() async throws {
-        try await arrange()
+        try await openHub()
         let config = configText
         XCTAssertFalse(marks.contains("fruit"))
 
@@ -181,7 +181,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testAPointedRowShowsItsPreviewAfterAPauseAndThePointerLeavingEndsItAfterThePause() async throws {
-        try await arrange()
+        try await openHub()
 
         model.pointPlace(.search)
         XCTAssertNil(model.placeDemo)
@@ -195,7 +195,7 @@ final class PlacePreviewTests: PanelCase {
     }
 
     func testAPreviewEndsWhenThePickChangesOrTheHubCloses() async throws {
-        try await arrange()
+        try await openHub()
         model.previewPlace(.search)
 
         model.pick("beta")
@@ -204,7 +204,7 @@ final class PlacePreviewTests: PanelCase {
         model.pick("fruit")
         model.previewPlace(.menuBar)
         XCTAssertTrue(marks.contains("fruit"))
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         XCTAssertFalse(marks.contains("fruit"))
         XCTAssertNil(model.placeDemo)
     }

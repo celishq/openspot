@@ -5,12 +5,12 @@ import XCTest
 final class HubListRowsTests: PanelCase {
     private let height: CGFloat = 20
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         for name in ["alpha", "beta", "gamma"] {
             try script(name, toml: "title = '\(name.capitalized)'", "")
         }
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.show(layout: .list)
     }
 
@@ -24,7 +24,7 @@ final class HubListRowsTests: PanelCase {
     }
 
     func testARowAtAPointIsTheItemTheOutlineShowsThere() async throws {
-        try await arrange()
+        try await openHub()
         let rows = model.hub.outline.ids
         model.hub.keep(listRows: outline(rows))
         let beta = try XCTUnwrap(rows.firstIndex(of: "beta"))

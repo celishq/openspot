@@ -18,7 +18,7 @@ final class HubColumnsTests: PanelCase {
     func testThePaneAndTheWindowKeepTheirWidthsWhateverTheColumns() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         var widths: [Int: (ClosedRange<CGFloat>, ClosedRange<CGFloat>)] = [:]
 
         for columns in [4, 8] {
@@ -75,7 +75,7 @@ final class HubColumnsTests: PanelCase {
     func testTheSplitTakesTheListAtItsLastMeasure() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
 
         model.keepColumns(list: 320)
 
@@ -90,16 +90,16 @@ final class HubColumnsTests: PanelCase {
     func testTheColumnWidthsAndTheHiddenPaneLastFromOneHubToTheNext() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
 
         XCTAssertTrue(model.hub.isPaneShown)
         model.keepColumns(list: 410, pane: 380)
         model.togglePane()
         XCTAssertFalse(model.hub.isPaneShown)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         relaunch()
         await model.reload()
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(model.hub.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: false))
         XCTAssertFalse(model.hub.isPaneShown)
@@ -108,11 +108,11 @@ final class HubColumnsTests: PanelCase {
     func testThePanelHoldsFocusWhileTheHubOpensWithItsPaneHidden() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.togglePane()
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
-        model.arrange()
+        model.openHub()
 
         XCTAssertFalse(model.hub.isPaneShown)
         XCTAssertEqual(host.heldDuringArranges, [true, true])
@@ -121,7 +121,7 @@ final class HubColumnsTests: PanelCase {
     func testTheCornerOfThePanelMeasuredWhileThePaneMovesTellsNoReaderUntilTheMoveEnds() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.keepHubPanel(corner: CGPoint(x: 600, y: 80))
         host.heldEnds = []
         model.togglePane()
@@ -142,7 +142,7 @@ final class HubColumnsTests: PanelCase {
     func testClosingThePaneThenTheWindowOpensTheHubWithThePaneClosedAtTheWidthItHadBeforeItFolded() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.keepColumns(list: 410, pane: 380)
         host.heldEnds = []
 
@@ -152,8 +152,8 @@ final class HubColumnsTests: PanelCase {
         host.heldEnds = nil
         ends.forEach { $0() }
         model.keepColumns(pane: 40)
-        model.endArranging(moving: false)
-        model.arrange()
+        model.closeHub(givesPanel: true)
+        model.openHub()
 
         XCTAssertFalse(model.hub.isPaneShown)
         XCTAssertEqual(model.hub.keptColumns, HubColumns(list: 410, pane: 380, isPaneShown: false))
@@ -163,17 +163,17 @@ final class HubColumnsTests: PanelCase {
     func testClosingTheWindowWhileThePaneMovesOpensTheHubWithThePaneWhereThePressLeftIt() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.keepColumns(list: 410, pane: 380)
         model.togglePane()
         host.heldEnds = []
 
         model.togglePane()
         model.keepColumns(pane: 90)
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         let late = host.heldEnds ?? []
         host.heldEnds = nil
-        model.arrange()
+        model.openHub()
         late.forEach { $0() }
 
         XCTAssertTrue(model.hub.isPaneShown)
@@ -186,7 +186,7 @@ final class HubColumnsTests: PanelCase {
     func testAMeasureOfTheCopyTellsOnlyTheReaderOfThePanelOriginAndOnlyWhenItMoves() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         let hub = model.hub
         model.keepHub(window: CGRect(x: 0, y: 0, width: 1400, height: 900))
         model.keepHubPanel(corner: CGPoint(x: 990, y: 130))
@@ -195,7 +195,6 @@ final class HubColumnsTests: PanelCase {
         withObservationTracking {
             _ = hub.isPaneShown
             _ = hub.items
-            _ = model.hubDock
         } onChange: { isWindowTold = true }
         withObservationTracking { _ = hub.panelOrigin } onChange: { isOriginTold = true }
 
@@ -213,7 +212,7 @@ final class HubColumnsTests: PanelCase {
     func testAChangeOfColumnsKeepsThePaneWidth() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.keepColumns(pane: 400)
         let width = model.hub.shownColumns.pane
 
