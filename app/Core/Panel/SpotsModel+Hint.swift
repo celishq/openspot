@@ -7,7 +7,7 @@ extension SpotsModel {
         if isHubOpen { return [arrangeHint, KeyRow.hint(of: keyRows(of: .arrange))].joined(separator: "   ") }
         if isArranging { return offPanelCount.map { "\($0)." } ?? "" }
         if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
-        let escape = KeyRow.hint(of: [escapeRow])
+        let escape = [escapeRow.group].compactMap { $0 }
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
             return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions)
@@ -18,13 +18,13 @@ extension SpotsModel {
         }
         if let slashHint { return slashHint }
         if let mainHint { return withCardKeys(mainHint) }
-        let keys = target.flatMap { target in
-            actionMenu(on: target)?.hint(
+        let keys = withCardKeys(target.flatMap { target in
+            actionMenu(on: target)?.groups(
                 stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
-                second: [peekRow.hint, settingsRow.hint].compactMap { $0 }
+                second: [peekRow.group, settingsRow.group].compactMap { $0 }
             )
-        } ?? escape
-        let shown = selectedGlyphTitle.map { "\($0)  \(withCardKeys(keys))" } ?? withCardKeys(keys)
+        } ?? escape)
+        let shown = selectedGlyphTitle.map { "\($0)  \(keys)" } ?? keys
         return attachmentHint.map { "\($0)   \(shown)" } ?? shown
     }
 

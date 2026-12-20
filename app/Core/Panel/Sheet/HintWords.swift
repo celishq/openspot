@@ -4,6 +4,10 @@ public struct HintWords: Hashable, Sendable {
     public struct Group: Hashable, Sendable {
         public let key: String?
         public let words: String
+
+        var text: String {
+            key.map { "\($0) \(words)" } ?? words
+        }
     }
 
     private static let keySymbols = CharacterSet(charactersIn: "⌘⌥⌃⇧⏎↩⌫⎋⇥↑↓←→")
@@ -19,6 +23,10 @@ public struct HintWords: Hashable, Sendable {
             guard Self.isKey(first, hasWords: !rest.isEmpty) else { return Group(key: nil, words: words.joined(separator: " ")) }
             return Group(key: first, words: rest)
         }
+    }
+
+    static func text(of groups: [Group]) -> String {
+        groups.map(\.text).joined(separator: "   ")
     }
 
     private static func isKey(_ word: String, hasWords: Bool) -> Bool {

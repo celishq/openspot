@@ -10,13 +10,10 @@ extension SpotsModel {
         return true
     }
 
-    func withCardKeys(_ hint: String) -> String {
-        guard let run = selectedCardRun else { return hint }
-        let buttons = cardButtons(of: run)
-        guard !buttons.isEmpty else { return hint }
-        let labels = Set(buttons.compactMap { $0.key?.label })
-        let rest = hint.components(separatedBy: "   ").filter { group in !labels.contains(String(group.prefix { $0 != " " })) }
-        return (buttons.compactMap { button in button.key.map { "\($0.label) \(button.label)" } } + rest).filter { !$0.isEmpty }.joined(separator: "   ")
+    func withCardKeys(_ groups: [HintWords.Group]) -> String {
+        let buttons = selectedCardRun.map(cardButtons(of:))?.compactMap { button in button.key.map { HintWords.Group(key: $0.label, words: button.label) } } ?? []
+        let keys = Set(buttons.compactMap(\.key))
+        return HintWords.text(of: buttons + groups.filter { !keys.contains($0.key ?? "") })
     }
 
     private func cardButtons(of run: SpotRun) -> [SpotPart] {

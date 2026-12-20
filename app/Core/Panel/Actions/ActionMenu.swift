@@ -242,10 +242,14 @@ public struct ActionMenu: Equatable, Sendable {
         hint(stopping: { _ in false })
     }
 
-    public func hint(stopping isRunning: (Row) -> Bool, second: [String] = []) -> String {
-        var keys = footerRows.map { "\($0.keyLabel) \(isRunning($0) ? Self.stopTitle(of: $0) : $0.title)" }
+    public func hint(stopping isRunning: (Row) -> Bool) -> String {
+        HintWords.text(of: groups(stopping: isRunning))
+    }
+
+    func groups(stopping isRunning: (Row) -> Bool, second: [HintWords.Group] = []) -> [HintWords.Group] {
+        var keys = footerRows.map { HintWords.Group(key: $0.keyLabel, words: isRunning($0) ? Self.stopTitle(of: $0) : $0.title) }
         keys.insert(contentsOf: second, at: min(1, keys.count))
-        return (keys + (holdsMore ? ["\(Self.key) Actions"] : [])).joined(separator: "   ")
+        return keys + (holdsMore ? [HintWords.Group(key: Self.key, words: "Actions")] : [])
     }
 
     public var holdsMore: Bool {

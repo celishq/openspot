@@ -204,9 +204,9 @@ extension SpotsModel {
         entry.item == nil && entry.spot.rows != nil
     }
 
-    var mainHint: String? {
+    var mainHint: [HintWords.Group]? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
-        return ["⏎ \(entry.spot.commands.first?.title ?? command)", settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ")
+        return [HintWords.Group(key: "⏎", words: entry.spot.commands.first?.title ?? command), settingsRow.group, HintWords.Group(key: "⌘K", words: "Actions")].compactMap { $0 }
     }
 
     private func runMain(_ command: String, of entry: Entry) {

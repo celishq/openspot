@@ -45,10 +45,13 @@ struct KeyRow {
         return key.name == name && (isCommand ?? key.isCommand) == key.isCommand && (isShift ?? key.isShift) == key.isShift
     }
 
-    var hint: String? {
+    var group: HintWords.Group? {
         guard let words else { return nil }
-        guard let name else { return words }
-        return "\(glyph ?? ActionKey(name: name, isCommand: isCommand ?? false, isShift: isShift ?? false).label) \(words)"
+        return HintWords.Group(key: name.map { glyph ?? ActionKey(name: $0, isCommand: isCommand ?? false, isShift: isShift ?? false).label }, words: words)
+    }
+
+    var hint: String? {
+        group?.text
     }
 
     static func hint(of rows: [KeyRow]) -> String {
