@@ -140,7 +140,7 @@ final class SettingsBookTests: PanelCase {
     func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
         await model.reload()
         await model.lockRead?.value
-        model.arrange()
+        model.openHub()
         await model.storeOpening?.value
         try await wait("the arrange's read ends") { !book.isReading }
         let before = accesses.reads.filter { $0 == .screen }.count
@@ -293,7 +293,7 @@ final class SettingsBookTests: PanelCase {
 
     func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
         await model.reload()
-        model.arrange()
+        model.openHub()
         await model.storeOpening?.value
         await read()
         let store = try XCTUnwrap(model.hubStore)

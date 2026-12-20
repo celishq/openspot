@@ -316,8 +316,7 @@ public final class SpotsModel {
     public internal(set) var isQuickArranging = false {
         didSet { takeArranging(wasArranging: oldValue || hubState == .front) }
     }
-    public var arranging: ArrangeMode? { isHubOpen ? .hub : isQuickArranging ? .quick : nil }
-    public var isArranging: Bool { arranging != nil }
+    public var isArranging: Bool { isHubOpen || isQuickArranging }
     public var isHubOpen: Bool { hubState == .front }
     public var isPanelOverHub: Bool { hubState == .underPanel }
     @ObservationIgnored var frontAtEnd: FrontSurface?

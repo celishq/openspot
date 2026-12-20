@@ -12,16 +12,16 @@ final class HubDetailsTests: PanelCase {
         try keepStore()
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         try script("beta", toml: "title = 'Beta'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         try await wait("the store lists clock", until: { !hub.store.isEmpty })
     }
 
     func testYourSpotsPageLoadsItsAboutAtOnce() async throws {
-        try await arrange()
+        try await openHub()
 
         model.pick("beta")
 
@@ -32,7 +32,7 @@ final class HubDetailsTests: PanelCase {
     }
 
     func testAStoreSpotShowsItsPageToGetItWithNoLocation() async throws {
-        try await arrange()
+        try await openHub()
 
         model.show(tab: .store)
         model.pick("clock")
@@ -41,7 +41,7 @@ final class HubDetailsTests: PanelCase {
     }
 
     func testAStoreSpotYouDontHaveOffersGetAndYourSpotOffersUpdateOnlyWhenOneWaits() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .store)
         model.pick("clock")
         XCTAssertEqual(hub.pickedItem?.offer, .get)
@@ -89,7 +89,7 @@ final class HubDetailsTests: PanelCase {
     }
 
     func testARowShowsAtMostOneMarkWithNeedsYouBeforeAnUpdateBeforeARun() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .store)
         model.pick("clock")
         XCTAssertEqual(hub.pickedItem?.mark, .get)
@@ -109,7 +109,7 @@ final class HubDetailsTests: PanelCase {
     }
 
     func testAnOpenspotSpotShowsItsPageAndLivesInOpenspot() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .settings)
 
         model.pick("openspot:general")
@@ -119,7 +119,7 @@ final class HubDetailsTests: PanelCase {
     }
 
     func testASpotShowsItsSettingsWithItsAboutAndAStoreSpotShowsItsPage() async throws {
-        try await arrange()
+        try await openHub()
 
         model.pick("beta")
 

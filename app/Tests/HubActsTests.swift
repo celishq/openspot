@@ -35,7 +35,7 @@ final class HubActsTests: PanelCase {
             _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: name) }
         }
         await model.reload()
-        model.arrange()
+        model.openHub()
     }
 
     func testASpotThatShipsOffIsListedMarkedOffAndTurningItOnRunsIt() async throws {

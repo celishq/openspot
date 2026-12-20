@@ -13,12 +13,12 @@ final class HubHistoryTests: PanelCase {
         try keepStore()
     }
 
-    private func arrange() async throws -> String? {
+    private func openHub() async throws -> String? {
         for name in ["alpha", "beta", "gamma", "delta"] {
             try script(name, toml: "title = '\(name.capitalized)'", "")
         }
         await model.reload()
-        model.arrange()
+        model.openHub()
         try await wait("the store tab lists the store", until: { hub.store.count == 2 })
         return hub.picked
     }
@@ -33,7 +33,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testAClickAReturnALinkAndATabSwitchEachAddAStop() async throws {
-        let first = try await arrange()
+        let first = try await openHub()
 
         model.pick("beta")
         model.pick("gamma")
@@ -46,7 +46,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testAnArrowASearchFollowAndAPointerAddNoStop() async throws {
-        let first = try await arrange()
+        let first = try await openHub()
         model.pick("beta")
 
         _ = model.movePick(by: 1)
@@ -61,7 +61,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testTheSamePageTwiceInARowIsOneStop() async throws {
-        let first = try await arrange()
+        let first = try await openHub()
 
         model.pick("beta")
         model.pick("beta")
@@ -72,7 +72,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testANewOpenClearsForward() async throws {
-        _ = try await arrange()
+        _ = try await openHub()
         model.pick("beta")
         model.pick("gamma")
         model.goBack()
@@ -85,7 +85,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testBackAndForwardRestoreTheTabThePickAndTheScrollOfThatVisit() async throws {
-        _ = try await arrange()
+        _ = try await openHub()
         model.pick("beta")
         hub.keep(listOffset: 120)
         model.show(tab: .store)
@@ -111,7 +111,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testBackGoesThroughTheOpenPathSoItUnfoldsTheRowAndShowsItsPage() async throws {
-        _ = try await arrange()
+        _ = try await openHub()
         model.pick("beta")
         let group = try XCTUnwrap(hub.groups.first { $0.items.contains { $0.id == "beta" } })
         model.fold(group.id)
@@ -125,7 +125,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testASettingsLinkInsideAHubPageShowsTheLinkedPageAndBackReturns() async throws {
-        _ = try await arrange()
+        _ = try await openHub()
         let access = SpotsModel.item(of: .access)
         model.show(tab: .settings)
         model.pick(access)
@@ -150,7 +150,7 @@ final class HubHistoryTests: PanelCase {
     func testAPressThatOpensTheHubAtASpotLoadsItsPageOnce() async throws {
         let meter = HubMeter()
         try await HubMeter.$meter.withValue(meter) {
-            _ = try await arrange()
+            _ = try await openHub()
             model.closeHub(givesPanel: true)
             let loads = meter.pageLoads
 
@@ -163,7 +163,7 @@ final class HubHistoryTests: PanelCase {
     }
 
     func testASecondOpenInHubForTheSameSpotScrollsAgain() async throws {
-        _ = try await arrange()
+        _ = try await openHub()
         model.openPage(ofSpot: "gamma")
         hub.keep(listOffset: 500)
         nonisolated(unsafe) var isTold = false

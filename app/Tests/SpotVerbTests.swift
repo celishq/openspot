@@ -475,7 +475,7 @@ final class SpotVerbTests: PanelCase {
     func testASubmenuOfTheHubsMenuOpensInTheHubNeverOverTheHiddenPanel() async throws {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
-        model.arrange()
+        model.openHub()
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))
@@ -495,7 +495,7 @@ final class SpotVerbTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         host.heldEnds = []
 
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(model.menuSession?.phase, .closing)
         XCTAssertEqual(model.menuSession?.home(whileOpen: model.menuHome), .panel)
@@ -506,7 +506,7 @@ final class SpotVerbTests: PanelCase {
     func testTheHubsMenuClosesInTheHub() async throws {
         try script("weather", toml: "title = 'Weather'")
         _ = try await select("weather")
-        model.arrange()
+        model.openHub()
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 1200, height: 800))
         model.pick("weather")
         model.showPickedMenu(at: CGPoint(x: 40, y: 20))
@@ -539,7 +539,7 @@ final class SpotVerbTests: PanelCase {
         try await model.reloadOnPanel()
 
         XCTAssertTrue(model.openSettings(at: .spotOf("weather")))
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertTrue(model.act(.edit, on: "weather"))
         try await wait("the Edit sheet") { model.openSheetID == OwnedSheet.edit.id(of: "weather") }
         XCTAssertTrue(model.act(.delete, on: "weather"))
@@ -705,14 +705,14 @@ final class SpotVerbTests: PanelCase {
 
         model.holdCommand(true)
         model.point(at: .panel(try middle("weather")))
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         XCTAssertEqual(model.selectedEntry?.id, "clock")
         XCTAssertEqual(model.pointedCard, "weather")
         model.point(at: .panel(nil))
         XCTAssertNil(model.pointedCard)
         model.holdCommand(false)
 
-        model.arrange()
+        model.openHub()
         model.point(at: .panel(try middle("weather")))
         XCTAssertEqual(model.selectedEntry?.id, "weather")
     }

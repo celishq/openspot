@@ -1,7 +1,7 @@
 import Foundation
 
 extension SpotsModel {
-    public func arrange(at tab: HubTab = .spots) {
+    public func openHub(at tab: HubTab = .spots) {
         asOnePress {
             if isPanelOverHub {
                 returnToHub()
@@ -12,17 +12,15 @@ extension SpotsModel {
             if openSheetID != nil { closeSheet(moving: false) }
             showWindow()
             if !hub.isPlaced { readColumns() }
-            begin(.hub, at: tab)
+            openHubStore()
+            enterArrange(motion: nil) { hubState = .front }
+            loadHub(at: tab)
+            frontAtEnd = .hub
         }
     }
 
     public func reopenHub(at tab: HubTab?) {
-        arrange(at: tab ?? hub.tab)
-    }
-
-    func showHubWindow(at tab: HubTab) {
-        openHub(at: tab)
-        frontAtEnd = .hub
+        openHub(at: tab ?? hub.tab)
     }
 
     @discardableResult
@@ -31,8 +29,7 @@ extension SpotsModel {
             guard isHubOpen else { return false }
             leaveMenu()
             stopDragWait()
-            hub.settlePane()
-            saveColumns()
+            keepHubLayout()
             leave(motion: nil) {
                 hubState = .underPanel
                 isShown = false
@@ -90,8 +87,7 @@ extension SpotsModel {
     func shutHub() {
         guard isHubOpen else { return }
         stopDragWait()
-        hub.settlePane()
-        saveColumns()
+        keepHubLayout()
         hub.close()
         host.closeHubWindow()
         leave(motion: nil) {
@@ -99,6 +95,11 @@ extension SpotsModel {
             closeHubData()
         }
         readHubAhead()
+    }
+
+    private func keepHubLayout() {
+        hub.settlePane()
+        saveColumns()
     }
 
     private func closeHubData() {

@@ -7,15 +7,15 @@ final class HubBookTests: PanelCase {
         model.hub
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         try script("beta", toml: "title = 'Beta'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
     }
 
     func testAnArrowPastAnEndOfTheListGoesRound() async throws {
-        try await arrange()
+        try await openHub()
         let rows = hub.groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
 
         _ = model.movePick(by: -1)
@@ -25,7 +25,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testArrangeOpensManageWithTheFirstRowPicked() async throws {
-        try await arrange()
+        try await openHub()
 
         XCTAssertEqual(Array(hub.installed.map(\.id).prefix(2)), ["alpha", "beta"])
         XCTAssertEqual(hub.picked, "alpha")
@@ -34,7 +34,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testAnEmptyChoiceLeavesNoRowPickedUntilTheNextPick() async throws {
-        try await arrange()
+        try await openHub()
 
         model.choose([])
 
@@ -71,12 +71,12 @@ final class HubBookTests: PanelCase {
     }
 
     func testAReopenShowsThePickAndTheScrollItWasLeftAtAndAnOpenForASpotPicksIt() async throws {
-        try await arrange()
+        try await openHub()
         model.pick("beta")
         hub.keep(listOffset: 120)
 
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(120))
@@ -87,21 +87,21 @@ final class HubBookTests: PanelCase {
     }
 
     func testAReopenOfAListLeftAtItsTopStartsAtTheTopNotAtAnOffset() async throws {
-        try await arrange()
+        try await openHub()
         hub.keep(listOffset: 0)
 
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(hub.listStart, .top)
         hub.keep(listOffset: -12)
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
         XCTAssertEqual(hub.listStart, .top)
     }
 
     func testATypedKeyGoesToTheSearchAndEscapeClearsTheSearchThenClosesTheWindow() async throws {
-        try await arrange()
+        try await openHub()
         let escape = ActionKey(name: "escape")
 
         XCTAssertEqual(hub.searchTurn(of: ActionKey(name: "a"), editing: .none), .focus)
@@ -115,11 +115,11 @@ final class HubBookTests: PanelCase {
         XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .clear)
         XCTAssertEqual(hub.query, "")
         XCTAssertEqual(model.takeSearchKey(escape, editing: .none), .close)
-        XCTAssertNil(model.arranging)
+        XCTAssertFalse(model.isArranging)
     }
 
     func testALetterTypedInTheSearchIsTypingWhileEscapeTheArrowsAndReturnKeepTheirTurns() async throws {
-        try await arrange()
+        try await openHub()
 
         XCTAssertNil(hub.searchTurn(of: ActionKey(name: "a"), editing: .search))
         XCTAssertNil(hub.searchTurn(of: ActionKey(name: "?"), editing: .search))
@@ -132,7 +132,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testALetterTypedOutsideTheSearchAsksTheSearchToTakeFocusAndALetterInsideAsksNothing() async throws {
-        try await arrange()
+        try await openHub()
         let start = hub.searchFocus
 
         XCTAssertEqual(model.takeSearchKey(ActionKey(name: "a"), editing: .none), .focus)
@@ -142,7 +142,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testTheWindowTitleIsTheHubTheResultsOrTheOpenedSpotAndAPickTellsNoReaderOfIt() async throws {
-        try await arrange()
+        try await openHub()
         XCTAssertEqual(hub.title, "Hub")
         nonisolated(unsafe) var told = 0
         withObservationTracking { _ = hub.title } onChange: { told += 1 }
@@ -157,7 +157,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testTheSettingsTabListsTheAccountThenOpenspotsSettingsInGroupsByWhatTheyDecide() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .settings)
         let pages = [["openspot:account"], ["openspot:general", "openspot:look"], ["openspot:keyboard", "openspot:context-menu"], ["openspot:access"], ["openspot:developer"]]
 
@@ -171,7 +171,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testEachOfOpenspotsSettingsIsItsOwnRowWithItsOwnPage() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .settings)
 
         model.pick("openspot:keyboard")
@@ -184,7 +184,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testASearchKeepsOnlyThePagesThatMatchIt() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .settings)
 
         model.searchHub("keyboard")
@@ -197,7 +197,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testTheShownTitleIsThePickedItems() async throws {
-        try await arrange()
+        try await openHub()
 
         model.pick("beta")
         XCTAssertEqual(hub.shownTitle, "Beta")
@@ -206,7 +206,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testAClickPicksARowAndItsPageAndAPointerNeverDoes() async throws {
-        try await arrange()
+        try await openHub()
 
         model.pick("beta")
 
@@ -218,7 +218,7 @@ final class HubBookTests: PanelCase {
     }
 
     func testTheAccountIsARowOfTheList() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .settings)
 
         model.pick("openspot:account")
@@ -232,7 +232,7 @@ final class HubBookTests: PanelCase {
 
         XCTAssertTrue(model.openSettings())
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(hub.picked, "openspot:general")
         XCTAssertEqual(model.settingsBook.page, .general)
     }
@@ -247,13 +247,13 @@ final class HubBookTests: PanelCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(model.settingsBook.page, .spotOf("beta"))
     }
 
     func testRemoveFromPanelMovesTheRowOffThePanelAndAddToPanelBringsItBack() async throws {
-        try await arrange()
+        try await openHub()
         model.pick("beta")
         XCTAssertEqual(hub.pickedItem?.panel, .on)
 
@@ -267,18 +267,18 @@ final class HubBookTests: PanelCase {
     }
 
     func testManageKeepsItsPickWhenArrangeEnds() async throws {
-        try await arrange()
+        try await openHub()
         model.pick("beta")
 
         model.closeHub(givesPanel: true)
 
         XCTAssertFalse(model.settingsBook.isOpen)
-        model.arrange()
+        model.openHub()
         XCTAssertEqual(hub.picked, "beta")
     }
 
     func testAPickInTheListSelectsItsCardOnTheOnePanelSelectionThatThePointerThenMoves() async throws {
-        try await arrange()
+        try await openHub()
         let alpha = try XCTUnwrap(model.placements.first { model.visible[$0.index].id == "alpha" })
         model.point(at: .panel(CGPoint(x: alpha.rect.midX, y: alpha.rect.midY)))
 
@@ -292,16 +292,16 @@ final class HubBookTests: PanelCase {
 
     func testNewSpotLeavesTheHubForTheFormThatMakesASpot() async throws {
         try "#!/bin/sh\nprintf 'text=t\\nvalue=Describe it\\n'\n".writeScript(to: core.appendingPathComponent("openspot.spot/new.sh"), toml: "title = 'New spot'\nplaces = []\n\n\(TestSpot.sheet)")
-        try await arrange()
+        try await openHub()
 
         model.openNewSpot()
 
         try await wait("the form of New spot") { self.model.openSheetID == "openspot/new" }
-        XCTAssertNil(model.arranging)
+        XCTAssertFalse(model.isArranging)
     }
 
     func testAPickOffThePanelLeavesNoCardSelectedUntilThePointerSelectsOne() async throws {
-        try await arrange()
+        try await openHub()
         model.pick("beta")
         XCTAssertEqual(model.selectedEntry?.id, "beta")
 

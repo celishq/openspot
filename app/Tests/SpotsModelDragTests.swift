@@ -35,7 +35,7 @@ final class SpotsModelDragTests: PanelCase {
         }
         try await model.reloadOnPanel()
         model.dragRest = .zero
-        model.arrange()
+        model.openHub()
     }
 
     private var order: [String] {
@@ -202,7 +202,7 @@ final class SpotsModelDragTests: PanelCase {
 
     func testArrangeOffersItsKeysAndNoHideKey() {
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
         XCTAssertEqual(model.hint, "All your spots are on the panel.   ⇧ Arrows Move")
     }
 
@@ -474,7 +474,7 @@ final class SpotsModelDragTests: PanelCase {
 
     func testArrangeStaysWhenCommandIsReleased() {
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
 
         model.hold([.command])
         model.hold([])
@@ -498,7 +498,7 @@ final class SpotsModelDragTests: PanelCase {
             try "#!/bin/sh\n".writeScript(to: spots.spotFile("x\(index)"))
         }
         try await model.reloadOnPanel()
-        model.arrange()
+        model.openHub()
     }
 
     func testALiveDragStillPushesWhenASpotIsLeftOut() async throws {

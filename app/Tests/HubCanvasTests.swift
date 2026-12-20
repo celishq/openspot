@@ -29,7 +29,7 @@ final class HubCanvasTests: PanelCase {
         try TestSpot(toml: "title = 'Wide'\nsize = 'wide'", body: "").write(to: spots.spotFile("wide"))
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "wide") }
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.set(columns: 8)
         let corner = CGPoint(x: 900, y: 40)
         model.keepHub(window: CGRect(x: 0, y: 0, width: 1400, height: 900))
@@ -66,7 +66,7 @@ final class HubCanvasTests: PanelCase {
     private func arrangeEight() async throws {
         try script("a", toml: "title = 'A'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.set(columns: 8)
         model.keepCanvas(pane: sixtyPercentPane)
     }
@@ -123,7 +123,7 @@ final class HubCanvasTests: PanelCase {
         model.closeHub(givesPanel: true)
         relaunch()
         await model.reload()
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(model.hub.keptColumns.zoom, .threeQuarters)
     }

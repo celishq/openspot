@@ -13,14 +13,14 @@ final class ArrangeStoreTests: PanelCase {
         model.hubStore?.offered.map(\.id) ?? []
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         try TestSpot(toml: "title = 'Clockwork'", body: "").write(to: spots.spotFile("clockwork"))
         try TestSpot(toml: "title = 'Notes'", body: "").write(to: spots.spotFile("notes"))
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
         model.takeOffPanel("clockwork")
         model.takeOffPanel("notes")
-        model.arrange()
+        model.openHub()
     }
 
     func testTheStoreIsReadAheadSoItsListIsInThePressAndNothingReachesTheHubAfterIt() async throws {
@@ -29,7 +29,7 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the store reads its shelves ahead", until: { store.reads > 0 })
         host.heldEnds = []
 
-        model.arrange()
+        model.openHub()
         nonisolated(unsafe) var writes = 0
         withObservationTracking({
             _ = store.cards
@@ -55,7 +55,7 @@ final class ArrangeStoreTests: PanelCase {
         try await wait("the Hub's data is read ahead", until: { store.reads > 0 && book.spots.standing("notes") != nil && !book.isReading })
         host.heldEnds = []
         host.motions = []
-        model.arrange()
+        model.openHub()
         let pressMotions = host.motions
         nonisolated(unsafe) var told: [String] = []
         func watch(_ name: String, _ read: @escaping @MainActor () -> Void) {
@@ -71,7 +71,7 @@ final class ArrangeStoreTests: PanelCase {
             _ = store.cards
             _ = store.sources
         }
-        watch("move") { _ = self.model.arranging }
+        watch("move") { _ = self.model.hubState; _ = self.model.isQuickArranging }
         let builds = book.builds
         let reads = store.reads
 
@@ -85,11 +85,11 @@ final class ArrangeStoreTests: PanelCase {
     func testTheStoreTabOfAReopenedHubTakesItsListAndPageInOneUpdateAfterTheReadAhead() async throws {
         model.panelWillShow()
         try await wait("the store reads ahead", until: { model.storeAhead?.reads == 1 })
-        model.arrange()
+        model.openHub()
         model.closeHub(givesPanel: true)
         let store = try XCTUnwrap(model.storeAhead)
         try await wait("the store reads its shelves and pages ahead", until: { store.reads > 0 && store.kept("clock") != nil && store.kept("paste") != nil })
-        model.arrange()
+        model.openHub()
         XCTAssertTrue(model.hubStore === store)
         nonisolated(unsafe) var told: [String] = []
         func watch(_ name: String, _ read: @escaping @MainActor () -> Void) {
@@ -111,7 +111,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testTheStoreTabHoldsItsListAndPageUntilThePageIsInHand() async throws {
-        model.arrange()
+        model.openHub()
         model.show(tab: .store)
 
         XCTAssertTrue(model.isStoreHeld)
@@ -124,7 +124,7 @@ final class ArrangeStoreTests: PanelCase {
         try FileManager.default.removeItem(at: storeCopy)
         try FileManager.default.createDirectory(at: storeCopy, withIntermediateDirectories: true)
         try keepStore()
-        model.arrange()
+        model.openHub()
         model.show(tab: .store)
 
         try await wait("the store shows with nothing to pick", until: { !model.isStoreHeld })
@@ -135,7 +135,7 @@ final class ArrangeStoreTests: PanelCase {
         let sample = storeCopy.appendingPathComponent("clock.spot/samples/1-late.frame")
         try FileManager.default.createDirectory(at: sample.deletingLastPathComponent(), withIntermediateDirectories: true)
         try "frame=\n\ntext=late\nclass=hidden card:flex\nvalue=Late\n".write(to: sample, atomically: true, encoding: .utf8)
-        try await arrange()
+        try await openHub()
         let store = try XCTUnwrap(model.hubStore)
         try await wait("the store lists its spots", until: { Set(listed) == ["clock", "paste"] })
         model.show(tab: .store)
@@ -156,7 +156,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testAStorePageSumsUpTheSpotAndNamesItsFacts() async throws {
-        try await arrange()
+        try await openHub()
         let store = try XCTUnwrap(model.hubStore)
         try await wait("the store lists its spots", until: { listed.count == 2 })
 
@@ -169,7 +169,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testAStorePageReadAheadShowsAtThePressThatPicksIt() async throws {
-        try await arrange()
+        try await openHub()
         let store = try XCTUnwrap(model.hubStore)
         try await wait("the store reads its pages ahead", until: { store.kept("clock") != nil && store.kept("paste") != nil })
         model.show(tab: .store)
@@ -181,7 +181,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testAKeptStorePageGoesWhenItsSpotChanges() async throws {
-        try await arrange()
+        try await openHub()
         let store = try XCTUnwrap(model.hubStore)
         try await wait("the store reads its pages ahead", until: { store.kept("paste") != nil })
 
@@ -192,7 +192,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testImportOfASpotFileOpensItsPageAndInstallsNothing() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("the store lists its spots", until: { listed.count == 2 })
         let given = folder.appendingPathComponent("given", isDirectory: true)
         try "#!/bin/sh\necho one\n".writeScript(to: given.appendingPathComponent("tide.spot/tide.sh"), toml: "title = 'Tide'")
@@ -206,7 +206,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testImportAfterViewingAStoreRowOpensThePageOfItsSpot() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("the store lists its spots", until: { listed.count == 2 })
         _ = await model.hubStore?.show("clock", search: nil)
         let given = folder.appendingPathComponent("given", isDirectory: true)
@@ -218,7 +218,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testImportOfAFolderOpensThePageOfItsSpotAndInstallsNothing() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("the store lists its spots", until: { listed.count == 2 })
         let given = folder.appendingPathComponent("given", isDirectory: true)
         try "#!/bin/sh\necho one\n".writeScript(to: given.appendingPathComponent("tide.spot/tide.sh"), toml: "title = 'Tide'")
@@ -230,7 +230,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testTheStoreGoesWhenArrangeEnds() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("the store lists its spots", until: { !listed.isEmpty })
 
         model.closeHub(givesPanel: true)
@@ -239,7 +239,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testAStoreSpotInstalledFromItsPageInArrangeLandsFirstOnThePanel() async throws {
-        try await arrange()
+        try await openHub()
         let store = try XCTUnwrap(model.hubStore)
         try await wait("the store lists its spots", until: { listed.count == 2 })
 
@@ -254,29 +254,29 @@ final class ArrangeStoreTests: PanelCase {
     func testSettingsOpensInManageOverArrange() async throws {
         _ = model.openSettings()
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.hub.picked, "openspot:general")
     }
 
     func testAClickOnACardInArrangeOpensItsRowInManage() async throws {
-        try await arrange()
+        try await openHub()
         XCTAssertTrue(model.visible.contains { $0.id == "alpha" })
 
         model.tap("alpha")
 
         XCTAssertEqual(model.hub.picked, "alpha")
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
     }
 
     func testDiscoverListsTheSpotsOfTheStore() async throws {
-        try await arrange()
+        try await openHub()
 
         try await wait("Discover lists the store", until: { Set(model.hub.store.map(\.id)) == ["clock", "paste"] })
         XCTAssertEqual(model.hub.store.first { $0.id == "clock" }?.line, "Tells the time")
     }
 
     func testAStoreSpotOpensItsAboutPageAndGetPutsItFirstOnThePanel() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
 
         model.openStorePage("clock")
@@ -290,7 +290,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testTheMainButtonOfAStoreSpotIsGetThenItsInstallThenItsPlaceOnThePanel() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         model.openStorePage("clock")
         try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
@@ -304,7 +304,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testTheStorePageOfASpotYouHaveOpensItsOwnPageInTheHub() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("Discover lists the store", until: { !model.hub.store.isEmpty })
         model.openStorePage("clock")
         try await wait("the page of clock", until: { model.hubStore?.page?.id == "clock" })
@@ -337,12 +337,12 @@ final class ArrangeStoreTests: PanelCase {
 
         try await wait("the Store tab", until: { model.hub.tab == .store && model.isHubOpen })
         try await wait("the run ends", until: { model.closingPick == nil })
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.hub.tab, .store)
     }
 
     func testShowStoreWithNoIdOrWordsOpensTheStoreTab() async throws {
-        try await arrange()
+        try await openHub()
 
         let opened = await model.showStore(nil, search: nil)
 
@@ -351,11 +351,11 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testArrangingAfterTheStoreClosedOpensTheSpotsTab() async throws {
-        try await arrange()
+        try await openHub()
         _ = await model.showStore(nil, search: nil)
         model.closeHub(givesPanel: true)
 
-        model.arrange()
+        model.openHub()
 
         XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.hub.tab, .spots)
@@ -390,7 +390,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testShowStoreWithNoIdOrWordsShowsTheStoreAsAGrid() async throws {
-        try await arrange()
+        try await openHub()
 
         _ = await model.showStore(nil, search: nil)
 
@@ -398,7 +398,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testShowStoreWithNoIdOrWordsStartsTheGridAtTheTopAndPicksTheFirstSpotYouLack() async throws {
-        try await arrange()
+        try await openHub()
 
         _ = await model.showStore(nil, search: nil)
 
@@ -407,7 +407,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testShowStoreOpensTheSpotInDiscover() async throws {
-        try await arrange()
+        try await openHub()
 
         let opened = await model.showStore("clock", search: nil)
 
@@ -416,7 +416,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testShowStoreWithWordsPutsThemInTheSearchOfManage() async throws {
-        try await arrange()
+        try await openHub()
 
         let opened = await model.showStore(nil, search: "clock")
 
@@ -425,7 +425,7 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testShowInStoreOpensTheAboutOfYourSpotUnderItsSettings() async throws {
-        try await arrange()
+        try await openHub()
         try await wait("the store lists its spots", until: { !listed.isEmpty })
         model.openPage(ofSpot: "alpha")
 
@@ -436,13 +436,13 @@ final class ArrangeStoreTests: PanelCase {
     }
 
     func testTheHubStaysOpenWithItsPageWhileSystemSettingsIsInFront() async throws {
-        try await arrange()
+        try await openHub()
         model.openPage(ofSpot: "alpha")
 
         model.frontAppChanged(to: SpotsModel.settingsApp)
 
         XCTAssertEqual(host.dismissals, 0)
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.hub.picked, "alpha")
     }
 }

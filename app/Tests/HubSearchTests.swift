@@ -17,7 +17,7 @@ final class HubSearchTests: PanelCase {
             }
             try script("beta", toml: "title = 'Beta'", "")
             await model.reload()
-            model.arrange()
+            model.openHub()
             await model.settingsBook.read()
             model.show(grouping: .none)
             let shape = hub.groups.map(\.id)
@@ -53,7 +53,7 @@ final class HubSearchTests: PanelCase {
                 try script(name, toml: "title = '\(name.capitalized)'", "")
             }
             await model.reload()
-            model.arrange()
+            model.openHub()
             model.pick("beta")
             let shelves = meter.shelves
             let loads = meter.pageLoads
@@ -80,7 +80,7 @@ final class HubSearchTests: PanelCase {
     func testASecondLetterTellsNoReaderOfWhetherTheHubSearches() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.searchHub("a")
         XCTAssertTrue(hub.isSearching)
         nonisolated(unsafe) var told: [String] = []
@@ -111,7 +111,7 @@ final class HubSearchTests: PanelCase {
             panel.append(model.visible.filter { $0.item == nil }.map(\.id))
         }
         model.query = ""
-        model.arrange()
+        model.openHub()
         model.show(grouping: .none)
 
         var listed: [[String]] = []

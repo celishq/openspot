@@ -79,7 +79,7 @@ final class SpotMotionProbe: NSObject {
         if action == "menu" { return beginMenus() }
         if action == "jump" { return beginJump() }
         if action == "tile" {
-            model.arrange()
+            model.openHub()
             return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.pullTile() }
         }
         let target = model.entries.first { spot == nil ? $0.isOnPanel && $0.spot.opensOnReturn : $0.id == spot }
@@ -128,7 +128,7 @@ final class SpotMotionProbe: NSObject {
                 return finish(with: "no capture\n")
             }
             try? await Task.sleep(for: .milliseconds(500))
-            model.arrange()
+            model.openHub()
             try? await Task.sleep(for: .seconds(1))
             let shifts = await watch.stop()
             let worst = shifts.map(abs).max() ?? 0
@@ -165,12 +165,12 @@ final class SpotMotionProbe: NSObject {
 
     private func edit(left: Int) {
         guard left > 0 else { return end() }
-        if left % 2 == 0 { model.arrange() } else { model.closeHub(givesPanel: true) }
+        if left % 2 == 0 { model.openHub() } else { model.closeHub(givesPanel: true) }
         DispatchQueue.main.asyncAfter(deadline: .now() + pause) { self.edit(left: left - 1) }
     }
 
     private func shootEdit(into folder: String) {
-        model.arrange()
+        model.openHub()
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             self.save(to: "\(folder)/edit.png")
@@ -284,7 +284,7 @@ final class SpotMotionProbe: NSObject {
             (nil, 1, { self.model.closeMenu() }),
             ("search", 1.5, { self.model.search("ro") }),
             (nil, 1, { self.model.search("") }),
-            ("edit", 1.5, { self.model.arrange() }),
+            ("edit", 1.5, { self.model.openHub() }),
             ("tip", 1, { self.model.tip = self.model.visible.first.map { SpotTip(id: $0.id, anchor: .trailingCorner, text: "Hide from panel") } }),
             (nil, 1.5, {
                 self.model.tip = nil
@@ -373,7 +373,7 @@ final class SpotMotionProbe: NSObject {
         model.closeHub(givesPanel: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             self.save(to: "\(folder)/ended.png")
-            self.model.arrange()
+            self.model.openHub()
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 self.save(to: "\(folder)/reopened.png")
                 self.finish(with: "shots\n")
@@ -586,7 +586,7 @@ final class SpotMotionProbe: NSObject {
     }
 
     private func beginDrag() {
-        model.arrange()
+        model.openHub()
         guard let id = spot ?? model.visible.last(where: \.isOnPanel)?.id, let index = model.visible.firstIndex(where: { $0.id == id }),
               let view = panel.contentView else { return finish(with: "no card to drag\n") }
         let rect = model.placements[index].rect

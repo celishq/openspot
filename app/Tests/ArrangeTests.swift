@@ -24,7 +24,7 @@ final class ArrangeTests: PanelCase {
         model.dragRest = .zero
         for name in off { try TestSpot(toml: "title = '\(name.capitalized)'", body: "").write(to: spots.spotFile(name)) }
         try await spots(on)
-        model.arrange()
+        model.openHub()
     }
 
     func testArrangeListsYourSpotsOffThePanelByName() async throws {
@@ -38,12 +38,12 @@ final class ArrangeTests: PanelCase {
     func testEscapeLeavesTheHubOpen() async throws {
         try await spots(["a"])
 
-        model.arrange()
+        model.openHub()
         XCTAssertTrue(model.isHubOpen)
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
 
         XCTAssertFalse(model.handleKey(escape))
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(host.arranged, [true])
     }
 
@@ -66,7 +66,7 @@ final class ArrangeTests: PanelCase {
         host.rooms = []
         host.motions = []
 
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(host.rooms, ["open hub", "aside"])
         XCTAssertEqual(host.motions, [nil])
@@ -84,7 +84,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertEqual(host.rooms, ["close hub"])
         XCTAssertEqual(host.dismissals, 1)
         XCTAssertFalse(model.isShown)
-        XCTAssertNil(model.arranging)
+        XCTAssertFalse(model.isArranging)
         XCTAssertEqual(model.menuHome, .panel)
     }
 
@@ -144,7 +144,7 @@ final class ArrangeTests: PanelCase {
         model.query = "a"
         host.rooms = []
 
-        model.arrange(at: .spots)
+        model.openHub(at: .spots)
 
         XCTAssertEqual(host.rooms, ["aside"])
         XCTAssertTrue(model.isHubOpen)
@@ -192,7 +192,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isPanelOverHub)
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertTrue(model.isShown)
-        XCTAssertNil(model.arranging)
+        XCTAssertFalse(model.isArranging)
     }
 
     func testAReopenRightAfterACloseOpensTheHubAgain() async throws {
@@ -201,7 +201,7 @@ final class ArrangeTests: PanelCase {
         try await openHub()
 
         model.closeHub()
-        model.arrange()
+        model.openHub()
 
         XCTAssertEqual(host.arranged, [true, false, true])
         XCTAssertTrue(model.isHubOpen)
@@ -210,7 +210,7 @@ final class ArrangeTests: PanelCase {
     private let content = CGRect(x: 200, y: 100, width: 1400, height: 800)
 
     private func openHub() async throws {
-        model.arrange()
+        model.openHub()
         XCTAssertTrue(model.isHubOpen)
     }
 
@@ -240,7 +240,7 @@ final class ArrangeTests: PanelCase {
         try await wait("the book reads its facts ahead", until: { book.spots.standing("a") != nil && !book.isReading })
         await book.building?.value
         let builds = book.builds
-        model.arrange()
+        model.openHub()
         nonisolated(unsafe) var writes = 0
         withObservationTracking({
             _ = book.spots
@@ -257,7 +257,7 @@ final class ArrangeTests: PanelCase {
 
     func testHidingThePaneDropsTheTipOfItsCard() async throws {
         try await spots(["a"])
-        model.arrange()
+        model.openHub()
         model.tip = SpotTip(id: "a", anchor: .leadingCorner, text: "Turn off")
 
         model.togglePane()
@@ -268,7 +268,7 @@ final class ArrangeTests: PanelCase {
 
     func testInArrangeTheSideArrowsMoveTheSelection() async throws {
         try await spots(["a", "b", "c"])
-        model.arrange()
+        model.openHub()
         let start = try XCTUnwrap(model.placements.firstIndex { $0.column == 0 })
 
         model.selection = .card(start)
@@ -284,7 +284,7 @@ final class ArrangeTests: PanelCase {
         try await spots(names)
         _ = try model.files.config.change { $0.arrangement.arrange(names) }
         await model.reload()
-        model.arrange()
+        model.openHub()
         XCTAssertGreaterThan(model.visible.count, 8)
         let ways = ["right": (1, 0), "down": (0, 1), "left": (-1, 0), "up": (0, -1)]
         for start in [0, model.visible.count - 1] {
@@ -333,7 +333,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertTrue(model.hub.session.showsHideDrop)
 
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
 
         XCTAssertFalse(model.hub.session.showsHideDrop)
         XCTAssertFalse(model.isOverHideDrop)
@@ -475,7 +475,7 @@ final class ArrangeTests: PanelCase {
         XCTAssertTrue(model.settingsBook.undo.canUndo)
 
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
         model.undoArrange()
 
         XCTAssertEqual(place(of: "b")?.cell, moved)

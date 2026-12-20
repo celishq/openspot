@@ -207,7 +207,7 @@ final class AlertsTests: PanelCase {
         XCTAssertFalse(model.showsAlerts)
         model.search("")
         XCTAssertTrue(model.showsAlerts)
-        model.arrange()
+        model.openHub()
         XCTAssertFalse(model.showsAlerts)
         model.closeHub(givesPanel: true)
         XCTAssertTrue(model.showsAlerts)

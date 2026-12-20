@@ -78,7 +78,7 @@ extension SpotsModel {
     private func start(_ next: AccessGrant, from source: String? = nil, isNew: Bool = true) -> Bool {
         grantWatch?.cancel()
         let ask = runs.accessSheet
-        let inWindow = ask.map { !runs.floating.contains($0) && (isPanelOverHub || openSheetID != $0) } == true && settingsBook.isOpen && (isPanelHidden || isHubOpen || isPanelOverHub)
+        let inWindow = ask.map { !runs.floating.contains($0) && (isPanelOverHub || openSheetID != $0) } == true && settingsBook.isOpen && (isPanelHidden || hubState != .closed)
         if inWindow, isPanelOverHub { returnToHub() }
         walk.begin(next, inWindow: inWindow)
         keepGrant()

@@ -14,7 +14,7 @@ struct SpotArrangeHeader: View {
                 .foregroundStyle(SpotTheme.ink)
             Spacer()
             SpotSegments("Columns", selection: Binding(get: { columns }, set: { model.set(columns: $0) }), options: OpenspotCore.PanelLayout.widths.map { ("\($0)", $0) })
-            SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.arrange() }
+            SpotRoundButton(icon: .symbol("arrow.up.left.and.arrow.down.right"), label: "Arrange", look: .strong) { model.openHub() }
                 .help("Arrange")
         }
         .padding(.leading, SpotTokens.padding + SpotTokens.glyphInset)

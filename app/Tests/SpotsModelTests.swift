@@ -868,7 +868,7 @@ final class SpotsModelTests: PanelCase {
         try script("other", toml: "", "printf 'item=a\\ntitle=A\\n'")
         try await model.reloadOnPanel()
         model.selection = .card(1)
-        model.arrange()
+        model.openHub()
 
         model.panelWillHide()
 
@@ -1878,7 +1878,7 @@ final class SpotsModelTests: PanelCase {
         model.followHint()
         let panel = model.panelHint
 
-        model.arrange()
+        model.openHub()
 
         XCTAssertNotEqual(model.panelHint, panel)
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
@@ -2022,7 +2022,7 @@ final class SpotsModelTests: PanelCase {
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
 
-        let begin = await hintTakes { model.arrange() }
+        let begin = await hintTakes { model.openHub() }
         let end = await hintTakes { model.closeHub(givesPanel: true) }
 
         XCTAssertEqual(begin, 1)
@@ -2035,7 +2035,7 @@ final class SpotsModelTests: PanelCase {
         try await followThreeCards()
         XCTAssertTrue(model.showsBackdrop)
 
-        model.arrange()
+        model.openHub()
         XCTAssertFalse(model.showsBackdrop)
         model.closeHub(givesPanel: true)
 
@@ -2050,7 +2050,7 @@ final class SpotsModelTests: PanelCase {
         model.holdCommand(true)
         model.arrangeByKey()
 
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
         XCTAssertEqual(model.panelHint, HintWords(model.hint))
@@ -2058,7 +2058,7 @@ final class SpotsModelTests: PanelCase {
 
     func testLeavingEditSpotsByACutWritesTheHintInTheCutsOwnTransaction() async throws {
         try await followThreeCards()
-        model.arrange()
+        model.openHub()
         await hopsEnd()
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
@@ -2072,7 +2072,7 @@ final class SpotsModelTests: PanelCase {
 
     func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
-        model.arrange()
+        model.openHub()
         model.selection = .card(2)
         await hopsEnd()
         let writes = host.hintWrites.count
@@ -2080,7 +2080,7 @@ final class SpotsModelTests: PanelCase {
         let joined = host.joinedHints.count
 
         model.closeHub(givesPanel: true)
-        try await wait("arrange ends", until: { model.arranging == nil })
+        try await wait("arrange ends", until: { !model.isArranging })
 
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
@@ -2576,7 +2576,7 @@ final class SpotsModelTests: PanelCase {
         try await wait("the New spot sheet") { model.openSheetID == "new" }
 
         model.closeSheet(moving: false)
-        model.arrange()
+        model.openHub()
         XCTAssertTrue(model.handleKey(ActionKey(name: "n", isCommand: true)))
         XCTAssertFalse(model.isArranging)
         try await wait("the New spot sheet from Arrange") { model.openSheetID == "new" }
@@ -2589,7 +2589,7 @@ final class SpotsModelTests: PanelCase {
         model.query = "edit spots"
         XCTAssertEqual(model.visible.first?.id, "store")
 
-        model.arrange()
+        model.openHub()
         XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.query, "")
     }

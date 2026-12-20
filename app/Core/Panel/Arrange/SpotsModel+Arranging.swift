@@ -7,28 +7,30 @@ extension SpotsModel {
         entry.item == nil ? SpotSize.all : [entry.size]
     }
 
-    func begin(_ mode: ArrangeMode, at tab: HubTab = .spots) {
+    func enterArrange(motion: PanelMotion?, _ mode: () -> Void) {
+        leaveMenu()
+        missedSearch.drop()
+        letGo = nil
+        change(motion) {
+            mode()
+            query = ""
+            forgetArrangements()
+            updateVisible()
+        }
+        hideAttachments()
+    }
+
+    func beginQuickArrange() {
         asOnePress {
             guard openSheetID == nil else { return }
-            leaveMenu()
-            missedSearch.drop()
-            if mode == .hub { openHubStore() }
-            letGo = nil
-            change(mode == .hub ? nil : .move) {
-                if mode == .hub { hubState = .front } else { isQuickArranging = true }
-                query = ""
-                forgetArrangements()
-                updateVisible()
-            }
-            if mode == .hub { showHubWindow(at: tab) }
-            hideAttachments()
+            enterArrange(motion: .move) { isQuickArranging = true }
         }
     }
 
     func arrangeByKey() {
         guard command == .held, !isArranging, openSheetID == nil, menu == nil, form == nil, recording == nil,
               query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        begin(.quick)
+        beginQuickArrange()
     }
 
     func holdCommand(_ isHeld: Bool) {

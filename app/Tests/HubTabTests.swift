@@ -13,16 +13,16 @@ final class HubTabTests: PanelCase {
         try keepStore()
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         try script("beta", toml: "title = 'Beta'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         try await wait("Discover lists the store", until: { hub.store.count == 2 })
     }
 
     func testEachTabKeepsItsPickScrollAndFoldsAcrossASwitchAndAReopenWhichOpensTheSpotsTabUnlessToldOtherwise() async throws {
-        try await arrange()
+        try await openHub()
         model.pick("beta")
         hub.keep(listOffset: 80)
 
@@ -40,12 +40,12 @@ final class HubTabTests: PanelCase {
         XCTAssertEqual(hub.picked, "paste")
         XCTAssertEqual(hub.listStart, .offset(40))
         model.closeHub(givesPanel: true)
-        model.arrange()
+        model.openHub()
         XCTAssertEqual(hub.tab, .spots)
         XCTAssertEqual(hub.picked, "beta")
         XCTAssertEqual(hub.listStart, .offset(80))
         model.closeHub(givesPanel: true)
-        model.arrange(at: .store)
+        model.openHub(at: .store)
         XCTAssertEqual(hub.tab, .store)
         XCTAssertEqual(hub.picked, "paste")
         XCTAssertEqual(hub.listStart, .offset(40))
@@ -66,7 +66,7 @@ final class HubTabTests: PanelCase {
     }
 
     func testAnOpenThatNamesNoTabReopensTheTabYouLeft() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .store)
         model.closeHub(givesPanel: true)
 
@@ -79,7 +79,7 @@ final class HubTabTests: PanelCase {
     }
 
     func testBackReturnsToTheTabYouLeftAndAStorePageOpensInTheStoreTab() async throws {
-        try await arrange()
+        try await openHub()
         model.pick("beta")
 
         model.show(tab: .store)
@@ -95,7 +95,7 @@ final class HubTabTests: PanelCase {
     }
 
     func testSettingsIsItsOwnTabOfTheAccountAndOpenspotsPagesAndOpenspotsSettingsOpenThereWhileASpotsOpensInSpots() async throws {
-        try await arrange()
+        try await openHub()
         let pages = ["openspot:account", "openspot:general", "openspot:look", "openspot:keyboard", "openspot:context-menu", "openspot:access", "openspot:developer"]
 
         XCTAssertEqual(HubTab.allCases, [.settings, .spots, .store])
@@ -118,7 +118,7 @@ final class HubTabTests: PanelCase {
     }
 
     func testImportAddsAFolderOfSpotsToTheStoreTab() async throws {
-        try await arrange()
+        try await openHub()
         let extra = folder.appendingPathComponent("extra", isDirectory: true)
         try "#!/bin/sh\necho one\n".writeScript(to: extra.appendingPathComponent("zone.spot/zone.sh"), toml: "title = 'Zone'")
 
@@ -128,7 +128,7 @@ final class HubTabTests: PanelCase {
     }
 
     func testASearchEndsWithTheCountOfMatchesInTheOtherTabWhichSwitchesWithTheSameQuery() async throws {
-        try await arrange()
+        try await openHub()
 
         model.searchHub("paste")
 
@@ -145,7 +145,7 @@ final class HubTabTests: PanelCase {
     }
 
     func testASearchInSpotsCountsTheMatchesOfSettingsWhichListsThemInItsTab() async throws {
-        try await arrange()
+        try await openHub()
         await model.settingsBook.read()
 
         model.searchHub("keyboard")
@@ -157,7 +157,7 @@ final class HubTabTests: PanelCase {
     }
 
     func testTheListHidesAndShowsOnTheMoveMotion() async throws {
-        try await arrange()
+        try await openHub()
         XCTAssertTrue(hub.isListShown)
 
         host.motions = []

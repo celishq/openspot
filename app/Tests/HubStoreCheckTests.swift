@@ -21,22 +21,22 @@ final class HubStoreCheckTests: PanelCase {
         try await wait("the store reads its shelves ahead", until: { store.reads > 0 })
         XCTAssertEqual(relay.asks, 0)
 
-        model.arrange()
+        model.openHub()
         try await wait("the open Hub asks the relay", until: { self.relay.asks > 0 })
     }
 
     func testTheHubAsksTheRelayOnceItsCopyIsHalfAMinuteOld() async throws {
         let store = places().defaultStore(in: Config())
         let start = clock.time
-        model.arrange()
+        model.openHub()
         try await wait("the open Hub keeps a copy", until: { store.copy.readRecord()?.checked == start })
         model.closeHub(givesPanel: true)
         clock.advance(by: 29)
-        model.arrange()
+        model.openHub()
         try await wait("the Hub reads its kept store", until: { (self.model.hubStore?.reads ?? 0) > 0 })
         model.closeHub(givesPanel: true)
         clock.advance(by: 2)
-        model.arrange()
+        model.openHub()
         try await wait("the Hub asks again past 30 s", until: { store.copy.readRecord()?.checked == start.addingTimeInterval(31) })
     }
 
@@ -46,7 +46,7 @@ final class HubStoreCheckTests: PanelCase {
         try FileManager.default.createDirectory(at: stores, withIntermediateDirectories: true)
         let lock = open(stores.appendingPathComponent(".relay.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
         XCTAssertEqual(flock(lock, LOCK_EX), 0)
-        model.arrange()
+        model.openHub()
         try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
         let store = try XCTUnwrap(model.hubStore)
         let source = try XCTUnwrap(store.sources.first { $0.relay != nil })
@@ -66,7 +66,7 @@ final class HubStoreCheckTests: PanelCase {
         try relayStore.keepEachSpot(checked: clock.time)
         let lock = open(stores.appendingPathComponent(".relay.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
         XCTAssertEqual(flock(lock, LOCK_EX), 0)
-        model.arrange()
+        model.openHub()
         try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
         let store = try XCTUnwrap(model.hubStore)
         XCTAssertEqual(store.stores.first { $0.isRelay }?.spots, [])
@@ -97,7 +97,7 @@ final class HubStoreCheckTests: PanelCase {
     func testAnOpenStoreShowsTheCopyOfARefreshThatItDidNotStart() async throws {
         let relayStore = places().defaultStore(in: Config())
         try relayStore.keepEachSpot(checked: clock.time)
-        model.arrange()
+        model.openHub()
         try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
         let store = try XCTUnwrap(model.hubStore)
         try await wait("the store shows the relay with no spot") { store.stores.first { $0.isRelay }?.spots == [] }
@@ -112,7 +112,7 @@ final class HubStoreCheckTests: PanelCase {
     func testAnOpenStoreShowsTheFailureOfARefreshThatItDidNotStart() async throws {
         let relayStore = places().defaultStore(in: Config())
         try relayStore.keepEachSpot(checked: clock.time)
-        model.arrange()
+        model.openHub()
         try await wait("the open Hub reads its store") { (self.model.hubStore?.reads ?? 0) > 0 }
         let store = try XCTUnwrap(model.hubStore)
         let source = try XCTUnwrap(store.sources.first { $0.relay != nil })
