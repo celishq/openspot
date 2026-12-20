@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -27,9 +28,14 @@ extension SpotsModel {
         arrange(at: tab ?? hub.tab)
     }
 
+    public func flattenPane() {
+        guard isHubOpen, !hub.isPaneFlat else { return }
+        snap { hub.isPaneFlat = true }
+    }
+
     @discardableResult
-    public func raisePanel() -> Bool {
-        asOnePress {
+    public func raisePanel(still: CGImage? = nil) -> Bool {
+        let isRaised = asOnePress {
             guard isHubOpen else { return false }
             leaveMenu()
             stopDragWait()
@@ -44,13 +50,15 @@ extension SpotsModel {
                 carry = nil
                 pointerMove = nil
                 selection = .card(0)
+                hub.paneStill = still
                 forgetArrangements()
                 updateVisible()
             }
             takePanePreview()
-            host.stow(false)
             return true
         }
+        if isRaised { host.stow(false) }
+        return isRaised
     }
 
     public func returnToHub() {
@@ -63,6 +71,8 @@ extension SpotsModel {
         if form != nil { form = nil }
         snap {
             isPanelOverHub = false
+            hub.paneStill = nil
+            hub.isPaneFlat = false
             arranging = .hub
             query = ""
             selection = .card(0)
@@ -89,6 +99,7 @@ extension SpotsModel {
             if mode == .hub {
                 openHub(at: tab)
                 if hub.isFilled { hub.isFilled = false }
+                if hub.isPaneFlat { hub.isPaneFlat = false }
                 host.showHub(true)
                 host.stow(true)
                 host.nextFrame { [self] in fillHub() }
@@ -155,6 +166,7 @@ extension SpotsModel {
 
     private func leaveHubUnder() {
         isPanelOverHub = false
+        hub.paneStill = nil
         hub.close()
         host.showHub(false)
         closeHubData()

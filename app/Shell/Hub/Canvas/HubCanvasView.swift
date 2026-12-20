@@ -18,6 +18,7 @@ struct HubCanvasView: View {
                         SpotsView(model: model, drawsMenu: false)
                             .animation(nil) { $0.spotShown(!model.isPanelOverHub) }
                             .disabled(model.isPanelOverHub)
+                            .transformEnvironment(\.spotMaterial) { if model.hub.isPaneFlat { $0 = .flat } }
                             .frame(width: panel.width, height: panel.height)
                             .animation(SpotMotion.zoom) { $0.scaleEffect(scale, anchor: .topLeading) }
                             .offset(x: SpotTokens.hubMargin, y: SpotTokens.hubTop)
@@ -30,6 +31,7 @@ struct HubCanvasView: View {
                 .frame(minWidth: canvas.pane.width, minHeight: canvas.pane.height, alignment: .top)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .overlay { HubPaneStill(model: model) }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] in model.keepCanvas(pane: $0) }
         .gesture(MagnifyGesture().onEnded { [model] in
             guard abs($0.magnification - 1) > SpotTokens.hubPinchStep else { return }

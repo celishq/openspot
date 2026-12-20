@@ -105,6 +105,26 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.raisePanel())
     }
 
+    func testTheRaisedPanelShowsWithItsOwnHintAndThePictureOfTheCopyStaysUntilItHides() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        model.followHint()
+        try await openHub()
+        let context = try XCTUnwrap(CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let still = try XCTUnwrap(context.makeImage())
+        host.hintsAtStow = []
+
+        model.flattenPane()
+        model.raisePanel(still: still)
+
+        XCTAssertEqual(host.hintsAtStow, [HintWords(model.hint)])
+        XCTAssertTrue(model.hub.paneStill === still)
+        XCTAssertTrue(model.hub.isPaneFlat)
+        model.panelWillHide()
+        XCTAssertNil(model.hub.paneStill)
+        XCTAssertFalse(model.hub.isPaneFlat)
+    }
+
     func testHidingThePanelOverTheHubTakesTheHubBackWithThePanelsSearchGone() async throws {
         try await spots(["a", "b"])
         model.isShown = true

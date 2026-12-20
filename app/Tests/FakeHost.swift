@@ -234,8 +234,11 @@ final class FakeHost: SpotsHost {
     var stows: [Bool] = []
     var rooms: [String] = []
 
+    var hintsAtStow: [HintWords] = []
+
     func stow(_ isStowed: Bool) {
         stows.append(isStowed)
+        if let hint = model?.panelHint { hintsAtStow.append(hint) }
         rooms.append(isStowed ? "stow" : "show")
     }
 
