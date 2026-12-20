@@ -145,6 +145,7 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 | Prefix                                           | Tailwind            | Applies                                          |
 | ------------------------------------------------ | ------------------- | ------------------------------------------------ |
 | `card:`, `sheet:`, `menubar:`, `notification:`, `peek:`, `attachments:` | none | In that [place](../../SPOTS.md#places). |
+| `hint:`                                         | none                | In the panel's hint, while its card, or its page, is selected. |
 | `small:`, `wide:`, `square:`, `strip:`, `large:` | none                | On a card of that size.                          |
 | `hover:`                                         | yes                 | While the pointer is over it.                    |
 | `pressed:`                                       | `active:`           | While it's pressed.                              |
@@ -157,5 +158,7 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 - Prefixes combine, as in `card:hover:bg-tile`.
 - With no block of `menubar:flex`, the menu bar shows the spot's icon. There, a ring shows as a small ring, a
   `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
+- With `class=hidden hint:flex`, a `text` or an `item` gives its words to the hint, before the keys. Openspot lays out
+  the hint.
 - A class with more prefixes wins over one with fewer.
 

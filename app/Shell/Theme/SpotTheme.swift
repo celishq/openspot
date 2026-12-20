@@ -48,7 +48,8 @@ enum SpotTheme {
     @MainActor static var secondary: Double { current.secondary }
     static let glassFadeReach = 3.0
     static let dragFill = 0.4
-    static let alertDotDim = 0.4
+    static let stackDotDim = 0.4
+    static let alertDotDim = stackDotDim
     static let hover = 0.08
     @MainActor static var menuDim: Double { current.menuDim }
     static let shineDim = 0.45

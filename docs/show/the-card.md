@@ -120,6 +120,94 @@ The list in [`size`](../reference/spot-toml.md#size) keeps the card four cells w
 two rows high while a build has failed. The card grows from nothing when the file appears, the next time the panel
 opens.
 
+## Show pages on the card
+
+When your spot has several things to show, such as builds that wait for you, give each one a page. A `box` with
+`role=stack` makes each `box` inside it a page, and the card shows one page at a time, with a dot for each.
+
+`builds.spot/spot.toml`:
+
+```toml
+main = "builds.sh"
+title = "Builds"
+icon = "hammer"
+
+[on]
+"openspot.panel.open" = true
+every = 60
+
+[actions.approve]
+title = "Promote"
+
+[actions.reject]
+title = "Cancel"
+```
+
+`builds.spot/builds.sh`:
+
+```sh
+#!/bin/sh
+case "$1" in
+  show | every)
+    cat <<'FRAME'
+frame=
+class=gap-inner
+
+box=builds
+role=stack
+class=card:flex
+
+box=b412
+parent=builds
+class=gap-inner
+
+text=t412
+parent=b412
+class=font-title
+value=Promote build 412?
+
+text=left412
+parent=b412
+class=hidden hint:flex
+value=9m left
+
+button=reject
+parent=b412
+title=Cancel
+shortcut=backspace
+
+button=approve
+parent=b412
+title=Promote
+shortcut=return
+data.build=412
+
+box=b413
+parent=builds
+
+text=t413
+parent=b413
+class=font-title
+value=Build 413 passed
+FRAME
+    ;;
+  approve)
+    build=$(sed -n 's/^input\.openspot\.item\.data\.build=//p')
+    echo "Promoting build $build" >&2
+    ;;
+esac
+```
+
+- `←` and `→` step the pages while the card is selected, and leave the stack at its ends. A swipe and a click on a dot
+  step them too.
+- Return presses Promote and `⌫` presses Cancel, since each names its key with `shortcut`. The hint names both keys.
+- `class=hidden hint:flex` shows "9m left" in the hint while the page shows. Builds prints the frame again every minute,
+  so the words count down.
+- A press of Promote sends the shown page's id, `b412`, and the button's `data.build`, so `approve` knows which build
+  to promote.
+
+[Rules of a stack](../reference/blocks.md#rules-of-a-stack) lists the rest.
+
 ## Show it in the menu bar
 
 Use the menu bar when people want the value in sight while they work. Add `"menubar"` to
@@ -138,3 +226,4 @@ People can then turn on Show in the menu bar in your spot's Settings. The menu b
 - [Run every minute or on a schedule](../react/on-a-schedule.md) keeps the value fresh.
 - [Answer as people type](../react/typing.md) shows your items in the panel's search.
 - [Selected blocks](../reference/blocks.md#selected-blocks) says what a press of the card runs.
+- [Prefixes](../reference/classes.md#prefixes) places a block in the hint.

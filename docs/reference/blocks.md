@@ -104,7 +104,7 @@ A `box` lays out its children in the order you print them.
 
 | Key          | Value            | Default | Is                                                |
 | ------------ | ---------------- | ------- | ------------------------------------------------- |
-| `role`       | `list` or `peek` | none    | Makes it the list of the frame, or a peek.        |
+| `role`       | `list`, `peek` or `stack` | none | Makes it the list of the frame, a peek, or a [stack](#rules-of-a-stack). |
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
 | `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
@@ -160,6 +160,18 @@ detail=postgres
 - `new=<action>` names the action that makes a new item, such as `new=new`. While the search is empty, the list starts
   with an item titled by that action, selected, so Return runs it. When the search finds nothing and the action takes
   text, Return runs it with the search as its first text input.
+
+#### Rules of a stack
+
+- `role=stack` makes each child `box` a page of the card. The card shows one page at a time, with a dot for each page
+  under it.
+- While the card is selected, `←` and `→` step the pages, and leave the stack at its first and last page for the next
+  card. A swipe with two fingers and a click on a dot step them too.
+- A frame holds one stack, and a stack shows its first 20 pages.
+- A page keeps its place when your spot prints the frame again, as long as its `box` keeps its id.
+- A button, a key and a [`hint:`](classes.md#prefixes) block of a page work only while the page shows. A press of a
+  button of the card sends the shown page's id as `input.openspot.item`, then the button's `data.<key>`.
+- On the sheet, a stack lays out its pages as a `box` does.
 
 ## Items
 
@@ -381,6 +393,8 @@ confirm=Clearing all.
 
 - A button that acts on no item shows its `wait` in the sheet's foot.
 - `shortcut` takes `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`.
+- On a card, `shortcut=return` and `shortcut=backspace` take the key with no modifier while the card is selected, and the
+  hint names it.
 - `scope=item` makes the button an action of the `⌘K` menu of the selected block. `scope=spot` makes it an action of
   the spot's menu.
 - With `placeholder`, the button is a command that takes typed text, such as `45`.

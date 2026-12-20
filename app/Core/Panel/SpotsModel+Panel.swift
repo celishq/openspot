@@ -61,6 +61,7 @@ extension SpotsModel {
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
         guard !isOnAlerts else { return moveFromAlerts(dx: dx, dy: dy) }
+        if dy == 0, !toEdge, stepPage(by: dx) { return }
         guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
         if dy < 0, showsAlerts, toEdge || panel.neighbour(of: selected, in: placements, dx: 0, dy: dy) == nil { return selection = .alerts }
         var target = selected
