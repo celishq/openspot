@@ -274,7 +274,7 @@ Prints the seconds since your spot kept `<name>`, or nothing.
 Needs no use. Works in a read. Any spot can run it.
 
 Keeps stdin as `<name>`. When the value changed, Openspot asks your spot again for the panel's search, shows its
-open sheet again, and reads the rows of its [`[item]` settings](spot-toml.md#item-the-rows-your-spot-gives) again.
+open sheet again, shows its card again while the open panel holds it, and reads the rows of its [`[item]` settings](spot-toml.md#item-the-rows-your-spot-gives) again.
 
 - A spot keeps 16 MB at most.
 - The cache lives in Openspot's caches folder and lasts through a restart. Openspot may drop it from memory when the
