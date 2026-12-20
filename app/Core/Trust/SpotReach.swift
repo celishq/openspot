@@ -65,20 +65,20 @@ public struct SpotReach: Equatable, Sendable {
     public var level: SpotLevel {
         if isFull { return .fullAccess }
         switch (reads, sends != .nowhere) {
-        case (false, false): return .keepsToItself
-        case (true, false): return .reads
-        case (false, true): return .sends
-        case (true, true): return .readsAndSends
+        case (_, false): return .staysOnYourMac
+        case (false, true): return .sendsWhatYouGive
+        case (true, true): return .sharesYourData
         }
     }
 
-    public var line: String {
-        switch level {
-        case .keepsToItself: "Keeps to itself. It can't read your files or reach the internet, and gets only what you give it."
-        case .reads: "Reads \(Self.listed(read)). It has no way to send anything."
-        case .sends: (sendSites.map { "Sends only to \(Self.listed($0))." } ?? "Can reach the internet.") + " It can't read your files, and gets only what you give it."
-        case .readsAndSends: "Reads \(Self.listed(read)) and sends to \(sendSites.map(Self.listed) ?? "any site")."
-        case .fullAccess: "Can do everything you can. Use it only if you trust its author."
+    public func line(runsByItself: Bool) -> String {
+        let when = runsByItself ? "also when you aren't using it" : "only when you use it"
+        let sites = sendSites.map(Self.listed) ?? "any site"
+        return switch level {
+        case .staysOnYourMac: reads ? "Stays on your Mac. It reads \(Self.listed(read)), \(when)." : "Stays on your Mac. It gets only what you give it."
+        case .sendsWhatYouGive: "Sends only what you give it, to \(sites). It can't read your files."
+        case .sharesYourData: "Shares your data. It reads \(Self.listed(read)) and sends what it reads to \(sites), \(when)."
+        case .fullAccess: "Full access. It can do everything you can. Install it only if you trust the developer."
         }
     }
 

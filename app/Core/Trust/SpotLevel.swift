@@ -1,33 +1,30 @@
 import Foundation
 
 public enum SpotLevel: String, CaseIterable, Sendable {
-    case keepsToItself = "keeps-to-itself"
-    case reads
-    case sends
-    case readsAndSends = "reads-and-sends"
+    case staysOnYourMac = "stays-on-your-mac"
+    case sendsWhatYouGive = "sends-what-you-give"
+    case sharesYourData = "shares-your-data"
     case fullAccess = "full-access"
 
     public var title: String {
         switch self {
-        case .keepsToItself: "Keeps to itself"
-        case .reads: "Reads"
-        case .sends: "Sends"
-        case .readsAndSends: "Reads and sends"
-        case .fullAccess: "Full access"
+        case .staysOnYourMac: "Stays on Your Mac"
+        case .sendsWhatYouGive: "Sends Only What You Give It"
+        case .sharesYourData: "Shares Your Data"
+        case .fullAccess: "Full Access"
         }
     }
 
     public var symbol: String {
         switch self {
-        case .keepsToItself: "lock.shield"
-        case .reads: "eye"
-        case .sends: "paperplane"
-        case .readsAndSends: "exclamationmark.triangle"
+        case .staysOnYourMac: "lock.shield"
+        case .sendsWhatYouGive: "paperplane"
+        case .sharesYourData: "exclamationmark.triangle"
         case .fullAccess: "exclamationmark.shield.fill"
         }
     }
 
     public var isMarked: Bool {
-        self != .keepsToItself
+        self == .sharesYourData || self == .fullAccess
     }
 }

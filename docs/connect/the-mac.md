@@ -68,7 +68,7 @@ Some commands also need a permission that macOS gives Openspot, such as Accessib
 
 Without the use `network`, your spot can't reach the network. It reads and writes only
 its own folder, its [data folder](../remember/data.md), the temp folders, what people give it and the folders of
-[`files`](../remember/settings.md#reach-only-some-folders). [The sandbox](../../TRUST.md#the-sandbox) says what else
+[`files`](../remember/settings.md#reach-only-some-folders). [The sandbox](../reference/sandbox.md) says what else
 it holds.
 
 ## The whole spot

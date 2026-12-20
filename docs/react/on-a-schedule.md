@@ -60,7 +60,7 @@ Unlike `every`, a scheduled run may change the Mac. [The words](../reference/pro
 each word, and what happens to a time missed while your Mac slept.
 
 When you put a spot in your spots folder yourself, Openspot asks you to allow its schedule; see
-[A spot that had no review](../../TRUST.md#a-spot-that-had-no-review).
+[A spot that had no review](../use/review.md#a-spot-that-had-no-review).
 
 ## Run once, at a time
 

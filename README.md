@@ -54,13 +54,14 @@ brew install --cask celishq/tap/openspot
 - [Your first spot](docs/first-spot.md) builds Ports, a list of the programs that listen on a port.
 - [How Openspot works](SPOTS.md) maps what a spot can do, one goal at a time.
 - [Use Openspot](MANUAL.md) shows the panel, its keys, the Store and themes.
-- [Trust in Openspot](TRUST.md) shows what Openspot tells you about a spot before and after it runs.
+- [Trust in Openspot](TRUST.md) says why a spot can read your things or send to the internet, but not both.
 - [Glossary](GLOSSARY.md) gives each word of Openspot its one meaning.
 
 ## Security
 
-Each spot declares what it uses, and Openspot blocks every call it didn't declare. A sandbox keeps each spot off the
-network and limits where it writes, unless it asks. No sandbox stops everything, so every spot ships as source you can read
+Your data can leak only when one spot both reads it and sends it. So a spot reads your things or sends to the internet,
+but not both, unless it names each folder it reads and each site it sends to. Each spot declares what it uses, and a
+sandbox blocks every call it didn't declare. No sandbox stops everything, so every spot ships as source you can read
 before you add it. [Trust in Openspot](TRUST.md) has the details.
 
 ## Contributing

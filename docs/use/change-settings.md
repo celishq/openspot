@@ -76,7 +76,13 @@ When the last permission is on, a spot with a view opens.
 Allow… also allows what a spot tried but didn't ask for, such as the network. In Terminal,
 `openspot spot allow <id> <use>` does the same.
 
-[Trust in Openspot](../../TRUST.md#needs-attention-and-privacy) explains each state of a spot.
+A spot that can't run yet shows a lock on its card. When you press the card, the panel asks for the permission it lacks.
+If the spot tried a use it didn't name, pressing the card opens Settings at the spot. When only one action of a spot
+needs a permission, such as Paste, the spot still opens, and the action shows a lock in its `⌘K` menu until macOS grants
+the permission.
+
+Privacy lists each permission that a spot needs, the spots that need it, and whether macOS allows it. The permissions
+that no spot needs fold into one row. [The sandbox](../reference/sandbox.md) says what a spot can reach once it runs.
 
 ## Start over
 

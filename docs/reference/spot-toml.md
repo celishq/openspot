@@ -226,7 +226,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
-A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](../../TRUST.md#the-sandbox) says what `network`
+A program of the Mac, such as `open <url>`, needs no use, and [The sandbox](sandbox.md) says what `network`
 and `files` open. A spot needs a permission when a call of one of its own uses needs it. When a call only may need a
 permission, Openspot asks for it at the first use, and it never stops the spot.
 
@@ -242,7 +242,7 @@ answers you in Terminal and such a spot, and refuses any other spot.
 
 A call whose use `spot.toml` doesn't name fails. Openspot tells people once a day for each spot and use. Until they
 allow it, the spot shows Needs permission in Settings; see
-[Let a spot use what it was refused](../../TRUST.md#let-a-spot-use-what-it-was-refused).
+[A use the spot didn't name](sandbox.md#a-use-the-spot-didnt-name).
 
 `openspot check spots` can't find such a call, because only a run shows it. `openspot spot stats` lists each one.
 
@@ -282,7 +282,7 @@ names each one, with why, and the review shows each:
 - A spot with both `spots` and `timeline` can read the timelines of other spots, so its level counts it as reading.
 - `[uses.app]` lists the calls your spot makes, such as `"panel press"`. Any other call of `app` fails.
 - `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
-  Full access, since these reach every spot's data or the app itself. See [A spot reads or sends](../../TRUST.md#a-spot-reads-or-sends).
+  Full Access, since these reach every spot's data or the app itself. See [What each level means](../../TRUST.md#what-each-level-means).
 
 ## [uses.network]
 
