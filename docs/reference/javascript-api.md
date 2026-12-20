@@ -76,7 +76,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | Method | What it does |
 | ------ | ------------ |
 | <a id="envnounverb"></a>`env.<noun>.<verb>()` | An `openspot` command: its words in order, then an object of its inputs, then its flags, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. |
-| <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. `env.raise("Push?", { approve: "Push", reject: "Cancel" })` takes its options the same way. |
+| <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. `env.alert("Push?", { approve: "Push", reject: "Cancel" })` takes its options the same way. |
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
 | <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[uses.network]`](spot-toml.md#usesnetwork). |

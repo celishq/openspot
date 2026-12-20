@@ -1,21 +1,21 @@
 import Foundation
 
 enum AlertCall: NounCall {
-    case raise(PanelAlert.Source)
+    case show(PanelAlert.Source)
     case remove(String)
 
-    static let noun = CommandNoun("raise", verbs: [
+    static let noun = CommandNoun("alert", verbs: [
         CommandVerb("--remove", "<id>", rule: CallRule(flags: .needsApp)) { $0.one.map(Self.remove) },
         CommandVerb(
             "", "[--approve <words>] [--reject <words>] [--form <blocks>] [--from <name>] \(Notice.form) [<title>]", rule: CallRule(inShow: .waits, flags: .needsApp)
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, let notice = Notice(fit) else { return nil }
-            return Self.raise(PanelAlert.Source(notice: notice, approve: fit.value("--approve"), reject: fit.value("--reject"), form: fit.value("--form"), sender: fit.value("--from")))
+            return Self.show(PanelAlert.Source(notice: notice, approve: fit.value("--approve"), reject: fit.value("--reject"), form: fit.value("--form"), sender: fit.value("--from")))
         }
     ])
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        guard let app = context.app, let runs = context.runs else { return CommandAnswer.notRunning("raise") }
+        guard let app = context.app, let runs = context.runs else { return CommandAnswer.notRunning("alert") }
         let caller = context.caller
         switch self {
         case .remove(let id):
@@ -23,17 +23,17 @@ enum AlertCall: NounCall {
                 await app.removeAlert(PanelAlert.Key(spot: caller?.id, id: id))
                 return CommandAnswer(output: "")
             }
-        case .raise(let given):
+        case .show(let given):
             return {
                 var source = given
                 source.spot = caller
                 if let id = caller?.id, let values = await runs.byID[id]?.fieldValues { source = source.hiding(values) }
-                return await Self.raise(source, at: runs.clock.now(), in: app)
+                return await Self.show(source, at: runs.clock.now(), in: app)
             }
         }
     }
 
-    private static func raise(_ source: PanelAlert.Source, at now: Date, in app: any RunningApp) async -> CommandAnswer {
+    private static func show(_ source: PanelAlert.Source, at now: Date, in app: any RunningApp) async -> CommandAnswer {
         let alert: PanelAlert
         do { alert = try PanelAlert(source, at: now) } catch { return CommandAnswer(failure: error, code: 2) }
         return switch await app.answer(to: alert) {

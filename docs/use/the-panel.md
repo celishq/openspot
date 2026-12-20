@@ -65,7 +65,7 @@ your spots. While you select one that needs an answer, the foot of the panel sho
 
 An alert leaves when you answer or dismiss it, or when its time runs out. One that needs an answer also leaves when its
 program stops. While you search, alerts are hidden.
-[`openspot raise`](../reference/commands-show.md#raise) sends one.
+[`openspot alert`](../reference/commands-show.md#alert) sends one.
 
 ## Move the panel
 

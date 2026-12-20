@@ -17,7 +17,7 @@ final class AlertsTests: PanelCase {
 
     private func work(_ words: [String], _ flags: [String] = []) throws -> CommandAPI.Work {
         let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
-        return try XCTUnwrap(api.work(for: CommandRequest(arguments: ["raise"] + words + flags, folder: folder.path)))
+        return try XCTUnwrap(api.work(for: CommandRequest(arguments: ["alert"] + words + flags, folder: folder.path)))
     }
 
     private func raise(_ words: [String], _ flags: [String] = []) async throws -> Task<CommandAnswer, Never> {
@@ -570,7 +570,7 @@ final class AlertsTests: PanelCase {
 
         let api = CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs)
         for words in [["Push", "this"], ["Push?", "--title", "Pull?"], ["Push?", "--button", "Push"]] {
-            XCTAssertTrue(api.call(of: CommandRequest(arguments: ["raise"] + words, folder: folder.path))?.call is CallFault, "\(words)")
+            XCTAssertTrue(api.call(of: CommandRequest(arguments: ["alert"] + words, folder: folder.path))?.call is CallFault, "\(words)")
         }
     }
 
@@ -587,7 +587,7 @@ final class AlertsTests: PanelCase {
         ]
 
         for words in shown {
-            let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["raise"] + words, folder: folder.path, caller: model.runs.callers.issue(for: try XCTUnwrap(model.runs.byID["deploy"]).spot))))
+            let work = try XCTUnwrap(api.work(for: CommandRequest(arguments: ["alert"] + words, folder: folder.path, caller: model.runs.callers.issue(for: try XCTUnwrap(model.runs.byID["deploy"]).spot))))
             let task = Task { await work() }
             try await wait("the alert") { self.model.alerts.shown != nil }
             let alert = try XCTUnwrap(model.alerts.shown)

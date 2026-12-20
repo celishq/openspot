@@ -14,7 +14,7 @@ openspot notify Saved.
 | `select` | Selects an item of your sheet.              |
 | `spot`   | Opens, pushes and pops the sheet of a spot. |
 | `notify` | Shows and removes notifications.            |
-| `raise`  | Puts an alert on top of the panel.          |
+| `alert`  | Puts an alert on top of the panel.          |
 | `media`  | Plays live media.                           |
 
 ## The sheet
@@ -144,7 +144,7 @@ openspot notify --remove upload
 
 Needs no use. Works in a read. Any spot can run it.
 
-Shows a notification of the words, or of your `--view`. [`raise`](#raise) takes the same title, detail, icon, view, id and time.
+Shows a notification of the words, or of your `--view`. [`alert`](#alert) takes the same title, detail, icon, view, id and time.
 
 | Flag               | Is                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------- |
@@ -197,11 +197,11 @@ Takes your notification with the id away.
 ## An alert
 
 <details>
-<summary><code>raise</code> — Puts an alert on top of the panel, and waits for the answer when it has buttons.</summary>
+<summary><code>alert</code> — Puts an alert on top of the panel, and waits for the answer when it has buttons.</summary>
 
-### raise
+### alert
 
-`openspot raise [--approve <words>] [--reject <words>] [--form <blocks>] [--from <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] [<title>]`
+`openspot alert [--approve <words>] [--reject <words>] [--form <blocks>] [--from <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] [<title>]`
 
 Needs no use. Fails in a read. Any spot can run it.
 
@@ -210,7 +210,7 @@ Shows an alert on top of the panel. Any program can run it, such as a coding age
 With buttons, the alert asks: the command waits, then prints the button that the person pressed.
 
 ```sh norun
-openspot raise --from deploy.sh --timeout 10m \
+openspot alert --from deploy.sh --timeout 10m \
   --title "Promote build 412 to production?" --detail "14 commits, 2 migrations." \
   --approve Promote --reject Cancel
 ```
@@ -223,7 +223,7 @@ With no buttons, the alert only tells: the command ends at once with `0` and pri
 person dismisses it with `⌫` or its time runs out.
 
 ```sh norun
-openspot raise --from CI --title "Nightly build passed" --detail "412 tests in 6 minutes."
+openspot alert --from CI --title "Nightly build passed" --detail "412 tests in 6 minutes."
 ```
 
 | Flag                  | Is                                                                                 |
@@ -237,7 +237,7 @@ openspot raise --from CI --title "Nightly build passed" --detail "412 tests in 6
 | `--view <blocks>`     | The whole card, in place of the default view.                                      |
 | `--id <id>`           | Its id. A later call with the same id changes it in place.                         |
 | `--timeout <time>`    | How long it stays, such as `90s`, `10m` or `2h`, and 24 hours at most. It's `1h` by default, or `24h` with no buttons. |
-| `--from <name>`       | Who raises it, which the default view and the sheet show. An alert from a spot always takes the spot's name. |
+| `--from <name>`       | Who sends it, which the default view and the sheet show. An alert from a spot always takes the spot's name. |
 
 - `panel key` and `panel press` can't answer or dismiss an alert.
 - When you stop a command that waits, its alert leaves the panel. One with no buttons outlives its command, but not a
@@ -250,12 +250,12 @@ openspot raise --from CI --title "Nightly build passed" --detail "412 tests in 6
 
 </details>
 
-### raise with a form
+### alert with a form
 
 `--form` takes `field` blocks, and needs `--approve`, which sends them:
 
 ```sh norun
-openspot raise --title "Two contacts have the same email" --approve Send --form "
+openspot alert --title "Two contacts have the same email" --approve Send --form "
 field=answer
 type=choice
 
@@ -279,12 +279,12 @@ answer=merge
 - A click on the words of the card opens the sheet.
 - With a choice or a `required=true` field, each button opens the sheet too, and only `--approve` has a key.
 
-### raise with a view
+### alert with a view
 
 `--view` draws the card from your [blocks](blocks.md) alone, buttons too:
 
 ```sh norun
-openspot raise --id deploy --title "Promote build 412?" --view "
+openspot alert --id deploy --title "Promote build 412?" --view "
 text=head
 class=font-title
 value=Promote build 412?
@@ -317,12 +317,12 @@ title=Approve
 - The card is as tall as its blocks, from one row to four. What doesn't fit is cut.
 - To send what a script prints, write `--view "$(./card.sh)"`.
 
-### raise again with the same id
+### alert again with the same id
 
-To change an alert while it shows, such as when the error rate moves, raise it again with its `--id`:
+To change an alert while it shows, such as when the error rate moves, send it again with its `--id`:
 
 ```sh norun
-openspot raise --id deploy --title "Promote build 412?" --view "$(./card.sh)"
+openspot alert --id deploy --title "Promote build 412?" --view "$(./card.sh)"
 ```
 
 - The later call gives the whole alert again. It ends at once, and the first call keeps waiting and gets the answer.
@@ -332,11 +332,11 @@ openspot raise --id deploy --title "Promote build 412?" --view "$(./card.sh)"
 - The alerts of a spot have ids of their own. Programs outside a spot share theirs.
 
 <details>
-<summary><code>raise --remove</code> — Takes an alert away.</summary>
+<summary><code>alert --remove</code> — Takes an alert away.</summary>
 
-### raise --remove
+### alert --remove
 
-`openspot raise --remove <id>`
+`openspot alert --remove <id>`
 
 Needs no use. Works in a read. Any spot can run it.
 
