@@ -5,15 +5,15 @@ card, first on your panel. [Answer an alert](the-panel.md#answer-an-alert) says 
 
 ## Send an alert from this Mac
 
-A program on this Mac sends an alert with `openspot spot run alerts send`:
+A program on this Mac sends an alert with `openspot spot run alerts add`:
 
 ```sh norun
-openspot spot run alerts send title="Build passed" detail="412 tests in 6 minutes."
+openspot spot run alerts add title="Build passed" detail="412 tests in 6 minutes."
 ```
 
-It ends at once and prints the alert's id, such as `id=k3x9`.
+An alert with no button ends at once. It prints the alert's id, such as `id=k3x9`.
 
-`send` takes these inputs:
+`add` takes these inputs:
 
 | Input     | Is                                                                        |
 | --------- | ------------------------------------------------------------------------- |
@@ -30,55 +30,83 @@ It ends at once and prints the alert's id, such as `id=k3x9`.
 
 - An alert with no button only tells. It stays until you dismiss it, or for 24 hours.
 - An alert with a button asks. It stays until you answer, or for 1 hour.
-- A `send` with the id of an alert that waits changes that alert in place.
-- `openspot spot run alerts close id=<id>` takes an alert away, as closed.
+- An `add` with the id of an alert that waits changes that alert in place.
+- `openspot spot run alerts remove id=<id>` takes an alert away, as closed.
 - `openspot spot run alerts list` prints the id of each alert that waits.
 
 ## Ask and wait for your answer
 
 A program can stop before a step it shouldn't take alone, and ask you. You stay in the loop:
 
-1. The program sends an alert with buttons.
+1. The program adds an alert with buttons.
 2. The alert shows on your panel.
 3. You press a button, or Return for the main one.
-4. The program reads your answer and goes on.
+4. The program gets your answer and goes on.
 
-The program reads the answer with `openspot spot run alerts answer id=<id>`. Its exit code says whether you answered:
-
-- `0`: the alert ended. It prints `button=approve` or `button=reject`, and each field of its form.
-- `1`: it still waits.
-
-A program waits with a loop:
+An `add` with buttons waits for your answer, in one line:
 
 ```sh norun
-id=$(openspot spot run alerts send title="Delete the build folder?" approve=Delete reject=Keep | sed -n 's/^id=//p')
-until answer=$(openspot spot run alerts answer id="$id" 2>/dev/null); do sleep 2; done
-echo "$answer" | grep -qx button=approve && rm -rf build
+openspot spot run alerts add title="Deploy build 412?" approve=Deploy reject=Cancel && deploy
 ```
 
-An alert that ended with no button prints its status:
+It prints `button=approve` or `button=reject`, and each field of its form, such as `note=Ship it`. Its exit code says
+how the alert ended:
 
-- `status=closed`: you dismissed it, or a program closed it.
-- `status=timeout`: its time ran out.
+- `0`: you pressed a button.
+- `4`: you dismissed it, or a program removed it.
+- `5`: its time ran out.
 
-An id that Alerts doesn't know prints `status=closed`, so a loop always ends.
+So `&& deploy` runs only after an answer. To deploy only on Deploy, check the button:
+
+```sh norun
+answer=$(openspot spot run alerts add title="Deploy build 412?" approve=Deploy reject=Cancel) || exit 1
+[ "$answer" = "button=approve" ] && deploy
+```
+
+A program that lost its call reads the answer with `openspot spot run alerts answer id=<id>`:
+
+- It fails with exit code 1 while the alert waits.
+- It prints `button=`, `status=` and each field. `status` is `answered`, `closed` or `timeout`.
+- An id that Alerts doesn't know prints `status=closed`.
 
 ## Send an alert from a spot
 
-A spot binds Alerts and runs its `send`; see [Talk to other spots](../connect/other-spots.md). In its `spot.toml`:
+A spot binds Alerts and runs its `add`; see [Talk to other spots](../connect/other-spots.md). To hear each answer, it
+names the event `alerts.answered` in `[on]`. In its `spot.toml`:
 
 ```toml
 [bindings]
 alerts = { spot = "alerts" }
+
+[on]
+"alerts.answered" = true
 ```
 
-A spot in JavaScript then sends one with `env.alerts.send()`, which gives back the alert's id:
+A spot in JavaScript adds an alert with `env.alerts.add()`:
 
 ```js norun
-const { id } = await env.alerts.send({ title: "Ship build 412?", approve: "Ship", reject: "Wait" })
+await env.alerts.add({ title: "Build 412 passed", id: "build-412" })
 ```
 
-A script sends one with `openspot run alerts.send title="Ship build 412?" approve=Ship`.
+An alert with buttons keeps `add` waiting. So a spot adds it without `await`, and hears the answer in its handler:
+
+```js norun
+export default {
+  async ship(input, env) {
+    env.alerts.add({ title: "Ship build 412?", approve: "Ship", reject: "Wait", id: "ship-412" })
+  },
+  async "alerts.answered"({ id, button, status, fields }, env) {
+    if (id === "ship-412" && button === "approve") await env.notify("Shipping build 412.")
+  },
+}
+```
+
+The event gives these values:
+
+- `id`: the alert's id.
+- `button`: the button you pressed, if any.
+- `status`: `answered`, `closed` or `timeout`.
+- `fields`: each field of its form, one `name=value` per line.
 
 ## Get alerts from anywhere
 
@@ -90,7 +118,7 @@ A server, a CI job or any app can send you alerts through a sender. A sender nee
 3. Click Copy Command, or press `⌘` Return. The command holds the sender's token and shows only once.
 4. Run the command where your program runs.
 
-The sender takes the same inputs as `send`, one per line, such as `title=`, `approve=` and `timeout=`.
+The sender takes the same inputs as `add`, one per line, such as `title=`, `approve=` and `timeout=`.
 
 - Your Mac reads new alerts when you open the panel, and each minute while it's open.
 - An answer goes back to the sender, and the alert leaves each of your Macs.
@@ -102,15 +130,16 @@ A sender waits for your answer in the same way:
 - Still waiting, it answers `202` with `id=<id>`.
 - Then read the answer at the same address, with `/<id>` after it. It answers `202` again until you answer.
 - A closed alert answers `status=closed`, and one whose time ran out `status=timeout`.
+- With the header `Accept: application/json`, the answer is JSON, such as
+  `{ "button": "approve", "status": "answered", "fields": { "note": "Ship it" } }`. A wait is `{ "id": "<id>" }`.
 
 ## Ask before an agent runs a risky command
 
 Have your coding agent run this before a command that deletes or deploys:
 
 ```sh norun
-id=$(openspot spot run alerts send from="Coding agent" title="Run rm -rf dist?" approve=Run reject=Skip | sed -n 's/^id=//p')
-until answer=$(openspot spot run alerts answer id="$id" 2>/dev/null); do sleep 2; done
-echo "$answer" | grep -qx button=approve && rm -rf dist
+answer=$(openspot spot run alerts add from="Coding agent" title="Run rm -rf dist?" approve=Run reject=Skip)
+[ "$answer" = "button=approve" ] && rm -rf dist
 ```
 
 The agent waits until you answer. Skip, a close or no answer leaves `dist` as it is.
@@ -135,10 +164,10 @@ The job waits for you, then deploys or stops.
 
 ## Hear when a long job ends
 
-Put a `send` after a long build or a cron job on your Mac. An alert with no buttons only tells:
+Put an `add` after a long build or a cron job on your Mac. An alert with no buttons only tells:
 
 ```sh norun
-make release; openspot spot run alerts send from=make title="Release build ended" detail="Exit code $?"
+make release; openspot spot run alerts add from=make title="Release build ended" detail="Exit code $?"
 ```
 
 The alert stays until you dismiss it with `⌫`, or for 24 hours.

@@ -58,10 +58,11 @@ and who sent the alert.
 
 - To answer, click one of its buttons. Or select the card and press Return for the main button, the last one, or `⌫`
   for the other one. The hint shows each key.
-- To answer an alert with fields, click a button, fill in the form that opens, then click Save.
+- To answer an alert with fields, press Return or click Answer…. Its page opens in the sheet. Fill in the fields, then
+  click its main button. A required field keeps the button off until you fill it in.
 - To dismiss an alert with no buttons, select it and press `⌫`, or click Dismiss.
 - When more than one alert waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
-- To see every alert that waits, open Alerts from the search. Its sheet lists them, and says how to send one when none
+- To see every alert that waits, open Alerts from the search. Its sheet lists them, and says how to add one when none
   waits.
 - When you take the card off the panel, a notification shows each alert that arrives. Click it to open the sheet.
 

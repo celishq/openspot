@@ -73,7 +73,7 @@ final class AlertsSettingsTests: PanelCase {
         XCTAssertEqual(try row("senders").detail?.isEmpty, false)
         XCTAssertEqual(book.given["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
         XCTAssertNil(book.given["alerts/delivery"]?.remove)
-        XCTAssertEqual(book.given["alerts/senders"]?.remove?.id, "revoke")
+        XCTAssertEqual(book.given["alerts/senders"]?.remove?.id, "sender-revoke")
         XCTAssertNotNil(book.given["alerts/senders"]?.new)
     }
 
