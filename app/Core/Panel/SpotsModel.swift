@@ -743,7 +743,7 @@ public final class SpotsModel {
                 markFound(id)
                 if mayMove(id) { updateVisible() }
             }
-        case .dataChange:
+        case .cacheChange:
             if settingsBook.isOpen { settingsBook.readSettingItems(of: id) }
         case .answered:
             if holdsRows { asOnePress { updateVisible() } }

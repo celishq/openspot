@@ -10,7 +10,7 @@ public final class SpotRun {
         case frame(String)
         case parts
         case listChange
-        case dataChange
+        case cacheChange
         case answered
         case landed
         case closed

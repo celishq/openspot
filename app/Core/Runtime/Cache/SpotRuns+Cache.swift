@@ -13,6 +13,6 @@ extension SpotRuns {
         guard let run = byID[id] else { return }
         if !run.answerQuery.isEmpty { run.askAnswer() }
         if run.isOpen || isPanelOpen && isOnPanel(id) { run.show(need: .change) }
-        onReport(id, .dataChange)
+        onReport(id, .cacheChange)
     }
 }
