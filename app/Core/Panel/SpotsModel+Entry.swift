@@ -34,7 +34,7 @@ extension SpotsModel {
             id = spot.id
             sizeChoice = choice.size(of: spot.id)
             defaultSize = defaults.size(of: spot.id)
-            panelChoice = choice.isOnPanel(of: spot.id) ?? (isCore && !choice.names(spot.id) ? false : defaults.isOnPanel(of: spot.id)) ?? (isOwn ? false : nil)
+            panelChoice = choice.isOnPanel(of: spot.id) ?? (isCore && !choice.names(spot.id) && defaults.isOnPanel(of: spot.id) != true ? false : defaults.isOnPanel(of: spot.id)) ?? (isOwn ? false : nil)
             isInSearch = choice.isInSearch(of: spot.id, over: defaults)
             wordChoices = choice.commands(of: spot.id) ?? defaults.commands(of: spot.id) ?? [:]
             cells = choice.cells(of: spot.id) ?? defaults.cells(of: spot.id) ?? [:]

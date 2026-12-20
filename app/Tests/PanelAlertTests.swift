@@ -92,68 +92,14 @@ final class PanelAlertTests: XCTestCase {
         XCTAssertFalse(try alert(view: view.replacingOccurrences(of: "Go", with: "Stop")).taking(placeOf: old).asksTheSame(as: old))
     }
 
-    func testTheTimeLeftCountsDownInWholeMinutesThenHours() {
-        XCTAssertEqual(HintWords.timeLeft(until: start + 600, at: start), "10 min left")
-        XCTAssertEqual(HintWords.timeLeft(until: start + 600, at: start + 61), "9 min left")
-        XCTAssertEqual(HintWords.timeLeft(until: start + 600, at: start + 599), "1 min left")
-        XCTAssertEqual(HintWords.timeLeft(until: start + 7_200, at: start), "2 h left")
-        XCTAssertEqual(HintWords.timeLeft(until: start + 7_200, at: start + 3_601), "60 min left")
-    }
+    func testAViewKeepsItsOwnBlocksAndItsButtons() throws {
+        let view = chart + "\nbox=row\nclass=flex-row\n\nbutton=go\nparent=row\nclass=grow\ntitle=Go\n"
+        let own = try alert(view: view)
 
-    private func height(_ alert: PanelAlert) -> CGFloat {
-        alert.face.height(columns: SpotTokens.columns)
-    }
-
-    func testAnAlertWithNoViewDrawsInTheDefaultOneAsTallAsItsWords() throws {
-        let short = try alert(sender: nil)
-        let lines = try (1...3).map { try alert(detail: Array(repeating: "line", count: $0).joined(separator: "\n")) }
-        let steps = zip(lines, lines.dropFirst()).map { height($1) - height($0) }
-
-        XCTAssertFalse(short.face.isOwn)
-        XCTAssertNil(short.face.tree.node("openspot.sender"))
-        XCTAssertNil(try alert(asks: true).face.tree.node("approve"))
-        XCTAssertEqual(steps[0], steps[1])
-        XCTAssertLessThan(steps[0], SpotTokens.cell / 2)
-        XCTAssertGreaterThan(height(try alert(asks: true, sender: nil)), height(short))
-    }
-
-    func testTheDefaultViewDrawsAnIconBesideItsWords() throws {
-        let plain = try alert()
-        let drawn = try alert(icon: "hammer")
-
-        XCTAssertNil(plain.face.tree.node("openspot.icon"))
-        XCTAssertEqual(drawn.face.tree.node("openspot.icon")?.icon, .symbol("hammer"))
-        XCTAssertEqual(drawn.face.tree.faults, [])
-        XCTAssertEqual(height(drawn), height(plain))
-    }
-
-    func testAViewDrawsItsOwnBlocksAloneWithItsButtonsInIt() throws {
-        let own = try alert(view: chart + "\nbox=row\nclass=flex-row\n\nbutton=go\nparent=row\nclass=grow\ntitle=Go\n")
-
-        XCTAssertTrue(own.face.isOwn)
-        XCTAssertNotNil(own.face.tree.node("tests"))
-        XCTAssertEqual(own.face.tree.node("row")?.children, ["go"])
-        XCTAssertNil(own.face.tree.node("openspot.title"))
+        XCTAssertEqual(own.view, view)
         XCTAssertEqual(own.buttons.map(\.id), ["go"])
-    }
-
-    func testAViewIsAsTallAsItsBlocksUpToFourRows() throws {
-        let heights = try ["h-20", "h-24", "h-96"].map { height(try alert(view: "box=a\nclass=\($0)\n")) }
-
-        XCTAssertEqual(heights[1] - heights[0], 16)
-        XCTAssertEqual(heights[2], SpotTokens.height(rows: 4))
-        XCTAssertEqual(height(try alert(view: "box=a\nclass=h-1\n")), SpotTokens.cell)
-    }
-
-    func testAnAlertGivesItsTreeTheRoomThatItsHeightCounts() throws {
-        for alert in [try alert(detail: "3 commits"), try alert(view: "box=a\nclass=h-24\n")] {
-            let padded = alert.face.tree.style.padded(by: alert.face.padding).insets
-            let width = SpotTokens.width(columns: SpotTokens.columns) - padded.width
-            let content = try XCTUnwrap(alert.face.tree.height(in: width, variants: Style.Variant.card(AlertFace.size(columns: SpotTokens.columns))))
-
-            XCTAssertEqual(height(alert), content + padded.height)
-        }
-        XCTAssertEqual(try alert(asks: true).face.padding[.bottom], .points(0))
+        XCTAssertNil(try alert().view)
+        XCTAssertEqual(try alert(icon: "hammer").icon, .symbol("hammer"))
     }
 
     func testOnlyTheMainButtonOfAQuestionHasAKey() throws {

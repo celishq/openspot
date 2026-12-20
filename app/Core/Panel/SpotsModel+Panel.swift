@@ -60,10 +60,8 @@ extension SpotsModel {
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
-        guard !isOnAlerts else { return moveFromAlerts(dx: dx, dy: dy) }
         if dy == 0, !toEdge, stepPage(by: dx) { return }
         guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
-        if dy < 0, showsAlerts, toEdge || panel.neighbour(of: selected, in: placements, dx: 0, dy: dy) == nil { return selection = .alerts }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
@@ -74,7 +72,7 @@ extension SpotsModel {
     }
 
     var firstCard: PanelSelection {
-        showsAlerts ? .alerts : .card(panel.first(in: placements) ?? 0)
+        .card(panel.first(in: placements) ?? 0)
     }
 
     public var selectedIsSlider: Bool {
@@ -121,7 +119,6 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
-        guard !isOnAlerts else { return }
         guard let entry = selectedEntry else { return }
         runShown(entry)
     }

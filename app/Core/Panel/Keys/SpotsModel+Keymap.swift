@@ -51,7 +51,7 @@ extension SpotsModel {
     }
 
     var escapeWords: String {
-        flow.behind == nil && openSheetID != AlertSheet.id ? "Close" : "Back"
+        flow.behind == nil ? "Close" : "Back"
     }
 
     var escapeRow: KeyRow {
@@ -141,8 +141,6 @@ extension SpotsModel {
 
     private var searchRows: [KeyRow] {
         [
-            KeyRow("return") { [self] key in pressAlert(with: key) ? true : nil },
-            KeyRow("backspace") { [self] key in pressAlert(with: key) ? true : nil },
             KeyRow("return") { [self] key in pressCardButton(with: key) ? true : nil },
             KeyRow("backspace") { [self] key in pressCardButton(with: key) ? true : nil },
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),

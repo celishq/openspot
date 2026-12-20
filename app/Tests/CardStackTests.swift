@@ -86,6 +86,15 @@ final class CardStackTests: PanelCase {
         XCTAssertFalse(key("backspace"))
     }
 
+    func testAButtonOfAPageRunsItsActionWithThePage() async throws {
+        try await openPanel(pages: "box=deploy\\nparent=pages\\n\\nbutton=deploy-go\\nparent=deploy\\ntitle=Promote\\naction=approve\\nshortcut=return\\n\\n")
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the press") { self.log("log").contains("approve") }
+        XCTAssertEqual(log("log"), ["approve", "input.openspot.item=deploy"])
+    }
+
     func testAHeldKeyPressesNothing() async throws {
         try await openPanel()
 

@@ -38,7 +38,8 @@ enum AlertCall: NounCall {
         switch self {
         case .list(let form):
             return CommandAnswer.work {
-                try form.text(of: await app.alerts().map(PendingAlert.init))
+                let now = runs.clock.now()
+                return try form.text(of: await app.alerts().map { PendingAlert($0, at: now) })
             }
         case .answer(let id, let button, let values):
             return CommandAnswer.work {
@@ -74,7 +75,7 @@ enum AlertCall: NounCall {
         case .closed: CommandAnswer(errors: "The person closed the alert without an answer.\n", code: 4)
         case .expired: CommandAnswer(errors: "The time ran out before an answer came.\n", code: 5)
         case .stopped: CommandAnswer(errors: "The alert was taken away before an answer came.\n", code: 1)
-        case .full: CommandAnswer(errors: "\(AlertStack.limit) alerts already wait on the panel. Try again when one has left.\n", code: 1)
+        case .full: CommandAnswer(errors: "\(AlertQueue.limit) alerts already wait on the panel. Try again when one has left.\n", code: 1)
         }
     }
 }

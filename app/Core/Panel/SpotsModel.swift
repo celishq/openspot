@@ -104,7 +104,6 @@ public final class SpotsModel {
     public internal(set) var backdropSheet: SpotRun?
     public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
     public internal(set) var fieldRoom: CGFloat = 0
-    public internal(set) var alertRoom: CGFloat = 0
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
@@ -264,7 +263,6 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
-        let placements = showsAlerts ? placements + [alertPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
             let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selection.card
@@ -312,7 +310,6 @@ public final class SpotsModel {
     @ObservationIgnored var pendingAsk: UUID?
     public internal(set) var arranging: ArrangeMode? {
         didSet {
-            takeAlertRoom()
             guard isArranging != (oldValue != nil) else { return }
             takeMode()
             takePlacements()
@@ -423,7 +420,6 @@ public final class SpotsModel {
             bringParts(of: id, bring)
         }
         settingsBook.model = self
-        alerts.surface = self
         alerts.changed = { [weak self] in self?.runs.raise(.named(EventName.alertChange, value: nil)) }
     }
 
@@ -665,7 +661,6 @@ public final class SpotsModel {
             finishPick()
             resumePark()
             selection = firstCard
-            alerts.rewind()
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in

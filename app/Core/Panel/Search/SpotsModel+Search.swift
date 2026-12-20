@@ -28,7 +28,6 @@ extension SpotsModel {
 
     func showVisible() {
         visibleUpdates += 1
-        defer { takeAlertRoom() }
         let text = trimmedQuery
         guard !text.isEmpty else {
             if slash != nil { slash = nil }

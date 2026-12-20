@@ -22,9 +22,6 @@ struct SpotHint: View {
                     words(of: group)
                 }
             }
-            if let due = words.due, isShown {
-                TimelineView(.periodic(from: due.addingTimeInterval(-Timeout.longest), by: 60)) { Text(HintWords.timeLeft(until: due, at: $0.date)).monospacedDigit() }
-            }
         }
         .font(SpotType.detail)
         .foregroundStyle(SpotTheme.glassInk)

@@ -14,7 +14,7 @@ openspot notify Saved.
 | `select` | Selects an item of your sheet.              |
 | `spot`   | Opens, pushes and pops the sheet of a spot. |
 | `notify` | Shows and removes notifications.            |
-| `alert`  | Puts an alert on top of the panel.          |
+| `alert`  | Puts an alert on the Alerts card.           |
 | `media`  | Plays live media.                           |
 
 ## The sheet
@@ -197,7 +197,7 @@ Takes your notification with the id away.
 ## An alert
 
 <details>
-<summary><code>alert</code> — Puts an alert on top of the panel, and waits for the answer when it has buttons.</summary>
+<summary><code>alert</code> — Puts an alert on the Alerts card, and waits for the answer when it has buttons.</summary>
 
 ### alert
 
@@ -205,7 +205,7 @@ Takes your notification with the id away.
 
 Needs no use. Fails in a read. Any spot can run it.
 
-Shows an alert on top of the panel. Any program can run it, such as a coding agent or a script.
+Shows an alert on the Alerts card, first on the panel. Any program can run it, such as a coding agent or a script.
 
 With buttons, the alert asks: the command waits, then prints the button that the person pressed.
 
@@ -239,14 +239,16 @@ openspot alert --from CI --title "Nightly build passed" --detail "412 tests in 6
 | `--timeout <time>`    | How long it stays, such as `90s`, `10m` or `2h`, and 24 hours at most. It's `1h` by default, or `24h` with no buttons. |
 | `--from <name>`       | Who sends it, which the default view and the sheet show. An alert from a spot always takes the spot's name. |
 
-- `panel key` and `panel press` can't answer or dismiss an alert.
-- When you stop a command that waits, its alert leaves the panel. One with no buttons outlives its command, but not a
+- [`alert list`](#alert-list), [`alert answer`](#alert-answer) and [`alert close`](#alert-close) let a spot draw and
+  answer alerts, as the Alerts spot does.
+- When you stop a command that waits, its alert leaves. One with no buttons outlives its command, but not a
   quit of Openspot.
 - It ends with `0` for an answer, `4` when the person closes the alert, and `5` when the time runs out.
   [How a command ends](commands.md#how-a-command-ends) has the other codes.
 - An alert with buttons goes before one without.
-- The panel holds up to 20 alerts, and the next one fails. One with buttons takes the place of the oldest one without.
-- It makes no sound and shows no notification. To call the person to the panel, run [`notify`](#notify) too.
+- Up to 20 alerts wait, and the next one fails. One with buttons takes the place of the oldest one without.
+- It makes no sound. It shows a notification only while the Alerts card is off the panel. To call the person to the
+  panel, run [`notify`](#notify) too.
 
 </details>
 
@@ -276,8 +278,8 @@ button=approve
 answer=merge
 ```
 
-- A click on the words of the card opens the sheet.
-- With a choice or a `required=true` field, each button opens the sheet too, and only `--approve` has a key.
+- Each button opens the form, and Save sends that button with the fields.
+- With a choice or a `required=true` field, only `--approve` has a key.
 
 ### alert with a view
 
@@ -312,9 +314,9 @@ title=Approve
 - It holds its own buttons, up to three, in place of `--approve` and `--reject`. The last one is the main one, which
   Return presses, and with two or three, `⌫` presses the first.
 - It takes `text`, `number`, `picture`, `box` and `button` blocks, with the [classes](classes.md) of a card. A button
-  takes `title`, `icon`, `class` and `parent`, and the foot of the panel shows its key.
+  takes `title`, `icon`, `class` and `parent`, and the hint shows its key.
 - It takes no `item`, switch, slider or SwiftUI view.
-- The card is as tall as its blocks, from one row to four. What doesn't fit is cut.
+- The card is one to four rows tall, more for more blocks. What doesn't fit is cut.
 - To send what a script prints, write `--view "$(./card.sh)"`.
 
 ### alert again with the same id
@@ -327,7 +329,6 @@ openspot alert --id deploy --title "Promote build 412?" --view "$(./card.sh)"
 
 - The later call gives the whole alert again. It ends at once, and the first call keeps waiting and gets the answer.
 - With no `--timeout`, the time left stays as it was.
-- When the title, the detail, the buttons or the form change, an open sheet closes with no answer.
 - When no call waits for the alert and the later one gives it buttons, the later one waits.
 - The alerts of a spot have ids of their own. Programs outside a spot share theirs.
 
@@ -362,6 +363,7 @@ detail=14 commits, 2 migrations.
 from=deploy.sh
 waits=true
 due=2026-12-20T15:40:00Z
+left=540
 button.reject=Cancel
 shortcut.reject=backspace
 button.approve=Promote
@@ -369,7 +371,7 @@ shortcut.approve=return
 ```
 
 - `item` is the id that `alert answer` and `alert close` take.
-- `waits=true` marks an alert that asks, and `due` is when its time runs out.
+- `waits=true` marks an alert that asks, `due` is when its time runs out, and `left` the seconds until then.
 - Each `button.<id>` gives a button's title, in order, and `shortcut.<id>` its key.
 - `icon` comes with `--icon`, `question=true` with a choice or a `required=true` field, `view` with `--view`, and
   `form` with `--form`, each as the alert's blocks.

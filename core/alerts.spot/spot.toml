@@ -1,0 +1,24 @@
+id = "alerts"
+main = "alerts.js"
+title = "Alerts"
+icon = "bell.badge"
+detail = "What your programs ask you"
+size = ["strip", "large"]
+places = ["card"]
+
+[uses]
+app = "Reads and answers the alerts that programs send."
+timeline = "Keeps each alert and how it ended."
+clipboard = "Copies an example command."
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+"openspot.alert.change" = true
+every = 60
+
+[actions.answer]
+
+[actions.dismiss]
+
+[actions.save]

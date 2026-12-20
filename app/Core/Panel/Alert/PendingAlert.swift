@@ -15,11 +15,12 @@ struct PendingAlert: PrintedRecord {
     let waits: Bool
     let question: Bool
     let due: String
+    let left: Int
     let buttons: [Button]
     let view: String?
     let form: String?
 
-    init(_ alert: PanelAlert) {
+    init(_ alert: PanelAlert, at now: Date) {
         id = alert.id.uuidString.lowercased()
         title = alert.title
         detail = alert.detail
@@ -28,13 +29,14 @@ struct PendingAlert: PrintedRecord {
         waits = alert.waits
         question = alert.isQuestion
         due = alert.due.formatted(.iso8601)
+        left = max(0, Int(alert.due.timeIntervalSince(now).rounded(.up)))
         buttons = alert.buttons.map { Button(id: $0.id, title: $0.title, shortcut: $0.key?.text) }
         view = alert.view
         form = alert.form
     }
 
     var blocks: [[(String, String?)]] {
-        let head: [(String, String?)] = [("item", id), ("title", title), ("detail", detail), ("icon", icon), ("from", from), ("waits", String(waits)), ("question", question ? "true" : nil), ("due", due)]
+        let head: [(String, String?)] = [("item", id), ("title", title), ("detail", detail), ("icon", icon), ("from", from), ("waits", String(waits)), ("question", question ? "true" : nil), ("due", due), ("left", String(left))]
         let pressed: [(String, String?)] = buttons.flatMap { [("button.\($0.id)", $0.title), ("shortcut.\($0.id)", $0.shortcut)] }
         return [head + pressed + [("view", view), ("form", form)]]
     }

@@ -26,7 +26,6 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
     public let detail: String?
     public let buttons: [Button]
     public private(set) var due: Date
-    public let face: AlertFace
     public let icon: Icon?
     let view: String?
     let form: String?
@@ -48,7 +47,9 @@ public struct PanelAlert: Equatable, Identifiable, Sendable {
         icon = source.icon
         self.view = view == nil ? nil : source.notice.view
         form = fields.isEmpty ? nil : source.form
-        face = try view.map(AlertFace.init(own:)) ?? AlertFace(words: sender, title: title, detail: detail, icon: source.icon, hasButtons: !buttons.isEmpty)
+        if let view, let fault = ViewTree(blocks: view, root: RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")]), kinds: BlockKind.all).faults.first {
+            throw SpotError.fault("In `--view`, \(fault).")
+        }
     }
 
     func taking(placeOf old: PanelAlert) -> PanelAlert {
