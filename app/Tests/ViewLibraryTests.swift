@@ -353,7 +353,7 @@ final class ViewLibraryTests: XCTestCase {
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let part = try XCTUnwrap(Frame(text: try review.answer(["show"])).parts.first { $0.id == "review" })
         guard case .text(let text, _, _) = part.control else { throw SpotError.badForm }
-        XCTAssertTrue(text.hasPrefix("\(review.name)\nCan do everything you can. Use it only if you trust its author.\n\nProgram that Openspot cannot show\ncups.spot/\(built)\nIt can do all that you can. Add it only if you trust the sender.\nThe source beside it may not match the program.\n\n"), text)
+        XCTAssertTrue(text.hasPrefix("\(review.name)\nFull access. It can do everything you can. Install it only if you trust the developer.\n\nProgram that Openspot cannot show\ncups.spot/\(built)\nIt can do all that you can. Add it only if you trust the sender.\nThe source beside it may not match the program.\n\n"), text)
     }
 
     func testAShareLeavesOutALibraryThatDoesNotMatchItsSource() throws {

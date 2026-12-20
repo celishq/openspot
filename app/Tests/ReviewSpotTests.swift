@@ -95,7 +95,7 @@ final class ReviewSpotTests: XCTestCase {
 
         XCTAssertEqual(review.subtitle, "Holds a program that you cannot read")
         let text = try shown(review)
-        XCTAssertTrue(text.hasPrefix("\(review.name)\nKeeps to itself. It can't read your files or reach the internet, and gets only what you give it.\n\nProgram that Openspot cannot show\ntool.spot/tool\nIt can do all that you can. Add it only if you trust the sender.\n\n"), text)
+        XCTAssertTrue(text.hasPrefix("\(review.name)\nStays on your Mac. It gets only what you give it.\n\nProgram that Openspot cannot show\ntool.spot/tool\nIt can do all that you can. Add it only if you trust the sender.\n\n"), text)
     }
 
     func testVeryLongTextIsNamedAndNotDrawn() throws {
@@ -154,8 +154,8 @@ final class ReviewSpotTests: XCTestCase {
 
     func testItSaysWhenTheSpotRuns() throws {
         let cases: [(toml: String, subtitle: String, starts: String?, holds: String)] = [
-            ("title = 'Weather'", "Runs only when you use it", "Weather\nKeeps to itself. It can't read your files or reach the internet, and gets only what you give it.\n\nUses nothing\n\nRuns only when you use it\n\n", "Runs only when you use it"),
-            ("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30", "Runs by itself", "Weather\nKeeps to itself. It can't read your files or reach the internet, and gets only what you give it.\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n", "Runs by itself"),
+            ("title = 'Weather'", "Runs only when you use it", "Weather\nStays on your Mac. It gets only what you give it.\n\nUses nothing\n\nRuns only when you use it\n\n", "Runs only when you use it"),
+            ("title = 'Weather'\n\n[on]\n\"openspot.panel.open\" = true\nevery = 30", "Runs by itself", "Weather\nStays on your Mac. It gets only what you give it.\n\nUses nothing\n\nRuns by itself\nWhen the panel opens, every 30 seconds\n", "Runs by itself"),
             ("title = 'Weather'\nstay = true", "Runs by itself", nil, "Runs by itself\nKeeps running while it is in use\n"),
             ("title = 'Relay'\nstay = true\n\n[on]\n\"openspot.app.launch\" = true", "Runs by itself", nil, "Runs by itself\nKeeps running while Openspot runs\n")
         ]
@@ -203,7 +203,7 @@ final class ReviewSpotTests: XCTestCase {
 
         XCTAssertNil(review.lines.first { $0.title == "Uses" })
         XCTAssertEqual(
-            review.lines.first { $0.title == "Can also" }?.words,
+            review.lines.first { $0.title == "Also does" }?.words,
             ["Record from the microphone or camera", "Start other programs", "Control other apps with osascript"]
         )
     }
@@ -231,7 +231,7 @@ final class ReviewSpotTests: XCTestCase {
         let cups = try review("title = 'Cups'\nviews = ['liquid.swift']")
         let apps = try review("title = 'Apps'\nviews = ['liquid.swift']\nuses = { full-access = '' }")
 
-        XCTAssertEqual(cups.level, .keepsToItself)
+        XCTAssertEqual(cups.level, .staysOnYourMac)
         XCTAssertEqual(cups.canDo.facts.map(\.words), [])
         XCTAssertEqual(cups.lines.first { $0.title == "Draws" }?.words, ["Its own view, checked to draw and do nothing else"])
         XCTAssertTrue(try shown(cups).contains("Draws\nIts own view, checked to draw and do nothing else\n\n"))
@@ -298,15 +298,15 @@ final class ReviewSpotTests: XCTestCase {
             folder: folder
         )
 
-        XCTAssertNil(review.lines.first { $0.title == "Can also" })
+        XCTAssertNil(review.lines.first { $0.title == "Also does" })
         XCTAssertNil(review.lines.first { $0.title == "Uses" })
     }
 
     func testItShowsTheUsesThatTheHeaderNames() throws {
         let text = try shown(review("title = 'Coffee'\nuses = { network = '', app = '' }"))
 
-        XCTAssertTrue(text.hasPrefix("Coffee\nCan do everything you can. Use it only if you trust its author.\n\nUses\napp, network\n\n"), text)
-        XCTAssertFalse(text.contains("Can also"), text)
+        XCTAssertTrue(text.hasPrefix("Coffee\nFull access. It can do everything you can. Install it only if you trust the developer.\n\nUses\napp, network\n\n"), text)
+        XCTAssertFalse(text.contains("Also does"), text)
     }
 
     func testItListsEachBindingWithItsUsesAndShowsABoundSpotThatIsNotInstalledAsMissing() throws {
@@ -315,7 +315,7 @@ final class ReviewSpotTests: XCTestCase {
 
         let text = try shown(review)
 
-        XCTAssertTrue(text.hasPrefix("Snooze\nKeeps to itself. It can't read your files or reach the internet, and gets only what you give it.\n\nUses\ntimer\n\nBinds\npicker: time-picker\nmail: mailer, which is not installed\n\n"), text)
+        XCTAssertTrue(text.hasPrefix("Snooze\nStays on your Mac. It gets only what you give it.\n\nUses\ntimer\n\nBinds\npicker: time-picker\nmail: mailer, which is not installed\n\n"), text)
         XCTAssertEqual(review.trust, "Uses\ntimer\n\nBinds\npicker: time-picker\nmail: mailer, which is not installed\n\n")
         XCTAssertEqual(review.canDo.keys, ["also.binds.time-picker", "also.binds.mailer"])
     }
@@ -351,7 +351,7 @@ final class ReviewSpotTests: XCTestCase {
         Uses
         clipboard
 
-        Can also
+        Also does
         Reach the network with curl and nc
         Delete files with rm
         Take screenshots with screencapture in place of openspot screen
@@ -381,14 +381,14 @@ final class ReviewSpotTests: XCTestCase {
 
         let text = try shown(review("title = 'Coffee'", body: body))
 
-        XCTAssertTrue(text.contains("Can also\nDelete only its own files with rm\n"), text)
+        XCTAssertTrue(text.contains("Also does\nDelete only its own files with rm\n"), text)
     }
 
     func testAnRmOutsideItsOwnDataFolderIsNamedPlainly() throws {
         for line in ["rm -f \"$OPENSPOT_DATA/x\" \"$HOME/y\"", "pipe=/tmp/x\nrm -f \"$pipe\"", "rm -f \"$OPENSPOT_DATA/../x\"", "rm"] {
             let text = try shown(review("title = 'Coffee'", body: line))
 
-            XCTAssertTrue(text.contains("Can also\nDelete files with rm\n"), line)
+            XCTAssertTrue(text.contains("Also does\nDelete files with rm\n"), line)
         }
     }
 
@@ -401,13 +401,13 @@ final class ReviewSpotTests: XCTestCase {
     func testANamedNetworkIsNoCanAlso() throws {
         let text = try shown(review("title = 'Coffee'\nuses = { network = '' }", body: "curl -s https://example.com\n"))
 
-        XCTAssertFalse(text.contains("Can also"), text)
+        XCTAssertFalse(text.contains("Also does"), text)
     }
 
     func testCanAlsoReadsTheCallsOfAnInlineSpot() throws {
         let review = try ReviewSpot(spot: spot([("bye.spot/bye.js", "export default { async press(_, env) { await env.app.quit() } }\n", false), ("bye.spot/spot.toml", "title = 'Bye'", false)]), folder: folder)
 
-        XCTAssertTrue(try shown(review).contains("Can also\nCall openspot app quit without app in the uses of its spot.toml\n"))
+        XCTAssertTrue(try shown(review).contains("Also does\nCall openspot app quit without app in the uses of its spot.toml\n"))
     }
 
     func testAReviewOfANewVersionSaysWhatItAdds() throws {
@@ -416,7 +416,7 @@ final class ReviewSpotTests: XCTestCase {
         let text = try shown(review("title = 'Weather'\nuses = { app = '', network = '', screen = '' }"))
         let same = try shown(review("title = 'Weather'\nuses = { app = '' }"))
 
-        XCTAssertTrue(text.hasPrefix("Weather\nCan do everything you can. Use it only if you trust its author.\nThis version adds: screen, network\n\n"), text)
+        XCTAssertTrue(text.hasPrefix("Weather\nFull access. It can do everything you can. Install it only if you trust the developer.\nThis version adds: screen, network\n\n"), text)
         XCTAssertFalse(same.contains("This version adds"), same)
     }
 
@@ -521,7 +521,7 @@ final class ReviewSpotTests: XCTestCase {
         let review = try ReviewSpot(spot: signed(weather("Weather"), by: alice), folder: folder.appendingPathComponent("spots"))
 
         let text = try shown(review)
-        XCTAssertTrue(text.hasPrefix("Weather\nKeeps to itself. It can't read your files or reach the internet, and gets only what you give it.\nSigned by @weather·\((try? AccountChain.derive(from: alice, through: 0).suffix) ?? "") · Version 1\n\n"), text)
+        XCTAssertTrue(text.hasPrefix("Weather\nStays on your Mac. It gets only what you give it.\nSigned by @weather·\((try? AccountChain.derive(from: alice, through: 0).suffix) ?? "") · Version 1\n\n"), text)
     }
 
     func testAnUpdateFromTheSameAccountSaysItsVersion() throws {
@@ -579,7 +579,7 @@ final class ReviewSpotTests: XCTestCase {
         let review = try ReviewSpot(spot: SpotPackage(contentsOf: package), folder: folder.appendingPathComponent("spots"))
 
         let text = try shown(review)
-        XCTAssertTrue(text.hasPrefix("Timer\nKeeps to itself. It can't read your files or reach the internet, and gets only what you give it.\n\nUses nothing\n\nRuns only when you use it\n\nCounts down from a time you pick.\n\nPreview\n5 minutes\n\n"), text)
+        XCTAssertTrue(text.hasPrefix("Timer\nStays on your Mac. It gets only what you give it.\n\nUses nothing\n\nRuns only when you use it\n\nCounts down from a time you pick.\n\nPreview\n5 minutes\n\n"), text)
     }
 
     func testThePreviewReadsTheViewsOfTheSpot() throws {

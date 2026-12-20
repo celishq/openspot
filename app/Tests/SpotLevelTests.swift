@@ -19,33 +19,43 @@ final class SpotLevelTests: XCTestCase {
     }
 
     func testTheLevelComesFromWhatTheSpotReadsAndWhereItSends() throws {
-        XCTAssertEqual(try reach("uses = { timer = '', clipboard = '' }").level, .keepsToItself)
-        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']").level, .reads)
-        XCTAssertEqual(try reach("uses = { clipboard-read = '' }").level, .reads)
-        XCTAssertEqual(try reach("uses = { network = '' }").level, .sends)
-        XCTAssertEqual(try reach("uses = { browser = '' }").level, .sends)
-        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").level, .readsAndSends)
+        XCTAssertEqual(try reach("uses = { timer = '', clipboard = '' }").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("uses = { clipboard-read = '' }").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("uses = { network = '' }").level, .sendsWhatYouGive)
+        XCTAssertEqual(try reach("uses = { browser = '' }").level, .sendsWhatYouGive)
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").level, .sharesYourData)
         XCTAssertEqual(try reach("uses = { full-access = '' }").level, .fullAccess)
-        XCTAssertEqual(try reach("views = ['week.swift']").level, .keepsToItself)
+        XCTAssertEqual(try reach("views = ['week.swift']").level, .staysOnYourMac)
         XCTAssertEqual(try reach("uses = { app = '' }").level, .fullAccess)
-        XCTAssertEqual(try reach("[uses.app]\n\"theme use\" = \"Switches the theme.\"").level, .keepsToItself)
+        XCTAssertEqual(try reach("[uses.app]\n\"theme use\" = \"Switches the theme.\"").level, .staysOnYourMac)
         XCTAssertEqual(try reach("[uses.app]\n\"state backup\" = \"Backs you up.\"").level, .fullAccess)
     }
 
     func testASpotThatReadsTheTimelineOfAnotherSpotReads() throws {
-        XCTAssertEqual(try reach("uses = { timeline = '' }").level, .keepsToItself)
-        XCTAssertEqual(try reach("uses = { spots = '' }").level, .keepsToItself)
-        XCTAssertEqual(try reach("uses = { timeline = '', spots = '', paste = '' }").level, .readsAndSends)
-        XCTAssertEqual(try reach("uses = { timeline = '', spots = '' }").line, "Reads the timelines of your other spots. It has no way to send anything.")
+        XCTAssertEqual(try reach("uses = { timeline = '' }").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("uses = { spots = '' }").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("uses = { timeline = '', spots = '', paste = '' }").level, .sharesYourData)
+        XCTAssertEqual(try reach("uses = { timeline = '', spots = '' }").line(runsByItself: false), "Stays on your Mac. It reads the timelines of your other spots, only when you use it.")
     }
 
     func testEachLevelSaysWhatItMeansInOneLine() throws {
-        XCTAssertEqual(try reach("").line, "Keeps to itself. It can't read your files or reach the internet, and gets only what you give it.")
-        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\nuses = { clipboard-read = '' }").line, "Reads /tmp/openspot-taxes and your clipboard. It has no way to send anything.")
-        XCTAssertEqual(try reach("uses = { network = '' }").line, "Can reach the internet. It can't read your files, and gets only what you give it.")
-        XCTAssertEqual(try reach("[uses.network]\n\"api.example.com\" = \"Reads prices.\"").line, "Sends only to api.example.com. It can't read your files, and gets only what you give it.")
-        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").line, "Reads /tmp/openspot-taxes and sends to api.koinly.io.")
-        XCTAssertEqual(try reach("uses = { full-access = '' }").line, "Can do everything you can. Use it only if you trust its author.")
+        XCTAssertEqual(try reach("").line(runsByItself: false), "Stays on your Mac. It gets only what you give it.")
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\nuses = { clipboard-read = '' }").line(runsByItself: false), "Stays on your Mac. It reads /tmp/openspot-taxes and your clipboard, only when you use it.")
+        XCTAssertEqual(try reach("uses = { network = '' }").line(runsByItself: false), "Sends only what you give it, to any site. It can't read your files.")
+        XCTAssertEqual(try reach("[uses.network]\n\"api.example.com\" = \"Reads prices.\"").line(runsByItself: false), "Sends only what you give it, to api.example.com. It can't read your files.")
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").line(runsByItself: false), "Shares your data. It reads /tmp/openspot-taxes and sends what it reads to api.koinly.io, only when you use it.")
+        XCTAssertEqual(try reach("uses = { full-access = '' }").line(runsByItself: false), "Full access. It can do everything you can. Install it only if you trust the developer.")
+    }
+
+    func testAReadSaysWhenItHappens() throws {
+        XCTAssertEqual(try reach("uses = { screen = '' }").line(runsByItself: true), "Stays on your Mac. It reads your screen, also when you aren't using it.")
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").line(runsByItself: true), "Shares your data. It reads /tmp/openspot-taxes and sends what it reads to api.koinly.io, also when you aren't using it.")
+    }
+
+    func testOnlyASpotThatCanSendWhatItReadsIsMarked() {
+        XCTAssertEqual(SpotLevel.allCases.filter(\.isMarked), [.sharesYourData, .fullAccess])
+        XCTAssertEqual(SpotLevel.allCases.map(\.title), ["Stays on Your Mac", "Sends Only What You Give It", "Shares Your Data", "Full Access"])
     }
 
     func testTheReviewNamesWhatItReadsAndWhereItSends() throws {
@@ -56,11 +66,11 @@ final class SpotLevelTests: XCTestCase {
 
         let review = try ReviewSpot(spot: package, folder: folder)
 
-        XCTAssertEqual(review.level, .readsAndSends)
+        XCTAssertEqual(review.level, .sharesYourData)
         XCTAssertEqual(review.canDo.facts(in: .reads).map(\.words), ["/tmp/openspot-taxes"])
         XCTAssertEqual(review.canDo.facts(in: .sends).map(\.words), ["api.koinly.io"])
         let text = try review.answer(["show"])
-        XCTAssertTrue(text.contains("value=Tax\\nReads /tmp/openspot-taxes and sends to api.koinly.io.\\n"), text)
+        XCTAssertTrue(text.contains("value=Tax\\nShares your data. It reads /tmp/openspot-taxes and sends what it reads to api.koinly.io, only when you use it.\\n"), text)
     }
 
     func testWhatItCanDoKeepsItsRowsInOrderAndFoldsManyFoldersIntoOne() throws {
@@ -115,10 +125,10 @@ final class SpotLevelTests: XCTestCase {
         let unchecked = try ReviewSpot(spot: try SpotPackage(naming: files + [carried]), folder: folder, lacksTools: true)
         let unbuilt = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder, lacksTools: true)
 
-        XCTAssertEqual(checked.level, .keepsToItself)
+        XCTAssertEqual(checked.level, .staysOnYourMac)
         XCTAssertEqual(unchecked.level, .fullAccess)
         XCTAssertTrue(unchecked.canDo.facts.map(\.words).contains("Everything you can"))
-        XCTAssertEqual(unbuilt.level, .keepsToItself)
+        XCTAssertEqual(unbuilt.level, .staysOnYourMac)
     }
 
     func testCheckSpotsFailsOnASpotThatReadsAndCanReachAnySite() async throws {

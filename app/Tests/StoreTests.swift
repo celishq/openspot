@@ -200,7 +200,7 @@ final class StoreTests: XCTestCase {
 
         let trust = try XCTUnwrap(store.page?.trust)
         XCTAssertEqual(trust.first { $0.title == "Uses" }?.words, ["clipboard"])
-        XCTAssertEqual(trust.first { $0.title == "Can also" }?.words, ["Copy with pbcopy in place of openspot clipboard"])
+        XCTAssertEqual(trust.first { $0.title == "Also does" }?.words, ["Copy with pbcopy in place of openspot clipboard"])
         XCTAssertEqual(trust.first { $0.title == "Files" }?.words, ["paste.spot/paste.sh", "paste.spot/spot.toml"])
         XCTAssertEqual(store.page?.facts.files, "2 files")
     }
@@ -549,7 +549,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(page.id, "cups")
         XCTAssertEqual(page.copy, .missing)
         XCTAssertEqual(page.trust.first, ReviewLine(section: .uses, words: ["clipboard"]))
-        XCTAssertEqual(page.trust.first { $0.title == "Can also" }?.words, ["Copy with pbcopy in place of openspot clipboard"])
+        XCTAssertEqual(page.trust.first { $0.title == "Also does" }?.words, ["Copy with pbcopy in place of openspot clipboard"])
     }
 
     func testAnOpenedSpotFileWhoseOpenedCopyLostItsFilesOpensItAgain() throws {
