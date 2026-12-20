@@ -206,7 +206,7 @@ esac
 - A press of Promote sends the shown page's id, `b412`, and the button's `data.build`, so `approve` knows which build
   to promote.
 
-[Rules of a stack](../reference/blocks.md#rules-of-a-stack) lists the rest.
+[Boxes](../reference/blocks.md#boxes) lists the rest of the rules of a stack.
 
 ## Show it in the menu bar
 

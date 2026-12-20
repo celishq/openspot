@@ -104,7 +104,7 @@ A `box` lays out its children in the order you print them.
 
 | Key          | Value            | Default | Is                                                |
 | ------------ | ---------------- | ------- | ------------------------------------------------- |
-| `role`       | `list`, `peek` or `stack` | none | Makes it the list of the frame, a peek, or a [stack](#rules-of-a-stack). |
+| `role`       | `list`, `peek` or `stack` | none | Makes it the list of the frame, a peek, or a stack, as below. |
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
 | `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
