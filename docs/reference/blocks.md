@@ -68,6 +68,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | `active`   | bool             | `false`          | `true` while your spot's thing is on, such as a timer. With no value, it is `true` while a program that your spot left running in the background runs. |
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | none             | What Save says while a form is sent.            |
+| `rows`     | 1 to 4           | the card's size  | The height of the card, in rows.                |
 
 #### When the head's keys show
 
@@ -76,6 +77,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
   prints it runs, where it breathes.
 - With `class`, the frame has a layout.
 - With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
+- `rows` keeps the width of the card's [size](spot-toml.md#size). The card grows or shrinks when a frame changes it.
 - When several blocks show on the card or in the menu bar, the first one leads.
 
 ## Selected blocks

@@ -54,6 +54,9 @@ public struct FrameCheck: Equatable, Sendable {
         for field in output.isOut ? [] : root?.fields ?? [] where !RootKey.isKey(field.key, isApp: isApp) && told.insert(field.key).inserted {
             faults.append("the root has an unknown key: \(field.key)")
         }
+        if let rows = root?.value(RootKey.rows), CardRoom.rows(in: root) == nil {
+            faults.append("the root has rows=\(rows), which takes a whole number from \(CardRoom.rowRange.lowerBound) to \(CardRoom.rowRange.upperBound)")
+        }
         if let list = blocks.first(where: BlockKind.items.holds), let hotkeys = list.value(BlockKind.hotkeysKey), hotkeys != "true" {
             faults.append("the list has hotkeys=\(hotkeys), which takes only true")
         }

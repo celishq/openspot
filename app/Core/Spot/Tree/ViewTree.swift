@@ -220,7 +220,7 @@ public struct ViewTree: Equatable, Sendable {
             }
         }
         places.formUnion(self.style.named)
-        drawnSizes = Set(SpotSize.all.filter { size in
+        drawnSizes = Set(SpotSize.cards.filter { size in
             !places.isDisjoint(with: Style.Variant.card(size)) && shown(in: Style.Variant.card(size)).contains { id in
                 guard let node = nodes[id] else { return false }
                 return node.kind != .box && node.kind != .items && !listed.contains(id)

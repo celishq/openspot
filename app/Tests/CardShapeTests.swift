@@ -32,4 +32,42 @@ final class CardShapeTests: PanelCase {
 
         XCTAssertEqual(model.card(id: "alerts")?.size, .strip)
     }
+
+    func testRowsOnTheHeadSetTheHeightOfTheCardAndAChangeMovesIt() async throws {
+        let rows = folder.appendingPathComponent("rows")
+        try "3".write(to: rows, atomically: true, encoding: .utf8)
+        try script("alerts", toml: "title = 'Alerts'\nsize = ['strip', 'large']", "printf 'frame=\\nrows=%s\\n\\ntext=t\\nvalue=Hi\\n' \"$(cat '\(rows.path)')\"")
+        try script("after", toml: "title = 'After'\nsize = 'strip'", "")
+        try placeInOrder(["alerts", "after"])
+        try await model.reloadOnPanel()
+        model.runsByID["alerts"]?.show(need: .change)
+        try await wait("three rows") { self.placement(of: "alerts")?.size == SpotSize(columns: 4, rows: 3) }
+        XCTAssertEqual(placement(of: "after")?.row, 3)
+        XCTAssertEqual(model.sizes(of: try XCTUnwrap(model.card(id: "alerts"))), [SpotSize(columns: 4, rows: 3)])
+
+        try "1".write(to: rows, atomically: true, encoding: .utf8)
+        model.runsByID["alerts"]?.show(need: .change)
+
+        try await wait("one row") { self.placement(of: "alerts")?.size == .strip }
+        XCTAssertEqual(placement(of: "after")?.row, 1)
+    }
+
+    func testRowsOutsideOneToFourIsAFault() {
+        XCTAssertEqual(FrameCheck(text: "frame=\nrows=5\n\ntext=t\nvalue=Hi\n").partFaults, ["the root has rows=5, which takes a whole number from 1 to 4"])
+        XCTAssertEqual(FrameCheck(text: "frame=\nrows=4\n\ntext=t\nvalue=Hi\n").partFaults, [])
+        XCTAssertNil(Frame(text: "frame=\nrows=0\n").room.rows)
+    }
+
+    private func placeInOrder(_ ids: [String]) throws {
+        let choices = ids.enumerated().map { row, id in
+            var choice = SpotChoices.Choice(id: id)
+            choice.cells = [model.panel.columns: PanelCell(row: row, column: 0)]
+            return choice
+        }
+        try model.files.config.write(SpotChoices(choices: choices))
+    }
+
+    private func placement(of id: String) -> SpotPlacement? {
+        model.visible.firstIndex { $0.id == id }.flatMap { index in model.placements.first { $0.index == index } }
+    }
 }
