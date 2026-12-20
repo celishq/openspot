@@ -41,8 +41,9 @@ extension OpenspotApp: PanelRoom {
         if panel?.isVisible == true { panel?.orderFrontRegardless() }
     }
 
-    func paneStill() -> CGImage? {
-        hub?.still(of: model.hub.paneFrame)
+    func drawPaneStill() {
+        guard let hub else { return }
+        paneStudio.draw(beside: hub)
     }
 
     func standAside(_ isAside: Bool) {

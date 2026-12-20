@@ -15,10 +15,6 @@ extension HubBook {
         return columns.split(in: windowWidth)
     }
 
-    public var isPaneFlat: Bool {
-        paneStill != nil
-    }
-
     var windowWidth: CGFloat {
         windowContent.isEmpty ? SpotTokens.hubWindowSize.width : windowContent.width
     }

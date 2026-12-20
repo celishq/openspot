@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 @testable import OpenspotCore
 
@@ -236,12 +235,10 @@ final class FakeHost: SpotsHost {
     var rooms: [String] = []
 
     var hintsAtStow: [HintWords] = []
-    var still: CGImage?
-    var flatAtStill: [Bool] = []
+    var paneDraws = 0
 
-    func paneStill() -> CGImage? {
-        flatAtStill.append(model?.hub.isPaneFlat ?? false)
-        return still
+    func drawPaneStill() {
+        paneDraws += 1
     }
 
     func standAside(_ isAside: Bool) {

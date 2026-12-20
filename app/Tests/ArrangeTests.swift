@@ -101,30 +101,41 @@ final class ArrangeTests: PanelCase {
         XCTAssertFalse(model.isArranging)
         XCTAssertEqual(host.rooms, ["show"])
         XCTAssertEqual(model.menuHome, .panel)
-        XCTAssertTrue(model.isShown)
         XCTAssertFalse(model.raisePanel())
     }
 
-    func testTheRaisedPanelShowsWithItsOwnHintAndThePictureOfTheCopyStaysUntilItHides() async throws {
+    func testEachPressWhileTheHubIsInFrontAsksForAStillOfTheCopyAndTheRaiseDrawsNone() async throws {
         try await spots(["a"])
         model.isShown = true
-        model.followHint()
         try await openHub()
+        let draws = host.paneDraws
+        model.show(tab: .spots)
+        XCTAssertEqual(host.paneDraws, draws + 1)
         let context = try XCTUnwrap(CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         let still = try XCTUnwrap(context.makeImage())
-        host.hintsAtStow = []
-        host.still = still
+        model.keepPaneStill(still)
 
         model.raisePanel()
 
-        XCTAssertEqual(host.flatAtStill, [true])
-        XCTAssertEqual(host.hintsAtStow, [HintWords(model.hint)])
-        guard case .taken(let taken)? = model.hub.paneStill else { return XCTFail("no still") }
-        XCTAssertTrue(taken === still)
-        XCTAssertTrue(model.hub.isPaneFlat)
+        XCTAssertEqual(host.paneDraws, draws + 1)
+        XCTAssertTrue(model.hub.paneStill === still)
+        model.keepPaneStill(try XCTUnwrap(context.makeImage()))
+        XCTAssertTrue(model.hub.paneStill === still)
         model.panelWillHide()
-        XCTAssertNil(model.hub.paneStill)
-        XCTAssertFalse(model.hub.isPaneFlat)
+        XCTAssertTrue(model.hub.paneStill === still)
+        XCTAssertEqual(host.paneDraws, draws + 2)
+    }
+
+    func testThePanelRaisedOverTheHubOpensThroughItsOwnShowSoItFadesIn() async throws {
+        try await spots(["a"])
+        model.isShown = true
+        try await openHub()
+        host.rooms = []
+
+        model.raisePanel()
+
+        XCTAssertFalse(model.isShown)
+        XCTAssertEqual(host.rooms, ["show"])
     }
 
     func testHidingThePanelOverTheHubTakesTheHubBackWithThePanelsSearchGone() async throws {
@@ -132,6 +143,7 @@ final class ArrangeTests: PanelCase {
         model.isShown = true
         try await openHub()
         model.raisePanel()
+        model.isShown = true
         model.query = "b"
         host.rooms = []
 
@@ -193,6 +205,7 @@ final class ArrangeTests: PanelCase {
         model.isShown = true
         try await openHub()
         model.raisePanel()
+        model.isShown = true
         host.rooms = []
 
         model.closeHub()

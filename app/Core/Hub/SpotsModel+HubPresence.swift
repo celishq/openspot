@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 extension SpotsModel {
@@ -38,15 +39,18 @@ extension SpotsModel {
             stopDragWait()
             hub.settlePane()
             saveColumns()
-            snap { hub.paneStill = .taking }
-            let still = host.paneStill()
             leave(motion: nil) {
                 hubState = .underPanel
-                hub.paneStill = still.map(PaneStill.taken)
+                isShown = false
             }
             isRaising = true
             return true
         }
+    }
+
+    public func keepPaneStill(_ still: CGImage) {
+        guard isHubOpen else { return }
+        hub.paneStill = still
     }
 
     func bringPanel() {
@@ -63,7 +67,6 @@ extension SpotsModel {
         if form != nil { form = nil }
         snap {
             hubState = .front
-            hub.paneStill = nil
             query = ""
             selection = .card(0)
             forgetArrangements()
@@ -80,7 +83,6 @@ extension SpotsModel {
                 return
             case .underPanel:
                 hubState = .closed
-                hub.paneStill = nil
                 hub.close()
                 host.showHub(false)
                 closeHubData()

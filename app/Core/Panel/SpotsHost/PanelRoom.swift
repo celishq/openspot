@@ -7,7 +7,7 @@ public protocol PanelRoom: AnyObject {
     func widen()
     func showHub(_ isShown: Bool)
     func standAside(_ isAside: Bool)
-    func paneStill() -> CGImage?
+    func drawPaneStill()
     func resetPlace()
     func hasRoomRight(of sheet: CGRect, for width: CGFloat) -> Bool
     func reach(_ rect: CGRect?)
@@ -18,7 +18,7 @@ extension PanelRoom {
 
     public func standAside(_ isAside: Bool) {}
 
-    public func paneStill() -> CGImage? { nil }
+    public func drawPaneStill() {}
 
     public func resetPlace() {}
 }

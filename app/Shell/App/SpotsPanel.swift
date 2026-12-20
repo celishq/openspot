@@ -144,7 +144,7 @@ final class SpotsPanel: NSPanel {
             return
         }
         NSApp.activate()
-        guard model?.isShown == true, model?.isWarming != true else { return show() }
+        guard model?.isShown == true, model?.isWarming != true else { return isVisible ? makeKey() : show() }
         orderFrontRegardless()
         contentView?.layoutSubtreeIfNeeded()
         displayIfNeeded()
