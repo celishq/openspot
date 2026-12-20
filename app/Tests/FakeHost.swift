@@ -229,6 +229,13 @@ final class FakeHost: SpotsHost {
         arranged.append(isShown)
         rooms.append(isShown ? "open hub" : "close hub")
         if isShown { heldDuringArranges.append(model?.holdsFocus ?? false) }
+        if isShown { hubOpenings.append(model.map(Self.hubLook) ?? "") }
+    }
+
+    var hubOpenings: [String] = []
+
+    static func hubLook(of model: SpotsModel) -> String {
+        "\(model.hub.tab) \(model.hub.picked ?? "-") \(String(describing: model.settingsBook.page))"
     }
 
     var stows: [Bool] = []

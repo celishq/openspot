@@ -86,6 +86,15 @@ final class SettingsEntryTests: PanelCase {
         XCTAssertNil(model.openSheetID)
     }
 
+    func testTheWindowOpensOnTheSettingsPageItWasAskedFor() async throws {
+        try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
+        await model.reload()
+
+        XCTAssertTrue(model.openSettings(at: .spotOf("draw")))
+
+        XCTAssertEqual(host.hubOpenings, [FakeHost.hubLook(of: model)])
+    }
+
     func testOpeningTheSheetOfASpotOfCommandsWithNoSheetOpensSettingsAtItsSpot() async throws {
         try script("windows", toml: "title = 'Windows'\n[actions.left]\ntitle = 'Left'\n[actions.right]\ntitle = 'Right'", "")
         await model.reload()
