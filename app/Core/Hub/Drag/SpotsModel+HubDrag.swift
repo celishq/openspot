@@ -52,7 +52,7 @@ extension SpotsModel {
         guard case .store(let spot) = item.kind, item.proposal == nil, !hub.isInstalling(id) else { return nil }
         let entry = Entry(spot: spot, run: nil)
         let carry = SpotCarry(entry: entry, size: entry.size, look: storeCard(of: spot, id: id).state, at: start, of: source)
-        return (SpotDrag(guest: id, origin: .store, size: entry.size, placements: placements, panel: panel, choices: SpotSize.all), carry)
+        return (SpotDrag(guest: id, origin: .store, size: entry.size, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
     }
 
     private func source(of id: String, at start: CGPoint) -> CardSource? {

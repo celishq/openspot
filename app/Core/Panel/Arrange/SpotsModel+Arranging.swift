@@ -4,7 +4,7 @@ import Observation
 extension SpotsModel {
 
     public func sizes(of entry: Entry) -> [SpotSize] {
-        entry.item == nil ? SpotSize.all : [entry.size]
+        entry.item == nil ? entry.spot.sizes : [entry.size]
     }
 
     public func arrange(at tab: HubTab = .spots) {

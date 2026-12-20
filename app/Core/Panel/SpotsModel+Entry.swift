@@ -76,7 +76,7 @@ extension SpotsModel {
         }
 
         @MainActor public var size: SpotSize {
-            let size = sizeChoice ?? defaultSize ?? spot.size
+            let size = item == nil ? [sizeChoice, defaultSize].lazy.compactMap(\.self).first(where: spot.sizes.contains) ?? spot.size : sizeChoice ?? spot.size
             return spot.fault != nil && size == .small ? .wide : size
         }
 
