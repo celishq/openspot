@@ -574,17 +574,19 @@ export default {
     const due = lasts ? now + lasts * 1000 : old && buttonsOf(old).length > 0 === waits ? old.due : now + (waits ? askTime : tellTime) * 1000
     const fresh = { ...alert, id, due }
     const others = alerts.filter((one) => one !== old)
+    let room = others
+    if (!old && room.length >= limit) {
+      const oldest = waits ? room.find((one) => !buttonsOf(one).length) : undefined
+      if (!oldest) throw new Error(`${limit} alerts already wait. Try again when one has left.`)
+      room = room.filter((one) => one !== oldest)
+    }
+    const asks = waits && !callers.has(id)
+    const answer = asks ? answerOf(id) : null
     if (old && buttonsOf(old).length > 0 === waits) {
       await keep(env, alertsKey, alerts.map((one) => (one === old ? fresh : one)))
     } else if (old) {
       await keep(env, alertsKey, placed(others, fresh))
     } else {
-      let room = others
-      if (room.length >= limit) {
-        const oldest = waits ? room.find((one) => !buttonsOf(one).length) : undefined
-        if (!oldest) throw new Error(`${limit} alerts already wait. Try again when one has left.`)
-        room = room.filter((one) => one !== oldest)
-      }
       await keep(env, alertsKey, placed(room, fresh))
       const answers = await kept(env, answersKey, {})
       if (answers[id]) {
@@ -594,9 +596,9 @@ export default {
       await remember(fresh, waits ? "Waiting" : null, "bell.badge", env)
       await tell(fresh, env)
     }
-    if (!waits || callers.has(id)) return { id }
+    if (!asks) return { id }
     if (due !== old?.due) await env.timer.add(new Date(Math.ceil(due / 1000) * 1000).toISOString().replace(".000Z", "Z"), "expire", { id, due: String(due) })
-    return answerOf(id)
+    return answer
   },
   async answer(input, env) {
     const id = input.id
