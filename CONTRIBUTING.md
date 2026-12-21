@@ -36,7 +36,8 @@ permissions back, run `make dev-revoke`.
 
 The default store is a relay store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
 at `http://localhost:8788`, and asks the handle registry at `http://localhost:8789`, and a release build reads `relay.openspot.sh`. [Choose the servers of Openspot](docs/use/change-settings.md#choose-the-servers-of-openspot) says how to name
-others, and `OPENSPOT_RELAY` and `OPENSPOT_BLOSSOM` name another store for one run.
+others, and `OPENSPOT_RELAY`, `OPENSPOT_BLOSSOM` and `OPENSPOT_REGISTRIES` name other servers for one run. A server
+named in the environment wins over one in Settings, which wins over the server of the build.
 
 `store/` holds the source of the spots the project publishes. To publish each of them to the local store, which also
 fills it for a test, sign in a test account with `make account AS=alice`, then run:

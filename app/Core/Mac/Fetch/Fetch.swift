@@ -28,6 +28,10 @@ public struct Fetch: Sendable {
         Fetch(configuration: configuration, wait: wait, choice: choice)
     }
 
+    func sharing(_ choice: ServerChoice) -> Fetch {
+        Fetch(configuration: configuration, wait: wait, choice: choice)
+    }
+
     public func session() -> URLSession {
         URLSession(configuration: configuration)
     }

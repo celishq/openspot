@@ -16,6 +16,7 @@ public struct AppPlaces: Sendable {
     public let lock: SpotLock
     public let fetch: Fetch
     public let network: StoreNetwork?
+    public let servers: OpenspotServers
     let relayCopies = RelayCopies()
     let configFolder: URL
 
@@ -28,9 +29,11 @@ public struct AppPlaces: Sendable {
         defaultConfig: URL? = Bundle.main.url(forResource: "defaults", withExtension: "toml"),
         disk: any ConfigDisk = LocalDisk(),
         fetch: Fetch = Fetch(),
-        network: StoreNetwork? = nil
+        network: StoreNetwork? = nil,
+        servers: OpenspotServers = .of()
     ) {
         self.fetch = fetch
+        self.servers = servers
         self.network = network
         self.environment = environment
         self.home = home
@@ -55,25 +58,15 @@ public struct AppPlaces: Sendable {
 
     public static var standard: AppPlaces {
         AppPlaces(
-            environment: standardEnvironment(ProcessInfo.processInfo.environment),
+            environment: ProcessInfo.processInfo.environment,
             home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard, network: .live
         )
     }
 
-    static func standardEnvironment(
-        _ own: [String: String],
-        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
-    ) -> [String: String] {
-        let index = ["OPENSPOT_REGISTRIES": OpenspotServers.of(devState: devState).registry]
-        return index.merging(own) { _, own in own }
-    }
-
-    public var defaultRegistries: [String] {
-        (environment["OPENSPOT_REGISTRIES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
-    }
-
     public func registries(in config: Config) -> DefaultedList<String> {
-        DefaultedList(defaults: config.address(of: .registry).map { [$0] } ?? defaultRegistries, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
+        let chosen = servers.chosen(in: config, environment: environment).registry
+        let defaults = chosen.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
+        return DefaultedList(defaults: defaults, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
     }
 
     public func readRegistries() -> [HandleRegistry] {

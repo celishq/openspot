@@ -12,6 +12,16 @@ public enum OpenspotServer: String, CaseIterable, Sendable {
         }
     }
 
+    func given(in environment: [String: String]) -> String? {
+        let name: String? = switch self {
+        case .relay: "OPENSPOT_RELAY"
+        case .blossom: "OPENSPOT_BLOSSOM"
+        case .registry: "OPENSPOT_REGISTRIES"
+        case .api: nil
+        }
+        return name.flatMap { environment[$0] }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     func takes(_ address: String) -> Bool {
         switch self {
         case .relay: StoreAddress.isURL(address, schemes: ["ws", "wss"])

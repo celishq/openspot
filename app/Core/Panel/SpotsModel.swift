@@ -372,7 +372,7 @@ public final class SpotsModel {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
-            if OpenspotServer.allCases.contains(where: { kept.config.address(of: $0) != oldValue.config.address(of: $0) }) { takeServers() }
+            if kept.config.changesServers(from: oldValue.config) { files.fetch.choice.take(kept.config) }
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
@@ -409,6 +409,7 @@ public final class SpotsModel {
         attachmentEnd = Delay(clock: runs.clock)
         attachmentPose = DueWatch(clock: runs.clock)
         self.runs.secrets = files.secrets
+        self.runs.fetch = runs.fetch.sharing(files.fetch.choice)
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
@@ -571,7 +572,7 @@ public final class SpotsModel {
 
     public func configChanged(_ change: ConfigChange, to sent: KeptConfig) {
         let next = files.config.readKept(unlessCurrent: sent)
-        if next.config.stores != config.stores || next.config.address(of: .relay) != config.address(of: .relay) || next.config.address(of: .blossom) != config.address(of: .blossom), let store = hubStore { Task { await store.read() } }
+        if next.config.stores != config.stores || next.config.changesServers(from: config, [.relay, .blossom]), let store = hubStore { Task { await store.read() } }
         if case .spots(let ids) = change {
             let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)
@@ -592,11 +593,6 @@ public final class SpotsModel {
             if caller != spot, let run = runsByID[spot], run.isWanted { run.show(need: .change) }
         }
         runs.showOfferedItems()
-    }
-
-    private func takeServers() {
-        files.fetch.choice.take(config)
-        runs.fetch.choice.take(config)
     }
 
     func write(_ section: Config.Section, _ work: (inout Config) throws -> Void) throws {

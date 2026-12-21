@@ -6,7 +6,7 @@ final class ServerSettingsTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         takeCalls()
-        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, servers: .production)
+        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, servers: .production).sharing(model.files.fetch.choice)
         await model.reload()
     }
 

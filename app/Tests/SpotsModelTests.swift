@@ -157,7 +157,7 @@ final class SpotsModelTests: PanelCase {
         }
         let defaults = folder.appendingPathComponent("defaults.toml")
         try "[[spots]]\nid = \"d\"\n\n[[spots]]\nid = \"b\"\n".write(to: defaults, atomically: true, encoding: .utf8)
-        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults)
+        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults, servers: .test)
         let ordered = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
         defer { ordered.quit() }
 
@@ -175,7 +175,7 @@ final class SpotsModelTests: PanelCase {
         try script("c", toml: "title = 'C'", "")
         let defaults = folder.appendingPathComponent("defaults.toml")
         try "[[spots]]\nid = \"a\"\nsize = \"small\"\n\n[[spots]]\nid = \"b\"\nsize = \"small\"\n".write(to: defaults, atomically: true, encoding: .utf8)
-        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults)
+        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults, servers: .test)
         let sized = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
         defer { sized.quit() }
         try sized.files.config.write(SpotChoices(choices: [SpotChoices.Choice(id: "b", size: .large)]))

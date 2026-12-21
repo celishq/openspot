@@ -14,7 +14,8 @@ final class SpotInstallTests: XCTestCase {
             home: root,
             defaults: UserDefaults(suiteName: "openspot-install-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil
+            defaultConfig: nil,
+            servers: .test
         )
         try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try source.appendingPathComponent("clock.spot").signSpot()

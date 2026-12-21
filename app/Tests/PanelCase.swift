@@ -70,7 +70,7 @@ class PanelCase: XCTestCase, FolderCase {
     }
 
     func places() -> AppPlaces {
-        AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk, network: storeNetwork)
+        AppPlaces(environment: environment, home: folder, defaults: defaults, trash: trash, defaultConfig: defaultConfig, disk: configDisk, network: storeNetwork, servers: .test)
     }
 
     func runs(files: AppPlaces) -> SpotRuns {

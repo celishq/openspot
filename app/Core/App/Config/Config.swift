@@ -229,6 +229,10 @@ public struct Config: Equatable, Sendable {
         addresses[server]
     }
 
+    func changesServers(from other: Config, _ servers: [OpenspotServer] = OpenspotServer.allCases) -> Bool {
+        servers.contains { address(of: $0) != other.address(of: $0) }
+    }
+
     public mutating func set(_ address: String?, for server: OpenspotServer) {
         addresses[server] = address
         if let address { kept.set(server.setting.rawValue, to: .string(address)) } else { kept.remove(server.setting.rawValue) }
