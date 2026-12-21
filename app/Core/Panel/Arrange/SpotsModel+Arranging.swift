@@ -4,7 +4,7 @@ import Observation
 extension SpotsModel {
 
     public func sizes(of entry: Entry) -> [SpotSize] {
-        entry.item == nil ? entry.sizes : [entry.size]
+        entry.item == nil ? entry.spot.shape.offeredSizes(of: entry.spot.sizes) : [entry.size]
     }
 
     func enterArrange(motion: PanelMotion?, _ mode: () -> Void) {
@@ -144,7 +144,7 @@ extension SpotsModel {
         save(change) { next in
             for (entry, placement) in changes {
                 if entry.cell(in: panel) != placement.cell { next.set(cell: placement.cell, of: entry.id, columns: count) }
-                if entry.size != placement.size { next.set(size: entry.choice(of: placement.size), of: entry.id) }
+                if entry.size != placement.size { next.set(size: entry.spot.shape.keptSize(of: placement.size, in: entry.spot.sizes), of: entry.id) }
             }
             also(&next)
         }

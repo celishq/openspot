@@ -81,14 +81,6 @@ extension SpotsModel {
             return spot.fault != nil && size == .small ? .wide : size
         }
 
-        @MainActor var sizes: [SpotSize] {
-            spot.sizes.map(spot.shape.shaping).reduce(into: []) { sizes, size in if !sizes.contains(size) { sizes.append(size) } }
-        }
-
-        @MainActor func choice(of size: SpotSize) -> SpotSize {
-            spot.shape.rows == nil ? size : spot.sizes.first { $0.columns == size.columns } ?? size
-        }
-
         @MainActor public var failure: String? {
             run?.failure
         }
