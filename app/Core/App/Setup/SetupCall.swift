@@ -6,6 +6,7 @@ enum SetupCall: NounCall, Equatable {
     case new(String, isEmpty: Bool, isConfirmed: Bool)
     case rename(String, String)
     case delete(String)
+    case share(String, to: String?, without: [String], isDryRun: Bool)
 
     private static let changes = CallRule.InShow.changes("changes the setup")
 
@@ -23,7 +24,24 @@ enum SetupCall: NounCall, Equatable {
             words.rest.count == 2 ? Self.rename(words.rest[0], words.rest[1]) : nil
         },
         CommandVerb("delete", "<name>", rule: CallRule(use: .app, used: "deleted a setup", inShow: changes)) { $0.one.map(Self.delete) },
+        CommandVerb(
+            "share", "<name> [file] [--without <spot>]... [--dry-run]",
+            rule: CallRule(use: .app, used: "shared a setup", inShow: .changes("writes a file"), flags: .needsApp, onlyPerson: "cannot share a setup. Only you can, in Setups or with `openspot setup share` in Terminal.")
+        ) { words in
+            guard let fit = words.fit, (1...2).contains(fit.rest.count) else { return nil }
+            return Self.share(fit.rest[0], to: fit.rest.dropFirst().first, without: fit.values("--without"), isDryRun: fit.has("--dry-run"))
+        },
     ])
+
+    private struct PrintedSpot: PrintedRecord {
+        let id: String
+        let title: String
+        let icon: String
+
+        var blocks: [[(String, String?)]] {
+            [[("item", id), ("title", title), ("icon", icon)]]
+        }
+    }
 
     private struct Printed: PrintedRecord {
         let setup: String
@@ -68,7 +86,31 @@ enum SetupCall: NounCall, Equatable {
             }
         case .delete(let name):
             CommandAnswer.work { [trash = context.trash] in "Moved the setup \(try setups.delete(name, trash: trash)) to the Trash.\n" }
+        case .share(let name, let path, let left, let isDryRun):
+            if let account = context.account {
+                CommandAnswer.work { [folder = context.folder, themes = ThemeFolder(config: places.config, builtIn: context.mac.theme)] in
+                    let contents = try SetupContents(name, without: left, in: places, themes: themes)
+                    if isDryRun { return try PrintForm.frame.text(of: contents.items.map { PrintedSpot(id: $0.id, title: $0.spot.name, icon: $0.spot.picture) }) }
+                    let file = try Self.file(for: contents.name, at: path, in: folder)
+                    try await contents.signed(by: account).write(to: file)
+                    let names = contents.items.map(\.spot.name)
+                    let spots = names.isEmpty ? "" : ", with \(ListFormatter.localizedString(byJoining: names))"
+                    return "Shared the setup \(contents.name)\(spots), to \(file.path).\nIt leaves out your settings, secrets and data. Check your own spots for secrets before you send it.\n"
+                }
+            } else {
+                CommandAnswer.notRunning("setup share")
+            }
         }
+    }
+
+    private static func file(for name: String, at path: String?, in folder: URL) throws -> URL {
+        let given = URL(typed: path ?? ".", in: folder)
+        var isFolder: ObjCBool = false
+        let isThere = FileManager.default.fileExists(atPath: given.path, isDirectory: &isFolder)
+        let file = isThere && isFolder.boolValue ? given.appendingPathComponent(name).appendingPathExtension(SetupFile.fileExtension) : given
+        guard file.pathExtension == SetupFile.fileExtension else { throw SpotError.failed(1, "A setup's file ends in `.\(SetupFile.fileExtension)`, such as `\(name).\(SetupFile.fileExtension)`.") }
+        guard !FileManager.default.fileExists(atPath: file.path) else { throw SpotError.failed(1, "\(file.path) is already there. Give another name, or move it away.") }
+        return file
     }
 
     private static func installed(in places: AppPlaces) throws -> [String] {

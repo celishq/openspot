@@ -43,8 +43,7 @@ public struct SetupFolder: Sendable {
 
     @discardableResult
     public func make(_ name: String, isEmpty: Bool = false, installed: [String] = [], allow: (SetupChange) throws -> Void = { _ in }) throws -> SetupChange {
-        let new = name.trimmingCharacters(in: .whitespaces)
-        try check(new)
+        let new = try Self.checked(name)
         return try exchange(installed: installed, allow: allow) { now, scan in
             try refuse(new, in: scan)
             return (new, isEmpty ? Config() : now.setupPart, !isEmpty)
@@ -53,8 +52,7 @@ public struct SetupFolder: Sendable {
 
     @discardableResult
     public func rename(_ old: String, to name: String) throws -> String {
-        let new = name.trimmingCharacters(in: .whitespaces)
-        try check(new)
+        let new = try Self.checked(name)
         return try lock.hold {
             let scan = scan()
             let found = try find(old, in: scan)
@@ -178,10 +176,12 @@ public struct SetupFolder: Sendable {
         if let taken = scan.find(name) { throw SpotError.failed(1, "A setup named \(taken.name) is already there. Pick another name.") }
     }
 
-    private func check(_ name: String) throws {
+    static func checked(_ given: String) throws -> String {
+        let name = given.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { throw SpotError.failed(1, "A setup needs a name, such as `Work`.") }
         guard !name.contains("/"), !name.contains(":") else { throw SpotError.failed(1, "A setup's name cannot hold `/` or `:`. Pick a name such as `Work`.") }
         guard !name.hasPrefix(".") else { throw SpotError.failed(1, "A setup's name cannot start with `.`. Pick a name such as `Work`.") }
         guard name.rangeOfCharacter(from: .newlines) == nil else { throw SpotError.failed(1, "A setup's name cannot hold a new line. Pick a name such as `Work`.") }
+        return name
     }
 }

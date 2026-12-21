@@ -214,6 +214,22 @@ public struct Config: Equatable, Sendable {
         return part
     }
 
+    mutating func forget(where isGone: (String) -> Bool) {
+        arrangement.forget(where: isGone)
+        keys.removeAll { isGone($0.spot) }
+        settings.removeAll { isGone($0.spot) }
+    }
+
+    var sent: Config {
+        var sent = Config()
+        sent.arrangement = arrangement
+        sent.keys = keys
+        for setting in settings where setting.key == ReservedSetting.enabled { sent.set(setting: setting.key, of: setting.spot, to: setting.value) }
+        if let theme { sent.set(theme: theme) }
+        sent.set(columns: panel.columns)
+        return sent
+    }
+
     func missing(from installed: Set<String>) -> [String] {
         arrangement.choices.filter { $0.isOnPanel == true && !installed.contains($0.id) && setting(ReservedSetting.enabled, of: $0.id) != "false" }.map(\.id)
     }
