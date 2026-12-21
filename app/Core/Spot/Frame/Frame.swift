@@ -37,6 +37,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var ends: [String] = []
     public private(set) var start: String?
     public private(set) var select: String?
+    public private(set) var shape = CardShape()
     public let isPicture: Bool
     public let isMark: Bool
 
@@ -104,6 +105,8 @@ public struct Frame: Equatable, Sendable {
         isPicture = frame.isPicture
         isMark = frame.isMark
         let head = frame.block
+        let isBare = head?.fields.first?.key == RootKey.frame.rawValue && head?.fields.allSatisfy { CardShape.keys.contains($0.key) } == true
+        shape = CardShape(rows: CardShape.rows(in: head), isEmpty: isBare && blocks.indices.allSatisfy { $0 == frame.index || RootKey.isMark(blocks[$0]) })
         tree = ViewTree(blocks: blocks, root: head, kinds: kinds)
         let list = blocks.first(where: BlockKind.items.holds)
         let repeated = list?.fields.first?.value
@@ -154,7 +157,7 @@ public struct Frame: Equatable, Sendable {
                 errors.append(block.firstLine)
             }
         }
-        partIDs = tree.partIDs(shownIn: Self.sheetPlaces)
+        partIDs = tree.partIDs(shownIn: Self.sheetPlaces) + tree.rowButtonIDs
         if partIDs.contains(where: { tree.node($0)?.source != nil }) {
             rows = listedRows.map { $0.fields.flatMap { [$0.key, $0.value] } }
         }

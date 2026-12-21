@@ -3,6 +3,9 @@ import SwiftUI
 extension SpotType {
     static let leastValueScale: CGFloat = 0.6
     static let leastWordsScale: CGFloat = 0.7
+    static let fitScaleStep: CGFloat = 0.05
+    static let fitLineSlack: CGFloat = 0.5
+    static let fitScales = Array(stride(from: 1, to: leastValueScale, by: -fitScaleStep)) + [leastValueScale]
     static let leastViewScale: CGFloat = 0.5
     static let leastNumberScale: CGFloat = 0.5
     static let leastBigNumberScale: CGFloat = 0.2

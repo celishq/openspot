@@ -14,8 +14,8 @@ struct FocusLines: Equatable, Sendable {
 
     init() {}
 
-    init(of tree: ViewTree, parts: Set<String>, in variants: Set<Style.Variant>) {
-        let shown = Set(tree.shown(in: variants))
+    init(of tree: ViewTree, parts: Set<String>, in variants: Set<Style.Variant>, adding foot: [String] = []) {
+        let shown = Set(tree.shown(in: variants, adding: foot))
         var last: Row?
         func walk(_ ids: [String], row: (String) -> Row?) {
             for id in ids {
@@ -46,7 +46,7 @@ struct FocusLines: Equatable, Sendable {
                 }
             }
         }
-        walk(tree.children) { _ in nil }
+        walk(tree.children + foot) { _ in nil }
     }
 
     private static func cells(of box: ViewNode, _ grid: Style, in tree: ViewTree, shown: Set<String>, variants: Set<Style.Variant>) -> [String: Int] {

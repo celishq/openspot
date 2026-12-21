@@ -336,7 +336,7 @@ final class SpotMotionProbe: NSObject {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             self.saveSharp(to: "\(folder)/search-unfocused.png")
-            self.finish(with: "shots\n" + self.model.hint + "\n")
+            self.finish(with: "shots\n" + self.model.hint.text + "\n")
         }
     }
 

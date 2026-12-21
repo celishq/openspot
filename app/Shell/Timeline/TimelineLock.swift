@@ -8,9 +8,8 @@ struct TimelineLock: View {
         VStack(alignment: .leading, spacing: SpotTokens.dialogGap) {
             DialogHead(title: "This Timeline is locked.", line: "Use Touch ID to view your copies.", symbol: "lock.fill", color: SpotTheme.timelineLock)
             DialogFoot {
-                Button(action: unlock) { KeyLabel(title: "View Timeline", key: "↩") }
-                    .buttonStyle(.dialogMain)
-                    .keyboardShortcut(.defaultAction)
+                Button("View Timeline", action: unlock)
+                    .dialogMain()
             }
         }
         .dialogFrame(width: SpotTokens.timelineIntroWidth)

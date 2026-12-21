@@ -206,7 +206,7 @@ public struct BlockKind: Sendable, Equatable {
         control: { .text($0.value("value") ?? "", placeholder: $0.value("placeholder"), isReadOnly: $0.flag("readonly") ?? false) },
         field: { block, name, label in
             let type: ItemForm.Field.Kind = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text
-            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"))
+            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"), isReadOnly: block.flag("readonly") ?? false)
         }
     )
 

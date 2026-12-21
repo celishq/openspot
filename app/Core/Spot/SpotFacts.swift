@@ -5,6 +5,7 @@ public struct SpotFacts: Equatable, Sendable {
     public let name: String
     public internal(set) var url: URL
     public let size: SpotSize
+    public internal(set) var sizes = SpotSize.all
     public let headerIcon: Icon?
     let baseSymbol: String
     public let subtitle: String?

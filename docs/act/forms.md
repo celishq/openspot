@@ -102,6 +102,25 @@ error=A name can't be empty
 A saved form can answer with another form, such as New type after an Add type… option. To fill the first form again
 after that, keep what people typed, for example in `$OPENSPOT_DATA`.
 
+## Name Save
+
+Save sends a form, but a form that does something else, such as copy what it shows, can name its own button. Print a
+`button` whose id is the form's action, with the words of Save as its `title`:
+
+```ini
+form=copy
+title=Send alerts as CI
+
+field=command
+title=Command
+value=curl -d 'title=Hello from curl' https://api.openspot.sh/alerts/7f3c…
+
+button=copy
+title=Copy Command
+```
+
+The form's button says Copy Command, and `⌘` Return still sends it, here to `copy`.
+
 ## Show the wait
 
 While your script works, Save and the pressed item show that it waits. To name the work, set `wait` on the button or

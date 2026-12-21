@@ -60,9 +60,8 @@ extension SpotsModel {
     }
 
     public func moveSelection(dx: Int, dy: Int, toEdge: Bool = false) {
-        guard !isOnAlerts else { return moveFromAlerts(dx: dx, dy: dy) }
+        if dy == 0, !toEdge, turnPage(by: dx) { return }
         guard let selected = selection.card, placements.contains(where: { $0.index == selected }) else { return selection = firstCard }
-        if dy < 0, showsAlerts, toEdge || panel.neighbour(of: selected, in: placements, dx: 0, dy: dy) == nil { return selection = .alerts }
         var target = selected
         while let next = panel.neighbour(of: target, in: placements, dx: dx, dy: dy) {
             target = next
@@ -73,7 +72,7 @@ extension SpotsModel {
     }
 
     var firstCard: PanelSelection {
-        showsAlerts ? .alerts : .card(panel.first(in: placements) ?? 0)
+        .card(panel.first(in: placements) ?? 0)
     }
 
     public var selectedIsSlider: Bool {
@@ -109,9 +108,14 @@ extension SpotsModel {
         runsByID[id]?.setLevel(value)
     }
 
-    public func setCardPart(_ id: String, _ part: String, to value: String?) {
+    public func setCardPart(_ id: String, _ part: String, to value: String) {
         use(id)
         runsByID[id]?.setCardPart(part, to: value)
+    }
+
+    public func pressCardPart(_ id: String, _ part: String) {
+        use(id)
+        runsByID[id]?.pressCardPart(part)
     }
 
     public func runSelected() {
@@ -120,7 +124,6 @@ extension SpotsModel {
             runSelectedItem()
             return
         }
-        guard !isOnAlerts else { return }
         guard let entry = selectedEntry else { return }
         runShown(entry)
     }
@@ -206,9 +209,9 @@ extension SpotsModel {
         entry.item == nil && entry.spot.rows != nil
     }
 
-    var mainHint: String? {
+    var mainHint: [HintWords.Group]? {
         guard openSheetID == nil, let entry = selectedEntry, entry.item == nil, case .command(let command) = entry.spot.mainAct else { return nil }
-        return ["⏎ \(entry.spot.commands.first?.title ?? command)", settingsRow.hint, "⌘K Actions"].compactMap { $0 }.joined(separator: "   ")
+        return [HintWords.Group(key: "⏎", words: entry.spot.commands.first?.title ?? command), settingsRow.group, HintWords.Group(key: "⌘K", words: "Actions")].compactMap { $0 }
     }
 
     private func runMain(_ command: String, of entry: Entry) {

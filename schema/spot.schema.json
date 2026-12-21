@@ -51,6 +51,9 @@
           },
           "type" : "array"
         },
+        "timeout" : {
+          "type" : "string"
+        },
         "title" : {
           "type" : "string"
         },
@@ -243,12 +246,29 @@
           "type" : "object"
         },
         "size" : {
-          "enum" : [
-            "small",
-            "wide",
-            "square",
-            "strip",
-            "large"
+          "anyOf" : [
+            {
+              "enum" : [
+                "small",
+                "wide",
+                "square",
+                "strip",
+                "large"
+              ]
+            },
+            {
+              "items" : {
+                "enum" : [
+                  "small",
+                  "wide",
+                  "square",
+                  "strip",
+                  "large"
+                ]
+              },
+              "minItems" : 1,
+              "type" : "array"
+            }
           ]
         },
         "starts" : {
@@ -344,7 +364,8 @@
         "[choice]",
         "attachment",
         "[attachment]",
-        "pipe"
+        "pipe",
+        "[item]"
       ]
     },
     "uses" : {
@@ -520,12 +541,29 @@
       "type" : "object"
     },
     "size" : {
-      "enum" : [
-        "small",
-        "wide",
-        "square",
-        "strip",
-        "large"
+      "anyOf" : [
+        {
+          "enum" : [
+            "small",
+            "wide",
+            "square",
+            "strip",
+            "large"
+          ]
+        },
+        {
+          "items" : {
+            "enum" : [
+              "small",
+              "wide",
+              "square",
+              "strip",
+              "large"
+            ]
+          },
+          "minItems" : 1,
+          "type" : "array"
+        }
       ]
     },
     "starts" : {

@@ -13,8 +13,20 @@ struct CardHost: NodeHost, @MainActor Equatable {
         model.runsByID[spot]?[cardPart: node.id] ?? node.part
     }
 
-    func slot(_ id: String, _ value: String?) {
+    func setCardPart(_ id: String, to value: String) {
         model.setCardPart(spot, id, to: value)
+    }
+
+    func pressCardPart(_ id: String) {
+        model.pressCardPart(spot, id)
+    }
+
+    var stackPage: Int {
+        model.runsByID[spot]?.stackPage ?? 0
+    }
+
+    var showsCardKeys: Bool {
+        model.showsKeys(ofCard: spot)
     }
 
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool {

@@ -65,7 +65,7 @@ public struct Style: Equatable, Sendable {
     }
 
     public enum Variant: String, CaseIterable, Hashable, Sendable {
-        case sheet, card, menubar, notification, attachments, peek
+        case sheet, card, menubar, notification, attachments, peek, hint
         case small, wide, square, strip, large
         case hover, pressed, selected, focus
         case dark, light
@@ -99,6 +99,7 @@ public struct Style: Equatable, Sendable {
     public var isUppercase = false
     public var hidesWords = false
     public var lineLimit: Int?
+    public var fitsText = false
     public var tabularNumbers = false
     public var pulses = false
     public var animatesLayout = false

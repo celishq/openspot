@@ -36,8 +36,8 @@ final class AuthorizationTests: XCTestCase {
         let local = try host("localhost:8792")
         let url = try XCTUnwrap(URL(string: "http://localhost:8792/spots/cities"))
         let key = try DemoAccount.alice.key()
-        let debug = Authorization(reach: .hosts([local], spot: "Cities"), local: true) { _ in key }
-        let release = Authorization(reach: .hosts([local], spot: "Cities"), local: false) { _ in key }
+        let debug = Authorization(reach: .hosts([local], spot: "Cities"), local: true) { key }
+        let release = Authorization(reach: .hosts([local], spot: "Cities"), local: false) { key }
 
         let header = try await debug.header(to: url, method: "POST", body: nil)
 
@@ -46,6 +46,17 @@ final class AuthorizationTests: XCTestCase {
         XCTAssertTrue(header.hasPrefix("Nostr "))
         await assertRefusal(.notHttps(url.absoluteString)) { _ = try await release.header(to: url, method: "POST", body: nil) }
         await assertRefusal(.notHttps("http://usage.test/")) { _ = try await debug.header(to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil) }
+    }
+
+    func testASpotSignsToLocalhostOverHttpOnlyWhenTheApiItReachesIsOnLocalhost() async throws {
+        let spot = try spot("[uses.network]\n\"localhost:8792\" = { authorize = true }\n")
+        let url = try XCTUnwrap(URL(string: "http://localhost:8792/alerts"))
+        let servers = { (api: String) in ServerChoice(api: api) }
+        let local = Authorization(caller: spot, account: nil, servers: servers("http://localhost:8792"))
+        let remote = Authorization(caller: spot, account: nil, servers: servers("https://api.example.com"))
+
+        await assertRefusal(.noAccount(try host("localhost:8792"))) { _ = try await local.header(to: url, method: "GET", body: nil) }
+        await assertRefusal(.notHttps(url.absoluteString)) { _ = try await remote.header(to: url, method: "GET", body: nil) }
     }
 
     func testASpotHoldsTheHostsItAuthorizesWithTheirReasons() throws {
@@ -83,8 +94,8 @@ final class AuthorizationTests: XCTestCase {
 
     func testTheAuthorizationSignsOnlyAnHttpsLinkToAHostItNamesAndSaysWhyItRefuses() async throws {
         let key = try DemoAccount.alice.key()
-        let policy = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in key }
-        let signedOut = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in nil }
+        let policy = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { key }
+        let signedOut = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { nil }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
         let header = try await policy.header(to: url, method: "post", body: Data("SELECT 1".utf8))
@@ -112,8 +123,8 @@ final class AuthorizationTests: XCTestCase {
         let key = try DemoAccount.alice.key()
         let spot = try spot("[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n\"other.test\" = \"Reads others.\"\n")
         let hosts = Set(spot.authorizedHosts.keys)
-        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in key })
-        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in nil })
+        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { key })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { nil })
         for url in ["https://usage.test/signed", "https://usage.test/plain", "https://usage.test/cased"] {
             FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
         }

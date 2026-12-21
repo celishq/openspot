@@ -19,9 +19,12 @@ extension SettingsView {
                 self.banner(standing, banner.title, banner.line)
             }
         case .settings:
-            let rows = book.rows.ownRows(of: standing.id)
-            if !rows.isEmpty {
-                group(SettingRows.ownGroup) { lines(rows) { settingLine($0) } }
+            ForEach(book.rows.ownGroups(of: standing.id), id: \.[0].item) { rows in
+                if rows[0].kind == .items {
+                    group(rows[0].title) { SettingItemsView(model: model, row: rows[0], items: book.settingItems[rows[0].item]) }
+                } else {
+                    group(SettingRows.ownGroup) { lines(rows) { settingLine($0) } }
+                }
             }
         case .openIt:
             openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), item)

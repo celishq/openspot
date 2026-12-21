@@ -36,6 +36,16 @@ public struct PanelLayout: Equatable, Sendable {
         return (laid.filter { $0.index < count }.map { $0.reindexed(placements[$0.index].index) }, laid.filter { $0.index >= count })
     }
 
+    public func closing(_ placements: [SpotPlacement], dropping gone: Set<Int>) -> [SpotPlacement] {
+        let kept = placements.filter { !gone.contains($0.index) }
+        let freed = Set(placements.filter { gone.contains($0.index) }.flatMap { $0.row..<($0.row + $0.size.rows) })
+            .filter { row in !kept.contains { $0.row <= row && row < $0.row + $0.size.rows } }
+        return kept.map { placement in
+            let lift = freed.filter { $0 < placement.row }.count
+            return lift == 0 ? placement : SpotPlacement(index: placement.index, row: placement.row - lift, column: placement.column, size: placement.size, drop: placement.drop, height: placement.height)
+        }
+    }
+
     public func list(_ sizes: [SpotSize]) -> [SpotPlacement] {
         PanelLayout(columns: columns, rows: sizes.reduce(0) { $0 + $1.rows }).place(sizes.map { PanelSpot(size: $0, cell: nil) })
     }

@@ -14,7 +14,8 @@ protocol NodeHost {
     func dragOut(_ items: [SpotItem])
     func nearsEnd()
     func scrolled(toTop: Bool, toEnd: Bool)
-    func slot(_ id: String, _ value: String?)
+    func setCardPart(_ id: String, to value: String)
+    func pressCardPart(_ id: String)
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool
     func selectedRun() -> String?
     var send: ((String, String) -> Void)? { get }
@@ -28,6 +29,8 @@ protocol NodeHost {
     var rows: [[String]] { get }
     var answers: Int { get }
     var isSettled: Bool { get }
+    var stackPage: Int { get }
+    var showsCardKeys: Bool { get }
     func isSame(as other: any NodeHost) -> Bool
 }
 
@@ -43,7 +46,8 @@ extension NodeHost {
     func run(_ item: SpotItem) {}
     func hover(_ item: SpotItem?) {}
     func dragOut(_ items: [SpotItem]) {}
-    func slot(_ id: String, _ value: String?) {}
+    func setCardPart(_ id: String, to value: String) {}
+    func pressCardPart(_ id: String) {}
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool { tree.isSelected(node) { selectedPart } }
     func selectedRun() -> String? { list.flatMap { list in list.run(at: (selection ?? { list.selected })()) } }
     var send: ((String, String) -> Void)? { nil }
@@ -57,6 +61,8 @@ extension NodeHost {
     var rows: [[String]] { [] }
     var answers: Int { 0 }
     var isSettled: Bool { true }
+    var stackPage: Int { 0 }
+    var showsCardKeys: Bool { false }
     func isSame(as other: any NodeHost) -> Bool { false }
 }
 

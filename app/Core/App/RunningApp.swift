@@ -42,20 +42,12 @@ public protocol RunningApp: Sendable {
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
-    func answer(to alert: PanelAlert) async -> AlertEnd
-    func removeAlert(_ key: PanelAlert.Key) async
 }
 
 extension RunningApp {
     public func ask(_ id: String, from caller: String?, title: String?) async -> Bool {
         await open(FlowSheet(spot: id))
     }
-
-    public func answer(to alert: PanelAlert) async -> AlertEnd {
-        .stopped
-    }
-
-    public func removeAlert(_ key: PanelAlert.Key) async {}
 
     public func openTimeline(spot: String?) async {}
 

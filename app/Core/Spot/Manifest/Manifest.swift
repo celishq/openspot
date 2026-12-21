@@ -21,6 +21,7 @@ public struct Manifest: Equatable, Sendable {
     static let floatAtKey = "float-at"
     static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
+    static let sizeKey = "size"
 
     struct Script {
         var values: [String: [String]] = [:]
@@ -34,6 +35,7 @@ public struct Manifest: Equatable, Sendable {
         var reasons: [String: String] = [:]
         var authorizedHosts: [AuthorizedHost: String] = [:]
         var listed: [SpotUse: [String: String]] = [:]
+        var lists: Set<String> = []
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -51,6 +53,7 @@ public struct Manifest: Equatable, Sendable {
                     throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \(key == Manifest.stayKey).")
                 }
                 written.append(key)
+                if case .strings = value { lists.insert(key) }
                 var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }
                 if key == Manifest.filesKey {
                     if let wrong = texts.first(where: { !$0.hasPrefix("/") && !$0.hasPrefix("~") }) {
@@ -124,7 +127,8 @@ public struct Manifest: Equatable, Sendable {
     public let icon: String?
     public let detail: String?
     public let keywords: [String]
-    public let size: String?
+    public let sizes: [String]
+    public let offersSizes: Bool
     public let edits: String?
     public let starts: String?
     public let views: [String]
@@ -195,7 +199,8 @@ public struct Manifest: Equatable, Sendable {
         icon = text("icon")
         detail = text("detail")
         keywords = list("keywords").filter { !$0.isEmpty }
-        size = text("size")
+        sizes = list(Self.sizeKey)
+        offersSizes = script.lists.contains(Self.sizeKey)
         edits = text("edits")
         starts = text("starts")
         views = list("views")

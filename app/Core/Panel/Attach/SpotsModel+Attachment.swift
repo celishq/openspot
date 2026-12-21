@@ -235,9 +235,9 @@ extension SpotsModel {
         settle(next, motion: .grow(isOpen: true))
     }
 
-    var attachmentHint: String? {
+    var attachmentHint: HintWords.Group? {
         guard openSheetID == nil, !isArranging, !attachments.chips.isEmpty, !attachments.isOn, attachments.layout.isQuiet else { return nil }
-        return "⇥ Attach"
+        return HintWords.Group(key: "⇥", words: "Attach")
     }
 
     func hideAttachments() {

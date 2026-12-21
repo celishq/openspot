@@ -93,8 +93,7 @@ extension SettingsView {
             Button("Cancel") { isThemeAsked = false }
                 .keyboardShortcut(.cancelAction)
             Button(isThemeCopied ? "✓ Copied" : "Copy Prompt") { copyThemePrompt() }
-                .buttonStyle(.dialogMain)
-                .keyboardShortcut(.return, modifiers: .command)
+                .dialogMain(key: .init(.return, modifiers: .command))
         }
     }
 

@@ -2,13 +2,22 @@
 import XCTest
 
 final class HandleRegistryPlaceTests: XCTestCase {
+    private func places(_ environment: [String: String] = [:], servers: OpenspotServers) -> AppPlaces {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-test-\(UUID().uuidString)", isDirectory: true)
+        return AppPlaces(environment: ["OPENSPOT_CONFIG": home.appendingPathComponent("config").path].merging(environment) { $1 }, home: home, defaults: .standard, defaultConfig: nil, servers: servers)
+    }
+
     func testAReleaseBuildAsksOpenspotSh() {
-        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: nil)["OPENSPOT_REGISTRIES"], OpenspotServers.production.registry)
-        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: "")["OPENSPOT_REGISTRIES"], OpenspotServers.production.registry)
+        XCTAssertEqual(places(servers: .of(devState: nil, choice: nil)).registries(in: Config()).defaults, [OpenspotServers.production.registry])
+        XCTAssertEqual(places(servers: .of(devState: "", choice: nil)).registries(in: Config()).defaults, [OpenspotServers.production.registry])
     }
 
     func testADebugBuildAsksTheLocalRegistry() {
-        XCTAssertEqual(AppPlaces.standardEnvironment([:], devState: "/tmp/state")["OPENSPOT_REGISTRIES"], "localhost:8789")
+        XCTAssertEqual(places(servers: .of(devState: "/tmp/state", choice: nil)).registries(in: Config()).defaults, ["localhost:8789"])
+    }
+
+    func testTheEnvironmentWinsOverTheRegistryOfTheBuild() {
+        XCTAssertEqual(places(["OPENSPOT_REGISTRIES": "a.test, b.test"], servers: .production).registries(in: Config()).defaults, ["a.test", "b.test"])
     }
 
     func testTheStandardRegistryComesFirstAndTheConfigAddsOthersAfterIt() throws {

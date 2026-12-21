@@ -112,22 +112,24 @@ public struct SpotLock: Equatable, Sendable {
     let fetch: Fetch
     let account: AccountStore?
     let config: ConfigFile?
+    let servers: OpenspotServers
 
-    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil) {
+    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: OpenspotServers = .of()) {
         self.url = url
         self.environment = environment
         self.network = network
         self.fetch = fetch
         self.account = account
         self.config = config
+        self.servers = servers
     }
 
     public static func == (one: SpotLock, other: SpotLock) -> Bool {
         one.url == other.url && one.environment == other.environment && one.config == other.config
     }
 
-    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil) -> SpotLock {
-        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, fetch: fetch, account: account, config: config)
+    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: OpenspotServers = .of()) -> SpotLock {
+        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, fetch: fetch, account: account, config: config, servers: servers)
     }
 
     public func entries() throws -> [Entry] {
@@ -308,7 +310,7 @@ public struct SpotLock: Equatable, Sendable {
 
     func relayStore(for source: SpotSource) -> RelayStore? {
         guard case .relay(_, let named) = source, let config else { return nil }
-        return RelayStore.all(environment: environment, config: config.read(), keptIn: config.keptStores).first { $0.relay.absoluteString == named }
+        return RelayStore.all(environment: environment, config: config.read(), servers: servers, keptIn: config.keptStores).first { $0.relay.absoluteString == named }
     }
 
     func update(of entry: Entry) -> RelaySpot? {
@@ -321,7 +323,7 @@ public struct SpotLock: Equatable, Sendable {
             return update(of: entry, in: store) ?? store.copy.listing(event: event).map { RelaySpot(store: store, listing: $0) }
         }
         guard entry.source.hasPrefix(Self.formerStore), let path = entry.paths.first, let config else { return nil }
-        let store = RelayStore.defaultStore(environment: environment, config: config.read(), keptIn: config.keptStores)
+        let store = RelayStore.defaultStore(environment: environment, config: config.read(), servers: servers, keptIn: config.keptStores)
         return store.copy.listing(named: path).map { RelaySpot(store: store, listing: $0) }
     }
 

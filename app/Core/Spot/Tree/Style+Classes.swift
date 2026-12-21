@@ -66,6 +66,7 @@ extension Style {
         case "text-center": textAlignment = .center
         case "text-right": textAlignment = .right
         case "truncate": truncates = true
+        case "text-fit": fitsText = true
         case "uppercase": isUppercase = true
         case "bg-current": fill = .current(1)
         case "sr-only": hidesWords = true

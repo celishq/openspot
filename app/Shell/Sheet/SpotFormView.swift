@@ -62,7 +62,7 @@ struct SpotFormView: View {
                         Image(systemName: "progress.indicator")
                             .symbolEffect(.variableColor.iterative, isActive: isShown)
                     }
-                    Text(saving ?? "Save")
+                    Text(saving ?? draft.form.save ?? "Save")
                 }
                 .font(SpotType.body.weight(.medium))
                 .frame(maxWidth: .infinity)

@@ -9,7 +9,8 @@ public final class SettingsBook {
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
-    private(set) var listDefaults: [String: [String]] = [:]
+    public internal(set) var settingItems: [String: SettingItems] = [:]
+    private(set) var listDefaults: [String: [SettingsListEntry]] = [:]
     public internal(set) var author: Author?
     private var settledAuthor: String?
 
@@ -292,7 +293,8 @@ public final class SettingsBook {
 
     public func entries(of row: SettingRow) -> [SettingsListEntry] {
         let defaults = row.isOfApp ? listDefaults[row.key] ?? [] : []
-        return defaults.map { SettingsListEntry(text: $0, isDefault: true) } + items(of: row).map { SettingsListEntry(text: $0, isDefault: false) }
+        let own = row.kind == .list ? items(of: row) : [value(of: row).text].filter { !$0.isEmpty }
+        return (row.kind == .list || own.isEmpty ? defaults : []) + own.map { SettingsListEntry(text: $0, isDefault: false) }
     }
 
     public func add(_ item: String, to row: SettingRow) async {

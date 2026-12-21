@@ -17,7 +17,7 @@ final class InlineMode: ScriptMode {
     }
 
     static func frames(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables: [String: String], call: OpenCall?, in runs: SpotRuns) -> Frames {
-        let limit = runs.limit(of: message.handler, given: limit)
+        let limit = runs.limit(of: message.handler, in: spot, given: limit)
         let inline = InlineCall(arguments: [message.handler], variables: runs.variables(of: spot, given: variables), input: message.text, reason: reason, limit: limit)
         runs.script(of: spot).send(inline)
         let (stream, halt) = runs.answered {
@@ -37,7 +37,7 @@ final class InlineMode: ScriptMode {
         guard let run else { return false }
         let request = call.request
         let message = run.message(of: request, values: run.fieldValues)
-        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call, request: SpotCaller.Request(call))
+        let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, in: run.spot, given: request.limit), opened: call, request: SpotCaller.Request(call))
         call.made.halt = { inline.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)

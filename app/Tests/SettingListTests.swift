@@ -95,7 +95,8 @@ final class SettingListTests: XCTestCase {
             Row(item: "openspot/auto-update", key: "auto-update", title: "Update automatically", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
             Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "list", section: "developer"),
-            Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer")
+            Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer"),
+            Row(item: "openspot/alerts-server", key: "alerts-server", title: "Alerts", value: nil, kind: "field", section: "developer")
         ])
     }
 

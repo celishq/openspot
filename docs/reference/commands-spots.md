@@ -17,7 +17,7 @@ Each command says the [use](spot-toml.md#uses) a spot needs for it, whether it w
 | `pipe`   | Reads and sends the bytes of a pipe.              |
 | `emit`   | Sends an event of your spot.                      |
 | `spot`   | Adds, shares, publishes and removes spots.        |
-| `server` | Keeps the servers whose spots you add.            |
+| `server` | Keeps the spot servers whose spots you add.       |
 | `store`  | Installs, updates and reviews spots of the Store. |
 
 ## Talk to another spot
@@ -188,7 +188,7 @@ lists its private spots only to its admins. Any other read goes as anyone. See
 </details>
 
 <details>
-<summary><code>server list</code> — Lists the servers you added.</summary>
+<summary><code>server list</code> — Lists the spot servers you added.</summary>
 
 ### server list
 
@@ -196,13 +196,13 @@ lists its private spots only to its admins. Any other read goes as anyone. See
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints an `item` for each server you added, whose id is its host, with `authorize=true` when each read of its spots is
+Prints an `item` for each spot server you added, whose id is its host, with `authorize=true` when each read of its spots is
 authorized as you.
 
 </details>
 
 <details>
-<summary><code>server add</code> — Adds a server, read as anyone or authorized as you.</summary>
+<summary><code>server add</code> — Adds a spot server, read as anyone or authorized as you.</summary>
 
 ### server add
 
@@ -210,14 +210,14 @@ authorized as you.
 
 Needs `network`. Fails in a read. Only you can run it.
 
-Keeps the server, a host such as `example.com` or its address. With `--authorize`, each read of its spots, such as by
+Keeps the spot server, a host such as `example.com` or its address. With `--authorize`, each read of its spots, such as by
 [`spot browse`](#spot-browse), is authorized as you, so the server can show you its private spots. Without it, a read
-goes as anyone. Adding a server again changes that choice. Openspot's own spots can run it too, such as Remote spots.
+goes as anyone. Adding a spot server again changes that choice. Openspot's own spots can run it too, such as Remote spots.
 
 </details>
 
 <details>
-<summary><code>server remove</code> — Removes a server you added.</summary>
+<summary><code>server remove</code> — Removes a spot server you added.</summary>
 
 ### server remove
 
@@ -225,7 +225,7 @@ goes as anyone. Adding a server again changes that choice. Openspot's own spots 
 
 Needs `network`. Fails in a read. Only you can run it.
 
-Forgets the server, so each read of its spots goes as anyone. Your remote spots on it stay; Remote spots removes them
+Forgets the spot server, so each read of its spots goes as anyone. Your remote spots on it stay; Remote spots removes them
 with it.
 
 </details>

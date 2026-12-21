@@ -60,6 +60,14 @@ public struct SpotPart: Equatable, Sendable, Identifiable {
                 self = .chip
             }
         }
+
+        public static func fillsCardRoom(_ look: Look?, grows: Bool) -> Bool {
+            switch look {
+            case .strong, .tone: true
+            case nil: grows
+            default: false
+            }
+        }
     }
 
     public let id: String

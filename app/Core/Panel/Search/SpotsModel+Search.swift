@@ -28,7 +28,6 @@ extension SpotsModel {
 
     func showVisible() {
         visibleUpdates += 1
-        defer { takeAlertRoom() }
         let text = trimmedQuery
         guard !text.isEmpty else {
             if slash != nil { slash = nil }
@@ -120,13 +119,15 @@ extension SpotsModel {
             }
             if drag?.isGuest != true { dropGesture() }
         }
-        let laid = isFixed
+        let placedAll = isFixed
             ? panel.place(next.map { PanelSpot(size: $0.size, cell: $0.cell(in: panel)) })
             : panel.list(next.map(searchSize))
+        let empty = isFixed ? Set(placedAll.map(\.index).filter { hasEmptyShape(next[$0]) }) : []
+        let laid = empty.isEmpty ? placedAll : panel.closing(placedAll, dropping: empty)
         let shown = laid.map { next[$0.index] }
         if shown != visible { visible = shown }
         if isFixed {
-            let placed = Set(shown.map(\.id))
+            let placed = Set(placedAll.map { next[$0.index].id })
             let left = Set(next.map(\.id)).subtracting(placed)
             if left != leftOut { leftOut = left }
             runs.take(panel: placed)
@@ -158,7 +159,7 @@ extension SpotsModel {
     func mayMove(_ id: String) -> Bool {
         guard let entry = entry(id) else { return false }
         guard !trimmedQuery.isEmpty else {
-            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id))
+            return entry.isOnPanel != (visible.contains { $0.id == id } || leftOut.contains(id) || entry.isOnPanel && hasEmptyShape(entry))
         }
         return entry.isFound || entry.spot.joinsSearch
     }

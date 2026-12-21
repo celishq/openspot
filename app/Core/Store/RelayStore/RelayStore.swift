@@ -19,35 +19,18 @@ public struct RelayStore: Hashable, Sendable {
         self.init(relay: relay, blossom: blossom, keptIn: stores, isDefault: isDefault)
     }
 
-    public static func all(
-        environment: [String: String],
-        config: Config,
-        keptIn stores: URL,
-        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
-    ) -> [RelayStore] {
-        let addresses = addresses(environment: environment, config: config, devState: devState)
-        return [defaultStore(environment: environment, config: config, keptIn: stores, devState: devState)] + addresses.added.compactMap { RelayStore(address: $0, keptIn: stores, isDefault: false) }
+    public static func all(environment: [String: String], config: Config, servers: OpenspotServers, keptIn stores: URL) -> [RelayStore] {
+        let addresses = addresses(environment: environment, config: config, servers: servers)
+        return [defaultStore(environment: environment, config: config, servers: servers, keptIn: stores)] + addresses.added.compactMap { RelayStore(address: $0, keptIn: stores, isDefault: false) }
     }
 
-    public static func addresses(
-        environment: [String: String],
-        config: Config,
-        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
-    ) -> DefaultedList<StoreAddress> {
-        let base = config.defaultStore ?? OpenspotServers.of(devState: devState).store
-        let given = { (name: String) in environment[name].flatMap { $0.isEmpty ? nil : $0 } }
-        let first = StoreAddress(relay: given("OPENSPOT_RELAY") ?? base.relay, blossom: given("OPENSPOT_BLOSSOM") ?? base.blossom)
-        return DefaultedList(defaults: [first], added: config.stores, key: \.relay)
+    public static func addresses(environment: [String: String], config: Config, servers: OpenspotServers) -> DefaultedList<StoreAddress> {
+        DefaultedList(defaults: [servers.chosen(in: config, environment: environment).store], added: config.stores, key: \.relay)
     }
 
-    public static func defaultStore(
-        environment: [String: String],
-        config: Config,
-        keptIn stores: URL,
-        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
-    ) -> RelayStore {
-        let address = addresses(environment: environment, config: config, devState: devState).defaults[0]
-        return RelayStore(address: address, keptIn: stores, isDefault: true) ?? RelayStore(address: OpenspotServers.of(devState: devState).store, keptIn: stores, isDefault: true)!
+    public static func defaultStore(environment: [String: String], config: Config, servers: OpenspotServers, keptIn stores: URL) -> RelayStore {
+        let address = addresses(environment: environment, config: config, servers: servers).defaults[0]
+        return RelayStore(address: address, keptIn: stores, isDefault: true) ?? RelayStore(address: servers.store, keptIn: stores, isDefault: true)!
     }
 
     public var name: String {

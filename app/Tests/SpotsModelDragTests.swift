@@ -203,7 +203,8 @@ final class SpotsModelDragTests: PanelCase {
     func testArrangeOffersItsKeysAndNoHideKey() {
         model.closeHub(givesPanel: true)
         model.openHub()
-        XCTAssertEqual(model.hint, "All your spots are on the panel.   ⇧ Arrows Move")
+        XCTAssertEqual(model.hint.text, "All your spots are on the panel.   ⇧ Arrows Move")
+        XCTAssertEqual(model.hint.groups, [HintWords.Group(key: nil, words: "All your spots are on the panel."), HintWords.Group(key: "⇧", words: "Arrows Move")])
     }
 
     func testAShiftArrowMovesTheSelectedCardOneCell() {

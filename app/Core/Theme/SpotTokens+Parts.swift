@@ -236,6 +236,8 @@ extension SpotTokens {
     public static let buttonKeyCorner: CGFloat = 5
     public static let buttonKeyPaddingX: CGFloat = 6
     public static let buttonKeyPaddingY: CGFloat = 2
+    public static let buttonKeyRoom: CGFloat = 32
+    public static let cardButton: CGFloat = 32
     public static let keycapEdge: CGFloat = 2.5
     public static let keycapLitEdge: CGFloat = 2
     public static let keycapGlow: CGFloat = 2.5
@@ -274,13 +276,9 @@ extension SpotTokens {
     public static let solidSwitchInset: CGFloat = 2
     public static let slotButton: CGFloat = 28
     public static let choiceListRows = 8
-    public static var alertInset: CGFloat { 2 * padding }
-    public static let alertButton: CGFloat = 32
-    public static let alertGap: CGFloat = 16
-    public static let alertKeyRoom: CGFloat = 32
-    public static let alertDot: CGFloat = 5
-    public static let alertDots: CGFloat = 10
-    public static let alertDotsGap: CGFloat = 1
+    public static let stackDot: CGFloat = 5
+    public static let stackDots: CGFloat = 10
+    public static let stackDotsGap: CGFloat = 1
     public static let slotChipPaddingX: CGFloat = 12
 
     public static let workThickLine: CGFloat = 4
@@ -300,13 +298,9 @@ extension SpotTokens {
     public static let timelineRowIcon: CGFloat = 16
     public static let timelineRowPicture: CGFloat = 20
     public static let timelineIntroWidth: CGFloat = 340
-    public static let dialogCorner: CGFloat = 20
-    public static let dialogInset: CGFloat = 12
+    public static let dialogInset: CGFloat = 20
     public static let dialogTile: CGFloat = 28
-    public static let dialogGap: CGFloat = 14
-    public static let dialogButtonGap: CGFloat = 8
-    public static let dialogButtonHeight: CGFloat = 40
-    public static let dialogFootTop: CGFloat = 4
+    public static let dialogGap: CGFloat = 16
     public static let timelineRowBadge: CGFloat = 10
     public static let timelineRowBadgeShift: CGFloat = 3
     public static let timelineThumbRadius: CGFloat = 4
@@ -500,6 +494,8 @@ extension SpotTokens {
     public static let hubSlotRing: CGFloat = 1
     public static let hubSlotDash: CGFloat = 2
     public static let hubSlotInset: CGFloat = 4
+    public static let emptyCardRing: CGFloat = 1
+    public static let emptyCardDash: CGFloat = 3
     public static let hubSlotOfferWidth: CGFloat = 240
     public static let hubSlotOfferHeight: CGFloat = 260
     public static let pageTileBleed: CGFloat = 10
@@ -531,7 +527,7 @@ extension SpotTokens {
     public static let accountCardRing: CGFloat = 1.5
     public static let accountCardWidth: CGFloat = 320
     public static let accountCardHeight: CGFloat = 200
-    public static let accountCheckPause: Duration = .milliseconds(300)
+    public static let typingPause: Duration = .milliseconds(300)
     public static let storeFetchRest: Duration = .milliseconds(250)
     public static let chopMarkShadow: CGFloat = 5
     public static let chopMarkShadowDrop: CGFloat = 2

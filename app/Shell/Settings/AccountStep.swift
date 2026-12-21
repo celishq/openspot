@@ -10,14 +10,14 @@ extension AccountStep {
         DialogHead(title: title, line: line, symbol: SettingsPage.Section.account.symbol, color: SpotTheme.settings(.account))
     }
 
-    func buttons<Leading: View, Main: View>(@ViewBuilder leading: () -> Leading = { EmptyView() }, cancel: String = "Cancel", @ViewBuilder _ main: () -> Main) -> some View {
-        DialogFoot {
-            leading()
-            Button(cancel) { step = nil }
-                .keyboardShortcut(.cancelAction)
+    func buttons<Leading: View, Main: View>(@ViewBuilder leading: () -> Leading = { EmptyView() }, cancel: String? = "Cancel", @ViewBuilder _ main: () -> Main) -> some View {
+        DialogFoot(leading: leading) {
+            if let cancel {
+                Button(cancel) { step = nil }
+                    .keyboardShortcut(.cancelAction)
+            }
             main()
-                .buttonStyle(.dialogMain)
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
         }
     }
 }

@@ -21,14 +21,6 @@ public struct ModelApp: RunningApp {
         await MainActor.run { (model.actCount, model.isFirstLaunch) }
     }
 
-    public func answer(to alert: PanelAlert) async -> AlertEnd {
-        await model.alerts.wait(for: alert)
-    }
-
-    public func removeAlert(_ key: PanelAlert.Key) async {
-        await model.alerts.remove(key)
-    }
-
     public func slowMotion(_ isOn: Bool?) async -> Bool? {
         await MainActor.run { model.slowMotion(isOn) }
     }

@@ -24,7 +24,7 @@ struct AccountLeaveStep: AccountStep {
                 step = nil
                 Task { await book.signOut() }
             }
-            .keyboardShortcut(.defaultAction)
+            .dialogMain()
         }
     }
 }

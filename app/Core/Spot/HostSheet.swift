@@ -5,7 +5,6 @@ public enum HostSheet: Equatable, Sendable {
     case fault(FaultSpot)
     case shareSetup(ShareSetup)
     case shared(SharedSpot)
-    case alert(AlertSheet)
 
     func answer(_ arguments: [String], input: String?) async throws -> HostAnswer {
         switch self {
@@ -13,7 +12,6 @@ public enum HostSheet: Equatable, Sendable {
         case .fault: HostAnswer(frame: "")
         case .shareSetup(let setup): try await setup.answer(arguments, input: input)
         case .shared(let shared): try await shared.answer(arguments)
-        case .alert(let alert): try await alert.answer(arguments, input: input)
         }
     }
 }

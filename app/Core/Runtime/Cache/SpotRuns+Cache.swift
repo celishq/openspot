@@ -12,6 +12,7 @@ extension SpotRuns {
     func cacheChanged(_ id: String) {
         guard let run = byID[id] else { return }
         if !run.answerQuery.isEmpty { run.askAnswer() }
-        if run.isOpen { run.show(need: .change) }
+        if run.isInView || isPanelOpen && isOnPanel(id) { run.show(need: .change) } else { run.answered = nil }
+        onReport(id, .cacheChange)
     }
 }

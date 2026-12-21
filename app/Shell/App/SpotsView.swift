@@ -39,7 +39,7 @@ struct SpotsView: View {
                     .padding(.bottom, Self.panelBottom)
                     .background { WindowDragArea(isOn: !model.isArranging) }
             }
-            .scrollDisabled(model.isPanelFixed && !model.panelOverflows)
+            .scrollDisabled(model.isPanelFixed)
             .scrollPosition($scroll)
             .modifier(PanelSelectionFollow(model: model, scroll: $scroll))
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in

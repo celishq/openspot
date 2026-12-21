@@ -172,7 +172,7 @@ final class SpotVerbTests: PanelCase {
         try script("notes", toml: "title = 'Notes'")
 
         _ = try await select("notes")
-        XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⏎ Open   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "e", isCommand: true)))
     }
 
@@ -187,7 +187,7 @@ final class SpotVerbTests: PanelCase {
         XCTAssertEqual(model.openEntry?.state.title, "Edit Weather")
         XCTAssertEqual(SpotSheetCard.of(sheet, in: model)?.id, "weather")
         XCTAssertEqual(model.openParts?.parts.map(\.id), ["describe", "copy"])
-        XCTAssertEqual(model.hint, "⌘⏎ Copy prompt   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⌘⏎ Copy prompt   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
         try await wait("the copy") { saved("edits") == "weather|\(spots.spotFile("weather").path)|\n" }
 
@@ -898,7 +898,7 @@ final class SpotVerbTests: PanelCase {
         clock.advance(by: 10)
 
         let answer = try await run.value
-        XCTAssertEqual(answer.code, 124)
+        XCTAssertEqual(answer.code, 5)
         XCTAssertEqual(answer.errors, "Slow took too long, so Openspot stopped it.\n")
     }
 

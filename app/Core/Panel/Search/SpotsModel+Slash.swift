@@ -34,12 +34,12 @@ extension SpotsModel {
         return commands.button(of: shown)?.placeholder
     }
 
-    var slashHint: String? {
+    var slashHint: HintWords.Group? {
         guard let slash, openSheetID == nil, form == nil, menu == nil, let entry = selectedEntry, entry.role == .command else { return nil }
         let button = commands.button(of: entry)
         guard !slash.text.isEmpty || button != nil else { return nil }
         let title = button?.title ?? entry.state.title
-        return slash.text.isEmpty ? "⏎ \(title)" : "⏎ \(title) \"\(slash.text)\""
+        return HintWords.Group(key: "⏎", words: slash.text.isEmpty ? title : "\(title) \"\(slash.text)\"")
     }
 
     func call(_ action: CommandAction, of entry: Entry, _ text: String, onCard: Bool = false) {

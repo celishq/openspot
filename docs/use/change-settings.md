@@ -20,7 +20,7 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |
-| Developer       | Slow motion, the handle registries, and the stores that the Store shows.                       |
+| Developer       | Slow motion and the servers of Openspot; see [Choose the servers of Openspot](#choose-the-servers-of-openspot). |
 | A spot          | Its live card, its settings, Open It, the permissions it uses and About.                       |
 
 ## Change a value
@@ -99,3 +99,17 @@ secrets from the Keychain, then quits. The next time you open it, it starts as i
 > **Important**
 > Your key also leaves your other Macs, because it syncs through iCloud Keychain. If your account's words aren't backed
 > up, the sheet says so, and Back up my words opens your account in Settings.
+
+## Choose the servers of Openspot
+
+Settings › Developer names each server that Openspot reaches. Openspot's own shows Default.
+
+- **Handle registries** confirm a handle, in order, after the default. To add one, type its domain and click Add Registry.
+- **Stores** each show in their own section of the Store. To add one, type its relay and its Blossom server, and click
+  Add Store.
+- **Alerts** is where your senders' alerts arrive. To use your own server, type its address and click Use. An address
+  with no `https://` reads as https, and `localhost` with a port reads as http. To go back to Openspot's, click Reset.
+
+To remove a registry or a store, click its trash button. To replace the default store, add `default = true` to its
+`[[stores]]` table in `config.toml`. A server that the environment sets, such as with
+`OPENSPOT_RELAY`, says so under its row, and you can't change it here. A change takes effect at once.

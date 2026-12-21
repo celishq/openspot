@@ -517,7 +517,7 @@ final class PanelSearchTests: PanelCase {
 
         model.query = "zzz"
 
-        XCTAssertFalse(model.hint.contains("Type /"))
+        XCTAssertFalse(model.hint.text.contains("Type /"))
     }
 
     func testANarrowedKeyRanksOnlyTheMatchesOfTheLastKey() {

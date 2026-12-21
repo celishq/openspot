@@ -10,51 +10,31 @@ struct SettingsValueTable: View {
 
     var body: some View {
         let values = book.items(of: row)
-        VStack(alignment: .leading, spacing: 0) {
-            List(selection: $selected) {
-                ForEach(values, id: \.self) { value in
-                    Text(value)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .tag(value)
-                }
+        SettingsTable(selected: $selected, add: "Add Value", canAdd: !draft.trimmingCharacters(in: .whitespaces).isEmpty, remove: "Remove Value", canRemove: !isTyping, onAdd: add) { value in
+            Task { await book.remove(value, from: row) }
+        } rows: {
+            ForEach(values, id: \.self) { value in
+                Text(value)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .tag(value)
             }
-            .listStyle(.bordered(alternatesRowBackgrounds: true))
-            .frame(height: SpotTokens.pageTableHeight)
-            .overlay {
-                if values.isEmpty {
-                    Text("No Values").foregroundStyle(.secondary)
-                }
+        } empty: {
+            if values.isEmpty {
+                Text("No Values").foregroundStyle(.secondary)
             }
-            HStack(spacing: 0) {
-                Button(action: add) {
-                    Image(systemName: "plus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
+        } field: {
+            Divider().frame(height: SpotTokens.pageTableButton)
+            TextField("", text: $draft, prompt: Text(row.default ?? "Add a value"))
+                .textFieldStyle(.plain)
+                .padding(.horizontal, SpotTokens.pageTrailingGap)
+                .focused($isTyping)
+                .onSubmit(add)
+                .onKeyPress(.escape) {
+                    draft = ""
+                    isTyping = false
+                    return .handled
                 }
-                .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
-                .accessibilityLabel("Add Value")
-                Divider().frame(height: SpotTokens.pageTableButton)
-                Button {
-                    guard let value = selected else { return }
-                    selected = nil
-                    Task { await book.remove(value, from: row) }
-                } label: {
-                    Image(systemName: "minus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
-                }
-                .disabled(selected == nil)
-                .accessibilityLabel("Remove Value")
-                Divider().frame(height: SpotTokens.pageTableButton)
-                TextField("", text: $draft, prompt: Text(row.default ?? "Add a value"))
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, SpotTokens.pageTrailingGap)
-                    .focused($isTyping)
-                    .onSubmit(add)
-                    .onKeyPress(.escape) {
-                        draft = ""
-                        isTyping = false
-                        return .handled
-                    }
-            }
-            .buttonStyle(.borderless)
         }
     }
 
