@@ -53,11 +53,11 @@ final class ServerListTests: XCTestCase {
     }
 
     func testAReleaseListsOpenspotShAndADebugBuildAlsoTheLocalServer() {
-        XCTAssertEqual(list("").servers, [.production])
+        XCTAssertEqual(list("").all, [.production])
         XCTAssertEqual(list("").chosen, .production)
-        XCTAssertEqual(list("", choice: "local", devState: "/tmp/state").servers, [.production, .local])
+        XCTAssertEqual(list("", choice: "local", devState: "/tmp/state").all, [.production, .local])
         XCTAssertEqual(list("", choice: "local", devState: "/tmp/state").chosen, .local)
-        XCTAssertEqual(list("", choice: "production", devState: "/tmp/state").servers, [.production, .local])
+        XCTAssertEqual(list("", choice: "production", devState: "/tmp/state").all, [.production, .local])
         XCTAssertEqual(list("", choice: "production", devState: "/tmp/state").chosen, .production)
     }
 
@@ -67,7 +67,7 @@ final class ServerListTests: XCTestCase {
         let read = ServerList.read(Config(text: config.text), builtIn: ServerList(servers: [.production, .local], chosen: .local))
 
         XCTAssertTrue(config.text.contains("store = { blossom = \"https://blossom.example.com\", relay = \"wss://relay.example.com\" }"), config.text)
-        XCTAssertEqual(read.servers, [.production, example])
+        XCTAssertEqual(read.all, [.production, example])
         XCTAssertEqual(read.chosen, example)
         XCTAssertEqual(read.offer(build: ListedServer.local.offer, environment: [:]), ServerOffer(store: example.offer.store!, handles: "example.com", api: "https://api.example.com"))
     }
@@ -100,7 +100,7 @@ final class ServerListTests: XCTestCase {
     func testTheOldStoresAndRegistriesBecomeServersThatAddThem() {
         let old = list("registries = [\"example.com\", \"openspot.sh\"]\n[[stores]]\nrelay = \"wss://relay.friends.test\"\nblossom = \"https://blossom.friends.test\"\n")
 
-        XCTAssertEqual(old.servers, [
+        XCTAssertEqual(old.all, [
             .production,
             ListedServer(address: "relay.friends.test", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.friends.test", blossom: "https://blossom.friends.test"))),
             ListedServer(address: "example.com", offer: ServerOffer(handles: "example.com"))
@@ -112,9 +112,9 @@ final class ServerListTests: XCTestCase {
         let old = list("[[stores]]\nrelay = \"wss://relay.friends.test\"\nblossom = \"https://blossom.friends.test\"\ndefault = true\n")
         let builtIn = list("[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n", devState: "/tmp/state")
 
-        XCTAssertEqual(old.servers.map(\.address), ["openspot.sh", "relay.friends.test"])
+        XCTAssertEqual(old.all.map(\.address), ["openspot.sh", "relay.friends.test"])
         XCTAssertEqual(old.chosen.offer, ServerOffer(store: StoreAddress(relay: "wss://relay.friends.test", blossom: "https://blossom.friends.test")))
-        XCTAssertEqual(builtIn.servers, [.production, .local])
+        XCTAssertEqual(builtIn.all, [.production, .local])
         XCTAssertEqual(builtIn.chosen, .local)
     }
 
@@ -132,10 +132,10 @@ final class ServerListTests: XCTestCase {
         let list = ServerList(servers: [.production, .local, example], chosen: .production)
         let removed = try XCTUnwrap(list.removing("openspot.sh"))
 
-        XCTAssertEqual(removed.servers, [.local, example])
+        XCTAssertEqual(removed.all, [.local, example])
         XCTAssertEqual(removed.chosen, .local)
         XCTAssertEqual(list.choosing("spots.example.com").chosen, example)
         XCTAssertNil(ServerList(servers: [example], chosen: example).removing("spots.example.com"))
-        XCTAssertEqual(list.adding(ListedServer(address: "spots.example.com", offer: ServerOffer(handles: "example.com"))).servers.last?.offer, ServerOffer(handles: "example.com"))
+        XCTAssertEqual(list.adding(ListedServer(address: "spots.example.com", offer: ServerOffer(handles: "example.com"))).all.last?.offer, ServerOffer(handles: "example.com"))
     }
 }

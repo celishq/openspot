@@ -152,7 +152,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + (serverList.map { list in list.servers.map { $0.table(isChosen: $0.address == list.chosen.address) } } ?? []) + [defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) } + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + (serverList.map { list in list.all.map { $0.table(isChosen: $0.address == list.chosen.address) } } ?? []) + [defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) } + search.tables + kept.tables
         return document.text
     }
 

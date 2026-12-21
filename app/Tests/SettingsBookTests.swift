@@ -283,21 +283,21 @@ final class SettingsBookTests: PanelCase {
         let chosen = model.files.serverList(in: model.files.config.read()).chosen
         await book.remove(server: example.address)
 
-        XCTAssertEqual(added.servers.last, example)
+        XCTAssertEqual(added.all.last, example)
         XCTAssertEqual(chosen, example)
-        XCTAssertFalse(model.files.serverList(in: model.files.config.read()).servers.contains(example))
-        XCTAssertEqual(book.servers?.chosen, book.servers?.servers.first)
-        XCTAssertTrue(model.files.stores(in: added.servers.isEmpty ? Config() : model.files.config.read()).all.allSatisfy { $0.relay != "wss://relay.test" })
+        XCTAssertFalse(model.files.serverList(in: model.files.config.read()).all.contains(example))
+        XCTAssertEqual(book.servers?.chosen, book.servers?.all.first)
+        XCTAssertTrue(model.files.stores(in: added.all.isEmpty ? Config() : model.files.config.read()).all.allSatisfy { $0.relay != "wss://relay.test" })
     }
 
     func testTheLastServerIsKept() async throws {
         await read()
-        for server in book.servers?.servers.dropFirst() ?? [] { await book.remove(server: server.address) }
-        let last = try XCTUnwrap(book.servers?.servers.first)
+        for server in book.servers?.all.dropFirst() ?? [] { await book.remove(server: server.address) }
+        let last = try XCTUnwrap(book.servers?.all.first)
 
         await book.remove(server: last.address)
 
-        XCTAssertEqual(book.servers?.servers, [last])
+        XCTAssertEqual(book.servers?.all, [last])
     }
 
     func testAnOpenStoreReadsAgainWhenAServerIsAdded() async throws {

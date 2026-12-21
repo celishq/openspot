@@ -4,7 +4,7 @@ import SwiftUI
 struct ServersTable: View {
     let book: SettingsBook
     let servers: ServerList
-    let reach: [String: ServerCheck]
+    let checks: [String: ServerCheck]
     let line: String?
     let add: () -> Void
     @State private var selected: String?
@@ -17,7 +17,7 @@ struct ServersTable: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 0) {
                 List(selection: $selected) {
-                    ForEach(servers.servers, id: \.address) { row($0).tag($0.address) }
+                    ForEach(servers.all, id: \.address) { row($0).tag($0.address) }
                 }
                 .listStyle(.bordered(alternatesRowBackgrounds: true))
                 .frame(height: SpotTokens.pageTableHeight)
@@ -34,7 +34,7 @@ struct ServersTable: View {
 
     private func row(_ server: ListedServer) -> some View {
         let isChosen = server.address == servers.chosen.address
-        let answers = reach[server.address]?.answers == true
+        let answers = checks[server.address]?.offer != nil
         return HStack(spacing: SpotTokens.pageTrailingGap) {
             Button { choose(server) } label: {
                 Image(systemName: isChosen ? "inset.filled.circle" : "circle")
@@ -75,7 +75,7 @@ struct ServersTable: View {
             } label: {
                 Image(systemName: "minus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
             }
-            .disabled(selected == nil || servers.servers.count < 2)
+            .disabled(selected == nil || servers.all.count < 2)
             .keyboardShortcut(.delete, modifiers: .command)
             .help("Remove from Servers (⌘⌫)")
             .accessibilityLabel("Remove from Servers")

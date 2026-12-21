@@ -12,8 +12,8 @@ public final class SettingsBook {
     public internal(set) var settingItems: [String: SettingItems] = [:]
     public private(set) var servers: ServerList?
     public private(set) var serverLine: String?
-    public internal(set) var reach: [String: ServerCheck] = [:]
-    @ObservationIgnored var reachOrder: [String] = []
+    public internal(set) var checks: [String: ServerCheck] = [:]
+    @ObservationIgnored var checkOrder: [String] = []
     public internal(set) var author: Author?
     private var settledAuthor: String?
 

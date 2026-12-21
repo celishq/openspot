@@ -11,7 +11,7 @@ extension SettingsView {
             }
             if let servers = book.servers {
                 group("Servers") {
-                    ServersTable(book: book, servers: servers, reach: book.reach, line: book.serverLine) { isServerAsked = true }
+                    ServersTable(book: book, servers: servers, checks: book.checks, line: book.serverLine) { isServerAsked = true }
                 }
             }
         }

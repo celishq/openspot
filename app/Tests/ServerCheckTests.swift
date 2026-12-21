@@ -27,7 +27,7 @@ final class ServerCheckTests: XCTestCase {
         let check = await ServerCheck.read(try XCTUnwrap(ServerAddress(host)), through: fetch)
 
         XCTAssertEqual(check.remark(of: host).text, "Nothing answers at https://\(host). Is the server running?")
-        XCTAssertFalse(check.answers)
+        XCTAssertNil(check.offer)
     }
 
     func testAnAnswerWithNoServerFileSaysSo() async throws {

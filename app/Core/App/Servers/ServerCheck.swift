@@ -2,15 +2,11 @@ import Foundation
 
 public enum ServerCheck: Equatable, Sendable {
     case answered(ServerOffer)
-    case unknown(URL)
+    case unknown
     case silent(URL)
 
     static let byteLimit = 64 << 10
     static let wait: TimeInterval = 5
-
-    public var answers: Bool {
-        if case .answered = self { true } else { false }
-    }
 
     public var offer: ServerOffer? {
         if case .answered(let offer) = self { offer } else { nil }
@@ -29,8 +25,8 @@ public enum ServerCheck: Equatable, Sendable {
         let session = fetch.session()
         defer { session.finishTasksAndInvalidate() }
         switch await fetch.waiting(wait).answer(address.file.absoluteString, method: "GET", headers: [:], body: nil, in: session, limit: byteLimit) {
-        case .answered(200, _, _, let body): return ServerOffer(file: Data(body.utf8)).map(ServerCheck.answered) ?? .unknown(address.url)
-        case .answered: return .unknown(address.url)
+        case .answered(200, _, _, let body): return ServerOffer(file: Data(body.utf8)).map(ServerCheck.answered) ?? .unknown
+        case .answered: return .unknown
         case .failed: return .silent(address.url)
         }
     }

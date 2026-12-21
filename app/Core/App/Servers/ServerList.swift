@@ -1,11 +1,11 @@
 import Foundation
 
 public struct ServerList: Equatable, Sendable {
-    public let servers: [ListedServer]
+    public let all: [ListedServer]
     public let chosen: ListedServer
 
     public init(servers: [ListedServer], chosen: ListedServer) {
-        self.servers = servers
+        self.all = servers
         self.chosen = servers.first { $0.address == chosen.address } ?? servers.first ?? chosen
     }
 
@@ -20,7 +20,7 @@ public struct ServerList: Equatable, Sendable {
 
     public static func read(_ config: Config, builtIn: ServerList) -> ServerList {
         if let list = config.serverList { return list }
-        var servers = builtIn.servers
+        var servers = builtIn.all
         var chosen = builtIn.chosen
         for store in [config.defaultStore].compactMap(\.self) + config.stores where !servers.contains(where: { $0.offer.store?.relay == store.relay }) {
             servers.append(ListedServer(address: URL(string: store.relay)?.host() ?? store.relay, offer: ServerOffer(relay: store.relay, blossom: store.blossom, handles: nil, api: nil)))
@@ -40,27 +40,27 @@ public struct ServerList: Equatable, Sendable {
     }
 
     func stores(build: ServerOffer, environment: [String: String]) -> DefaultedList<StoreAddress> {
-        DefaultedList(defaults: [offer(build: build, environment: environment).store].compactMap(\.self), added: servers.compactMap(\.offer.store), key: \.relay)
+        DefaultedList(defaults: [offer(build: build, environment: environment).store].compactMap(\.self), added: all.compactMap(\.offer.store), key: \.relay)
     }
 
     func registries(build: ServerOffer, environment: [String: String]) -> DefaultedList<String> {
         let chosen = offer(build: build, environment: environment).handles ?? ""
         let defaults = chosen.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
-        return DefaultedList(defaults: defaults, added: servers.compactMap(\.offer.handles).filter(AccountHandle.isDomain)) { $0 }
+        return DefaultedList(defaults: defaults, added: all.compactMap(\.offer.handles).filter(AccountHandle.isDomain)) { $0 }
     }
 
     public func choosing(_ address: String) -> ServerList {
-        ServerList(servers: servers, chosen: servers.first { $0.address == address } ?? chosen)
+        ServerList(servers: all, chosen: all.first { $0.address == address } ?? chosen)
     }
 
     public func adding(_ server: ListedServer) -> ServerList {
-        let kept = servers.contains { $0.address == server.address } ? servers.map { $0.address == server.address ? server : $0 } : servers + [server]
+        let kept = all.contains { $0.address == server.address } ? all.map { $0.address == server.address ? server : $0 } : all + [server]
         return ServerList(servers: kept, chosen: chosen.address == server.address ? server : chosen)
     }
 
     public func removing(_ address: String) -> ServerList? {
-        let kept = servers.filter { $0.address != address }
-        guard let first = kept.first, kept.count < servers.count else { return nil }
+        let kept = all.filter { $0.address != address }
+        guard let first = kept.first, kept.count < all.count else { return nil }
         return ServerList(servers: kept, chosen: chosen.address == address ? first : chosen)
     }
 }
