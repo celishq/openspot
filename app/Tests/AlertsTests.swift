@@ -114,7 +114,7 @@ final class AlertsTests: PanelCase {
         let waits = try await answer("first")
         XCTAssertEqual(waits.code, 1)
         XCTAssertEqual(waits.errors, "The alert first still waits for an answer.\n")
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Push   ⌫ Stop"), model.hint)
+        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Push   ⌫ Stop"), model.hint.text)
         XCTAssertEqual(model.hintLead, ["10m left · from CI"])
         XCTAssertTrue(key("return"))
         let approved = try await first.value
@@ -134,7 +134,7 @@ final class AlertsTests: PanelCase {
         let id = try await tell(fyi)
         try await selectAlerts(pages: 1)
 
-        XCTAssertTrue(model.hint.hasPrefix("⌫ Dismiss"), model.hint)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
         XCTAssertEqual(model.hintLead, [])
         XCTAssertTrue(key("backspace"))
 
@@ -162,7 +162,7 @@ final class AlertsTests: PanelCase {
 
         XCTAssertNotNil(run?.state.face.node("local.own.words"))
         XCTAssertNil(run?.state.face.node("local.own.title"))
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Push   ⌫ Stop"), model.hint)
+        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Push   ⌫ Stop"), model.hint.text)
         XCTAssertTrue(key("backspace"))
 
         let rejected = try await asked.value
@@ -174,7 +174,7 @@ final class AlertsTests: PanelCase {
         let asked = try await ask(["title=Note?", "form=field=note\ntitle=Note\nrequired=true\n", "approve=Push"], id: "note")
         try await selectAlerts(pages: 1)
         XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(SpotSize(columns: 4, rows: 2)), page: 0).contains("local.note.field.note"), false)
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Answer…"), model.hint)
+        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Answer…"), model.hint.text)
 
         XCTAssertTrue(key("return"))
         try await wait("the sheet of the alert") { self.model.openSheetID == "alerts" && self.sheetPart("local.note.field.note") != nil }

@@ -52,10 +52,10 @@ final class AttachmentStateTests: AttachmentCase {
     func testTheFooterOffersTabOnceAnAttachmentIsReady() async throws {
         try await openWithTab()
 
-        XCTAssertTrue(model.hint.hasPrefix("⇥ Attach"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⇥ Attach"))
         XCTAssertTrue(model.handleKey(tab))
-        XCTAssertTrue(model.hint.contains("⇥ Next"))
-        XCTAssertFalse(model.hint.contains("⇥ Attach"))
+        XCTAssertTrue(model.hint.text.contains("⇥ Next"))
+        XCTAssertFalse(model.hint.text.contains("⇥ Attach"))
     }
 
     func testTypingHidesTheAttachmentsUntilOneIsChosenInNoChangeOfItsOwn() async throws {
@@ -155,7 +155,7 @@ final class AttachmentStateTests: AttachmentCase {
 
         XCTAssertEqual(model.attachments.selectedChip?.spot, "tab")
         XCTAssertEqual(model.hintTakes - takes, 1)
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
         XCTAssertEqual(host.hintWrites.count, writes)
     }
 

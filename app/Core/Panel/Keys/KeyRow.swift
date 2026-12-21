@@ -50,11 +50,7 @@ struct KeyRow {
         return HintWords.Group(key: name.map { glyph ?? ActionKey(name: $0, isCommand: isCommand ?? false, isShift: isShift ?? false).label }, words: words)
     }
 
-    var hint: String? {
-        group?.text
-    }
-
-    static func hint(of rows: [KeyRow]) -> String {
-        rows.compactMap(\.hint).joined(separator: "   ")
+    static func hint(of rows: [KeyRow]) -> HintWords {
+        HintWords(rows.compactMap(\.group))
     }
 }

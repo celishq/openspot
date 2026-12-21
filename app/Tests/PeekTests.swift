@@ -22,7 +22,7 @@ final class PeekTests: PanelCase {
         XCTAssertEqual(model.peekPane.peek?.look, .text("two\nlines"))
         XCTAssertEqual(model.peekPane.rect, rect)
         XCTAssertEqual(host.reaches, [rect])
-        XCTAssertTrue(model.hint.contains("⌘P Close Peek"), model.hint)
+        XCTAssertTrue(model.hint.text.contains("⌘P Close Peek"), model.hint.text)
         try await wait("the peek grown out of the sheet") { self.model.peekPane.isOpen }
 
         _ = model.handleSearchKey(ActionKey(name: "down"))
@@ -161,7 +161,7 @@ final class PeekTests: PanelCase {
 
         XCTAssertFalse(model.handleKey(peekKey))
         XCTAssertNil(model.peekPane.peek)
-        XCTAssertFalse(model.hint.contains("Peek"), model.hint)
+        XCTAssertFalse(model.hint.text.contains("Peek"), model.hint.text)
     }
 
     func testHidingThePanelClosesThePeek() async throws {

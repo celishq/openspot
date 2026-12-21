@@ -23,7 +23,7 @@ final class SettingsEntryTests: PanelCase {
         try script("draw", toml: "title = 'Draw'", "printf 'item=own\\ntitle=Own\\n'")
         try await open(selecting: "draw")
 
-        XCTAssertEqual(model.hint, "⏎ Open   ⌘, Settings")
+        XCTAssertEqual(model.hint.text, "⏎ Open   ⌘, Settings")
         _ = model.handleKey(ActionKey(name: "return", isCommand: true))
 
         XCTAssertFalse(model.isHubOpen)
@@ -46,7 +46,7 @@ final class SettingsEntryTests: PanelCase {
         try "[[spots]]\nid = \"draw\"\npanel = true\n\n[[spots]]\nid = \"keys\"\nkey = \"cmd+,\"\n".write(to: folder.appendingPathComponent("config/config.toml"), atomically: true, encoding: .utf8)
         try await open(selecting: "draw")
 
-        XCTAssertEqual(model.hint, "⏎ Open")
+        XCTAssertEqual(model.hint.text, "⏎ Open")
     }
 
     func testCommandCommaInASheetOpensSettingsAtTheSpotOfTheSheet() async throws {
@@ -67,7 +67,7 @@ final class SettingsEntryTests: PanelCase {
         model.pushFirst("draw", moving: false)
         try await wait("the sheet") { self.model.openSheetID == "draw" && self.model.openSheet?.list.shown.isEmpty == false }
 
-        XCTAssertTrue(model.hint.contains("⌘, Settings"), model.hint)
+        XCTAssertTrue(model.hint.text.contains("⌘, Settings"), model.hint.text)
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let row = try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == "Settings" }, "\(model.menu?.shown.map(\.title) ?? [])")
         model.pressMenu(row: row)

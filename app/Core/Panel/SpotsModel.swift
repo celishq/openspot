@@ -294,7 +294,7 @@ public final class SpotsModel {
             if pickWord != formPickWord { formPickWord = pickWord }
             let isMultiple = form?.draft.isMultiple == true
             if isMultiple != formIsMultiple { formIsMultiple = isMultiple }
-            let hint = HintWords(KeyRow.hint(of: formRows))
+            let hint = KeyRow.hint(of: formRows)
             if hint != formHint { formHint = hint }
             takeMode()
         }

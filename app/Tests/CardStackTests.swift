@@ -108,13 +108,13 @@ final class CardStackTests: PanelCase {
         try await openPanel()
 
         XCTAssertEqual(model.hintLead, ["9m left"])
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Promote   ⌫ Cancel"), model.hint)
-        XCTAssertEqual(HintWords(model.hint, lead: model.hintLead).groups.first, HintWords.Group(key: nil, words: "9m left"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Promote   ⌫ Cancel"), model.hint.text)
+        XCTAssertEqual(HintWords(model.hint.groups, lead: model.hintLead).groups.first, HintWords.Group(key: nil, words: "9m left"))
 
         XCTAssertTrue(key("right"))
         XCTAssertEqual(model.hintLead, [])
-        XCTAssertTrue(model.hint.hasPrefix("⏎ Clean"), model.hint)
-        XCTAssertFalse(model.hint.contains("Cancel"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Clean"), model.hint.text)
+        XCTAssertFalse(model.hint.text.contains("Cancel"))
 
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "one" }))
         XCTAssertEqual(model.hintLead, [])

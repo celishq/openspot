@@ -243,7 +243,7 @@ public struct ActionMenu: Equatable, Sendable {
     }
 
     public func hint(stopping isRunning: (Row) -> Bool) -> String {
-        HintWords.text(of: groups(stopping: isRunning))
+        HintWords(groups(stopping: isRunning)).text
     }
 
     func groups(stopping isRunning: (Row) -> Bool, second: [HintWords.Group] = []) -> [HintWords.Group] {

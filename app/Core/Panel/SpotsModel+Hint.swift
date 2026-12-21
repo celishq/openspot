@@ -2,30 +2,29 @@ import Foundation
 import Observation
 
 extension SpotsModel {
-    public var hint: String {
+    public var hint: HintWords {
         if recording != nil { return KeyRow.hint(of: keyRows(of: .recording)) }
-        if isHubOpen { return [arrangeHint, KeyRow.hint(of: keyRows(of: .arrange))].joined(separator: "   ") }
-        if isArranging { return offPanelCount.map { "\($0)." } ?? "" }
-        if spotDrop != nil { return "Nothing runs until you press ⌘⏎" }
+        if isHubOpen { return HintWords([HintWords.Group(key: nil, words: arrangeHint)] + KeyRow.hint(of: keyRows(of: .arrange)).groups) }
+        if isArranging { return HintWords(offPanelCount.map { [HintWords.Group(key: nil, words: "\($0).")] } ?? []) }
+        if spotDrop != nil { return HintWords("Nothing runs until you press ⌘⏎") }
         let escape = [escapeRow.group].compactMap { $0 }
         if let parts = openParts, !parts.showsRows || parts.drawsKeys {
             let hasActions = target.flatMap(actionMenu(on:)) != nil
             return parts.hint(escape: escapeWords, stopping: { act(of: $0) != nil }, actions: hasActions)
         }
         if isChipMenu, let menu {
-            let run = menu.putsFirst ? "⌥⏎ \(ActionMenu.alwaysFirst)" : menu.selectedRow.map { "⏎ \(menu.title(of: $0))" }
-            return [run, "⇥ Next", "⌘, Settings", "Esc Leave"].compactMap { $0 }.joined(separator: "   ")
+            let run = menu.putsFirst ? HintWords.Group(key: "⌥⏎", words: ActionMenu.alwaysFirst) : menu.selectedRow.map { HintWords.Group(key: "⏎", words: menu.title(of: $0)) }
+            return HintWords([run].compactMap { $0 } + [HintWords.Group(key: "⇥", words: "Next"), HintWords.Group(key: "⌘,", words: "Settings"), HintWords.Group(key: "Esc", words: "Leave")])
         }
-        if let slashHint { return slashHint }
-        if let mainHint { return withCardKeys(mainHint) }
+        if let slashHint { return HintWords([slashHint]) }
+        if let mainHint { return HintWords(withCardKeys(mainHint)) }
         let keys = withCardKeys(target.flatMap { target in
             actionMenu(on: target)?.groups(
                 stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
                 second: [peekRow.group, settingsRow.group].compactMap { $0 }
             )
         } ?? escape)
-        let shown = selectedGlyphTitle.map { "\($0)  \(keys)" } ?? keys
-        return attachmentHint.map { "\($0)   \(shown)" } ?? shown
+        return HintWords([attachmentHint].compactMap { $0 } + (selectedGlyphTitle.map { HintWords($0).groups } ?? []) + keys)
     }
 
     var arrangeHint: String {
@@ -48,7 +47,7 @@ extension SpotsModel {
 
     func takeHint() {
         hintIsStale = false
-        place(withObservationTracking { HintWords(hint, lead: hintLead) } onChange: { [weak self] in
+        place(withObservationTracking { HintWords(hint.groups, lead: hintLead) } onChange: { [weak self] in
             MainActor.assumeIsolated { self?.staleHint() }
         })
     }

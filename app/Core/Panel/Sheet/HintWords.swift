@@ -15,8 +15,12 @@ public struct HintWords: Hashable, Sendable {
 
     public let groups: [Group]
 
-    public init(_ text: String, lead: [String] = []) {
-        groups = lead.map { Group(key: nil, words: $0) } + text.components(separatedBy: "  ").compactMap { group in
+    public init(_ groups: [Group] = [], lead: [String] = []) {
+        self.groups = lead.map { Group(key: nil, words: $0) } + groups
+    }
+
+    public init(_ text: String) {
+        groups = text.components(separatedBy: "  ").compactMap { group in
             let words = group.split(separator: " ").map(String.init)
             guard let first = words.first else { return nil }
             let rest = words.dropFirst().joined(separator: " ")
@@ -25,7 +29,7 @@ public struct HintWords: Hashable, Sendable {
         }
     }
 
-    static func text(of groups: [Group]) -> String {
+    public var text: String {
         groups.map(\.text).joined(separator: "   ")
     }
 

@@ -93,15 +93,15 @@ public struct SheetParts: Equatable, Sendable {
         tree.partIDs(shownIn: Frame.sheetPlaces).compactMap { id in part(id)?.value.map { .init(key: id, value: $0) } }
     }
 
-    public var hint: String {
+    public var hint: HintWords {
         hint(stopping: { _ in false })
     }
 
-    public func hint(escape: String = "Close", stopping isRunning: (SpotPart) -> Bool, actions: Bool = false) -> String {
-        let keys = parts.compactMap { part in part.key.map { "\($0.label) \(isRunning(part) ? "Stop" : part.label)" } }
-        if actions { return (keys + ["\(ActionMenu.key) Actions"]).joined(separator: "   ") }
-        let close = parts.contains { $0.key == ActionKey(name: "escape") } ? [] : ["Esc \(escape)"]
-        return (keys + close).joined(separator: "   ")
+    public func hint(escape: String = "Close", stopping isRunning: (SpotPart) -> Bool, actions: Bool = false) -> HintWords {
+        let keys = parts.compactMap { part in part.key.map { HintWords.Group(key: $0.label, words: isRunning(part) ? "Stop" : part.label) } }
+        if actions { return HintWords(keys + [HintWords.Group(key: ActionMenu.key, words: "Actions")]) }
+        let close = parts.contains { $0.key == ActionKey(name: "escape") } ? [] : [HintWords.Group(key: "Esc", words: escape)]
+        return HintWords(keys + close)
     }
 
     public var drawsKeys: Bool {
