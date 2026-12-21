@@ -45,6 +45,11 @@ extension SpotsModel {
         takeHint()
     }
 
+    var hintLead: [String] {
+        guard menu == nil, recording == nil, !isHubOpen, let run = selectedCardRun, run.state.face.places.contains(.hint) else { return [] }
+        return run.state.face.words(in: .hint, page: run.stackPage)
+    }
+
     func takeHint() {
         hintIsStale = false
         place(withObservationTracking { HintWords(hint.groups, lead: hintLead) } onChange: { [weak self] in
