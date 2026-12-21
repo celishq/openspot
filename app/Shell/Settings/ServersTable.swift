@@ -46,7 +46,7 @@ struct ServersTable: View {
             VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                 Text(server.address)
                     .lineLimit(1)
-                Text(server.offer.parts.joined(separator: " · "))
+                Text(server.offer.services.map(\.rawValue).joined(separator: " · "))
                     .font(SpotType.pageLine)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

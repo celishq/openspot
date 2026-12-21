@@ -1,6 +1,6 @@
 import Foundation
 
-public enum OpenspotServer: String, CaseIterable, Sendable {
+public enum ServerPart: String, CaseIterable, Sendable {
     case relay, blossom, handles, api
 
     private var variable: String? {

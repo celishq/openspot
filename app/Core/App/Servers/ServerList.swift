@@ -38,7 +38,7 @@ public struct ServerList: Equatable, Sendable {
 
     public func offer(build: ServerOffer, environment: [String: String]) -> ServerOffer {
         let offered = chosen.offer.filled(by: build)
-        let address = { (part: OpenspotServer) in part.given(in: environment) ?? part.address(in: offered) }
+        let address = { (part: ServerPart) in part.given(in: environment) ?? part.address(in: offered) }
         return ServerOffer(store: address(.relay).flatMap { relay in address(.blossom).map { StoreAddress(relay: relay, blossom: $0) } }, handles: address(.handles), api: address(.api))
     }
 

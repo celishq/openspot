@@ -18,7 +18,7 @@ public struct SettingsFacts: Sendable {
         let flags = system.flags.merging(system.unreadFlags(of: api).map { ($0, SettingRow.unreadValue) }) { flag, _ in flag }
         let calls = api.settingCalls
         let rows = ((try? calls.rows(of: [], in: config, flags: flags)) ?? []) + ((try? calls.rows(of: scripts, in: config, flags: nil)) ?? [])
-        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, system: api.places.systemKeys.read(), spots: Set(SpotStandings(loaded: loaded).all.map(\.id))), looks: system.looks, account: system.account, servers: api.places.serverList(in: config), serverLine: OpenspotServer.line(in: api.places.environment))
+        self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, system: api.places.systemKeys.read(), spots: Set(SpotStandings(loaded: loaded).all.map(\.id))), looks: system.looks, account: system.account, servers: api.places.serverList(in: config), serverLine: ServerPart.line(in: api.places.environment))
     }
 
     private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: SettingRows, looks: [ListedTheme], account: AccountStatus?, servers: ServerList, serverLine: String?) {

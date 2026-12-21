@@ -33,8 +33,8 @@ final class ServerListTests: XCTestCase {
 
         XCTAssertEqual(ServerOffer(file: Data(file.utf8)), example.offer)
         XCTAssertEqual(handles, ServerOffer(handles: "example.com"))
-        XCTAssertEqual(handles?.parts, ["Handles"])
-        XCTAssertEqual(example.offer.parts, ["Store", "Handles", "Alerts"])
+        XCTAssertEqual(handles?.services, [.handles])
+        XCTAssertEqual(example.offer.services, [.store, .handles, .alerts])
         XCTAssertNil(ServerOffer(file: Data("<html></html>".utf8)))
     }
 
@@ -85,8 +85,8 @@ final class ServerListTests: XCTestCase {
 
         XCTAssertEqual(chosen.offer(build: ListedServer.production.offer, environment: environment), ServerOffer(store: StoreAddress(relay: "ws://10.0.0.4:8787", blossom: "https://blossom.example.com"), handles: "a.test, b.test", api: "https://api.example.com"))
         XCTAssertEqual(chosen.registries(build: ListedServer.production.offer, environment: environment).defaults, ["a.test", "b.test"])
-        XCTAssertEqual(OpenspotServer.line(in: environment), "OPENSPOT_RELAY sets the store's relay to ws://10.0.0.4:8787. OPENSPOT_REGISTRIES sets the handle registries to a.test, b.test.")
-        XCTAssertNil(OpenspotServer.line(in: [:]))
+        XCTAssertEqual(ServerPart.line(in: environment), "OPENSPOT_RELAY sets the store's relay to ws://10.0.0.4:8787. OPENSPOT_REGISTRIES sets the handle registries to a.test, b.test.")
+        XCTAssertNil(ServerPart.line(in: [:]))
     }
 
     func testEveryListedServerAddsItsStoreAndItsHandlesAfterTheChosenOnes() {

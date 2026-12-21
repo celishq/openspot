@@ -61,9 +61,9 @@ struct ServerSheet: View {
 
     private func chips(_ offer: ServerOffer) -> some View {
         HStack(spacing: SpotTokens.pageUseGap) {
-            ForEach(ServerOffer.allParts, id: \.self) { part in
-                let isOffered = offer.parts.contains(part)
-                Text(part)
+            ForEach(ServerOffer.Service.allCases, id: \.self) { service in
+                let isOffered = offer.services.contains(service)
+                Text(service.rawValue)
                     .font(SpotType.pageLine)
                     .strikethrough(!isOffered)
                     .foregroundStyle(isOffered ? Color.primary : Color.secondary)

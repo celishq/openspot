@@ -23,9 +23,9 @@ public struct ServerOffer: Hashable, Sendable {
     }
 
     init(relay: String?, blossom: String?, handles: String?, api: String?) {
-        let relay = relay.flatMap(OpenspotServer.relay.normalized)
-        let blossom = blossom.flatMap(OpenspotServer.blossom.normalized)
-        self.init(store: relay.flatMap { relay in blossom.map { StoreAddress(relay: relay, blossom: $0) } }, handles: handles.flatMap(OpenspotServer.handles.normalized), api: api.flatMap(OpenspotServer.api.normalized))
+        let relay = relay.flatMap(ServerPart.relay.normalized)
+        let blossom = blossom.flatMap(ServerPart.blossom.normalized)
+        self.init(store: relay.flatMap { relay in blossom.map { StoreAddress(relay: relay, blossom: $0) } }, handles: handles.flatMap(ServerPart.handles.normalized), api: api.flatMap(ServerPart.api.normalized))
     }
 
     init?(file: Data) {
@@ -56,9 +56,13 @@ public struct ServerOffer: Hashable, Sendable {
         return parts.count == 2 && parts[0] == "localhost" && !parts[1].isEmpty && parts[1].allSatisfy { $0.isASCII && $0.isNumber }
     }
 
-    public var parts: [String] {
-        [store.map { _ in "Store" }, handles.map { _ in "Handles" }, api.map { _ in "Alerts" }].compactMap(\.self)
+    public enum Service: String, CaseIterable, Sendable {
+        case store = "Store"
+        case handles = "Handles"
+        case alerts = "Alerts"
     }
 
-    public static let allParts = ["Store", "Handles", "Alerts"]
+    public var services: [Service] {
+        [store.map { _ in .store }, handles.map { _ in .handles }, api.map { _ in .alerts }].compactMap(\.self)
+    }
 }
