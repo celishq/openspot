@@ -38,7 +38,7 @@ final class InlineMode: ScriptMode {
         let request = call.request
         let message = run.message(of: request, values: run.fieldValues)
         let inline = InlineCall(arguments: [message.handler], input: message.text, reason: request.event?.name, limit: runs.limit(of: message.handler, given: request.limit), opened: call, request: SpotCaller.Request(call))
-        call.made.halt = { inline.stop() }
+        call.made.halt = { [weak inline] in inline?.stop() }
         asking.open(call, in: run)
         runs.script(of: run.spot).send(inline)
         runs.meter.inlineSends += 1
@@ -85,6 +85,7 @@ final class InlineMode: ScriptMode {
             return run.take(answers: text, to: query, of: call, end, errors: errors)
         }
         if case .ask(.search(let query)) = call.request.purpose, let text, run.takes(search: text, to: query, of: call, end, errors: errors) {
+            asking.drop(made)
             return
         }
         let first = end
