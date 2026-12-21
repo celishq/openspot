@@ -3,31 +3,48 @@ import Foundation
 public enum OpenspotServer: String, CaseIterable, Sendable {
     case relay, blossom, registry, api
 
-    var setting: AppSetting {
+    var key: String {
         switch self {
-        case .relay: .relayServer
-        case .blossom: .blossomServer
-        case .registry: .registryServer
-        case .api: .apiServer
+        case .relay: "relay-server"
+        case .blossom: "blossom-server"
+        case .registry: "registry-server"
+        case .api: "api-server"
         }
     }
 
-    func given(in environment: [String: String]) -> String? {
-        let name: String? = switch self {
+    private var variable: String? {
+        switch self {
         case .relay: "OPENSPOT_RELAY"
         case .blossom: "OPENSPOT_BLOSSOM"
         case .registry: "OPENSPOT_REGISTRIES"
         case .api: nil
         }
-        return name.flatMap { environment[$0] }.flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    func takes(_ address: String) -> Bool {
+    private var role: String {
         switch self {
-        case .relay: StoreAddress.isURL(address, schemes: ["ws", "wss"])
-        case .blossom: StoreAddress.isURL(address, schemes: ["http", "https"])
-        case .registry: AccountHandle.isDomain(address)
-        case .api: !address.hasSuffix("/") && URL(string: address).flatMap { $0.query == nil ? Server(url: $0) : nil } != nil
+        case .relay: "the store's relay"
+        case .blossom: "the store's Blossom server"
+        case .registry: "the handle registries"
+        case .api: "the API server"
+        }
+    }
+
+    func given(in environment: [String: String]) -> String? {
+        variable.flatMap { environment[$0] }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    public static func line(in environment: [String: String]) -> String? {
+        let lines = allCases.compactMap { server in server.given(in: environment).map { "\(server.variable ?? "") sets \(server.role) to \($0)." } }
+        return lines.isEmpty ? nil : lines.joined(separator: " ")
+    }
+
+    func normalized(_ address: String) -> String? {
+        switch self {
+        case .relay: ServerAddress.relay(address)
+        case .blossom: ServerAddress.web(address)
+        case .registry: ServerAddress.domain(address)
+        case .api: ServerAddress.web(address).flatMap { URL(string: $0).flatMap { $0.query == nil ? Server(url: $0) : nil } == nil ? nil : $0 }
         }
     }
 

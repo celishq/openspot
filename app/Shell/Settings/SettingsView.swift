@@ -44,13 +44,10 @@ struct SettingsView: PageView {
         }
         .sheet(isPresented: $isAboutShown) { about.onExitCommand { isAboutShown = false } }
         .pageSheet(isPresented: $isThemeAsked) { themeForm }
-        .sheet(isPresented: Binding(get: { model.settingsForm != nil || model.listForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
+        .sheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
             if let session = model.settingsForm {
                 let color = SpotTheme.settingsSpot(session.entry.id, symbol: session.entry.spot.symbol)
                 SettingsFormSheet(model: model, draft: session.draft, color: color) { SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile) }
-            } else if let list = model.listForm {
-                let color = list.row.section.map(SpotTheme.settings) ?? SpotTheme.settingsSpot(list.row.spot)
-                SettingsFormSheet(model: model, draft: list.draft, color: color) { IconTile(symbol: list.row.icon, color: color, side: SpotTokens.dialogTile) }
             }
         }
         .sheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }

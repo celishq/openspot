@@ -104,18 +104,8 @@ extension SettingCall {
                 }
             }
         case .theme(let name): ThemeCall.use(name).work(in: context)
-        case .registries(let domains): CommandAnswer.work {
-            let config = try places.config.change { $0.set(registries: domains) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
-            return ""
-        }
-        case .stores(let stores): CommandAnswer.work {
-            let config = try places.config.change { $0.set(stores: stores) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
-            return ""
-        }
-        case .server(let server, let address): CommandAnswer.work {
-            let config = try places.config.change { $0.set(address, for: server) }
+        case .servers(let list): CommandAnswer.work {
+            let config = try places.config.change { $0.set(servers: list) }
             await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
             return ""
         }

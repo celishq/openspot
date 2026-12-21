@@ -100,17 +100,16 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(Config(text: "[store]\nrelay = \"ws://localhost:8787\"\n").faults, ["config.toml: store is not a setting."])
     }
 
-    func testAStoreOfARelayAndABlossomLoadsAndAChangeKeepsTheList() throws {
+    func testAnOldStoreOfARelayAndABlossomLoadsAndAnotherChangeKeepsIt() throws {
         let disk = FakeDisk(text: "[[stores]]\nrelay = \"wss://relay.test\"\nblossom = \"https://blobs.test\"\n\n[[stores]]\nrelay = \"blossom.test\"\n")
         let file = ConfigFile(url: file.url, disk: disk)
-        let second = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
 
         let read = file.read()
-        try file.change { $0.set(stores: $0.stores + [second]) }
+        try file.change { $0.set(theme: "Dusk") }
 
         XCTAssertEqual(read.stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
         XCTAssertEqual(read.faults, ["config.toml: a store needs a relay, such as \"wss://relay.example.com\", and a blossom, such as \"https://blossom.example.com\"."])
-        XCTAssertEqual(Config(text: disk.text ?? "").stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"), second])
+        XCTAssertEqual(Config(text: disk.text ?? "").stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
     }
 
     func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {

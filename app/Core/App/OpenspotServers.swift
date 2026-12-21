@@ -20,8 +20,7 @@ public struct OpenspotServers: Equatable, Sendable {
     }
 
     public func chosen(in config: Config, environment: [String: String] = [:]) -> OpenspotServers {
-        let address = { (server: OpenspotServer) in server.given(in: environment) ?? config.address(of: server) ?? server.address(in: self) }
-        return OpenspotServers(store: StoreAddress(relay: address(.relay), blossom: address(.blossom)), registry: address(.registry), api: address(.api))
+        ServerList.read(config, builtIn: ListedServer.builtIn(build: self, devState: nil), build: self).servers(build: self, environment: environment)
     }
 
     var hasLocalAPI: Bool {

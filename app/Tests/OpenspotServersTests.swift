@@ -62,14 +62,4 @@ final class OpenspotServersTests: XCTestCase {
             "config.toml: api-server is an https address, or an http address on localhost, such as \"https://api.example.com\"."
         ])
     }
-
-    func testAServerSetInTheConfigIsWrittenUnderItsKeyAndRemovedAgain() {
-        var config = Config()
-        config.set("https://api.example.com", for: .api)
-        let kept = Config(text: config.text)
-        config.set(nil, for: .api)
-
-        XCTAssertEqual(kept.address(of: .api), "https://api.example.com")
-        XCTAssertEqual(Config(text: config.text).address(of: .api), nil)
-    }
 }

@@ -10,7 +10,10 @@ public final class SettingsBook {
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     public internal(set) var settingItems: [String: SettingItems] = [:]
-    private(set) var listDefaults: [String: [String]] = [:]
+    public private(set) var servers: ServerList?
+    public private(set) var serverLine: String?
+    public internal(set) var reach: [String: ServerCheck] = [:]
+    @ObservationIgnored var reachOrder: [String] = []
     public internal(set) var author: Author?
     private var settledAuthor: String?
 
@@ -192,7 +195,8 @@ public final class SettingsBook {
             account = next.account
             model?.storeWatch?.wake()
         }
-        if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
+        if next.servers != servers { servers = next.servers }
+        if next.serverLine != serverLine { serverLine = next.serverLine }
         if !isIndexed { index = nextIndex }
         take(rows: rows.all)
     }
@@ -203,6 +207,7 @@ public final class SettingsBook {
         target = nil
         keyboard.end()
         page = next
+        if next == .top(.developer) { checkServers() }
     }
 
     func reveal(_ row: SettingRow) {
@@ -289,17 +294,6 @@ public final class SettingsBook {
 
     public func items(of row: SettingRow) -> [String] {
         value(of: row).items
-    }
-
-    public func entries(of row: SettingRow) -> [SettingsListEntry] {
-        let defaults = row.isOfApp ? listDefaults[row.key] ?? [] : []
-        return defaults.map { SettingsListEntry(text: $0, isDefault: true) } + items(of: row).map { SettingsListEntry(text: $0, isDefault: false) }
-    }
-
-    public func listItems(of row: SettingRow) -> SettingItems {
-        let entries = entries(of: row)
-        let shown = rows.defaults(of: row).isEmpty || entries.first?.isDefault != true ? entries : Array(entries.dropFirst())
-        return SettingItems(shown, of: row, form: AppSetting(rawValue: row.key)?.form)
     }
 
     public func add(_ item: String, to row: SettingRow) async {

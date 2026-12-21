@@ -262,103 +262,45 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
-        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow", "registries", "stores", "relay-server", "blossom-server", "registry-server", "api-server"])
-        XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores"].contains($0.key) })
+        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow"])
+        XCTAssertFalse(book.rows.rows(in: .general).contains { $0.key == "slow" })
     }
 
-    func testTheDeveloperPageShowsEachServerOnceAndTheDefaultOfEachListIsItsServers() async throws {
+    func testTheDeveloperPageListsTheServersOfTheBuildWithTheChosenOne() async throws {
         await read()
-        let stores = try XCTUnwrap(book.rows.row("openspot/stores"))
-        let registries = try XCTUnwrap(book.rows.row("openspot/registries"))
 
-        XCTAssertEqual(book.rows.singleRows(in: .developer).map(\.key), ["slow", "api-server"])
-        XCTAssertEqual(book.rows.defaults(of: stores).map(\.key), ["relay-server", "blossom-server"])
-        XCTAssertEqual(book.rows.defaults(of: registries).map(\.key), ["registry-server"])
+        XCTAssertEqual(book.servers, model.files.serverList(in: Config()))
+        XCTAssertEqual(book.servers?.chosen.offer, ServerOffer(servers: model.files.servers))
     }
 
-    func testTheDefaultStoreChangedInPlaceIsTheFirstStoreAndAnEmptyFieldTakesTheBuildsAgain() async throws {
-        await read()
-        let relay = try XCTUnwrap(book.rows.row("openspot/relay-server"))
-
-        await book.set(relay, to: "wss://relay.example.com")
-        await read()
-        let changed = book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores"))).first
-        let row = try XCTUnwrap(book.rows.row("openspot/relay-server"))
-        await book.set(row, to: "")
+    func testAServerIsAddedChosenAndRemovedInTheConfig() async throws {
+        let example = ListedServer(address: "spots.example.com", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"), handles: "example.com"))
         await read()
 
-        XCTAssertEqual(changed?.title, "wss://relay.example.com")
-        XCTAssertEqual(changed?.line, OpenspotServers.of().store.blossom)
-        XCTAssertEqual(row.value, "wss://relay.example.com")
-        XCTAssertEqual(row.default, OpenspotServers.of().store.relay)
-        XCTAssertEqual(book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores"))).first?.title, OpenspotServers.of().store.relay)
-        XCTAssertNil(config.address(of: .relay))
+        await book.add(server: example)
+        let added = model.files.serverList(in: model.files.config.read())
+        await book.choose(server: example.address)
+        let chosen = model.files.serverList(in: model.files.config.read()).chosen
+        await book.remove(server: example.address)
+
+        XCTAssertEqual(added.servers.last, example)
+        XCTAssertEqual(chosen, example)
+        XCTAssertFalse(model.files.serverList(in: model.files.config.read()).servers.contains(example))
+        XCTAssertEqual(book.servers?.chosen, book.servers?.servers.first)
+        XCTAssertTrue(model.files.stores(in: added.servers.isEmpty ? Config() : model.files.config.read()).all.allSatisfy { $0.relay != "wss://relay.test" })
     }
 
-    func testAStoreAddedInSettingsIsKeptInTheConfigAndRemovedAgain() async throws {
+    func testTheLastServerIsKept() async throws {
         await read()
-        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
+        for server in book.servers?.servers.dropFirst() ?? [] { await book.remove(server: server.address) }
+        let last = try XCTUnwrap(book.servers?.servers.first)
 
-        await book.add("wss://relay.test https://blobs.test", to: row)
-        let added = model.files.config.read().stores
-        await book.remove("wss://relay.test https://blobs.test", from: row)
+        await book.remove(server: last.address)
 
-        XCTAssertEqual(added, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
-        XCTAssertEqual(model.files.config.read().stores, [])
+        XCTAssertEqual(book.servers?.servers, [last])
     }
 
-    func testTheStoresListTheDefaultFirstWithItsRelayOverItsBlossomAndThenTheAddedOnes() async throws {
-        await read()
-        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
-
-        await book.add("wss://relay.test https://blobs.test", to: row)
-        await read()
-        let entries = book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores")))
-
-        XCTAssertEqual(entries.map(\.isDefault), [true, false])
-        XCTAssertEqual(entries.last.map { [$0.title, $0.line] }, ["wss://relay.test", "https://blobs.test"])
-        XCTAssertEqual(entries.first?.title, model.files.defaultStore(in: model.files.config.read()).relay.absoluteString)
-    }
-
-    func testAStoreIsAddedThroughItsFormAndRemovedFromItsTableBelowTheDefault() async throws {
-        await read()
-
-        model.addItem(to: try row("openspot/stores"))
-        let form = try XCTUnwrap(model.listForm)
-        model.setSettingsFormValue("wss://relay.test", for: "relay")
-        model.setSettingsFormValue("https://blobs.test", for: "blossom")
-        model.submitSettingsForm()
-        try await wait("the store is kept") { self.config.stores == [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")] }
-        await read()
-        let items = book.listItems(of: try row("openspot/stores"))
-        model.remove(try XCTUnwrap(items.items.first), from: try row("openspot/stores"))
-        try await wait("the store is removed") { self.config.stores == [] }
-
-        XCTAssertEqual(form.draft.form.title, "Add Store")
-        XCTAssertEqual(form.draft.form.fields.map(\.placeholder), ["wss://relay.example.com", "https://blossom.example.com"])
-        XCTAssertNil(model.listForm)
-        XCTAssertEqual(items.items.map { [$0.title, $0.subtitle] }, [["wss://relay.test", "https://blobs.test"]])
-        XCTAssertEqual(items.new?.title, "Add Store")
-        XCTAssertNotNil(items.remove)
-    }
-
-    func testARegistryFormKeepsNothingUntilItHasADomainAndCancelsWithNothingKept() async throws {
-        await read()
-
-        model.addItem(to: try row("openspot/registries"))
-        let form = try XCTUnwrap(model.listForm)
-        model.submitSettingsForm()
-        let afterEmpty = model.listForm
-        model.cancelSettingsForm()
-
-        XCTAssertEqual(form.draft.form.fields.map(\.placeholder), ["example.com"])
-        XCTAssertNotNil(afterEmpty)
-        XCTAssertNil(model.listForm)
-        XCTAssertNil(config.registries)
-        XCTAssertEqual(book.listItems(of: try row("openspot/registries")).items, [])
-    }
-
-    func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
+    func testAnOpenStoreReadsAgainWhenAServerIsAdded() async throws {
         await model.reload()
         model.openHub()
         await model.storeOpening?.value
@@ -367,7 +309,7 @@ final class SettingsBookTests: PanelCase {
         try await wait("the store's first read") { store.reads > 0 }
         let before = store.reads
 
-        await book.add("wss://relay.test https://blobs.test", to: try XCTUnwrap(book.rows.row("openspot/stores")))
+        await book.add(server: ListedServer(address: "relay.test", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"))))
 
         try await wait("the store reads again") { store.reads > before }
     }

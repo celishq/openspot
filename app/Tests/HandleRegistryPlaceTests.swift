@@ -23,15 +23,15 @@ final class HandleRegistryPlaceTests: XCTestCase {
         XCTAssertEqual(places(["OPENSPOT_REGISTRIES": "a.test, b.test"], servers: .production).registries(in: config).defaults, ["a.test", "b.test"])
     }
 
-    func testTheStandardRegistryComesFirstAndTheConfigAddsOthersAfterIt() throws {
+    func testTheChosenRegistryComesFirstAndEachOtherServerAddsItsOwnAfterIt() throws {
         let places = AppPlaces.test(["OPENSPOT_REGISTRIES": "openspot.sh"])
-        XCTAssertEqual(places.readRegistries().map(\.domain), ["openspot.sh"])
+        let before = places.readRegistries().map(\.domain)
+        let example = ListedServer(address: "example.com", offer: ServerOffer(handles: "example.com"))
 
-        _ = try places.config.change { $0.set(registries: ["example.com", "openspot.sh"]) }
-        let added = places.readRegistries().map(\.domain)
-        _ = try places.config.change { $0.set(registries: []) }
+        _ = try places.config.change { $0.set(servers: places.serverList(in: $0).adding(example)) }
 
-        XCTAssertEqual(added, ["openspot.sh", "example.com"])
-        XCTAssertEqual(places.readRegistries().map(\.domain), ["openspot.sh"])
+        XCTAssertEqual(before.first, "openspot.sh")
+        XCTAssertEqual(places.readRegistries().map(\.domain).first, "openspot.sh")
+        XCTAssertEqual(places.readRegistries().map(\.domain).last, "example.com")
     }
 }

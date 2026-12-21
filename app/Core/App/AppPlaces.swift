@@ -17,6 +17,7 @@ public struct AppPlaces: Sendable {
     public let fetch: Fetch
     public let network: StoreNetwork?
     public let servers: OpenspotServers
+    let builtInServers: [ListedServer]
     let relayCopies = RelayCopies()
     let configFolder: URL
 
@@ -30,10 +31,12 @@ public struct AppPlaces: Sendable {
         disk: any ConfigDisk = LocalDisk(),
         fetch: Fetch = Fetch(),
         network: StoreNetwork? = nil,
-        servers: OpenspotServers = .of()
+        servers: OpenspotServers = .of(),
+        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) {
         self.fetch = fetch
         self.servers = servers
+        builtInServers = ListedServer.builtIn(build: servers, devState: devState)
         self.network = network
         self.environment = environment
         self.home = home
@@ -63,10 +66,12 @@ public struct AppPlaces: Sendable {
         )
     }
 
+    public func serverList(in config: Config) -> ServerList {
+        ServerList.read(config, builtIn: builtInServers, build: servers)
+    }
+
     public func registries(in config: Config) -> DefaultedList<String> {
-        let chosen = servers.chosen(in: config, environment: environment).registry
-        let defaults = chosen.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
-        return DefaultedList(defaults: defaults, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
+        serverList(in: config).registries(build: servers, environment: environment)
     }
 
     public func readRegistries() -> [HandleRegistry] {

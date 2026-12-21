@@ -30,10 +30,7 @@ struct SettingCalls {
             flags[setting] = await setting.toggle?.isOn(mac: mac, app: app).map(String.init)
         }
         let theme = ThemeFolder(config: places.config, builtIn: mac.theme).readInUse()
-        let config = places.config.read()
-        let registries = places.registries(in: config).added.joined(separator: "\n")
-        let stores = places.stores(in: config).added.map(\.text).joined(separator: "\n")
-        return flags.merging([.theme: theme, .registries: registries, .stores: stores]) { flag, _ in flag }
+        return flags.merging([.theme: theme]) { flag, _ in flag }
     }
 
     func rows(of scripts: [Spot], in config: Config, flags: [AppSetting: String]?) throws -> [SettingRow] {
@@ -44,8 +41,7 @@ struct SettingCalls {
     }
 
     static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
-        let servers = Dictionary(uniqueKeysWithValues: OpenspotServer.allCases.compactMap { server in config.address(of: server).map { (server.setting, $0) } })
-        return AppSetting.rows(flags.merging(servers) { flag, _ in flag }.merging([
+        AppSetting.rows(flags.merging([
             .panelKey: (config.panelKey ?? .standard).text,
             .fixKey: (config.fixKey ?? .fix).text,
             .restore: config.restoreWithin,

@@ -305,7 +305,6 @@ public final class SpotsModel {
     public private(set) var formPickWord: String?
     public internal(set) var formSaving: String?
     public internal(set) var settingsForm: FormSession?
-    public internal(set) var listForm: ListForm?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
     public internal(set) var hubState = HubState.closed {
@@ -573,7 +572,7 @@ public final class SpotsModel {
 
     public func configChanged(_ change: ConfigChange, to sent: KeptConfig) {
         let next = files.config.readKept(unlessCurrent: sent)
-        if next.config.stores != config.stores || next.config.changesServers(from: config, [.relay, .blossom]), let store = hubStore { Task { await store.read() } }
+        if next.config.changesServers(from: config), let store = hubStore { Task { await store.read() } }
         if case .spots(let ids) = change {
             let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)

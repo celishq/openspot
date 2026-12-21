@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme, registries, stores, relayServer = "relay-server", blossomServer = "blossom-server", registryServer = "registry-server", apiServer = "api-server"
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme
 
     static let name = "Openspot"
 
@@ -32,12 +32,6 @@ enum AppSetting: String, CaseIterable {
         case .autoUpdate: "Update automatically"
         case .link: "Use openspot in Terminal"
         case .theme: "Theme"
-        case .registries: "Handle registries"
-        case .stores: "Stores"
-        case .relayServer: "Relay"
-        case .blossomServer: "Blossom server"
-        case .registryServer: "Handle registry"
-        case .apiServer: "API server"
         }
     }
 
@@ -48,12 +42,6 @@ enum AppSetting: String, CaseIterable {
         case .undo: "How long you have to undo a deletion"
         case .autoUpdate: "If this is off, Openspot only tells you about a new version"
         case .link: "The command line tool"
-        case .registries: "Domains that confirm a handle, in order, after the default"
-        case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
-        case .relayServer: "Lists the spots of the default store"
-        case .blossomServer: "Holds the files of the spots of the default store"
-        case .registryServer: "Confirms a handle first"
-        case .apiServer: "Answers the spots that use Openspot's services, such as Alerts"
         default: nil
         }
     }
@@ -69,12 +57,6 @@ enum AppSetting: String, CaseIterable {
         case .autoUpdate: "arrow.triangle.2.circlepath"
         case .link: "terminal"
         case .theme: "paintpalette"
-        case .registries: "checkmark.seal"
-        case .stores: "storefront"
-        case .relayServer: "antenna.radiowaves.left.and.right"
-        case .blossomServer: "externaldrive"
-        case .registryServer: "person.text.rectangle"
-        case .apiServer: "server.rack"
         }
     }
 
@@ -83,8 +65,6 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .key
         case .slow, .login, .autoUpdate, .link: .toggle
         case .restore, .undo, .theme: .choice
-        case .registries, .stores: .list
-        case .relayServer, .blossomServer, .registryServer, .apiServer: .field
         }
     }
 
@@ -93,7 +73,7 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .keyboard
         case .theme: .look
         case .restore, .undo, .login, .autoUpdate, .link: .general
-        case .slow, .registries, .stores, .relayServer, .blossomServer, .registryServer, .apiServer: .developer
+        case .slow: .developer
         }
     }
 
@@ -105,35 +85,10 @@ enum AppSetting: String, CaseIterable {
         }
     }
 
-    var defaults: [AppSetting] {
-        switch self {
-        case .stores: [.relayServer, .blossomServer]
-        case .registries: [.registryServer]
-        default: []
-        }
-    }
-
-    var form: ItemForm? {
-        switch self {
-        case .stores: ItemForm(title: "Add Store", fields: [
-            ItemForm.Field(name: "relay", label: AppSetting.relayServer.title, required: true, placeholder: "wss://relay.example.com"),
-            ItemForm.Field(name: "blossom", label: AppSetting.blossomServer.title, required: true, placeholder: "https://blossom.example.com")
-        ], save: "Add")
-        case .registries: ItemForm(title: "Add Registry", fields: [
-            ItemForm.Field(name: "domain", label: "Domain", required: true, placeholder: "example.com")
-        ], save: "Add")
-        default: nil
-        }
-    }
-
-    var server: OpenspotServer? {
-        OpenspotServer.allCases.first { $0.setting == self }
-    }
-
-    static func rows(_ values: [AppSetting: String], servers: OpenspotServers = .of()) -> [SettingRow] {
+    static func rows(_ values: [AppSetting: String]) -> [SettingRow] {
         allCases.compactMap { setting in
-            guard values[setting] != nil || setting.server != nil else { return nil }
-            return SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: values[setting], kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options, default: setting.server?.address(in: servers))
+            guard values[setting] != nil else { return nil }
+            return SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: values[setting], kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options)
         }
     }
 }
