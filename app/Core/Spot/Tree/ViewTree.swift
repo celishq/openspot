@@ -240,7 +240,7 @@ public struct ViewTree: Equatable, Sendable {
         }.map(\.id)).union(rowsListed)
         for id in order {
             guard let node = nodes[id], node.kind == .button, let row = node.parent, rows[row] != nil || nodes[row]?.kind == .item && listed.contains(row),
-                  SpotPart.Look.fillsCardRoom(SpotPart.Look(style: node.style.resolved(for: [.sheet])), grows: node.style.grows == true) else { continue }
+                  node.isFilled(in: [.sheet]) else { continue }
             rowButtons[row, default: []].append(id)
             nodes[id]?.parent = Self.footID
             nodes[row]?.children.removeAll { $0 == id }

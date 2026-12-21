@@ -9,8 +9,7 @@ extension ViewTree {
     static func filledRows(in nodes: [String: ViewNode]) -> Set<String> {
         Set(nodes.values.filter { box in
             box.kind == .box && !box.children.isEmpty && box.children.allSatisfy { id in
-                guard let button = nodes[id], button.kind == .button, button.children.isEmpty, button.part?.press == .line else { return false }
-                return SpotPart.Look.fillsCardRoom(SpotPart.Look(style: button.style.resolved(for: [.card])), grows: button.style.grows == true)
+                nodes[id].map { $0.children.isEmpty && $0.isFilled(in: [.card]) } == true
             }
         }.map(\.id))
     }

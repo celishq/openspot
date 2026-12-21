@@ -22,7 +22,7 @@ struct NodeButton: View {
                         }
                     }
                 } else {
-                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, grows: node.style.grows == true, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
+                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, isFilled: node.isFilled(in: context.variants, part: part), call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
                 }
             }
         }
@@ -34,7 +34,7 @@ private struct ButtonDrawing: View {
     let look: SpotPart.Look?
     let size: CGSize
     let isCard: Bool
-    let grows: Bool
+    let isFilled: Bool
     let call: ScriptCall?
     let keepsIconColumn: Bool
     let onPress: () -> Void
@@ -65,7 +65,7 @@ private struct ButtonDrawing: View {
                 )
             }
             .modifier(NodeTile(isOn: look == .tile))
-        case .line where isCard && fillsRoom:
+        case .line where isCard && isFilled:
             NodePressable(action: onPress) { cardLabel }
         case .line where isCard:
             NodePressable(action: onPress) {
@@ -83,10 +83,6 @@ private struct ButtonDrawing: View {
         case .none:
             NodeWords(part: part)
         }
-    }
-
-    private var fillsRoom: Bool {
-        SpotPart.Look.fillsCardRoom(look, grows: grows)
     }
 
     private var cardLabel: some View {

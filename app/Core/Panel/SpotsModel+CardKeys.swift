@@ -27,8 +27,7 @@ extension SpotsModel {
         let variants = Style.Variant.card(size)
         let buttons = face.shown(in: variants, page: run.stackPage).compactMap { id -> (part: SpotPart, showsKey: Bool)? in
             guard let node = face.node(id), node.kind == .button, let part = node.part else { return nil }
-            let showsKey = part.press == .line && SpotPart.Look.fillsCardRoom(SpotPart.Look(style: node.style.resolved(for: variants)), grows: node.style.grows == true)
-            return (part, showsKey)
+            return (part, node.isFilled(in: variants))
         }
         return Self.cardKeys.compactMap { key in buttons.first { $0.part.key == key } }
     }
