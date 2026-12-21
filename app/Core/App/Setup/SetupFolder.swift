@@ -50,6 +50,22 @@ public struct SetupFolder: Sendable {
         }
     }
 
+    func add(_ name: String, _ part: Config) throws -> String {
+        let base = try Self.checked(name)
+        return try lock.hold {
+            if config.read().setup == nil { try config.change { $0.set(setup: Self.firstName) } }
+            let scan = scan()
+            var free = base
+            var number = 2
+            while scan.find(free) != nil {
+                free = "\(base) \(number)"
+                number += 1
+            }
+            try write(part, as: free)
+            return free
+        }
+    }
+
     @discardableResult
     public func rename(_ old: String, to name: String) throws -> String {
         let new = try Self.checked(name)

@@ -62,6 +62,15 @@ extension SpotCall {
                 return try core ? list.core(form) : list.loaded(form)
             }
         case .add(let source?, let isConfirmed, let clash):
+            if SetupFile.isFile(source) {
+                return CommandAnswer.work { [theme = context.mac.theme] in
+                    let setup = try await IncomingSetup.read(URL(typed: source, in: folder), in: places, themes: ThemeFolder(config: places.config, builtIn: theme))
+                    guard isConfirmed else { throw SpotError.failed(1, setup.summary(asking: "openspot spot add \(source)\(clash.map { " --\($0.rawValue)" } ?? "")")) }
+                    let said = try await setup.add(clash)
+                    await app?.spotsChanged()
+                    return said
+                }
+            }
             return CommandAnswer.work { [authorize = context.readAuthorization()] in
                 guard StoreSource.namesOneSpot(source) else {
                     let source = SpotSource(text: source, place: folder)

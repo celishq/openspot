@@ -98,6 +98,17 @@ public struct SpotChoices: Equatable, Sendable {
         choices.removeAll { isGone($0.id) }
     }
 
+    mutating func rename(_ old: String, to new: String) {
+        choices = choices.map { choice in
+            guard choice.id == old else { return choice }
+            var renamed = Choice(id: new, size: choice.size, isOnPanel: choice.isOnPanel, isInSearch: choice.isInSearch, isInMenuBar: choice.isInMenuBar, key: choice.key)
+            renamed.areItemsInSearch = choice.areItemsInSearch
+            renamed.cells = choice.cells
+            renamed.commands = choice.commands
+            return renamed
+        }
+    }
+
     mutating func name(_ ids: [String]) {
         choices += ids.filter { places[$0] == nil }.map { Choice(id: $0) }
     }

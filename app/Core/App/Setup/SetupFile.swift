@@ -12,6 +12,11 @@ public struct SetupFile: Sendable {
     }
 
     public static let fileExtension = "setup"
+
+    static func isFile(_ path: String) -> Bool {
+        (path as NSString).pathExtension.lowercased() == fileExtension
+    }
+
     static let sizeLimit = 2 * SpotPackage.sizeLimit
     private static let partName = "setup.toml"
     private static let themeName = "theme.toml"

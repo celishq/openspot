@@ -194,6 +194,7 @@ extension SpotsModel {
     public func openInStore(_ urls: [URL]) {
         asOnePress {
             guard let url = urls.first else { return }
+            if SetupFile.isFile(url.path) { return openSetup(url) }
             incomingDrop.watch?.cancel()
             endIncomingDrop()
             host.openStore(file: url)
@@ -202,7 +203,7 @@ extension SpotsModel {
     }
 
     var hostedSpots: [Spot] {
-        [reviewed?.spot, accountSheet?.spot, sharedSpot?.spot].compactMap { $0 }
+        [reviewed?.spot, accountSheet?.spot, sharedSpot?.spot, setupReview?.spot].compactMap { $0 }
     }
 
     public func endHostedSheets(atHide: Bool = false) {
@@ -211,6 +212,7 @@ extension SpotsModel {
         reviewed = nil
         accountSheet = kept
         sharedSpot = nil
+        setupReview = nil
         Task {
             await kept?.forgetWords()
             await reload()

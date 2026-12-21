@@ -220,6 +220,12 @@ public struct Config: Equatable, Sendable {
         settings.removeAll { isGone($0.spot) }
     }
 
+    mutating func rename(spot old: String, to new: String) {
+        arrangement.rename(old, to: new)
+        keys = keys.map { $0.spot == old ? GlobalKey(spot: new, act: $0.act, trigger: $0.trigger) : $0 }
+        settings = settings.map { $0.spot == old ? KeptSetting(spot: new, key: $0.key, value: $0.value) : $0 }
+    }
+
     var sent: Config {
         var sent = Config()
         sent.arrangement = arrangement

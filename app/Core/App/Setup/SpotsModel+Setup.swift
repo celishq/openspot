@@ -10,6 +10,22 @@ extension SpotsModel {
         try? setups.settle()
     }
 
+    func openSetup(_ url: URL) {
+        Task {
+            do {
+                let setup = try await IncomingSetup.read(url, in: files, themes: ThemeFolder(config: files.config))
+                closeSheet(moving: isShown)
+                setupReview = SetupReview(setup: setup) { [weak self] in await self?.spotsChanged() }
+                await reload()
+                let moves = isShown
+                host.present()
+                pushFirst(SetupReview.id, moving: moves)
+            } catch {
+                toast(.failure("Openspot cannot open \(url.lastPathComponent). \(Self.reason(error))"))
+            }
+        }
+    }
+
     func prepareSwitch() -> [String: String] {
         toasts.settleAll()
         return runs.runningNames

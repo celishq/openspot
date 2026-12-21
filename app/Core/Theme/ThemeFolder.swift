@@ -102,6 +102,14 @@ public struct ThemeFolder: Sendable {
         return try use(name)
     }
 
+    func add(_ text: String, as name: String) throws -> String {
+        try check(name)
+        if let mine = scan().find(name), !mine.isBuiltIn, let file = mine.file, (try? String(contentsOf: file, encoding: .utf8)) == text { return mine.name }
+        let free = free(name, from: nil)
+        try write(text, as: free)
+        return free
+    }
+
     public func duplicate(_ name: String?) throws -> String {
         let scan = scan()
         let source = try find(name ?? readInUse(), in: scan)
