@@ -76,10 +76,8 @@ public struct Blossom: BlobServer {
     }
 
     private func load(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
         do {
-            return try await session.data(for: request)
+            return try await URLSessionConfiguration.ephemeral.withSession { try await $0.data(for: request) }
         } catch {
             throw StoreFault.unreachable("\(host) cannot be reached: \(error.localizedDescription)")
         }

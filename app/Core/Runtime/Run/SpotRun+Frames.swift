@@ -19,6 +19,10 @@ extension SpotRun {
         }
     }
 
+    func endAsks() {
+        calls.forEach { $0.endAsk() }
+    }
+
     func showActs() {
         let time = runs.clock.now()
         let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }

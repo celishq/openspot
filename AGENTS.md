@@ -5,7 +5,7 @@
 - `app/` is the Mac app, built with XcodeGen from `app/project.yml`. Run `xcodegen generate` in `app/` after you
   add or move a file. Targets:
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
-    `Core/Store/` is what the Store offers, with an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
+    `Core/Store/` is what the Store offers, with the relay and the file server it talks to in `Network/` and an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
     and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it. `Core/Trust/` is what a spot may read and where it may send: its level, its sandbox, the sites it reaches, what a view may call and the rows that show it.
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
@@ -107,7 +107,7 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
 
 ## Core and Shell
 
-- `Core/` imports only Foundation, Compression, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Observation, os, P256K, Security
+- `Core/` imports only Foundation, Compression, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Network, Observation, os, P256K, Security
   and Synchronization. `make verify` runs `scripts/check-core.sh`, which fails on any other import, also after an attribute
   such as `@preconcurrency`.
 - Logic that a window needs goes in `Core/`. Only drawing and window handling go in `Shell/`.

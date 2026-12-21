@@ -126,9 +126,7 @@ public struct TerminalRun {
     }
 
     private func answer(isolation: isolated (any Actor)? = #isolation, of call: RemoteSpotCall, limit: TimeInterval, frame: (String) -> Void) async -> End {
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        switch await call.exchange(through: fetch, in: session, limit: limit).frame {
+        switch await fetch.configuration.withSession({ await call.exchange(through: fetch, in: $0, limit: limit).frame }) {
         case .success(let text):
             if !text.isEmpty { frame(text) }
             return End(code: 0, errors: "")

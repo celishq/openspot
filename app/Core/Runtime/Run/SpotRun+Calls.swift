@@ -131,7 +131,13 @@ extension SpotRun {
         return false
     }
 
+    func close(_ call: OpenCall, _ end: ScriptCall.End, errors: Data) async {
+        await takeEnd(of: call, end)
+        finish(call, end, errors: errors)
+    }
+
     func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: Data = Data()) {
+        call.made.endAsk()
         var end = end
         if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
         let silent = Self.silentFailure(of: call, end, errors: errors)

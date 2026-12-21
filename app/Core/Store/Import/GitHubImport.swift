@@ -21,12 +21,12 @@ public struct GitHubImport: Hashable, Sendable {
         guard !readings.isEmpty else {
             throw SpotError.failed(1, "Openspot cannot read \(text) as a GitHub link. Give one such as https://github.com/celishq/openspot/tree/main/examples.")
         }
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        for link in readings where try await commit(of: link, fetch: fetch, in: session) != nil {
-            return link
+        return try await fetch.configuration.withSession { session in
+            for link in readings where try await commit(of: link, fetch: fetch, in: session) != nil {
+                return link
+            }
+            throw SpotError.failed(1, "GitHub has no public repository or branch at \(text).")
         }
-        throw SpotError.failed(1, "GitHub has no public repository or branch at \(text).")
     }
 
     static func commit(of link: GitHubLink, fetch: Fetch, in session: URLSession) async throws -> String? {
@@ -48,12 +48,12 @@ public struct GitHubImport: Hashable, Sendable {
     }
 
     public func fetch(_ fetch: Fetch) async throws {
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        guard let commit = try await Self.commit(of: link, fetch: fetch, in: session) else {
-            throw SpotError.fault("GitHub has no public repository or branch at \(link.text).")
+        try await fetch.configuration.withSession { session in
+            guard let commit = try await Self.commit(of: link, fetch: fetch, in: session) else {
+                throw SpotError.fault("GitHub has no public repository or branch at \(link.text).")
+            }
+            try await take(commit, fetch: fetch, in: session)
         }
-        try await take(commit, fetch: fetch, in: session)
     }
 
     private func take(_ commit: String, fetch: Fetch, in session: URLSession) async throws {

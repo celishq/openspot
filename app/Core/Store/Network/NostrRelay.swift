@@ -43,48 +43,23 @@ public struct NostrRelay: Relay {
     private func talk<Value: Sendable>(
         _ text: String, signedIn: RelaySignIn? = nil, into start: Value, until take: @escaping @Sendable (inout Value, RelayFrame) throws -> Bool
     ) async throws -> Value {
-        let session = URLSession(configuration: .ephemeral)
-        let socket = session.webSocketTask(with: url)
-        socket.resume()
-        defer {
-            socket.cancel(with: .normalClosure, reason: nil)
-            session.invalidateAndCancel()
-        }
-        let (wait, host, relay) = (wait, host, url)
+        let socket = RelaySocket(url: url)
+        defer { socket.close() }
+        let (wait, host) = (wait, host)
         return try await reached {
             try await withThrowingTaskGroup(of: Value.self) { group in
                 group.addTask {
-                    let next = { () async throws -> RelayFrame in
-                        while true {
-                            let message = try await socket.receive()
-                            let text: String? = switch message {
-                            case .string(let text): text
-                            case .data(let data): String(data: data, encoding: .utf8)
-                            @unknown default: nil
-                            }
-                            if let frame = text.flatMap(RelayFrame.init(text:)) { return frame }
-                        }
-                    }
-                    if let signedIn {
-                        var challenge: String?
-                        while challenge == nil { if case .challenge(let given) = try await next() { challenge = given } }
-                        let event = try signedIn.event(answering: challenge ?? "", of: relay)
-                        try await socket.send(.string(RelayFrame.signIn(event)))
-                        while true {
-                            guard case .answer(event.id, let isAccepted, let message) = try await next() else { continue }
-                            guard isAccepted else { throw StoreFault.refused("\(host) refused your sign-in: \(message)") }
-                            break
-                        }
-                    }
-                    try await socket.send(.string(text))
+                    try await socket.open()
+                    if let signedIn { try await socket.signIn(signedIn) }
+                    try await socket.send(text)
                     var value = start
                     while true {
-                        if try take(&value, try await next()) { return value }
+                        if try take(&value, try await socket.next()) { return value }
                     }
                 }
                 group.addTask {
                     try await Task.sleep(for: .seconds(wait))
-                    socket.cancel(with: .goingAway, reason: nil)
+                    socket.close()
                     throw StoreFault.unreachable("\(host) did not answer in \(Int(wait)) seconds.")
                 }
                 defer { group.cancelAll() }

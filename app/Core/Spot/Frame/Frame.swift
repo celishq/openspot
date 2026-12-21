@@ -122,6 +122,7 @@ public struct Frame: Equatable, Sendable {
         var listedRows: [TextBlock] = []
         var values: [(block: TextBlock, kind: BlockKind)] = []
         var unplaced: [TextBlock] = []
+        items.reserveCapacity(blocks.count)
         for (index, block) in blocks.enumerated() {
             let word = block.fields.first?.key
             if word == BlockKind.box.word {
@@ -143,7 +144,7 @@ public struct Frame: Equatable, Sendable {
                         unplaced.append(block)
                     } else if !isPlaced, !(id.map(tree.headingIDs.contains) ?? false), let item = SpotItem(block: block, kind: kind, section: id.flatMap { tree.group(of: $0) }) {
                         listedRows.append(block)
-                        if runs.insert(item.run).inserted { items.append(item) }
+                        if runs.insert(item.run).inserted { items.append(item.sharing(items.last)) }
                     }
                 } else {
                     errors.append(block.firstLine)

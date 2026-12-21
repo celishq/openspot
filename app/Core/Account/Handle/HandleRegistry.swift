@@ -46,9 +46,10 @@ public struct HandleRegistry: Sendable {
         let (profile, account) = try Self.profile(of: record, chains: chains)
         let name = AccountHandle(record.handle ?? "")?.name ?? ""
         let body = "{\"profile\":\(profile.line),\"account\":[\(account.map(\.line).joined(separator: ","))]}"
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        switch await fetch.answer("\(origin)/handles", method: "POST", headers: ["Content-Type": "application/json"], body: body, in: session) {
+        let answer = await fetch.configuration.withSession {
+            await fetch.answer("\(origin)/handles", method: "POST", headers: ["Content-Type": "application/json"], body: body, in: $0)
+        }
+        switch answer {
         case .answered(let status, _, _, _) where (200..<300).contains(status): return
         case .answered(409, _, _, _): throw SpotError.fault("Another account has \(name) on \(domain). Pick another handle.")
         case .answered(429, _, _, _): throw SpotError.fault("A handle on \(domain) can change once in 30 days. Try again later.")
@@ -60,9 +61,9 @@ public struct HandleRegistry: Sendable {
     }
 
     private func ask(_ query: String) async -> Answer {
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        let answer = await fetch.answer("\(origin)/.well-known/nostr.json?\(query)", method: "GET", headers: [:], body: nil, in: session)
+        let answer = await fetch.configuration.withSession {
+            await fetch.answer("\(origin)/.well-known/nostr.json?\(query)", method: "GET", headers: [:], body: nil, in: $0)
+        }
         if case .answered(404, _, _, _) = answer { return .none }
         guard case .answered(200, _, _, let body) = answer,
               let object = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any],
