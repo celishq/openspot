@@ -41,10 +41,6 @@ public struct SettingRows: Equatable, Sendable {
         all.filter { $0.spot == ReservedSetting.appSpot && $0.section == section }
     }
 
-    public func singleRows(in section: SettingsPage.Section) -> [SettingRow] {
-        rows(in: section).filter { $0.kind != .list }
-    }
-
 
     public static let ownGroup = "Settings"
     public static let appName = AppSetting.name

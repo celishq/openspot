@@ -5,7 +5,7 @@ extension SettingsView {
     var developerPage: some View {
         Group {
             title(of: .developer)
-            let plain = book.rows.singleRows(in: .developer)
+            let plain = book.rows.rows(in: .developer)
             if !plain.isEmpty {
                 group(nil) { lines(plain) { settingLine($0) } }
             }

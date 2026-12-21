@@ -46,10 +46,7 @@ struct SettingsView: PageView {
         .sheet(isPresented: $isAboutShown) { about.onExitCommand { isAboutShown = false } }
         .pageSheet(isPresented: $isThemeAsked) { themeForm }
         .sheet(isPresented: Binding(get: { model.settingsForm != nil }, set: { if !$0 { model.cancelSettingsForm() } })) {
-            if let session = model.settingsForm {
-                let color = SpotTheme.settingsSpot(session.entry.id, symbol: session.entry.spot.symbol)
-                SettingsFormSheet(model: model, draft: session.draft, color: color) { SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile) }
-            }
+            if let session = model.settingsForm { SettingsFormSheet(model: model, session: session) }
         }
         .sheet(isPresented: $isServerAsked) { ServerSheet(book: book) { isServerAsked = false } }
         .sheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
