@@ -141,30 +141,33 @@ final class AlertsTests: PanelCase {
         run?.state.face.node(id)?.block.value("class") ?? ""
     }
 
-    func testAnAskShowsItsIconSenderAndTimeOnItsHeadLineAndItsQuestionLarge() async throws {
+    func testAnAskWithNoIconStartsItsHeadLineWithItsSenderAndShowsItsTimeInAPill() async throws {
         try await openPanel()
         let asked = try await ask(push + ["detail=14 commits"], id: "push")
         try await selectAlerts(pages: 1)
 
-        XCTAssertEqual(value("local.push.head.icon"), "🔔")
+        XCTAssertNil(run?.state.face.node("local.push.head.icon"))
         XCTAssertEqual(value("local.push.head.from"), "CI")
-        XCTAssertEqual(value("local.push.head.time"), "10m left")
-        XCTAssertTrue(classes("local.push.head.time").contains("text-secondary"))
+        XCTAssertEqual(value("local.push.head.time"), "10 min")
+        XCTAssertTrue(classes("local.push.head.time").contains("rounded-full"))
+        XCTAssertNil(run?.state.face.node("local.push.head.time")?.block.value("color"))
         XCTAssertEqual(value("local.push.title"), "Push?")
-        XCTAssertTrue(classes("local.push.title").contains("font-heading"))
+        XCTAssertTrue(classes("local.push.title").contains("font-semibold"))
+        XCTAssertFalse(classes("local.push.title").contains("font-heading"))
         XCTAssertEqual(value("local.push.detail"), "14 commits")
         XCTAssertEqual(model.hintLead, [])
         XCTAssertFalse(model.hint.text.contains("left"), model.hint.text)
         asked.cancel()
     }
 
-    func testTheTimeOfAnAskInItsLastMinuteTakesTheWarningColour() async throws {
+    func testTheTimeOfAnAskInItsLastMinuteSaysLessThanAMinuteInTheWarningColour() async throws {
         try await openPanel()
         let asked = try await ask(["title=Push?", "approve=Push", "icon=📦", "timeout=40s"], id: "soon")
         try await selectAlerts(pages: 1)
 
         XCTAssertEqual(value("local.soon.head.icon"), "📦")
-        XCTAssertTrue(classes("local.soon.head.time").contains("text-warn"))
+        XCTAssertEqual(value("local.soon.head.time"), "<1 min")
+        XCTAssertEqual(run?.state.face.node("local.soon.head.time")?.block.value("color"), "warn")
         XCTAssertNil(run?.state.face.node("local.soon.head.from"))
         asked.cancel()
     }
@@ -200,7 +203,8 @@ final class AlertsTests: PanelCase {
 
         XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 1))
         XCTAssertEqual(run?.state.face.node("local.\(id).dismiss")?.part?.press, .round(Icon(text: "xmark")!))
-        XCTAssertEqual(run?.state.face.node("local.\(id).row")?.block.value("detail"), "just now")
+        XCTAssertEqual(value("local.\(id).head.time"), "just now")
+        XCTAssertEqual(value("local.\(id).title"), "Build passed")
         XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
         XCTAssertEqual(model.hintLead, [])
         XCTAssertTrue(key("backspace"))

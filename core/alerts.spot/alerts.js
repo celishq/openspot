@@ -2,8 +2,9 @@
  * `alerts.add`. An add that asks keeps its call open until the alert ends, then answers with the button and the fields,
  * or ends with exit code 4 when closed and 5 when its time ran out. Alerts keeps each alert in its cache until it ends,
  * keeps each answer for `answer` to read, and emits `answered`. The card shows a page for each alert, an ask before a
- * tell, and takes no room when none waits. A page that asks is a head line of its icon, its sender and its time, then
- * its question large and its buttons, or the sender's own view under the head line. A tell alone is one row with a ✕.
+ * tell, and takes no room when none waits. A page that asks is a head line of its sender, after its icon when it sends
+ * one, and its time in a pill, then its question and its buttons, or the sender's own view under the head line. A tell
+ * alone is its head line and its title, with a ✕.
  * ⌘ Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells, and Return opens the sheet. On an alert with a form,
  * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
  * the selected one show at the sheet's foot; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
@@ -99,7 +100,7 @@ function keyOf(alert) {
 function shown(alert, now) {
   const buttons = buttonsOf(alert)
   const one = { ...alert, item: keyOf(alert), buttons, waits: buttons.length > 0, left: Math.max(0, Math.ceil((alert.due - now) / 1000)) }
-  return { ...one, time: timeOf(one, now) }
+  return { ...one, time: timeOf(one, now), clock: clockOf(one, now) }
 }
 
 /** The alert that `add` was given, or why it can't show. */
@@ -253,14 +254,29 @@ function timeOf(alert, now) {
   return minutes > 60 ? `${Math.ceil(minutes / 60)}h left` : `${minutes}m left`
 }
 
+/** A count of minutes in the card's words, such as `9 min`, `2 h` or `3 d`, its hours and days rounded by `round`. */
+function minutesWords(minutes, round) {
+  if (minutes < 60) return `${minutes} min`
+  if (minutes < 60 * 24) return `${round(minutes / 60)} h`
+  return `${round(minutes / (60 * 24))} d`
+}
+
+/** The time of an alert on the card's head line: what is left of an ask, such as `9 min`, or `<1 min` in its last
+ * minute, which stays true until the next reprint, or the age of a tell, such as `2 min ago`. */
+function clockOf(alert, now) {
+  if (alert.waits) return alert.left < 60 ? "<1 min" : minutesWords(Math.ceil(alert.left / 60), Math.ceil)
+  const minutes = Math.max(0, Math.floor((now - (alert.at ?? now)) / 60000))
+  return minutes < 1 ? "just now" : `${minutesWords(minutes, Math.floor)} ago`
+}
+
 /** Whether an ask is in its last minute, when its time shows in the warning colour. */
 function lastMinute(alert) {
   return alert.waits && alert.left < 60
 }
 
-/** Who sent an alert, its detail and any more words, such as `CI · 14 commits`. */
-function senderLine(alert, ...more) {
-  return [alert.from, alert.detail, ...more].filter(Boolean).join(" · ") || undefined
+/** Who sent an alert and its detail, such as `CI · 14 commits`. */
+function senderLine(alert) {
+  return [alert.from, alert.detail].filter(Boolean).join(" · ") || undefined
 }
 
 /** A count of a word, such as `2 asks`, or none when there is none. */
@@ -360,32 +376,44 @@ function rowsOf(alert) {
   return alert.waits ? 2 : 1
 }
 
-/** The longest question that leaves room for the detail under it, in characters: one line of `font-heading` on a
+/** The longest question that leaves room for the detail under it, in characters: one line of `titleClass` on a
  * card four columns wide. */
-const oneLine = 18
+const oneLine = 28
 
-/** The head line of an alert on the card: its icon, or the bell, who sent it, and its time, in the warning colour in
- * its last minute. */
+/** The classes of an alert's question or title on the card. */
+const titleClass = "font-subheading font-semibold text-fit"
+
+/** The head line of an alert on the card: its icon when it sends one, who sent it, and its time, in a pill for an ask,
+ * which takes the warning colour in its last minute. */
 function headLine(alert, parent) {
   const id = `${alert.item}.head`
+  const who = `${id}.who`
+  const time = alert.waits
+    ? { class: "font-detail tabular-nums px-2 py-0.5 rounded-full bg-current/15", color: lastMinute(alert) ? "warn" : undefined }
+    : { class: "font-detail text-secondary" }
   return [
-    { box: id, parent, class: "flex-row items-center gap-2" },
-    { picture: `${id}.icon`, parent: id, class: "size-4", value: alert.icon || "🔔" },
-    alert.from ? { text: `${id}.from`, parent: id, class: "font-detail text-secondary truncate", value: alert.from } : null,
-    { text: `${id}.time`, parent: id, class: `grow text-right font-detail ${lastMinute(alert) ? "text-warn" : "text-secondary"}`, value: alert.time },
+    { box: id, parent, class: "flex-row items-center justify-between gap-2" },
+    { box: who, parent: id, class: "grow flex-row items-center gap-1.5" },
+    alert.icon ? { picture: `${id}.icon`, parent: who, class: "size-4", value: alert.icon } : null,
+    alert.from ? { text: `${id}.from`, parent: who, class: "font-detail text-secondary truncate", value: alert.from } : null,
+    { text: `${id}.time`, parent: id, ...time, value: alert.clock },
   ].filter(Boolean)
 }
 
-/** The page of an alert on the card. A tell alone is its row with its ✕ beside it. Any other page is its head line,
- * then its question large, with its detail under a question of one line, or the sender's own view, then its buttons. */
+/** The page of an alert on the card. A tell alone is its head line and its title with its ✕ beside them. Any other
+ * page is its head line, then its question, with its detail under a question of one line, or the sender's own view,
+ * then its buttons. */
 function cardPage(alert, rows) {
   const id = alert.item
   if (!alert.waits && rows === 1) {
     const line = `${id}.line`
+    const words = `${id}.words`
     return [
       { box: id, parent: "alerts", class: "grow justify-center" },
       { box: line, parent: id, class: "flex-row items-center gap-inner" },
-      alertRow(alert, `${id}.row`, line, { class: "grow truncate", selectable: "false", detail: senderLine(alert, alert.time) }),
+      { box: words, parent: line, class: "grow gap-0.5" },
+      ...headLine(alert, words),
+      { text: `${id}.title`, parent: words, class: `${titleClass} truncate`, value: alert.title },
       ...answerButtons(alert, line, "card"),
     ]
   }
@@ -396,7 +424,7 @@ function cardPage(alert, rows) {
     { box: top, parent: id, class: "gap-1" },
     ...headLine(alert, top),
     ...(alert.view ? ownView(alert, id, false) : [
-      { text: `${id}.title`, parent: top, class: "font-heading line-clamp-2 text-fit", value: alert.title },
+      { text: `${id}.title`, parent: top, class: `${titleClass} line-clamp-2`, value: alert.title },
       alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
       { box: buttons, parent: id, class: "flex-row gap-inner" },
       ...answerButtons(alert, buttons, "card", true),
