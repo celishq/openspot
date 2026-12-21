@@ -99,6 +99,7 @@ public struct Style: Equatable, Sendable {
     public var isUppercase = false
     public var hidesWords = false
     public var lineLimit: Int?
+    public var fitsText = false
     public var tabularNumbers = false
     public var pulses = false
     public var animatesLayout = false

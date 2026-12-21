@@ -101,6 +101,7 @@ The classes come in five families:
 | `truncate`                                                | yes          | Words cut at one line.                                 |
 | `uppercase`                                               | yes          | Words in capitals.                                     |
 | `line-clamp-<n>`                                          | yes          | Words cut at `<n>` lines.                              |
+| `text-fit`                                                | none         | With `truncate` or `line-clamp-<n>`, words shrink to 60% at least before they are cut. |
 | `tabular-nums`                                            | yes          | Digits of one width.                                   |
 | `animate-pulse`                                           | none         | An icon breathes, layer by layer, while the spot shows. |
 | `animate-layout`                                          | none         | On the frame, the blocks that a new frame adds or drops fade, and the rest slide. |

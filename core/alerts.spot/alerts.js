@@ -387,7 +387,7 @@ function cardPage(alert, rows) {
     { box: top, parent: id, class: "gap-1" },
     ...headLine(alert, top),
     ...(alert.view ? ownView(alert, id, false) : [
-      { text: `${id}.title`, parent: top, class: "font-heading line-clamp-2", value: alert.title },
+      { text: `${id}.title`, parent: top, class: "font-heading line-clamp-2 text-fit", value: alert.title },
       alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
       { box: buttons, parent: id, class: "flex-row gap-inner" },
       ...answerButtons(alert, buttons, false, true),

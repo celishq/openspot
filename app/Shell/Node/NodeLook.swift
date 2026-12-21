@@ -10,7 +10,13 @@ struct NodeLook: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = shape
-        content
+        Group {
+            if style.fitsText, let lines = style.truncates ? 1 : style.lineLimit {
+                content.modifier(NodeFit(lines: lines))
+            } else {
+                content
+            }
+        }
             .transformEnvironment(\.font) { [style] font in
                 if let face = style.font { font = Self.font(face) }
                 if let weight = style.weight { font = (font ?? SpotType.body).weight(Self.weight(weight)) }
