@@ -528,6 +528,7 @@ extension SpotTokens {
     public static let accountCardWidth: CGFloat = 320
     public static let accountCardHeight: CGFloat = 200
     public static let accountCheckPause: Duration = .milliseconds(300)
+    public static let serverCheckPause: Duration = .milliseconds(400)
     public static let storeFetchRest: Duration = .milliseconds(250)
     public static let chopMarkShadow: CGFloat = 5
     public static let chopMarkShadowDrop: CGFloat = 2

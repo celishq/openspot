@@ -9,6 +9,11 @@ extension SettingsView {
             if !plain.isEmpty {
                 group(nil) { lines(plain) { settingLine($0) } }
             }
+            if let servers = book.servers {
+                group("Servers") {
+                    ServersTable(book: book, servers: servers, reach: book.reach, line: book.serverLine) { isServerAsked = true }
+                }
+            }
         }
     }
 }

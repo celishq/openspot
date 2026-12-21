@@ -9,6 +9,7 @@ struct SettingsView: PageView {
     @State var isFolded = true
     @State var isAboutShown = false
     @State var isThemeAsked = false
+    @State var isServerAsked = false
     @State var themeWish = ""
     @State var isThemeCopied = false
     @State var drafts: [String: String] = [:]
@@ -50,6 +51,7 @@ struct SettingsView: PageView {
                 SettingsFormSheet(model: model, draft: session.draft, color: color) { SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile) }
             }
         }
+        .sheet(isPresented: $isServerAsked) { ServerSheet(book: book) { isServerAsked = false } }
         .sheet(isPresented: Binding(get: { step != nil }, set: { if !$0 { step = nil } })) { SettingsAccountSheet(book: book, step: $step) }
     }
 

@@ -102,11 +102,16 @@ secrets from the Keychain, then quits. The next time you open it, it starts as i
 
 ## Choose the servers of Openspot
 
-Settings › Developer holds an address for each server that Openspot uses:
+A server is one address, such as `openspot.sh`, that offers a store, handles and Alerts. Settings › Developer › Servers
+lists each server that Openspot uses. Each server adds its store to the Store and its registry to the ones that confirm
+a handle. The chosen server, the one with the filled circle, is the one Openspot uses first: its store is the default
+store, its registry confirms your handle, and its API answers Alerts. A green dot shows a server that answered when you
+opened the page.
 
-- API server answers the spots that use Openspot's services, such as Alerts.
-- The Default row of Handle registries is the registry that confirms a handle first.
-- The Default row of Stores is the default store: its relay lists the spots, and its Blossom server holds their files.
+- To add a server, click + and type its address. Openspot asks the server what it offers, and Add waits until it
+  answers. For a server that doesn't say what it offers, click Separate addresses and type its relay and its Blossom
+  server.
+- To choose a server, click its circle.
+- To remove a server, select it and click −, or press `⌘⌫`. You can remove `openspot.sh` too, but not the last server.
 
-An empty field uses the server of your build, which it shows in grey. To use another, type its address and press
-Return. To go back to the server of your build, empty the field and press Return. A change takes effect at once.
+An address with no `https://` reads as https, and `localhost` with a port reads as http. A change takes effect at once.
