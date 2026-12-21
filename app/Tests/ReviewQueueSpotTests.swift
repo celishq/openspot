@@ -91,7 +91,7 @@ final class ReviewQueueSpotTests: PanelCase {
         model.runsByID["review-queue"]?.state.face.node("count")?.block.value("value")
     }
 
-    func testEachWaitingReleaseIsAnAskWithOpenAndHideAndAReopenAddsNoSecondOne() async throws {
+    func testEachWaitingReleaseIsAnAskWithOpenAndLaterAndAReopenAddsNoSecondOne() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
 
@@ -103,7 +103,7 @@ final class ReviewQueueSpotTests: PanelCase {
         XCTAssertEqual(asks.count, 2)
         let face = try XCTUnwrap(model.runsByID["alerts"]?.state.face)
         XCTAssertEqual(face.node("\(ask(of: cups)).title")?.block.value("value"), "Review Cups 1?")
-        XCTAssertEqual(["reject", "approve"].map { face.node("\(ask(of: cups)).\($0)")?.block.value("title") }, ["Hide", "Open"])
+        XCTAssertEqual(["reject", "approve"].map { face.node("\(ask(of: cups)).\($0)")?.block.value("title") }, ["Later", "Open"])
     }
 
     func testOpenShowsTheReleaseInTheStoreAndItAsksAgainAtTheNextOpenWhileItWaits() async throws {
@@ -120,7 +120,7 @@ final class ReviewQueueSpotTests: PanelCase {
         try await wait("the ask again") { self.asks == [self.ask(of: cups)] }
     }
 
-    func testHideKeepsAReleaseFromAskingUntilOpenspotStartsAgain() async throws {
+    func testLaterKeepsAReleaseFromAskingUntilOpenspotStartsAgain() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
         try await openPanel()

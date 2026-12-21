@@ -1,5 +1,5 @@
 /** The releases that wait for an admin of the Store. Each one asks on the Alerts card: Open shows its page in the
- * Store, and Hide keeps it off the card until Openspot starts again. An ask is added when the panel opens or a release
+ * Store, and Later keeps it off the card until Openspot starts again. An ask is added when the panel opens or a release
  * is proposed, so one you opened and didn't judge comes back at the next open. The sheet lists the same releases, which
  * it approves and rejects, and each spot of the Store, which Remove takes out. */
 
@@ -9,8 +9,8 @@ const askTime = "24h"
 /** The cache key of the releases this spot judged, so each row keeps its place with a mark until the next open. */
 const judgedKey = "judged"
 
-/** The cache key of the ids of the releases you hid since Openspot started. */
-const hiddenKey = "hidden"
+/** The cache key of the ids of the releases you put off since Openspot started. */
+const laterKey = "later"
 
 /** The events that clear the marks. */
 const openings = ["openspot.panel.open", "openspot.sheet.open"]
@@ -57,17 +57,17 @@ function ageOf(release) {
   return seconds < 3600 ? `${Math.floor(seconds / 60)} min ago` : seconds < 86400 ? `${Math.floor(seconds / 3600)} h ago` : `${Math.floor(seconds / 86400)} d ago`
 }
 
-/** Makes the asks match the releases that wait: adds each one that is missing and not hidden, and removes each one
+/** Makes the asks match the releases that wait: adds each one that is missing and not put off, and removes each one
  * whose release no longer waits. */
 async function syncAsks(releases, env) {
   const asked = [].concat((await env.alerts.list())?.id ?? []).filter(isRelease)
-  const settled = [...asked, ...(await kept(hiddenKey, env))]
+  const settled = [...asked, ...(await kept(laterKey, env))]
   for (const id of asked) if (!releases.some((release) => release.event === id)) await env.alerts.remove({ id }).catch(() => {})
   for (const release of releases) {
     if (settled.includes(release.event)) continue
     env.alerts.add({
       id: release.event, title: `Review ${nameOf(release)}?`, detail: originOf(release),
-      icon: "shippingbox", from: "Store", approve: "Open", reject: "Hide", timeout: askTime,
+      icon: "shippingbox", from: "Store", approve: "Open", reject: "Later", timeout: askTime,
     }).catch(() => {})
   }
 }
@@ -116,7 +116,7 @@ export default {
     return frame(env, { asks: event === "openspot.panel.open" })
   },
   async "openspot.app.launch"(input, env) {
-    await env.cache.set(hiddenKey, "")
+    await env.cache.set(laterKey, "")
   },
   async "openspot.store.proposal"(input, env) {
     return frame(env, { asks: true })
@@ -124,7 +124,7 @@ export default {
   async "alerts.answered"({ id, button }, env) {
     if (!isRelease(id)) return
     if (button === "approve") await env.store.open(id)
-    if (button === "reject") await env.cache.set(hiddenKey, JSON.stringify([...(await kept(hiddenKey, env)), id]))
+    if (button === "reject") await env.cache.set(laterKey, JSON.stringify([...(await kept(laterKey, env)), id]))
   },
   async press(input, env) {
     await env.store.open(input["openspot.item"])
