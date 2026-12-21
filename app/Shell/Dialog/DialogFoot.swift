@@ -1,12 +1,21 @@
 import OpenspotCore
 import SwiftUI
 
-struct DialogFoot<Buttons: View>: View {
+struct DialogFoot<Leading: View, Buttons: View>: View {
+    @ViewBuilder var leading: Leading
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
-        HStack(spacing: SpotTokens.dialogButtonGap) { buttons }
-            .buttonStyle(DialogButtonStyle())
-            .padding(.top, SpotTokens.dialogFootTop)
+        HStack {
+            leading
+            Spacer()
+            buttons
+        }
+    }
+}
+
+extension DialogFoot where Leading == EmptyView {
+    init(@ViewBuilder buttons: () -> Buttons) {
+        self.init(leading: { EmptyView() }, buttons: buttons)
     }
 }

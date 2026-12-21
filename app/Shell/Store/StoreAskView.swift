@@ -63,18 +63,14 @@ struct StoreAskView: View {
         case .install(let review):
             cancel("Cancel")
             Button("Review") { model.reviewAsked() }
-                .buttonStyle(DialogButtonStyle(isMain: review.isRisky))
                 .keyboardShortcut(review.isRisky ? .defaultAction : nil)
             Button("Add") { Task { await store.confirm() } }
-                .buttonStyle(DialogButtonStyle(isMain: !review.isRisky))
                 .keyboardShortcut(review.isRisky ? nil : .defaultAction)
         case .clash(let review):
             cancel("Stop")
             Button("Keep Both") { Task { await store.confirm(.keepBoth) } }
-                .buttonStyle(DialogButtonStyle(isMain: review.isByAnother))
                 .keyboardShortcut(review.isByAnother ? .defaultAction : nil)
             Button("Replace") { Task { await store.confirm(.replace) } }
-                .buttonStyle(DialogButtonStyle(isMain: !review.isByAnother))
                 .keyboardShortcut(review.isByAnother ? nil : .defaultAction)
         case .update:
             cancel("Cancel")
