@@ -464,7 +464,7 @@ timeout = "24h"
 - The call's run has `timeout` as its limit, in place of 60 seconds.
 - In JavaScript, the action returns a promise, and a later call settles it; see [Limits](javascript-api.md#limits).
 - The caller keeps waiting, such as `openspot spot run` in a terminal.
-- A call that outlives `timeout` ends with exit code 124.
+- A call that outlives `timeout` ends with exit code 5, as an alert that no one answered does.
 
 #### `offers`: the order of actions under an attachment
 

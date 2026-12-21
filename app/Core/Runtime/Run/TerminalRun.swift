@@ -138,7 +138,7 @@ public struct TerminalRun {
     }
 
     private func end(of error: Error, errors: String, code: Int32 = 1) -> End {
-        if error as? SpotError == .timedOut { return End(code: 124, errors: errors + "\(spot.name) took too long, so Openspot stopped it.\n") }
+        if error as? SpotError == .timedOut { return End(code: 5, errors: errors + "\(spot.name) took too long, so Openspot stopped it.\n") }
         return End(code: code, errors: errors.isEmpty ? SpotRuns.reason(error) + "\n" : errors)
     }
 }

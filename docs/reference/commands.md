@@ -41,7 +41,7 @@ A call ends with one of these exit codes:
 | `2`       | `openspot` doesn't take its words: an unknown verb, binding or action, or an input of the wrong type. |
 | `3`       | It needs the app, and no app answered.                                                         |
 | `4`       | The person closed what it showed, such as the form of an action that `run` runs. It's not a failure. |
-| `5`       | The time of what it showed ran out, such as an alert that no one answered.                      |
+| `5`       | Its time ran out, such as an alert that no one answered or an action past its `timeout`.        |
 
 - A spot's action ends with its own code: a script with its exit code, and JavaScript with the `code` of the error it
   throws; see [Limits](javascript-api.md#limits).

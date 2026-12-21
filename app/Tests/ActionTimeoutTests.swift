@@ -94,6 +94,6 @@ final class ActionTimeoutTests: PanelCase {
         clock.advance(by: 3600)
 
         let answer = try await knock.value
-        XCTAssertEqual(answer.code, 124)
+        XCTAssertEqual(answer.code, 5)
     }
 }

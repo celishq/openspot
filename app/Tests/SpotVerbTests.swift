@@ -898,7 +898,7 @@ final class SpotVerbTests: PanelCase {
         clock.advance(by: 10)
 
         let answer = try await run.value
-        XCTAssertEqual(answer.code, 124)
+        XCTAssertEqual(answer.code, 5)
         XCTAssertEqual(answer.errors, "Slow took too long, so Openspot stopped it.\n")
     }
 
