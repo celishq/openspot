@@ -139,6 +139,18 @@ final class RemindersPanelTests: AttachmentCase {
         XCTAssertFalse(list.contains("item="), list)
     }
 
+    func testRemindMeInAnHourOnATabClosesItAndKeepsItsLinkInTheNotes() async throws {
+        _ = try await chip("url=https://example.com/a title=Example\\ page app=com.apple.Safari")
+
+        try pressMenu("Remind Me in an Hour")
+
+        try await wait("the toast of the tab") { self.host.confirms.contains { $0.hasPrefix("Snoozed the tab until ") } }
+        XCTAssertEqual(closed.count, 1)
+        let made = try XCTUnwrap(store.added.first)
+        XCTAssertEqual(made.url, URL(string: "https://example.com/a"))
+        XCTAssertEqual(made.notes, "https://example.com/a")
+    }
+
     func testRemindMeInAnHourOnATextKeepsItsFirstLineAsTitleAndTheWholeTextAsNotesWithAnAlert() async throws {
         let board = FakeClipboard()
         use(FakeReminderStore(lists: [family], defaultList: family), clipboard: board)

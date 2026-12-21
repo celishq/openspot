@@ -208,7 +208,7 @@ extension SpotRun {
     }
 
     func take(subject value: Thing, of offer: TakingAction, stream: (any ByteStream)?) {
-        take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: TakingAction.appInput, value: $0)] } ?? []))
+        take(subject: offer.message(for: value).inputs)
         guard offer.takesPipe else { return }
         subjectPipe = (offer.name, pipe(for: offer, stream: stream ?? value.stream))
     }
