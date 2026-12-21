@@ -258,11 +258,12 @@ async function sync(env) {
 }
 
 /** Makes a reminder of a link or a text in the list until the moment: a link has no alert and a timer brings it back,
- * and the tab it came from closes when its front tab still shows the link. */
+ * and the tab it came from closes when its front tab still shows the link. The link is in the notes too, since Reminders
+ * does not show the url of a reminder that an app adds. */
 async function keep(subject, until, env) {
   const time = { at: until === "someday" ? "none" : until, list: listOf(env.settings) }
   if (subject.kind === "url") {
-    await env.reminders.add(subject.title, { url: subject.url, noAlert: true, ...time })
+    await env.reminders.add(subject.title, { url: subject.url, notes: subject.url, noAlert: true, ...time })
     await sync(env)
     if (subject.app) {
       const closed = openspot.blocks(await env.browser.close(subject.app, { url: subject.url }).catch(() => ""))[0]
