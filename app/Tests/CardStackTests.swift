@@ -120,6 +120,19 @@ final class CardStackTests: PanelCase {
         XCTAssertEqual(model.hintLead, [])
     }
 
+    func testTheHintLeavesOutTheKeysThatAFilledButtonShowsItself() async throws {
+        let filled = "box=ship\\nparent=pages\\n\\nbutton=reject\\nparent=ship\\nclass=grow\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=ship\\nclass=bg-accent\\ntitle=Ship\\nshortcut=return\\n\\n"
+        try await openPanel(pages: filled + disk)
+
+        XCTAssertFalse(model.hint.text.contains("⏎"), model.hint.text)
+        XCTAssertFalse(model.hint.text.contains("⌫"), model.hint.text)
+        XCTAssertTrue(key("return"))
+        try await wait("the press") { self.log("log").contains("approve") }
+
+        XCTAssertTrue(key("right"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Clean"), model.hint.text)
+    }
+
     func testAButtonTakesReturnOrBackspaceWithNoModifier() {
         XCTAssertEqual(ActionKey(text: "return"), ActionKey(name: "return"))
         XCTAssertEqual(ActionKey(text: "backspace")?.label, "⌫")

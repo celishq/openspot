@@ -86,11 +86,7 @@ private struct ButtonDrawing: View {
     }
 
     private var fillsRoom: Bool {
-        switch look {
-        case .strong, .tone: true
-        case nil: grows
-        default: false
-        }
+        SpotPart.Look.fillsCardRoom(look, grows: grows)
     }
 
     private var cardLabel: some View {
