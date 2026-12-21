@@ -31,7 +31,7 @@ struct TimelineStage: View {
                         .frame(width: SpotTokens.timelineButtonWidth)
                     if reel.chosen.count == 1, reel.selected?.kind == .secret {
                         Button(isShown ? "Hide" : "Show") { act(.show) }
-                            .buttonStyle(DialogButtonStyle())
+                            .buttonStyle(.bordered)
                             .frame(width: SpotTokens.timelineButtonWidth)
                     }
                 }

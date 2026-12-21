@@ -26,8 +26,7 @@ struct SettingsFormSheet: View {
                 .formStyle(.grouped)
                 .frame(height: SpotTokens.pageFormHeight)
             }
-            HStack {
-                Spacer()
+            DialogFoot {
                 if draft.isWhole {
                     Button("Done") { model.cancelSettingsForm() }
                         .keyboardShortcut(.defaultAction)

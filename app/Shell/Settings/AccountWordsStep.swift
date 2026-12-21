@@ -47,8 +47,10 @@ struct AccountWordsStep: AccountStep {
                 Button("Copy Words") { book.copy(words: words) }
                     .keyboardShortcut("c")
             }
-        }, cancel: isSaved ? "Done" : "Later") {
-            if !words.isEmpty, !isSaved {
+        }, cancel: isSaved ? nil : "Later") {
+            if isSaved {
+                Button("Done") { step = nil }
+            } else if !words.isEmpty {
                 Button("I Wrote Them Down", action: wrote)
             }
         }
@@ -72,8 +74,8 @@ struct AccountWordsStep: AccountStep {
                 }
             }
         }
-        buttons(leading: { Button("Show the Words Again") { check = [] } }, cancel: "Later") {
-            EmptyView()
+        buttons(leading: { Button("Show the Words Again") { check = [] } }, cancel: nil) {
+            Button("Later") { step = nil }
         }
     }
 

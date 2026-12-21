@@ -50,9 +50,8 @@ struct DialogExplanation: View {
             }
             if let done {
                 DialogFoot {
-                    Button(action: done) { KeyLabel(title: doneTitle, key: "↩") }
-                    .buttonStyle(.dialogMain)
-                    .keyboardShortcut(.defaultAction)
+                    Button(doneTitle, action: done)
+                        .keyboardShortcut(.defaultAction)
                 }
             }
         }
