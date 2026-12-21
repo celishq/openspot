@@ -1,4 +1,4 @@
-main = "review-queue.sh"
+main = "review-queue.js"
 title = "Review Queue"
 icon = "checkmark.seal"
 detail = "Store releases to review"
@@ -8,9 +8,13 @@ places = ["card", "menubar"]
 network = "Reads the proposed releases of the Store."
 spots = "Opens a release in the Store, signs your approval or rejection, and removes a spot from the Store."
 
+[bindings]
+alerts = { spot = "alerts" }
+
 [on]
 "openspot.panel.open" = true
 "openspot.store.proposal" = true
+"alerts.answered" = true
 
 [actions.approve]
 title = "Approve"

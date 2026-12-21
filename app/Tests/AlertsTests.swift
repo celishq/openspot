@@ -357,6 +357,41 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(again.errors, "No alert waits with the id push.\n")
     }
 
+    func testAnAskLeavesWhenOpenspotQuitsAndItsSenderAddsItAgainWhileATellStays() async throws {
+        try await openPanel()
+        let tell = try await tell(fyi)
+        let asked = try await ask(push, id: "push")
+        try await selectAlerts(pages: 2)
+
+        relaunch()
+        try await openPanel()
+
+        try await selectAlerts(pages: 1)
+        XCTAssertEqual(pages(), ["local.\(tell)"])
+        let listed = try await alerts(["list"])
+        XCTAssertEqual(values(of: listed)["id"], [tell])
+        try await answered("push", ["status": ["closed"], "fields": [""]])
+        let again = try await ask(push, id: "push")
+        try await selectAlerts(pages: 2)
+        XCTAssertTrue(key("return", isCommand: true))
+        let approved = try await again.value
+        XCTAssertEqual(values(of: approved), ["button": ["approve"]])
+        asked.cancel()
+    }
+
+    func testALinkIsAnOpenButtonBesideTheAnswersOnTheCardAndAtTheFootOfTheSheet() async throws {
+        try await openPanel()
+        let asked = try await ask(push + ["link=openspot://store/cups"], id: "push")
+        try await selectAlerts(pages: 1)
+
+        XCTAssertEqual(run?.state.face.node("local.push.link")?.block.value("action"), "store open cups")
+        XCTAssertEqual(run?.state.face.node("local.push.link")?.parent, "local.push.lead")
+        model.press("alerts")
+        try await wait("the foot of the ask") { self.model.openParts?.parts.map(\.id) == ["local.push.entry.link", "local.push.entry.reject", "local.push.entry.approve"] }
+        XCTAssertEqual(sheetPart("local.push.entry.link")?.title, "Open")
+        asked.cancel()
+    }
+
     func testAnAskWhoseTimeRunsOutEndsItsCallWithExitCode5AtItsTimer() async throws {
         try await openPanel()
         let asked = Task { try await self.alerts(["add", "id=push"] + self.push) }
@@ -380,6 +415,10 @@ final class AlertsTests: PanelCase {
             (["form=field=note\n"], "An alert with a form needs approve, or a button in its view, which sends the answer."),
             (["approve=Go", "view=button=go\n"], "A view holds its own buttons, such as a button=approve block, so leave out approve and reject."),
             (["timeout=2d"], "timeout takes a time of up to 24 hours, such as 90s, 10m or 2h: 2d"),
+            (["link=https://example.com"], "link takes openspot://store/<id>: https://example.com"),
+            (["link=openspot://install?from=https://example.com/a.spot"], "link takes openspot://store/<id>: openspot://install?from=https://example.com/a.spot"),
+            (["link=openspot://store/a --file"], "link takes openspot://store/<id>: openspot://store/a --file"),
+            (["link=openspot://store/cups", "view=text=words\nvalue=Hi\n"], "A view is the whole card, so an alert with one takes no link."),
             (["id=a b"], "An id takes 1 to 64 letters, digits, ., - or _: a b"),
         ]
 

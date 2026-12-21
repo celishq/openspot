@@ -25,11 +25,13 @@ An alert with no button ends at once. It prints the alert's id, such as `id=k3x9
 | `reject`  | The words of the other button, which answers `button=reject`. Needs `approve`. |
 | `form`    | The [fields](../act/forms.md) to fill in. Needs `approve`.                |
 | `view`    | The whole card, its buttons too, as blocks. Takes no `approve` or `reject`. |
+| `link`    | A page of the Store that Open shows, such as `openspot://store/<id>`. The alert stays. Not with `view`, nor from a sender. |
 | `id`      | Its id. A random one when you give none.                                  |
 | `timeout` | How long it stays, such as `90s`, `10m` or `2h`. 24 hours at most.        |
 
 - An alert with no button only tells. It stays until you dismiss it, or for 24 hours.
-- An alert with a button asks. It stays until you answer, or for 1 hour.
+- An alert with a button asks. It stays until you answer, or for 1 hour. It also leaves when Openspot quits, since its
+  `add` ends then, so ask again.
 - An `add` with the id of an alert that waits changes that alert in place.
 - `openspot spot run alerts remove id=<id>` takes an alert away, as closed.
 - `openspot spot run alerts list` prints the id of each alert that waits.
@@ -102,6 +104,9 @@ export default {
 }
 ```
 
+When Openspot starts again, the spot adds each ask that still matters, such as at `"openspot.panel.open"`. The same `id`
+never shows twice.
+
 The event gives these values:
 
 - `id`: the alert's id.
@@ -119,7 +124,7 @@ A server, a CI job or any app can send you alerts through a sender. A sender nee
 3. Click Copy Command, or press `⌘` Return. The command holds the sender's token and shows only once.
 4. Run the command where your program runs.
 
-The sender takes the same inputs as `add`, one per line, such as `title=`, `approve=` and `timeout=`.
+The sender takes the same inputs as `add` except `link`, one per line, such as `title=`, `approve=` and `timeout=`.
 
 - Your Mac reads new alerts when you open the panel, and each minute while it's open. While an alert from a sender waits
   for your answer, it also reads every 15 minutes with the panel closed.

@@ -1,5 +1,7 @@
 Shows each release that waits for an admin of the Store, newest first, and how many wait on its card and in the menu bar.
 
+- **Answer on Alerts.** Each release asks on the Alerts card. To read its page first, click its arrow. Approve lists it,
+  and Reject asks for the reason. An ask you miss comes back when the panel opens.
 - **Review a release.** To read its page in the Store before you decide, press Return.
 - **Approve a release.** To list it in the Store, press `⌘` Return.
 - **Reject a release.** To hold it back and tell its author why, press `⌘⌫` and type the reason.
