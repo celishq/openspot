@@ -89,6 +89,10 @@ final class AlertsTests: PanelCase {
         })
     }
 
+    private func listed(_ run: String) -> SpotItem? {
+        model.openItems?.shown.first { $0.run == run }
+    }
+
     private func sheetPart(_ id: String) -> SpotPart? {
         model.openParts?.parts.first { $0.id == id }
     }
@@ -114,8 +118,8 @@ final class AlertsTests: PanelCase {
         let waits = try await answer("first")
         XCTAssertEqual(waits.code, 1)
         XCTAssertEqual(waits.errors, "The alert first still waits for an answer.\n")
-        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Push   ⌫ Stop"), model.hint.text)
-        XCTAssertEqual(model.hintLead, ["10m left · from CI"])
+        XCTAssertFalse(model.hint.text.contains("⏎") || model.hint.text.contains("⌫"), model.hint.text)
+        XCTAssertEqual(model.hintLead, ["10m left"])
         XCTAssertTrue(key("return"))
         let approved = try await first.value
         XCTAssertEqual(approved.code, 0, approved.errors)
@@ -129,11 +133,13 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(values(of: rejected), ["button": ["reject"]])
     }
 
-    func testAnAlertThatOnlyTellsAnswersItsIdAtOnceAndIsDismissedWithBackspace() async throws {
+    func testAnAlertThatOnlyTellsIsOneRowWithARoundDismissThatBackspacePresses() async throws {
         try await openPanel()
         let id = try await tell(fyi)
         try await selectAlerts(pages: 1)
 
+        XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 1))
+        XCTAssertEqual(run?.state.face.node("local.\(id).dismiss")?.part?.press, .round(Icon(text: "xmark")!))
         XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
         XCTAssertEqual(model.hintLead, [])
         XCTAssertTrue(key("backspace"))
@@ -171,13 +177,17 @@ final class AlertsTests: PanelCase {
 
     func testAnAlertWithAFormIsAnsweredOnItsOwnSheetPageWhoseMainButtonWaitsForARequiredField() async throws {
         try await openPanel()
-        let asked = try await ask(["title=Note?", "form=field=note\ntitle=Note\nrequired=true\n", "approve=Push"], id: "note")
+        let asked = try await ask(["title=Note?", "from=CI", "form=field=note\ntitle=Note\nrequired=true\n", "approve=Push"], id: "note")
         try await selectAlerts(pages: 1)
         XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(SpotSize(columns: 4, rows: 2)), page: 0).contains("local.note.field.note"), false)
-        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Answer…"), model.hint.text)
+        XCTAssertNotNil(run?.state.face.node("local.note.answer"))
+        XCTAssertFalse(model.hint.text.contains("Answer…"), model.hint.text)
 
         XCTAssertTrue(key("return"))
         try await wait("the sheet of the alert") { self.model.openSheetID == "alerts" && self.sheetPart("local.note.field.note") != nil }
+        XCTAssertEqual(run?.sheetState.title, "CI")
+        XCTAssertEqual(run?.panel?.tree.node("local.note.label.note")?.block.value("value"), "Note")
+        XCTAssertEqual(sheetPart("local.note.approve")?.key, ActionKey(text: "cmd+return"))
         XCTAssertTrue(run?.panel?.tree.node("local.note.approve")?.block.value("class")?.contains("opacity-40") == true)
         model.setPart(try XCTUnwrap(sheetPart("local.note.field.note")), to: "Ship it")
         try await wait("the pause after typing") { self.clock.isSleeping(for: 0.3) }
@@ -200,7 +210,7 @@ final class AlertsTests: PanelCase {
         let again = try await alerts(["add", "title=Push now?", "reject=Stop", "approve=Push", "id=deploy"])
 
         XCTAssertEqual(values(of: again)["id"], ["deploy"])
-        try await wait("the new title") { self.run?.state.face.node("local.deploy.title")?.block.value("value") == "Push now?" }
+        try await wait("the new title") { self.run?.state.face.node("local.deploy.row")?.block.value("title") == "Push now?" }
         XCTAssertEqual(pages(), ["local.deploy"])
         XCTAssertTrue(key("return"))
         let approved = try await first.value
@@ -288,16 +298,34 @@ final class AlertsTests: PanelCase {
         model.runsByID[id]
     }
 
-    func testTheSheetWithNoAlertSaysHowToAddOne() async throws {
+    func testTheSheetWithNoAlertShowsAnExampleAndTheWaysToSendOne() async throws {
         try await openPanel()
 
         model.press("alerts")
 
-        try await wait("the empty page") { self.run?.panel?.tree.node("title")?.block.value("value") == "Nothing waiting" }
-        let tree = try XCTUnwrap(run?.panel?.tree)
-        XCTAssertNil(run?.sheetState.subtitle)
-        XCTAssertEqual(tree.node("facts")?.children.count, 3)
-        XCTAssertNotNil(tree.node("settings"))
+        try await wait("the empty page") { self.listed("example") != nil }
+        XCTAssertEqual(run?.sheetState.subtitle, "Nothing waiting")
+        XCTAssertEqual(listed("example")?.subtitle, "CI · an example")
+        XCTAssertEqual(model.openItems?.shown.map(\.run), ["example", "mac", "anywhere"])
+        XCTAssertEqual(sheetPart("settings")?.key, ActionKey(text: "cmd+return"))
+    }
+
+    func testTheSheetListsTheAsksThenTheTellsEachWithItsTime() async throws {
+        try await openPanel()
+        let id = try await tell(fyi + ["from=CI", "detail=412 tests"])
+        let asked = try await ask(push, id: "push")
+        try await selectAlerts(pages: 2)
+
+        model.press("alerts")
+
+        try await wait("the list") { self.model.openItems?.shown.count == 2 }
+        XCTAssertEqual(run?.sheetState.subtitle, "1 ask · 1 tell")
+        XCTAssertEqual(model.openItems?.shown.map(\.run), ["local.push.entry", "local.\(id).entry"])
+        XCTAssertEqual(listed("local.\(id).entry")?.subtitle, "CI · 412 tests")
+        XCTAssertEqual(listed("local.push.entry")?.number?.text, "10m left")
+        XCTAssertEqual(listed("local.\(id).entry")?.number?.text, "just now")
+        XCTAssertEqual(listed("local.push.entry")?.openTitle, "Answer…")
+        asked.cancel()
     }
 
     func testAnAlertShowsANotificationWhileTheCardIsOffThePanel() async throws {

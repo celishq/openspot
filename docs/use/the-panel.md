@@ -53,17 +53,18 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 ## Answer an alert
 
 A program, such as a coding agent or a script, can ask or tell you something. Its alert shows on the Alerts card,
-first on the panel. With no alert, the card takes no room. While you select it, the hint shows how much time is left
-and who sent the alert.
+first on the panel. With no alert, the card takes no room. While you select it, the hint shows how much time is
+left.
 
 - To answer, click one of its buttons. Or select the card and press Return for the main button, the last one, or `⌫`
-  for the other one. The hint shows each key.
+  for the other one. Each button shows its key while you select the card.
 - To answer an alert with fields, press Return or click Answer…. Its page opens in the sheet. Fill in the fields, then
-  click its main button. A required field keeps the button off until you fill it in.
-- To dismiss an alert with no buttons, select it and press `⌫`, or click Dismiss.
+  click its main button, or press `⌘` Return. A required field keeps the button off until you fill it in.
+- To dismiss an alert with no buttons, select it and press `⌫`, or click its ✕.
 - When more than one alert waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
-- To see every alert that waits, open Alerts from the search. Its sheet lists them, and says how to add one when none
-  waits.
+- To see every alert that waits, open Alerts from the search. Its sheet lists what asks you, then what tells you, each
+  with its time. Select one and press Return to open its page, where you answer it, or to dismiss an alert that only
+  tells. With none, it shows an example and the ways to send one.
 - When you take the card off the panel, a notification shows each alert that arrives. Click it to open the sheet.
 
 An alert leaves when you answer or dismiss it, or when its time runs out. The Timeline keeps each alert and how it

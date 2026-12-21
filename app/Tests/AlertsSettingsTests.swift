@@ -89,6 +89,8 @@ final class AlertsSettingsTests: PanelCase {
 
         try await wait("the token") { self.model.settingsForm?.draft.form.save == "Copy Command" }
         let draft = try XCTUnwrap(model.settingsForm?.draft)
+        XCTAssertEqual(draft.form.title, "Deploys can send alerts")
+        XCTAssertEqual(draft.form.fields.map(\.label), ["Copy it now: it shows only once."])
         XCTAssertEqual(draft.form.fields.map(\.name), ["command"])
         XCTAssertTrue(draft.form.isReadOnly)
         XCTAssertEqual(draft.escapeWords, "Done")

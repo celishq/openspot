@@ -1,9 +1,9 @@
 Shows what a coding agent or a script asks or tells you, first on your panel, and takes no room while nothing waits.
 
-Return presses the main button of the shown alert and `⌫` the other one, or Dismiss on an alert that only tells. `←` and `→` step through the alerts, and the hint says the time left and who sent the alert. On an alert with fields, Return opens its own page in the sheet. Fill in the fields there, and its main button answers with them.
+Return presses the main button of the shown alert and `⌫` the other one, or the ✕ of an alert that only tells. `←` and `→` step through the alerts, and the hint says the time left. On an alert with fields, Return opens its own page in the sheet. Fill in the fields there, and its main button answers with them.
 
 A program on your Mac adds an alert with `openspot spot run alerts add title=…`. With buttons, the command waits for your answer and prints it. A spot that binds Alerts runs `alerts.add` and listens for `alerts.answered`.
 
-Its sheet lists every alert that waits, and says what to try when none does. While the card is off your panel, a notification shows each alert that arrives. The Timeline keeps each alert and how it ended.
+Its sheet lists what asks you, then what tells you, each with its time, and Return on an ask opens its page. With none, it shows an example and the ways to send one. While the card is off your panel, a notification shows each alert that arrives. The Timeline keeps each alert and how it ended.
 
 Its Settings list the senders of your account, which send alerts from anywhere, such as a server or a CI job. `+` names one and shows its `curl` command once, with its token, and Copy Command copies it. `−` or `⌘⌫` removes a sender. Alerts reads their alerts from api.openspot.sh when you open the panel, and each minute while it's open, and sends your answers there.
