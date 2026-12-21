@@ -15,13 +15,14 @@ struct ServersTable: View {
                 .font(SpotType.pageLine)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 0) {
-                List(selection: $selected) {
-                    ForEach(servers.all, id: \.address) { row($0).tag($0.address) }
-                }
-                .listStyle(.bordered(alternatesRowBackgrounds: true))
-                .frame(height: SpotTokens.pageTableHeight)
-                buttons
+            SettingsTable(selected: $selected, add: "Add a Server", remove: "Remove from Servers", canRemove: servers.all.count > 1, onAdd: add) { address in
+                Task { await book.remove(server: address) }
+            } rows: {
+                ForEach(servers.all, id: \.address) { row($0).tag($0.address) }
+            } empty: {
+                EmptyView()
+            } field: {
+                EmptyView()
             }
             if let line {
                 Text(line)
@@ -58,29 +59,6 @@ struct ServersTable: View {
                 .help(answers ? "Answers" : "Doesn't answer")
                 .accessibilityLabel(answers ? "Answers" : "Doesn't answer")
         }
-    }
-
-    private var buttons: some View {
-        HStack(spacing: 0) {
-            Button(action: add) {
-                Image(systemName: "plus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
-            }
-            .help("Add a Server")
-            .accessibilityLabel("Add a Server")
-            Divider().frame(height: SpotTokens.pageTableButton)
-            Button {
-                guard let selected else { return }
-                self.selected = nil
-                Task { await book.remove(server: selected) }
-            } label: {
-                Image(systemName: "minus").frame(width: SpotTokens.pageTableButton, height: SpotTokens.pageTableButton)
-            }
-            .disabled(selected == nil || servers.all.count < 2)
-            .keyboardShortcut(.delete, modifiers: .command)
-            .help("Remove from Servers (⌘⌫)")
-            .accessibilityLabel("Remove from Servers")
-        }
-        .buttonStyle(.borderless)
     }
 
     private func choose(_ server: ListedServer) {
