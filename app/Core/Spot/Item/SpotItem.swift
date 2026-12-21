@@ -54,7 +54,7 @@ public struct SpotItem: Equatable, Sendable {
     public let pin: Pin?
     public let isSelectable: Bool
     public let startsSelected: Bool
-    private let extras: Extras?
+    private var extras: Extras?
 
     public enum Pin: String, Sendable {
         case top, bottom
@@ -112,6 +112,17 @@ public struct SpotItem: Equatable, Sendable {
         self.isSelectable = isSelectable
         self.startsSelected = startsSelected
         extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID)
+    }
+
+    func holdsRareFields(of other: SpotItem) -> Bool {
+        extras != nil && extras === other.extras
+    }
+
+    func sharing(_ other: SpotItem?) -> SpotItem {
+        guard let other, extras == other.extras else { return self }
+        var item = self
+        item.extras = other.extras
+        return item
     }
 
     var act: PeekAct? {
