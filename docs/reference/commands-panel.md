@@ -1,6 +1,6 @@
 # The panel and the app
 
-These commands drive the panel, its search and its sessions, and the app with its updates, themes and account:
+These commands drive the panel, its search and its sessions, and the app with its updates, themes, setups and account:
 
 ```sh
 openspot panel open
@@ -17,6 +17,7 @@ openspot app status
 | `state`   | Backs up, restores and forgets Openspot. |
 | `update`  | Checks for and installs updates.         |
 | `theme`   | Makes, changes and uses themes.          |
+| `setup`   | Makes, changes and switches setups.      |
 | `account` | Makes and shows your account.            |
 
 ## The panel
@@ -580,6 +581,80 @@ Opens the file of the theme in use, or the named one, in the text editor.
 Needs `app`. Fails in a read. Any spot can run it.
 
 Reads the theme in use again from its file, and draws with it.
+
+</details>
+
+<details>
+<summary><code>setup list</code> — Lists each setup.</summary>
+
+### setup list
+
+`openspot setup list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints an `item=<name>` record for each setup.
+
+- `used=true` marks the one in use.
+- `missing=<spot>` names each spot of its panel that isn't on this Mac.
+
+</details>
+
+<details>
+<summary><code>setup use</code> — Switches to a setup.</summary>
+
+### setup use
+
+`openspot setup use <name> [--yes]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Switches to a setup: its spots, their settings and secrets, and its theme.
+
+- It fails when a spot that the switch stops is running. `--yes` switches anyway.
+- A spot that isn't in the setup is off. A spot whose settings differ starts again with an empty cache.
+
+</details>
+
+<details>
+<summary><code>setup new</code> — Makes a setup and switches to it.</summary>
+
+### setup new
+
+`openspot setup new <name> [--empty] [--yes]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Copies the setup in use, and switches to the copy.
+
+- `--empty` starts with none of the spots you added.
+- `--yes` switches also while a spot that the switch stops is running.
+
+</details>
+
+<details>
+<summary><code>setup rename</code> — Renames a setup.</summary>
+
+### setup rename
+
+`openspot setup rename <name> <new name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Renames a setup.
+
+</details>
+
+<details>
+<summary><code>setup delete</code> — Moves a setup to the Trash.</summary>
+
+### setup delete
+
+`openspot setup delete <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Moves a setup to the Trash. The one in use stays, so switch to another first.
 
 </details>
 

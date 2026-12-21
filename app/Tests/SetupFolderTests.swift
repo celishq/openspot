@@ -264,4 +264,14 @@ final class SetupFolderTests: XCTestCase {
         XCTAssertEqual(try setups.read("Work").arrangement.choices.map(\.id), ["rss"])
         XCTAssertEqual(try setups.read("Main").arrangement.choices.map(\.id), ["rss"])
     }
+
+    func testTheShortcutThatSwitchesSetupsIsTheSameInEach() throws {
+        try setups.make("Work", isEmpty: true)
+        try config.change { $0.assign(Trigger(text: "ctrl+option+n"), to: "openspot/setups", act: .command("next")) }
+
+        try setups.use("Main")
+
+        XCTAssertEqual(config.read().keys.map(\.spot), ["openspot/setups", "agenda"])
+        XCTAssertFalse(try setups.read("Work").keys.contains { $0.spot == "openspot/setups" })
+    }
 }

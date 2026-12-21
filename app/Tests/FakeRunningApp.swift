@@ -54,6 +54,16 @@ actor FakeRunningApp: RunningApp {
         running = nil
     }
 
+    private var runningNames: [String: String] = [:]
+
+    func run(_ name: String, as id: String) {
+        runningNames[id] = name
+    }
+
+    func prepareSwitch() -> [String: String] {
+        runningNames
+    }
+
     func spotsChanged() {
         spotChanges += 1
     }

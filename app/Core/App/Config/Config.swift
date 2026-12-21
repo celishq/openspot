@@ -200,6 +200,7 @@ public struct Config: Equatable, Sendable {
     }
 
     private static let setupKey = "setup"
+    private static let setupSpot = "openspot/setups"
     private static let setupTables: Set<String> = ["spots", "keys", "settings", KeptAction.table]
 
     public mutating func set(setup name: String) {
@@ -219,7 +220,9 @@ public struct Config: Equatable, Sendable {
 
     mutating func takeSetup(of other: Config) {
         arrangement = other.arrangement
-        keys = other.keys
+        let shared = keys.filter { $0.spot == Self.setupSpot }
+        let taken = Set(shared.map(\.trigger))
+        keys = shared + other.keys.filter { $0.spot != Self.setupSpot && !taken.contains($0.trigger) }
         settings = other.settings
         actions = other.actions
         theme = other.theme
