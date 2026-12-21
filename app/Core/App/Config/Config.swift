@@ -213,6 +213,10 @@ public struct Config: Equatable, Sendable {
         return part
     }
 
+    func missing(from installed: Set<String>) -> [String] {
+        arrangement.choices.filter { $0.isOnPanel == true && !installed.contains($0.id) && setting(ReservedSetting.enabled, of: $0.id) != "false" }.map(\.id)
+    }
+
     mutating func takeSetup(of other: Config) {
         arrangement = other.arrangement
         keys = other.keys

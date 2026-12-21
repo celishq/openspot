@@ -70,6 +70,13 @@ public final class SpotCache: Sendable {
         return isChanged
     }
 
+    func remove(of spot: String) {
+        writing.lock()
+        defer { writing.unlock() }
+        dropMemory()
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent(spot))
+    }
+
     public func dropMemory() {
         kept.withLock { $0 = ([:], 0) }
     }

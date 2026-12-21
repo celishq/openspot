@@ -48,6 +48,14 @@ public struct ModelApp: RunningApp {
         }
     }
 
+    public func prepareSwitch() async -> [String: String] {
+        await model.prepareSwitch()
+    }
+
+    public func take(_ change: SetupChange, theme: Theme) async {
+        await model.take(change, theme: theme)
+    }
+
     public func open(_ page: FlowSheet) async -> Bool {
         await model.open(page)
     }

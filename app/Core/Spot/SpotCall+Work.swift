@@ -98,6 +98,7 @@ extension SpotCall {
                 try Self.refuseCore(id, .delete, in: places)
                 let removed = try places.lock.remove(id, from: places.spots.url).name
                 try secrets.remove { SpotID($0).isSameFolder(as: SpotID(removed)) }
+                try SetupFolder(places: places).forget { SpotID($0).isSameFolder(as: SpotID(removed)) }
                 await app?.spotsChanged()
                 return "Removed \(removed).\n"
             }

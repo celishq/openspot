@@ -8,6 +8,8 @@ public protocol RunningApp: Sendable {
     func quit() async
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
+    func prepareSwitch() async -> [String: String]
+    func take(_ change: SetupChange, theme: Theme) async
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
     func leave(_ id: String) async -> Bool
@@ -45,6 +47,15 @@ public protocol RunningApp: Sendable {
 }
 
 extension RunningApp {
+    public func prepareSwitch() async -> [String: String] {
+        [:]
+    }
+
+    public func take(_ change: SetupChange, theme: Theme) async {
+        await spotsChanged()
+        await apply(theme)
+    }
+
     public func ask(_ id: String, from caller: String?, title: String?) async -> Bool {
         await open(FlowSheet(spot: id))
     }

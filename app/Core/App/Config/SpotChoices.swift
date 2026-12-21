@@ -94,6 +94,10 @@ public struct SpotChoices: Equatable, Sendable {
         return spots.map { places[$0.id] != nil ? listed.next()! : $0 }
     }
 
+    mutating func forget(where isGone: (String) -> Bool) {
+        choices.removeAll { isGone($0.id) }
+    }
+
     mutating func name(_ ids: [String]) {
         choices += ids.filter { places[$0] == nil }.map { Choice(id: $0) }
     }

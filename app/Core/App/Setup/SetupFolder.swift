@@ -7,10 +7,16 @@ public struct SetupFolder: Sendable {
 
     public let url: URL
     public let config: ConfigFile
+    let secrets: SecretStore
 
-    public init(config: ConfigFile) {
+    public init(config: ConfigFile, secrets: SecretStore) {
         url = config.url.deletingLastPathComponent().appendingPathComponent(Self.folderName, isDirectory: true)
         self.config = config
+        self.secrets = secrets
+    }
+
+    public init(places: AppPlaces) {
+        self.init(config: places.config, secrets: places.secrets)
     }
 
     public func scan() -> SetupScan {
@@ -28,20 +34,20 @@ public struct SetupFolder: Sendable {
     }
 
     @discardableResult
-    public func use(_ name: String) throws -> String {
-        try exchange { _, scan in
+    public func use(_ name: String, installed: [String] = [], allow: (SetupChange) throws -> Void = { _ in }) throws -> SetupChange {
+        try exchange(installed: installed, allow: allow) { _, scan in
             let found = try find(name, in: scan)
-            return found.isInUse ? nil : (found.name, try part(of: found.name))
+            return found.isInUse ? nil : (found.name, try part(of: found.name), false)
         }
     }
 
     @discardableResult
-    public func make(_ name: String, isEmpty: Bool = false, naming spots: [String] = []) throws -> String {
+    public func make(_ name: String, isEmpty: Bool = false, installed: [String] = [], allow: (SetupChange) throws -> Void = { _ in }) throws -> SetupChange {
         let new = name.trimmingCharacters(in: .whitespaces)
         try check(new)
-        return try exchange(naming: spots) { now, scan in
+        return try exchange(installed: installed, allow: allow) { now, scan in
             try refuse(new, in: scan)
-            return (new, isEmpty ? Config() : now.setupPart)
+            return (new, isEmpty ? Config() : now.setupPart, !isEmpty)
         }
     }
 
@@ -58,6 +64,7 @@ public struct SetupFolder: Sendable {
             } else {
                 try FileManager.default.moveItem(at: file(of: found.name), to: file(of: new))
             }
+            try secrets.rename(setup: found.name, to: new)
             return new
         }
     }
@@ -70,33 +77,73 @@ public struct SetupFolder: Sendable {
                 throw SpotError.failed(1, "The setup \(found.name) is in use, so it cannot be deleted. Switch to another with `openspot setup use <name>` first.")
             }
             try trash(file(of: found.name))
+            try secrets.remove(setup: found.name)
             return found.name
         }
     }
 
-    private func exchange(naming spots: [String] = [], _ next: (Config, SetupScan) throws -> (name: String, part: Config)?) throws -> String {
+    public func settle() throws {
+        guard config.read().setup != nil else { return }
+        try lock.hold { try settleTokens() }
+    }
+
+    public func forget(where isGone: (String) -> Bool) throws {
         try lock.hold {
-            var used = ""
+            let scan = scan()
+            guard scan.items.contains(where: \.isInUse) else { return }
+            try config.change { $0.arrangement.forget(where: isGone) }
+            for item in scan.items where !item.isInUse {
+                var part = try part(of: item.name)
+                part.arrangement.forget(where: isGone)
+                try write(part, as: item.name)
+            }
+        }
+    }
+
+    private func settleTokens() throws {
+        try secrets.read()
+        guard let setup = config.read().setup else { return }
+        try secrets.settle(in: setup) { FileManager.default.fileExists(atPath: file(of: $0).path) }
+    }
+
+    private func exchange(
+        installed: [String], allow: (SetupChange) throws -> Void, _ next: (Config, SetupScan) throws -> (name: String, part: Config, copiesSecrets: Bool)?
+    ) throws -> SetupChange {
+        try lock.hold {
+            try settleTokens()
+            var change = SetupChange(name: "", left: "", stopped: [], changed: [])
+            var copies: Bool?
+            var left = Self.firstName
             try config.change { now in
-                let scan = scan(inUse: now.setup)
-                if now.setup == nil { now.arrangement.name(spots) }
-                guard let (name, part) = try next(now, scan) else {
-                    used = now.setup ?? ""
+                left = now.setup ?? Self.firstName
+                now.arrangement.name(installed)
+                guard var (name, part, copiesSecrets) = try next(now, scan(inUse: now.setup)) else {
+                    change = SetupChange(name: left, left: left, stopped: [], changed: [])
                     return
                 }
-                let left = now.setup ?? Self.firstName
                 guard left.caseInsensitiveCompare(name) != .orderedSame else {
                     throw SpotError.failed(1, "Openspot names what you have now \(left). Pick another name for the new setup.")
                 }
+                for spot in installed where !part.arrangement.names(spot) {
+                    part.arrangement.name([spot])
+                    part.set(setting: ReservedSetting.enabled, of: spot, to: "false")
+                }
+                change = SetupChange(name: name, left: left, from: now, to: part, secrets: copiesSecrets ? [] : secretChanges(to: name))
+                try allow(change)
                 try write(now.setupPart, as: left)
                 now.takeSetup(of: part)
                 now.set(setup: name)
-                used = name
+                copies = copiesSecrets
             }
-            let left = file(of: used)
-            if FileManager.default.fileExists(atPath: left.path) { try FileManager.default.removeItem(at: left) }
-            return used
+            if let copies { try secrets.swap(from: left, to: change.name, copies: copies) }
+            let stale = file(of: change.name)
+            if FileManager.default.fileExists(atPath: stale.path) { try FileManager.default.removeItem(at: stale) }
+            return change
         }
+    }
+
+    private func secretChanges(to name: String) -> Set<String> {
+        secrets.spotsInUse().union(secrets.spots(in: name)).filter { secrets.values(of: $0) != secrets.values(of: $0, in: name) }
     }
 
     private var lock: FileLock {
