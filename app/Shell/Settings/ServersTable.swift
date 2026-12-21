@@ -54,7 +54,7 @@ struct ServersTable: View {
             Spacer(minLength: SpotTokens.pageTrailingGap)
             Circle()
                 .fill(answers ? SpotTheme.settingsDone : Color.secondary)
-                .frame(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
+                .frame(width: SpotTokens.serverDot, height: SpotTokens.serverDot)
                 .help(answers ? "Answers" : "Doesn't answer")
                 .accessibilityLabel(answers ? "Answers" : "Doesn't answer")
         }

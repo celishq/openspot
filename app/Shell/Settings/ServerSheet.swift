@@ -41,7 +41,7 @@ struct ServerSheet: View {
                 .disabled(!draft.canAdd)
         }
         .task(id: draft.address) {
-            try? await Task.sleep(for: SpotTokens.serverCheckPause)
+            try? await Task.sleep(for: SpotTokens.typingPause)
             guard !Task.isCancelled else { return }
             await draft.checkAddress()
         }

@@ -73,7 +73,7 @@ struct AccountHandleForm: View {
         .frame(width: SpotTokens.accountCardWidth)
         .padding(.top, SpotTokens.pagePadding)
         .task(id: draft.handle) {
-            try? await Task.sleep(for: SpotTokens.accountCheckPause)
+            try? await Task.sleep(for: SpotTokens.typingPause)
             guard !Task.isCancelled else { return }
             await draft.checkHandle()
         }
