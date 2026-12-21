@@ -20,7 +20,7 @@ your spots, with New Spot… in the bar at its bottom. Choose a row to see its p
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |
-| Developer       | Slow motion, the handle registries, the stores that the Store shows, and the servers of Openspot; see [Choose the servers of Openspot](#choose-the-servers-of-openspot). |
+| Developer       | Slow motion and the servers of Openspot; see [Choose the servers of Openspot](#choose-the-servers-of-openspot). |
 | A spot          | Its live card, its settings, Open It, the permissions it uses and About.                       |
 
 ## Change a value
@@ -102,11 +102,11 @@ secrets from the Keychain, then quits. The next time you open it, it starts as i
 
 ## Choose the servers of Openspot
 
-Under Servers, Settings › Developer holds an address for each server that Openspot uses:
+Settings › Developer holds an address for each server that Openspot uses:
 
-- Relay lists the spots of the default store, and Blossom server holds their files.
-- Handle registry confirms a handle first, before the ones under Handle registries.
 - API server answers the spots that use Openspot's services, such as Alerts.
+- The Default row of Handle registries is the registry that confirms a handle first.
+- The Default row of Stores is the default store: its relay lists the spots, and its Blossom server holds their files.
 
 An empty field uses the server of your build, which it shows in grey. To use another, type its address and press
-Return. A change takes effect at once.
+Return. To go back to the server of your build, empty the field and press Return. A change takes effect at once.

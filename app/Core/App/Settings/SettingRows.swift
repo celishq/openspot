@@ -41,6 +41,16 @@ public struct SettingRows: Equatable, Sendable {
         all.filter { $0.spot == ReservedSetting.appSpot && $0.section == section }
     }
 
+    public func singleRows(in section: SettingsPage.Section) -> [SettingRow] {
+        let defaults = Set(rows(in: section).flatMap(defaults(of:)).map(\.item))
+        return rows(in: section).filter { $0.kind != .list && !defaults.contains($0.item) }
+    }
+
+    public func defaults(of list: SettingRow) -> [SettingRow] {
+        guard list.isOfApp else { return [] }
+        return (AppSetting(rawValue: list.key)?.defaults ?? []).compactMap { row(SettingRow.item($0.rawValue, of: list.spot)) }
+    }
+
 
     public static let ownGroup = "Settings"
     public static let appName = AppSetting.name

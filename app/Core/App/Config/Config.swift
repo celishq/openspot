@@ -24,7 +24,6 @@ public struct Config: Equatable, Sendable {
     public private(set) var registries: [String]?
     private var addresses: [OpenspotServer: String] = [:]
     public private(set) var servers: [KeptServer] = []
-    public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
@@ -69,9 +68,10 @@ public struct Config: Equatable, Sendable {
         servers = document.tables(named: KeptServer.table).compactMap { table in
             KeptServer(table) ?? unread(table, "config.toml: a server needs a host, such as \"example.com\".")
         }
+        var marked: StoreAddress?
         for table in document.tables(named: "stores") {
             guard let store = store(of: table) else { continue }
-            if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
+            if case .boolean(true)? = table["default"] { marked = store } else { stores.append(store) }
         }
         for (old, new) in Self.merged { merge(old, into: new) }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
@@ -121,6 +121,9 @@ public struct Config: Equatable, Sendable {
             default: fault(server.setting, "is \(server.kind), such as \"\(server.example)\".")
             }
         }
+        if let marked {
+            for (server, address) in [(OpenspotServer.relay, marked.relay), (.blossom, marked.blossom)] where addresses[server] == nil { set(address, for: server) }
+        }
         switch document.values["columns"] {
         case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
         case nil: break
@@ -148,7 +151,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + servers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + servers.map(\.table) + stores.map(\.table) + search.tables + kept.tables
         return document.text
     }
 

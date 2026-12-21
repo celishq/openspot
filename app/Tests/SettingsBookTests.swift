@@ -266,6 +266,35 @@ final class SettingsBookTests: PanelCase {
         XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores"].contains($0.key) })
     }
 
+    func testTheDeveloperPageShowsEachServerOnceAndTheDefaultOfEachListIsItsServers() async throws {
+        await read()
+        let stores = try XCTUnwrap(book.rows.row("openspot/stores"))
+        let registries = try XCTUnwrap(book.rows.row("openspot/registries"))
+
+        XCTAssertEqual(book.rows.singleRows(in: .developer).map(\.key), ["slow", "api-server"])
+        XCTAssertEqual(book.rows.defaults(of: stores).map(\.key), ["relay-server", "blossom-server"])
+        XCTAssertEqual(book.rows.defaults(of: registries).map(\.key), ["registry-server"])
+    }
+
+    func testTheDefaultStoreChangedInPlaceIsTheFirstStoreAndAnEmptyFieldTakesTheBuildsAgain() async throws {
+        await read()
+        let relay = try XCTUnwrap(book.rows.row("openspot/relay-server"))
+
+        await book.set(relay, to: "wss://relay.example.com")
+        await read()
+        let changed = book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores"))).first
+        let row = try XCTUnwrap(book.rows.row("openspot/relay-server"))
+        await book.set(row, to: "")
+        await read()
+
+        XCTAssertEqual(changed?.title, "wss://relay.example.com")
+        XCTAssertEqual(changed?.line, OpenspotServers.of().store.blossom)
+        XCTAssertEqual(row.value, "wss://relay.example.com")
+        XCTAssertEqual(row.default, OpenspotServers.of().store.relay)
+        XCTAssertEqual(book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores"))).first?.title, OpenspotServers.of().store.relay)
+        XCTAssertNil(config.address(of: .relay))
+    }
+
     func testAStoreAddedInSettingsIsKeptInTheConfigAndRemovedAgain() async throws {
         await read()
         let row = try XCTUnwrap(book.rows.row("openspot/stores"))

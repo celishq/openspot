@@ -84,18 +84,19 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(config.browsers.last?.bundleID, "company.thebrowser.dia")
     }
 
-    func testTheDefaultStoreIsTheStoreTableMarkedDefaultAndAChangeKeepsIt() throws {
+    func testAStoreTableMarkedDefaultLoadsAsTheRelayAndBlossomServersAndAChangeKeepsThemAsKeys() throws {
         let disk = FakeDisk(text: "[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n")
         let file = ConfigFile(url: file.url, disk: disk)
-        let local = StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788")
 
         let read = file.read()
         try file.change { $0.set(theme: "Dawn") }
         let written = Config(text: disk.text ?? "")
 
-        XCTAssertEqual(read.defaultStore, local)
+        XCTAssertEqual([read.address(of: .relay), read.address(of: .blossom)], ["ws://localhost:8787", "http://localhost:8788"])
         XCTAssertEqual(read.stores, [])
-        XCTAssertEqual(written.defaultStore, local)
+        XCTAssertEqual([written.address(of: .relay), written.address(of: .blossom)], ["ws://localhost:8787", "http://localhost:8788"])
+        XCTAssertFalse(disk.text?.contains("[[stores]]") ?? true)
+        XCTAssertEqual(Config(text: "relay-server = \"wss://relay.test\"\n[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n").address(of: .relay), "wss://relay.test")
         XCTAssertEqual(Config(text: "[store]\nrelay = \"ws://localhost:8787\"\n").faults, ["config.toml: store is not a setting."])
     }
 

@@ -88,8 +88,7 @@ Copies already installed stay. To list it again, publish a new version, which wa
 
 The Store keeps a copy of its list, so it shows while your Mac is offline. To add a store of your own, type its relay
 and its Blossom server in Settings › Developer › Stores, and the Store shows it in its own section. To replace the
-default store, add `default = true` to its `[[stores]]` table in `config.toml`, or run Openspot with `OPENSPOT_RELAY`
-and `OPENSPOT_BLOSSOM`.
+default store, see [Choose the servers of Openspot](../use/change-settings.md#choose-the-servers-of-openspot).
 
 ## Add a shared spot
 

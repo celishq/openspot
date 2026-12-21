@@ -60,7 +60,8 @@ Keeps a setting, or removes it with no value.
 - The spot `openspot` keeps `login`, `auto-update`, `link`, `slow`, `panel-key`, `fix-key`, `theme`, the name of a theme,
   `registries`, domains such as `openspot.sh` split by commas, `stores`, each a relay and a Blossom server split by
   a space, the stores split by commas, and `relay-server`, `blossom-server`, `registry-server` and `api-server`, each the
-  address of one server, where no value uses the server of the build.
+  address of one [server of Openspot](../use/change-settings.md#choose-the-servers-of-openspot), where no value uses the
+  server of the build.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it reads and changes in the spot's

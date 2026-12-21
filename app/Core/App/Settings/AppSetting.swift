@@ -105,6 +105,14 @@ enum AppSetting: String, CaseIterable {
         }
     }
 
+    var defaults: [AppSetting] {
+        switch self {
+        case .stores: [.relayServer, .blossomServer]
+        case .registries: [.registryServer]
+        default: []
+        }
+    }
+
     var server: OpenspotServer? {
         OpenspotServer.allCases.first { $0.setting == self }
     }
