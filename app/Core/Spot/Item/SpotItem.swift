@@ -1,42 +1,22 @@
 import Foundation
 
 public struct SpotItem: Equatable, Sendable {
-    private final class Extras: Equatable, Sendable {
-        let hides: [String]?
-        let shortcut: String?
-        let file: String?
-        let fields: [TextBlock.Field]
-        let card: SpotState?
-        let openTitle: String?
-        let wait: String?
-        let move: FlowMove?
-        let peek: [TextBlock]
-        let number: NumberReading?
-        let badge: String?
-        let dot: PartColor?
-        let switchID: String?
+    private struct Extras: Equatable, Sendable {
+        static let none = Extras()
 
-        init?(hides: [String]?, shortcut: String?, file: String?, fields: [TextBlock.Field], card: SpotState?, openTitle: String?, wait: String?, move: FlowMove?, peek: [TextBlock], number: NumberReading?, badge: String?, dot: PartColor?, switchID: String?) {
-            guard hides != nil || shortcut != nil || file != nil || !fields.isEmpty || card != nil || openTitle != nil || wait != nil || move != nil || !peek.isEmpty || number != nil || badge != nil || dot != nil || switchID != nil else { return nil }
-            self.hides = hides
-            self.shortcut = shortcut
-            self.file = file
-            self.fields = fields
-            self.card = card
-            self.openTitle = openTitle
-            self.wait = wait
-            self.move = move
-            self.peek = peek
-            self.number = number
-            self.badge = badge
-            self.dot = dot
-            self.switchID = switchID
-        }
-
-        static func == (left: Extras, right: Extras) -> Bool {
-            left === right || left.hides == right.hides && left.shortcut == right.shortcut && left.file == right.file && left.fields == right.fields
-                && left.card == right.card && left.openTitle == right.openTitle && left.wait == right.wait && left.move == right.move && left.peek == right.peek && left.number == right.number && left.badge == right.badge && left.dot == right.dot && left.switchID == right.switchID
-        }
+        var hides: [String]?
+        var shortcut: String?
+        var file: String?
+        var fields: [TextBlock.Field] = []
+        var card: SpotState?
+        var openTitle: String?
+        var wait: String?
+        var move: FlowMove?
+        var peek: [TextBlock] = []
+        var number: NumberReading?
+        var badge: String?
+        var dot: PartColor?
+        var switchID: String?
     }
 
     static let newRun = "openspot.new"
@@ -54,7 +34,7 @@ public struct SpotItem: Equatable, Sendable {
     public let pin: Pin?
     public let isSelectable: Bool
     public let startsSelected: Bool
-    private var extras: Extras?
+    private var extras: OneCopy<Extras>?
 
     public enum Pin: String, Sendable {
         case top, bottom
@@ -111,10 +91,11 @@ public struct SpotItem: Equatable, Sendable {
         self.showsWords = showsWords
         self.isSelectable = isSelectable
         self.startsSelected = startsSelected
-        extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID)
+        let extras = Extras(hides: hides, shortcut: shortcut, file: file, fields: fields, card: card, openTitle: openTitle, wait: wait, move: move, peek: peek, number: number, badge: badge, dot: dot, switchID: switchID)
+        self.extras = extras == .none ? nil : OneCopy(extras)
     }
 
-    func holdsRareFields(of other: SpotItem) -> Bool {
+    func sharesExtras(with other: SpotItem) -> Bool {
         extras != nil && extras === other.extras
     }
 
