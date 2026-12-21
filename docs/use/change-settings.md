@@ -110,5 +110,6 @@ Settings › Developer names each server that Openspot reaches. Openspot's own s
 - **Alerts** is where your senders' alerts arrive. To use your own server, type its address and click Use. An address
   with no `https://` reads as https, and `localhost` with a port reads as http. To go back to Openspot's, click Reset.
 
-To remove a registry or a store, click its trash button. A server that the environment sets, such as with
+To remove a registry or a store, click its trash button. To replace the default store, add `default = true` to its
+`[[stores]]` table in `config.toml`. A server that the environment sets, such as with
 `OPENSPOT_RELAY`, says so under its row, and you can't change it here. A change takes effect at once.
