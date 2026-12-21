@@ -25,14 +25,13 @@ An alert with no button ends at once. It prints the alert's id, such as `id=k3x9
 | `reject`  | The words of the other button, which answers `button=reject`. Needs `approve`. |
 | `form`    | The [fields](../act/forms.md) to fill in. Needs `approve`.                |
 | `view`    | The whole card, its buttons too, as blocks. Takes no `approve` or `reject`. |
-| `link`    | A page of the Store that Open shows, such as `openspot://store/<id>`. The alert stays. Not with `view`, nor from a sender. |
 | `id`      | Its id. A random one when you give none.                                  |
 | `timeout` | How long it stays, such as `90s`, `10m` or `2h`. 24 hours at most.        |
 
 - An alert with no button only tells. It stays until you dismiss it, or for 24 hours.
 - An alert with a button asks. It stays until you answer, or for 1 hour. It also leaves when Openspot quits, since its
   `add` ends then, so ask again.
-- An `add` with the id of an alert that waits changes that alert in place.
+- An `add` with the id of an alert that waits changes that alert in place. When it asks, it waits for the answer too.
 - `openspot spot run alerts remove id=<id>` takes an alert away, as closed.
 - `openspot spot run alerts list` prints the id of each alert that waits.
 
@@ -65,12 +64,7 @@ answer=$(openspot spot run alerts add title="Deploy build 412?" approve=Deploy r
 [ "$answer" = "button=approve" ] && deploy
 ```
 
-A program that lost its call reads the answer with `openspot spot run alerts answer id=<id>`:
-
-- It fails with exit code 1 while the alert waits.
-- It prints `button=`, `status=` and each field. `status` is `answered`, `closed` or `timeout`.
-- `fields=` holds every field, one `name=value` per line.
-- An id that Alerts doesn't know prints `status=closed`.
+A program that lost its call runs the same `add` again with the same `id`, and waits again.
 
 ## Send an alert from a spot
 
@@ -124,7 +118,7 @@ A server, a CI job or any app can send you alerts through a sender. A sender nee
 3. Click Copy Command, or press `⌘` Return. The command holds the sender's token and shows only once.
 4. Run the command where your program runs.
 
-The sender takes the same inputs as `add` except `link`, one per line, such as `title=`, `approve=` and `timeout=`.
+The sender takes the same inputs as `add`, one per line, such as `title=`, `approve=` and `timeout=`.
 
 - Your Mac reads new alerts when you open the panel, and each minute while it's open. While an alert from a sender waits
   for your answer, it also reads every 15 minutes with the panel closed.

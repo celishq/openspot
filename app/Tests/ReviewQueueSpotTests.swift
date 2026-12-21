@@ -64,11 +64,7 @@ final class ReviewQueueSpotTests: PanelCase {
     }
 
     private func ask(of release: StoreRelease) -> String {
-        "local.\(alert(of: release))"
-    }
-
-    private func alert(of release: StoreRelease) -> String {
-        "review.\(release.id.prefix(40))"
+        "local.\(release.id)"
     }
 
     private func press(_ button: String, of release: StoreRelease) async throws {
@@ -95,7 +91,7 @@ final class ReviewQueueSpotTests: PanelCase {
         model.runsByID["review-queue"]?.state.face.node("count")?.block.value("value")
     }
 
-    func testEachWaitingReleaseIsAnAskThatOpensItsPageAndAReopenAddsNoSecondOne() async throws {
+    func testEachWaitingReleaseIsAnAskWithOpenAndHideAndAReopenAddsNoSecondOne() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
 
@@ -106,20 +102,47 @@ final class ReviewQueueSpotTests: PanelCase {
 
         XCTAssertEqual(asks.count, 2)
         let face = try XCTUnwrap(model.runsByID["alerts"]?.state.face)
-        XCTAssertEqual(face.node("\(ask(of: cups)).title")?.block.value("value"), "Approve Cups 1?")
-        XCTAssertEqual(face.node("\(ask(of: cups)).link")?.block.value("action"), "store open \(cups.id)")
+        XCTAssertEqual(face.node("\(ask(of: cups)).title")?.block.value("value"), "Review Cups 1?")
+        XCTAssertEqual(["reject", "approve"].map { face.node("\(ask(of: cups)).\($0)")?.block.value("title") }, ["Hide", "Open"])
     }
 
-    func testTheLinkOfAnAskOpensTheReleaseInTheStoreAndLeavesTheAskWaiting() async throws {
+    func testOpenShowsTheReleaseInTheStoreAndItAsksAgainAtTheNextOpenWhileItWaits() async throws {
         let cups = try await publish("cups")
         try await openPanel()
 
-        try await press("link", of: cups)
+        try await press("approve", of: cups)
 
         try await wait("the page of the release") { self.model.isHubOpen && self.model.hub.tab == .store }
-        XCTAssertNil(model.runsByID["alerts"]?.failure)
-        XCTAssertEqual(asks, [ask(of: cups)])
+        try await wait("no ask") { self.asks.isEmpty }
         XCTAssertTrue(verdicts().isEmpty)
+        XCTAssertEqual(host.asked, [])
+        try await reopenPanel()
+        try await wait("the ask again") { self.asks == [self.ask(of: cups)] }
+    }
+
+    func testHideKeepsAReleaseFromAskingUntilOpenspotStartsAgain() async throws {
+        let cups = try await publish("cups")
+        let mugs = try await publish("mugs")
+        try await openPanel()
+        try await press("reject", of: cups)
+        try await wait("the other ask") { self.asks == [self.ask(of: mugs)] }
+        try await wait("the end of the answer") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+        model.runs.dropScript(of: "review-queue")
+
+        try await reopenPanel()
+        try await wait("the end of the reads") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+
+        XCTAssertEqual(asks, [ask(of: mugs)])
+        XCTAssertEqual(count(), "2")
+        XCTAssertTrue(verdicts().isEmpty)
+        relaunch()
+        takeCalls()
+        await model.reload()
+        model.runs.launched()
+        try await wait("the end of the launch") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+        clock.advance(by: 60)
+        try await openPanel()
+        try await wait("both asks") { Set(self.asks) == [self.ask(of: cups), self.ask(of: mugs)] }
     }
 
     func testAReleaseProposedLaterAsksWhenTheStoreSaysSo() async throws {
@@ -131,45 +154,6 @@ final class ReviewQueueSpotTests: PanelCase {
 
         try await wait("the ask") { self.asks == [self.ask(of: cups)] }
         try await wait("the count") { self.count() == "1" }
-    }
-
-    func testApproveInTheAskApprovesTheRelease() async throws {
-        let cups = try await publish("cups")
-        try await openPanel()
-
-        try await press("approve", of: cups)
-
-        try await wait("the label") { self.verdicts().count == 1 }
-        XCTAssertEqual(host.asked, ["approve a release of the Store"])
-        try await wait("no ask") { self.asks.isEmpty }
-    }
-
-    func testRejectInTheAskAsksForTheReasonThenRejectsWithIt() async throws {
-        let cups = try await publish("cups")
-        try await openPanel()
-
-        try await press("reject", of: cups)
-
-        try await wait("the form of the reason") { self.model.form?.draft.form.title == "Reject Cups 1" }
-        XCTAssertTrue(verdicts().isEmpty)
-        model.setFormValue("It reads the clipboard.", for: "reason")
-        model.submitForm()
-        try await wait("the label") { self.verdicts().count == 1 }
-        XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreLabel.kind])).first?.content, "It reads the clipboard.")
-        try await wait("the sheet closes") { self.model.openSheetID == nil }
-    }
-
-    func testAReleaseWhoseTouchIDFailsAsksAgainAtTheNextOpen() async throws {
-        let cups = try await publish("cups")
-        host.allowsActs = false
-        try await openPanel()
-        try await press("approve", of: cups)
-        try await wait("the failure") { !self.host.asked.isEmpty && self.asks.isEmpty && self.model.runsByID["review-queue"]?.calls.isEmpty == true }
-
-        try await reopenPanel()
-
-        try await wait("the ask again") { self.asks == [self.ask(of: cups)] }
-        XCTAssertTrue(verdicts().isEmpty)
     }
 
     func testAReleaseJudgedElsewhereTakesItsAskAwayAtTheNextOpen() async throws {
@@ -194,7 +178,7 @@ final class ReviewQueueSpotTests: PanelCase {
 
         XCTAssertEqual(asks, [ask(of: cups)])
         try await press("approve", of: cups)
-        try await wait("the label") { self.verdicts().count == 1 }
+        try await wait("the page of the release") { self.model.isHubOpen && self.model.hub.tab == .store }
     }
 
     func testTheSheetListsTheNewestReleaseFirstAndMarksOneItApprovedUntilTheNextOpen() async throws {

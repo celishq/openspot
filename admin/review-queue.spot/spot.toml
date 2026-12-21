@@ -12,6 +12,7 @@ spots = "Opens a release in the Store, signs your approval or rejection, and rem
 alerts = { spot = "alerts" }
 
 [on]
+"openspot.app.launch" = true
 "openspot.panel.open" = true
 "openspot.store.proposal" = true
 "alerts.answered" = true

@@ -2,7 +2,7 @@
  * `alerts.add`. An add that asks keeps its call open until the alert ends, then answers with the button and the fields,
  * or ends with exit code 4 when closed and 5 when its time ran out. An ask from this Mac shows only while its call
  * waits, so it leaves when Openspot quits, and its sender adds it again. Alerts keeps each other alert in its cache until it ends,
- * keeps each answer for `answer` to read, and emits `answered`. The card shows a page for each alert, an ask before a
+ * and emits `answered`. An add with the id of an alert that waits changes it in place, and waits for the same answer. The card shows a page for each alert, an ask before a
  * tell, and takes no room when none waits. A page that asks is a head line of its sender, after its icon when it sends
  * one, and its time in a pill, then its question and its buttons, or the sender's own view under the head line. An
  * alert that names no sender shows its question or title on the head line, beside its time. A tell alone is its head
@@ -13,18 +13,15 @@
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
  * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch. */
 
-// Alerts
+// Alert
 
 /** The cache key of the alerts that wait, in the order the card shows them. */
 const alertsKey = "alerts"
 
-/** The cache key of the answer of each alert that ended, by its id. */
-const answersKey = "answers"
-
 /** The cache key of what you typed in the fields of each alert, by its card id. */
 const draftsKey = "drafts"
 
-/** The most alerts that wait at once, and the most answers kept. */
+/** The most alerts that wait at once. */
 const limit = 20
 
 /** How long an ask and a tell stay without a timeout, and the longest timeout, in seconds. */
@@ -41,7 +38,7 @@ const dismissTitle = "Dismiss"
 /** The seconds of each unit of a timeout. */
 const units = { s: 1, m: 60, h: 3600, d: 86400 }
 
-/** The calls of `add` that wait for the answer of an alert, by its id. */
+/** The calls of `add` that wait for the answer of each alert, by its id. */
 const callers = new Map()
 
 /** The exit code of a call that waits for an alert that was closed, and of one whose time ran out. */
@@ -65,14 +62,7 @@ async function keep(env, key, value) {
 
 /** The alerts that wait, without each ask from this Mac whose call has ended. */
 async function keptAlerts(env) {
-  return (await kept(env, alertsKey, [])).filter((alert) => alert.remote || !buttonsOf(alert).length || callers.has(alert.id))
-}
-
-/** The command that opens the link of an alert, the page of a spot or of a release in the Store. */
-function openingOf(link) {
-  const match = /^openspot:\/\/store\/([A-Za-z0-9][A-Za-z0-9_-]*)$/.exec(link)
-  if (!match) throw new Error(`link takes openspot://store/<id>: ${link}`)
-  return `store open ${match[1]}`
+  return (await kept(env, alertsKey, [])).filter((alert) => alert.remote || !isAsk(alert) || callers.has(alert.id))
 }
 
 /** The seconds of a timeout, such as `90s`, `10m` or `2h`, up to a day. */
@@ -90,6 +80,11 @@ function buttonsOf(alert) {
     ? openspot.blocks(alert.view).filter((block) => block.button !== undefined).map((block) => ({ id: block.button, title: block.title || block.button }))
     : [["reject", alert.reject], ["approve", alert.approve]].filter(([, title]) => title).map(([id, title]) => ({ id, title }))
   return pressed.map((button, place) => ({ ...button, role: place === pressed.length - 1 ? "main" : place === 0 ? "cancel" : "other" }))
+}
+
+/** Whether an alert asks, since it has a button. Any other alert tells. */
+function isAsk(alert) {
+  return buttonsOf(alert).length > 0
 }
 
 /** The keys of a button by its place and role: on the card `⌘` Return for the main one and ⌫ for the one that cancels
@@ -110,21 +105,18 @@ function keyOf(alert) {
   return alert.remote ? `remote.${alert.remote}` : `local.${alert.id}`
 }
 
-/** An alert as the card and the sheet show it: its buttons, whether it waits, its seconds left and its time. */
+/** An alert as the card and the sheet show it: its buttons, its seconds left and its time. */
 function shown(alert, now) {
-  const buttons = buttonsOf(alert)
-  const one = { ...alert, item: keyOf(alert), buttons, waits: buttons.length > 0, left: Math.max(0, Math.ceil((alert.due - now) / 1000)) }
-  return { ...one, time: timeOf(one, now), clock: clockOf(one, now) }
+  const one = { ...alert, item: keyOf(alert), buttons: buttonsOf(alert), left: Math.max(0, Math.ceil((alert.due - now) / 1000)) }
+  return { ...one, time: timeOf(one, now) }
 }
 
 /** The alert that `add` was given, or why it can't show. */
 function given(input) {
-  const alert = Object.fromEntries(["title", "detail", "icon", "from", "approve", "reject", "form", "view", "link"].map((key) => [key, input[key] || undefined]))
+  const alert = Object.fromEntries(["title", "detail", "icon", "from", "approve", "reject", "form", "view"].map((key) => [key, input[key] || undefined]))
   if (input.id !== undefined && !/^[A-Za-z0-9._-]{1,64}$/.test(input.id)) throw new Error(`An id takes 1 to 64 letters, digits, ., - or _: ${input.id}`)
   if (alert.view && (alert.approve || alert.reject)) throw new Error("A view holds its own buttons, such as a button=approve block, so leave out approve and reject.")
   if (alert.reject && !alert.approve) throw new Error("An alert with reject needs approve too.")
-  if (alert.view && alert.link) throw new Error("A view is the whole card, so an alert with one takes no link.")
-  if (alert.link) openingOf(alert.link)
   const buttons = buttonsOf(alert)
   if (buttons.length > buttonLimit) throw new Error(`An alert takes up to ${buttonLimit} buttons.`)
   if (alert.form && !buttons.length) throw new Error("An alert with a form needs approve, or a button in its view, which sends the answer.")
@@ -138,8 +130,8 @@ function newID() {
 
 /** The alerts with an ask before each tell, with the alert put at its place. */
 function placed(alerts, alert) {
-  if (!buttonsOf(alert).length) return [...alerts, alert]
-  const first = alerts.findIndex((one) => !buttonsOf(one).length)
+  if (!isAsk(alert)) return [...alerts, alert]
+  const first = alerts.findIndex((one) => !isAsk(one))
   return first < 0 ? [...alerts, alert] : [...alerts.slice(0, first), alert, ...alerts.slice(first)]
 }
 
@@ -148,19 +140,20 @@ function fieldLines(fields) {
   return Object.entries(fields || {}).map(([name, value]) => `${name}=${value}`).join("\n")
 }
 
-/** Ends the call of `add` that waits for the alert with the id: with the button and the fields, or with exit code 4 or 5. */
+/** Ends each call of `add` that waits for the alert with the id: with the button and the fields, or with exit code 4 or 5. */
 function settle(id, answer) {
-  const caller = callers.get(id)
-  if (!caller) return
+  const waiting = callers.get(id) || []
   callers.delete(id)
-  if (answer.button) return caller.resolve({ button: answer.button, ...answer.fields })
   const timedOut = answer.status === "timeout"
-  caller.reject(Object.assign(new Error(timedOut ? `The time of the alert ${id} ran out.` : `The alert ${id} was closed.`), { code: timedOut ? timeoutCode : closedCode }))
+  for (const { resolve, reject } of waiting) {
+    if (answer.button) resolve({ button: answer.button, ...answer.fields })
+    else reject(Object.assign(new Error(timedOut ? `The time of the alert ${id} ran out.` : `The alert ${id} was closed.`), { code: timedOut ? timeoutCode : closedCode }))
+  }
 }
 
 /** A promise of the answer of the alert with the id, which `settle` keeps. */
 function answerOf(id) {
-  return new Promise((resolve, reject) => callers.set(id, { resolve, reject }))
+  return new Promise((resolve, reject) => callers.set(id, [...(callers.get(id) || []), { resolve, reject }]))
 }
 
 /** Tells the spots that bind Alerts how an alert ended. */
@@ -176,14 +169,15 @@ async function dropDraft(alert, env) {
   await keep(env, draftsKey, drafts)
 }
 
-/** Keeps the answer of an alert for `answer` to read, the newest ones only. */
-async function keepAnswer(id, answer, env) {
-  const answers = await kept(env, answersKey, {})
-  delete answers[id]
-  answers[id] = answer
-  const ids = Object.keys(answers)
-  for (const old of ids.slice(0, Math.max(0, ids.length - limit))) delete answers[old]
-  await keep(env, answersKey, answers)
+/** The fields of an alert's form that a press or a change sent, each by its name. */
+function sentFields(alert, input) {
+  const prefix = `${keyOf(alert)}.field.`
+  return Object.fromEntries(Object.entries(input).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), [].concat(value).join("\n")]))
+}
+
+/** The fields of an alert's form that a press sent, over what you typed before, with no empty one. */
+function typed(alert, input, drafts) {
+  return Object.fromEntries(Object.entries({ ...(drafts[keyOf(alert)] || {}), ...sentFields(alert, input) }).filter(([, value]) => value !== ""))
 }
 
 /** Adds a Timeline entry of an alert that arrived or ended. */
@@ -192,42 +186,24 @@ async function remember(alert, words, icon, env) {
   await env.timeline.add({ text: alert.title, title: alert.title, detail, icon, key: alert.id }).catch(() => {})
 }
 
-/** Ends an alert: it leaves the card, its answer is kept or sent to the server, its waiting call ends, the spots that
- * bind Alerts hear it, and the Timeline says how it ended. */
+/** Ends an alert that still waits: it leaves the card, its answer goes to its waiting calls or to the server, the
+ * spots that bind Alerts hear it, and the Timeline says how it ended. The server ends its own when the time runs out. */
 async function end(alert, answer, words, env) {
   const alerts = await keptAlerts(env)
-  await keep(env, alertsKey, alerts.filter((one) => keyOf(one) !== keyOf(alert)))
+  const left = alerts.filter((one) => keyOf(one) !== keyOf(alert))
+  if (left.length === alerts.length) return
+  await keep(env, alertsKey, left)
   await dropDraft(alert, env)
-  if (alert.remote) await post(alert.remote, wire(answer), env)
-  else {
-    await keepAnswer(alert.id, answer, env)
-    settle(alert.id, answer)
-  }
+  if (!alert.remote) settle(alert.id, answer)
+  else if (answer.status !== "timeout") await post(alert.remote, wire(answer), env)
   await announce(alert, answer, env)
   await remember(alert, words, "bell", env)
 }
 
-/** The alerts that wait, after each one whose time ran out has ended. */
+/** Ends each alert whose time ran out, and gives the ones that wait. */
 async function waiting(env, now) {
-  const alerts = await keptAlerts(env)
-  const ended = alerts.filter((alert) => alert.due <= now)
-  if (!ended.length) return alerts
-  const left = alerts.filter((alert) => alert.due > now)
-  await keep(env, alertsKey, left)
-  for (const alert of ended) await expired(alert, env)
-  return left
-}
-
-/** Ends an alert whose time ran out. */
-async function expired(alert, env) {
-  const answer = { status: "timeout", fields: {} }
-  await dropDraft(alert, env)
-  if (!alert.remote) {
-    await keepAnswer(alert.id, answer, env)
-    settle(alert.id, answer)
-  }
-  await announce(alert, answer, env)
-  await remember(alert, "The time ran out", "bell", env)
+  for (const alert of await keptAlerts(env)) if (alert.due <= now) await end(alert, { status: "timeout", fields: {} }, "The time ran out", env)
+  return keptAlerts(env)
 }
 
 /** The alert that a card's button names. */
@@ -253,42 +229,37 @@ async function tell(alert, env, always = false) {
   await env.notify(alert.title, { detail: alert.from ? `From ${alert.from}` : undefined }).catch(() => {})
 }
 
-/** How long ago a span of milliseconds began, such as `2m ago`, or `just now`. */
-function ago(ms) {
-  const minutes = Math.max(0, Math.floor(ms / 60000))
-  if (minutes < 1) return "just now"
-  if (minutes < 60) return `${minutes}m ago`
-  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}h ago`
-  return `${Math.floor(minutes / (60 * 24))}d ago`
-}
-
-/** The time of an alert: what is left of an ask, such as `40s left` or `9m left`, or the age of a tell, such as `2m ago`. */
-function timeOf(alert, now) {
-  if (!alert.waits) return ago(now - (alert.at ?? now))
-  if (alert.left < 60) return `${alert.left}s left`
-  const minutes = Math.ceil(alert.left / 60)
-  return minutes > 60 ? `${Math.ceil(minutes / 60)}h left` : `${minutes}m left`
-}
-
-/** A count of minutes in the card's words, such as `9 min`, `2 h` or `3 d`, its hours and days rounded by `round`. */
+/** A count of minutes in words, such as `9 min`, `2 h` or `3 d`, its hours and days rounded by `round`. */
 function minutesWords(minutes, round) {
   if (minutes < 60) return `${minutes} min`
   if (minutes < 60 * 24) return `${round(minutes / 60)} h`
   return `${round(minutes / (60 * 24))} d`
 }
 
-/** The time of an alert on the card's head line: what is left of an ask, such as `9 min`, or `<1 min` in its last
- * minute, which stays true until the next reprint, or the age of a tell, such as `2 min ago`. */
-function clockOf(alert, now) {
-  if (alert.waits) return alert.left < 60 ? "<1 min" : minutesWords(Math.ceil(alert.left / 60), Math.ceil)
-  const minutes = Math.max(0, Math.floor((now - (alert.at ?? now)) / 60000))
+/** How long ago a span of milliseconds began, such as `2 min ago`, or `just now`. */
+function ago(ms) {
+  const minutes = Math.max(0, Math.floor(ms / 60000))
   return minutes < 1 ? "just now" : `${minutesWords(minutes, Math.floor)} ago`
+}
+
+/** The time of an alert: what is left of an ask, such as `9 min`, or `<1 min` in its last minute, which stays true
+ * until the next reprint, or the age of a tell, such as `2 min ago`. */
+function timeOf(alert, now) {
+  if (!isAsk(alert)) return ago(now - (alert.at ?? now))
+  return alert.left < 60 ? "<1 min" : minutesWords(Math.ceil(alert.left / 60), Math.ceil)
+}
+
+/** The time of an alert in the sheet, which says that an ask's is what is left, such as `9 min left`. */
+function sheetTime(alert) {
+  return isAsk(alert) ? `${alert.time} left` : alert.time
 }
 
 /** Whether an ask is in its last minute, when its time shows in the warning colour. */
 function lastMinute(alert) {
-  return alert.waits && alert.left < 60
+  return isAsk(alert) && alert.left < 60
 }
+
+// Rows, fields and buttons, on the card and the sheet
 
 /** Who sent an alert and its detail, such as `CI · 14 commits`. */
 function senderLine(alert) {
@@ -347,14 +318,6 @@ function waitsForPage(alert, button, onPage) {
   return Boolean(alert.form) && !onPage && button.role !== "cancel"
 }
 
-/** The button that opens the link of an alert and leaves the alert waiting, if it has one: on the card a round arrow. */
-function linkButtons(alert, parent, place) {
-  if (!alert.link) return []
-  const id = place === "row" ? `${alert.item}.entry` : alert.item
-  const look = place === "card" ? { class: "rounded-full sr-only shrink-0", icon: "arrow.up.right" } : { class: "grow" }
-  return [{ button: `${id}.link`, parent, ...look, title: "Open", action: openingOf(alert.link) }]
-}
-
 /** The buttons that answer an alert, by its place: on the card in a row, the main one last; at the sheet's foot while
  * its row is selected, the same; and on its page the main one first. Off the card, only the main one has a key, `⌘`
  * Return. An alert with a form shows Answer… off its page, which opens it, and an alert that only tells Dismiss, or on
@@ -362,7 +325,7 @@ function linkButtons(alert, parent, place) {
 function answerButtons(alert, parent, place, large = false) {
   const onPage = place === "page"
   const id = place === "row" ? `${alert.item}.entry` : alert.item
-  if (!alert.waits) {
+  if (!isAsk(alert)) {
     const look = onPage ? {} : place === "row" || large ? { class: "grow" } : { class: "rounded-full sr-only shrink-0", icon: "xmark" }
     return [{ button: `${id}.dismiss`, parent, ...look, title: dismissTitle, shortcut: shortcutOf("dismiss", place), ...buttonData(alert, {}, false) }]
   }
@@ -394,10 +357,12 @@ function ownView(alert, parent, onPage) {
   return alert.form && !onPage ? [...blocks, answerBlock(alert, parent, id)] : blocks
 }
 
+// Card
+
 /** The rows of the card: two for an ask, one for a tell, and more for a larger view, up to four. */
 function rowsOf(alert) {
   if (alert.view) return Math.min(4, 1 + Math.ceil(openspot.blocks(alert.view).length / 3))
-  return alert.waits ? 2 : 1
+  return isAsk(alert) ? 2 : 1
 }
 
 /** The longest question that leaves room for the detail under it, in characters: one line of `titleClass` on a
@@ -413,7 +378,7 @@ function headLine(alert, parent, title) {
   const id = `${alert.item}.head`
   const who = `${id}.who`
   const named = Boolean(alert.icon || alert.from || !title)
-  const time = alert.waits
+  const time = isAsk(alert)
     ? { class: "font-detail tabular-nums px-2 py-0.5 rounded-full bg-current/15 shrink-0", color: lastMinute(alert) ? "warn" : undefined }
     : { class: "font-detail text-secondary shrink-0" }
   return [
@@ -421,17 +386,17 @@ function headLine(alert, parent, title) {
     named ? { box: who, parent: id, class: "grow flex-row items-center gap-1.5" } : { ...title, parent: id, class: `${title.class} grow` },
     alert.icon ? { picture: `${id}.icon`, parent: who, class: "size-4", value: alert.icon } : null,
     alert.from ? { text: `${id}.from`, parent: who, class: "font-detail text-secondary truncate", value: alert.from } : null,
-    { text: `${id}.time`, parent: id, ...time, value: alert.clock },
+    { text: `${id}.time`, parent: id, ...time, value: alert.time },
     named ? title : null,
   ].filter(Boolean)
 }
 
 /** The page of an alert on the card. A tell alone is its head line and its title with its ✕ beside them. Any other
- * page is its head line, then its question, with its detail under a question of one line and the arrow of its link beside them, or the sender's own view,
+ * page is its head line, then its question, with its detail under a question of one line, or the sender's own view,
  * then its buttons. */
 function cardPage(alert, rows) {
   const id = alert.item
-  if (!alert.waits && rows === 1) {
+  if (!isAsk(alert) && rows === 1) {
     const line = `${id}.line`
     const words = `${id}.words`
     return [
@@ -439,28 +404,25 @@ function cardPage(alert, rows) {
       { box: line, parent: id, class: "flex-row items-center gap-inner" },
       { box: words, parent: line, class: "grow gap-0.5" },
       ...headLine(alert, words, { text: `${id}.title`, parent: words, class: `${titleClass} truncate`, value: alert.title }),
-      ...linkButtons(alert, line, "card"),
       ...answerButtons(alert, line, "card"),
     ]
   }
   const top = `${id}.top`
   const buttons = `${id}.buttons`
-  const lead = alert.link ? `${id}.lead` : top
-  const words = alert.link ? `${id}.words` : top
-  const title = alert.view ? null : { text: `${id}.title`, parent: words, class: `${titleClass} line-clamp-2`, value: alert.title }
+  const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} line-clamp-2`, value: alert.title }
   return [
     { box: id, parent: "alerts", class: "grow gap-inner justify-between" },
     { box: top, parent: id, class: "gap-1" },
-    ...headLine(alert, top, alert.link ? null : title),
-    ...(alert.link ? [{ box: lead, parent: top, class: "flex-row items-center gap-inner" }, { box: words, parent: lead, class: "grow gap-1" }, title] : []),
+    ...headLine(alert, top, title),
     ...(alert.view ? ownView(alert, id, false) : [
-      alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: words, class: "font-detail text-secondary truncate", value: alert.detail } : null,
-      ...linkButtons(alert, lead, "card"),
+      alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
       { box: buttons, parent: id, class: "flex-row gap-inner" },
       ...answerButtons(alert, buttons, "card", true),
     ]),
   ].filter(Boolean)
 }
+
+// Sheet
 
 /** The list of the sheet. */
 function listBox(more = {}) {
@@ -479,7 +441,7 @@ function section(id, title) {
 
 /** The time of an alert at the end of its row in the sheet, in the warning colour in its last minute. */
 function timeBlock(alert, row) {
-  return { number: `${row}.time`, parent: row, display: alert.time, color: lastMinute(alert) ? "warn" : undefined }
+  return { number: `${row}.time`, parent: row, display: sheetTime(alert), color: lastMinute(alert) ? "warn" : undefined }
 }
 
 /** The row of an alert in the sheet, with its time at the end: Return opens its page, and its buttons show at the
@@ -489,8 +451,7 @@ function listRow(alert, group) {
   return [
     alertRow(alert, id, group, { action: `route push ${alert.item}` }),
     timeBlock(alert, id),
-    alert.waits ? { button: "press", parent: id, title: answerTitle } : null,
-    ...linkButtons(alert, id, "row"),
+    isAsk(alert) ? { button: "press", parent: id, title: answerTitle } : null,
     ...answerButtons(alert, id, "row"),
   ].filter(Boolean)
 }
@@ -498,8 +459,8 @@ function listRow(alert, group) {
 /** The frame of the alerts: on the card a page for each in a stack, as tall as the tallest page, and on the sheet a
  * list of the asks, then the tells. */
 function alertsFrame(alerts) {
-  const asks = alerts.filter((alert) => alert.waits)
-  const tells = alerts.filter((alert) => !alert.waits)
+  const asks = alerts.filter(isAsk)
+  const tells = alerts.filter((alert) => !isAsk(alert))
   const groups = [["asks", "Ask you", asks], ["tells", "Tell you", tells]].filter(([, , some]) => some.length)
   const rows = Math.max(...alerts.map(rowsOf))
   return [
@@ -515,13 +476,13 @@ function alertsFrame(alerts) {
 function alertPage(alert) {
   const id = alert.item
   return [
-    { frame: "", title: alert.from, detail: alert.time, icon: alert.icon, class: "gap-inner" },
+    { frame: "", title: alert.from, detail: sheetTime(alert), icon: alert.icon, class: "gap-inner" },
     ...(alert.view ? ownView(alert, undefined, true) : [
       { text: `${id}.title`, class: "font-title", value: alert.title },
       alert.detail ? { text: `${id}.detail`, class: "font-detail text-secondary", value: alert.detail } : null,
     ]),
     ...(alert.form ? fieldBlocks(alert) : []),
-    ...(alert.view ? [] : [footBox(`${id}.foot`), ...answerButtons(alert, `${id}.foot`, "page"), ...linkButtons(alert, `${id}.foot`, "page")]),
+    ...(alert.view ? [] : [footBox(`${id}.foot`), ...answerButtons(alert, `${id}.foot`, "page")]),
   ].filter(Boolean)
 }
 
@@ -534,7 +495,7 @@ const openSenders = "app settings --at spot/alerts"
 /** The sheet with no alert: an example alert, which no press reaches, the two ways to send one, Return on each of
  * which copies the command or opens the senders, and a button that opens the senders. */
 function emptyFrame() {
-  const example = { item: "example", title: "Deploy build 412?", from: "CI", detail: "an example", icon: "📦", waits: true, left: 540, time: "9m left" }
+  const example = { item: "example", title: "Deploy build 412?", from: "CI", detail: "an example", icon: "📦", approve: "Deploy", left: 540, time: "9 min" }
   return [
     { frame: "", detail: "Nothing waiting", class: "gap-inner" },
     listBox(),
@@ -569,23 +530,12 @@ async function frame(input, env, reads) {
   return alertsFrame(alerts)
 }
 
-/** The fields of an alert's form that a press or a change sent, each by its name. */
-function sentFields(alert, input) {
-  const prefix = `${keyOf(alert)}.field.`
-  return Object.fromEntries(Object.entries(input).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), [].concat(value).join("\n")]))
-}
-
-/** The fields of an alert's form that a press sent, over what you typed before, with no empty one. */
-function typed(alert, input, drafts) {
-  return Object.fromEntries(Object.entries({ ...(drafts[keyOf(alert)] || {}), ...sentFields(alert, input) }).filter(([, value]) => value !== ""))
-}
-
 // Senders
 
 /** The words of the alert that a new sender's command sends. */
 const exampleTitle = "Hello from curl"
 
-/** How long ago a sender last sent, such as `Sent 2h ago`, or `Never sent`. */
+/** How long ago a sender last sent, such as `Sent 2 h ago`, or `Never sent`. */
 function lastSent(used, now) {
   return used ? `Sent ${ago(now - Date.parse(used))}` : "Never sent"
 }
@@ -717,7 +667,7 @@ async function read(env) {
     await dropDraft(alert, env)
     await remember(alert, "Closed", "bell", env)
   }
-  for (const alert of arrived) await remember(alert, buttonsOf(alert).length ? "Waiting" : null, "bell.badge", env)
+  for (const alert of arrived) await remember(alert, isAsk(alert) ? "Waiting" : null, "bell.badge", env)
   const notified = arrived.filter((alert) => alert.notify)
   if (notified.length && !(await panelOpen(env))) return tell(notified[0], env, true)
   if (arrived.length) await tell(arrived[0], env)
@@ -725,7 +675,7 @@ async function read(env) {
 
 /** Keeps one timer that reads the server in `slowRead` seconds while an alert of the server asks, and none otherwise. */
 async function keepReading(env) {
-  const asks = (await keptAlerts(env)).some((alert) => alert.remote && buttonsOf(alert).length > 0)
+  const asks = (await keptAlerts(env)).some((alert) => alert.remote && isAsk(alert))
   const timer = await kept(env, readTimerKey, null)
   if (asks && timer?.at > Date.now()) return
   if (timer) await env.timer.remove(timer.id).catch(() => "")
@@ -765,41 +715,30 @@ export default {
     const alerts = await waiting(env, now)
     const id = input.id || newID()
     const old = byID(alerts, id)
-    const waits = buttonsOf(alert).length > 0
-    const due = lasts ? now + lasts * 1000 : old && buttonsOf(old).length > 0 === waits ? old.due : now + (waits ? askTime : tellTime) * 1000
+    const asks = isAsk(alert)
+    const sameKind = old && isAsk(old) === asks
+    const due = lasts ? now + lasts * 1000 : sameKind ? old.due : now + (asks ? askTime : tellTime) * 1000
     const fresh = { ...alert, id, due, at: now }
     const others = alerts.filter((one) => one !== old)
     let room = others
     if (!old && room.length >= limit) {
-      const oldest = waits ? room.find((one) => !buttonsOf(one).length) : undefined
+      const oldest = asks ? room.find((one) => !isAsk(one)) : undefined
       if (!oldest) throw new Error(`${limit} alerts already wait. Try again when one has left.`)
       room = room.filter((one) => one !== oldest)
     }
-    const asks = waits && !callers.has(id)
     const answer = asks ? answerOf(id) : null
-    if (old && buttonsOf(old).length > 0 === waits) {
+    if (sameKind) {
       await keep(env, alertsKey, alerts.map((one) => (one === old ? fresh : one)))
     } else if (old) {
       await keep(env, alertsKey, placed(others, fresh))
     } else {
       await keep(env, alertsKey, placed(room, fresh))
-      const answers = await kept(env, answersKey, {})
-      if (answers[id]) {
-        delete answers[id]
-        await keep(env, answersKey, answers)
-      }
-      await remember(fresh, waits ? "Waiting" : null, "bell.badge", env)
+      await remember(fresh, asks ? "Waiting" : null, "bell.badge", env)
       await tell(fresh, env)
     }
     if (!asks) return { id }
     if (due !== old?.due) await env.timer.add(new Date(Math.ceil(due / 1000) * 1000).toISOString().replace(".000Z", "Z"), "expire", { id, due: String(due) })
     return answer
-  },
-  async answer(input, env) {
-    const id = input.id
-    if (byID(await waiting(env, Date.now()), id)) throw new Error(`The alert ${id} still waits for an answer.`)
-    const answer = (await kept(env, answersKey, {}))[id] || { status: "closed", fields: {} }
-    return { ...answer.fields, button: answer.button, status: answer.status, fields: fieldLines(answer.fields) }
   },
   async remove(input, env) {
     const alert = byID(await waiting(env, Date.now()), input.id)
@@ -807,11 +746,8 @@ export default {
     await end(alert, { status: "closed", fields: {} }, "Closed", env)
   },
   async expire(input, env) {
-    const alerts = await keptAlerts(env)
-    const alert = byID(alerts, input.id)
-    if (!alert || String(alert.due) !== input.due) return
-    await keep(env, alertsKey, alerts.filter((one) => one !== alert))
-    await expired(alert, env)
+    const alert = byID(await keptAlerts(env), input.id)
+    if (alert && String(alert.due) === input.due) await end(alert, { status: "timeout", fields: {} }, "The time ran out", env)
   },
   async list(input, env) {
     return { id: (await waiting(env, Date.now())).filter((alert) => !alert.remote).map((alert) => alert.id) }

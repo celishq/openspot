@@ -1,13 +1,7 @@
-/** The releases that wait for an admin of the Store. Each one asks on the Alerts card, with a link to its page, and
- * `alerts.answered` brings the answer: Approve signs it, and Reject opens the page that asks for the reason. An ask is
- * added when the panel opens or a release is proposed, so one that Openspot lost, or whose approval failed, comes back
- * then. The sheet lists the same releases, and each spot of the Store, which Remove takes out. */
-
-/** The start of the id of each ask, which tells it from the alerts of others. */
-const askPrefix = "review."
-
-/** The start of the route of the page that asks why a release is rejected, before the id of its ask. */
-const rejectRoute = "reject-"
+/** The releases that wait for an admin of the Store. Each one asks on the Alerts card: Open shows its page in the
+ * Store, and Hide keeps it off the card until Openspot starts again. An ask is added when the panel opens or a release
+ * is proposed, so one you opened and didn't judge comes back at the next open. The sheet lists the same releases, which
+ * it approves and rejects, and each spot of the Store, which Remove takes out. */
 
 /** How long an ask waits, the longest that Alerts takes. */
 const askTime = "24h"
@@ -15,8 +9,8 @@ const askTime = "24h"
 /** The cache key of the releases this spot judged, so each row keeps its place with a mark until the next open. */
 const judgedKey = "judged"
 
-/** The events at which each waiting release asks. */
-const asking = ["openspot.panel.open", "openspot.store.proposal"]
+/** The cache key of the ids of the releases you hid since Openspot started. */
+const hiddenKey = "hidden"
 
 /** The events that clear the marks. */
 const openings = ["openspot.panel.open", "openspot.sheet.open"]
@@ -27,12 +21,14 @@ const marks = {
   rejected: { icon: "xmark.circle", color: "bad" },
 }
 
-/** The releases whose verdict is being signed, which don't ask again meanwhile. */
-const judging = new Set()
-
 /** The list that a command printed as JSON. */
 function listOf(text) {
   return text ? JSON.parse(text) : []
+}
+
+/** A list kept in the cache. */
+async function kept(key, env) {
+  return listOf((await env.cache.get(key))?.value)
 }
 
 /** The proposed releases, as the Store's relay gives them. */
@@ -40,14 +36,9 @@ async function proposed(env) {
   return listOf(await env.store.proposed({ json: true }))
 }
 
-/** The releases this spot judged since the last open, each with its verdict. */
-async function judged(env) {
-  return listOf((await env.cache.get(judgedKey))?.value)
-}
-
-/** The id of the ask of a release: an id of Alerts holds 64 characters, so it takes the start of the event's. */
-function askID(release) {
-  return askPrefix + release.event.slice(0, 40)
+/** Whether an alert is an ask of this spot, whose id is the id of its release. */
+function isRelease(id) {
+  return /^[0-9a-f]{64}$/.test(id)
 }
 
 /** A release in words, such as `Cups 3`. */
@@ -55,24 +46,28 @@ function nameOf(release) {
   return `${release.title} ${release.version}`
 }
 
-/** When a release was proposed, who made it, and whether it has tests. */
-function detailOf(release) {
-  const seconds = Math.max(0, Math.floor(Date.now() / 1000) - release.created)
-  const ago = seconds < 3600 ? `${Math.floor(seconds / 60)} min ago` : seconds < 86400 ? `${Math.floor(seconds / 3600)} h ago` : `${Math.floor(seconds / 86400)} d ago`
-  return [ago, release.author, release.tests ? "Tests" : "No tests"].join(" · ")
+/** Who made a release, and whether it has tests. */
+function originOf(release) {
+  return `${release.author} · ${release.tests ? "Tests" : "No tests"}`
 }
 
-/** Asks for each release that has no ask, and takes away each ask whose release no longer waits. */
-async function ask(releases, env) {
-  const listed = await env.alerts.list()
-  const asked = [].concat(listed?.id ?? []).filter((id) => id.startsWith(askPrefix))
-  const waiting = releases.filter((release) => !judging.has(release.event))
-  for (const id of asked) if (!releases.some((release) => askID(release) === id)) await env.alerts.remove({ id }).catch(() => {})
-  for (const release of waiting) {
-    if (asked.includes(askID(release))) continue
+/** When a release was proposed, such as `5 min ago`. */
+function ageOf(release) {
+  const seconds = Math.max(0, Math.floor(Date.now() / 1000) - release.created)
+  return seconds < 3600 ? `${Math.floor(seconds / 60)} min ago` : seconds < 86400 ? `${Math.floor(seconds / 3600)} h ago` : `${Math.floor(seconds / 86400)} d ago`
+}
+
+/** Makes the asks match the releases that wait: adds each one that is missing and not hidden, and removes each one
+ * whose release no longer waits. */
+async function syncAsks(releases, env) {
+  const asked = [].concat((await env.alerts.list())?.id ?? []).filter(isRelease)
+  const settled = [...asked, ...(await kept(hiddenKey, env))]
+  for (const id of asked) if (!releases.some((release) => release.event === id)) await env.alerts.remove({ id }).catch(() => {})
+  for (const release of releases) {
+    if (settled.includes(release.event)) continue
     env.alerts.add({
-      id: askID(release), title: `Approve ${nameOf(release)}?`, detail: [release.author, release.tests ? "Tests" : "No tests"].join(" · "),
-      icon: "shippingbox", from: "Store", approve: "Approve", reject: "Reject", link: `openspot://store/${release.event}`, timeout: askTime,
+      id: release.event, title: `Review ${nameOf(release)}?`, detail: originOf(release),
+      icon: "shippingbox", from: "Store", approve: "Open", reject: "Hide", timeout: askTime,
     }).catch(() => {})
   }
 }
@@ -80,16 +75,10 @@ async function ask(releases, env) {
 /** Signs the verdict on a release, marks its row and takes its ask away. */
 async function judge(event, verdict, env, reason) {
   const release = (await proposed(env)).find((one) => one.event === event)
-  judging.add(event)
-  try {
-    if (verdict === "approved") await env.store.approve(event)
-    else await env.store.reject(event, reason)
-  } finally {
-    judging.delete(event)
-  }
-  if (!release) return
-  await env.cache.set(judgedKey, JSON.stringify([...(await judged(env)), { ...release, verdict }]))
-  await env.alerts.remove({ id: askID(release) }).catch(() => {})
+  if (verdict === "approved") await env.store.approve(event)
+  else await env.store.reject(event, reason)
+  if (release) await env.cache.set(judgedKey, JSON.stringify([...(await kept(judgedKey, env)), { ...release, verdict }]))
+  await env.alerts.remove({ id: event }).catch(() => {})
 }
 
 /** The form that asks for the reason of an action. */
@@ -100,19 +89,12 @@ function reasonForm(action, title) {
   ]
 }
 
-/** The release that the route of the reject page names, or none when it no longer waits. */
-async function routed(route, env) {
-  return (await proposed(env)).find((release) => rejectRoute + askID(release) === route)
-}
-
 /** The count on the card and in the menu bar, and the list of the releases and the spots of the Store. */
-async function frame(input, env) {
-  const event = input["openspot.event"]
-  if (openings.includes(event) && (await judged(env)).length) await env.cache.set(judgedKey, "")
+async function frame(env, { asks }) {
   const releases = await proposed(env)
-  if (asking.includes(event)) await ask(releases, env).catch(() => {})
+  if (asks) await syncAsks(releases, env).catch(() => {})
   const store = await env.store.list({ json: true }).then(listOf).catch(() => [])
-  const marked = (await judged(env)).filter((one) => !releases.some((release) => release.event === one.event))
+  const marked = (await kept(judgedKey, env)).filter((one) => !releases.some((release) => release.event === one.event))
   const rows = [...releases, ...marked].sort((a, b) => b.created - a.created)
   return [
     { frame: "", detail: releases.length ? `${releases.length} waiting` : "Nothing waiting", class: "gap-inner" },
@@ -122,26 +104,27 @@ async function frame(input, env) {
     { button: "reject", parent: "items", title: "Reject", shortcut: "cmd+backspace" },
     { button: "reveal", parent: "items", title: "Show in Finder", shortcut: "cmd+shift+r" },
     { button: "remove", parent: "items", title: "Remove from Store" },
-    ...rows.map((release) => ({ item: release.event, parent: "items", title: nameOf(release), detail: detailOf(release), icon: "shippingbox", ...marks[release.verdict], hides: "remove" })),
+    ...rows.map((release) => ({ item: release.event, parent: "items", title: nameOf(release), detail: `${ageOf(release)} · ${originOf(release)}`, icon: "shippingbox", ...marks[release.verdict], hides: "remove" })),
     ...store.filter((spot) => spot.store).map((spot) => ({ item: spot.item, parent: "items", title: spot.title, detail: "In the Store", icon: "bag", hides: ["approve", "reject", "reveal"] })),
   ]
 }
 
 export default {
   async show(input, env) {
-    const route = input["openspot.route"] || ""
-    const release = route ? await routed(route, env) : undefined
-    return release ? reasonForm("reject", `Reject ${nameOf(release)}`) : frame(input, env)
+    const event = input["openspot.event"]
+    if (openings.includes(event) && (await kept(judgedKey, env)).length) await env.cache.set(judgedKey, "")
+    return frame(env, { asks: event === "openspot.panel.open" })
+  },
+  async "openspot.app.launch"(input, env) {
+    await env.cache.set(hiddenKey, "")
   },
   async "openspot.store.proposal"(input, env) {
-    return frame({ ...input, "openspot.event": "openspot.store.proposal" }, env)
+    return frame(env, { asks: true })
   },
-  async "alerts.answered"({ id, button, status }, env) {
-    if (status !== "answered" || !id.startsWith(askPrefix)) return
-    const release = (await proposed(env)).find((one) => askID(one) === id)
-    if (!release) return
-    if (button === "approve") await judge(release.event, "approved", env)
-    else await env.spot.push("review-queue", rejectRoute + id)
+  async "alerts.answered"({ id, button }, env) {
+    if (!isRelease(id)) return
+    if (button === "approve") await env.store.open(id)
+    if (button === "reject") await env.cache.set(hiddenKey, JSON.stringify([...(await kept(hiddenKey, env)), id]))
   },
   async press(input, env) {
     await env.store.open(input["openspot.item"])
@@ -151,12 +134,7 @@ export default {
   },
   async reject(input, env) {
     if (!input.reason) return reasonForm("reject", "Reject")
-    const route = input["openspot.route"] || ""
-    if (!route) return judge(input["openspot.item"], "rejected", env, input.reason)
-    const release = await routed(route, env)
-    if (!release) throw new Error("This release no longer waits.")
-    await judge(release.event, "rejected", env, input.reason)
-    await env.route.back()
+    await judge(input["openspot.item"], "rejected", env, input.reason)
   },
   async remove(input, env) {
     if (!input.reason) return reasonForm("remove", "Remove from Store")

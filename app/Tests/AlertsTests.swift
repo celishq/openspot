@@ -48,10 +48,6 @@ final class AlertsTests: PanelCase {
         Dictionary(grouping: Frame(text: answer.output).outputs, by: \.key).mapValues { $0.map(\.value) }
     }
 
-    private func answer(_ id: String) async throws -> CommandAnswer {
-        try await alerts(["answer", "id=\(id)"])
-    }
-
     private var run: SpotRun? {
         model.runsByID["alerts"]
     }
@@ -81,14 +77,6 @@ final class AlertsTests: PanelCase {
         model.handlePanelKey(ActionKey(name: name, isCommand: isCommand))
     }
 
-    private func answered(_ id: String, _ expected: [String: [String]]) async throws {
-        var last = CommandAnswer()
-        try await wait("the answer \(expected), got \(last.output)\(last.errors)", asking: {
-            last = try await self.answer(id)
-            return last.code == 0 && self.values(of: last) == expected
-        })
-    }
-
     private func listed(_ run: String) -> SpotItem? {
         model.openItems?.shown.first { $0.run == run }
     }
@@ -115,16 +103,12 @@ final class AlertsTests: PanelCase {
         let first = try await ask(push, id: "first")
         try await selectAlerts(pages: 1)
 
-        let waits = try await answer("first")
-        XCTAssertEqual(waits.code, 1)
-        XCTAssertEqual(waits.errors, "The alert first still waits for an answer.\n")
         XCTAssertFalse(model.hint.text.contains("⌘⏎") || model.hint.text.contains("⌫"), model.hint.text)
         XCTAssertEqual(model.hintLead, [])
         XCTAssertTrue(key("return", isCommand: true))
         let approved = try await first.value
         XCTAssertEqual(approved.code, 0, approved.errors)
         XCTAssertEqual(values(of: approved), ["button": ["approve"]])
-        try await answered("first", ["button": ["approve"], "status": ["answered"], "fields": [""]])
 
         let second = try await ask(push, id: "second")
         try await selectAlerts(pages: 1)
@@ -268,7 +252,8 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(model.hintLead, [])
         XCTAssertTrue(key("backspace"))
 
-        try await answered(id, ["status": ["closed"], "fields": [""]])
+        let listed = try await alerts(["list"])
+        XCTAssertNil(values(of: listed)["id"])
         try await wait("the empty card") { self.placement() == nil }
     }
 
@@ -326,19 +311,20 @@ final class AlertsTests: PanelCase {
         try await wait("the sheet closes") { self.model.openSheetID == nil }
     }
 
-    func testAnAddWithTheSameIdChangesTheAlertInPlaceAndTheFirstCallerGetsTheAnswer() async throws {
+    func testAnAddWithTheSameIdChangesTheAlertInPlaceAndEachCallerGetsTheAnswer() async throws {
         try await openPanel()
         let first = try await ask(push, id: "deploy")
         try await selectAlerts(pages: 1)
 
-        let again = try await alerts(["add", "title=Push now?", "reject=Stop", "approve=Push", "id=deploy"])
+        let again = Task { try await self.alerts(["add", "title=Push now?", "reject=Stop", "approve=Push", "id=deploy"]) }
 
-        XCTAssertEqual(values(of: again)["id"], ["deploy"])
         try await wait("the new title") { self.run?.state.face.node("local.deploy.title")?.block.value("value") == "Push now?" }
         XCTAssertEqual(pages(), ["local.deploy"])
         XCTAssertTrue(key("return", isCommand: true))
-        let approved = try await first.value
-        XCTAssertEqual(values(of: approved), ["button": ["approve"]])
+        for caller in [first, again] {
+            let approved = try await caller.value
+            XCTAssertEqual(values(of: approved), ["button": ["approve"]])
+        }
     }
 
     func testRemoveEndsTheWaitingCallAsClosedWithExitCode4() async throws {
@@ -351,8 +337,6 @@ final class AlertsTests: PanelCase {
         let ended = try await asked.value
         XCTAssertEqual(ended.code, 4)
         XCTAssertEqual(ended.errors, "The alert push was closed.\n")
-        try await answered("push", ["status": ["closed"], "fields": [""]])
-        try await answered("never-sent", ["status": ["closed"], "fields": [""]])
         let again = try await alerts(["remove", "id=push"])
         XCTAssertEqual(again.errors, "No alert waits with the id push.\n")
     }
@@ -370,25 +354,11 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(pages(), ["local.\(tell)"])
         let listed = try await alerts(["list"])
         XCTAssertEqual(values(of: listed)["id"], [tell])
-        try await answered("push", ["status": ["closed"], "fields": [""]])
         let again = try await ask(push, id: "push")
         try await selectAlerts(pages: 2)
         XCTAssertTrue(key("return", isCommand: true))
         let approved = try await again.value
         XCTAssertEqual(values(of: approved), ["button": ["approve"]])
-        asked.cancel()
-    }
-
-    func testALinkIsAnOpenButtonBesideTheAnswersOnTheCardAndAtTheFootOfTheSheet() async throws {
-        try await openPanel()
-        let asked = try await ask(push + ["link=openspot://store/cups"], id: "push")
-        try await selectAlerts(pages: 1)
-
-        XCTAssertEqual(run?.state.face.node("local.push.link")?.block.value("action"), "store open cups")
-        XCTAssertEqual(run?.state.face.node("local.push.link")?.parent, "local.push.lead")
-        model.press("alerts")
-        try await wait("the foot of the ask") { self.model.openParts?.parts.map(\.id) == ["local.push.entry.link", "local.push.entry.reject", "local.push.entry.approve"] }
-        XCTAssertEqual(sheetPart("local.push.entry.link")?.title, "Open")
         asked.cancel()
     }
 
@@ -404,7 +374,6 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(expired.code, 0, expired.errors)
         let ended = try await asked.value
         XCTAssertEqual(ended.code, 5)
-        try await answered("push", ["status": ["timeout"], "fields": [""]])
         try await wait("the empty card") { self.placement() == nil }
     }
 
@@ -415,10 +384,6 @@ final class AlertsTests: PanelCase {
             (["form=field=note\n"], "An alert with a form needs approve, or a button in its view, which sends the answer."),
             (["approve=Go", "view=button=go\n"], "A view holds its own buttons, such as a button=approve block, so leave out approve and reject."),
             (["timeout=2d"], "timeout takes a time of up to 24 hours, such as 90s, 10m or 2h: 2d"),
-            (["link=https://example.com"], "link takes openspot://store/<id>: https://example.com"),
-            (["link=openspot://install?from=https://example.com/a.spot"], "link takes openspot://store/<id>: openspot://install?from=https://example.com/a.spot"),
-            (["link=openspot://store/a --file"], "link takes openspot://store/<id>: openspot://store/a --file"),
-            (["link=openspot://store/cups", "view=text=words\nvalue=Hi\n"], "A view is the whole card, so an alert with one takes no link."),
             (["id=a b"], "An id takes 1 to 64 letters, digits, ., - or _: a b"),
         ]
 
@@ -485,7 +450,7 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(run?.sheetState.subtitle, "1 ask · 1 tell")
         XCTAssertEqual(model.openItems?.shown.map(\.run), ["local.push.entry", "local.\(id).entry"])
         XCTAssertEqual(listed("local.\(id).entry")?.subtitle, "CI · 412 tests")
-        XCTAssertEqual(listed("local.push.entry")?.number?.text, "10m left")
+        XCTAssertEqual(listed("local.push.entry")?.number?.text, "10 min left")
         XCTAssertEqual(listed("local.\(id).entry")?.number?.text, "just now")
         XCTAssertEqual(listed("local.push.entry")?.openTitle, "Answer…")
         asked.cancel()

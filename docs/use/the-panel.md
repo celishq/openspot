@@ -60,7 +60,6 @@ in orange in the last minute.
   for the other one. Return opens the Alerts sheet. Each button shows its key while you select the card.
 - To answer an alert with fields, press `⌘` Return or click Answer…. Its page opens in the sheet. Fill in the fields, then
   click its main button, or press `⌘` Return. A required field keeps the button off until you fill it in.
-- To look at what an alert is about before you answer, click its arrow, or Open in the sheet. The alert stays.
 - To dismiss an alert with no buttons, select it and press `⌫`, or click its ✕.
 - When more than one alert waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
 - To see every alert that waits, open Alerts from the search. Its sheet lists what asks you, then what tells you, each

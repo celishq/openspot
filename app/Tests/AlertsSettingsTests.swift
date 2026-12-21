@@ -68,7 +68,7 @@ final class AlertsSettingsTests: PanelCase {
 
         XCTAssertEqual(try item("CI").isOn, true)
         XCTAssertEqual(try item("Home server").isOn, false)
-        XCTAssertEqual(try item("CI").subtitle, "Sent 2h ago")
+        XCTAssertEqual(try item("CI").subtitle, "Sent 2 h ago")
         XCTAssertEqual(try item("Home server").subtitle, "Never sent")
         XCTAssertEqual(try row("senders").detail?.isEmpty, false)
         XCTAssertEqual(book.settingItems["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
