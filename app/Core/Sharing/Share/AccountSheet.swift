@@ -1,8 +1,8 @@
 import Foundation
 import Synchronization
 
-public actor ShareSetup {
-    public static let id = "openspot/share-setup"
+public actor AccountSheet {
+    public static let id = "openspot/account-sheet"
     public static let stepView = "openspot:share-step"
     static let stepKind = "step"
 
@@ -46,7 +46,7 @@ public actor ShareSetup {
     public nonisolated var spot: Spot {
         Spot(
             id: Self.id, name: "Account", url: URL(fileURLWithPath: NSTemporaryDirectory()), kind: .list, symbol: "person.crop.circle", triggers: .sheet,
-            isFound: false, order: .max, host: .shareSetup(self), isOnPanel: false, views: [Self.stepKind: Self.stepView, SharedSpot.stampKind: SharedSpot.stampView]
+            isFound: false, order: .max, host: .accountSheet(self), isOnPanel: false, views: [Self.stepKind: Self.stepView, SharedSpot.stampKind: SharedSpot.stampView]
         ).builtIn()
     }
 
@@ -166,8 +166,8 @@ public actor ShareSetup {
     }
 }
 
-extension ShareSetup: Equatable {
-    public static func == (left: ShareSetup, right: ShareSetup) -> Bool {
+extension AccountSheet: Equatable {
+    public static func == (left: AccountSheet, right: AccountSheet) -> Bool {
         left === right
     }
 }

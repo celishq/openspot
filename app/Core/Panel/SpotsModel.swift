@@ -168,7 +168,7 @@ public final class SpotsModel {
     public let toasts: Toasts
     public let waitLine: WaitLine
     public var reviewed: ReviewSpot?
-    @ObservationIgnored var shareSetup: ShareSetup?
+    @ObservationIgnored var accountSheet: AccountSheet?
     @ObservationIgnored public internal(set) var sharedSpot: SharedSpot?
     @ObservationIgnored var sharing: Set<String> = []
     public var isFirstLaunch = false
