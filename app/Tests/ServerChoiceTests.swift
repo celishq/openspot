@@ -6,9 +6,9 @@ final class ServerChoiceTests: XCTestCase {
         let feedback = try XCTUnwrap(URL(string: "https://api.openspot.sh/spots/feedback"))
         let other = try XCTUnwrap(URL(string: "https://example.com/spots/feedback"))
 
-        XCTAssertEqual(ServerChoice(api: ListedServer.local.offer.api).reached(feedback).absoluteString, "http://localhost:8792/spots/feedback")
-        XCTAssertEqual(ServerChoice(api: ListedServer.production.offer.api).reached(feedback), feedback)
-        XCTAssertEqual(ServerChoice(api: ListedServer.local.offer.api).reached(other), other)
+        XCTAssertEqual(ServerChoice(api: OpenspotServers.local.api).reached(feedback).absoluteString, "http://localhost:8792/spots/feedback")
+        XCTAssertEqual(ServerChoice(api: OpenspotServers.production.api).reached(feedback), feedback)
+        XCTAssertEqual(ServerChoice(api: OpenspotServers.local.api).reached(other), other)
     }
 
     func testOnlyAnApiOnLocalhostIsLocal() {

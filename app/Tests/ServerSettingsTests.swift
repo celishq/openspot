@@ -3,20 +3,61 @@ import XCTest
 
 @MainActor
 final class ServerSettingsTests: PanelCase {
+    override var environment: [String: String] {
+        super.environment.merging(["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_REGISTRIES": "handles.test"]) { _, given in given }
+    }
+
     override func setUp() async throws {
         try await super.setUp()
         takeCalls()
-        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, api: ListedServer.production.offer.api).sharing(model.files.fetch.choice)
+        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, api: OpenspotServers.production.api).sharing(model.files.fetch.choice)
         await model.reload()
     }
 
-    private func choose(_ server: ListedServer) async {
-        await model.settingsBook.read()
-        await model.settingsBook.add(server: server)
-        await model.settingsBook.choose(server: server.address)
+    private var book: SettingsBook {
+        model.settingsBook
     }
 
-    func testASpotsFetchOfOpenspotsApiGoesToTheApiOfTheChosenServer() async throws {
+    private func row(_ key: String) async throws -> SettingRow {
+        await book.read()
+        return try XCTUnwrap(book.rows.row("openspot/\(key)"))
+    }
+
+    func testARowFromTheEnvironmentNamesItsVariableAndTheOthersDoNot() async throws {
+        let registries = book.entries(of: try await row("registries"))
+        let stores = book.entries(of: try await row("stores"))
+        let alerts = book.entries(of: try await row("alerts-server"))
+
+        XCTAssertEqual(registries.map(\.text), ["handles.test"])
+        XCTAssertEqual(registries.map(\.setBy), ["Set by OPENSPOT_REGISTRIES"])
+        XCTAssertEqual(stores.first?.title, "ws://relay.test")
+        XCTAssertEqual(stores.map(\.setBy), ["Set by OPENSPOT_RELAY"])
+        XCTAssertEqual(alerts.map(\.setBy), [nil])
+    }
+
+    func testUseKeepsYourAlertsServerAndResetGoesBackToTheBuilds() async throws {
+        let before = book.entries(of: try await row("alerts-server"))
+
+        await book.add("localhost:8792", to: try await row("alerts-server"))
+        let local = book.entries(of: try await row("alerts-server"))
+        let reached = model.files.fetch.choice.api
+        await book.add("api.example.com", to: try await row("alerts-server"))
+        let own = book.entries(of: try await row("alerts-server"))
+        await book.remove("https://api.example.com", from: try await row("alerts-server"))
+        let after = book.entries(of: try await row("alerts-server"))
+
+        XCTAssertEqual(before.map(\.text), [OpenspotServers.test.api])
+        XCTAssertEqual(before.map(\.isDefault), [true])
+        XCTAssertEqual(local.map(\.text), ["http://localhost:8792"])
+        XCTAssertEqual(reached, "http://localhost:8792")
+        XCTAssertEqual(own.map(\.text), ["https://api.example.com"])
+        XCTAssertEqual(own.map(\.isDefault), [false])
+        XCTAssertEqual(after, before)
+        XCTAssertEqual(model.files.config.read().alertsServer, nil)
+        XCTAssertEqual(model.files.fetch.choice.api, OpenspotServers.test.api)
+    }
+
+    func testASpotsFetchOfOpenspotsApiGoesToYourAlertsServer() async throws {
         let api = "https://\(UUID().uuidString.lowercased()).example.com"
         FakeWeb.answers.withLock { $0[api + "/alerts"] = .init(status: 200, body: Data("ok".utf8), headers: [:]) }
         try """
@@ -29,21 +70,12 @@ final class ServerSettingsTests: PanelCase {
 
         """.writeInline(to: spots.spotFile("fetcher", extension: "js"), toml: "[uses.network]\n\"api.openspot.sh\" = \"Reads your alerts.\"\n[on]\nsearch = true\n")
 
-        await choose(ListedServer(address: "spots.example.com", offer: ServerOffer(api: api)))
+        await book.add(api, to: try await row("alerts-server"))
         await model.reload()
         let run = try XCTUnwrap(model.runsByID["fetcher"])
         run.answer("alerts")
         try await wait("the answer") { run.answers.map(\.run) == ["alerts"] }
 
         XCTAssertEqual(run.answers.first?.title, "ok \(api)/alerts")
-    }
-
-    func testTheStoreAndTheHandlesReadTheChosenServer() async throws {
-        await choose(ListedServer(address: "example.com", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.example.com", blossom: "https://blossom.example.com"), handles: "example.com")))
-        let store = model.files.defaultStore(in: model.files.config.read())
-        let registries = model.files.readRegistries().map(\.domain)
-
-        XCTAssertEqual([store.relay.absoluteString, store.blossom.absoluteString], ["wss://relay.example.com", "https://blossom.example.com"])
-        XCTAssertEqual(registries.first, "example.com")
     }
 }

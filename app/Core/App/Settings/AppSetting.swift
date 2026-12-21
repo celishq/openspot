@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme, registries, stores, alertsServer = "alerts-server"
 
     static let name = "Openspot"
 
@@ -32,6 +32,9 @@ enum AppSetting: String, CaseIterable {
         case .autoUpdate: "Update automatically"
         case .link: "Use openspot in Terminal"
         case .theme: "Theme"
+        case .registries: "Handle registries"
+        case .stores: "Stores"
+        case .alertsServer: "Alerts"
         }
     }
 
@@ -42,6 +45,9 @@ enum AppSetting: String, CaseIterable {
         case .undo: "How long you have to undo a deletion"
         case .autoUpdate: "If this is off, Openspot only tells you about a new version"
         case .link: "The command line tool"
+        case .registries: "Domains that confirm a handle, in order, after the default"
+        case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
+        case .alertsServer: "Where your senders' alerts arrive"
         default: nil
         }
     }
@@ -57,6 +63,9 @@ enum AppSetting: String, CaseIterable {
         case .autoUpdate: "arrow.triangle.2.circlepath"
         case .link: "terminal"
         case .theme: "paintpalette"
+        case .registries: "checkmark.seal"
+        case .stores: "storefront"
+        case .alertsServer: "bell"
         }
     }
 
@@ -65,6 +74,8 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .key
         case .slow, .login, .autoUpdate, .link: .toggle
         case .restore, .undo, .theme: .choice
+        case .alertsServer: .field
+        case .registries, .stores: .list
         }
     }
 
@@ -73,7 +84,7 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .keyboard
         case .theme: .look
         case .restore, .undo, .login, .autoUpdate, .link: .general
-        case .slow: .developer
+        case .slow, .registries, .stores, .alertsServer: .developer
         }
     }
 
@@ -87,8 +98,9 @@ enum AppSetting: String, CaseIterable {
 
     static func rows(_ values: [AppSetting: String]) -> [SettingRow] {
         allCases.compactMap { setting in
-            guard values[setting] != nil else { return nil }
-            return SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: values[setting], kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options)
+            values[setting].map {
+                SettingRow(spot: ReservedSetting.appSpot, name: name, key: setting.rawValue, title: setting.title, value: $0, kind: setting.kind, section: setting.section, icon: setting.icon, detail: setting.detail, options: setting.options)
+            }
         }
     }
 }

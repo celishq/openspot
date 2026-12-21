@@ -262,45 +262,36 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
-        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow"])
-        XCTAssertFalse(book.rows.rows(in: .general).contains { $0.key == "slow" })
+        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow", "registries", "stores", "alerts-server"])
+        XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores", "alerts-server"].contains($0.key) })
     }
 
-    func testTheDeveloperPageListsTheServersOfTheBuildWithTheChosenOne() async throws {
+    func testAStoreAddedInSettingsIsKeptInTheConfigAndRemovedAgain() async throws {
         await read()
+        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
 
-        XCTAssertEqual(book.servers, model.files.serverList(in: Config()))
-        XCTAssertEqual(book.servers?.chosen, model.files.servers.chosen)
+        await book.add("wss://relay.test https://blobs.test", to: row)
+        let added = model.files.config.read().stores
+        await book.remove("wss://relay.test https://blobs.test", from: row)
+
+        XCTAssertEqual(added, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
+        XCTAssertEqual(model.files.config.read().stores, [])
     }
 
-    func testAServerIsAddedChosenAndRemovedInTheConfig() async throws {
-        let example = ListedServer(address: "spots.example.com", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"), handles: "example.com"))
+    func testTheStoresListTheDefaultFirstWithItsRelayOverItsBlossomAndThenTheAddedOnes() async throws {
         await read()
+        let row = try XCTUnwrap(book.rows.row("openspot/stores"))
 
-        await book.add(server: example)
-        let added = model.files.serverList(in: model.files.config.read())
-        await book.choose(server: example.address)
-        let chosen = model.files.serverList(in: model.files.config.read()).chosen
-        await book.remove(server: example.address)
-
-        XCTAssertEqual(added.all.last, example)
-        XCTAssertEqual(chosen, example)
-        XCTAssertFalse(model.files.serverList(in: model.files.config.read()).all.contains(example))
-        XCTAssertEqual(book.servers?.chosen, book.servers?.all.first)
-        XCTAssertTrue(model.files.stores(in: added.all.isEmpty ? Config() : model.files.config.read()).all.allSatisfy { $0.relay != "wss://relay.test" })
-    }
-
-    func testTheLastServerIsKept() async throws {
+        await book.add("wss://relay.test https://blobs.test", to: row)
         await read()
-        for server in book.servers?.all.dropFirst() ?? [] { await book.remove(server: server.address) }
-        let last = try XCTUnwrap(book.servers?.all.first)
+        let entries = book.entries(of: try XCTUnwrap(book.rows.row("openspot/stores")))
 
-        await book.remove(server: last.address)
-
-        XCTAssertEqual(book.servers?.all, [last])
+        XCTAssertEqual(entries.map(\.isDefault), [true, false])
+        XCTAssertEqual(entries.last.map { [$0.title, $0.line] }, ["wss://relay.test", "https://blobs.test"])
+        XCTAssertEqual(entries.first?.title, model.files.defaultStore(in: model.files.config.read()).relay.absoluteString)
     }
 
-    func testAnOpenStoreReadsAgainWhenAServerIsAdded() async throws {
+    func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
         await model.reload()
         model.openHub()
         await model.storeOpening?.value
@@ -309,7 +300,7 @@ final class SettingsBookTests: PanelCase {
         try await wait("the store's first read") { store.reads > 0 }
         let before = store.reads
 
-        await book.add(server: ListedServer(address: "relay.test", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"))))
+        await book.add("wss://relay.test https://blobs.test", to: try XCTUnwrap(book.rows.row("openspot/stores")))
 
         try await wait("the store reads again") { store.reads > before }
     }

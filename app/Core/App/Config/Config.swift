@@ -25,7 +25,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var spotServers: [KeptSpotServer] = []
     public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
-    public private(set) var serverList: ServerList?
+    public private(set) var alertsServer: String?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -54,9 +54,9 @@ public struct Config: Equatable, Sendable {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, ListedServer.table, "stores", SearchChoices.hiddenTable]
+        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + [Self.registriesKey, "careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -69,17 +69,6 @@ public struct Config: Equatable, Sendable {
         spotServers = document.tables(named: KeptSpotServer.table).compactMap { table in
             KeptSpotServer(table) ?? unread(table, "config.toml: a spot server needs a host, such as \"example.com\".")
         }
-        var listed: [ListedServer] = []
-        var chosen: ListedServer?
-        for table in document.tables(named: ListedServer.table) {
-            guard let server = ListedServer(table) else {
-                faults.append("config.toml: a server needs an address, such as \"example.com\".")
-                continue
-            }
-            listed.append(server)
-            if case .boolean(true)? = table["chosen"] { chosen = server }
-        }
-        if let first = listed.first { serverList = ServerList(servers: listed, chosen: chosen ?? first) }
         for table in document.tables(named: "stores") {
             guard let store = store(of: table) else { continue }
             if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
@@ -119,11 +108,16 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: fault(.undo, "is \(Self.undoTimes.map { "\"\($0.name)\"" }.joined(separator: ", ")).")
         }
-        switch document.values[Self.registriesKey] {
+        switch document.values[AppSetting.registries.rawValue] {
         case .strings(let domains)?: registries = domains
         case .string(let domain)?: registries = [domain]
         case nil: break
-        default: faults.append("config.toml: \(Self.registriesKey) is a list of domains, such as [\"openspot.sh\"].")
+        default: fault(.registries, "is a list of domains, such as [\"openspot.sh\"].")
+        }
+        switch document.values[AppSetting.alertsServer.rawValue] {
+        case .string(let address)? where ServerAddress.api(address) != nil: alertsServer = ServerAddress.api(address)
+        case nil: break
+        default: fault(.alertsServer, "is an https address, or an http address on localhost, such as \"https://api.example.com\".")
         }
         switch document.values["columns"] {
         case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
@@ -152,7 +146,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + (serverList.map { list in list.all.map { $0.table(isChosen: $0.address == list.chosen.address) } } ?? []) + [defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) } + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
         return document.text
     }
 
@@ -221,17 +215,18 @@ public struct Config: Equatable, Sendable {
         kept.set(AppSetting.undo.rawValue, to: .string(name))
     }
 
-    private static let registriesKey = "registries"
-    func changesServers(from other: Config) -> Bool {
-        serverList != other.serverList || defaultStore != other.defaultStore || stores != other.stores || registries != other.registries
+    public mutating func set(registries domains: [String]) {
+        registries = domains
+        kept.set(AppSetting.registries.rawValue, to: .strings(domains))
     }
 
-    public mutating func set(servers list: ServerList) {
-        serverList = list
-        defaultStore = nil
-        registries = nil
-        stores = []
-        kept.remove(Self.registriesKey)
+    public mutating func set(stores: [StoreAddress]) {
+        self.stores = stores
+    }
+
+    public mutating func set(alertsServer address: String?) {
+        alertsServer = address
+        if let address { kept.set(AppSetting.alertsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.alertsServer.rawValue) }
     }
 
     var authorizedSpotServers: Set<AuthorizedHost> {

@@ -10,10 +10,7 @@ public final class SettingsBook {
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     public internal(set) var settingItems: [String: SettingItems] = [:]
-    public private(set) var servers: ServerList?
-    public private(set) var serverLine: String?
-    public internal(set) var checks: [String: ServerCheck] = [:]
-    @ObservationIgnored var checkOrder: [String] = []
+    private(set) var listDefaults: [String: [SettingsListEntry]] = [:]
     public internal(set) var author: Author?
     private var settledAuthor: String?
 
@@ -195,8 +192,7 @@ public final class SettingsBook {
             account = next.account
             model?.storeWatch?.wake()
         }
-        if next.servers != servers { servers = next.servers }
-        if next.serverLine != serverLine { serverLine = next.serverLine }
+        if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
         if !isIndexed { index = nextIndex }
         take(rows: rows.all)
     }
@@ -207,7 +203,6 @@ public final class SettingsBook {
         target = nil
         keyboard.end()
         page = next
-        if next == .top(.developer) { checkServers() }
     }
 
     func reveal(_ row: SettingRow) {
@@ -294,6 +289,12 @@ public final class SettingsBook {
 
     public func items(of row: SettingRow) -> [String] {
         value(of: row).items
+    }
+
+    public func entries(of row: SettingRow) -> [SettingsListEntry] {
+        let defaults = row.isOfApp ? listDefaults[row.key] ?? [] : []
+        let own = row.kind == .list ? items(of: row) : [value(of: row).text].filter { !$0.isEmpty }
+        return (row.kind == .list || own.isEmpty ? defaults : []) + own.map { SettingsListEntry(text: $0, isDefault: false) }
     }
 
     public func add(_ item: String, to row: SettingRow) async {

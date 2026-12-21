@@ -10,7 +10,7 @@ struct SettingsValueTable: View {
 
     var body: some View {
         let values = book.items(of: row)
-        SettingsTable(selected: $selected, add: "Add Value", canAdd: !draft.trimmingCharacters(in: .whitespaces).isEmpty, remove: "Remove Value", onAdd: add) { value in
+        SettingsTable(selected: $selected, add: "Add Value", canAdd: !draft.trimmingCharacters(in: .whitespaces).isEmpty, remove: "Remove Value", canRemove: !isTyping, onAdd: add) { value in
             Task { await book.remove(value, from: row) }
         } rows: {
             ForEach(values, id: \.self) { value in

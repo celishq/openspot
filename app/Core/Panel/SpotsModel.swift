@@ -372,7 +372,7 @@ public final class SpotsModel {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
-            if kept.config.changesServers(from: oldValue.config) { files.fetch.choice.take(api: files.offer(in: kept.config).api) }
+            if kept.config.alertsServer != oldValue.config.alertsServer { files.fetch.choice.take(api: files.chosen(in: kept.config).api) }
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
@@ -572,7 +572,7 @@ public final class SpotsModel {
 
     public func configChanged(_ change: ConfigChange, to sent: KeptConfig) {
         let next = files.config.readKept(unlessCurrent: sent)
-        if next.config.changesServers(from: config), let store = hubStore { Task { await store.read() } }
+        if next.config.stores != config.stores, let store = hubStore { Task { await store.read() } }
         if case .spots(let ids) = change {
             let id = selectedEntry?.id
             reload(patching: Set(ids), to: next)

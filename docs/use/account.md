@@ -36,7 +36,7 @@ Your handle names you on the stamp of each spot you share. Under it are your sho
 started, as in Settings › Account. A confirmed handle has `✓ openspot.sh` beside it. Elsewhere, a handle that isn't
 confirmed reads `@alice·k3j9ab`, with the first six characters of the account's id.
 
-To use another registry than `openspot.sh`, add its server in Settings › Developer › Servers, and choose it.
+To use another registry than `openspot.sh`, add it in Settings › Developer › Handle registries.
 
 ## Change your chop
 

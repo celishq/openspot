@@ -19,18 +19,18 @@ public struct RelayStore: Hashable, Sendable {
         self.init(relay: relay, blossom: blossom, keptIn: stores, isDefault: isDefault)
     }
 
-    public static func all(environment: [String: String], config: Config, servers: ServerList, keptIn stores: URL) -> [RelayStore] {
+    public static func all(environment: [String: String], config: Config, servers: OpenspotServers, keptIn stores: URL) -> [RelayStore] {
         let addresses = addresses(environment: environment, config: config, servers: servers)
         return [defaultStore(environment: environment, config: config, servers: servers, keptIn: stores)] + addresses.added.compactMap { RelayStore(address: $0, keptIn: stores, isDefault: false) }
     }
 
-    public static func addresses(environment: [String: String], config: Config, servers: ServerList) -> DefaultedList<StoreAddress> {
-        ServerList.read(config, builtIn: servers).stores(build: servers.chosen.offer, environment: environment)
+    public static func addresses(environment: [String: String], config: Config, servers: OpenspotServers) -> DefaultedList<StoreAddress> {
+        DefaultedList(defaults: [servers.chosen(in: config, environment: environment).store], added: config.stores, key: \.relay)
     }
 
-    public static func defaultStore(environment: [String: String], config: Config, servers: ServerList, keptIn stores: URL) -> RelayStore {
-        let address = addresses(environment: environment, config: config, servers: servers).defaults.first
-        return address.flatMap { RelayStore(address: $0, keptIn: stores, isDefault: true) } ?? RelayStore(address: ListedServer.production.offer.store!, keptIn: stores, isDefault: true)!
+    public static func defaultStore(environment: [String: String], config: Config, servers: OpenspotServers, keptIn stores: URL) -> RelayStore {
+        let address = addresses(environment: environment, config: config, servers: servers).defaults[0]
+        return RelayStore(address: address, keptIn: stores, isDefault: true) ?? RelayStore(address: servers.store, keptIn: stores, isDefault: true)!
     }
 
     public var name: String {

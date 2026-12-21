@@ -124,6 +124,7 @@ The sender takes the same inputs as `add`, one per line, such as `title=`, `appr
 - Your Mac reads new alerts when you open the panel, and each minute while it's open.
 - An answer goes back to the sender, and the alert leaves each of your Macs.
 - To remove a sender, select it and click −, or press `⌘⌫`. Its token stops working.
+- Alerts arrive at `api.openspot.sh`. To use a server of your own, see [Choose the servers of Openspot](change-settings.md#choose-the-servers-of-openspot).
 
 A sender waits for your answer in the same way:
 

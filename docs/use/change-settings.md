@@ -102,16 +102,13 @@ secrets from the Keychain, then quits. The next time you open it, it starts as i
 
 ## Choose the servers of Openspot
 
-A server is one address, such as `openspot.sh`, that offers a store, handles and Alerts. Settings › Developer › Servers
-lists each server that Openspot uses. Each server adds its store to the Store and its registry to the ones that confirm
-a handle. The chosen server, the one with the filled circle, is the one Openspot uses first: its store is the default
-store, its registry confirms your handle, and its API answers Alerts. A green dot shows a server that answered when you
-opened the page.
+Settings › Developer names each server that Openspot reaches. Openspot's own shows Default.
 
-- To add a server, click + and type its address. Openspot asks the server what it offers, and Add waits until it
-  answers. For a server that doesn't say what it offers, click Separate addresses and type its relay and its Blossom
-  server.
-- To choose a server, click its circle.
-- To remove a server, select it and click −, or press `⌘⌫`. You can remove `openspot.sh` too, but not the last server.
+- **Handle registries** confirm a handle, in order, after the default. To add one, type its domain and click Add Registry.
+- **Stores** each show in their own section of the Store. To add one, type its relay and its Blossom server, and click
+  Add Store.
+- **Alerts** is where your senders' alerts arrive. To use your own server, type its address and click Use. An address
+  with no `https://` reads as https, and `localhost` with a port reads as http. To go back to Openspot's, click Reset.
 
-An address with no `https://` reads as https, and `localhost` with a port reads as http. A change takes effect at once.
+To remove a registry or a store, click its trash button. A server that the environment sets, such as with
+`OPENSPOT_RELAY`, says so under its row, and you can't change it here. A change takes effect at once.

@@ -112,9 +112,9 @@ public struct SpotLock: Equatable, Sendable {
     let fetch: Fetch
     let account: AccountStore?
     let config: ConfigFile?
-    let servers: ServerList
+    let servers: OpenspotServers
 
-    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: ServerList = .builtIn()) {
+    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: OpenspotServers = .of()) {
         self.url = url
         self.environment = environment
         self.network = network
@@ -128,7 +128,7 @@ public struct SpotLock: Equatable, Sendable {
         one.url == other.url && one.environment == other.environment && one.config == other.config
     }
 
-    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: ServerList = .builtIn()) -> SpotLock {
+    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: OpenspotServers = .of()) -> SpotLock {
         SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, fetch: fetch, account: account, config: config, servers: servers)
     }
 
