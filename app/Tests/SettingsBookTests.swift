@@ -270,7 +270,7 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(book.servers, model.files.serverList(in: Config()))
-        XCTAssertEqual(book.servers?.chosen.offer, ServerOffer(servers: model.files.servers))
+        XCTAssertEqual(book.servers?.chosen.offer, model.files.servers)
     }
 
     func testAServerIsAddedChosenAndRemovedInTheConfig() async throws {

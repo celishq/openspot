@@ -5,7 +5,7 @@ public struct AuthorizedHost: Hashable, Comparable, Sendable {
 
     init?(text: String) {
         let text = text.lowercased()
-        guard OpenspotServers.isLocal(text) || text.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?$"#, options: .regularExpression) != nil else { return nil }
+        guard ServerOffer.isLocal(text) || text.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?$"#, options: .regularExpression) != nil else { return nil }
         self.text = text
     }
 

@@ -1,13 +1,13 @@
 import Foundation
 
 public enum OpenspotServer: String, CaseIterable, Sendable {
-    case relay, blossom, registry, api
+    case relay, blossom, handles, api
 
     private var variable: String? {
         switch self {
         case .relay: "OPENSPOT_RELAY"
         case .blossom: "OPENSPOT_BLOSSOM"
-        case .registry: "OPENSPOT_REGISTRIES"
+        case .handles: "OPENSPOT_REGISTRIES"
         case .api: nil
         }
     }
@@ -16,7 +16,7 @@ public enum OpenspotServer: String, CaseIterable, Sendable {
         switch self {
         case .relay: "the store's relay"
         case .blossom: "the store's Blossom server"
-        case .registry: "the handle registries"
+        case .handles: "the handle registries"
         case .api: "the API server"
         }
     }
@@ -34,17 +34,17 @@ public enum OpenspotServer: String, CaseIterable, Sendable {
         switch self {
         case .relay: ServerAddress.relay(address)
         case .blossom: ServerAddress.web(address)
-        case .registry: ServerAddress.domain(address)
+        case .handles: ServerAddress.domain(address)
         case .api: ServerAddress.web(address).flatMap { URL(string: $0).flatMap { $0.query == nil ? Server(url: $0) : nil } == nil ? nil : $0 }
         }
     }
 
-    public func address(in servers: OpenspotServers) -> String {
+    public func address(in offer: ServerOffer) -> String? {
         switch self {
-        case .relay: servers.store.relay
-        case .blossom: servers.store.blossom
-        case .registry: servers.registry
-        case .api: servers.api
+        case .relay: offer.store?.relay
+        case .blossom: offer.store?.blossom
+        case .handles: offer.handles
+        case .api: offer.api
         }
     }
 }

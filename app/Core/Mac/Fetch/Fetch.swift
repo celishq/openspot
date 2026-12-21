@@ -10,7 +10,7 @@ public struct Fetch: Sendable {
     let wait: TimeInterval
     public let choice: ServerChoice
 
-    public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30, servers: OpenspotServers = .of()) {
+    public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30, servers: ServerOffer = .of()) {
         self.init(configuration: configuration, wait: wait, choice: ServerChoice(build: servers))
     }
 
@@ -20,7 +20,7 @@ public struct Fetch: Sendable {
         self.choice = choice
     }
 
-    var servers: OpenspotServers {
+    var servers: ServerOffer {
         choice.servers
     }
 

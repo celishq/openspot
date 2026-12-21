@@ -24,7 +24,7 @@ public struct AccountHandle: Equatable, Sendable {
     }
 
     public static func isDomain(_ text: String) -> Bool {
-        OpenspotServers.isLocal(text) || text.contains(".") && !text.hasPrefix(".") && !text.hasSuffix(".") && text.allSatisfy(domainLetters.contains)
+        ServerOffer.isLocal(text) || text.contains(".") && !text.hasPrefix(".") && !text.hasSuffix(".") && text.allSatisfy(domainLetters.contains)
     }
 
     public static func suggestion(from name: String) -> String {

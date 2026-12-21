@@ -34,7 +34,7 @@ public struct RelayStore: Hashable, Sendable {
         config: Config,
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> DefaultedList<StoreAddress> {
-        let build = OpenspotServers.of(devState: devState)
+        let build = ServerOffer.of(devState: devState)
         return ServerList.read(config, builtIn: ListedServer.builtIn(build: build, devState: devState), build: build).stores(build: build, environment: environment)
     }
 
@@ -44,8 +44,8 @@ public struct RelayStore: Hashable, Sendable {
         keptIn stores: URL,
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> RelayStore {
-        let address = addresses(environment: environment, config: config, devState: devState).defaults[0]
-        return RelayStore(address: address, keptIn: stores, isDefault: true) ?? RelayStore(address: OpenspotServers.of(devState: devState).store, keptIn: stores, isDefault: true)!
+        let address = addresses(environment: environment, config: config, devState: devState).defaults.first
+        return address.flatMap { RelayStore(address: $0, keptIn: stores, isDefault: true) } ?? RelayStore(address: ServerOffer.production.store!, keptIn: stores, isDefault: true)!
     }
 
     public var name: String {

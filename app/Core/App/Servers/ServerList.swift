@@ -9,13 +9,13 @@ public struct ServerList: Equatable, Sendable {
         self.chosen = servers.first { $0.address == chosen.address } ?? servers.first ?? chosen
     }
 
-    public static func read(_ config: Config, builtIn: [ListedServer], build: OpenspotServers) -> ServerList {
+    public static func read(_ config: Config, builtIn: [ListedServer], build: ServerOffer) -> ServerList {
         if !config.openspotServers.isEmpty {
             let chosen = config.openspotServers.first { $0.address == config.chosenServer } ?? config.openspotServers[0]
             return ServerList(servers: config.openspotServers, chosen: chosen)
         }
         var servers = builtIn
-        var chosen = builtIn.first { $0.offer == ServerOffer(servers: build) } ?? builtIn[0]
+        var chosen = builtIn.first { $0.offer == build } ?? builtIn[0]
         for store in [config.defaultStore].compactMap(\.self) + config.stores where !servers.contains(where: { $0.offer.store?.relay == store.relay }) {
             servers.append(ListedServer(address: URL(string: store.relay)?.host() ?? store.relay, offer: ServerOffer(relay: store.relay, blossom: store.blossom, handles: nil, api: nil)))
         }
@@ -27,18 +27,18 @@ public struct ServerList: Equatable, Sendable {
         return ServerList(servers: servers, chosen: chosen)
     }
 
-    public func servers(build: OpenspotServers, environment: [String: String]) -> OpenspotServers {
-        let offered = OpenspotServers(store: chosen.offer.store ?? build.store, registry: chosen.offer.handles ?? build.registry, api: chosen.offer.api ?? build.api)
-        let address = { (server: OpenspotServer) in server.given(in: environment) ?? server.address(in: offered) }
-        return OpenspotServers(store: StoreAddress(relay: address(.relay), blossom: address(.blossom)), registry: address(.registry), api: address(.api))
+    public func offer(build: ServerOffer, environment: [String: String]) -> ServerOffer {
+        let offered = chosen.offer.filled(by: build)
+        let address = { (part: OpenspotServer) in part.given(in: environment) ?? part.address(in: offered) }
+        return ServerOffer(store: address(.relay).flatMap { relay in address(.blossom).map { StoreAddress(relay: relay, blossom: $0) } }, handles: address(.handles), api: address(.api))
     }
 
-    func stores(build: OpenspotServers, environment: [String: String]) -> DefaultedList<StoreAddress> {
-        DefaultedList(defaults: [servers(build: build, environment: environment).store], added: servers.compactMap(\.offer.store), key: \.relay)
+    func stores(build: ServerOffer, environment: [String: String]) -> DefaultedList<StoreAddress> {
+        DefaultedList(defaults: [offer(build: build, environment: environment).store].compactMap(\.self), added: servers.compactMap(\.offer.store), key: \.relay)
     }
 
-    func registries(build: OpenspotServers, environment: [String: String]) -> DefaultedList<String> {
-        let chosen = servers(build: build, environment: environment).registry
+    func registries(build: ServerOffer, environment: [String: String]) -> DefaultedList<String> {
+        let chosen = offer(build: build, environment: environment).handles ?? ""
         let defaults = chosen.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
         return DefaultedList(defaults: defaults, added: servers.compactMap(\.offer.handles).filter(AccountHandle.isDomain)) { $0 }
     }

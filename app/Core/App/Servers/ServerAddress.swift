@@ -40,6 +40,6 @@ public struct ServerAddress: Hashable, Sendable {
     }
 
     private static func scheme(of host: String, local: String, remote: String) -> String {
-        (OpenspotServers.isLocal(host) ? local : remote) + "://"
+        (ServerOffer.isLocal(host) ? local : remote) + "://"
     }
 }

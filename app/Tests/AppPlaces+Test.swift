@@ -26,8 +26,8 @@ extension AppPlaces {
     }
 }
 
-extension OpenspotServers {
-    static let test = OpenspotServers(store: OpenspotServers.of().store, registry: "", api: OpenspotServers.of().api)
+extension ServerOffer {
+    static let test = ServerOffer(store: ServerOffer.of().store, api: ServerOffer.of().api)
 }
 
 extension CommandRequest {

@@ -4,7 +4,7 @@ import XCTest
 final class ServerListTests: XCTestCase {
     private let example = ListedServer(address: "spots.example.com", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.example.com", blossom: "https://blossom.example.com"), handles: "example.com", api: "https://api.example.com"))
 
-    private func list(_ text: String, build: OpenspotServers = .production, devState: String? = nil) -> ServerList {
+    private func list(_ text: String, build: ServerOffer = .production, devState: String? = nil) -> ServerList {
         ServerList.read(Config(text: text), builtIn: ListedServer.builtIn(build: build, devState: devState), build: build)
     }
 
@@ -52,23 +52,24 @@ final class ServerListTests: XCTestCase {
         config.set(servers: ServerList(servers: [.production, example], chosen: example))
         let read = ServerList.read(Config(text: config.text), builtIn: [.production, .local], build: .local)
 
+        XCTAssertTrue(config.text.contains("store = { blossom = \"https://blossom.example.com\", relay = \"wss://relay.example.com\" }"), config.text)
         XCTAssertEqual(read.servers, [.production, example])
         XCTAssertEqual(read.chosen, example)
-        XCTAssertEqual(read.servers(build: .local, environment: [:]), OpenspotServers(store: example.offer.store!, registry: "example.com", api: "https://api.example.com"))
+        XCTAssertEqual(read.offer(build: .local, environment: [:]), ServerOffer(store: example.offer.store!, handles: "example.com", api: "https://api.example.com"))
     }
 
     func testTheChosenServerGivesEachAddressAndTheBuildFillsWhatItLacks() {
         let handles = ListedServer(address: "example.com", offer: ServerOffer(handles: "example.com"))
-        let servers = ServerList(servers: [.production, handles], chosen: handles).servers(build: .production, environment: [:])
+        let servers = ServerList(servers: [.production, handles], chosen: handles).offer(build: .production, environment: [:])
 
-        XCTAssertEqual(servers, OpenspotServers(store: OpenspotServers.production.store, registry: "example.com", api: OpenspotServers.production.api))
+        XCTAssertEqual(servers, ServerOffer(store: ServerOffer.production.store, handles: "example.com", api: ServerOffer.production.api))
     }
 
     func testTheEnvironmentWinsOverTheChosenServerForEachAddress() {
         let environment = ["OPENSPOT_RELAY": "ws://10.0.0.4:8787", "OPENSPOT_REGISTRIES": "a.test, b.test", "OPENSPOT_BLOSSOM": ""]
         let chosen = ServerList(servers: [.production, example], chosen: example)
 
-        XCTAssertEqual(chosen.servers(build: .production, environment: environment), OpenspotServers(store: StoreAddress(relay: "ws://10.0.0.4:8787", blossom: "https://blossom.example.com"), registry: "a.test, b.test", api: "https://api.example.com"))
+        XCTAssertEqual(chosen.offer(build: .production, environment: environment), ServerOffer(store: StoreAddress(relay: "ws://10.0.0.4:8787", blossom: "https://blossom.example.com"), handles: "a.test, b.test", api: "https://api.example.com"))
         XCTAssertEqual(chosen.registries(build: .production, environment: environment).defaults, ["a.test", "b.test"])
         XCTAssertEqual(OpenspotServer.line(in: environment), "OPENSPOT_RELAY sets the store's relay to ws://10.0.0.4:8787. OPENSPOT_REGISTRIES sets the handle registries to a.test, b.test.")
         XCTAssertNil(OpenspotServer.line(in: [:]))
@@ -78,7 +79,7 @@ final class ServerListTests: XCTestCase {
         let list = ServerList(servers: [.production, example, .local], chosen: example)
 
         XCTAssertEqual(list.stores(build: .production, environment: [:]).defaults, [example.offer.store!])
-        XCTAssertEqual(list.stores(build: .production, environment: [:]).added, [OpenspotServers.production.store, OpenspotServers.local.store])
+        XCTAssertEqual(list.stores(build: .production, environment: [:]).added, [ServerOffer.production.store, ServerOffer.local.store])
         XCTAssertEqual(list.registries(build: .production, environment: [:]).all, ["example.com", "openspot.sh", "localhost:8789"])
     }
 

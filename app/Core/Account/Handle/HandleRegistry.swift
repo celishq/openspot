@@ -23,7 +23,7 @@ public struct HandleRegistry: Sendable {
     }
 
     var origin: String {
-        (OpenspotServers.isLocal(domain) ? "http://" : "https://") + domain
+        (ServerOffer.isLocal(domain) ? "http://" : "https://") + domain
     }
 
     public func entry(named name: String) async -> Answer {

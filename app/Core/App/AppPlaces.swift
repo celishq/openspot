@@ -16,7 +16,7 @@ public struct AppPlaces: Sendable {
     public let lock: SpotLock
     public let fetch: Fetch
     public let network: StoreNetwork?
-    public let servers: OpenspotServers
+    public let servers: ServerOffer
     let builtInServers: [ListedServer]
     let relayCopies = RelayCopies()
     let configFolder: URL
@@ -31,7 +31,7 @@ public struct AppPlaces: Sendable {
         disk: any ConfigDisk = LocalDisk(),
         fetch: Fetch = Fetch(),
         network: StoreNetwork? = nil,
-        servers: OpenspotServers = .of(),
+        servers: ServerOffer = .of(),
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) {
         self.fetch = fetch
