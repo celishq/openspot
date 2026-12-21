@@ -5,8 +5,26 @@ public struct ServerAddress: Hashable, Sendable {
 
     public init?(_ typed: String) {
         let trimmed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let server = Server(text: trimmed), server.url.path().isEmpty, server.url.query() == nil else { return nil }
-        text = server.host.lowercased()
+        guard !trimmed.isEmpty, let url = Self.url(of: trimmed), url.path().isEmpty, url.query() == nil, let address = ServerAddress(url: url) else { return nil }
+        self = address
+    }
+
+    init?(url: URL) {
+        guard let host = url.host(), !host.isEmpty, url.user() == nil, url.password() == nil else { return nil }
+        let text = url.port.map { "\(host):\($0)" } ?? host
+        let scheme = url.scheme?.lowercased()
+        guard scheme == "https" || scheme == "http" && Self.isLocal(text) else { return nil }
+        self.text = text.lowercased()
+    }
+
+    static func url(of text: String) -> URL? {
+        let written = text.contains("://") ? text : scheme(of: text.split(separator: "/").first.map(String.init) ?? "", local: "http", remote: "https") + text
+        return URL(string: written.hasSuffix("/") ? String(written.dropLast()) : written)
+    }
+
+    static func isLocal(_ host: String) -> Bool {
+        let parts = host.split(separator: ":", omittingEmptySubsequences: false)
+        return parts.count == 2 && parts[0] == "localhost" && !parts[1].isEmpty && parts[1].allSatisfy { $0.isASCII && $0.isNumber }
     }
 
     public var url: URL {
@@ -40,6 +58,6 @@ public struct ServerAddress: Hashable, Sendable {
     }
 
     private static func scheme(of host: String, local: String, remote: String) -> String {
-        (ServerOffer.isLocal(host) ? local : remote) + "://"
+        (isLocal(host) ? local : remote) + "://"
     }
 }

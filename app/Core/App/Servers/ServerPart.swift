@@ -35,7 +35,7 @@ public enum ServerPart: String, CaseIterable, Sendable {
         case .relay: ServerAddress.relay(address)
         case .blossom: ServerAddress.web(address)
         case .handles: ServerAddress.domain(address)
-        case .api: ServerAddress.web(address).flatMap { URL(string: $0).flatMap { $0.query == nil ? Server(url: $0) : nil } == nil ? nil : $0 }
+        case .api: ServerAddress.web(address).flatMap { text in URL(string: text).flatMap { $0.query == nil ? ServerAddress(url: $0) : nil }.map { _ in text } }
         }
     }
 

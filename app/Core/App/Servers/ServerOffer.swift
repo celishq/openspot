@@ -51,11 +51,6 @@ public struct ServerOffer: Hashable, Sendable {
         ServerOffer(store: store ?? build.store, handles: handles ?? build.handles, api: api ?? build.api)
     }
 
-    static func isLocal(_ host: String) -> Bool {
-        let parts = host.split(separator: ":", omittingEmptySubsequences: false)
-        return parts.count == 2 && parts[0] == "localhost" && !parts[1].isEmpty && parts[1].allSatisfy { $0.isASCII && $0.isNumber }
-    }
-
     public enum Service: String, CaseIterable, Sendable {
         case store = "Store"
         case handles = "Handles"

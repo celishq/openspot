@@ -10,15 +10,12 @@ public struct Server: Equatable, Hashable, Sendable {
     public let url: URL
 
     init?(url: URL) {
-        guard let host = url.host(), !host.isEmpty, url.user() == nil, url.password() == nil else { return nil }
+        guard ServerAddress(url: url) != nil else { return nil }
         self.url = url
-        let scheme = url.scheme?.lowercased()
-        guard scheme == "https" || scheme == "http" && ServerOffer.isLocal(self.host) else { return nil }
     }
 
     init?(text: String) {
-        let written = text.contains("://") ? text : (ServerOffer.isLocal(text.split(separator: "/").first.map(String.init) ?? "") ? "http://" : "https://") + text
-        guard let url = URL(string: written.hasSuffix("/") ? String(written.dropLast()) : written) else { return nil }
+        guard let url = ServerAddress.url(of: text) else { return nil }
         self.init(url: url)
     }
 

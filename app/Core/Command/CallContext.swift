@@ -33,7 +33,7 @@ struct CallContext {
     }
 
     func readAuthorization() -> Authorization {
-        .reading((caller.map { Set($0.authorizedHosts.keys) } ?? installedHosts()).union(places.config.read().authorizedServers), as: places.account)
+        .reading((caller.map { Set($0.authorizedHosts.keys) } ?? installedHosts()).union(places.config.read().authorizedSpotServers), as: places.account)
     }
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {

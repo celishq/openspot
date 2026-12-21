@@ -6,8 +6,8 @@ enum ServerCall: NounCall {
     case remove(String)
 
     private static let rule = CallRule(
-        use: .network, used: "changed your servers", inShow: .changes("changes your servers"),
-        onlyPerson: "cannot change your servers. Only you can, in Remote spots or with `openspot server` in Terminal."
+        use: .network, used: "changed your spot servers", inShow: .changes("changes your spot servers"),
+        onlyPerson: "cannot change your spot servers. Only you can, in Remote spots or with `openspot server` in Terminal."
     )
 
     static let noun = CommandNoun("server", verbs: [
@@ -23,18 +23,18 @@ enum ServerCall: NounCall {
         let config = context.places.config
         switch self {
         case .list:
-            return CommandAnswer.work { config.read().servers.map(\.text).joined(separator: "\n") }
+            return CommandAnswer.work { config.read().spotServers.map(\.text).joined(separator: "\n") }
         case .add(let text, let authorizes):
             guard let host = Self.host(of: text) else { return Self.refusal(of: text) }
             return CommandAnswer.work {
-                try config.change { $0.keep(KeptServer(host: host, authorizes: authorizes)) }
+                try config.change { $0.keep(KeptSpotServer(host: host, authorizes: authorizes)) }
                 return authorizes ? "Openspot reads \(host.text) authorized as you.\n" : "Openspot reads \(host.text) as anyone.\n"
             }
         case .remove(let text):
             guard let host = Self.host(of: text) else { return Self.refusal(of: text) }
             return CommandAnswer.work {
-                try config.change { $0.forget(server: host) }
-                return "Removed the server \(host.text).\n"
+                try config.change { $0.forget(spotServer: host) }
+                return "Removed the spot server \(host.text).\n"
             }
         }
     }
@@ -44,6 +44,6 @@ enum ServerCall: NounCall {
     }
 
     private static func refusal(of text: String) -> CommandAPI.Work {
-        { CommandAnswer(errors: "Openspot reads a server only over https, or http on localhost, such as example.com, and got \(text).\n", code: 2) }
+        { CommandAnswer(errors: "Openspot reads a spot server only over https, or http on localhost, such as example.com, and got \(text).\n", code: 2) }
     }
 }

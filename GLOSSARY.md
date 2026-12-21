@@ -69,9 +69,10 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | live media  | A video that a spot's program pipes to `openspot media play <name>`, and that its view draws with `spot.media(name)`. |
 | chop        | The picture an account signs with, in four layers: shape, body, relief and finish. It travels with each spot the account shares. |
 | `.spot` file | One signed file that holds a spot, to share it.                                            |
-| server      | A web address that offers Openspot something, such as `openspot.sh`. A server of Settings › Developer › Servers offers a store, handles or Alerts, and Openspot uses the chosen one first. A server that runs spots, such as `https://example.com`, you add with `openspot server add`, and `openspot spot browse` lists its spots. |
-| authorize   | To send a request signed by your account, so its server knows it's you. A spot authorizes only to a site of its `[uses.network]` with `authorize = true`, and a read of a server's spots only to a server you added with Authorize as you. Not "sign in". |
-| remote spot | A spot of yours that runs on a server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |
+| server      | A web address that offers Openspot a store, handles or Alerts, such as `openspot.sh`. Settings › Developer › Servers lists them, and Openspot uses the chosen one first. |
+| spot server | A server that runs spots, such as `https://example.com`. You add one with `openspot server add`, and `openspot spot browse` lists its spots. |
+| authorize   | To send a request signed by your account, so its server knows it's you. A spot authorizes only to a site of its `[uses.network]` with `authorize = true`, and a read of a spot server only to one you added with Authorize as you. Not "sign in". |
+| remote spot | A spot of yours that runs on a spot server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |
 | store       | The relay store: the relay and the Blossom server that hold the releases people publish. The Store tab lists the approved ones, and it's the only source of updates. |
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |

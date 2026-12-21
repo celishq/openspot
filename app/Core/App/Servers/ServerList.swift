@@ -19,10 +19,7 @@ public struct ServerList: Equatable, Sendable {
     }
 
     public static func read(_ config: Config, builtIn: ServerList) -> ServerList {
-        if !config.openspotServers.isEmpty {
-            let chosen = config.openspotServers.first { $0.address == config.chosenServer } ?? config.openspotServers[0]
-            return ServerList(servers: config.openspotServers, chosen: chosen)
-        }
+        if let list = config.serverList { return list }
         var servers = builtIn.servers
         var chosen = builtIn.chosen
         for store in [config.defaultStore].compactMap(\.self) + config.stores where !servers.contains(where: { $0.offer.store?.relay == store.relay }) {

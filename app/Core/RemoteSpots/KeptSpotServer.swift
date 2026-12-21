@@ -1,6 +1,6 @@
 import Foundation
 
-public struct KeptServer: Hashable, Sendable {
+public struct KeptSpotServer: Hashable, Sendable {
     static let table = "servers"
 
     public let host: AuthorizedHost

@@ -17,7 +17,7 @@ public final class ServerChoice: Sendable {
     }
 
     var hasLocalAPI: Bool {
-        api.flatMap(URL.init(string:)).flatMap(Server.init(url:)).map { ServerOffer.isLocal($0.host) } ?? false
+        api.flatMap(URL.init(string:)).flatMap(ServerAddress.init(url:)).map { ServerAddress.isLocal($0.text) } ?? false
     }
 
     func reached(_ url: URL) -> URL {

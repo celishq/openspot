@@ -384,7 +384,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         let allowed = try await run(["server", "add", server, "--authorize"], from: builtIn)
 
         XCTAssertNotEqual(refused.code, 0)
-        XCTAssertEqual(refused.errors, "Browsing cannot change your servers. Only you can, in Remote spots or with `openspot server` in Terminal.\n")
+        XCTAssertEqual(refused.errors, "Browsing cannot change your spot servers. Only you can, in Remote spots or with `openspot server` in Terminal.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
     }
 
