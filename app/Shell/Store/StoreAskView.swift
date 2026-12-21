@@ -75,13 +75,11 @@ struct StoreAskView: View {
         case .update:
             cancel("Cancel")
             Button("Update") { Task { await store.confirm() } }
-                .buttonStyle(.dialogMain)
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
         case .revert:
             cancel("Cancel")
             Button("Replace") { Task { await store.confirm(.replace) } }
-                .buttonStyle(.dialogMain)
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
         }
     }
 

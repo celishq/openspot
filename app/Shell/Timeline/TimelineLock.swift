@@ -9,7 +9,7 @@ struct TimelineLock: View {
             DialogHead(title: "This Timeline is locked.", line: "Use Touch ID to view your copies.", symbol: "lock.fill", color: SpotTheme.timelineLock)
             DialogFoot {
                 Button("View Timeline", action: unlock)
-                    .keyboardShortcut(.defaultAction)
+                    .dialogMain()
             }
         }
         .dialogFrame(width: SpotTokens.timelineIntroWidth)

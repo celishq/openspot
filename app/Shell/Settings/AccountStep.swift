@@ -17,8 +17,7 @@ extension AccountStep {
                     .keyboardShortcut(.cancelAction)
             }
             main()
-                .buttonStyle(.dialogMain)
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
         }
     }
 }

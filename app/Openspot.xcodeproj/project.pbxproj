@@ -1212,7 +1212,6 @@
 		8143AC64616D66FF2A6F990B /* PanelCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5406F7281A50C8F0A54A7B3D /* PanelCall.swift */; };
 		8153DED55680A271EC71FEED /* AccessList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0467F044E65B190BC20813 /* AccessList.swift */; };
 		818D6306BC006BDFC2852D92 /* HoverPointerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 402271E3FDAABDB55EFDEA30 /* HoverPointerTests.swift */; };
-		81B527ECAFE3325BC2A967C5 /* KeyLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4809EC0217B6C1CEA10A0176 /* KeyLabel.swift */; };
 		8205CD65C3479F45426517A9 /* SpotKeyLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9111126B7A4896D7011A12F1 /* SpotKeyLabel.swift */; };
 		8216B3817971699521CAF848 /* ZipFile+Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B39E5ABBD8CC83F17FCB8B7 /* ZipFile+Data.swift */; };
 		822AB709915C4CD9CE1A2E2E /* FakeUpdateFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E8E924891EAF1A32DBD364 /* FakeUpdateFeed.swift */; };
@@ -3219,7 +3218,6 @@
 		47B476BF3C5445C2A740F8CC /* SpotDigest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotDigest.swift; sourceTree = "<group>"; };
 		47D78D04DA10C2AF3C76176B /* AttachmentLookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentLookTests.swift; sourceTree = "<group>"; };
 		47F93723299BE5014647317F /* Readme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Readme.swift; sourceTree = "<group>"; };
-		4809EC0217B6C1CEA10A0176 /* KeyLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyLabel.swift; sourceTree = "<group>"; };
 		48341C1F654BB89F7DF8B4BE /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
 		485C73A7B7A0844BBF715CE5 /* HubSectionTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubSectionTitle.swift; sourceTree = "<group>"; };
 		4876176622B99387685EED9E /* TileCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileCache.swift; sourceTree = "<group>"; };
@@ -5490,7 +5488,6 @@
 				22C1E3881CF09CD89DFE12D2 /* DialogFoot.swift */,
 				31B4625BE4D0FB99AEE3ED66 /* DialogHead.swift */,
 				3E26C2D6BD450602BF31546F /* DialogRow.swift */,
-				4809EC0217B6C1CEA10A0176 /* KeyLabel.swift */,
 				25772DE0A31ABAB30402C518 /* View+Dialog.swift */,
 			);
 			path = Dialog;
@@ -10019,7 +10016,6 @@
 				67C77ACFF43E0F927FC9831D /* IconTileLight.swift in Sources */,
 				9680818F42E13FAB02E022DE /* KeptIcon.swift in Sources */,
 				F50573110A5484DD11A82FC1 /* KeptPictures.swift in Sources */,
-				81B527ECAFE3325BC2A967C5 /* KeyLabel.swift in Sources */,
 				53BDEC39D95FFBEADCB50986 /* KeyLook+Foil.swift in Sources */,
 				2627CD8657FC388D52C6D880 /* LayerPicture.swift in Sources */,
 				2365D2EAE4FD41C1A6656530 /* Logo+Art.swift in Sources */,

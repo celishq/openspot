@@ -9,6 +9,8 @@ struct DialogButtonStyle: PrimitiveButtonStyle {
     }
 }
 
-extension PrimitiveButtonStyle where Self == DialogButtonStyle {
-    static var dialogMain: DialogButtonStyle { DialogButtonStyle() }
+extension View {
+    func dialogMain(key: KeyboardShortcut? = .defaultAction) -> some View {
+        buttonStyle(DialogButtonStyle()).keyboardShortcut(key)
+    }
 }

@@ -29,13 +29,12 @@ struct SettingsFormSheet: View {
             DialogFoot {
                 if draft.isWhole {
                     Button("Done") { model.cancelSettingsForm() }
-                        .keyboardShortcut(.defaultAction)
+                        .dialogMain()
                 } else {
                     Button(draft.escapeWords) { model.cancelSettingsForm() }
                         .keyboardShortcut(.cancelAction)
                     Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
-                        .buttonStyle(.borderedProminent)
-                        .keyboardShortcut(.return, modifiers: .command)
+                        .dialogMain(key: .init(.return, modifiers: .command))
                 }
             }
         }

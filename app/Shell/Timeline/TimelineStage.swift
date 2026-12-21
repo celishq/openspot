@@ -26,8 +26,8 @@ struct TimelineStage: View {
             VStack {
                 Spacer()
                 HStack(spacing: SpotTokens.timelineFootGap) {
-                    Button { act(.copy) } label: { KeyLabel(title: reel.chosen.count > 1 ? "Copy \(reel.chosen.count)" : "Copy", key: "↩") }
-                        .buttonStyle(.dialogMain)
+                    Button(reel.chosen.count > 1 ? "Copy \(reel.chosen.count)" : "Copy") { act(.copy) }
+                        .dialogMain(key: nil)
                         .frame(width: SpotTokens.timelineButtonWidth)
                     if reel.chosen.count == 1, reel.selected?.kind == .secret {
                         Button(isShown ? "Hide" : "Show") { act(.show) }

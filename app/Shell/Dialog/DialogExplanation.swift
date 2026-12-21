@@ -51,7 +51,7 @@ struct DialogExplanation: View {
             if let done {
                 DialogFoot {
                     Button(doneTitle, action: done)
-                        .keyboardShortcut(.defaultAction)
+                        .dialogMain()
                 }
             }
         }

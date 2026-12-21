@@ -31,8 +31,7 @@ struct GitHubImportForm: View {
             Button("Cancel") { isShown = false }
                 .keyboardShortcut(.cancelAction)
             Button("Import", action: take)
-                .buttonStyle(.dialogMain)
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
                 .disabled(reading == nil || isFetching)
         }
     }
