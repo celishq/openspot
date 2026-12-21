@@ -21,7 +21,7 @@ final class AlertsServerTests: PanelCase {
     override func setUp() async throws {
         try await super.setUp()
         try model.files.account.keep(try DemoAccount.alice.key())
-        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, servers: ServerOffer(store: ServerOffer.local.store, handles: ServerOffer.local.handles, api: api))
+        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, api: api)
         serve("/alerts", body: "")
         takeCalls()
         await model.reload()

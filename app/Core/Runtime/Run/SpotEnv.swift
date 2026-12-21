@@ -70,7 +70,7 @@ final class SpotEnv: Sendable {
             return made
         }
         let declared = URL(string: url)
-        let reached = declared.map(fetching.servers.reached)?.absoluteString ?? url
+        let reached = declared.map(fetching.choice.reached)?.absoluteString ?? url
         return await fetching.answer(reached, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil, declared: declared)
     }
 

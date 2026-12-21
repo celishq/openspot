@@ -65,16 +65,6 @@ public struct ServerOffer: Hashable, Sendable {
         ServerOffer(store: store ?? build.store, handles: handles ?? build.handles, api: api ?? build.api)
     }
 
-    var hasLocalAPI: Bool {
-        api.flatMap(URL.init(string:)).flatMap(Server.init(url:)).map { Self.isLocal($0.host) } ?? false
-    }
-
-    func reached(_ url: URL) -> URL {
-        let address = url.absoluteString
-        guard let api, let production = Self.production.api, address.hasPrefix(production + "/"), let reached = URL(string: api + address.dropFirst(production.count)) else { return url }
-        return reached
-    }
-
     static func isLocal(_ host: String) -> Bool {
         let parts = host.split(separator: ":", omittingEmptySubsequences: false)
         return parts.count == 2 && parts[0] == "localhost" && !parts[1].isEmpty && parts[1].allSatisfy { $0.isASCII && $0.isNumber }

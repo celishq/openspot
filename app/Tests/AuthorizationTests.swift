@@ -51,7 +51,7 @@ final class AuthorizationTests: XCTestCase {
     func testASpotSignsToLocalhostOverHttpOnlyWhenTheApiItReachesIsOnLocalhost() async throws {
         let spot = try spot("[uses.network]\n\"localhost:8792\" = { authorize = true }\n")
         let url = try XCTUnwrap(URL(string: "http://localhost:8792/alerts"))
-        let servers = { (api: String) in ServerChoice(build: ServerOffer(store: ServerOffer.production.store, handles: "openspot.sh", api: api)) }
+        let servers = { (api: String) in ServerChoice(api: api) }
         let local = Authorization(caller: spot, account: nil, servers: servers("http://localhost:8792"))
         let remote = Authorization(caller: spot, account: nil, servers: servers("https://api.example.com"))
 

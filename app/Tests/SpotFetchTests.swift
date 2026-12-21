@@ -128,7 +128,7 @@ final class SpotFetchTests: SpotRunsCase {
     }
 
     func testAFetchOfOpenspotsApiReachesTheApiOfTheBuild() async throws {
-        runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, servers: .local)
+        runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, api: ServerOffer.local.api)
         answer("http://localhost:8792/alerts/senders", body: "item=CI\n")
         let sheet = try fetching(uses: "[uses.network]\n\"api.openspot.sh\" = \"Reads your senders.\"\n", """
         const answer = await env.fetch("https://api.openspot.sh/alerts/senders")

@@ -93,7 +93,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         }
         places = AppPlaces(
             environment: places.environment, home: root, defaults: UserDefaults(suiteName: "openspot-remote-\(UUID().uuidString)") ?? .standard,
-            trash: { _ in }, defaultConfig: nil, fetch: Fetch(configuration: FakeWeb.configuration, servers: .local)
+            trash: { _ in }, defaultConfig: nil, fetch: Fetch(configuration: FakeWeb.configuration, api: ServerOffer.local.api)
         )
 
         let listed = try await run(["spot", "browse", "api.openspot.sh"])

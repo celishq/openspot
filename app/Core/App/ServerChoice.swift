@@ -2,17 +2,27 @@ import Foundation
 import Synchronization
 
 public final class ServerChoice: Sendable {
-    private let chosen: Mutex<ServerOffer>
+    private let chosen: Mutex<String?>
 
-    public init(build: ServerOffer) {
-        chosen = Mutex(build)
+    public init(api: String?) {
+        chosen = Mutex(api)
     }
 
-    public var servers: ServerOffer {
+    public var api: String? {
         chosen.withLock { $0 }
     }
 
-    public func take(_ offer: ServerOffer) {
-        chosen.withLock { $0 = offer }
+    public func take(api: String?) {
+        chosen.withLock { $0 = api }
+    }
+
+    var hasLocalAPI: Bool {
+        api.flatMap(URL.init(string:)).flatMap(Server.init(url:)).map { ServerOffer.isLocal($0.host) } ?? false
+    }
+
+    func reached(_ url: URL) -> URL {
+        let address = url.absoluteString
+        guard let api, let production = ServerOffer.production.api, address.hasPrefix(production + "/"), let reached = URL(string: api + address.dropFirst(production.count)) else { return url }
+        return reached
     }
 }

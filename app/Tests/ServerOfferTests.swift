@@ -15,9 +15,9 @@ final class ServerOfferTests: XCTestCase {
         let feedback = try XCTUnwrap(URL(string: "https://api.openspot.sh/spots/feedback"))
         let other = try XCTUnwrap(URL(string: "https://example.com/spots/feedback"))
 
-        XCTAssertEqual(ServerOffer.local.reached(feedback).absoluteString, "http://localhost:8792/spots/feedback")
-        XCTAssertEqual(ServerOffer.production.reached(feedback), feedback)
-        XCTAssertEqual(ServerOffer.local.reached(other), other)
+        XCTAssertEqual(ServerChoice(api: ServerOffer.local.api).reached(feedback).absoluteString, "http://localhost:8792/spots/feedback")
+        XCTAssertEqual(ServerChoice(api: ServerOffer.production.api).reached(feedback), feedback)
+        XCTAssertEqual(ServerChoice(api: ServerOffer.local.api).reached(other), other)
     }
 
     func testTheChoiceOfTheBuildWinsOverItsDevState() {
@@ -26,7 +26,7 @@ final class ServerOfferTests: XCTestCase {
     }
 
     func testOnlyAnApiOnLocalhostIsLocal() {
-        let api = { (address: String) in ServerOffer(store: ServerOffer.production.store, handles: "openspot.sh", api: address).hasLocalAPI }
+        let api = { (address: String) in ServerChoice(api: address).hasLocalAPI }
 
         XCTAssertEqual([api("http://localhost:8792"), api("https://api.openspot.sh"), api("https://localhost:8792"), api("http://example.com")], [true, false, true, false])
     }

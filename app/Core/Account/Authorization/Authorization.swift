@@ -24,7 +24,7 @@ struct Authorization: Sendable {
 
     init(caller: Spot?, account: Account?, servers: ServerChoice) {
         let reach = caller.map { Reach.hosts(Set($0.authorizedHosts.keys), spot: $0.name) } ?? .anyHost
-        self.init(reach: reach, isLocal: { servers.servers.hasLocalAPI }) { try account?.signInKey() }
+        self.init(reach: reach, isLocal: { servers.hasLocalAPI }) { try account?.signInKey() }
     }
 
     static func reading(_ hosts: Set<AuthorizedHost>, as account: AccountStore?) -> Authorization {

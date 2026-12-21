@@ -51,7 +51,7 @@ public enum AccountCall: NounCall {
         guard let account = context.account else { return CommandAnswer.notRunning("account \(verb)") }
         let caller = context.caller
         let servers = context.places.fetch.choice
-        if case .authorize(let url, _, _) = self, AuthorizedHost(url: url, local: servers.servers.hasLocalAPI) == nil {
+        if case .authorize(let url, _, _) = self, AuthorizedHost(url: url, local: servers.hasLocalAPI) == nil {
             return { CommandAnswer(errors: AuthorizationRefusal.notHttps(url.absoluteString).reason + "\n", code: 2) }
         }
         return CommandAnswer.work {

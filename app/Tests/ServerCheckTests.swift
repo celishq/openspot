@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class ServerCheckTests: XCTestCase {
     private let host = "\(UUID().uuidString.lowercased()).example.com"
-    private let fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, servers: .production)
+    private let fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, api: ServerOffer.production.api)
 
     private func answer(_ status: Int, _ body: String) {
         FakeWeb.answers.withLock { $0["https://\(host)/.well-known/openspot.json"] = .init(status: status, body: Data(body.utf8), headers: [:]) }

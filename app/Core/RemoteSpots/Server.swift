@@ -38,7 +38,7 @@ public struct Server: Equatable, Hashable, Sendable {
 
     func answer(_ path: String, method: String, headers: [String: String] = [:], body: String? = nil, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization? = nil) async -> (sent: URL, answer: FetchAnswer) {
         let declared = url.appendingPathComponent(path)
-        let sent = fetch.servers.reached(declared)
+        let sent = fetch.choice.reached(declared)
         return (sent, await fetch.answer(sent.absoluteString, method: method, headers: headers, body: body, in: session, limit: limit, authorize: authorize, declared: declared))
     }
 
