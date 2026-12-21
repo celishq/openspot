@@ -10,7 +10,7 @@ public struct Fetch: Sendable {
     let wait: TimeInterval
     public let choice: ServerChoice
 
-    public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30, api: String? = ServerOffer.of().api) {
+    public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30, api: String? = ServerList.builtIn().chosen.offer.api) {
         self.init(configuration: configuration, wait: wait, choice: ServerChoice(api: api))
     }
 

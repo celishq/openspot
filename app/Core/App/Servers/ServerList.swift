@@ -13,9 +13,9 @@ public struct ServerList: Equatable, Sendable {
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String,
         choice: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotServers") as? String
     ) -> ServerList {
-        let build = ServerOffer.of(devState: devState, choice: choice)
-        let servers = ListedServer.builtIn(build: build, devState: devState)
-        return ServerList(servers: servers, chosen: servers.first { $0.offer == build } ?? servers[0])
+        let isDebug = !(devState ?? "").isEmpty
+        let isLocal = choice == "local" || choice != "production" && isDebug
+        return ServerList(servers: [.production] + (isLocal || isDebug ? [.local] : []), chosen: isLocal ? .local : .production)
     }
 
     public static func read(_ config: Config, builtIn: ServerList) -> ServerList {

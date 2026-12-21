@@ -30,7 +30,7 @@ public struct RelayStore: Hashable, Sendable {
 
     public static func defaultStore(environment: [String: String], config: Config, servers: ServerList, keptIn stores: URL) -> RelayStore {
         let address = addresses(environment: environment, config: config, servers: servers).defaults.first
-        return address.flatMap { RelayStore(address: $0, keptIn: stores, isDefault: true) } ?? RelayStore(address: ServerOffer.production.store!, keptIn: stores, isDefault: true)!
+        return address.flatMap { RelayStore(address: $0, keptIn: stores, isDefault: true) } ?? RelayStore(address: ListedServer.production.offer.store!, keptIn: stores, isDefault: true)!
     }
 
     public var name: String {

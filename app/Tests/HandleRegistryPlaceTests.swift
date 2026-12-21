@@ -8,8 +8,8 @@ final class HandleRegistryPlaceTests: XCTestCase {
     }
 
     func testAReleaseBuildAsksOpenspotSh() {
-        XCTAssertEqual(places(servers: .builtIn(devState: nil, choice: nil)).registries(in: Config()).defaults, [ServerOffer.production.handles])
-        XCTAssertEqual(places(servers: .builtIn(devState: "", choice: nil)).registries(in: Config()).defaults, [ServerOffer.production.handles])
+        XCTAssertEqual(places(servers: .builtIn(devState: nil, choice: nil)).registries(in: Config()).defaults, [ListedServer.production.offer.handles])
+        XCTAssertEqual(places(servers: .builtIn(devState: "", choice: nil)).registries(in: Config()).defaults, [ListedServer.production.offer.handles])
     }
 
     func testADebugBuildAsksTheLocalRegistry() {

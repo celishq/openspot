@@ -31,7 +31,7 @@ extension ServerList {
 }
 
 extension ListedServer {
-    static let test = ListedServer(address: "openspot.test", offer: ServerOffer(store: ServerOffer.of().store, api: ServerOffer.of().api))
+    static let test = ListedServer(address: "openspot.test", offer: ServerOffer(store: ServerList.builtIn().chosen.offer.store, api: ServerList.builtIn().chosen.offer.api))
 }
 
 extension CommandRequest {

@@ -38,6 +38,20 @@ final class ServerListTests: XCTestCase {
         XCTAssertNil(ServerOffer(file: Data("<html></html>".utf8)))
     }
 
+    func testABuildWithADevStateAndNoChoiceTalksToTheLocalServers() {
+        XCTAssertEqual(ServerList.builtIn(devState: "/tmp/state", choice: nil).chosen, .local)
+        XCTAssertEqual(ServerList.builtIn(devState: "/tmp/state", choice: "").chosen, .local)
+    }
+
+    func testABuildWithNoDevStateAndNoChoiceTalksToProduction() {
+        XCTAssertEqual(ServerList.builtIn(devState: nil, choice: nil).chosen, .production)
+    }
+
+    func testTheChoiceOfTheBuildWinsOverItsDevState() {
+        XCTAssertEqual(ServerList.builtIn(devState: "/tmp/state", choice: "production").chosen, .production)
+        XCTAssertEqual(ServerList.builtIn(devState: nil, choice: "local").chosen, .local)
+    }
+
     func testAReleaseListsOpenspotShAndADebugBuildAlsoTheLocalServer() {
         XCTAssertEqual(list("").servers, [.production])
         XCTAssertEqual(list("").chosen, .production)
@@ -55,22 +69,22 @@ final class ServerListTests: XCTestCase {
         XCTAssertTrue(config.text.contains("store = { blossom = \"https://blossom.example.com\", relay = \"wss://relay.example.com\" }"), config.text)
         XCTAssertEqual(read.servers, [.production, example])
         XCTAssertEqual(read.chosen, example)
-        XCTAssertEqual(read.offer(build: .local, environment: [:]), ServerOffer(store: example.offer.store!, handles: "example.com", api: "https://api.example.com"))
+        XCTAssertEqual(read.offer(build: ListedServer.local.offer, environment: [:]), ServerOffer(store: example.offer.store!, handles: "example.com", api: "https://api.example.com"))
     }
 
     func testTheChosenServerGivesEachAddressAndTheBuildFillsWhatItLacks() {
         let handles = ListedServer(address: "example.com", offer: ServerOffer(handles: "example.com"))
-        let servers = ServerList(servers: [.production, handles], chosen: handles).offer(build: .production, environment: [:])
+        let servers = ServerList(servers: [.production, handles], chosen: handles).offer(build: ListedServer.production.offer, environment: [:])
 
-        XCTAssertEqual(servers, ServerOffer(store: ServerOffer.production.store, handles: "example.com", api: ServerOffer.production.api))
+        XCTAssertEqual(servers, ServerOffer(store: ListedServer.production.offer.store, handles: "example.com", api: ListedServer.production.offer.api))
     }
 
     func testTheEnvironmentWinsOverTheChosenServerForEachAddress() {
         let environment = ["OPENSPOT_RELAY": "ws://10.0.0.4:8787", "OPENSPOT_REGISTRIES": "a.test, b.test", "OPENSPOT_BLOSSOM": ""]
         let chosen = ServerList(servers: [.production, example], chosen: example)
 
-        XCTAssertEqual(chosen.offer(build: .production, environment: environment), ServerOffer(store: StoreAddress(relay: "ws://10.0.0.4:8787", blossom: "https://blossom.example.com"), handles: "a.test, b.test", api: "https://api.example.com"))
-        XCTAssertEqual(chosen.registries(build: .production, environment: environment).defaults, ["a.test", "b.test"])
+        XCTAssertEqual(chosen.offer(build: ListedServer.production.offer, environment: environment), ServerOffer(store: StoreAddress(relay: "ws://10.0.0.4:8787", blossom: "https://blossom.example.com"), handles: "a.test, b.test", api: "https://api.example.com"))
+        XCTAssertEqual(chosen.registries(build: ListedServer.production.offer, environment: environment).defaults, ["a.test", "b.test"])
         XCTAssertEqual(OpenspotServer.line(in: environment), "OPENSPOT_RELAY sets the store's relay to ws://10.0.0.4:8787. OPENSPOT_REGISTRIES sets the handle registries to a.test, b.test.")
         XCTAssertNil(OpenspotServer.line(in: [:]))
     }
@@ -78,9 +92,9 @@ final class ServerListTests: XCTestCase {
     func testEveryListedServerAddsItsStoreAndItsHandlesAfterTheChosenOnes() {
         let list = ServerList(servers: [.production, example, .local], chosen: example)
 
-        XCTAssertEqual(list.stores(build: .production, environment: [:]).defaults, [example.offer.store!])
-        XCTAssertEqual(list.stores(build: .production, environment: [:]).added, [ServerOffer.production.store, ServerOffer.local.store])
-        XCTAssertEqual(list.registries(build: .production, environment: [:]).all, ["example.com", "openspot.sh", "localhost:8789"])
+        XCTAssertEqual(list.stores(build: ListedServer.production.offer, environment: [:]).defaults, [example.offer.store!])
+        XCTAssertEqual(list.stores(build: ListedServer.production.offer, environment: [:]).added, [ListedServer.production.offer.store, ListedServer.local.offer.store])
+        XCTAssertEqual(list.registries(build: ListedServer.production.offer, environment: [:]).all, ["example.com", "openspot.sh", "localhost:8789"])
     }
 
     func testTheOldStoresAndRegistriesBecomeServersThatAddThem() {

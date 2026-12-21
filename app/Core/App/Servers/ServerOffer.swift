@@ -47,20 +47,6 @@ public struct ServerOffer: Hashable, Sendable {
         ]
     }
 
-    public static let production = ServerOffer(store: StoreAddress(relay: "wss://relay.openspot.sh", blossom: "https://blossom.openspot.sh"), handles: "openspot.sh", api: "https://api.openspot.sh")
-    public static let local = ServerOffer(store: StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788"), handles: "localhost:8789", api: "http://localhost:8792")
-
-    public static func of(
-        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String,
-        choice: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotServers") as? String
-    ) -> ServerOffer {
-        switch choice {
-        case "production": production
-        case "local": local
-        default: (devState ?? "").isEmpty ? production : local
-        }
-    }
-
     public func filled(by build: ServerOffer) -> ServerOffer {
         ServerOffer(store: store ?? build.store, handles: handles ?? build.handles, api: api ?? build.api)
     }

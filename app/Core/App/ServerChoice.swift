@@ -22,7 +22,7 @@ public final class ServerChoice: Sendable {
 
     func reached(_ url: URL) -> URL {
         let address = url.absoluteString
-        guard let api, let production = ServerOffer.production.api, address.hasPrefix(production + "/"), let reached = URL(string: api + address.dropFirst(production.count)) else { return url }
+        guard let api, let production = ListedServer.production.offer.api, address.hasPrefix(production + "/"), let reached = URL(string: api + address.dropFirst(production.count)) else { return url }
         return reached
     }
 }

@@ -121,7 +121,7 @@ final class RemoteSpotRunTests: SpotRunsCase {
     func testADebugBuildSendsAPrivateSpotOfOpenspotsApiToLocalhostSignedAsYou() async throws {
         serve("http://localhost:8792/spots/private", body: "item=a\n")
         let spot = try remote("https://api.openspot.sh/spots/private", "[uses.network]\n\"api.openspot.sh\" = { why = \"Knows it is you.\", authorize = true }\n")
-        runs.fetch = Fetch(configuration: FakeWeb.configuration, api: ServerOffer.local.api)
+        runs.fetch = Fetch(configuration: FakeWeb.configuration, api: ListedServer.local.offer.api)
         try signIn(as: try DemoAccount.alice.key())
 
         let answered = await reason(spot)
