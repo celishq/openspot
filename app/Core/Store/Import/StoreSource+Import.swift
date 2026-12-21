@@ -57,13 +57,11 @@ extension StoreSource {
     }
 
     private static func download(_ address: URL, into folder: URL, fetch: Fetch) async throws -> URL {
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
         let request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: fetch.wait)
         let saved: URL
         let response: URLResponse
         do {
-            (saved, response) = try await session.download(for: request)
+            (saved, response) = try await fetch.configuration.withSession { try await $0.download(for: request) }
         } catch {
             throw SpotError.fault("Openspot cannot reach \(address.host() ?? address.absoluteString): \(error.localizedDescription)")
         }

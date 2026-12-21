@@ -40,9 +40,10 @@ public struct Server: Equatable, Hashable, Sendable {
     }
 
     func read(_ path: String, through fetch: Fetch, authorize: Authorization?) async throws -> String {
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        switch await answer(path, method: "GET", through: fetch, in: session, authorize: await authorize?.reaching(self)).answer {
+        let answer = await fetch.configuration.withSession {
+            await answer(path, method: "GET", through: fetch, in: $0, authorize: await authorize?.reaching(self)).answer
+        }
+        switch answer {
         case .answered(200, _, _, let body): return body
         case .answered(let status, _, _, let body): throw SpotError.failed(1, refusal(status: status, body: body))
         case .failed(_, let why): throw SpotError.failed(1, why)
