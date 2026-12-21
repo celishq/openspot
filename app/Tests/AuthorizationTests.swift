@@ -36,8 +36,8 @@ final class AuthorizationTests: XCTestCase {
         let local = try host("localhost:8792")
         let url = try XCTUnwrap(URL(string: "http://localhost:8792/spots/cities"))
         let key = try DemoAccount.alice.key()
-        let debug = Authorization(reach: .hosts([local], spot: "Cities"), local: true) { _ in key }
-        let release = Authorization(reach: .hosts([local], spot: "Cities"), local: false) { _ in key }
+        let debug = Authorization(reach: .hosts([local], spot: "Cities"), local: true) { key }
+        let release = Authorization(reach: .hosts([local], spot: "Cities"), local: false) { key }
 
         let header = try await debug.header(to: url, method: "POST", body: nil)
 
@@ -83,8 +83,8 @@ final class AuthorizationTests: XCTestCase {
 
     func testTheAuthorizationSignsOnlyAnHttpsLinkToAHostItNamesAndSaysWhyItRefuses() async throws {
         let key = try DemoAccount.alice.key()
-        let policy = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in key }
-        let signedOut = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in nil }
+        let policy = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { key }
+        let signedOut = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { nil }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
         let header = try await policy.header(to: url, method: "post", body: Data("SELECT 1".utf8))
@@ -112,8 +112,8 @@ final class AuthorizationTests: XCTestCase {
         let key = try DemoAccount.alice.key()
         let spot = try spot("[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n\"other.test\" = \"Reads others.\"\n")
         let hosts = Set(spot.authorizedHosts.keys)
-        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in key })
-        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in nil })
+        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { key })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { nil })
         for url in ["https://usage.test/signed", "https://usage.test/plain", "https://usage.test/cased"] {
             FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
         }
