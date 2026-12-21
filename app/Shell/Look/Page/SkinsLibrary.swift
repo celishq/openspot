@@ -24,7 +24,7 @@ struct SkinsLibrary<Placed: View>: View {
     private var cell: SpotRoundShape { SpotRoundShape(SurfaceEdge(radius: SpotTokens.skinsFrameCorner)) }
 
     private func grid(_ pictures: [URL], adds: Bool = false) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(SpotTokens.skinsStockCell), spacing: SpotTokens.skinsChoiceInset * 2), count: SpotTokens.skinsStockColumns), alignment: .leading, spacing: SpotTokens.skinsChoiceInset * 2) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: SpotTokens.skinsStockCell, maximum: SpotTokens.skinsStockCell), spacing: SpotTokens.skinsChoiceInset * 2, alignment: .leading)], alignment: .leading, spacing: SpotTokens.skinsChoiceInset * 2) {
             if adds {
                 LookAddTile(title: "Choose a Sticker") { addFile() }
                     .frame(width: SpotTokens.skinsStockCell, height: SpotTokens.skinsStockCell)

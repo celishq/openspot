@@ -293,6 +293,13 @@ extension SpotTokens {
     public static let skinsFrameCorner: CGFloat = 6
     public static let skinsFrameLine: CGFloat = 2
     public static let skinsCloseSide: CGFloat = 20
+    public static let skinsNudge: CGFloat = 1
+    public static let skinsNudgeWait: TimeInterval = 0.15
+    public static let skinsNudgeSpeed: CGFloat = 60
+    public static let skinsNudgeGrowth: CGFloat = 400
+    public static let skinsNudgeTop: CGFloat = 480
+    public static let skinsNudgeShift: CGFloat = 3
+    public static let skinsNudgeTick: TimeInterval = 1.0 / 120
     public static let skinsFrameGuide: CGFloat = 0.5
     public static let skinsFrameDot: CGFloat = 9
     public static let skinsFrameCornerGrip: CGFloat = 22
@@ -306,7 +313,6 @@ extension SpotTokens {
     public static let skinUnderBlur: CGFloat = 1.5
     public static let skinUnderReach = CGSize(width: 24, height: 24)
     public static let skinsChipRing: CGFloat = 2
-    public static let skinsStockColumns = 5
     public static let skinsStockCell: CGFloat = 40
 
     public static let swatchSize: CGFloat = 22

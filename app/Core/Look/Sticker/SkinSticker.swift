@@ -136,11 +136,15 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
         return abs(across) <= size / 2 && abs(down) <= size / 2
     }
 
-    public func moved(by step: CGSize, from place: Place, in room: CGSize) -> SkinSticker {
+    public func moved(by step: CGSize, from place: Place, in room: CGSize, reach: CGFloat? = nil) -> SkinSticker {
         guard room.width > 0, room.height > 0 else { return self }
         var next = self
         next.x = x + step.width / room.width * (place.isFlipped ? -1 : 1)
         next.y = y + step.height / room.height
+        if let reach {
+            next.x = min(max(next.x, -reach / room.width), 1 + reach / room.width)
+            next.y = min(max(next.y, -reach / room.height), 1 + reach / room.height)
+        }
         return next
     }
 

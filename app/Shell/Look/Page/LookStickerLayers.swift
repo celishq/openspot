@@ -41,7 +41,7 @@ struct LookStickerLayers: View {
         return VStack(alignment: .leading, spacing: SpotTokens.pageLookWords) {
             Button {
                 guard !isOpen else { return model.pickSticker(nil, onCard: sticker.part == .cards) }
-                if let frame = placed.frame, frame != model.lookFrame { model.pickLookFrame(frame) }
+                if let frame = placed.frame, sticker.part == .cards { return model.pickSticker(sticker.id, on: frame) }
                 model.pickSticker(sticker.id, onCard: sticker.part == .cards)
             } label: {
                 HStack(spacing: SpotTokens.pageRowGap) {

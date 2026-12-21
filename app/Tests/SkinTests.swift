@@ -335,6 +335,19 @@ final class SkinTests: XCTestCase {
         XCTAssertEqual(horn.moved(by: CGSize(width: 20, height: 10), from: horn.places[1], in: room).y, 0.6, accuracy: 0.0001)
     }
 
+    func testADragKeepsTheStickerWithinItsReachOfTheRoom() {
+        let star = SkinSticker(picture: URL(fileURLWithPath: "/star.png"), part: .panel, x: 0.9, y: 0.1)
+        let room = CGSize(width: 400, height: 300)
+
+        let far = star.moved(by: CGSize(width: 400, height: -300), from: star.places[0], in: room, reach: 90)
+        let near = star.moved(by: CGSize(width: 20, height: -15), from: star.places[0], in: room, reach: 90)
+
+        XCTAssertEqual(far.x, 1.225, accuracy: 0.0001)
+        XCTAssertEqual(far.y, -0.3, accuracy: 0.0001)
+        XCTAssertEqual(near.x, 0.95, accuracy: 0.0001)
+        XCTAssertEqual(near.y, 0.05, accuracy: 0.0001)
+    }
+
     func testTwoStickersOfOnePictureAreAFault() throws {
         XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n"), "skin.toml: two stickers name eyes.gif. Give each sticker a picture of its own.")
         XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"../eyes.gif\"\n"), "skin.toml: a sticker names a picture of its folder, such as picture = \"eyes.gif\".")

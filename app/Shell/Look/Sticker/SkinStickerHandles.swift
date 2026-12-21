@@ -8,6 +8,8 @@ struct SkinStickerHandles: View {
     let part: SkinSticker.Part
     let frame: LookFrame?
     let room: CGRect
+    var reach: CGFloat?
+    let picked: String?
     @State private var start: SkinSticker?
 
     var body: some View {
@@ -22,9 +24,12 @@ struct SkinStickerHandles: View {
         .frame(width: room.width, height: room.height, alignment: .topLeading)
         .offset(x: room.minX, y: room.minY)
         .background {
-            if let picked = stickers.first(where: { $0.id == model.lookSticker }) {
-                LookDeleteKey { remove(picked) }
-                    .id(picked.id)
+            if let picked = stickers.first(where: { $0.id == picked }) {
+                ZStack {
+                    LookDeleteKey { remove(picked) }
+                    LookArrowKeys { [id = picked.id] step in nudge(id, by: step) }
+                }
+                .id(picked.id)
             }
         }
     }
@@ -37,7 +42,7 @@ struct SkinStickerHandles: View {
     }
 
     private func handle(_ sticker: SkinSticker, at place: SkinSticker.Place) -> some View {
-        let isPicked = model.lookSticker == sticker.id
+        let isPicked = picked == sticker.id
         return SpotRoundShape(SurfaceEdge(radius: SpotTokens.skinsFrameCorner))
             .stroke(isPicked ? SpotTheme.accent : .clear, lineWidth: SpotTokens.skinsFrameLine)
             .mask { closeGap }
@@ -86,7 +91,7 @@ struct SkinStickerHandles: View {
         DragGesture()
             .onChanged { value in
                 let first = begin(sticker)
-                fit(first.moved(by: value.translation, from: place, in: room.size))
+                fit(first.moved(by: value.translation, from: place, in: room.size, reach: reach))
             }
             .onEnded { _ in start = nil }
     }
@@ -114,8 +119,13 @@ struct SkinStickerHandles: View {
     private func begin(_ sticker: SkinSticker) -> SkinSticker {
         if let start, start.id == sticker.id { return start }
         start = sticker
-        if model.lookSticker != sticker.id { model.pickSticker(sticker.id, onCard: part == .cards) }
+        if picked != sticker.id { model.pickSticker(sticker.id, onCard: part == .cards) }
         return sticker
+    }
+
+    private func nudge(_ id: String, by step: CGSize) {
+        guard let now = shelf.skin?.on(frame).stickers.first(where: { $0.id == id }) else { return }
+        fit(now.moved(by: step, from: now.places[0], in: room.size, reach: reach))
     }
 
     private func fit(_ next: SkinSticker) {

@@ -275,6 +275,8 @@ targets:
       - path: Shell/Look/Surface
       - path: Shell/Look/Sticker
       - path: Shell/Look/Page/LookDeleteKey.swift
+      - path: Shell/Look/Page/LookArrowKeys.swift
+      - path: Shell/Look/Page/LookArrowHold.swift
       - path: Shell/Mac/SpotClipboard.swift
       - path: Shell/Mac/SpotFrontApp.swift
       - path: Shell/Mac/SpotKeyLayouts.swift

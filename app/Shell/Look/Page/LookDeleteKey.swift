@@ -13,6 +13,7 @@ struct LookDeleteKey: View {
 
     private func listen() {
         guard keys == nil else { return }
+        if let window = NSApp.keyWindow, window.firstResponder is NSText { window.makeFirstResponder(nil) }
         let delete = delete
         keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard [51, 117].contains(event.keyCode), !(event.window?.firstResponder is NSText) else { return event }
