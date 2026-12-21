@@ -2,7 +2,7 @@ import Foundation
 
 public struct ViewTree: Equatable, Sendable {
     public static let empty = ViewTree(blocks: [], root: nil, kinds: [])
-    static let footID = "openspot.row-foot"
+    private static let footPrefix = "openspot.row-foot."
     private static let footClasses = "flex-row gap-inner card:hidden"
 
     public let style: Style
@@ -29,16 +29,13 @@ public struct ViewTree: Equatable, Sendable {
     }
 
     var rowButtonIDs: [String] {
-        order.filter { nodes[$0]?.parent == Self.footID }
+        let buttons = Set(rowButtons.values.joined())
+        return order.filter(buttons.contains)
     }
 
-    mutating func showFoot(of row: String?) -> Bool {
-        let buttons = row.flatMap { rowButtons[$0] } ?? []
-        guard nodes[Self.footID]?.children != buttons, nodes[Self.footID] != nil else { return false }
-        nodes[Self.footID]?.children = buttons
-        children.removeAll { $0 == Self.footID }
-        if !buttons.isEmpty { children.append(Self.footID) }
-        return true
+    func foot(of row: String?) -> [String] {
+        guard let row, rowButtons[row] != nil else { return [] }
+        return [Self.footPrefix + row]
     }
 
     private struct Row: Equatable, Sendable {
@@ -71,8 +68,8 @@ public struct ViewTree: Equatable, Sendable {
         return headings[box.id]
     }
 
-    public func partIDs(shownIn places: [Set<Style.Variant>]) -> [String] {
-        let shown = Set(places.flatMap { shown(in: $0) })
+    public func partIDs(shownIn places: [Set<Style.Variant>], adding foot: [String] = []) -> [String] {
+        let shown = Set(places.flatMap { shown(in: $0, adding: foot) })
         return order.filter { id in
             guard shown.contains(id), let node = nodes[id], node.part != nil else { return false }
             return node.kind == .choice || isWritten && !listed.contains(id)
@@ -109,10 +106,10 @@ public struct ViewTree: Equatable, Sendable {
         return stack.pages.isEmpty ? [] : [stack.pages[min(max(page, 0), stack.pages.count - 1)]]
     }
 
-    public func shown(in active: Set<Style.Variant>, page: Int? = nil) -> [String] {
+    public func shown(in active: Set<Style.Variant>, page: Int? = nil, adding foot: [String] = []) -> [String] {
         guard style.resolved(for: active).isHidden != true else { return [] }
         var shown: [String] = []
-        var next = Array(children.reversed())
+        var next = Array((children + foot).reversed())
         while let id = next.popLast() {
             if let row = rows[id], row.style.style.resolved(for: active).isHidden != true { shown.append(id) }
             guard let node = nodes[id], node.style.resolved(for: active).isHidden != true else { continue }
@@ -197,6 +194,17 @@ public struct ViewTree: Equatable, Sendable {
             }
         }
         let isBox = { (id: String?) in id.flatMap { found[$0] }.map(BlockKind.box.holds) == true }
+        let kindOf = { (block: TextBlock) in BlockKind.of(block, in: kinds) ?? BlockKind.holder(of: block) }
+        let styleOf = { (block: TextBlock) in block.value(ViewNode.classKey).map(styles.style(of:)) ?? Style() }
+        var footed: [String: String] = [:]
+        for id in order {
+            guard let block = found[id], kindOf(block) == .button, let row = parents[id], let item = found[row], kindOf(item) == .item,
+                  isList(parents[row]) || isBox(parents[row]) && isList(parents[row].flatMap { parents[$0] }) else { continue }
+            let probe = ViewNode(id: id, kind: .button, parent: row, block: block, style: styleOf(block), classes: block.value(ViewNode.classKey), styles: styles, children: held[id] ?? [], partKind: BlockKind.of(block, in: kinds))
+            guard probe.isFilled(in: [.sheet]) else { continue }
+            footed[id] = Self.footPrefix + row
+            rowButtons[row, default: []].append(id)
+        }
         var rowIDs: [(id: String, block: TextBlock, style: Style, classes: String?, partKind: BlockKind?)] = []
         for id in order {
             guard let block = found[id] else { continue }
@@ -212,7 +220,7 @@ public struct ViewTree: Equatable, Sendable {
                 rowIDs.append((id, block, style, classes, partKind))
                 continue
             }
-            nodes[id] = ViewNode(id: id, kind: kind, parent: parent, block: block, style: style, classes: classes, styles: styles, children: held[id] ?? [], partKind: partKind)
+            nodes[id] = ViewNode(id: id, kind: kind, parent: footed[id] ?? parent, block: block, style: style, classes: classes, styles: styles, children: (held[id] ?? []).filter { footed[$0] == nil }, partKind: partKind)
         }
         let drawsRows = !isWritten && !places.union(style.named).isEmpty
         var rowsListed: Set<String> = []
@@ -239,16 +247,10 @@ public struct ViewTree: Equatable, Sendable {
             guard let parent = holder(node.parent) else { return false }
             return parent.kind == .items || parent.kind == .box && holder(parent.parent)?.kind == .items
         }.map(\.id)).union(rowsListed)
-        for id in order {
-            guard let node = nodes[id], node.kind == .button, let row = node.parent, rows[row] != nil || nodes[row]?.kind == .item && listed.contains(row),
-                  node.isFilled(in: [.sheet]) else { continue }
-            rowButtons[row, default: []].append(id)
-            nodes[id]?.parent = Self.footID
-            nodes[row]?.children.removeAll { $0 == id }
-        }
-        if !rowButtons.isEmpty {
-            let foot = TextBlock(fields: [.init(key: BlockKind.box.word, value: Self.footID), .init(key: ViewNode.classKey, value: Self.footClasses)])
-            nodes[Self.footID] = ViewNode(id: Self.footID, kind: .box, parent: nil, block: foot, style: styles.style(of: Self.footClasses), classes: Self.footClasses, styles: styles, children: [], partKind: nil)
+        for (row, buttons) in rowButtons {
+            let id = Self.footPrefix + row
+            let foot = TextBlock(fields: [.init(key: BlockKind.box.word, value: id), .init(key: ViewNode.classKey, value: Self.footClasses)])
+            nodes[id] = ViewNode(id: id, kind: .box, parent: nil, block: foot, style: styles.style(of: Self.footClasses), classes: Self.footClasses, styles: styles, children: buttons, partKind: nil)
         }
         let listedRows = isWritten ? listed : written == nil ? Set(nodes.keys).union(rowIDs.map(\.id)) : []
         faults += order.filter { !listedRows.contains($0) && nodes[$0]?.kind == .item }.map(BlockKind.placedItemFault(of:))

@@ -8,10 +8,10 @@ public struct ViewNode: Equatable, Sendable, Identifiable {
 
     public let id: String
     public let kind: BlockKind
-    public internal(set) var parent: String?
+    public let parent: String?
     public let block: TextBlock
     private let kept: StyleCache.Kept
-    public internal(set) var children: [String]
+    public let children: [String]
     public internal(set) var part: SpotPart?
     public let value: String?
     public let icon: Icon?

@@ -5,8 +5,8 @@ extension ViewTree {
     private static let letterShare: CGFloat = 0.5
     private static let headingLetterShare: CGFloat = 0.6
 
-    public func height(in width: CGFloat, variants: Set<Style.Variant> = [.sheet], known: KnownSizes = .none) -> CGFloat? {
-        let shown = Set(shown(in: variants))
+    public func height(in width: CGFloat, variants: Set<Style.Variant> = [.sheet], known: KnownSizes = .none, adding foot: [String] = []) -> CGFloat? {
+        let shown = Set(shown(in: variants, adding: foot))
         let root = style.resolved(for: variants)
         let fills = shown.contains { id in
             guard let node = nodes[id] else { return false }
@@ -16,7 +16,7 @@ extension ViewTree {
             return style.grows == true && ((holder.arrangement ?? .column) == .column || style.isAbsolute)
         }
         guard !fills else { return nil }
-        return measure(children, style: root, in: variants, shown: shown, known: known, width: width).height
+        return measure(children + foot, style: root, in: variants, shown: shown, known: known, width: width).height
     }
 
     func frames(in width: CGFloat, room: CGFloat, known: KnownSizes) -> [String: CGRect] {
