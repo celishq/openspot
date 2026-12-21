@@ -77,8 +77,8 @@ final class AlertsTests: PanelCase {
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "alerts" }))
     }
 
-    private func key(_ name: String) -> Bool {
-        model.handlePanelKey(ActionKey(name: name))
+    private func key(_ name: String, isCommand: Bool = false) -> Bool {
+        model.handlePanelKey(ActionKey(name: name, isCommand: isCommand))
     }
 
     private func answered(_ id: String, _ expected: [String: [String]]) async throws {
@@ -110,7 +110,7 @@ final class AlertsTests: PanelCase {
         asked.cancel()
     }
 
-    func testAnAskKeepsItsCallOpenUntilReturnOrBackspaceAnswersAndThenPrintsTheButton() async throws {
+    func testAnAskKeepsItsCallOpenUntilCommandReturnOrBackspaceAnswersAndThenPrintsTheButton() async throws {
         try await openPanel()
         let first = try await ask(push, id: "first")
         try await selectAlerts(pages: 1)
@@ -118,9 +118,9 @@ final class AlertsTests: PanelCase {
         let waits = try await answer("first")
         XCTAssertEqual(waits.code, 1)
         XCTAssertEqual(waits.errors, "The alert first still waits for an answer.\n")
-        XCTAssertFalse(model.hint.text.contains("⏎") || model.hint.text.contains("⌫"), model.hint.text)
+        XCTAssertFalse(model.hint.text.contains("⌘⏎") || model.hint.text.contains("⌫"), model.hint.text)
         XCTAssertEqual(model.hintLead, [])
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         let approved = try await first.value
         XCTAssertEqual(approved.code, 0, approved.errors)
         XCTAssertEqual(values(of: approved), ["button": ["approve"]])
@@ -229,7 +229,7 @@ final class AlertsTests: PanelCase {
 
         XCTAssertNotNil(run?.state.face.node("local.own.words"))
         XCTAssertNil(run?.state.face.node("local.own.title"))
-        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Push   ⌫ Stop"), model.hint.text)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Push   ⌫ Stop"), model.hint.text)
         XCTAssertTrue(key("backspace"))
 
         let rejected = try await asked.value
@@ -244,7 +244,7 @@ final class AlertsTests: PanelCase {
         XCTAssertNotNil(run?.state.face.node("local.note.answer"))
         XCTAssertFalse(model.hint.text.contains("Answer…"), model.hint.text)
 
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         try await wait("the sheet of the alert") { self.model.openSheetID == "alerts" && self.sheetPart("local.note.field.note") != nil }
         XCTAssertEqual(run?.sheetState.title, "CI")
         XCTAssertEqual(run?.panel?.tree.node("local.note.label.note")?.block.value("value"), "Note")
@@ -273,7 +273,7 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(values(of: again)["id"], ["deploy"])
         try await wait("the new title") { self.run?.state.face.node("local.deploy.title")?.block.value("value") == "Push now?" }
         XCTAssertEqual(pages(), ["local.deploy"])
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         let approved = try await first.value
         XCTAssertEqual(values(of: approved), ["button": ["approve"]])
     }
@@ -351,7 +351,7 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(Frame(text: ran).outputs, [.init(key: "added", value: "shipped")], ran)
         try await selectAlerts(pages: 2)
         XCTAssertEqual(pages(), ["local.ship", "local.shipped"])
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         try await wait("the event") { self.model.runs.cache.read("heard", of: "deploy")?.value == "ship|approve|answered|" }
     }
 
@@ -389,6 +389,31 @@ final class AlertsTests: PanelCase {
         asked.cancel()
     }
 
+    func testTheSheetShowsTheButtonsOfTheSelectedAlertAtItsFootAndAnswersWithThem() async throws {
+        try await openPanel()
+        let id = try await tell(fyi)
+        let asked = try await ask(push, id: "push")
+        let noted = try await ask(["title=Note?", "form=field=note\ntitle=Note\n", "approve=Push"], id: "note")
+        try await selectAlerts(pages: 3)
+
+        model.press("alerts")
+
+        try await wait("the foot of the first ask") { self.model.openParts?.parts.map(\.id) == ["local.push.entry.reject", "local.push.entry.approve"] }
+        XCTAssertEqual(sheetPart("local.push.entry.approve")?.key, ActionKey(text: "cmd+return"))
+        XCTAssertNil(sheetPart("local.push.entry.reject")?.key)
+        XCTAssertTrue(key("down"))
+        XCTAssertEqual(model.openParts?.parts.map(\.title), ["Answer…"])
+        XCTAssertTrue(key("down"))
+        XCTAssertEqual(model.openParts?.parts.map(\.id), ["local.\(id).entry.dismiss"])
+        XCTAssertTrue(key("up"))
+        XCTAssertTrue(key("up"))
+        XCTAssertTrue(key("return", isCommand: true))
+
+        let approved = try await asked.value
+        XCTAssertEqual(values(of: approved), ["button": ["approve"]])
+        noted.cancel()
+    }
+
     func testAnAlertShowsANotificationWhileTheCardIsOffThePanel() async throws {
         try await openPanel()
         _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: "alerts") }
@@ -405,7 +430,7 @@ final class AlertsTests: PanelCase {
         try await openPanel()
         let asked = try await ask(push, id: "push")
         try await selectAlerts(pages: 1)
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         _ = try await asked.value
 
         try await wait("the entry of the answer") {

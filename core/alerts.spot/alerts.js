@@ -4,9 +4,9 @@
  * keeps each answer for `answer` to read, and emits `answered`. The card shows a page for each alert, an ask before a
  * tell, and takes no room when none waits. A page that asks is a head line of its icon, its sender and its time, then
  * its question large and its buttons, or the sender's own view under the head line. A tell alone is one row with a ✕.
- * Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells. On an alert with a form,
- * Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time, and Return on an ask opens its
- * page; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
+ * ⌘ Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells, and Return opens the sheet. On an alert with a form,
+ * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
+ * the selected one show at the sheet's foot; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
  * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch. */
 
@@ -73,7 +73,7 @@ function buttonsOf(alert) {
   const pressed = alert.view
     ? openspot.blocks(alert.view).filter((block) => block.button !== undefined).map((block) => ({ id: block.button, title: block.title || block.button }))
     : [["reject", alert.reject], ["approve", alert.approve]].filter(([, title]) => title).map(([id, title]) => ({ id, title }))
-  return pressed.map((button, place) => ({ ...button, shortcut: place === pressed.length - 1 ? "return" : place === 0 ? "backspace" : undefined }))
+  return pressed.map((button, place) => ({ ...button, shortcut: place === pressed.length - 1 ? "cmd+return" : place === 0 ? "backspace" : undefined }))
 }
 
 /** The card's id of an alert. */
@@ -285,12 +285,9 @@ function lacksField(alert) {
   return alert.form ? openspot.blocks(alert.form).some((block) => block.field !== undefined && block.required === "true" && !alert.draft[block.field]) : false
 }
 
-/** The key of a button of an alert: its own on the card, and on the alert's page only the main one's, with `⌘` when
- * the page has fields, since there Return and ⌫ type. */
-function keyOn(alert, button, onPage) {
-  if (!onPage) return button.shortcut
-  if (button.shortcut !== "return") return undefined
-  return alert.form ? "cmd+return" : "return"
+/** The key of a button of an alert: its own on the card, and elsewhere only the main one's. */
+function keyOn(button, place) {
+  return place !== "card" && button.shortcut !== "cmd+return" ? undefined : button.shortcut
 }
 
 /** What a button of an alert sends, and whether it is on the alert's page. */
@@ -298,9 +295,10 @@ function buttonData(alert, button, onPage) {
   return { action: "choose", close: "false", "data.alert": alert.item, "data.button": button.id, "data.page": onPage ? "true" : undefined }
 }
 
-/** The card's button of an alert with a form, which opens its page in place of the buttons that send the fields. */
-function answerBlock(alert, parent) {
-  return { button: `${alert.item}.answer`, parent, class: "grow bg-accent", title: answerTitle, action: `route push ${alert.item}`, shortcut: "return", close: "false" }
+/** The button of an alert with a form on the card or its row, which opens its page in place of the buttons that send
+ * the fields. */
+function answerBlock(alert, parent, id) {
+  return { button: `${id}.answer`, parent, class: "grow bg-accent", title: answerTitle, action: `route push ${alert.item}`, shortcut: "cmd+return", close: "false" }
 }
 
 /** Whether a button of an alert sends its fields from the card, where they don't show, so the card leaves it out. */
@@ -308,22 +306,26 @@ function waitsForPage(alert, button, onPage) {
   return Boolean(alert.form) && !onPage && button.shortcut !== "backspace"
 }
 
-/** The buttons that answer an alert: on the card in a row, the main one last, and on its page the main one first. An
- * alert with a form shows Answer… on the card, which opens its page, and an alert that only tells a round ✕, or
- * Dismiss on a large page. */
-function answerButtons(alert, parent, onPage, large = false) {
+/** The buttons that answer an alert, by its place: on the card in a row, the main one last; at the sheet's foot while
+ * its row is selected, the same; and on its page the main one first. Off the card, only the main one has a key, `⌘`
+ * Return. An alert with a form shows Answer… off its page, which opens it, and an alert that only tells Dismiss, or on
+ * the card a round ✕ unless the page is large. */
+function answerButtons(alert, parent, place, large = false) {
+  const onPage = place === "page"
+  const id = place === "row" ? `${alert.item}.entry` : alert.item
   if (!alert.waits) {
-    const look = large ? { class: "grow" } : { class: "rounded-full sr-only shrink-0", icon: "xmark" }
-    return [{ button: `${alert.item}.dismiss`, parent, ...look, title: dismissTitle, shortcut: "backspace", ...buttonData(alert, {}, false) }]
+    const look = onPage ? {} : place === "row" || large ? { class: "grow" } : { class: "rounded-full sr-only shrink-0", icon: "xmark" }
+    const shortcut = place === "card" ? "backspace" : "cmd+return"
+    return [{ button: `${id}.dismiss`, parent, ...look, title: dismissTitle, shortcut, ...buttonData(alert, {}, false) }]
   }
   const main = alert.buttons.at(-1)
   const blocks = alert.buttons.filter((button) => !waitsForPage(alert, button, onPage)).map((button) => {
     const isMain = button === main
     const style = [onPage ? null : "grow", isMain ? "bg-accent" : null, isMain && lacksField(alert) ? "opacity-40" : null].filter(Boolean).join(" ") || undefined
-    return { button: `${alert.item}.${button.id}`, parent, class: style, title: button.title, shortcut: keyOn(alert, button, onPage), ...buttonData(alert, button, onPage) }
+    return { button: `${id}.${button.id}`, parent, class: style, title: button.title, shortcut: keyOn(button, place), ...buttonData(alert, button, onPage) }
   })
   if (onPage) return [blocks.at(-1), ...blocks.slice(0, -1)]
-  return alert.form ? [...blocks, answerBlock(alert, parent)] : blocks
+  return alert.form ? [...blocks, answerBlock(alert, parent, id)] : blocks
 }
 
 /** The kinds of block that the view of an alert takes, since `openspot.blocks` keeps no order of keys. */
@@ -340,9 +342,9 @@ function ownView(alert, parent, onPage) {
     if (kind !== "button") return [own]
     const button = buttons[name]
     if (waitsForPage(alert, button, onPage)) return []
-    return [{ ...own, shortcut: keyOn(alert, button, onPage), ...buttonData(alert, button, onPage) }]
+    return [{ ...own, shortcut: keyOn(button, onPage ? "page" : "card"), ...buttonData(alert, button, onPage) }]
   })
-  return alert.form && !onPage ? [...blocks, answerBlock(alert, parent)] : blocks
+  return alert.form && !onPage ? [...blocks, answerBlock(alert, parent, id)] : blocks
 }
 
 /** The rows of the card: two for an ask, one for a tell, and more for a larger view, up to four. */
@@ -377,7 +379,7 @@ function cardPage(alert, rows) {
       { box: id, parent: "alerts", class: "grow justify-center" },
       { box: line, parent: id, class: "flex-row items-center gap-inner" },
       alertRow(alert, `${id}.row`, line, { class: "grow truncate", selectable: "false", detail: senderLine(alert, alert.time) }),
-      ...answerButtons(alert, line, false),
+      ...answerButtons(alert, line, "card"),
     ]
   }
   const top = `${id}.top`
@@ -390,7 +392,7 @@ function cardPage(alert, rows) {
       { text: `${id}.title`, parent: top, class: "font-heading line-clamp-2 text-fit", value: alert.title },
       alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
       { box: buttons, parent: id, class: "flex-row gap-inner" },
-      ...answerButtons(alert, buttons, false, true),
+      ...answerButtons(alert, buttons, "card", true),
     ]),
   ].filter(Boolean)
 }
@@ -415,14 +417,16 @@ function timeBlock(alert, row) {
   return { number: `${row}.time`, parent: row, display: alert.time, color: lastMinute(alert) ? "warn" : undefined }
 }
 
-/** The row of an alert in the sheet, with its time at the end: Return opens the page of an ask and dismisses a tell. */
+/** The row of an alert in the sheet, with its time at the end: Return opens its page, and its buttons show at the
+ * sheet's foot while it is selected. */
 function listRow(alert, group) {
   const id = `${alert.item}.entry`
   return [
-    alertRow(alert, id, group, { action: alert.waits ? `route push ${alert.item}` : "choose" }),
+    alertRow(alert, id, group, { action: `route push ${alert.item}` }),
     timeBlock(alert, id),
-    { button: "press", parent: id, title: alert.waits ? answerTitle : dismissTitle },
-  ]
+    alert.waits ? { button: "press", parent: id, title: answerTitle } : null,
+    ...answerButtons(alert, id, "row"),
+  ].filter(Boolean)
 }
 
 /** The frame of the alerts: on the card a page for each in a stack, as tall as the tallest page, and on the sheet a
@@ -451,7 +455,7 @@ function alertPage(alert) {
       alert.detail ? { text: `${id}.detail`, class: "font-detail text-secondary", value: alert.detail } : null,
     ]),
     ...(alert.form ? fieldBlocks(alert) : []),
-    ...(alert.view ? [] : [footBox(`${id}.foot`), ...answerButtons(alert, `${id}.foot`, true)]),
+    ...(alert.view ? [] : [footBox(`${id}.foot`), ...answerButtons(alert, `${id}.foot`, "page")]),
   ].filter(Boolean)
 }
 
