@@ -2,8 +2,8 @@ import XCTest
 @testable import OpenspotCore
 
 final class CardStackTests: PanelCase {
-    private let deploy = "box=deploy\\nparent=pages\\n\\ntext=deploy-title\\nparent=deploy\\nvalue=Promote build 412?\\n\\ntext=deploy-left\\nparent=deploy\\nclass=hidden hint:flex\\nvalue=9m left\\n\\nbutton=reject\\nparent=deploy\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=deploy\\ntitle=Promote\\nshortcut=return\\ndata.alert=deploy\\n\\n"
-    private let disk = "box=disk\\nparent=pages\\n\\ntext=disk-title\\nparent=disk\\nvalue=Disk full\\n\\nbutton=clean\\nparent=disk\\ntitle=Clean\\nshortcut=return\\n\\n"
+    private let deploy = "box=deploy\\nparent=pages\\n\\ntext=deploy-title\\nparent=deploy\\nvalue=Promote build 412?\\n\\ntext=deploy-left\\nparent=deploy\\nclass=hidden hint:flex\\nvalue=9m left\\n\\nbutton=reject\\nparent=deploy\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=deploy\\ntitle=Promote\\nshortcut=cmd+return\\ndata.alert=deploy\\n\\n"
+    private let disk = "box=disk\\nparent=pages\\n\\ntext=disk-title\\nparent=disk\\nvalue=Disk full\\n\\nbutton=clean\\nparent=disk\\ntitle=Clean\\nshortcut=cmd+return\\n\\n"
     private let empty = "box=empty\\nparent=pages\\n\\ntext=empty-title\\nparent=empty\\nvalue=Nothing\\n"
 
     private func openPanel(pages: String? = nil) async throws {
@@ -27,8 +27,8 @@ final class CardStackTests: PanelCase {
         model.runsByID["alerts"]
     }
 
-    private func key(_ name: String, isRepeat: Bool = false) -> Bool {
-        model.handlePanelKey(ActionKey(name: name, isRepeat: isRepeat))
+    private func key(_ name: String, isCommand: Bool = false, isRepeat: Bool = false) -> Bool {
+        model.handlePanelKey(ActionKey(name: name, isCommand: isCommand, isRepeat: isRepeat))
     }
 
     func testEachChildBoxOfAStackIsAPageUpToTwenty() {
@@ -71,15 +71,15 @@ final class CardStackTests: PanelCase {
         XCTAssertEqual(run?.state.face.stack?.pages[run?.stackPage ?? 0], "disk")
     }
 
-    func testReturnAndBackspacePressTheButtonsOfTheShownPageWithThePage() async throws {
+    func testCommandReturnAndBackspacePressTheButtonsOfTheShownPageWithThePage() async throws {
         try await openPanel()
 
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         try await wait("the press") { self.log("log").contains("approve") }
         XCTAssertEqual(log("log"), ["approve", "input.openspot.item=deploy", "input.openspot.item.data.alert=deploy"])
 
         XCTAssertTrue(key("right"))
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         try await wait("the second press") { self.log("log").contains("clean") }
         XCTAssertEqual(log("log").suffix(2), ["clean", "input.openspot.item=disk"])
 
@@ -87,18 +87,27 @@ final class CardStackTests: PanelCase {
     }
 
     func testAButtonOfAPageRunsItsActionWithThePage() async throws {
-        try await openPanel(pages: "box=deploy\\nparent=pages\\n\\nbutton=deploy-go\\nparent=deploy\\ntitle=Promote\\naction=approve\\nshortcut=return\\n\\n")
+        try await openPanel(pages: "box=deploy\\nparent=pages\\n\\nbutton=deploy-go\\nparent=deploy\\ntitle=Promote\\naction=approve\\nshortcut=cmd+return\\n\\n")
 
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
 
         try await wait("the press") { self.log("log").contains("approve") }
         XCTAssertEqual(log("log"), ["approve", "input.openspot.item=deploy"])
     }
 
+    func testReturnOpensTheSheetOfACardWhoseButtonTakesCommandReturn() async throws {
+        try await openPanel()
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the sheet") { self.model.openSheetID == "alerts" }
+        XCTAssertFalse(log("log").contains("approve"))
+    }
+
     func testAHeldKeyPressesNothing() async throws {
         try await openPanel()
 
-        XCTAssertTrue(key("return", isRepeat: true))
+        XCTAssertTrue(key("return", isCommand: true, isRepeat: true))
         XCTAssertTrue(key("backspace"))
         try await wait("the press") { self.log("log").contains("reject") }
         XCTAssertFalse(log("log").contains("approve"))
@@ -108,12 +117,12 @@ final class CardStackTests: PanelCase {
         try await openPanel()
 
         XCTAssertEqual(model.hintLead, ["9m left"])
-        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Promote   ⌫ Cancel"), model.hint.text)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Promote   ⌫ Cancel"), model.hint.text)
         XCTAssertEqual(HintWords(model.hint.groups, lead: model.hintLead).groups.first, HintWords.Group(key: nil, words: "9m left"))
 
         XCTAssertTrue(key("right"))
         XCTAssertEqual(model.hintLead, [])
-        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Clean"), model.hint.text)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Clean"), model.hint.text)
         XCTAssertFalse(model.hint.text.contains("Cancel"))
 
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "one" }))
@@ -121,16 +130,16 @@ final class CardStackTests: PanelCase {
     }
 
     func testTheHintLeavesOutTheKeysThatAFilledButtonShowsItself() async throws {
-        let filled = "box=ship\\nparent=pages\\n\\nbutton=reject\\nparent=ship\\nclass=grow\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=ship\\nclass=bg-accent\\ntitle=Ship\\nshortcut=return\\n\\n"
+        let filled = "box=ship\\nparent=pages\\n\\nbutton=reject\\nparent=ship\\nclass=grow\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=ship\\nclass=bg-accent\\ntitle=Ship\\nshortcut=cmd+return\\n\\n"
         try await openPanel(pages: filled + disk)
 
-        XCTAssertFalse(model.hint.text.contains("⏎"), model.hint.text)
+        XCTAssertFalse(model.hint.text.contains("⌘⏎"), model.hint.text)
         XCTAssertFalse(model.hint.text.contains("⌫"), model.hint.text)
-        XCTAssertTrue(key("return"))
+        XCTAssertTrue(key("return", isCommand: true))
         try await wait("the press") { self.log("log").contains("approve") }
 
         XCTAssertTrue(key("right"))
-        XCTAssertTrue(model.hint.text.hasPrefix("⏎ Clean"), model.hint.text)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Clean"), model.hint.text)
     }
 
     func testAButtonTakesReturnOrBackspaceWithNoModifier() {

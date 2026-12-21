@@ -1,6 +1,6 @@
 # Use the keys of a spot
 
-Every spot answers to the same keys, so you learn them once. A key does the same on a card, an item or an attachment. Return does the main action, and `⌘` Return pastes into the
+Every spot answers to the same keys, so you learn them once. A key does the same on a card, an item or an attachment. Return opens or runs what you selected, and `⌘` Return presses the main button where one shows, and otherwise pastes into the
 app you were in. Adding `⇧` widens a key, so `⇧⌘Y` opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot
 uses these keys for anything else.
 

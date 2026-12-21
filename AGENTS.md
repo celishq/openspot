@@ -95,7 +95,7 @@ Each part of what the key opens has one name, in words and in code.
 ## UX
 
 Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its main action, `⌘,` opens
-its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
+its Settings, `⌘` Return presses the main button where one shows or pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
   own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and

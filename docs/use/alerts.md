@@ -40,7 +40,7 @@ A program can stop before a step it shouldn't take alone, and ask you. You stay 
 
 1. The program adds an alert with buttons.
 2. The alert shows on your panel.
-3. You press a button, or Return for the main one.
+3. You press a button, or `⌘` Return for the main one.
 4. The program gets your answer and goes on.
 
 An `add` with buttons waits for your answer, in one line:
