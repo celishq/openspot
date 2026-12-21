@@ -68,12 +68,26 @@ function secondsOf(text) {
   return seconds
 }
 
-/** The buttons of an alert in order, each with its key: Return on the last, and ⌫ on the first. */
+/** The buttons of an alert in order, each with its role: `main` for the last, `cancel` for the first, and `other`
+ * for each between. */
 function buttonsOf(alert) {
   const pressed = alert.view
     ? openspot.blocks(alert.view).filter((block) => block.button !== undefined).map((block) => ({ id: block.button, title: block.title || block.button }))
     : [["reject", alert.reject], ["approve", alert.approve]].filter(([, title]) => title).map(([id, title]) => ({ id, title }))
-  return pressed.map((button, place) => ({ ...button, shortcut: place === pressed.length - 1 ? "cmd+return" : place === 0 ? "backspace" : undefined }))
+  return pressed.map((button, place) => ({ ...button, role: place === pressed.length - 1 ? "main" : place === 0 ? "cancel" : "other" }))
+}
+
+/** The keys of a button by its place and role: on the card `⌘` Return for the main one and ⌫ for the one that cancels
+ * or dismisses, and elsewhere only `⌘` Return, for the main one or Dismiss. */
+const shortcuts = {
+  card: { main: "cmd+return", cancel: "backspace", dismiss: "backspace" },
+  row: { main: "cmd+return", dismiss: "cmd+return" },
+  page: { main: "cmd+return", dismiss: "cmd+return" },
+}
+
+/** The key of a button by its place and role, if it has one. */
+function shortcutOf(role, place) {
+  return shortcuts[place][role]
 }
 
 /** The card's id of an alert. */
@@ -285,11 +299,6 @@ function lacksField(alert) {
   return alert.form ? openspot.blocks(alert.form).some((block) => block.field !== undefined && block.required === "true" && !alert.draft[block.field]) : false
 }
 
-/** The key of a button of an alert: its own on the card, and elsewhere only the main one's. */
-function keyOn(button, place) {
-  return place !== "card" && button.shortcut !== "cmd+return" ? undefined : button.shortcut
-}
-
 /** What a button of an alert sends, and whether it is on the alert's page. */
 function buttonData(alert, button, onPage) {
   return { action: "choose", close: "false", "data.alert": alert.item, "data.button": button.id, "data.page": onPage ? "true" : undefined }
@@ -298,12 +307,12 @@ function buttonData(alert, button, onPage) {
 /** The button of an alert with a form on the card or its row, which opens its page in place of the buttons that send
  * the fields. */
 function answerBlock(alert, parent, id) {
-  return { button: `${id}.answer`, parent, class: "grow bg-accent", title: answerTitle, action: `route push ${alert.item}`, shortcut: "cmd+return", close: "false" }
+  return { button: `${id}.answer`, parent, class: "grow bg-accent", title: answerTitle, action: `route push ${alert.item}`, shortcut: shortcutOf("main", "card"), close: "false" }
 }
 
 /** Whether a button of an alert sends its fields from the card, where they don't show, so the card leaves it out. */
 function waitsForPage(alert, button, onPage) {
-  return Boolean(alert.form) && !onPage && button.shortcut !== "backspace"
+  return Boolean(alert.form) && !onPage && button.role !== "cancel"
 }
 
 /** The buttons that answer an alert, by its place: on the card in a row, the main one last; at the sheet's foot while
@@ -315,14 +324,12 @@ function answerButtons(alert, parent, place, large = false) {
   const id = place === "row" ? `${alert.item}.entry` : alert.item
   if (!alert.waits) {
     const look = onPage ? {} : place === "row" || large ? { class: "grow" } : { class: "rounded-full sr-only shrink-0", icon: "xmark" }
-    const shortcut = place === "card" ? "backspace" : "cmd+return"
-    return [{ button: `${id}.dismiss`, parent, ...look, title: dismissTitle, shortcut, ...buttonData(alert, {}, false) }]
+    return [{ button: `${id}.dismiss`, parent, ...look, title: dismissTitle, shortcut: shortcutOf("dismiss", place), ...buttonData(alert, {}, false) }]
   }
-  const main = alert.buttons.at(-1)
   const blocks = alert.buttons.filter((button) => !waitsForPage(alert, button, onPage)).map((button) => {
-    const isMain = button === main
+    const isMain = button.role === "main"
     const style = [onPage ? null : "grow", isMain ? "bg-accent" : null, isMain && lacksField(alert) ? "opacity-40" : null].filter(Boolean).join(" ") || undefined
-    return { button: `${id}.${button.id}`, parent, class: style, title: button.title, shortcut: keyOn(button, place), ...buttonData(alert, button, onPage) }
+    return { button: `${id}.${button.id}`, parent, class: style, title: button.title, shortcut: shortcutOf(button.role, place), ...buttonData(alert, button, onPage) }
   })
   if (onPage) return [blocks.at(-1), ...blocks.slice(0, -1)]
   return alert.form ? [...blocks, answerBlock(alert, parent, id)] : blocks
@@ -342,7 +349,7 @@ function ownView(alert, parent, onPage) {
     if (kind !== "button") return [own]
     const button = buttons[name]
     if (waitsForPage(alert, button, onPage)) return []
-    return [{ ...own, shortcut: keyOn(button, onPage ? "page" : "card"), ...buttonData(alert, button, onPage) }]
+    return [{ ...own, shortcut: shortcutOf(button.role, onPage ? "page" : "card"), ...buttonData(alert, button, onPage) }]
   })
   return alert.form && !onPage ? [...blocks, answerBlock(alert, parent, id)] : blocks
 }
@@ -736,8 +743,7 @@ export default {
     const button = buttons.find((one) => one.id === input["openspot.item.data.button"])
     if (!button) return
     const fields = typed(alert, input, await kept(env, draftsKey, {}))
-    const main = buttons.at(-1)
-    if (button === main && lacksField({ ...alert, draft: fields })) return
+    if (button.role === "main" && lacksField({ ...alert, draft: fields })) return
     await end(alert, { button: button.id, status: "answered", fields }, `You chose ${button.title}`, env)
     if (input["openspot.item.data.page"] === "true") await env.route.close().catch(() => {})
   },
