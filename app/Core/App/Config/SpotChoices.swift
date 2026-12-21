@@ -94,6 +94,10 @@ public struct SpotChoices: Equatable, Sendable {
         return spots.map { places[$0.id] != nil ? listed.next()! : $0 }
     }
 
+    mutating func name(_ ids: [String]) {
+        choices += ids.filter { places[$0] == nil }.map { Choice(id: $0) }
+    }
+
     public mutating func arrange(_ ids: [String]) {
         let listed = Set(ids)
         let kept = choices.filter { !listed.contains($0.id) }
