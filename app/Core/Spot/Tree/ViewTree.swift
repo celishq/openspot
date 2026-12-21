@@ -104,6 +104,11 @@ public struct ViewTree: Equatable, Sendable {
         places.contains(.menubar)
     }
 
+    public func children(of node: ViewNode, page: Int) -> [String] {
+        guard let stack, stack.id == node.id else { return node.children }
+        return stack.pages.isEmpty ? [] : [stack.pages[min(max(page, 0), stack.pages.count - 1)]]
+    }
+
     public func shown(in active: Set<Style.Variant>, page: Int? = nil) -> [String] {
         guard style.resolved(for: active).isHidden != true else { return [] }
         var shown: [String] = []
@@ -112,11 +117,7 @@ public struct ViewTree: Equatable, Sendable {
             if let row = rows[id], row.style.style.resolved(for: active).isHidden != true { shown.append(id) }
             guard let node = nodes[id], node.style.resolved(for: active).isHidden != true else { continue }
             shown.append(id)
-            if let page, let stack, stack.id == id {
-                next += stack.pages.indices.contains(page) ? [stack.pages[page]] : []
-            } else {
-                next += node.children.reversed()
-            }
+            next += (page.map { children(of: node, page: $0) } ?? node.children).reversed()
         }
         return shown
     }

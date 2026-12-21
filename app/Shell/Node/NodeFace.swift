@@ -44,7 +44,7 @@ struct NodeFace: View {
     @ViewBuilder
     private func content(_ style: Style, colour: SpotColor?) -> some View {
         switch node.kind {
-        case .box where isOnCard && tree.stack?.id == node.id: NodeStack(stack: tree.stack, style: style, tree: tree)
+        case .box where isOnCard && tree.stack?.id == node.id: NodeStack(node: node, style: style, tree: tree)
         case .box: NodeBox(children: node.children, style: style, tree: tree)
         case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon, colour: style.ink == nil ? colour : nil)
         case .picture where node.isMark:
