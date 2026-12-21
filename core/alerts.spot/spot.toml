@@ -10,7 +10,7 @@ places = ["card"]
 app = "Sees whether its card is on the open panel, and opens its Settings."
 timeline = "Keeps each alert and how it ended."
 clipboard = "Copies the command that sends an alert."
-timer = "Ends an alert when its time runs out."
+timer = "Ends an alert when its time runs out, and reads the server while an alert of it asks."
 
 [uses.network]
 "api.openspot.sh" = { why = "Keeps your senders, and reads and answers the alerts they send.", authorize = true }
@@ -57,6 +57,8 @@ inputs.id = { type = "text", required = true }
 [actions.expire]
 inputs.id = "text"
 inputs.due = "text"
+
+[actions.read]
 
 [actions.list]
 outputs.id = "[text]"

@@ -121,19 +121,22 @@ A server, a CI job or any app can send you alerts through a sender. A sender nee
 
 The sender takes the same inputs as `add`, one per line, such as `title=`, `approve=` and `timeout=`.
 
-- Your Mac reads new alerts when you open the panel, and each minute while it's open.
+- Your Mac reads new alerts when you open the panel, and each minute while it's open. While an alert from a sender waits
+  for your answer, it also reads every 15 minutes with the panel closed.
 - An answer goes back to the sender, and the alert leaves each of your Macs.
 - To remove a sender, select it and click −, or press `⌘⌫`. Its token stops working.
+- The server can read an alert's words until its sender reads your answer. End-to-end encryption comes later.
 - Alerts arrive at `api.openspot.sh`. To use a server of your own, see [Choose the servers of Openspot](change-settings.md#choose-the-servers-of-openspot).
 
 A sender waits for your answer in the same way:
 
-- The server holds the request for up to 60 seconds. It answers `200` with your answer, such as `button=approve`.
-- Still waiting, it answers `202` with `id=<id>`.
-- Then read the answer at the same address, with `/<id>` after it. It answers `202` again until you answer.
-- A closed alert answers `status=closed`, and one whose time ran out `status=timeout`.
+- The server holds the request for up to 55 seconds. It answers `200` with your answer, such as `button=approve`.
+- Still waiting, it answers `202` with `id=<id>` and `status=pending`.
+- Then send the same request again, with that `id`, to wait on. An answer that came in between comes back at once.
+- A closed alert answers `status=closed`, and one whose time ran out `status=timeout`. Sending again doesn't move that time.
 - With the header `Accept: application/json`, the answer is JSON, such as
-  `{ "button": "approve", "status": "answered", "fields": { "note": "Ship it" } }`. A `202` is `{ "id": "<id>" }`.
+  `{ "button": "approve", "status": "answered", "fields": { "note": "Ship it" } }`. A `202` is
+  `{ "id": "<id>", "status": "pending" }`.
 
 ## Ask before an agent runs a risky command
 
@@ -151,13 +154,14 @@ The agent waits until you answer. Skip, a close or no answer leaves `dist` as it
 Keep the sender's address as a secret of your CI, such as `OPENSPOT_ALERTS`. Then ask before the deploy:
 
 ```sh norun
-answer=$(curl -s -d "title=Deploy build $BUILD to production?
+ask="title=Deploy build $BUILD to production?
 approve=Deploy
 reject=Cancel
 id=deploy-$BUILD
-timeout=30m" "$OPENSPOT_ALERTS")
-while [ "$answer" = "id=deploy-$BUILD" ]; do
-  answer=$(curl -s "$OPENSPOT_ALERTS/deploy-$BUILD")
+timeout=30m"
+answer=status=pending
+while echo "$answer" | grep -q status=pending; do
+  answer=$(curl -s -d "$ask" "$OPENSPOT_ALERTS")
 done
 [ "$answer" = "button=approve" ] || exit 1
 ```

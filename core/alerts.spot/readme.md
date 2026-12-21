@@ -6,4 +6,4 @@ A program on your Mac adds an alert with `openspot spot run alerts add title=…
 
 Its sheet lists what asks you, then what tells you, each with its time, and Return on an ask opens its page. With none, it shows an example and the ways to send one. While the card is off your panel, a notification shows each alert that arrives. The Timeline keeps each alert and how it ended.
 
-Its Settings list the senders of your account, which send alerts from anywhere, such as a server or a CI job. `+` names one and shows its `curl` command once, with its token, and Copy Command copies it. `−` or `⌘⌫` removes a sender. Alerts reads their alerts from api.openspot.sh when you open the panel, and each minute while it's open, and sends your answers there.
+Its Settings list the senders of your account, which send alerts from anywhere, such as a server or a CI job. `+` names one and shows its `curl` command once, with its token, and Copy Command copies it. `−` or `⌘⌫` removes a sender. Alerts reads their alerts from api.openspot.sh when you open the panel, each minute while it's open, and every 15 minutes while one of them waits for your answer, and sends your answers there.

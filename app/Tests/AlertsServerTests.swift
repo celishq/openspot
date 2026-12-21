@@ -64,6 +64,24 @@ final class AlertsServerTests: PanelCase {
         model.runsByID["alerts"]
     }
 
+    private func alerts(_ words: [String]) async throws -> CommandAnswer {
+        let api = try XCTUnwrap(model.runs.api)
+        let request = CommandRequest(arguments: ["spot", "run", "alerts"] + words, folder: folder.path)
+        let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
+        let work = try XCTUnwrap(api.work(for: parsed, request: request))
+        return await work()
+    }
+
+    private func readTimers() -> [SpotTimer] {
+        model.runs.timers(of: "alerts").filter { $0.action == "read" }
+    }
+
+    private func tick() async throws {
+        clock.advance(by: 61)
+        let time = clock.time
+        try await wait("the run of the clock") { self.run?.answered == time }
+    }
+
     private func pages() -> [String] {
         run?.state.face.stack?.pages ?? []
     }
@@ -101,6 +119,47 @@ final class AlertsServerTests: PanelCase {
         XCTAssertTrue(read.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
         XCTAssertEqual(run?.state.face.node("remote.k1.head.from")?.block.value("value"), "CI")
         XCTAssertEqual(run?.state.face.node("remote.k1.detail")?.block.value("value"), "14 commits")
+    }
+
+    func testTheClockReadsTheServerOnlyWhileThePanelIsOpenAndNothingWaitsForATimer() async throws {
+        try await haveSender()
+        try await openPanel()
+        try await wait("the first read") { self.asked("/alerts").count == 1 }
+        try await tick()
+        XCTAssertEqual(asked("/alerts").count, 2)
+
+        model.panelWillHide()
+        let asking = Task { try await self.alerts(["add", "id=push", "title=Push?", "approve=Push"]) }
+        try await wait("the local ask waits", asking: { try await self.alerts(["list"]).output.contains("push") })
+        try await tick()
+
+        XCTAssertEqual(asked("/alerts").count, 2)
+        XCTAssertEqual(readTimers(), [])
+        let removed = try await alerts(["remove", "id=push"])
+        XCTAssertEqual(removed.code, 0, removed.errors)
+        let ended = try await asking.value
+        XCTAssertEqual(ended.code, 4)
+    }
+
+    func testWhileAnAlertOfTheServerAsksATimerReadsTheServerEachQuarterHourUntilNoneDoes() async throws {
+        try await haveSender()
+        serve("/alerts", body: deploy())
+        try await openPanel()
+        try await wait("the read timer") { self.readTimers().count == 1 }
+        let at = try XCTUnwrap(readTimers().first?.at)
+        XCTAssertEqual(at.timeIntervalSinceNow, 900, accuracy: 60)
+        model.panelWillHide()
+
+        let first = try await alerts(["read"])
+        XCTAssertEqual(first.code, 0, first.errors)
+        XCTAssertEqual(asked("/alerts").count, 2)
+        XCTAssertEqual(readTimers().count, 1)
+
+        serve("/alerts", body: "")
+        let second = try await alerts(["read"])
+        XCTAssertEqual(second.code, 0, second.errors)
+        XCTAssertEqual(asked("/alerts").count, 3)
+        XCTAssertEqual(readTimers(), [])
     }
 
     func testAnAnswerOnTheCardIsPostedWithTheButtonAndTheAlertLeaves() async throws {

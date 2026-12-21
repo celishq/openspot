@@ -526,7 +526,7 @@ async function sheetShows(input, env) {
   return openspot.blocks(await env.panel.state())[0]?.sheet === "alerts"
 }
 
-/** The frame of the card and the sheet, after a read of the server at each open of the panel and each minute. The
+/** The frame of the card and the sheet, after a read of the server at each open of the panel and each minute it's open. The
  * page of one alert, whose route is its card id, shows only that alert. */
 async function frame(input, env, reads) {
   if (reads || openings.includes(input["openspot.event"])) await read(env)
@@ -607,6 +607,12 @@ const sendersKey = "senders"
 /** The cache key of each answer to an alert of the server that the server has not taken yet, by its key. */
 const unsentKey = "unsent"
 
+/** The cache key of the timer of the next slow read, as its id and its time. */
+const readTimerKey = "read-timer"
+
+/** The seconds between two reads of the server while the panel is closed and an alert of the server asks. */
+const slowRead = 900
+
 /** The address of Openspot's api, which keeps your senders and the alerts they send. */
 const api = "https://api.openspot.sh/alerts"
 
@@ -653,14 +659,14 @@ function remoteAlert(block) {
 }
 
 /** Reads the alerts of the server once your account has a sender: sends each answer it hasn't taken yet, then puts
- * each of its alerts on the card in place of the ones it no longer has. */
+ * each of its alerts on the card in place of the ones it no longer has, and keeps the timer of the next slow read. */
 async function read(env) {
   if ((await env.cache.get(sendersKey).catch(() => null))?.value !== "true") return
   let listed
   try {
     listed = openspot.blocks(await (await call("", env)).text()).filter((block) => block.item && block.title && block.due).map(remoteAlert)
   } catch {
-    return
+    return keepReading(env)
   }
   const keys = new Set(listed.map((alert) => alert.remote))
   const unsent = await kept(env, unsentKey, {})
@@ -674,6 +680,7 @@ async function read(env) {
   let next = alerts.filter((alert) => !gone.includes(alert)).map((alert) => (alert.remote ? fresh.find((one) => one.remote === alert.remote) : alert))
   for (const alert of arrived) next = placed(next, alert)
   if (JSON.stringify(next) !== JSON.stringify(alerts)) await keep(env, alertsKey, next)
+  await keepReading(env)
   const left = await kept(env, unsentKey, {})
   const listedUnsent = Object.fromEntries(Object.entries(left).filter(([key]) => keys.has(key)))
   if (Object.keys(listedUnsent).length !== Object.keys(left).length) await keep(env, unsentKey, listedUnsent)
@@ -685,6 +692,18 @@ async function read(env) {
   const notified = arrived.filter((alert) => alert.notify)
   if (notified.length && !(await panelOpen(env))) return tell(notified[0], env, true)
   if (arrived.length) await tell(arrived[0], env)
+}
+
+/** Keeps one timer that reads the server in `slowRead` seconds while an alert of the server asks, and none otherwise. */
+async function keepReading(env) {
+  const asks = (await kept(env, alertsKey, [])).some((alert) => alert.remote && buttonsOf(alert).length > 0)
+  const timer = await kept(env, readTimerKey, null)
+  if (asks && timer?.at > Date.now()) return
+  if (timer) await env.timer.remove(timer.id).catch(() => "")
+  if (!asks) return timer ? keep(env, readTimerKey, null) : undefined
+  const at = Math.ceil(Date.now() / 1000 + slowRead) * 1000
+  const id = String(await env.timer.add(new Date(at).toISOString().replace(".000Z", "Z"), "read")).trim()
+  await keep(env, readTimerKey, { id, at })
 }
 
 /** Whether the panel is open. */
@@ -706,7 +725,10 @@ export default {
     return frame(input, env)
   },
   async every(input, env) {
-    return frame(input, env, true)
+    return frame(input, env, await panelOpen(env))
+  },
+  async read(input, env) {
+    await read(env)
   },
   async add(input, env) {
     const { alert, lasts } = given(input)
