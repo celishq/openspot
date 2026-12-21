@@ -61,7 +61,7 @@ final class CardShapeTests: PanelCase {
     func testAFrameWithNoBlocksTakesNoRoomAndTheCardsAfterItCloseUp() async throws {
         let shown = folder.appendingPathComponent("shown")
         try "".write(to: shown, atomically: true, encoding: .utf8)
-        try script("alerts", toml: "title = 'Alerts'\nsize = ['strip', 'large']", "if [ -s '\(shown.path)' ]; then printf 'frame=\\nrows=2\\n\\ntext=t\\nvalue=Hi\\n'; else printf 'frame=\\nrows=2\\n'; fi")
+        try script("alerts", toml: "title = 'Alerts'\nsize = ['strip', 'large']", "if [ -s '\(shown.path)' ]; then printf 'frame=\\nrows=2\\nclass=flex-col\\n\\ntext=t\\nvalue=Hi\\n'; else printf 'frame=\\nrows=2\\n'; fi")
         try script("after", toml: "title = 'After'\nsize = 'strip'", "")
         try placeInOrder(["alerts", "after"])
         try await model.reloadOnPanel()
@@ -90,6 +90,39 @@ final class CardShapeTests: PanelCase {
 
         XCTAssertEqual(placement(of: "alerts")?.row, 0)
         XCTAssertEqual(placement(of: "after")?.row, 1)
+    }
+
+    func testAValueKeptWhileThePanelIsClosedShowsOnTheFirstOpen() async throws {
+        try """
+        export default {
+          async show(_, env) {
+            const kept = await env.cache.get("kept")
+            return kept ? `frame=\\nrows=2\\nclass=flex-col\\n\\ntext=t\\nvalue=${kept.value}\\n` : "frame=\\nrows=2\\nclass=flex-col\\n"
+          },
+          async keep({ value }, env) {
+            await env.cache.set("kept", value)
+          },
+        }
+        """.writeInline(to: spots.spotFile("kept", extension: "js"), toml: "title = 'Kept'\nsize = 'strip'\n[on]\n\"openspot.panel.open\" = true\n[actions.keep]\ninputs.value = 'text'")
+        try script("after", toml: "title = 'After'\nsize = 'strip'", "")
+        try placeInOrder(["kept", "after"])
+        takeCalls()
+        try await model.reloadOnPanel()
+        model.panelWillShow()
+        try await wait("the empty card") { self.model.runsByID["kept"]?.answered != nil && self.placement(of: "after") != nil }
+        XCTAssertNil(placement(of: "kept"))
+        model.panelWillHide()
+        model.panelDidHide()
+
+        let api = try XCTUnwrap(model.runs.api)
+        let request = CommandRequest(arguments: ["spot", "run", "kept", "keep", "value=Hi"], folder: folder.path)
+        let work = try XCTUnwrap(api.work(for: api.admit(try XCTUnwrap(api.call(of: request)), request: request), request: request))
+        let kept = await work()
+        XCTAssertEqual(kept.code, 0, kept.errors)
+        model.panelWillShow()
+
+        try await wait("the card on the first open") { self.placement(of: "kept") != nil }
+        XCTAssertEqual(model.runsByID["kept"]?.state.face.node("t")?.value, "Hi")
     }
 
     func testATitleKeepsTheCardOnThePanel() {
