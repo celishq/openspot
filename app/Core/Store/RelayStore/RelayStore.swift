@@ -34,7 +34,8 @@ public struct RelayStore: Hashable, Sendable {
         config: Config,
         devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
     ) -> DefaultedList<StoreAddress> {
-        let base = config.defaultStore ?? OpenspotServers.of(devState: devState).store
+        let build = OpenspotServers.of(devState: devState)
+        let base = OpenspotServers(store: config.defaultStore ?? build.store, registry: build.registry, api: build.api).chosen(in: config).store
         let given = { (name: String) in environment[name].flatMap { $0.isEmpty ? nil : $0 } }
         let first = StoreAddress(relay: given("OPENSPOT_RELAY") ?? base.relay, blossom: given("OPENSPOT_BLOSSOM") ?? base.blossom)
         return DefaultedList(defaults: [first], added: config.stores, key: \.relay)

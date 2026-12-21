@@ -16,6 +16,7 @@ public enum SettingCall: NounCall {
     case undo(String)
     case registries([String])
     case stores([StoreAddress])
+    case server(OpenspotServer, String?)
 
     static let noun = CommandNoun("setting", verbs: [
         CommandVerb("get", "[--spot id] <key>") { words in
@@ -69,6 +70,7 @@ public enum SettingCall: NounCall {
 
     private static func removedKey(_ spot: String, _ key: String) -> SettingCall? {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
+        if spot == ReservedSetting.appSpot, let server = AppSetting(rawValue: key)?.server { return .server(server, nil) }
         if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
@@ -115,6 +117,12 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`stores` takes stores split by commas, each a relay and a Blossom server, such as `openspot setting set --spot openspot stores \"wss://relay.example.com https://blossom.example.com\"`.")
             }
             return changing(.stores(stores), "changes where the Store finds spots")
+        case .relayServer, .blossomServer, .registryServer, .apiServer:
+            guard let server = app?.server else { break }
+            if let value, !server.takes(value) {
+                return CallFault.refused("`\(key)` takes \(server.kind), such as `openspot setting set --spot openspot \(key) \(server.example)`.")
+            }
+            return changing(.server(server, value), "changes the servers of Openspot")
         case .login, .autoUpdate, .link, .slow, nil: break
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
@@ -147,6 +155,7 @@ public enum SettingCall: NounCall {
         case .theme: CallRule(use: .app, used: "switched the theme")
         case .registries: CallRule(use: .app, used: "changed the handle registries")
         case .stores: CallRule(use: .app, used: "changed the stores")
+        case .server: CallRule(use: .app, used: "changed the servers of Openspot")
         default: rule
         }
     }

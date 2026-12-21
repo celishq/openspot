@@ -19,6 +19,15 @@ public struct OpenspotServers: Equatable, Sendable {
         }
     }
 
+    public func chosen(in config: Config) -> OpenspotServers {
+        let address = { (server: OpenspotServer) in config.address(of: server) ?? server.address(in: self) }
+        return OpenspotServers(store: StoreAddress(relay: address(.relay), blossom: address(.blossom)), registry: address(.registry), api: address(.api))
+    }
+
+    var hasLocalAPI: Bool {
+        URL(string: api).flatMap(Server.init(url:)).map { Self.isLocal($0.host) } ?? false
+    }
+
     func reached(_ url: URL) -> URL {
         let address = url.absoluteString
         guard address.hasPrefix(Self.production.api + "/"), let reached = URL(string: api + address.dropFirst(Self.production.api.count)) else { return url }

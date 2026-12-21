@@ -68,7 +68,7 @@ public struct TerminalRun {
         }
         let isInShow = called == ScriptEntry.show.name
         if spot.mode == .inline { return await inline(isInShow: isInShow, frame: frame) }
-        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account) { return await self.answer(of: remote, limit: isInShow ? SpotRuns.showLimit : SpotRuns.runLimit, frame: frame) }
+        if let remote = RemoteSpotCall(spot: spot, message: message(isInShow: isInShow), account: account, servers: fetch.choice) { return await self.answer(of: remote, limit: isInShow ? SpotRuns.showLimit : SpotRuns.runLimit, frame: frame) }
         let caller = callers?.issue(for: spot, reason: reason(isInShow: isInShow))
         let process = ScriptProcess(
             spot: spot, sending: spot.mode.stays ? nil : message(isInShow: isInShow), limit: isInShow ? SpotRuns.showLimit : nil,
@@ -121,7 +121,7 @@ public struct TerminalRun {
 
     private func ownScript() -> InlineScript {
         let base = environment ?? ProcessInfo.processInfo.environment
-        let env = SpotEnv(spot: spot, cache: .standard(environment: base), fetch: fetch, clock: clock, authorization: Authorization(caller: spot, account: account))
+        let env = SpotEnv(spot: spot, cache: .standard(environment: base), fetch: fetch, clock: clock, authorization: Authorization(caller: spot, account: account, servers: fetch.choice))
         return InlineScript(spot: spot, api: nil, callers: callers, limit: SpotRuns.showLimit, settings: chosen, base: base, env: env)
     }
 

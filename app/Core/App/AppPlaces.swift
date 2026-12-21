@@ -73,7 +73,7 @@ public struct AppPlaces: Sendable {
     }
 
     public func registries(in config: Config) -> DefaultedList<String> {
-        DefaultedList(defaults: defaultRegistries, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
+        DefaultedList(defaults: config.address(of: .registry).map { [$0] } ?? defaultRegistries, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
     }
 
     public func readRegistries() -> [HandleRegistry] {

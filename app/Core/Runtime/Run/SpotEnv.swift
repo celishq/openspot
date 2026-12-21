@@ -18,7 +18,7 @@ final class SpotEnv: Sendable {
 
     init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), authorization: Authorization? = nil) {
         self.clock = clock
-        self.authorization = authorization ?? Authorization(caller: spot, account: nil)
+        self.authorization = authorization ?? Authorization(caller: spot, account: nil, servers: fetch.choice)
         self.spot = spot
         self.cache = cache
         fetching = fetch

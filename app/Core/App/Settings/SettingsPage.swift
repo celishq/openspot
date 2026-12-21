@@ -45,7 +45,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .general: "Login, updates and more"
             case .keyboard: "Keys for Openspot and spots"
             case .contextMenu: "Actions for ⌘K on a thing"
-            case .developer: "Stores, handle registries and slow motion"
+            case .developer: "Servers, stores, handle registries and slow motion"
             }
         }
 

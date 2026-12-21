@@ -44,7 +44,8 @@ struct SettingCalls {
     }
 
     static func appRows(_ config: Config, flags: [AppSetting: String]) -> [SettingRow] {
-        AppSetting.rows(flags.merging([
+        let servers = Dictionary(uniqueKeysWithValues: OpenspotServer.allCases.compactMap { server in config.address(of: server).map { (server.setting, $0) } })
+        return AppSetting.rows(flags.merging(servers) { flag, _ in flag }.merging([
             .panelKey: (config.panelKey ?? .standard).text,
             .fixKey: (config.fixKey ?? .fix).text,
             .restore: config.restoreWithin,

@@ -48,6 +48,17 @@ final class AuthorizationTests: XCTestCase {
         await assertRefusal(.notHttps("http://usage.test/")) { _ = try await debug.header(to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil) }
     }
 
+    func testASpotSignsToLocalhostOverHttpOnlyWhenTheApiItReachesIsOnLocalhost() async throws {
+        let spot = try spot("[uses.network]\n\"localhost:8792\" = { authorize = true }\n")
+        let url = try XCTUnwrap(URL(string: "http://localhost:8792/alerts"))
+        let servers = { (api: String) in ServerChoice(build: OpenspotServers(store: OpenspotServers.production.store, registry: "openspot.sh", api: api)) }
+        let local = Authorization(caller: spot, account: nil, servers: servers("http://localhost:8792"))
+        let remote = Authorization(caller: spot, account: nil, servers: servers("https://api.example.com"))
+
+        await assertRefusal(.noAccount(try host("localhost:8792"))) { _ = try await local.header(to: url, method: "GET", body: nil) }
+        await assertRefusal(.notHttps(url.absoluteString)) { _ = try await remote.header(to: url, method: "GET", body: nil) }
+    }
+
     func testASpotHoldsTheHostsItAuthorizesWithTheirReasons() throws {
         let spot = try spot("[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n\"local.test:8790\" = { authorize = true }\n\"plain.test\" = \"Reads the weather.\"\n")
 

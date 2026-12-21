@@ -22,6 +22,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
+    private var addresses: [OpenspotServer: String] = [:]
     public private(set) var servers: [KeptServer] = []
     public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
@@ -112,6 +113,13 @@ public struct Config: Equatable, Sendable {
         case .string(let domain)?: registries = [domain]
         case nil: break
         default: fault(.registries, "is a list of domains, such as [\"openspot.sh\"].")
+        }
+        for server in OpenspotServer.allCases {
+            switch document.values[server.setting.rawValue] {
+            case .string(let address)? where server.takes(address): addresses[server] = address
+            case nil: break
+            default: fault(server.setting, "is \(server.kind), such as \"\(server.example)\".")
+            }
         }
         switch document.values["columns"] {
         case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
@@ -212,6 +220,15 @@ public struct Config: Equatable, Sendable {
     public mutating func set(registries domains: [String]) {
         registries = domains
         kept.set(AppSetting.registries.rawValue, to: .strings(domains))
+    }
+
+    public func address(of server: OpenspotServer) -> String? {
+        addresses[server]
+    }
+
+    public mutating func set(_ address: String?, for server: OpenspotServer) {
+        addresses[server] = address
+        if let address { kept.set(server.setting.rawValue, to: .string(address)) } else { kept.remove(server.setting.rawValue) }
     }
 
     var authorizedServers: Set<AuthorizedHost> {

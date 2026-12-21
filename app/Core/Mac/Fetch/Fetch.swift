@@ -8,16 +8,24 @@ public struct Fetch: Sendable {
 
     let configuration: URLSessionConfiguration
     let wait: TimeInterval
-    let servers: OpenspotServers
+    public let choice: ServerChoice
 
     public init(configuration: URLSessionConfiguration = .ephemeral, wait: TimeInterval = 30, servers: OpenspotServers = .of()) {
+        self.init(configuration: configuration, wait: wait, choice: ServerChoice(build: servers))
+    }
+
+    private init(configuration: URLSessionConfiguration, wait: TimeInterval, choice: ServerChoice) {
         self.configuration = configuration
         self.wait = wait
-        self.servers = servers
+        self.choice = choice
+    }
+
+    var servers: OpenspotServers {
+        choice.servers
     }
 
     func waiting(_ wait: TimeInterval) -> Fetch {
-        Fetch(configuration: configuration, wait: wait, servers: servers)
+        Fetch(configuration: configuration, wait: wait, choice: choice)
     }
 
     public func session() -> URLSession {
