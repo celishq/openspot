@@ -17,7 +17,9 @@ struct SpotLinkWeb: LinkWeb {
     func picture(at url: URL, wait: TimeInterval) async throws -> Data? {
         var request = URLRequest(url: url, timeoutInterval: wait)
         request.setValue("Mozilla/5.0 (Macintosh) Openspot", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return PictureFormat.png(of: data, side: Self.iconSide)
     }
