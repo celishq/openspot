@@ -298,9 +298,9 @@ extension SpotTokens {
     public static let timelineRowIcon: CGFloat = 16
     public static let timelineRowPicture: CGFloat = 20
     public static let timelineIntroWidth: CGFloat = 340
-    public static let dialogInset: CGFloat = 12
+    public static let dialogInset: CGFloat = 20
     public static let dialogTile: CGFloat = 28
-    public static let dialogGap: CGFloat = 14
+    public static let dialogGap: CGFloat = 16
     public static let timelineRowBadge: CGFloat = 10
     public static let timelineRowBadgeShift: CGFloat = 3
     public static let timelineThumbRadius: CGFloat = 4
@@ -446,8 +446,6 @@ extension SpotTokens {
     public static let pageSheetWidth: CGFloat = 460
     public static let pageSheetPadding: CGFloat = 24
     public static let pageSheetGap: CGFloat = 14
-    public static let promptInset: CGFloat = 20
-    public static let promptGap: CGFloat = 16
     public static let pageWordsGapX: CGFloat = 24
     public static let pageWordsGapY: CGFloat = 8
     public static let pageWordsNumber: CGFloat = 18

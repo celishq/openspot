@@ -7,12 +7,9 @@ struct SettingsFormSheet: View {
 
     var body: some View {
         let draft = session.draft
-        VStack(alignment: .leading, spacing: SpotTokens.promptGap) {
-            HStack(spacing: SpotTokens.pageTrailingGap) {
-                SpotIcon(spot: session.entry.spot, side: SpotTokens.pageRowTile)
-                Text(draft.form.title)
-                    .font(SpotType.strong)
-            }
+        Dialog(title: draft.form.title, line: nil) {
+            SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile)
+        } content: {
             if draft.form.isStacked {
                 ForEach(draft.form.fields, id: \.name) { stacked($0, in: draft) }
             } else {
@@ -26,20 +23,17 @@ struct SettingsFormSheet: View {
                 .formStyle(.grouped)
                 .frame(height: SpotTokens.pageFormHeight)
             }
-            DialogFoot {
-                if draft.isWhole {
-                    Button("Done") { model.cancelSettingsForm() }
-                        .dialogMain()
-                } else {
-                    Button(draft.escapeWords) { model.cancelSettingsForm() }
-                        .keyboardShortcut(.cancelAction)
-                    Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
-                        .dialogMain(key: .init(.return, modifiers: .command))
-                }
+        } buttons: {
+            if draft.isWhole {
+                Button("Done") { model.cancelSettingsForm() }
+                    .dialogMain()
+            } else {
+                Button(draft.escapeWords) { model.cancelSettingsForm() }
+                    .keyboardShortcut(.cancelAction)
+                Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
+                    .dialogMain(key: .init(.return, modifiers: .command))
             }
         }
-        .padding(SpotTokens.promptInset)
-        .frame(width: SpotTokens.pageSheetWidth)
     }
 
     private func stacked(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
