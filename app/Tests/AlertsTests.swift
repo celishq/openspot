@@ -119,7 +119,7 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(waits.code, 1)
         XCTAssertEqual(waits.errors, "The alert first still waits for an answer.\n")
         XCTAssertFalse(model.hint.text.contains("⏎") || model.hint.text.contains("⌫"), model.hint.text)
-        XCTAssertEqual(model.hintLead, ["10m left"])
+        XCTAssertEqual(model.hintLead, [])
         XCTAssertTrue(key("return"))
         let approved = try await first.value
         XCTAssertEqual(approved.code, 0, approved.errors)
@@ -133,6 +133,66 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(values(of: rejected), ["button": ["reject"]])
     }
 
+    private func value(_ id: String) -> String? {
+        run?.state.face.node(id)?.block.value("value")
+    }
+
+    private func classes(_ id: String) -> String {
+        run?.state.face.node(id)?.block.value("class") ?? ""
+    }
+
+    func testAnAskShowsItsIconSenderAndTimeOnItsHeadLineAndItsQuestionLarge() async throws {
+        try await openPanel()
+        let asked = try await ask(push + ["detail=14 commits"], id: "push")
+        try await selectAlerts(pages: 1)
+
+        XCTAssertEqual(value("local.push.head.icon"), "🔔")
+        XCTAssertEqual(value("local.push.head.from"), "CI")
+        XCTAssertEqual(value("local.push.head.time"), "10m left")
+        XCTAssertTrue(classes("local.push.head.time").contains("text-secondary"))
+        XCTAssertEqual(value("local.push.title"), "Push?")
+        XCTAssertTrue(classes("local.push.title").contains("font-heading"))
+        XCTAssertEqual(value("local.push.detail"), "14 commits")
+        XCTAssertEqual(model.hintLead, [])
+        XCTAssertFalse(model.hint.text.contains("left"), model.hint.text)
+        asked.cancel()
+    }
+
+    func testTheTimeOfAnAskInItsLastMinuteTakesTheWarningColour() async throws {
+        try await openPanel()
+        let asked = try await ask(["title=Push?", "approve=Push", "icon=📦", "timeout=40s"], id: "soon")
+        try await selectAlerts(pages: 1)
+
+        XCTAssertEqual(value("local.soon.head.icon"), "📦")
+        XCTAssertTrue(classes("local.soon.head.time").contains("text-warn"))
+        XCTAssertNil(run?.state.face.node("local.soon.head.from"))
+        asked.cancel()
+    }
+
+    func testAQuestionTooLongForOneLineLeavesItsDetailToTheSheet() async throws {
+        try await openPanel()
+        let asked = try await ask(["title=Run the 2 pending migrations on the production database now?", "detail=2 migrations", "approve=Run"], id: "long")
+        try await selectAlerts(pages: 1)
+
+        XCTAssertTrue(classes("local.long.title").contains("line-clamp-2"))
+        XCTAssertNil(run?.state.face.node("local.long.detail"))
+        asked.cancel()
+    }
+
+    func testATellBesideAnAskTakesTheLargeFormWithDismissAtItsFoot() async throws {
+        try await openPanel()
+        let id = try await tell(fyi + ["from=CI"])
+        let asked = try await ask(push, id: "push")
+        try await selectAlerts(pages: 2)
+
+        XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 2))
+        XCTAssertEqual(value("local.\(id).title"), "Build passed")
+        XCTAssertEqual(value("local.\(id).head.time"), "just now")
+        XCTAssertNotEqual(run?.state.face.node("local.\(id).dismiss")?.part?.press, .round(Icon(text: "xmark")!))
+        XCTAssertNil(run?.state.face.node("local.\(id).row"))
+        asked.cancel()
+    }
+
     func testAnAlertThatOnlyTellsIsOneRowWithARoundDismissThatBackspacePresses() async throws {
         try await openPanel()
         let id = try await tell(fyi)
@@ -140,6 +200,7 @@ final class AlertsTests: PanelCase {
 
         XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 1))
         XCTAssertEqual(run?.state.face.node("local.\(id).dismiss")?.part?.press, .round(Icon(text: "xmark")!))
+        XCTAssertEqual(run?.state.face.node("local.\(id).row")?.block.value("detail"), "just now")
         XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
         XCTAssertEqual(model.hintLead, [])
         XCTAssertTrue(key("backspace"))
@@ -210,7 +271,7 @@ final class AlertsTests: PanelCase {
         let again = try await alerts(["add", "title=Push now?", "reject=Stop", "approve=Push", "id=deploy"])
 
         XCTAssertEqual(values(of: again)["id"], ["deploy"])
-        try await wait("the new title") { self.run?.state.face.node("local.deploy.row")?.block.value("title") == "Push now?" }
+        try await wait("the new title") { self.run?.state.face.node("local.deploy.title")?.block.value("value") == "Push now?" }
         XCTAssertEqual(pages(), ["local.deploy"])
         XCTAssertTrue(key("return"))
         let approved = try await first.value

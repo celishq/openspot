@@ -53,8 +53,8 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 ## Answer an alert
 
 A program, such as a coding agent or a script, can ask or tell you something. Its alert shows on the Alerts card,
-first on the panel. With no alert, the card takes no room. While you select it, the hint shows how much time is
-left.
+first on the panel. With no alert, the card takes no room. Its top line shows who sent it and how much time is left,
+in orange in the last minute.
 
 - To answer, click one of its buttons. Or select the card and press Return for the main button, the last one, or `⌫`
   for the other one. Each button shows its key while you select the card.

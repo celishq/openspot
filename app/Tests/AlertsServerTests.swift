@@ -99,7 +99,8 @@ final class AlertsServerTests: PanelCase {
         try await wait("the alert of the server") { self.pages() == ["remote.k1"] }
         let read = try XCTUnwrap(asked("/alerts").first)
         XCTAssertTrue(read.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
-        XCTAssertEqual(run?.state.face.node("remote.k1.row")?.block.value("detail"), "CI · 14 commits")
+        XCTAssertEqual(run?.state.face.node("remote.k1.head.from")?.block.value("value"), "CI")
+        XCTAssertEqual(run?.state.face.node("remote.k1.detail")?.block.value("value"), "14 commits")
     }
 
     func testAnAnswerOnTheCardIsPostedWithTheButtonAndTheAlertLeaves() async throws {

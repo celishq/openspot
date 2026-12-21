@@ -2,10 +2,10 @@
  * `alerts.add`. An add that asks keeps its call open until the alert ends, then answers with the button and the fields,
  * or ends with exit code 4 when closed and 5 when its time ran out. Alerts keeps each alert in its cache until it ends,
  * keeps each answer for `answer` to read, and emits `answered`. The card shows a page for each alert, an ask before a
- * tell, and takes no room when none waits. A page is the alert's row and buttons, or the sender's own view, never a mix.
- * Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells, and the hint says the time
- * left. On an alert with a form, Return opens the alert's own page, whose fields keep what you type and whose main
- * button answers with them. The sheet lists the asks, then the tells, each with its time, and Return on an ask opens its
+ * tell, and takes no room when none waits. A page that asks is a head line of its icon, its sender and its time, then
+ * its question large and its buttons, or the sender's own view under the head line. A tell alone is one row with a ✕.
+ * Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells. On an alert with a form,
+ * Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time, and Return on an ask opens its
  * page; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
  * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch. */
@@ -239,9 +239,14 @@ function timeOf(alert, now) {
   return minutes > 60 ? `${Math.ceil(minutes / 60)}h left` : `${minutes}m left`
 }
 
-/** Who sent an alert and its detail, such as `CI · 14 commits`. */
-function senderLine(alert) {
-  return [alert.from, alert.detail].filter(Boolean).join(" · ") || undefined
+/** Whether an ask is in its last minute, when its time shows in the warning colour. */
+function lastMinute(alert) {
+  return alert.waits && alert.left < 60
+}
+
+/** Who sent an alert, its detail and any more words, such as `CI · 14 commits`. */
+function senderLine(alert, ...more) {
+  return [alert.from, alert.detail, ...more].filter(Boolean).join(" · ") || undefined
 }
 
 /** A count of a word, such as `2 asks`, or none when there is none. */
@@ -304,10 +309,12 @@ function waitsForPage(alert, button, onPage) {
 }
 
 /** The buttons that answer an alert: on the card in a row, the main one last, and on its page the main one first. An
- * alert with a form shows Answer… on the card, which opens its page, and an alert that only tells a round ✕. */
-function answerButtons(alert, parent, onPage) {
+ * alert with a form shows Answer… on the card, which opens its page, and an alert that only tells a round ✕, or
+ * Dismiss on a large page. */
+function answerButtons(alert, parent, onPage, large = false) {
   if (!alert.waits) {
-    return [{ button: `${alert.item}.dismiss`, parent, class: "rounded-full sr-only shrink-0", icon: "xmark", title: dismissTitle, shortcut: "backspace", ...buttonData(alert, {}, false) }]
+    const look = large ? { class: "grow" } : { class: "rounded-full sr-only shrink-0", icon: "xmark" }
+    return [{ button: `${alert.item}.dismiss`, parent, ...look, title: dismissTitle, shortcut: "backspace", ...buttonData(alert, {}, false) }]
   }
   const main = alert.buttons.at(-1)
   const blocks = alert.buttons.filter((button) => !waitsForPage(alert, button, onPage)).map((button) => {
@@ -338,26 +345,53 @@ function ownView(alert, parent, onPage) {
   return alert.form && !onPage ? [...blocks, answerBlock(alert, parent)] : blocks
 }
 
-/** The rows of the card: two for a row and its buttons, one for a tell, and more for a larger view, up to four. */
+/** The rows of the card: two for an ask, one for a tell, and more for a larger view, up to four. */
 function rowsOf(alert) {
   if (alert.view) return Math.min(4, 1 + Math.ceil(openspot.blocks(alert.view).length / 3))
   return alert.waits ? 2 : 1
 }
 
-/** The page of an alert on the card: its row, with its buttons under it or its ✕ beside it, and its time left in the hint. */
-function cardPage(alert) {
+/** The longest question that leaves room for the detail under it, in characters: one line of `font-heading` on a
+ * card four columns wide. */
+const oneLine = 18
+
+/** The head line of an alert on the card: its icon, or the bell, who sent it, and its time, in the warning colour in
+ * its last minute. */
+function headLine(alert, parent) {
+  const id = `${alert.item}.head`
+  return [
+    { box: id, parent, class: "flex-row items-center gap-2" },
+    { picture: `${id}.icon`, parent: id, class: "size-4", value: alert.icon || "🔔" },
+    alert.from ? { text: `${id}.from`, parent: id, class: "font-detail text-secondary truncate", value: alert.from } : null,
+    { text: `${id}.time`, parent: id, class: `grow text-right font-detail ${lastMinute(alert) ? "text-warn" : "text-secondary"}`, value: alert.time },
+  ].filter(Boolean)
+}
+
+/** The page of an alert on the card. A tell alone is its row with its ✕ beside it. Any other page is its head line,
+ * then its question large, with its detail under a question of one line, or the sender's own view, then its buttons. */
+function cardPage(alert, rows) {
   const id = alert.item
-  const line = `${id}.line`
-  const buttons = alert.waits ? `${id}.buttons` : line
+  if (!alert.waits && rows === 1) {
+    const line = `${id}.line`
+    return [
+      { box: id, parent: "alerts", class: "grow justify-center" },
+      { box: line, parent: id, class: "flex-row items-center gap-inner" },
+      alertRow(alert, `${id}.row`, line, { class: "grow truncate", selectable: "false", detail: senderLine(alert, alert.time) }),
+      ...answerButtons(alert, line, false),
+    ]
+  }
+  const top = `${id}.top`
+  const buttons = `${id}.buttons`
   return [
     { box: id, parent: "alerts", class: "grow gap-inner justify-between" },
+    { box: top, parent: id, class: "gap-1" },
+    ...headLine(alert, top),
     ...(alert.view ? ownView(alert, id, false) : [
-      { box: line, parent: id, class: "flex-row items-center gap-inner" },
-      alertRow(alert, `${id}.row`, line, { class: "grow", selectable: "false" }),
-      alert.waits ? { box: buttons, parent: id, class: "flex-row gap-inner" } : null,
-      ...answerButtons(alert, buttons, false),
+      { text: `${id}.title`, parent: top, class: "font-heading line-clamp-2", value: alert.title },
+      alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
+      { box: buttons, parent: id, class: "flex-row gap-inner" },
+      ...answerButtons(alert, buttons, false, true),
     ]),
-    alert.waits ? { text: `${id}.hint`, parent: id, class: "hidden hint:flex", value: alert.time } : null,
   ].filter(Boolean)
 }
 
@@ -378,7 +412,7 @@ function section(id, title) {
 
 /** The time of an alert at the end of its row in the sheet, in the warning colour in its last minute. */
 function timeBlock(alert, row) {
-  return { number: `${row}.time`, parent: row, display: alert.time, color: alert.waits && alert.left < 60 ? "warn" : undefined }
+  return { number: `${row}.time`, parent: row, display: alert.time, color: lastMinute(alert) ? "warn" : undefined }
 }
 
 /** The row of an alert in the sheet, with its time at the end: Return opens the page of an ask and dismisses a tell. */
@@ -397,10 +431,11 @@ function alertsFrame(alerts) {
   const asks = alerts.filter((alert) => alert.waits)
   const tells = alerts.filter((alert) => !alert.waits)
   const groups = [["asks", "Ask you", asks], ["tells", "Tell you", tells]].filter(([, , some]) => some.length)
+  const rows = Math.max(...alerts.map(rowsOf))
   return [
-    { frame: "", rows: String(Math.max(...alerts.map(rowsOf))), detail: [counted(asks.length, "ask"), counted(tells.length, "tell")].filter(Boolean).join(" · "), class: "gap-inner" },
+    { frame: "", rows: String(rows), detail: [counted(asks.length, "ask"), counted(tells.length, "tell")].filter(Boolean).join(" · "), class: "gap-inner" },
     { box: "alerts", role: "stack", class: "grow gap-section sheet:hidden" },
-    ...alerts.flatMap(cardPage),
+    ...alerts.flatMap((alert) => cardPage(alert, rows)),
     listBox({ class: "card:hidden" }),
     ...groups.flatMap(([id, title, some]) => [...section(id, title), ...some.flatMap((alert) => listRow(alert, id))]),
   ]
