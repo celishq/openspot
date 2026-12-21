@@ -152,11 +152,23 @@ final class AlertsTests: PanelCase {
         XCTAssertTrue(classes("local.push.head.time").contains("rounded-full"))
         XCTAssertNil(run?.state.face.node("local.push.head.time")?.block.value("color"))
         XCTAssertEqual(value("local.push.title"), "Push?")
+        XCTAssertEqual(run?.state.face.node("local.push.title")?.parent, "local.push.top")
         XCTAssertTrue(classes("local.push.title").contains("font-semibold"))
         XCTAssertFalse(classes("local.push.title").contains("font-heading"))
         XCTAssertEqual(value("local.push.detail"), "14 commits")
         XCTAssertEqual(model.hintLead, [])
         XCTAssertFalse(model.hint.text.contains("left"), model.hint.text)
+        asked.cancel()
+    }
+
+    func testAnAskThatNamesNoSenderShowsItsQuestionOnItsHeadLineBesideItsTime() async throws {
+        try await openPanel()
+        let asked = try await ask(["title=Push?", "approve=Push", "timeout=10m"], id: "bare")
+        try await selectAlerts(pages: 1)
+
+        XCTAssertNil(run?.state.face.node("local.bare.head.who"))
+        XCTAssertEqual(run?.state.face.node("local.bare.title")?.parent, "local.bare.head")
+        XCTAssertEqual(run?.state.face.node("local.bare.head")?.children, ["local.bare.title", "local.bare.head.time"])
         asked.cancel()
     }
 

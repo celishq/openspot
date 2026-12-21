@@ -3,8 +3,9 @@
  * or ends with exit code 4 when closed and 5 when its time ran out. Alerts keeps each alert in its cache until it ends,
  * keeps each answer for `answer` to read, and emits `answered`. The card shows a page for each alert, an ask before a
  * tell, and takes no room when none waits. A page that asks is a head line of its sender, after its icon when it sends
- * one, and its time in a pill, then its question and its buttons, or the sender's own view under the head line. A tell
- * alone is its head line and its title, with a ✕.
+ * one, and its time in a pill, then its question and its buttons, or the sender's own view under the head line. An
+ * alert that names no sender shows its question or title on the head line, beside its time. A tell alone is its head
+ * line and its title, with a ✕.
  * ⌘ Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells, and Return opens the sheet. On an alert with a form,
  * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
  * the selected one show at the sheet's foot; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
@@ -383,20 +384,22 @@ const oneLine = 28
 /** The classes of an alert's question or title on the card. */
 const titleClass = "font-subheading font-semibold text-fit"
 
-/** The head line of an alert on the card: its icon when it sends one, who sent it, and its time, in a pill for an ask,
- * which takes the warning colour in its last minute. */
-function headLine(alert, parent) {
+/** The head line of an alert on the card: its icon when it sends one and who sent it, or its title when it names
+ * neither, then its time, in a pill for an ask, which takes the warning colour in its last minute. */
+function headLine(alert, parent, title) {
   const id = `${alert.item}.head`
   const who = `${id}.who`
+  const named = Boolean(alert.icon || alert.from || !title)
   const time = alert.waits
-    ? { class: "font-detail tabular-nums px-2 py-0.5 rounded-full bg-current/15", color: lastMinute(alert) ? "warn" : undefined }
-    : { class: "font-detail text-secondary" }
+    ? { class: "font-detail tabular-nums px-2 py-0.5 rounded-full bg-current/15 shrink-0", color: lastMinute(alert) ? "warn" : undefined }
+    : { class: "font-detail text-secondary shrink-0" }
   return [
-    { box: id, parent, class: "flex-row items-center justify-between gap-2" },
-    { box: who, parent: id, class: "grow flex-row items-center gap-1.5" },
+    { box: id, parent, class: `flex-row ${named ? "items-center" : "items-start"} justify-between gap-2` },
+    named ? { box: who, parent: id, class: "grow flex-row items-center gap-1.5" } : { ...title, parent: id, class: `${title.class} grow` },
     alert.icon ? { picture: `${id}.icon`, parent: who, class: "size-4", value: alert.icon } : null,
     alert.from ? { text: `${id}.from`, parent: who, class: "font-detail text-secondary truncate", value: alert.from } : null,
     { text: `${id}.time`, parent: id, ...time, value: alert.clock },
+    named ? title : null,
   ].filter(Boolean)
 }
 
@@ -412,19 +415,18 @@ function cardPage(alert, rows) {
       { box: id, parent: "alerts", class: "grow justify-center" },
       { box: line, parent: id, class: "flex-row items-center gap-inner" },
       { box: words, parent: line, class: "grow gap-0.5" },
-      ...headLine(alert, words),
-      { text: `${id}.title`, parent: words, class: `${titleClass} truncate`, value: alert.title },
+      ...headLine(alert, words, { text: `${id}.title`, parent: words, class: `${titleClass} truncate`, value: alert.title }),
       ...answerButtons(alert, line, "card"),
     ]
   }
   const top = `${id}.top`
   const buttons = `${id}.buttons`
+  const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} line-clamp-2`, value: alert.title }
   return [
     { box: id, parent: "alerts", class: "grow gap-inner justify-between" },
     { box: top, parent: id, class: "gap-1" },
-    ...headLine(alert, top),
+    ...headLine(alert, top, title),
     ...(alert.view ? ownView(alert, id, false) : [
-      { text: `${id}.title`, parent: top, class: `${titleClass} line-clamp-2`, value: alert.title },
       alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
       { box: buttons, parent: id, class: "flex-row gap-inner" },
       ...answerButtons(alert, buttons, "card", true),
