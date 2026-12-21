@@ -23,7 +23,7 @@ public struct HandleRegistry: Sendable {
     }
 
     var origin: String {
-        (ServerAddress.isLocal(domain) ? "http://" : "https://") + domain
+        ServerAddress.url(of: domain)?.absoluteString ?? domain
     }
 
     public func entry(named name: String) async -> Answer {
