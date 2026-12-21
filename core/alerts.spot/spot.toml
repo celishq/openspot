@@ -45,12 +45,6 @@ inputs.timeout = "text"
 outputs.id = "text"
 outputs.button = "text"
 
-[actions.answer]
-inputs.id = { type = "text", required = true }
-outputs.button = "text"
-outputs.status = "text"
-outputs.fields = "text"
-
 [actions.remove]
 inputs.id = { type = "text", required = true }
 

@@ -29,8 +29,9 @@ An alert with no button ends at once. It prints the alert's id, such as `id=k3x9
 | `timeout` | How long it stays, such as `90s`, `10m` or `2h`. 24 hours at most.        |
 
 - An alert with no button only tells. It stays until you dismiss it, or for 24 hours.
-- An alert with a button asks. It stays until you answer, or for 1 hour.
-- An `add` with the id of an alert that waits changes that alert in place.
+- An alert with a button asks. It stays until you answer, or for 1 hour. It also leaves when Openspot quits, since its
+  `add` ends then, so ask again.
+- An `add` with the id of an alert that waits changes that alert in place. When it asks, it waits for the answer too.
 - `openspot spot run alerts remove id=<id>` takes an alert away, as closed.
 - `openspot spot run alerts list` prints the id of each alert that waits.
 
@@ -63,12 +64,7 @@ answer=$(openspot spot run alerts add title="Deploy build 412?" approve=Deploy r
 [ "$answer" = "button=approve" ] && deploy
 ```
 
-A program that lost its call reads the answer with `openspot spot run alerts answer id=<id>`:
-
-- It fails with exit code 1 while the alert waits.
-- It prints `button=`, `status=` and each field. `status` is `answered`, `closed` or `timeout`.
-- `fields=` holds every field, one `name=value` per line.
-- An id that Alerts doesn't know prints `status=closed`.
+A program that lost its call runs the same `add` again with the same `id`, and waits again.
 
 ## Send an alert from a spot
 
@@ -101,6 +97,9 @@ export default {
   },
 }
 ```
+
+When Openspot starts again, the spot adds each ask that still matters, such as at `"openspot.panel.open"`. The same `id`
+never shows twice.
 
 The event gives these values:
 
