@@ -110,7 +110,7 @@ final class AlertsServerTests: PanelCase {
         try await openPanel()
         try await select()
 
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return")))
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
 
         try await wait("the answer") { self.asked("/alerts/k1/answer").first?.httpMethod == "POST" }
         XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/k1/answer").first)), "button=approve\n")
@@ -136,7 +136,7 @@ final class AlertsServerTests: PanelCase {
         serve("/alerts/k1/answer", 409, body: "{\"error\":\"answered\"}")
         try await openPanel()
         try await select()
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return")))
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
         try await wait("the answer") { self.asked("/alerts/k1/answer").count == 1 }
         try await wait("the empty card") { self.pages().isEmpty }
 
@@ -157,7 +157,7 @@ final class AlertsServerTests: PanelCase {
         serve("/alerts/k1/answer", 503, body: "{\"error\":\"busy\"}")
         try await openPanel()
         try await select()
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return")))
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
         try await wait("the first try") { self.asked("/alerts/k1/answer").count == 1 }
         try await wait("the empty card") { self.pages().isEmpty }
 
