@@ -82,6 +82,133 @@ class=hidden square:flex large:flex
 
 [Prefixes](../reference/classes.md#prefixes) lists every prefix.
 
+## Show the card only when it has something
+
+A card can wait out of sight until it has news, such as a build that needs you. A frame whose head holds no `title`,
+`detail` or `icon`, with no block after it, takes no room on the panel, and the cards after it close up. Arrange shows
+it as a dashed outline, so that people can still move it.
+
+`build.spot/spot.toml`:
+
+```toml
+main = "build.sh"
+title = "Build"
+icon = "hammer"
+size = ["strip", "large"]
+
+[on]
+"openspot.panel.open" = true
+```
+
+`build.spot/build.sh`:
+
+```sh
+#!/bin/sh
+case "$1" in
+  show)
+    failed=$(cat "$HOME/.build-failed" 2>/dev/null)
+    if [ -z "$failed" ]; then
+      printf 'frame=\n'
+      exit 0
+    fi
+    printf 'frame=\nrows=2\n\ntext=failed\nclass=card:flex\nvalue=%s failed\n' "$failed"
+    ;;
+esac
+```
+
+The list in [`size`](../reference/spot-toml.md#size) keeps the card four cells wide, and `rows=2` on the head makes it
+two rows high while a build has failed. The card grows from nothing when the file appears, the next time the panel
+opens.
+
+## Show pages on the card
+
+When your spot has several things to show, such as builds that wait for you, give each one a page. A `box` with
+`role=stack` makes each `box` inside it a page, and the card shows one page at a time, with a dot for each.
+
+`builds.spot/spot.toml`:
+
+```toml
+main = "builds.sh"
+title = "Builds"
+icon = "hammer"
+
+[on]
+"openspot.panel.open" = true
+every = 60
+
+[actions.approve]
+title = "Promote"
+
+[actions.reject]
+title = "Cancel"
+```
+
+`builds.spot/builds.sh`:
+
+```sh
+#!/bin/sh
+case "$1" in
+  show | every)
+    cat <<'FRAME'
+frame=
+class=gap-inner
+
+box=builds
+role=stack
+class=card:flex
+
+box=b412
+parent=builds
+class=gap-inner
+
+text=t412
+parent=b412
+class=font-title
+value=Promote build 412?
+
+text=left412
+parent=b412
+class=hidden hint:flex
+value=9m left
+
+button=reject
+parent=b412
+title=Cancel
+shortcut=backspace
+
+button=approve
+parent=b412
+title=Promote
+shortcut=cmd+return
+data.build=412
+
+box=b413
+parent=builds
+
+text=t413
+parent=b413
+class=font-title
+value=Build 413 passed
+FRAME
+    ;;
+  approve)
+    build=$(sed -n 's/^input\.openspot\.item\.data\.build=//p')
+    echo "Promoting build $build" >&2
+    ;;
+esac
+```
+
+- `←` and `→` turn the pages while the card is selected, and leave the stack at its ends. A swipe and a click on a dot
+  turn them too.
+- `⌘` Return presses Promote and `⌫` presses Cancel, since each names its key with `shortcut`. The hint names both keys.
+  Return opens the sheet, as on any card.
+- `class=hidden hint:flex` shows "9m left" in the hint while the page shows. Builds prints the frame again every minute,
+  so the words count down.
+- A press of Promote sends the shown page's id, `b412`, and the button's `data.build`, so `approve` knows which build
+  to promote.
+
+[Boxes](../reference/blocks.md#boxes) lists the rest of the rules of a stack.
+
 ## Show it in the menu bar
 
 Use the menu bar when people want the value in sight while they work. Add `"menubar"` to
@@ -100,3 +227,4 @@ People can then turn on Show in the menu bar in your spot's Settings. The menu b
 - [Run every minute or on a schedule](../react/on-a-schedule.md) keeps the value fresh.
 - [Answer as people type](../react/typing.md) shows your items in the panel's search.
 - [Selected blocks](../reference/blocks.md#selected-blocks) says what a press of the card runs.
+- [Prefixes](../reference/classes.md#prefixes) places a block in the hint.

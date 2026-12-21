@@ -3,8 +3,8 @@ import Foundation
 extension SpotsModel {
     var arrangeRows: [KeyRow] {
         let moves = Arrow.allCases.map { [self] arrow in
-            let glyph = arrow == .left ? "⇧ Arrows" : nil
-            return KeyRow(arrow.rawValue, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Move" }, does: { _ in self.moveSelectedSpot(dx: arrow.dx, dy: arrow.dy) })
+            let glyph = arrow == .left ? "⇧" : nil
+            return KeyRow(arrow.rawValue, command: nil, shift: true, glyph: glyph, words: glyph.map { _ in "Arrows Move" }, does: { _ in self.moveSelectedSpot(dx: arrow.dx, dy: arrow.dy) })
         }
         let steps = Arrow.allCases.filter { [self] in !$0.isSide || !sideArrowsEditText }.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: false, does: { key in self.moveSelection(dx: arrow.dx, dy: arrow.dy, toEdge: key.isCommand) })

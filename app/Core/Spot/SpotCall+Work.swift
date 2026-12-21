@@ -219,7 +219,7 @@ extension SpotCall {
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
                 callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun,
-                clock: runs?.clock ?? RunClock(), account: context.account
+                clock: runs?.clock ?? RunClock(), fetch: await runs?.fetch ?? Fetch(), account: context.account, runs: runs
             )
             let begin = Date()
             var first = true
@@ -230,7 +230,7 @@ extension SpotCall {
             if let usage, let caller {
                 let failure: StatsLog.Failure? = switch end.code {
                 case 0: nil
-                case 124: .timeout
+                case 5: .timeout
                 default: .exit
                 }
                 usage.ran(spot, by: caller.id, CallOutcome(seconds: Date().timeIntervalSince(begin), failure: failure), at: usage.now())

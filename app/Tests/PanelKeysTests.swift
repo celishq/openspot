@@ -107,9 +107,9 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.isQuickArranging)
         let rows = model.keyRows(of: .arrange)
 
-        XCTAssertEqual(KeyRow.hint(of: rows), "⇧ Arrows Move   Esc Done")
+        XCTAssertEqual(KeyRow.hint(of: rows).text, "⇧ Arrows Move   Esc Done")
         let added = rows + [KeyRow("x", words: "Extra") { _ in true }]
-        XCTAssertEqual(KeyRow.hint(of: added), "⇧ Arrows Move   Esc Done   X Extra")
+        XCTAssertEqual(KeyRow.hint(of: added).text, "⇧ Arrows Move   Esc Done   X Extra")
     }
 
     func testOnThePanelEscClearsTheSearchThenHidesAndTabGoesToTheText() async throws {
@@ -376,7 +376,7 @@ final class PanelKeysTests: PanelCase {
         try await wait("its rows") { self.model.openItems?.shown.map(\.run) == ["float"] }
         XCTAssertTrue(model.handleSearchKey(enter))
         XCTAssertEqual(model.recording, "float")
-        XCTAssertEqual(model.hint, "Esc Cancel")
+        XCTAssertEqual(model.hint.text, "Esc Cancel")
 
         XCTAssertFalse(model.handleKey(ActionKey(name: "s")))
         XCTAssertFalse(model.handleKey(enter))
@@ -691,7 +691,7 @@ final class PanelKeysTests: PanelCase {
     func testEscWhileAFieldRecordsStopsOnlyTheRecording() async throws {
         try await openPick()
         try await wait("the recording") { self.model.recording == "key" }
-        XCTAssertEqual(model.hint, "Esc Cancel")
+        XCTAssertEqual(model.hint.text, "Esc Cancel")
         XCTAssertEqual(model.openParts?.selectedPart?.id, "key")
 
         XCTAssertTrue(model.handleKey(escape))

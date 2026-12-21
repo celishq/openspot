@@ -68,6 +68,7 @@ public final class SpotsModel {
     @ObservationIgnored var spotListIsStale = true
     @ObservationIgnored var hoveredItem: String?
     @ObservationIgnored var holdsRows = false
+    @ObservationIgnored var leavingCards: Set<String> = []
     @ObservationIgnored var commands = CommandIndex()
     public internal(set) var slash: SlashCommand?
     @ObservationIgnored var content = PanelContent.cards
@@ -104,7 +105,6 @@ public final class SpotsModel {
     public internal(set) var backdropSheet: SpotRun?
     public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
     public internal(set) var fieldRoom: CGFloat = 0
-    public internal(set) var alertRoom: CGFloat = 0
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
@@ -166,7 +166,6 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
-    public let alerts: Alerts
     public let waitLine: WaitLine
     public var reviewed: ReviewSpot?
     @ObservationIgnored var shareSetup: ShareSetup?
@@ -264,7 +263,6 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
-        let placements = showsAlerts ? placements + [alertPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
             let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selection.card
@@ -297,7 +295,7 @@ public final class SpotsModel {
             if pickWord != formPickWord { formPickWord = pickWord }
             let isMultiple = form?.draft.isMultiple == true
             if isMultiple != formIsMultiple { formIsMultiple = isMultiple }
-            let hint = HintWords(KeyRow.hint(of: formRows))
+            let hint = KeyRow.hint(of: formRows)
             if hint != formHint { formHint = hint }
             takeMode()
         }
@@ -375,6 +373,7 @@ public final class SpotsModel {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
+            if kept.config.alertsServer != oldValue.config.alertsServer { files.fetch.choice.take(api: files.chosen(in: kept.config).api) }
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
@@ -407,11 +406,11 @@ public final class SpotsModel {
         self.runs = runs
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
-        alerts = Alerts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
         attachmentPose = DueWatch(clock: runs.clock)
         self.runs.secrets = files.secrets
+        self.runs.fetch = runs.fetch.sharing(files.fetch.choice)
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
@@ -420,7 +419,6 @@ public final class SpotsModel {
             bringParts(of: id, bring)
         }
         settingsBook.model = self
-        alerts.surface = self
     }
 
     public var config: Config {
@@ -661,7 +659,6 @@ public final class SpotsModel {
             finishPick()
             resumePark()
             selection = firstCard
-            alerts.rewind()
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
@@ -692,7 +689,6 @@ public final class SpotsModel {
     }
 
     private func takeArranging(wasArranging: Bool) {
-        takeAlertRoom()
         guard isArranging != wasArranging else { return }
         takeMode()
         takePlacements()
@@ -750,12 +746,15 @@ public final class SpotsModel {
                 markFound(id)
                 if mayMove(id) { updateVisible() }
             }
+        case .cacheChange:
+            if settingsBook.isOpen { settingsBook.readSettingItems(of: id) }
         case .answered:
             if holdsRows { asOnePress { updateVisible() } }
         case .parts:
             if id == openSheetID { recordAskedField() }
         case .frame:
             markFound(id)
+            takeShape(of: id)
             if id == openSheetID { takeKeyField() }
         case .landed:
             host.land(id)

@@ -86,6 +86,8 @@ final class ClassStyleTests: XCTestCase {
         XCTAssertTrue(words.truncates)
         XCTAssertEqual(words.lineLimit, 2)
         XCTAssertTrue(words.tabularNumbers)
+        XCTAssertTrue(Style(classes: "line-clamp-2 text-fit").fitsText)
+        XCTAssertFalse(words.fitsText)
 
         let colour = Style(classes: "text-secondary bg-tile backdrop-blur opacity-45")
         XCTAssertEqual(colour.ink, .secondary)

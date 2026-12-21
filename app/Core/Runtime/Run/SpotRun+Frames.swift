@@ -109,12 +109,13 @@ extension SpotRun {
         let next: ItemList.Rows? = if case .show = ask { await newRows(lines.items, search: Self.search(of: lines, in: spot)) } else { nil }
         lastAnswer = lines
         shownFrame = if case .show = ask, !frame.isEmpty, frame.utf8.count <= Self.shownFrameLimit { frame } else { nil }
+        let hadRoom = !spot.shape.isEmpty
         spot = spot.taking(lines)
         switch ask {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.clock.now() }
             if let form = ItemForm(output: lines) { return onReport(.form(form)) }
-            if spot.showsState { takeState(lines) } else { takeHeader(lines) }
+            if spot.showsState { takeState(lines, leaves: spot.shape.isEmpty && (hadRoom || leavingState != nil)) } else { takeHeader(lines) }
             takeValue(lines)
             let kept = selecting
             selecting = nil
@@ -236,12 +237,26 @@ extension SpotRun {
         Array(items.prefix(SpotTokens.firstScreen(perLine: list.perLine)))
     }
 
-    func takeState(_ lines: Frame?) {
+    func takeState(_ lines: Frame?, leaves: Bool = false) {
         guard let lines, let next = try? spot.state(of: lines) else {
-            if lines == nil { state = spot.headerState }
+            if lines == nil {
+                leavingState = nil
+                state = spot.headerState
+            }
             return
         }
+        guard !leaves else {
+            leavingState = next
+            return
+        }
+        leavingState = nil
         state = keepingLevel(next)
+    }
+
+    func landState() {
+        guard let leaving = leavingState else { return }
+        leavingState = nil
+        state = keepingLevel(leaving)
     }
 
     private func keepingLevel(_ next: SpotState) -> SpotState {

@@ -23,7 +23,7 @@ struct SheetPartsView: View {
     private var tree: some View {
         ScrollView(showsIndicators: false) {
             NodeRoom(height: panel.height, fits: panel.tree.holdsScroll) {
-                NodeTree(tree: panel.tree, pictureTimes: panel.pictureTimes)
+                NodeTree(tree: panel.tree, pictureTimes: panel.pictureTimes, foot: panel.foot)
                     .environment(\.spotNode.host, host)
                     .environment(\.spotNode.panel, panel)
                     .environment(\.spotNode.focus, $focus)

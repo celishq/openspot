@@ -1,6 +1,5 @@
 public enum PanelSelection: Equatable, Sendable {
     case card(Int)
-    case alerts
     case nothing
 
     public var card: Int? {

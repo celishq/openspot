@@ -112,6 +112,35 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(Config(text: disk.text ?? "").stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"), second])
     }
 
+    func testTheRegistriesTheStoresAndTheAlertsServerOfAConfigOfMainLoadAndAnotherChangeKeepsThem() throws {
+        let text = "registries = [\"example.com\"]\nalerts-server = \"api.example.com\"\n\n[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n\n[[stores]]\nrelay = \"wss://relay.test\"\nblossom = \"https://blobs.test\"\n"
+        let disk = FakeDisk(text: text)
+        let file = ConfigFile(url: file.url, disk: disk)
+
+        let read = file.read()
+        try file.change { $0.set(theme: "Dawn") }
+        let written = Config(text: disk.text ?? "")
+
+        XCTAssertEqual(read.faults, [])
+        XCTAssertEqual([read.registries, written.registries], [["example.com"], ["example.com"]])
+        XCTAssertEqual([read.alertsServer, written.alertsServer], ["https://api.example.com", "https://api.example.com"])
+        XCTAssertEqual(written.defaultStore, StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788"))
+        XCTAssertEqual(written.stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
+    }
+
+    func testTheAlertsServerIsKeptWithItsSchemeAndRemovedWithNoAddress() throws {
+        let disk = FakeDisk(text: "")
+        let file = ConfigFile(url: file.url, disk: disk)
+
+        try file.change { $0.set(alertsServer: "http://localhost:8792") }
+        let kept = Config(text: disk.text ?? "").alertsServer
+        try file.change { $0.set(alertsServer: nil) }
+
+        XCTAssertEqual(kept, "http://localhost:8792")
+        XCTAssertEqual(Config(text: disk.text ?? "").alertsServer, nil)
+        XCTAssertEqual(Config(text: "alerts-server = \"http://example.com\"\n").faults, ["config.toml: alerts-server is an https address, or an http address on localhost, such as \"https://api.example.com\"."])
+    }
+
     func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {
         let config = Config(text: "look = \"dark\"\npanel-key = \"cmd+k\"\n")
 

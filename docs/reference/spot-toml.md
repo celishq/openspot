@@ -94,7 +94,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="title"></a>`title`        | Text         | The folder's name | The spot's name, on its card and in the search.                                  |
 | <a id="icon"></a>`icon`          | Text         | None              | An SF Symbol, an emoji, a [logo](logos.md), an image file of the folder, or a colour as `#rrggbb`. Openspot draws it as a square. |
 | <a id="detail"></a>`detail`      | Text         | None              | The line under the title.                                                        |
-| <a id="size"></a>`size`          | Text         | `"wide"`          | The card's first size: `"small"` is one cell, `"wide"` two side by side, `"square"` two by two, `"strip"` four in a row and `"large"` four by two. People change it in Arrange. |
+| <a id="size"></a>`size`          | Text, or a list of texts | `"wide"` | The card's first size: `"small"` is one cell, `"wide"` two side by side, `"square"` two by two, `"strip"` four in a row and `"large"` four by two. People change it in Arrange. A list, such as `["strip", "large"]`, gives the only sizes that Arrange offers, and its first is the first size. [`rows`](blocks.md#the-head) on the frame sets the card's height. |
 | <a id="keywords"></a>`keywords`  | List of text | None              | More words that find the spot in the panel's search.                             |
 | <a id="places"></a>`places`      | List of text | `["card"]`        | The places people can turn on: `"card"`, `"search"` and `"menubar"`.             |
 | <a id="stay"></a>`stay`          | Bool         | `false`           | `true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md). A `.js` spot can't stay, and neither can a spot with `files`. |
@@ -307,6 +307,7 @@ with why:
 - A [remote spot](../further/server.md#sign-each-word-as-you) whose server is that host signs each word the same way.
 - `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [Keep a spot private](../further/server.md#keep-a-spot-private).
 - Openspot signs only to `https`. A Debug build also signs to `http://localhost`.
+- A Debug build sends each fetch to `api.openspot.sh` to its own local server, and signs it as to `api.openspot.sh`.
 - A fetch without `authorize: true` is never signed.
 - A shell spot gets the same header from [`openspot account authorize`](commands-panel.md#account-authorize), such as for `curl`.
 - People see "Authorizes as you to usage.example.com" and your words when they add your spot. An update that adds a host asks again.
@@ -335,6 +336,9 @@ Each setting, input, output, value of an event and [field](blocks.md#fields) tak
 A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated. `pipe`
 has no list.
 
+Only a setting takes `[item]`: a list whose rows your spot gives, as the items that the action of the setting's name
+prints. See [Keep a list of your own](../remember/settings.md#keep-a-list-of-your-own).
+
 ## [settings]
 
 Each setting is one choice people make in your spot's Settings. Write it as a type alone or as a table:
@@ -358,6 +362,23 @@ A setting's table takes these keys:
 | `takes`       | The kinds of file that a `file` or `[file]` setting takes, as [`takes`](#actionsid) of an action does. `["app"]` picks apps, starting in Applications. |
 
 A setting with neither a value nor a `default` sends no line.
+
+#### `[item]`: the rows your spot gives
+
+An `[item]` setting is a section of your spot's Settings, titled by its `title`, with a row for each item that the
+action of its name prints, such as `[actions.senders]` for `senders`. Openspot keeps no value of it, and sends no line.
+
+- Its `description` shows above the rows.
+- A row shows the item's `icon`, `title` and `detail`, and the switch of a `field` with `type=bool` whose `parent` is the
+  item.
+- `new=<action>` on the `role=list` box adds a + button under the rows, which runs that action. It may show a
+  [form](../act/forms.md) in Settings. A form of only text fields stacks each title above its field, and a `readonly`
+  field shows its value as code that people can select.
+- A `button` with `shortcut=cmd+backspace` and `scope=item` adds a − button. It, or `⌘⌫`, runs that action with the
+  selected row, after a toast of its `confirm` that you can undo.
+- With neither, the rows show with no table.
+- Openspot runs the action again when the page opens, after each of these runs, and when your spot
+  [keeps a cache value](commands-keep.md#cache-set) that changed.
 
 `float` names the key of your spot's float, which people change in its Settings. It takes only a `default`, such as `float = { default = "option+cmd+v" }`, which Openspot gives the float when people turn your spot on, unless another key already uses it.
 
@@ -395,6 +416,7 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
 | <a id="value"></a>`value`                 | Text                        | None            | What each press hands your spot as `input.openspot.value`, such as a size. Actions that have one can [share a shortcut](../act/actions.md#let-people-add-actions). |
 | <a id="changes"></a>`changes`             | Bool                        | `false`         | `true` lets this action change each action that has a `value`, or that your spot [adds](commands-keep.md#action-add), and add new ones. See [Let people add actions](../act/actions.md#let-people-add-actions). |
+| <a id="timeout"></a>`timeout`             | Text                        | None            | How long a call may wait for its answer, up to `24h`, such as `"10m"`. |
 | `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
 #### `pipe` inputs and outputs
@@ -428,6 +450,21 @@ openspot spot run cleanup purge --dry-run
 
 An act that can be undone, such as a move to the Trash, takes no dry-run: it just happens and names what it moved;
 see [Show what it would do first](../act/actions.md#show-what-it-would-do-first).
+
+#### `timeout`: an answer that comes later
+
+A call of an action with `timeout` may take that long to answer. Use it for an answer that a later act gives, such as a
+press on your card:
+
+```toml
+[actions.add]
+timeout = "24h"
+```
+
+- The call's run has `timeout` as its limit, in place of 60 seconds.
+- In JavaScript, the action returns a promise, and a later call settles it; see [Limits](javascript-api.md#limits).
+- The caller keeps waiting, such as `openspot spot run` in a terminal.
+- A call that outlives `timeout` ends with exit code 5, as an alert that no one answered does.
 
 #### `offers`: the order of actions under an attachment
 

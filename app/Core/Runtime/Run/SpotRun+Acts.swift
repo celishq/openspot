@@ -71,8 +71,13 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(undo: before))
     }
 
-    public func setCardPart(_ id: String, to value: String?) {
-        guard let value else { return act(Message(id), key: Self.key(part: id)) }
+    public func pressCardPart(_ id: String) {
+        let node = state.face.node(id)
+        if let act = node?.part?.act, case .commands = act { return perform(act) }
+        act(Message(node?.part?.act?.word ?? id, inputs: stackPageInputs + (node?.block.carried ?? [])), key: Self.key(part: id))
+    }
+
+    public func setCardPart(_ id: String, to value: String) {
         state = state.setting(value, of: id)
         act(Self.setting(id, to: value), key: Self.key(part: id))
     }
@@ -389,8 +394,10 @@ extension SpotRun {
 
 extension SpotRun {
     public func call(_ action: String, inputs: [TextBlock.Field] = []) async throws -> [TextBlock.Field] {
-        let message = Message(action, inputs: inputs)
-        guard let output = try await answer(to: message, key: "call:\(action)", isPressed: false) else { return [] }
-        return output.outputs
+        try await frame(of: action, inputs: inputs)?.outputs ?? []
+    }
+
+    func frame(of action: String, inputs: [TextBlock.Field] = []) async throws -> Frame? {
+        try await answer(to: Message(action, inputs: inputs), key: "call:\(action)", isPressed: false)
     }
 }

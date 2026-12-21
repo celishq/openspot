@@ -16,6 +16,7 @@ public enum SettingCall: NounCall {
     case undo(String)
     case registries([String])
     case stores([StoreAddress])
+    case alertsServer(String?)
 
     static let noun = CommandNoun("setting", verbs: [
         CommandVerb("get", "[--spot id] <key>") { words in
@@ -115,6 +116,13 @@ public enum SettingCall: NounCall {
                 return CallFault.refused("`stores` takes stores split by commas, each a relay and a Blossom server, such as `openspot setting set --spot openspot stores \"wss://relay.example.com https://blossom.example.com\"`.")
             }
             return changing(.stores(stores), "changes where the Store finds spots")
+        case .alertsServer:
+            let address = value.flatMap { $0.isEmpty ? nil : $0 }
+            guard let address else { return changing(.alertsServer(nil), "changes where alerts arrive") }
+            guard let api = ServerAddress.api(address) else {
+                return CallFault.refused("`alerts-server` takes an https address, or an http address on localhost, such as `openspot setting set --spot openspot alerts-server api.example.com`.")
+            }
+            return changing(.alertsServer(api), "changes where alerts arrive")
         case .login, .autoUpdate, .link, .slow, nil: break
         }
         if let toggle = app?.toggle { return on(toggle.act) { .turn(toggle, isOn: $0) } }
@@ -147,6 +155,7 @@ public enum SettingCall: NounCall {
         case .theme: CallRule(use: .app, used: "switched the theme")
         case .registries: CallRule(use: .app, used: "changed the handle registries")
         case .stores: CallRule(use: .app, used: "changed the stores")
+        case .alertsServer: CallRule(use: .app, used: "changed where alerts arrive")
         default: rule
         }
     }

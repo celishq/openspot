@@ -1,0 +1,83 @@
+id = "alerts"
+main = "alerts.js"
+title = "Alerts"
+icon = "bell.badge"
+detail = "What your programs ask you"
+size = ["strip", "large"]
+places = ["card"]
+
+[uses]
+app = "Sees whether its card is on the open panel, and opens its Settings."
+timeline = "Keeps each alert and how it ended."
+clipboard = "Copies the command that sends an alert."
+timer = "Ends an alert when its time runs out, and reads the server while an alert of it asks."
+
+[uses.network]
+"api.openspot.sh" = { why = "Keeps your senders, and reads and answers the alerts they send.", authorize = true }
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+every = 60
+
+[settings]
+senders = { type = "[item]", title = "Senders", icon = "paperplane", description = "A sender lets a server, a CI job or any app send you alerts over the web. Add one, copy its command, and run it where your program runs." }
+delivery = { type = "[item]", title = "Delivery" }
+
+[events.answered]
+id = "text"
+button = "text"
+status = "text"
+fields = "text"
+
+[actions.add]
+timeout = "24h"
+inputs.title = { type = "text", required = true }
+inputs.detail = "text"
+inputs.icon = "text"
+inputs.from = "text"
+inputs.approve = "text"
+inputs.reject = "text"
+inputs.form = "text"
+inputs.view = "text"
+inputs.id = "text"
+inputs.timeout = "text"
+outputs.id = "text"
+outputs.button = "text"
+
+[actions.answer]
+inputs.id = { type = "text", required = true }
+outputs.button = "text"
+outputs.status = "text"
+outputs.fields = "text"
+
+[actions.remove]
+inputs.id = { type = "text", required = true }
+
+[actions.expire]
+inputs.id = "text"
+inputs.due = "text"
+
+[actions.read]
+
+[actions.list]
+outputs.id = "[text]"
+
+[actions.choose]
+
+[actions.draft]
+
+[actions.senders]
+
+[actions.delivery]
+
+[actions.sender-add]
+title = "Add a Sender…"
+
+[actions.copy]
+title = "Copy Command"
+
+[actions.sender-remove]
+title = "Remove"
+
+[actions.sender-notify]

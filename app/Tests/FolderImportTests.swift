@@ -16,7 +16,8 @@ final class FolderImportTests: XCTestCase {
             home: root,
             defaults: UserDefaults(suiteName: "openspot-folder-import-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil
+            defaultConfig: nil,
+            servers: .test
         )
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'")
         try "#!/bin/sh\necho clock\n".writeScript(to: shop.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")

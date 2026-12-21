@@ -18,7 +18,7 @@ final class SpotEnv: Sendable {
 
     init(spot: Spot, cache: SpotCache, fetch: Fetch = Fetch(), locale: Locale = .autoupdatingCurrent, runs: SpotRuns? = nil, clock: RunClock = RunClock(), authorization: Authorization? = nil) {
         self.clock = clock
-        self.authorization = authorization ?? Authorization(caller: spot, account: nil)
+        self.authorization = authorization ?? Authorization(caller: spot, account: nil, servers: fetch.choice)
         self.spot = spot
         self.cache = cache
         fetching = fetch
@@ -69,7 +69,9 @@ final class SpotEnv: Sendable {
             kept = made
             return made
         }
-        return await fetching.answer(url, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil)
+        let declared = URL(string: url)
+        let reached = declared.map(fetching.choice.reached)?.absoluteString ?? url
+        return await fetching.answer(reached, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil, declared: declared)
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

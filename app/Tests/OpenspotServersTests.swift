@@ -11,17 +11,21 @@ final class OpenspotServersTests: XCTestCase {
         XCTAssertEqual(OpenspotServers.of(devState: nil, choice: nil), .production)
     }
 
-    func testADebugBuildReachesOpenspotsApiOnLocalhostAndLeavesEveryOtherAddressAlone() throws {
-        let feedback = try XCTUnwrap(URL(string: "https://api.openspot.sh/spots/feedback"))
-        let other = try XCTUnwrap(URL(string: "https://example.com/spots/feedback"))
-
-        XCTAssertEqual(OpenspotServers.local.reached(feedback).absoluteString, "http://localhost:8792/spots/feedback")
-        XCTAssertEqual(OpenspotServers.production.reached(feedback), feedback)
-        XCTAssertEqual(OpenspotServers.local.reached(other), other)
-    }
-
     func testTheChoiceOfTheBuildWinsOverItsDevState() {
         XCTAssertEqual(OpenspotServers.of(devState: "/tmp/state", choice: "production"), .production)
         XCTAssertEqual(OpenspotServers.of(devState: nil, choice: "local"), .local)
+    }
+
+    func testEachAddressIsTheEnvironmentsThenTheConfigsThenTheBuilds() {
+        let config = Config(text: "alerts-server = \"api.example.com\"\n\n[[stores]]\nrelay = \"wss://relay.example.com\"\nblossom = \"https://blossom.example.com\"\ndefault = true\n")
+        let environment = ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_REGISTRIES": "handles.test"]
+
+        let build = OpenspotServers.production.chosen(in: Config(), environment: [:])
+        let configured = OpenspotServers.production.chosen(in: config, environment: [:])
+        let given = OpenspotServers.production.chosen(in: config, environment: environment)
+
+        XCTAssertEqual(build, .production)
+        XCTAssertEqual([configured.store.relay, configured.store.blossom, configured.registry, configured.api], ["wss://relay.example.com", "https://blossom.example.com", "openspot.sh", "https://api.example.com"])
+        XCTAssertEqual([given.store.relay, given.store.blossom, given.registry, given.api], ["ws://relay.test", "https://blossom.example.com", "handles.test", "https://api.example.com"])
     }
 }

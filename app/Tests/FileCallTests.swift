@@ -111,7 +111,7 @@ final class FileCallTests: XCTestCase {
         let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
         let trashed = Acts()
         let name = "openspot-test-\(UUID().uuidString)"
-        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path], home: folder, defaults: UserDefaults(suiteName: name) ?? .standard, trash: { trashed.keep($0.lastPathComponent) }, defaultConfig: nil)
+        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path], home: folder, defaults: UserDefaults(suiteName: name) ?? .standard, trash: { trashed.keep($0.lastPathComponent) }, defaultConfig: nil, servers: .test)
         let api = CommandAPI(mac: Mac(), places: places, runs: runs)
         func answer(_ arguments: [String]) async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: folder.path, caller: fenced)

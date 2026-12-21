@@ -1,0 +1,150 @@
+import XCTest
+@testable import OpenspotCore
+
+final class CardStackTests: PanelCase {
+    private let deploy = "box=deploy\\nparent=pages\\n\\ntext=deploy-title\\nparent=deploy\\nvalue=Promote build 412?\\n\\ntext=deploy-left\\nparent=deploy\\nclass=hidden hint:flex\\nvalue=9m left\\n\\nbutton=reject\\nparent=deploy\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=deploy\\ntitle=Promote\\nshortcut=cmd+return\\ndata.alert=deploy\\n\\n"
+    private let disk = "box=disk\\nparent=pages\\n\\ntext=disk-title\\nparent=disk\\nvalue=Disk full\\n\\nbutton=clean\\nparent=disk\\ntitle=Clean\\nshortcut=cmd+return\\n\\n"
+    private let empty = "box=empty\\nparent=pages\\n\\ntext=empty-title\\nparent=empty\\nvalue=Nothing\\n"
+
+    private func openPanel(pages: String? = nil) async throws {
+        let frame = "frame=\\nclass=gap-inner\\n\\nbox=pages\\nrole=stack\\nclass=card:flex\\n\\n" + (pages ?? deploy + disk + empty)
+        try script("one", toml: "title = 'One'", "true")
+        try script("alerts", toml: "title = 'Alerts'\n[on]\n\"openspot.panel.open\" = true", """
+        case "$1" in
+          show) printf '\(frame)' ;;
+          *) given=$(cat); printf '%s\\n%s\\n' "$1" "$given" >> '\(path("log"))' ;;
+        esac
+        """)
+        try script("two", toml: "title = 'Two'", "true")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the stack") { self.run?.state.face.stack != nil }
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "alerts" }))
+    }
+
+    private var run: SpotRun? {
+        model.runsByID["alerts"]
+    }
+
+    private func key(_ name: String, isCommand: Bool = false, isRepeat: Bool = false) -> Bool {
+        model.handlePanelKey(ActionKey(name: name, isCommand: isCommand, isRepeat: isRepeat))
+    }
+
+    func testEachChildBoxOfAStackIsAPageUpToTwenty() {
+        let boxes = (1...25).map { "box=p\($0)\nparent=pages\n\ntext=t\($0)\nparent=p\($0)\nvalue=\($0)\n" }.joined(separator: "\n")
+        let frame = Frame(text: "frame=\nclass=gap-inner\n\nbox=pages\nrole=stack\n\ntext=loose\nparent=pages\nvalue=Loose\n\n" + boxes)
+
+        XCTAssertEqual(frame.face.stack?.id, "pages")
+        XCTAssertEqual(frame.face.stack?.pages, (1...20).map { "p\($0)" })
+        XCTAssertNil(Frame(text: "frame=\nclass=gap-inner\n\nbox=pages\n\ntext=a\nparent=pages\nvalue=A\n").face.stack)
+    }
+
+    func testTheArrowsStepThePagesAndLeaveTheStackAtItsEnds() async throws {
+        try await openPanel()
+        let card = model.selection
+
+        XCTAssertTrue(key("right"))
+        XCTAssertEqual(run?.stackPage, 1)
+        XCTAssertEqual(model.selection, card)
+        XCTAssertTrue(key("right"))
+        XCTAssertEqual(run?.stackPage, 2)
+        XCTAssertTrue(key("right"))
+        XCTAssertNotEqual(model.selection, card)
+        XCTAssertEqual(run?.stackPage, 2)
+
+        model.selection = card
+        XCTAssertTrue(model.turnPage(by: -2))
+        XCTAssertEqual(run?.stackPage, 0)
+        XCTAssertFalse(model.turnPage(by: -1))
+        XCTAssertTrue(key("left"))
+        XCTAssertNotEqual(model.selection, card)
+    }
+
+    func testADotShowsItsPageAndAPageKeepsItsPlaceWhenTheFrameChanges() async throws {
+        try await openPanel()
+
+        model.turnPage(to: 1, of: "alerts")
+        XCTAssertEqual(run?.stackPage, 1)
+        run?.state = run!.state.with(face: Frame(text: "frame=\nclass=gap-inner\n\nbox=pages\nrole=stack\nclass=card:flex\n\nbox=new\nparent=pages\n\nbox=disk\nparent=pages\n").face)
+        XCTAssertEqual(run?.stackPage, 1)
+        XCTAssertEqual(run?.state.face.stack?.pages[run?.stackPage ?? 0], "disk")
+    }
+
+    func testCommandReturnAndBackspacePressTheButtonsOfTheShownPageWithThePage() async throws {
+        try await openPanel()
+
+        XCTAssertTrue(key("return", isCommand: true))
+        try await wait("the press") { self.log("log").contains("approve") }
+        XCTAssertEqual(log("log"), ["approve", "input.openspot.item=deploy", "input.openspot.item.data.alert=deploy"])
+
+        XCTAssertTrue(key("right"))
+        XCTAssertTrue(key("return", isCommand: true))
+        try await wait("the second press") { self.log("log").contains("clean") }
+        XCTAssertEqual(log("log").suffix(2), ["clean", "input.openspot.item=disk"])
+
+        XCTAssertFalse(key("backspace"))
+    }
+
+    func testAButtonOfAPageRunsItsActionWithThePage() async throws {
+        try await openPanel(pages: "box=deploy\\nparent=pages\\n\\nbutton=deploy-go\\nparent=deploy\\ntitle=Promote\\naction=approve\\nshortcut=cmd+return\\n\\n")
+
+        XCTAssertTrue(key("return", isCommand: true))
+
+        try await wait("the press") { self.log("log").contains("approve") }
+        XCTAssertEqual(log("log"), ["approve", "input.openspot.item=deploy"])
+    }
+
+    func testReturnOpensTheSheetOfACardWhoseButtonTakesCommandReturn() async throws {
+        try await openPanel()
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the sheet") { self.model.openSheetID == "alerts" }
+        XCTAssertFalse(log("log").contains("approve"))
+    }
+
+    func testAHeldKeyPressesNothing() async throws {
+        try await openPanel()
+
+        XCTAssertTrue(key("return", isCommand: true, isRepeat: true))
+        XCTAssertTrue(key("backspace"))
+        try await wait("the press") { self.log("log").contains("reject") }
+        XCTAssertFalse(log("log").contains("approve"))
+    }
+
+    func testTheHintNamesTheKeysAndTheWordsOfTheShownPage() async throws {
+        try await openPanel()
+
+        XCTAssertEqual(model.hintLead, ["9m left"])
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Promote   ⌫ Cancel"), model.hint.text)
+        XCTAssertEqual(HintWords(model.hint.groups, lead: model.hintLead).groups.first, HintWords.Group(key: nil, words: "9m left"))
+
+        XCTAssertTrue(key("right"))
+        XCTAssertEqual(model.hintLead, [])
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Clean"), model.hint.text)
+        XCTAssertFalse(model.hint.text.contains("Cancel"))
+
+        model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "one" }))
+        XCTAssertEqual(model.hintLead, [])
+    }
+
+    func testTheHintLeavesOutTheKeysThatAFilledButtonShowsItself() async throws {
+        let filled = "box=ship\\nparent=pages\\n\\nbutton=reject\\nparent=ship\\nclass=grow\\ntitle=Cancel\\nshortcut=backspace\\n\\nbutton=approve\\nparent=ship\\nclass=bg-accent\\ntitle=Ship\\nshortcut=cmd+return\\n\\n"
+        try await openPanel(pages: filled + disk)
+
+        XCTAssertFalse(model.hint.text.contains("⌘⏎"), model.hint.text)
+        XCTAssertFalse(model.hint.text.contains("⌫"), model.hint.text)
+        XCTAssertTrue(key("return", isCommand: true))
+        try await wait("the press") { self.log("log").contains("approve") }
+
+        XCTAssertTrue(key("right"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Clean"), model.hint.text)
+    }
+
+    func testAButtonTakesReturnOrBackspaceWithNoModifier() {
+        XCTAssertEqual(ActionKey(text: "return"), ActionKey(name: "return"))
+        XCTAssertEqual(ActionKey(text: "backspace")?.label, "⌫")
+        XCTAssertEqual(BlockKind.faults(in: TextBlock(fields: [.init(key: "button", value: "go"), .init(key: "title", value: "Go"), .init(key: "shortcut", value: "backspace")])), [])
+    }
+}

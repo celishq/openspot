@@ -107,7 +107,7 @@ final class WelcomeLaunchTests: PanelCase {
 
         XCTAssertTrue(press("backspace"))
         try await wait("the recording") { self.model.recording == "key" }
-        XCTAssertEqual(model.hint, "Esc Cancel")
+        XCTAssertEqual(model.hint.text, "Esc Cancel")
         XCTAssertTrue(press("escape"))
 
         XCTAssertNil(model.recording)

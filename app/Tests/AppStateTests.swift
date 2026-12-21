@@ -24,7 +24,7 @@ final class AppStateTests: XCTestCase {
     private func places(_ environment: [String: String]) -> AppPlaces {
         AppPlaces(environment: environment, home: home, defaults: defaults, trash: { [trash] url in
             try FileManager.default.moveItem(at: url, to: trash!.appendingPathComponent(UUID().uuidString))
-        }, defaultConfig: nil)
+        }, defaultConfig: nil, servers: .test)
     }
 
     private func write(_ path: String) throws -> URL {

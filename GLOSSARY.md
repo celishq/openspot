@@ -24,12 +24,14 @@ Openspot
 | panel       | What the shortcut opens: the search field, the cards under it, and a hint.                 |
 | spot        | One tool in Openspot, such as Ports or Clipboard. You install, arrange and remove spots.   |
 | card        | A spot on the panel. A card has a size, from one cell to four by two.                       |
+| hint        | The line under the panel that names the keys of what's selected, such as ⏎ Open.            |
 | sheet       | What a card opens in the panel's place. A sheet can push more sheets, and `⌘[` goes back.   |
 | item        | One entry of a list, such as a file, a port or a copy. You select, press and peek at items. |
 | action      | Something a spot does, such as Copy or Stop. Return runs the first one, and `⌘K` lists all. |
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
-| alert       | What a program, such as a coding agent, asks or tells you on top of the panel, until you answer or dismiss it. |
+| alert       | What a program, such as a coding agent, asks or tells you on the Alerts card, until you answer or dismiss it. |
+| sender      | A name and a token of your account that sends you alerts from anywhere, such as a server or a CI job. You add and remove senders in the Settings of Alerts. |
 | toast       | A short message under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
 | Arrange     | The action that opens the Hub, where you choose which spots sit on the panel, and where.    |
@@ -67,9 +69,10 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | live media  | A video that a spot's program pipes to `openspot media play <name>`, and that its view draws with `spot.media(name)`. |
 | chop        | The picture an account signs with, in four layers: shape, body, relief and finish. It travels with each spot the account shares. |
 | `.spot` file | One signed file that holds a spot, to share it.                                            |
-| server      | A web address that runs spots, such as `https://example.com`. You add it with `openspot server add`, and `openspot spot browse` lists its spots. |
-| authorize   | To send a request signed by your account, so its server knows it's you. A spot authorizes only to a site of its `[uses.network]` with `authorize = true`, and a read of a server's spots only to a server you added with Authorize as you. Not "sign in". |
-| remote spot | A spot of yours that runs on a server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |
+| server      | A web address that Openspot reaches for a store, a handle registry or Alerts, such as `api.openspot.sh`. Settings › Developer names each one. |
+| spot server | A server that runs spots, such as `https://example.com`. You add one with `openspot server add`, and `openspot spot browse` lists its spots. |
+| authorize   | To send a request signed by your account, so its server knows it's you. A spot authorizes only to a site of its `[uses.network]` with `authorize = true`, and a read of a spot server only to one you added with Authorize as you. Not "sign in". |
+| remote spot | A spot of yours that runs on a spot server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |
 | store       | The relay store: the relay and the Blossom server that hold the releases people publish. The Store tab lists the approved ones, and it's the only source of updates. |
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |

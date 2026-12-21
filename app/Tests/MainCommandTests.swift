@@ -25,7 +25,7 @@ final class MainCommandTests: PanelCase {
 
         model.query = "dictate"
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "dictate" }))
-        XCTAssertEqual(model.hint, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         model.run(try entry("dictate"))
 
         try await wait("the command") { host.confirms == ["Ran dictate"] }
@@ -58,7 +58,7 @@ final class MainCommandTests: PanelCase {
         model.query = "arrange"
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "arrange" }))
 
-        XCTAssertEqual(model.hint, "⏎ Arrange   ⌘, Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⏎ Arrange   ⌘, Settings   ⌘K Actions")
         model.runSelected()
 
         try await wait("the command") { host.confirms == ["Ran edit"] }
@@ -74,7 +74,7 @@ final class MainCommandTests: PanelCase {
         model.query = "move"
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "move" }))
 
-        XCTAssertEqual(model.hint, "⏎ Place Window   ⌘, Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⏎ Place Window   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         XCTAssertEqual(try XCTUnwrap(model.menu).rows.map(\.title), ["Place Window", "Left Side", "Full Screen", "Hide from Search"])
         model.closeMenu()
@@ -142,7 +142,7 @@ final class MainCommandTests: PanelCase {
 
         XCTAssertEqual(try entry("dictate").spot.mainCommand, "dictate")
         XCTAssertFalse(try entry("dictate").spot.opensOnReturn)
-        XCTAssertEqual(model.hint, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⏎ Dictate   ⌘, Settings   ⌘K Actions")
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         let menu = try XCTUnwrap(model.menu)
         XCTAssertEqual(menu.rows.map(\.title), ["Dictate", "Open", "Hide from Search"])
@@ -176,12 +176,12 @@ final class MainCommandTests: PanelCase {
         model.run(try entry("get"))
         try await wait("the rows") { model.openItems?.shown.count == 2 }
 
-        XCTAssertEqual(model.hint.components(separatedBy: "   ").first, "⏎ Download")
+        XCTAssertEqual(model.hint.text.components(separatedBy: "   ").first, "⏎ Download")
         model.runSelectedItem()
 
         XCTAssertEqual(host.dismissals, 0)
         model.moveItemLine(by: 1)
-        XCTAssertEqual(model.hint.components(separatedBy: "   ").first, "⏎ Copy")
+        XCTAssertEqual(model.hint.text.components(separatedBy: "   ").first, "⏎ Copy")
         model.runSelectedItem()
         try await wait("the close") { self.host.dismissals == 1 }
     }
@@ -249,7 +249,7 @@ final class MainCommandTests: PanelCase {
         XCTAssertEqual(toast.mark, .countdown)
         XCTAssertEqual(toast.lasts, 5)
         XCTAssertEqual(host.dismissals, 1)
-        XCTAssertEqual(model.hint, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⏎ Wipe   ⌘, Settings   ⌘K Actions")
         XCTAssertEqual(model.runsByID["wipe"]?.calls.isEmpty, true)
         model.toasts.dismiss(toast.id)
         try await wait("the command") { host.confirms.contains("Ran wipe") }

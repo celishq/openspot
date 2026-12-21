@@ -1,6 +1,12 @@
 search-order = ["links", "snippets", "shortcuts", "*", "openspot/settings", "openspot/timeline", "openspot/make", "openspot/store"]
 
 [[spots]]
+id = "alerts"
+size = "strip"
+panel = true
+places = { 4 = "0 0", 6 = "0 0", 8 = "0 0" }
+
+[[spots]]
 id = "openspot/new"
 size = "strip"
 key = "cmd+n"

@@ -10,6 +10,7 @@ public final class SpotRun {
         case frame(String)
         case parts
         case listChange
+        case cacheChange
         case answered
         case landed
         case closed
@@ -114,6 +115,7 @@ public final class SpotRun {
         }
         set {
             guard newValue != rows else { return }
+            let movesFoot = parts?.tree.holdsRowButtons == true && newValue.selectedItem?.run != rows.selectedItem?.run
             let tellsList = !newValue.differsOnlyInText(from: rows)
             let findsSameRows = newValue.findsSameRows(as: rows)
             tell(\.query, newValue.query != rows.query) {
@@ -121,6 +123,7 @@ public final class SpotRun {
                     tell(\.list, tellsList) { rows = newValue }
                 }
             }
+            if movesFoot { panel = parts }
             guard tellsList else { return }
             settle()
             if !findsSameRows { onReport(.listChange) }
@@ -158,6 +161,8 @@ public final class SpotRun {
             return parts
         }
         set {
+            var newValue = newValue
+            newValue?.showFoot(of: rows.selectedItem?.run)
             guard newValue != parts else { return }
             if let newValue, let parts, newValue.differsOnlyInSelection(from: parts) {
                 withMutation(keyPath: \.selectedPart) { self.parts = newValue }
@@ -186,6 +191,7 @@ public final class SpotRun {
         return parts?.selectedPart
     }
     public internal(set) var nudge = SheetParts.Nudge.rest
+    var turnedPage: CardStack.Shown?
     public internal(set) var menuOpening: SheetParts.MenuOpening?
     public var isOpen: Bool {
         runs.openID == spot.id
@@ -268,6 +274,7 @@ public final class SpotRun {
     @ObservationIgnored var isParked = false
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
+    @ObservationIgnored var leavingState: SpotState?
     @ObservationIgnored var shownFrame: String?
     @ObservationIgnored var shownEvent: ShowEvent?
     @ObservationIgnored var finishesShow = false

@@ -93,7 +93,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         }
         places = AppPlaces(
             environment: places.environment, home: root, defaults: UserDefaults(suiteName: "openspot-remote-\(UUID().uuidString)") ?? .standard,
-            trash: { _ in }, defaultConfig: nil, fetch: Fetch(configuration: FakeWeb.configuration, servers: .local)
+            trash: { _ in }, defaultConfig: nil, fetch: Fetch(configuration: FakeWeb.configuration, api: OpenspotServers.local.api)
         )
 
         let listed = try await run(["spot", "browse", "api.openspot.sh"])
@@ -384,7 +384,7 @@ final class RemoteSpotCommandTests: XCTestCase {
         let allowed = try await run(["server", "add", server, "--authorize"], from: builtIn)
 
         XCTAssertNotEqual(refused.code, 0)
-        XCTAssertEqual(refused.errors, "Browsing cannot change your servers. Only you can, in Remote spots or with `openspot server` in Terminal.\n")
+        XCTAssertEqual(refused.errors, "Browsing cannot change your spot servers. Only you can, in Remote spots or with `openspot server` in Terminal.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
     }
 

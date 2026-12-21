@@ -67,7 +67,7 @@ public struct FormDraft: Equatable, Sendable {
     }
 
     public var escapeWords: String {
-        if isMultiple || pickedField?.picks != nil { return "Done" }
+        if isMultiple || pickedField?.picks != nil || form.isReadOnly { return "Done" }
         return picking != nil && !isWhole ? "Back" : "Cancel"
     }
 

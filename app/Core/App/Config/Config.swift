@@ -22,9 +22,10 @@ public struct Config: Equatable, Sendable {
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
-    public private(set) var servers: [KeptServer] = []
+    public private(set) var spotServers: [KeptSpotServer] = []
     public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
+    public private(set) var alertsServer: String?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -53,7 +54,7 @@ public struct Config: Equatable, Sendable {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", KeptAction.table, KeptServer.table, "stores", SearchChoices.hiddenTable]
+        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
         let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
@@ -65,8 +66,8 @@ public struct Config: Equatable, Sendable {
         actions = document.tables(named: KeptAction.table).compactMap { table in
             KeptAction(table) ?? unread(table, "config.toml: an action needs a spot and an id.")
         }
-        servers = document.tables(named: KeptServer.table).compactMap { table in
-            KeptServer(table) ?? unread(table, "config.toml: a server needs a host, such as \"example.com\".")
+        spotServers = document.tables(named: KeptSpotServer.table).compactMap { table in
+            KeptSpotServer(table) ?? unread(table, "config.toml: a spot server needs a host, such as \"example.com\".")
         }
         for table in document.tables(named: "stores") {
             guard let store = store(of: table) else { continue }
@@ -113,6 +114,11 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: fault(.registries, "is a list of domains, such as [\"openspot.sh\"].")
         }
+        switch document.values[AppSetting.alertsServer.rawValue] {
+        case .string(let address)? where ServerAddress.api(address) != nil: alertsServer = ServerAddress.api(address)
+        case nil: break
+        default: fault(.alertsServer, "is an https address, or an http address on localhost, such as \"https://api.example.com\".")
+        }
         switch document.values["columns"] {
         case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
         case nil: break
@@ -140,7 +146,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + servers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
         return document.text
     }
 
@@ -214,20 +220,25 @@ public struct Config: Equatable, Sendable {
         kept.set(AppSetting.registries.rawValue, to: .strings(domains))
     }
 
-    var authorizedServers: Set<AuthorizedHost> {
-        Set(servers.filter(\.authorizes).map(\.host))
-    }
-
-    mutating func keep(_ server: KeptServer) {
-        if let at = servers.firstIndex(where: { $0.host == server.host }) { servers[at] = server } else { servers.append(server) }
-    }
-
-    mutating func forget(server host: AuthorizedHost) {
-        servers.removeAll { $0.host == host }
-    }
-
     public mutating func set(stores: [StoreAddress]) {
         self.stores = stores
+    }
+
+    public mutating func set(alertsServer address: String?) {
+        alertsServer = address
+        if let address { kept.set(AppSetting.alertsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.alertsServer.rawValue) }
+    }
+
+    var authorizedSpotServers: Set<AuthorizedHost> {
+        Set(spotServers.filter(\.authorizes).map(\.host))
+    }
+
+    mutating func keep(_ spotServer: KeptSpotServer) {
+        if let at = spotServers.firstIndex(where: { $0.host == spotServer.host }) { spotServers[at] = spotServer } else { spotServers.append(spotServer) }
+    }
+
+    mutating func forget(spotServer host: AuthorizedHost) {
+        spotServers.removeAll { $0.host == host }
     }
 
     public mutating func set(restoreWithin name: String) {

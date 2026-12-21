@@ -76,7 +76,7 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | Method | What it does |
 | ------ | ------------ |
 | <a id="envnounverb"></a>`env.<noun>.<verb>()` | An `openspot` command: its words in order, then an object of its inputs, then its flags, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. |
-| <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. `env.raise("Push?", { approve: "Push", reject: "Cancel" })` takes its options the same way. |
+| <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. |
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
 | <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[uses.network]`](spot-toml.md#usesnetwork). |
@@ -150,4 +150,21 @@ group, and `{ item: id, children: [{ button: "press", title }] }` gives an item 
 - It reaches the network only with [`env.fetch`](#envfetch).
 - A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
   code itself runs for 10 seconds at most.
-- A call that waits on a promise that no command or fetch will settle fails after 30 seconds.
+- A call that waits on a promise that no command or fetch will settle fails after 30 seconds. An action with
+  [`timeout`](spot-toml.md#timeout) waits up to that long, so a later call can settle it:
+
+```js norun
+let opened
+export default {
+  async knock() { return new Promise((resolve) => { opened = resolve }) },
+  async open(input) { opened({ who: input.who }) },
+}
+```
+
+- Each call of your spot shares the file's top-level values while Openspot runs.
+- A thrown error with a `code` ends the call with that exit code, such as `4` for closed; see
+  [How a command ends](commands.md#how-a-command-ends):
+
+```js norun
+throw Object.assign(new Error("You closed the alert."), { code: 4 })
+```

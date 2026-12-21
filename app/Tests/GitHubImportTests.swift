@@ -22,7 +22,8 @@ final class GitHubImportTests: XCTestCase {
             defaults: UserDefaults(suiteName: "openspot-github-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
             defaultConfig: nil,
-            fetch: Fetch(configuration: FakeWeb.configuration, wait: 30)
+            fetch: Fetch(configuration: FakeWeb.configuration, wait: 30),
+            servers: .test
         )
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'")
     }

@@ -19,14 +19,12 @@ public struct OpenspotServers: Equatable, Sendable {
         }
     }
 
-    func reached(_ url: URL) -> URL {
-        let address = url.absoluteString
-        guard address.hasPrefix(Self.production.api + "/"), let reached = URL(string: api + address.dropFirst(Self.production.api.count)) else { return url }
-        return reached
-    }
-
-    static func isLocal(_ host: String) -> Bool {
-        let parts = host.split(separator: ":", omittingEmptySubsequences: false)
-        return parts.count == 2 && parts[0] == "localhost" && !parts[1].isEmpty && parts[1].allSatisfy { $0.isASCII && $0.isNumber }
+    public func chosen(in config: Config, environment: [String: String]) -> OpenspotServers {
+        let store = config.defaultStore ?? store
+        return OpenspotServers(
+            store: StoreAddress(relay: ServerVariable.relay.given(in: environment) ?? store.relay, blossom: ServerVariable.blossom.given(in: environment) ?? store.blossom),
+            registry: ServerVariable.registries.given(in: environment) ?? registry,
+            api: config.alertsServer ?? api
+        )
     }
 }
