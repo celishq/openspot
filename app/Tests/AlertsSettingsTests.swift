@@ -119,7 +119,7 @@ final class AlertsSettingsTests: PanelCase {
 
         model.flip(try item("Home server"), of: try row("senders"))
 
-        try await wait("the switch") { self.asked("/alerts/senders/Home%20server").first?.httpMethod == "POST" }
+        try await wait("the switch") { self.asked("/alerts/senders/Home%20server").first?.httpMethod == "PATCH" }
         XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/senders/Home%20server").first)), "notify=true\n")
     }
 }

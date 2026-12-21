@@ -673,6 +673,6 @@ export default {
     await call(`/senders/${part(input["openspot.item"])}`, env, "DELETE")
   },
   async "sender-notify"(input, env) {
-    await call(`/senders/${part(input["openspot.item.data.name"])}`, env, "POST", lines({ notify: input["openspot.value"] === "true" }))
+    await call(`/senders/${part(input["openspot.item.data.name"])}`, env, "PATCH", lines({ notify: input["openspot.value"] === "true" }))
   },
 }
