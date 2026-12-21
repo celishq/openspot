@@ -22,8 +22,12 @@ extension SpotsModel {
     }
 
     public func addItem(to row: SettingRow) {
-        guard let entry = entry(row.spot), let run = runsByID[row.spot], let new = settingsBook.settingItems[row.item]?.new else { return }
         asOnePress {
+            if row.isOfApp, let form = AppSetting(rawValue: row.key)?.form {
+                listForm = ListForm(row: row, draft: FormDraft(form: form))
+                return
+            }
+            guard let entry = entry(row.spot), let run = runsByID[row.spot], let new = settingsBook.settingItems[row.item]?.new else { return }
             openForm(of: entry, for: new) { [settingsBook] in
                 let answer = try await run.change(action: new, item: nil)
                 settingsBook.readSettingItems(of: row.spot)
@@ -33,8 +37,12 @@ extension SpotsModel {
     }
 
     public func remove(_ item: SpotItem, from row: SettingRow) {
-        guard let run = runsByID[row.spot], let remove = settingsBook.settingItems[row.item]?.remove else { return }
         asOnePress {
+            if row.isOfApp {
+                Task { [settingsBook] in await settingsBook.remove(item.run, from: row) }
+                return
+            }
+            guard let run = runsByID[row.spot], let remove = settingsBook.settingItems[row.item]?.remove else { return }
             let words = remove.confirm ?? run.spot.commands.first { $0.id == remove.callName }?.confirm ?? "Removing \(item.title)."
             wait(words, of: row.spot) { [settingsBook] in run.run(remove, item: item) { settingsBook.readSettingItems(of: row.spot) } }
         }
@@ -66,6 +74,7 @@ extension SpotsModel {
     }
 
     public func setSettingsFormValue(_ text: String, for name: String) {
+        listForm?.draft.set(text, for: name)
         settingsForm?.draft.set(text, for: name)
     }
 
@@ -81,15 +90,23 @@ extension SpotsModel {
     public func cancelSettingsForm() {
         asOnePress {
             settingsForm = nil
+            if listForm != nil { listForm = nil }
         }
     }
 
     public func submitSettingsForm() {
-        guard let form = settingsForm else { return }
         asOnePress {
+            if let list = listForm { return keep(list) }
+            guard let form = settingsForm else { return }
             if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
             send(form, keeping: false)
         }
+    }
+
+    private func keep(_ list: ListForm) {
+        if let missing = list.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
+        listForm = nil
+        Task { [settingsBook] in await settingsBook.add(list.item, to: list.row) }
     }
 
     private func send(_ form: FormSession?, keeping: Bool) {

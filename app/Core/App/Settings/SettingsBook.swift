@@ -296,6 +296,12 @@ public final class SettingsBook {
         return defaults.map { SettingsListEntry(text: $0, isDefault: true) } + items(of: row).map { SettingsListEntry(text: $0, isDefault: false) }
     }
 
+    public func listItems(of row: SettingRow) -> SettingItems {
+        let entries = entries(of: row)
+        let shown = rows.defaults(of: row).isEmpty || entries.first?.isDefault != true ? entries : Array(entries.dropFirst())
+        return SettingItems(shown, of: row, form: AppSetting(rawValue: row.key)?.form)
+    }
+
     public func add(_ item: String, to row: SettingRow) async {
         let items = items(of: row)
         guard !item.isEmpty, !item.contains("\n"), !items.contains(item) else { return }

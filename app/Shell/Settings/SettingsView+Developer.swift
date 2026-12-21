@@ -10,12 +10,18 @@ extension SettingsView {
             if !plain.isEmpty {
                 group(nil) { lines(plain) { settingLine($0) } }
             }
-            if let row = rows.first(where: { $0.key == "registries" }) {
-                SettingsListGroup(row: row, book: book, prompts: ["example.com"], add: "Add Registry")
-            }
-            if let row = rows.first(where: { $0.key == "stores" }) {
-                SettingsListGroup(row: row, book: book, prompts: ["wss://relay.example.com", "https://blossom.example.com"], add: "Add Store")
-            }
+            ForEach(rows.filter { $0.kind == .list }) { list($0) }
         }
+    }
+
+    private func list(_ row: SettingRow) -> some View {
+        group(row.title) {
+            let servers = book.rows.defaults(of: row)
+            if !servers.isEmpty {
+                SettingsDefaultLine(servers: servers, book: book)
+            }
+            SettingItemsView(model: model, row: row, items: book.listItems(of: row))
+        }
+        .settingsTarget(row.item, of: book)
     }
 }

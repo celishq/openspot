@@ -31,7 +31,7 @@ struct SettingItemsView: View {
             description
             VStack(alignment: .leading, spacing: 0) {
                 List(selection: $selected) {
-                    ForEach(items?.items ?? [], id: \.run) { line($0, side: SpotTokens.listIconSize).tag($0.run) }
+                    ForEach(items?.items ?? [], id: \.run) { line($0, side: SpotTokens.listIconSize).tag($0.run).selectionDisabled(!$0.isSelectable) }
                 }
                 .listStyle(.bordered(alternatesRowBackgrounds: true))
                 .frame(height: SpotTokens.pageTableHeight)

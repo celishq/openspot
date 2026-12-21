@@ -320,6 +320,44 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(entries.first?.title, model.files.defaultStore(in: model.files.config.read()).relay.absoluteString)
     }
 
+    func testAStoreIsAddedThroughItsFormAndRemovedFromItsTableBelowTheDefault() async throws {
+        await read()
+
+        model.addItem(to: try row("openspot/stores"))
+        let form = try XCTUnwrap(model.listForm)
+        model.setSettingsFormValue("wss://relay.test", for: "relay")
+        model.setSettingsFormValue("https://blobs.test", for: "blossom")
+        model.submitSettingsForm()
+        try await wait("the store is kept") { self.config.stores == [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")] }
+        await read()
+        let items = book.listItems(of: try row("openspot/stores"))
+        model.remove(try XCTUnwrap(items.items.first), from: try row("openspot/stores"))
+        try await wait("the store is removed") { self.config.stores == [] }
+
+        XCTAssertEqual(form.draft.form.title, "Add Store")
+        XCTAssertEqual(form.draft.form.fields.map(\.placeholder), ["wss://relay.example.com", "https://blossom.example.com"])
+        XCTAssertNil(model.listForm)
+        XCTAssertEqual(items.items.map { [$0.title, $0.subtitle] }, [["wss://relay.test", "https://blobs.test"]])
+        XCTAssertEqual(items.new?.title, "Add Store")
+        XCTAssertNotNil(items.remove)
+    }
+
+    func testARegistryFormKeepsNothingUntilItHasADomainAndCancelsWithNothingKept() async throws {
+        await read()
+
+        model.addItem(to: try row("openspot/registries"))
+        let form = try XCTUnwrap(model.listForm)
+        model.submitSettingsForm()
+        let afterEmpty = model.listForm
+        model.cancelSettingsForm()
+
+        XCTAssertEqual(form.draft.form.fields.map(\.placeholder), ["example.com"])
+        XCTAssertNotNil(afterEmpty)
+        XCTAssertNil(model.listForm)
+        XCTAssertNil(config.registries)
+        XCTAssertEqual(book.listItems(of: try row("openspot/registries")).items, [])
+    }
+
     func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
         await model.reload()
         model.openHub()

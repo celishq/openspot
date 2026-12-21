@@ -305,6 +305,7 @@ public final class SpotsModel {
     public private(set) var formPickWord: String?
     public internal(set) var formSaving: String?
     public internal(set) var settingsForm: FormSession?
+    public internal(set) var listForm: ListForm?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
     public internal(set) var hubState = HubState.closed {

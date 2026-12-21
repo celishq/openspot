@@ -12,7 +12,6 @@ extension SpotTheme {
     static let settingsStepFill = 0.12
     static let settingsTarget = 0.15
     static let settingsBadge = Color.red
-    static let settingsRemove = Color.red
     static let settingsBadgeInk = Color.white
     static let settingsTileInk = Color.white
     static let settingsTileLight = Color.white.opacity(0.16)

@@ -1,14 +1,15 @@
 import OpenspotCore
 import SwiftUI
 
-struct SettingsFormSheet: View {
+struct SettingsFormSheet<Tile: View>: View {
     let model: SpotsModel
-    let session: SpotsModel.FormSession
+    let draft: FormDraft
+    let color: Color
+    @ViewBuilder let tile: Tile
 
     var body: some View {
-        let draft = session.draft
         Dialog(title: draft.form.title, line: nil) {
-            SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile)
+            tile
         } content: {
             if draft.form.isStacked {
                 ForEach(draft.form.fields, id: \.name) { stacked($0, in: draft) }
@@ -60,7 +61,6 @@ struct SettingsFormSheet: View {
 
     private func picker(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
         let picks = field.picks ?? [draft.values[field.name] ?? ""]
-        let color = SpotTheme.settingsSpot(session.entry.id, symbol: session.entry.spot.symbol)
         return ForEach(field.options, id: \.id) { option in
             Toggle(isOn: Binding(get: { picks.contains(option.id) }, set: { _ in model.tapSettingsForm(option.id) })) {
                 HStack(spacing: SpotTokens.pageCompactGap) {

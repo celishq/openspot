@@ -113,6 +113,19 @@ enum AppSetting: String, CaseIterable {
         }
     }
 
+    var form: ItemForm? {
+        switch self {
+        case .stores: ItemForm(title: "Add Store", fields: [
+            ItemForm.Field(name: "relay", label: AppSetting.relayServer.title, required: true, placeholder: "wss://relay.example.com"),
+            ItemForm.Field(name: "blossom", label: AppSetting.blossomServer.title, required: true, placeholder: "https://blossom.example.com")
+        ], save: "Add")
+        case .registries: ItemForm(title: "Add Registry", fields: [
+            ItemForm.Field(name: "domain", label: "Domain", required: true, placeholder: "example.com")
+        ], save: "Add")
+        default: nil
+        }
+    }
+
     var server: OpenspotServer? {
         OpenspotServer.allCases.first { $0.setting == self }
     }
