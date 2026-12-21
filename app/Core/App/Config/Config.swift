@@ -22,8 +22,8 @@ public struct Config: Equatable, Sendable {
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
-    private var addresses: [OpenspotServer: String] = [:]
     public private(set) var servers: [KeptServer] = []
+    public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
     public private(set) var openspotServers: [ListedServer] = []
     public private(set) var chosenServer: String?
@@ -57,7 +57,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", KeptAction.table, KeptServer.table, ListedServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + Self.oldServerKeys + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + [Self.registriesKey, "careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -78,10 +78,9 @@ public struct Config: Equatable, Sendable {
             openspotServers.append(server)
             if case .boolean(true)? = table["chosen"] { chosenServer = server.address }
         }
-        var marked: StoreAddress?
         for table in document.tables(named: "stores") {
             guard let store = store(of: table) else { continue }
-            if case .boolean(true)? = table["default"] { marked = store } else { stores.append(store) }
+            if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
         }
         for (old, new) in Self.merged { merge(old, into: new) }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
@@ -124,19 +123,6 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: faults.append("config.toml: \(Self.registriesKey) is a list of domains, such as [\"openspot.sh\"].")
         }
-        for server in OpenspotServer.allCases {
-            switch document.values[server.key] {
-            case .string(let address)? where server.normalized(address) != nil: addresses[server] = server.normalized(address)
-            case nil: break
-            default: faults.append("config.toml: \(server.key) is \(server.kind), such as \"\(server.example)\".")
-            }
-        }
-        if let marked {
-            for (server, address) in [(OpenspotServer.relay, marked.relay), (.blossom, marked.blossom)] where addresses[server] == nil {
-                addresses[server] = address
-                kept.set(server.key, to: .string(address))
-            }
-        }
         switch document.values["columns"] {
         case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
         case nil: break
@@ -164,7 +150,7 @@ public struct Config: Equatable, Sendable {
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + servers.map(\.table) + openspotServers.map { $0.table(isChosen: $0.address == chosenServer) } + stores.map(\.table) + search.tables + kept.tables
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + servers.map(\.table) + openspotServers.map { $0.table(isChosen: $0.address == chosenServer) } + [defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) } + search.tables + kept.tables
         return document.text
     }
 
@@ -234,23 +220,17 @@ public struct Config: Equatable, Sendable {
     }
 
     private static let registriesKey = "registries"
-    private static let oldServerKeys = [registriesKey] + OpenspotServer.allCases.map(\.key)
-
-    public func address(of server: OpenspotServer) -> String? {
-        addresses[server]
-    }
-
     func changesServers(from other: Config) -> Bool {
-        openspotServers != other.openspotServers || chosenServer != other.chosenServer || addresses != other.addresses || stores != other.stores || registries != other.registries
+        openspotServers != other.openspotServers || chosenServer != other.chosenServer || defaultStore != other.defaultStore || stores != other.stores || registries != other.registries
     }
 
     public mutating func set(servers list: ServerList) {
         openspotServers = list.servers
         chosenServer = list.chosen.address
-        addresses = [:]
+        defaultStore = nil
         registries = nil
         stores = []
-        Self.oldServerKeys.forEach { kept.remove($0) }
+        kept.remove(Self.registriesKey)
     }
 
     var authorizedServers: Set<AuthorizedHost> {

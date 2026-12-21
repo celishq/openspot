@@ -3,15 +3,6 @@ import Foundation
 public enum OpenspotServer: String, CaseIterable, Sendable {
     case relay, blossom, registry, api
 
-    var key: String {
-        switch self {
-        case .relay: "relay-server"
-        case .blossom: "blossom-server"
-        case .registry: "registry-server"
-        case .api: "api-server"
-        }
-    }
-
     private var variable: String? {
         switch self {
         case .relay: "OPENSPOT_RELAY"
@@ -45,24 +36,6 @@ public enum OpenspotServer: String, CaseIterable, Sendable {
         case .blossom: ServerAddress.web(address)
         case .registry: ServerAddress.domain(address)
         case .api: ServerAddress.web(address).flatMap { URL(string: $0).flatMap { $0.query == nil ? Server(url: $0) : nil } == nil ? nil : $0 }
-        }
-    }
-
-    var kind: String {
-        switch self {
-        case .relay: "a relay address"
-        case .blossom: "a Blossom address"
-        case .registry: "the domain of a handle registry"
-        case .api: "an https address, or an http address on localhost"
-        }
-    }
-
-    var example: String {
-        switch self {
-        case .relay: "wss://relay.example.com"
-        case .blossom: "https://blossom.example.com"
-        case .registry: "example.com"
-        case .api: "https://api.example.com"
         }
     }
 

@@ -82,29 +82,6 @@ final class ServerListTests: XCTestCase {
         XCTAssertEqual(list.registries(build: .production, environment: [:]).all, ["example.com", "openspot.sh", "localhost:8789"])
     }
 
-    func testTheOldServerKeysBecomeTheChosenServer() {
-        let old = list("relay-server = \"wss://relay.example.com\"\nblossom-server = \"https://blossom.example.com\"\nregistry-server = \"example.com\"\napi-server = \"https://api.example.com\"\n")
-
-        XCTAssertEqual(old.servers.map(\.address), ["openspot.sh", "example.com"])
-        XCTAssertEqual(old.chosen.offer, example.offer)
-    }
-
-    func testAnApiAddressThatAnEarlierBuildKeptWithNoSchemeIsReadAsHttpOnLocalhost() {
-        let old = list("api-server = \"localhost:8792\"\n", build: .local, devState: "/tmp/state")
-        let config = Config(text: "api-server = \"localhost:8792\"\n")
-
-        XCTAssertEqual(config.faults, [])
-        XCTAssertEqual(old.chosen, .local)
-        XCTAssertEqual(old.servers(build: .local, environment: [:]).api, "http://localhost:8792")
-    }
-
-    func testOldServerKeysThatNameABuiltInServerChooseIt() {
-        let old = list("relay-server = \"ws://localhost:8787\"\nblossom-server = \"http://localhost:8788\"\nregistry-server = \"localhost:8789\"\n", build: .production, devState: "/tmp/state")
-
-        XCTAssertEqual(old.servers, [.production, .local])
-        XCTAssertEqual(old.chosen, .local)
-    }
-
     func testTheOldStoresAndRegistriesBecomeServersThatAddThem() {
         let old = list("registries = [\"example.com\", \"openspot.sh\"]\n[[stores]]\nrelay = \"wss://relay.friends.test\"\nblossom = \"https://blossom.friends.test\"\n")
 
@@ -116,13 +93,23 @@ final class ServerListTests: XCTestCase {
         XCTAssertEqual(old.chosen, .production)
     }
 
+    func testTheOldDefaultStoreBecomesTheChosenServer() {
+        let old = list("[[stores]]\nrelay = \"wss://relay.friends.test\"\nblossom = \"https://blossom.friends.test\"\ndefault = true\n")
+        let builtIn = list("[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n", devState: "/tmp/state")
+
+        XCTAssertEqual(old.servers.map(\.address), ["openspot.sh", "relay.friends.test"])
+        XCTAssertEqual(old.chosen.offer, ServerOffer(store: StoreAddress(relay: "wss://relay.friends.test", blossom: "https://blossom.friends.test")))
+        XCTAssertEqual(builtIn.servers, [.production, .local])
+        XCTAssertEqual(builtIn.chosen, .local)
+    }
+
     func testKeepingTheListRemovesTheOldKeys() {
-        var config = Config(text: "relay-server = \"wss://relay.example.com\"\nblossom-server = \"https://blossom.example.com\"\nregistries = [\"example.com\"]\n[[stores]]\nrelay = \"wss://relay.friends.test\"\nblossom = \"https://blossom.friends.test\"\n")
+        var config = Config(text: "registries = [\"example.com\"]\n[[stores]]\nrelay = \"wss://relay.friends.test\"\nblossom = \"https://blossom.friends.test\"\ndefault = true\n")
         let migrated = ServerList.read(config, builtIn: [.production], build: .production)
         config.set(servers: migrated)
         let text = config.text
 
-        for key in ["relay-server", "blossom-server", "registries", "[[stores]]"] { XCTAssertFalse(text.contains(key), key) }
+        for key in ["registries", "[[stores]]"] { XCTAssertFalse(text.contains(key), key) }
         XCTAssertEqual(ServerList.read(Config(text: text), builtIn: [.production], build: .production), migrated)
     }
 

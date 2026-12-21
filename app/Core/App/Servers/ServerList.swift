@@ -16,23 +16,10 @@ public struct ServerList: Equatable, Sendable {
         }
         var servers = builtIn
         var chosen = builtIn.first { $0.offer == ServerOffer(servers: build) } ?? builtIn[0]
-        let given = Dictionary(uniqueKeysWithValues: OpenspotServer.allCases.compactMap { server in config.address(of: server).map { (server, $0) } })
-        if !given.isEmpty {
-            let filled = { (server: ListedServer) in OpenspotServers(store: server.offer.store ?? build.store, registry: server.offer.handles ?? build.registry, api: server.offer.api ?? build.api) }
-            if let same = servers.first(where: { server in given.allSatisfy { $0.key.address(in: filled(server)) == $0.value } }) {
-                chosen = same
-            } else {
-                let pick = { (server: OpenspotServer) in given[server] ?? server.address(in: filled(chosen)) }
-                let offer = ServerOffer(relay: pick(.relay), blossom: pick(.blossom), handles: pick(.registry), api: pick(.api))
-                let hosts = [given[.relay], given[.api], given[.blossom]].compactMap { $0.flatMap(URL.init(string:)) }.compactMap { url in url.host().map { host in url.port.map { "\(host):\($0)" } ?? host } }
-                let address = given[.registry] ?? hosts.first ?? chosen.address
-                chosen = ListedServer(address: address, offer: offer)
-                servers = servers.filter { $0.address != address } + [chosen]
-            }
-        }
-        for store in config.stores where !servers.contains(where: { $0.offer.store?.relay == store.relay }) {
+        for store in [config.defaultStore].compactMap(\.self) + config.stores where !servers.contains(where: { $0.offer.store?.relay == store.relay }) {
             servers.append(ListedServer(address: URL(string: store.relay)?.host() ?? store.relay, offer: ServerOffer(relay: store.relay, blossom: store.blossom, handles: nil, api: nil)))
         }
+        if let marked = config.defaultStore { chosen = servers.first { $0.offer.store?.relay == marked.relay } ?? chosen }
         for domain in config.registries ?? [] where !servers.contains(where: { $0.offer.handles == domain || $0.address == domain }) {
             guard let handles = ServerAddress.domain(domain) else { continue }
             servers.append(ListedServer(address: handles, offer: ServerOffer(handles: handles)))

@@ -17,7 +17,9 @@ final class HandleRegistryPlaceTests: XCTestCase {
     }
 
     func testTheEnvironmentWinsOverTheRegistryOfTheConfig() {
-        let config = Config(text: "registry-server = \"example.com\"\n")
+        var config = Config()
+        let example = ListedServer(address: "example.com", offer: ServerOffer(handles: "example.com"))
+        config.set(servers: ServerList(servers: [.production, example], chosen: example))
 
         XCTAssertEqual(places(servers: .production).registries(in: config).defaults, ["example.com"])
         XCTAssertEqual(places(["OPENSPOT_REGISTRIES": "a.test, b.test"], servers: .production).registries(in: config).defaults, ["a.test", "b.test"])
