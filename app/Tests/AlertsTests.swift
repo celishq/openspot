@@ -133,6 +133,53 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(values(of: rejected), ["button": ["reject"]])
     }
 
+    func testAnAnswerThatEmptiesTheCardKeepsItsAlertOnTheCardUntilTheCardHasLeft() async throws {
+        try await openPanel()
+        for (id, isCommand) in [("cancel", false), ("main", true)] {
+            let asked = try await ask(push, id: id)
+            try await selectAlerts(pages: 1)
+            host.heldEnds = []
+
+            XCTAssertTrue(key(isCommand ? "return" : "backspace", isCommand: isCommand))
+            _ = try await asked.value
+            try await wait("the card leaves") { self.placement() == nil }
+
+            XCTAssertEqual(value("local.\(id).title"), "Push?")
+            let ends = try XCTUnwrap(host.heldEnds)
+            host.heldEnds = nil
+            ends.forEach { $0() }
+            XCTAssertNil(run?.state.face.node("local.\(id).title"))
+        }
+    }
+
+    func testAnAnswerToTheFirstOfTwoAsksShowsTheSecondWithNoEmptyFaceBetween() async throws {
+        try await openPanel()
+        let first = try await ask(push, id: "first")
+        let second = try await ask(push, id: "second")
+        try await selectAlerts(pages: 2)
+        let run = try XCTUnwrap(run)
+        nonisolated(unsafe) var drawn: [Bool] = []
+        nonisolated(unsafe) var watch: () -> Void = {}
+        watch = {
+            withObservationTracking { _ = run.state } onChange: {
+                Task { @MainActor in
+                    drawn.append(run.state.face.draws(on: SpotSize(columns: 4, rows: 2)))
+                    watch()
+                }
+            }
+        }
+        watch()
+
+        XCTAssertTrue(key("backspace"))
+        _ = try await first.value
+        try await wait("the second page") { self.pages() == ["local.second"] }
+
+        XCTAssertNotNil(placement())
+        XCTAssertFalse(drawn.isEmpty)
+        XCTAssertFalse(drawn.contains(false), "\(drawn)")
+        second.cancel()
+    }
+
     private func value(_ id: String) -> String? {
         run?.state.face.node(id)?.block.value("value")
     }
