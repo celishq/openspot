@@ -21,9 +21,11 @@ struct RelaySocket: Sendable {
 
     private static let mostBytes = 1 << 20
 
+    private let url: URL
     private let connection: NWConnection
 
     init(url: URL) {
+        self.url = url
         let options = NWProtocolWebSocket.Options()
         options.autoReplyPing = true
         options.maximumMessageSize = Self.mostBytes
@@ -59,7 +61,26 @@ struct RelaySocket: Sendable {
         }
     }
 
-    func receive() async throws -> String {
+    func next() async throws -> RelayFrame {
+        while true {
+            if let frame = RelayFrame(text: try await receive()) { return frame }
+        }
+    }
+
+    func signIn(_ account: RelaySignIn) async throws {
+        while true {
+            guard case .challenge(let challenge) = try await next() else { continue }
+            let event = try account.event(answering: challenge, of: url)
+            try await send(RelayFrame.signIn(event))
+            while true {
+                guard case .answer(event.id, let isAccepted, let message) = try await next() else { continue }
+                guard isAccepted else { throw StoreFault.refused("\(url.host() ?? url.absoluteString) refused your sign-in: \(message)") }
+                return
+            }
+        }
+    }
+
+    private func receive() async throws -> String {
         try await closing {
             try await withCheckedThrowingContinuation { (received: CheckedContinuation<String, Error>) in
                 connection.receiveMessage { data, context, _, error in

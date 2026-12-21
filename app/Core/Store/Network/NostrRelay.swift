@@ -45,31 +45,16 @@ public struct NostrRelay: Relay {
     ) async throws -> Value {
         let socket = RelaySocket(url: url)
         defer { socket.close() }
-        let (wait, host, relay) = (wait, host, url)
+        let (wait, host) = (wait, host)
         return try await reached {
             try await withThrowingTaskGroup(of: Value.self) { group in
                 group.addTask {
                     try await socket.open()
-                    let next = { () async throws -> RelayFrame in
-                        while true {
-                            if let frame = RelayFrame(text: try await socket.receive()) { return frame }
-                        }
-                    }
-                    if let signedIn {
-                        var challenge: String?
-                        while challenge == nil { if case .challenge(let given) = try await next() { challenge = given } }
-                        let event = try signedIn.event(answering: challenge ?? "", of: relay)
-                        try await socket.send(RelayFrame.signIn(event))
-                        while true {
-                            guard case .answer(event.id, let isAccepted, let message) = try await next() else { continue }
-                            guard isAccepted else { throw StoreFault.refused("\(host) refused your sign-in: \(message)") }
-                            break
-                        }
-                    }
+                    if let signedIn { try await socket.signIn(signedIn) }
                     try await socket.send(text)
                     var value = start
                     while true {
-                        if try take(&value, try await next()) { return value }
+                        if try take(&value, try await socket.next()) { return value }
                     }
                 }
                 group.addTask {
