@@ -9,13 +9,22 @@ public struct ServerList: Equatable, Sendable {
         self.chosen = servers.first { $0.address == chosen.address } ?? servers.first ?? chosen
     }
 
-    public static func read(_ config: Config, builtIn: [ListedServer], build: ServerOffer) -> ServerList {
+    public static func builtIn(
+        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String,
+        choice: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotServers") as? String
+    ) -> ServerList {
+        let build = ServerOffer.of(devState: devState, choice: choice)
+        let servers = ListedServer.builtIn(build: build, devState: devState)
+        return ServerList(servers: servers, chosen: servers.first { $0.offer == build } ?? servers[0])
+    }
+
+    public static func read(_ config: Config, builtIn: ServerList) -> ServerList {
         if !config.openspotServers.isEmpty {
             let chosen = config.openspotServers.first { $0.address == config.chosenServer } ?? config.openspotServers[0]
             return ServerList(servers: config.openspotServers, chosen: chosen)
         }
-        var servers = builtIn
-        var chosen = builtIn.first { $0.offer == build } ?? builtIn[0]
+        var servers = builtIn.servers
+        var chosen = builtIn.chosen
         for store in [config.defaultStore].compactMap(\.self) + config.stores where !servers.contains(where: { $0.offer.store?.relay == store.relay }) {
             servers.append(ListedServer(address: URL(string: store.relay)?.host() ?? store.relay, offer: ServerOffer(relay: store.relay, blossom: store.blossom, handles: nil, api: nil)))
         }

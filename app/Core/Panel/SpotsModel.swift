@@ -372,7 +372,7 @@ public final class SpotsModel {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
-            if kept.config.changesServers(from: oldValue.config) { files.fetch.choice.take(kept.config) }
+            if kept.config.changesServers(from: oldValue.config) { files.fetch.choice.take(files.offer(in: kept.config)) }
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0

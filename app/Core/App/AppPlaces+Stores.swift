@@ -2,7 +2,7 @@ import Foundation
 
 extension AppPlaces {
     public func defaultStore(in config: Config) -> RelayStore {
-        RelayStore.defaultStore(environment: environment, config: config, keptIn: self.config.keptStores)
+        RelayStore.defaultStore(environment: environment, config: config, servers: servers, keptIn: self.config.keptStores)
     }
 
     public var proposals: URL {
@@ -10,11 +10,11 @@ extension AppPlaces {
     }
 
     public func stores(in config: Config) -> DefaultedList<StoreAddress> {
-        RelayStore.addresses(environment: environment, config: config)
+        RelayStore.addresses(environment: environment, config: config, servers: servers)
     }
 
     public func relayStores(in config: Config) -> [RelayStore] {
-        RelayStore.all(environment: environment, config: config, keptIn: self.config.keptStores)
+        RelayStore.all(environment: environment, config: config, servers: servers, keptIn: self.config.keptStores)
     }
 
     public func foundStores(in config: Config) -> [StoreSource] {

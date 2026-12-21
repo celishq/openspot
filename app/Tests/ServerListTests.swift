@@ -4,8 +4,8 @@ import XCTest
 final class ServerListTests: XCTestCase {
     private let example = ListedServer(address: "spots.example.com", offer: ServerOffer(store: StoreAddress(relay: "wss://relay.example.com", blossom: "https://blossom.example.com"), handles: "example.com", api: "https://api.example.com"))
 
-    private func list(_ text: String, build: ServerOffer = .production, devState: String? = nil) -> ServerList {
-        ServerList.read(Config(text: text), builtIn: ListedServer.builtIn(build: build, devState: devState), build: build)
+    private func list(_ text: String, choice: String = "production", devState: String? = nil) -> ServerList {
+        ServerList.read(Config(text: text), builtIn: .builtIn(devState: devState, choice: choice))
     }
 
     func testAnAddressWithNoSchemeIsHttpOnLocalhostAndHttpsElsewhere() {
@@ -41,16 +41,16 @@ final class ServerListTests: XCTestCase {
     func testAReleaseListsOpenspotShAndADebugBuildAlsoTheLocalServer() {
         XCTAssertEqual(list("").servers, [.production])
         XCTAssertEqual(list("").chosen, .production)
-        XCTAssertEqual(list("", build: .local, devState: "/tmp/state").servers, [.production, .local])
-        XCTAssertEqual(list("", build: .local, devState: "/tmp/state").chosen, .local)
-        XCTAssertEqual(list("", build: .production, devState: "/tmp/state").servers, [.production, .local])
-        XCTAssertEqual(list("", build: .production, devState: "/tmp/state").chosen, .production)
+        XCTAssertEqual(list("", choice: "local", devState: "/tmp/state").servers, [.production, .local])
+        XCTAssertEqual(list("", choice: "local", devState: "/tmp/state").chosen, .local)
+        XCTAssertEqual(list("", choice: "production", devState: "/tmp/state").servers, [.production, .local])
+        XCTAssertEqual(list("", choice: "production", devState: "/tmp/state").chosen, .production)
     }
 
     func testAKeptListIsReadBackWithItsChosenServer() {
         var config = Config()
         config.set(servers: ServerList(servers: [.production, example], chosen: example))
-        let read = ServerList.read(Config(text: config.text), builtIn: [.production, .local], build: .local)
+        let read = ServerList.read(Config(text: config.text), builtIn: ServerList(servers: [.production, .local], chosen: .local))
 
         XCTAssertTrue(config.text.contains("store = { blossom = \"https://blossom.example.com\", relay = \"wss://relay.example.com\" }"), config.text)
         XCTAssertEqual(read.servers, [.production, example])
@@ -106,12 +106,12 @@ final class ServerListTests: XCTestCase {
 
     func testKeepingTheListRemovesTheOldKeys() {
         var config = Config(text: "registries = [\"example.com\"]\n[[stores]]\nrelay = \"wss://relay.friends.test\"\nblossom = \"https://blossom.friends.test\"\ndefault = true\n")
-        let migrated = ServerList.read(config, builtIn: [.production], build: .production)
+        let migrated = ServerList.read(config, builtIn: ServerList(servers: [.production], chosen: .production))
         config.set(servers: migrated)
         let text = config.text
 
         for key in ["registries", "[[stores]]"] { XCTAssertFalse(text.contains(key), key) }
-        XCTAssertEqual(ServerList.read(Config(text: text), builtIn: [.production], build: .production), migrated)
+        XCTAssertEqual(ServerList.read(Config(text: text), builtIn: ServerList(servers: [.production], chosen: .production)), migrated)
     }
 
     func testABuiltInServerIsRemovedAndChosenLikeAnyOther() throws {

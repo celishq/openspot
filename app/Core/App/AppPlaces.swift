@@ -16,8 +16,7 @@ public struct AppPlaces: Sendable {
     public let lock: SpotLock
     public let fetch: Fetch
     public let network: StoreNetwork?
-    public let servers: ServerOffer
-    let builtInServers: [ListedServer]
+    public let servers: ServerList
     let relayCopies = RelayCopies()
     let configFolder: URL
 
@@ -31,12 +30,10 @@ public struct AppPlaces: Sendable {
         disk: any ConfigDisk = LocalDisk(),
         fetch: Fetch = Fetch(),
         network: StoreNetwork? = nil,
-        servers: ServerOffer = .of(),
-        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
+        servers: ServerList = .builtIn()
     ) {
         self.fetch = fetch
         self.servers = servers
-        builtInServers = ListedServer.builtIn(build: servers, devState: devState)
         self.network = network
         self.environment = environment
         self.home = home
@@ -52,7 +49,7 @@ public struct AppPlaces: Sendable {
         systemKeys = .standard(home: home)
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)
-        lock = .standard(environment: environment, home: home, network: network, fetch: fetch, account: account, config: config)
+        lock = .standard(environment: environment, home: home, network: network, fetch: fetch, account: account, config: config, servers: servers)
     }
 
     public static func systemTrash(_ url: URL) throws {
@@ -67,11 +64,15 @@ public struct AppPlaces: Sendable {
     }
 
     public func serverList(in config: Config) -> ServerList {
-        ServerList.read(config, builtIn: builtInServers, build: servers)
+        ServerList.read(config, builtIn: servers)
+    }
+
+    public func offer(in config: Config) -> ServerOffer {
+        serverList(in: config).offer(build: servers.chosen.offer, environment: environment)
     }
 
     public func registries(in config: Config) -> DefaultedList<String> {
-        serverList(in: config).registries(build: servers, environment: environment)
+        serverList(in: config).registries(build: servers.chosen.offer, environment: environment)
     }
 
     public func readRegistries() -> [HandleRegistry] {

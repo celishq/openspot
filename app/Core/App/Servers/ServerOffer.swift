@@ -61,10 +61,6 @@ public struct ServerOffer: Hashable, Sendable {
         }
     }
 
-    public func chosen(in config: Config, environment: [String: String] = [:]) -> ServerOffer {
-        ServerList.read(config, builtIn: ListedServer.builtIn(build: self, devState: nil), build: self).offer(build: self, environment: environment)
-    }
-
     public func filled(by build: ServerOffer) -> ServerOffer {
         ServerOffer(store: store ?? build.store, handles: handles ?? build.handles, api: api ?? build.api)
     }

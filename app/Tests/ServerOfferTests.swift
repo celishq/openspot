@@ -25,11 +25,6 @@ final class ServerOfferTests: XCTestCase {
         XCTAssertEqual(ServerOffer.of(devState: nil, choice: "local"), .local)
     }
 
-    func testAConfigWithNoServerKeepsTheServersOfEachBuild() {
-        XCTAssertEqual(ServerOffer.of(devState: "/tmp/state", choice: nil).chosen(in: Config()), .local)
-        XCTAssertEqual(ServerOffer.of(devState: nil, choice: nil).chosen(in: Config()), .production)
-    }
-
     func testOnlyAnApiOnLocalhostIsLocal() {
         let api = { (address: String) in ServerOffer(store: ServerOffer.production.store, handles: "openspot.sh", api: address).hasLocalAPI }
 

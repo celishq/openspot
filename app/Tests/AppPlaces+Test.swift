@@ -26,8 +26,12 @@ extension AppPlaces {
     }
 }
 
-extension ServerOffer {
-    static let test = ServerOffer(store: ServerOffer.of().store, api: ServerOffer.of().api)
+extension ServerList {
+    static let test = ServerList(servers: [.test], chosen: .test)
+}
+
+extension ListedServer {
+    static let test = ListedServer(address: "openspot.test", offer: ServerOffer(store: ServerOffer.of().store, api: ServerOffer.of().api))
 }
 
 extension CommandRequest {
