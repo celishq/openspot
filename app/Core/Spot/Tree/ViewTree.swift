@@ -2,6 +2,8 @@ import Foundation
 
 public struct ViewTree: Equatable, Sendable {
     public static let empty = ViewTree(blocks: [], root: nil, kinds: [])
+    static let footID = "openspot.row-foot"
+    private static let footClasses = "flex-row gap-inner card:hidden"
 
     public let style: Style
     public let isWritten: Bool
@@ -20,6 +22,24 @@ public struct ViewTree: Equatable, Sendable {
     public private(set) var headingIDs: Set<String> = []
     public private(set) var stack: CardStack?
     private(set) var filledRows: Set<String> = []
+    private var rowButtons: [String: [String]] = [:]
+
+    var holdsRowButtons: Bool {
+        !rowButtons.isEmpty
+    }
+
+    var rowButtonIDs: [String] {
+        order.filter { nodes[$0]?.parent == Self.footID }
+    }
+
+    mutating func showFoot(of row: String?) -> Bool {
+        let buttons = row.flatMap { rowButtons[$0] } ?? []
+        guard nodes[Self.footID]?.children != buttons, nodes[Self.footID] != nil else { return false }
+        nodes[Self.footID]?.children = buttons
+        children.removeAll { $0 == Self.footID }
+        if !buttons.isEmpty { children.append(Self.footID) }
+        return true
+    }
 
     private struct Row: Equatable, Sendable {
         let parent: String?
@@ -218,6 +238,17 @@ public struct ViewTree: Equatable, Sendable {
             guard let parent = holder(node.parent) else { return false }
             return parent.kind == .items || parent.kind == .box && holder(parent.parent)?.kind == .items
         }.map(\.id)).union(rowsListed)
+        for id in order {
+            guard let node = nodes[id], node.kind == .button, let row = node.parent, rows[row] != nil || nodes[row]?.kind == .item && listed.contains(row),
+                  SpotPart.Look.fillsCardRoom(SpotPart.Look(style: node.style.resolved(for: [.sheet])), grows: node.style.grows == true) else { continue }
+            rowButtons[row, default: []].append(id)
+            nodes[id]?.parent = Self.footID
+            nodes[row]?.children.removeAll { $0 == id }
+        }
+        if !rowButtons.isEmpty {
+            let foot = TextBlock(fields: [.init(key: BlockKind.box.word, value: Self.footID), .init(key: ViewNode.classKey, value: Self.footClasses)])
+            nodes[Self.footID] = ViewNode(id: Self.footID, kind: .box, parent: nil, block: foot, style: styles.style(of: Self.footClasses), classes: Self.footClasses, styles: styles, children: [], partKind: nil)
+        }
         let listedRows = isWritten ? listed : written == nil ? Set(nodes.keys).union(rowIDs.map(\.id)) : []
         faults += order.filter { !listedRows.contains($0) && nodes[$0]?.kind == .item }.map(BlockKind.placedItemFault(of:))
         for (id, node) in nodes where node.isSearch || node.part?.isPressable == true && (!isWritten || listed.contains(id)) {

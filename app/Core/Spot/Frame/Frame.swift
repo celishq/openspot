@@ -157,7 +157,7 @@ public struct Frame: Equatable, Sendable {
                 errors.append(block.firstLine)
             }
         }
-        partIDs = tree.partIDs(shownIn: Self.sheetPlaces)
+        partIDs = tree.partIDs(shownIn: Self.sheetPlaces) + tree.rowButtonIDs
         if partIDs.contains(where: { tree.node($0)?.source != nil }) {
             rows = listedRows.map { $0.fields.flatMap { [$0.key, $0.value] } }
         }

@@ -115,6 +115,7 @@ public final class SpotRun {
         }
         set {
             guard newValue != rows else { return }
+            let movesFoot = parts?.tree.holdsRowButtons == true && newValue.selectedItem?.run != rows.selectedItem?.run
             let tellsList = !newValue.differsOnlyInText(from: rows)
             let findsSameRows = newValue.findsSameRows(as: rows)
             tell(\.query, newValue.query != rows.query) {
@@ -122,6 +123,7 @@ public final class SpotRun {
                     tell(\.list, tellsList) { rows = newValue }
                 }
             }
+            if movesFoot { panel = parts }
             guard tellsList else { return }
             settle()
             if !findsSameRows { onReport(.listChange) }
@@ -159,6 +161,8 @@ public final class SpotRun {
             return parts
         }
         set {
+            var newValue = newValue
+            newValue?.showFoot(of: rows.selectedItem?.run)
             guard newValue != parts else { return }
             if let newValue, let parts, newValue.differsOnlyInSelection(from: parts) {
                 withMutation(keyPath: \.selectedPart) { self.parts = newValue }

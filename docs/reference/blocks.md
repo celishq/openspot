@@ -393,9 +393,13 @@ confirm=Clearing all.
 
 - A button that acts on no item shows its `wait` in the sheet's foot.
 - `shortcut` takes `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`.
-- On a card, `shortcut=return` and `shortcut=backspace` take the key with no modifier while the card is selected.
+- On a card, `shortcut=cmd+return` and `shortcut=backspace` take the key while the card is selected. Return still opens
+  the card, so no button takes Return alone.
 - On a card, a button with `grow` or a fill, such as `bg-accent`, fills its room and shows its key while the card is
   selected. Any other button is a chip, and the hint names its key.
+- In a sheet, a button whose `parent` is an item and that fills, with `grow` or a fill, shows in a row at the sheet's
+  foot while its item is selected. `↓` from the last item reaches it, and Return presses the selected one. A press sends
+  the button's own `data.*`, so give it what names its item. Return on the item still runs the item's `action`.
 - `scope=item` makes the button an action of the `⌘K` menu of the selected block. `scope=spot` makes it an action of
   the spot's menu.
 - With `placeholder`, the button is a command that takes typed text, such as `45`.

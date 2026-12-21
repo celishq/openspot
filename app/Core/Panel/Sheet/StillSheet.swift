@@ -8,6 +8,7 @@ public struct StillSheet: Equatable, Sendable {
         var list = ItemList(items: output.items)
         list.take(perLine: output.columns)
         var panel = SheetParts(output: output, variants: variants)
+        panel.showFoot(of: list.selectedItem?.run)
         panel.fit(list)
         self.panel = panel
         self.list = list

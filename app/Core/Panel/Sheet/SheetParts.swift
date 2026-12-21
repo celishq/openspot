@@ -82,6 +82,12 @@ public struct SheetParts: Equatable, Sendable {
         focusLines = FocusLines(of: tree, parts: Set(shown), in: variants)
     }
 
+    mutating func showFoot(of row: String?) {
+        guard tree.showFoot(of: row) else { return }
+        shown = tree.partIDs(shownIn: [variants])
+        place()
+    }
+
     mutating func show(in variants: Set<Style.Variant>) {
         guard variants != self.variants else { return }
         self.variants = variants
