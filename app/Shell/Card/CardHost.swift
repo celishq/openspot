@@ -25,6 +25,10 @@ struct CardHost: NodeHost, @MainActor Equatable {
         model.runsByID[spot]?.stackPage ?? 0
     }
 
+    var showsCardKeys: Bool {
+        model.showsKeys(ofCard: spot)
+    }
+
     func isSelected(_ node: ViewNode, in tree: ViewTree) -> Bool {
         false
     }

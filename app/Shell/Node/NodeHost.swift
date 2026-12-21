@@ -30,6 +30,7 @@ protocol NodeHost {
     var answers: Int { get }
     var isSettled: Bool { get }
     var stackPage: Int { get }
+    var showsCardKeys: Bool { get }
     func isSame(as other: any NodeHost) -> Bool
 }
 
@@ -61,6 +62,7 @@ extension NodeHost {
     var answers: Int { 0 }
     var isSettled: Bool { true }
     var stackPage: Int { 0 }
+    var showsCardKeys: Bool { false }
     func isSame(as other: any NodeHost) -> Bool { false }
 }
 

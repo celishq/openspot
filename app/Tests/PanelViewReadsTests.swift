@@ -119,4 +119,18 @@ final class PanelViewReadsTests: PanelCase {
         XCTAssertTrue(changed)
         XCTAssertEqual(model.menuCard, grown(placement, scroll: 40))
     }
+
+    func testTheSelectedCardShowsItsKeysUntilASheetOpensAndTheSheetTellsNoReaderOfAnotherCard() async throws {
+        _ = try await showTwoCards()
+        XCTAssertTrue(model.showsKeys(ofCard: "list"))
+        XCTAssertFalse(model.showsKeys(ofCard: "other"))
+        nonisolated(unsafe) var changed = false
+        withObservationTracking { _ = model.showsKeys(ofCard: "other") } onChange: { changed = true }
+
+        model.press("list")
+        try await wait("the open list") { model.transition.phase == .open && model.openSheetID == "list" }
+
+        XCTAssertFalse(model.showsKeys(ofCard: "list"))
+        XCTAssertFalse(changed)
+    }
 }

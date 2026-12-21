@@ -236,6 +236,8 @@ extension SpotTokens {
     public static let buttonKeyCorner: CGFloat = 5
     public static let buttonKeyPaddingX: CGFloat = 6
     public static let buttonKeyPaddingY: CGFloat = 2
+    public static let buttonKeyRoom: CGFloat = 32
+    public static let cardButton: CGFloat = 32
     public static let keycapEdge: CGFloat = 2.5
     public static let keycapLitEdge: CGFloat = 2
     public static let keycapGlow: CGFloat = 2.5
