@@ -19,6 +19,7 @@ public struct ViewTree: Equatable, Sendable {
     private var headings: [String: String] = [:]
     public private(set) var headingIDs: Set<String> = []
     public private(set) var stack: CardStack?
+    private(set) var filledRows: Set<String> = []
 
     private struct Row: Equatable, Sendable {
         let parent: String?
@@ -233,6 +234,7 @@ public struct ViewTree: Equatable, Sendable {
         }
         places.formUnion(self.style.named)
         stack = CardStack(order: order, nodes: nodes)
+        filledRows = Self.filledRows(in: nodes)
         drawnSizes = Set(SpotSize.cards.filter { size in
             !places.isDisjoint(with: Style.Variant.card(size)) && shown(in: Style.Variant.card(size)).contains { id in
                 guard let node = nodes[id] else { return false }

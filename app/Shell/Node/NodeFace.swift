@@ -19,6 +19,7 @@ struct NodeFace: View {
             touched(content(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)
                 .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour)))
+                .padding(.horizontal, -tree.cardReach(of: node, in: variants))
                 .layoutValue(key: NodeSlot.self, value: style)
         }
     }
