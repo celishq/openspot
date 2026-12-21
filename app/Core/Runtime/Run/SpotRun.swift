@@ -332,6 +332,7 @@ public final class SpotRun {
             link = Self.link(for: new, runs: runs)
             link.run = self
             old.end()
+            endAsks()
         }
         shownFrame = nil
         spot = lastAnswer.map(new.taking) ?? new

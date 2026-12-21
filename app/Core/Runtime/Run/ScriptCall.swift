@@ -15,15 +15,17 @@ public final class ScriptCall: Identifiable {
     public let started: Date
     public private(set) var status: CallStatus?
     public private(set) var isStopped = false
+    @ObservationIgnored private(set) var isAsking: Bool
     @ObservationIgnored let key: String
     @ObservationIgnored var halt: () -> Void = {}
     @ObservationIgnored private(set) var heard = 0
 
     public let isAct: Bool
 
-    init(handler: String, isAct: Bool, key: String, started: Date) {
+    init(handler: String, isAct: Bool, isAsking: Bool, key: String, started: Date) {
         self.handler = handler
         self.isAct = isAct
+        self.isAsking = isAsking
         self.key = key
         self.started = started
     }
@@ -37,9 +39,14 @@ public final class ScriptCall: Identifiable {
         if next != status { status = next }
     }
 
+    func endAsk() {
+        isAsking = false
+    }
+
     func stop() {
         guard !isStopped else { return }
         isStopped = true
+        isAsking = false
         halt()
     }
 }

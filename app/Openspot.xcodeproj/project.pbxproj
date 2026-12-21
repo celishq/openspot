@@ -382,7 +382,6 @@
 		260823EDF2EB2D1BB495C3B4 /* libOpenspotCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 04798119A31A08BDE55ED6D1 /* libOpenspotCore.a */; };
 		2609ADF495B3C2FAB663176F /* StoreState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A7CC2541F2567B2BA15CE6 /* StoreState.swift */; };
 		2627CD8657FC388D52C6D880 /* LayerPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CE7471C706094BED12E30F /* LayerPicture.swift */; };
-		262BB17F96D0C812C2B8DCCF /* AskingCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDBAB20365B348CC3EC12CAD /* AskingCalls.swift */; };
 		263C01EB7C13448ABCEB8866 /* MenuBarHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A916743FB5C26B3DA7BCFE08 /* MenuBarHost.swift */; };
 		263E01251A9907C7E7043906 /* SpotSheetSearchRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7666A24795B77B58775EB83 /* SpotSheetSearchRow.swift */; };
 		268764295C2D7263D8AC4E14 /* SettingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869061B26089B7D6D1148FC7 /* SettingRow.swift */; };
@@ -4528,7 +4527,6 @@
 		DD8B0BEC3E58E400CAC054E4 /* FakeRunningApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeRunningApp.swift; sourceTree = "<group>"; };
 		DD9007B44BC3DB21D548C14E /* RelayCopyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayCopyState.swift; sourceTree = "<group>"; };
 		DDBA4B0F0A6B4BC76FD6E0A4 /* OpenspotApp+AppWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OpenspotApp+AppWindows.swift"; sourceTree = "<group>"; };
-		DDBAB20365B348CC3EC12CAD /* AskingCalls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskingCalls.swift; sourceTree = "<group>"; };
 		DDC3C1E573A1C381F5F35653 /* SpotsModel+Fix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpotsModel+Fix.swift"; sourceTree = "<group>"; };
 		DDE02EAD5117ED95F24F992A /* ArrangeHoldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangeHoldTests.swift; sourceTree = "<group>"; };
 		DDEECAEC40FC70E30CDDDC0A /* SpotNumberText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotNumberText.swift; sourceTree = "<group>"; };
@@ -8006,7 +8004,6 @@
 		E79F56F2CDB77539C2D936AA /* Run */ = {
 			isa = PBXGroup;
 			children = (
-				DDBAB20365B348CC3EC12CAD /* AskingCalls.swift */,
 				D0BD9BFF502A178E62B592CF /* CallAnswer.swift */,
 				C34F5009342362D33BC62F7A /* CallLog.swift */,
 				EEF753F14F94EE81C18EC422 /* CallOutcome.swift */,
@@ -8931,7 +8928,6 @@
 				43B99A45E765CCA3B89911CD /* ArrangeMode.swift in Sources */,
 				A9C85AF535B4654CC2DDD295 /* ArrangedSpot.swift in Sources */,
 				5699D83A1D4B5AFE96B980F2 /* Arrow.swift in Sources */,
-				262BB17F96D0C812C2B8DCCF /* AskingCalls.swift in Sources */,
 				179194E80E19256A96A33656 /* AttachmentCall.swift in Sources */,
 				E82A6F1CFD86ED0604FFAC69 /* AttachmentChip.swift in Sources */,
 				57EB03D8CE6956F1EE35D560 /* AttachmentLayout.swift in Sources */,

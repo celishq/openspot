@@ -29,8 +29,8 @@ final class OpenCall {
 
     init(_ request: SpotRun.Call, started: Date) {
         self.request = request
-        let isAsk = if case .ask = request.purpose { true } else { false }
-        made = ScriptCall(handler: request.handler, isAct: !isAsk, key: request.key, started: started)
+        let ask: SpotRun.Ask? = if case .ask(let ask) = request.purpose { ask } else { nil }
+        made = ScriptCall(handler: request.handler, isAct: ask == nil, isAsking: ask?.isAnswer == false, key: request.key, started: started)
     }
 
     func outcome(_ end: ScriptCall.End) -> CallOutcome {
