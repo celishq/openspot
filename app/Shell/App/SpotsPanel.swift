@@ -3,7 +3,7 @@ import ObjectiveC
 import OpenspotCore
 import SwiftUI
 
-final class SpotsPanel: NSPanel {
+final class SpotsPanel: NSPanel, ClickWindow {
     private(set) var model: SpotsModel?
     let place = SpotsWindowPlace()
     private var pressWatch: Task<Void, Never>?
@@ -17,15 +17,14 @@ final class SpotsPanel: NSPanel {
     var drag: WindowDrag?
     var dragPress: NSPoint?
     var guides: SpotScreenGuides?
-    private lazy var pointer = ToastPointer(area: { [weak self] in self?.clickFrame ?? .infinite }) { [weak self] inside in
-        self?.ignoresMouseEvents = !inside
-    }
+    private lazy var pointer = ToastPointer(window: self, area: { [weak self] in self?.clickFrame ?? .infinite })
 
     var contentFrame: NSRect {
         panelFrame.contentFrame(in: frame, offset: CGPoint(x: place.left, y: place.top), size: CGSize(width: SpotTokens.windowWidth, height: SpotTokens.windowHeight))
     }
 
     private var clickFrame: NSRect {
+        guard model?.isWarming != true else { return .zero }
         guard NSEvent.pressedMouseButtons == 0, let model, let area = model.clickArea else { return .infinite }
         if let handle = model.handleArea.map(screenRect(of:)), handle.contains(NSEvent.mouseLocation) { return handle }
         return screenRect(of: area)
@@ -57,14 +56,13 @@ final class SpotsPanel: NSPanel {
     func hold() {
         model?.isWarming = true
         alphaValue = 0
-        ignoresMouseEvents = true
+        pointer.check()
         open { orderFrontRegardless() }
     }
 
     private func endWarming() {
         model?.isWarming = false
         alphaValue = 1
-        ignoresMouseEvents = false
     }
 
     func place(over app: NSRunningApplication?) {
@@ -173,7 +171,6 @@ final class SpotsPanel: NSPanel {
             self.screenBackdrop?.orderOut(nil)
             self.pointer.stop()
             self.alphaValue = 1
-            self.ignoresMouseEvents = false
             self.model?.panelDidHide()
             AppPresence.settle()
         }

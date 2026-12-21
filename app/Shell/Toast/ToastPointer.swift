@@ -1,20 +1,23 @@
 import AppKit
+import OpenspotCore
 
 @MainActor
 final class ToastPointer {
     private static let moves: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
 
+    private weak var window: (any ClickWindow)?
     private let area: @MainActor () -> CGRect
-    private let onChange: @MainActor (Bool) -> Void
+    private let onCross: @MainActor (Bool) -> Void
     private var monitors: [Any] = []
-    private var isInside = false
 
-    init(area: @escaping @MainActor () -> CGRect, onChange: @escaping @MainActor (Bool) -> Void) {
+    init(window: any ClickWindow, area: @escaping @MainActor () -> CGRect, onCross: @escaping @MainActor (Bool) -> Void = { _ in }) {
+        self.window = window
         self.area = area
-        self.onChange = onChange
+        self.onCross = onCross
     }
 
     func start() {
+        check()
         guard monitors.isEmpty else { return }
         monitors = [
             NSEvent.addGlobalMonitorForEvents(matching: Self.moves) { [weak self] _ in
@@ -25,22 +28,19 @@ final class ToastPointer {
                 return event
             }
         ].compactMap { $0 }
-        check()
     }
 
     func stop() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
-        if isInside {
-            isInside = false
-            onChange(false)
-        }
+        take(false)
     }
 
     func check() {
-        let inside = area().contains(NSEvent.mouseLocation)
-        guard inside != isInside else { return }
-        isInside = inside
-        onChange(inside)
+        take(area().contains(NSEvent.mouseLocation))
+    }
+
+    private func take(_ isInside: Bool) {
+        if window?.takeClicks(isInside) == true { onCross(isInside) }
     }
 }
