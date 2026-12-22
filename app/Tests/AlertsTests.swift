@@ -425,16 +425,17 @@ final class AlertsTests: PanelCase {
         model.runsByID[id]
     }
 
-    func testTheSheetWithNoAlertShowsAnExampleAndTheWaysToSendOne() async throws {
+    func testTheSheetWithNoAlertIsAGuideThatAddsAChannelOrCopiesACommand() async throws {
         try await openPanel()
 
         model.press("alerts")
 
-        try await wait("the empty page") { self.listed("example") != nil }
-        XCTAssertEqual(run?.sheetState.subtitle, "Nothing waiting")
-        XCTAssertEqual(listed("example")?.subtitle, "CI · an example")
-        XCTAssertEqual(model.openItems?.shown.map(\.run), ["example", "mac", "anywhere"])
+        try await wait("the guide") { self.sheetPart("settings") != nil }
+        XCTAssertEqual(run?.panel?.tree.node("title")?.block.value("value"), "Let your programs ask you")
+        XCTAssertEqual(run?.panel?.tree.node("steps")?.children.count, 3)
+        XCTAssertEqual(model.openItems?.shown.map(\.run) ?? [], [])
         XCTAssertEqual(sheetPart("settings")?.key, ActionKey(text: "cmd+return"))
+        XCTAssertEqual(run?.panel?.tree.node("copy")?.block.value("data.command"), #"openspot spot run alerts add title="Done""#)
     }
 
     func testTheSheetListsTheAsksThenTheTellsEachWithItsTime() async throws {

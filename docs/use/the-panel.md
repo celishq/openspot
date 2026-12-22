@@ -66,8 +66,7 @@ in orange in the last minute.
 - To see every alert that waits, go back from a page, or open Alerts from the search. Its sheet lists what asks you, then
   what tells you, each with its time. Select one and press Return to open its page. Its buttons show at the foot of the
   sheet: press `⌘` Return for the main one, or press `↓` to select one and press Return. With only one, the sheet is its
-  page. With none, it shows an example and the ways
-  to send one.
+  page. With none, it shows how to send one.
 - When you take the card off the panel, a notification shows each alert that arrives. Click it to open the sheet.
 
 An alert leaves when you answer or dismiss it, or when its time runs out. The Timeline keeps each alert and how it

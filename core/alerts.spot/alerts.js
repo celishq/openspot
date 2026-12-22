@@ -10,7 +10,7 @@
  * ⌘ Return presses the main button and ⌫ the other one, or dismisses an alert that only tells, and Return opens the sheet. On an alert with a form,
  * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. Return on the card opens the page of the shown alert, over the list when more wait. The sheet is the page of the only
  * alert, or lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
- * the selected one show at the sheet's foot. An answer in the sheet goes on to the next alert, and the last one closes it; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
+ * the selected one show at the sheet's foot. An answer in the sheet goes on to the next alert, and the last one closes it; with none, it shows what an alert can do and how to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the channels this Mac made, which
  * take alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch.
  * The spot keeps the list in its data folder, since no server knows which channels are yours. An answer names the version of the alert you saw, and one
@@ -513,21 +513,21 @@ const macCommand = 'openspot spot run alerts add title="Done"'
 /** The action that opens the channels in Settings. */
 const openChannels = "app settings --at spot/alerts"
 
-/** The sheet with no alert: an example alert, which no press reaches, the two ways to send one, Return on each of
- * which copies the command or opens the channels, and a button that opens the channels. */
-function emptyFrame() {
-  const example = { item: "example", title: "Deploy build 412?", from: "CI", detail: "an example", icon: "📦", approve: "Deploy", left: 540, time: "9 min" }
+/** The sheet with no alert, in the form of the empty page of Setups: a heading, what a program can do with an alert, a
+ * button that opens the channels, and one that copies the command that sends an alert from this Mac. */
+function guide() {
+  const steps = [["ask", "checkmark.circle", "Approve a deploy with one press"], ["tell", "bell", "Hear when a long job is done"], ["anywhere", "cloud", "From this Mac, a server or a CI job"]]
   return [
-    { frame: "", detail: "Nothing waiting", class: "gap-inner" },
-    listBox(),
-    alertRow(example, "example", "list", { selectable: "false" }),
-    timeBlock(example, "example"),
-    ...section("send", "Send one"),
-    { item: "mac", parent: "send", title: "From this Mac", detail: macCommand, icon: "terminal", action: "copy", "data.command": macCommand, close: "false" },
-    { button: "press", parent: "mac", title: "Copy Command" },
-    { item: "anywhere", parent: "send", title: "From anywhere", detail: "Add a channel, then run its curl", icon: "cloud", action: openChannels, close: "false" },
-    footBox("foot"),
-    { button: "settings", parent: "foot", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
+    { frame: "", class: "gap-0" },
+    { box: "head", class: "gap-1.5 px-1.5 pt-2", children: [{ text: "title", class: "font-heading", value: "Let your programs ask you" }] },
+    { box: "steps", class: "gap-3 px-1.5 pt-4", children: steps.map(([id, icon, words]) => ({ box: id, class: "flex-row items-center gap-3", children: [
+      { picture: `${id}-icon`, class: "size-4 shrink-0 text-accent", value: icon },
+      { text: `${id}-words`, class: "grow", value: words },
+    ] })) },
+    { box: "end", class: "gap-inner pt-4", children: [
+      { button: "settings", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
+      { button: "copy", title: "Copy a Command for This Mac", "data.command": macCommand, close: "false" },
+    ] },
   ]
 }
 
@@ -558,7 +558,7 @@ async function frame(input, env, reads) {
   const alerts = (await waiting(env, now)).map((alert) => ({ ...shown(alert, now), draft: drafts[keyOf(alert)] || {} }))
   const routed = route ? alerts.find((alert) => alert.item === route) : undefined
   if (routed) return alertPage(routed)
-  if (!alerts.length || route) return route || (await sheetShows(input, env)) ? emptyFrame() : [{ frame: "" }]
+  if (!alerts.length || route) return route || (await sheetShows(input, env)) ? guide() : [{ frame: "" }]
   return alertsFrame(alerts)
 }
 
