@@ -176,11 +176,14 @@ case "$1" in
   reveal)
     url=$(link "$item") || exit 1
     check_path "$url"
-    open -R "$url"
+    openspot file open --reveal "$url"
     ;;
   press)
     url=$(link "$item") || exit 1
     check_path "$url"
-    open "$url"
+    case "$url" in
+      /*) openspot file open "$url" ;;
+      *) open "$url" ;;
+    esac
     ;;
 esac
