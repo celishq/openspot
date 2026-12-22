@@ -86,7 +86,14 @@ final class AlertsSettingsTests: PanelCase {
         XCTAssertEqual(book.settingItems["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
         XCTAssertNil(book.settingItems["alerts/delivery"]?.remove)
         XCTAssertEqual(book.settingItems["alerts/channels"]?.remove?.id, "channel-remove")
-        XCTAssertNotNil(book.settingItems["alerts/channels"]?.new)
+        XCTAssertEqual(book.settingItems["alerts/channels"]?.new?.title, "Add a Channel…")
+    }
+
+    func testOpenItListsNoActionOfTheChannelList() async throws {
+        try await wait("the rows") { self.book.rows.row("alerts/channels") != nil }
+
+        XCTAssertEqual(book.rows.openRows(of: "alerts", hasPanel: true).filter { $0.place == nil }.map(\.title), [])
+        XCTAssertEqual(model.runsByID["alerts"]?.spot.commands.map(\.id), [])
     }
 
     func testAddAsksForANameThenShowsTheTokenOnceAndCopiesACommandThatSendsAnAlert() async throws {

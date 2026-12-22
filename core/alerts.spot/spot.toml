@@ -66,12 +66,9 @@ outputs.id = "[text]"
 [actions.delivery]
 
 [actions.channel-add]
-title = "Add a Channel…"
 
 [actions.copy]
-title = "Copy Command"
 
 [actions.channel-remove]
-title = "Remove"
 
 [actions.channel-notify]

@@ -588,6 +588,7 @@ async function channelRows(env) {
   return [
     { frame: "" },
     { box: "list", role: "list", new: "channel-add" },
+    { button: "channel-add", title: "Add a Channel…", scope: "spot" },
     { button: "channel-remove", title: "Remove", shortcut: "cmd+backspace", scope: "item", confirm: "Removing the channel." },
     ...rows.flatMap(({ channel, detail }) => [
       { item: channel.id, parent: "list", title: channel.name, detail, "data.channel": channel.id },
