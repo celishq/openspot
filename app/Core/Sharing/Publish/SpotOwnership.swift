@@ -8,7 +8,7 @@ public enum SpotOwnership: Equatable, Sendable {
     init(proof: SpotProof?, isShipped: Bool, isEdited: Bool, account: String?) {
         if isShipped {
             self = .shipped
-        } else if isEdited || proof?.releases.first.map({ $0.account == account }) ?? true {
+        } else if isEdited || proof?.accepts(account) ?? true {
             self = .yours
         } else {
             self = .others

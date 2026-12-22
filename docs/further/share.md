@@ -113,6 +113,19 @@ Each share of a change is the next version of Ports, and when your friend adds i
   makes a fork.
 - When the maker shares a release on top of yours, the people who have their spot take it as an update.
 
+## Let someone else publish it
+
+To let someone publish the next versions of your spot without you, add them as an author, then share or publish it once:
+
+```sh norun
+openspot author add ports @alice --yes
+openspot spot publish ports --store
+```
+
+Their versions update your spot, under your name, and each shows who signed it. Only you can add or remove an author.
+Someone who has an Openspot older than this keeps the version they have when an author publishes, until they update
+Openspot.
+
 ## See also
 
 - [Who made a spot](../use/review.md#who-made-a-spot) says what Openspot checks in a shared spot.

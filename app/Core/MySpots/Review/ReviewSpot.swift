@@ -169,9 +169,9 @@ public struct ReviewSpot: Equatable, Sendable {
         let lines = proof.authors().enumerated().map { index, author in
             "\(index == 0 ? "Signed by" : author.isForkSource ? "Forked from" : "Also signed by") \(author.name) · \(author.signed)"
         }
-        guard let mine = installed?.last else { return (lines, false) }
-        let isOtherAccount = mine.account != proof.last.account
-        switch proof.relation(to: mine.id, of: mine.account) {
+        guard let installed else { return (lines, false) }
+        let isOtherAccount = installed.owner.id != proof.owner.id
+        switch proof.relation(to: installed.last.id, of: installed.owner.id) {
         case .next: return (lines, false)
         case .fork: return (lines + ["Another account signed this version than the one you have. Add it only if you trust the sender."], true)
         case .unrelated: return (lines + ["This version does not follow the one you have. Add it only if you trust the sender."], isOtherAccount)

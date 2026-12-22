@@ -49,5 +49,8 @@ Any spot can read the public facts of your account, such as its id and handle, w
 [`openspot account show`](../reference/commands-panel.md#account-show). No spot but Openspot's own can see your 12 words
 or change your account; see [`account`](../reference/spot-toml.md#account).
 
+To give someone your account ID, choose Copy Account ID in the menu of Settings › Account. It stays the same when you
+replace your key or change your handle.
+
 [Handles and registries](../reference/spot-file.md#handles-and-registries) and [Proof records](../reference/spot-file.md#proof-records)
 show how the account's keys, records and handles work.

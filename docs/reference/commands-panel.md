@@ -745,7 +745,7 @@ Writes a setup and its spots, signed by you, to a `.setup` file.
 
 Needs no use. Works in a read. Any spot can run it.
 
-Prints the public facts of the account that signs what you share: `signedIn`, `npub`, `handle`, `since`, `claimed`,
+Prints the public facts of the account that signs what you share: `signedIn`, `id`, the account ID, `npub`, `handle`, `since`, `claimed`,
 `backedUp` and `sync`.
 
 </details>

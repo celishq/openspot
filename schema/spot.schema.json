@@ -170,6 +170,13 @@
           },
           "type" : "object"
         },
+        "authors" : {
+          "additionalProperties" : {
+            "pattern" : "^[0-9a-f]{64}$",
+            "type" : "string"
+          },
+          "type" : "object"
+        },
         "bindings" : {
           "additionalProperties" : {
             "$ref" : "#/$defs/binding"
@@ -455,6 +462,13 @@
     },
     "authorize" : {
       "additionalProperties" : {
+        "type" : "string"
+      },
+      "type" : "object"
+    },
+    "authors" : {
+      "additionalProperties" : {
+        "pattern" : "^[0-9a-f]{64}$",
         "type" : "string"
       },
       "type" : "object"

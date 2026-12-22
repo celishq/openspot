@@ -172,7 +172,7 @@ public struct SpotLock: Equatable, Sendable {
                     let kept = "Openspot kept the one you have. Run `\(command)` to update it."
                     switch new.proof?.relation(to: release, of: account) {
                     case .next: break
-                    case .fork: throw SpotError.fault("\(new.proof?.author.name ?? "Another account") signed this version, not the account that made the one you have. \(kept)")
+                    case .fork: throw SpotError.fault("\(new.proof?.signer.name ?? "Another account") signed this version, not the account that made the one you have. \(kept)")
                     case .unrelated: throw SpotError.fault("This version does not follow the one you have. \(kept)")
                     case nil: throw SpotError.fault("No one signed this version, not the account that made the one you have. \(kept)")
                     }

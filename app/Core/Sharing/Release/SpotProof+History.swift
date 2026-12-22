@@ -12,7 +12,6 @@ extension SpotProof {
     }
 
     private func releases(of authors: [Author], now: Date) -> [SignedRelease] {
-        let firstOwned = releases.firstIndex { $0.account == owner.id }
         let listed = releases.enumerated().map { index, release in
             let before = index == 0 ? nil : releases[index - 1]
             let note: String? = if let before, before.account != release.account {

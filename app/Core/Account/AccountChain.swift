@@ -89,6 +89,10 @@ public struct AccountChain: Equatable, Sendable {
         String(ZBase32.encode(Data(hex: id) ?? Data()).prefix(suffixLength))
     }
 
+    static func isID(_ text: String) -> Bool {
+        text.count == 64 && text.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
+    }
+
     static func account(of event: NostrEvent) -> String {
         event.value(of: accountTag) ?? event.id
     }

@@ -97,7 +97,7 @@ folder you add with `openspot spot add <folder>` installs without that question.
   can carry the same one. A spot opens and shows its handle with no network.
 - A chop shows only when its files match the release. Otherwise, the Store shows a mark made from the account id. Adding
   a spot keeps the chop of each account in it, and never replaces a chop made on this Mac.
-- An update installs itself only when the same account signed it and it follows the release you have. A release from
+- An update installs itself only when the spot's owner, or an author the owner named, signed it and it follows the release you have. A release from
   another account, or one that doesn't follow yours, needs your yes.
 - Once you add a spot, it's yours to change. Openspot checks it again only when you add a new version.
 

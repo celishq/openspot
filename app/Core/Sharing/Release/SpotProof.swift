@@ -12,6 +12,8 @@ public struct SpotProof: Equatable, Sendable {
     public let accounts: [AccountChain]
     public let releases: [Release]
     public let owner: AccountChain
+    public let named: [String]
+    let owners: [String]
 
     public init(accounts: [AccountChain], releases: [Release]) throws {
         guard let first = releases.first else { throw SpotError.fault("The proof holds no release.") }
@@ -32,12 +34,24 @@ public struct SpotProof: Equatable, Sendable {
                 throw SpotError.fault("A release is signed by a key that its account replaced, and nothing that the account signed later vouches for it.")
             }
         }
-        guard let owner = accounts.first(where: { $0.id == releases[releases.count - 1].account }) else {
-            throw SpotError.fault("The proof holds no account of its last release.")
+        var owners = [first.account]
+        var named = first.authors
+        for release in releases.dropFirst() {
+            if let owner = owners.last, release.account != owner, named.contains(release.account) {
+                owners.append(owner)
+            } else {
+                owners.append(release.account)
+                named = release.authors
+            }
+        }
+        guard let owner = accounts.first(where: { $0.id == owners.last }) else {
+            throw SpotError.fault("The proof holds no account that owns the spot.")
         }
         self.accounts = accounts
         self.releases = releases
         self.owner = owner
+        self.owners = owners
+        self.named = named
     }
 
     public init(text: String) throws {
@@ -82,7 +96,7 @@ public struct SpotProof: Equatable, Sendable {
 
     func follows(_ own: SpotProof) -> Bool {
         guard let index = releases.firstIndex(where: { $0.id == own.last.id }) else { return false }
-        return releases[index...].allSatisfy { $0.account == own.last.account }
+        return owners[index...].allSatisfy { $0 == own.owner.id }
     }
 
     public var hashes: Set<String> {
@@ -102,12 +116,23 @@ public struct SpotProof: Equatable, Sendable {
     }
 
     public var fork: Release? {
-        let first = releases.firstIndex { $0.account == owner.id } ?? 0
-        return first == 0 ? nil : releases[first - 1]
+        firstOwned == 0 ? nil : releases[firstOwned - 1]
+    }
+
+    var firstOwned: Int {
+        owners.firstIndex(of: owner.id) ?? 0
+    }
+
+    func accepts(_ account: String?) -> Bool {
+        account.map { $0 == owner.id || named.contains($0) } ?? false
     }
 
     public var author: Author {
-        Author(account: owner.id, handle: last.handle, chop: .plain)
+        Author(account: owner.id, handle: releases.last { $0.account == owner.id }?.handle, chop: .plain)
+    }
+
+    public var signer: Author {
+        Author(account: last.account, handle: last.handle, chop: .plain)
     }
 
     public func authors(chop: (String) -> Chop = { _ in .plain }) -> [Author] {
@@ -129,7 +154,8 @@ public struct SpotProof: Equatable, Sendable {
     public var lines: [String] {
         let day = Date(timeIntervalSince1970: TimeInterval(last.event.createdAt)).formatted(.iso8601.year().month().day().dateSeparator(.dash))
         let forked = fork.map { ["Forked from \(Author(account: $0.account, handle: $0.handle, chop: .plain).name) Version \($0.version)"] } ?? []
-        return ["Signed by \(author.name), account \(owner.id)", "Version \(version) of \(last.spot), \(day)"] + forked
+        let owned = last.account == owner.id ? [] : ["Owned by \(author.name), account \(owner.id)"]
+        return ["Signed by \(signer.name), account \(last.account)", "Version \(version) of \(last.spot), \(day)"] + owned + forked
     }
 
     public func check(_ files: [Release.File]) throws {
@@ -146,7 +172,7 @@ public struct SpotProof: Equatable, Sendable {
 
     public func relation(to release: String, of account: String) -> Relation {
         guard releases.contains(where: { $0.id == release }) else { return .unrelated }
-        return last.account == account ? .next : .fork
+        return owner.id == account ? .next : .fork
     }
 
     public func isUpdate(of release: String, by account: String) -> Bool {

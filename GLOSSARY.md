@@ -79,4 +79,5 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |
 | proposed release | A release in the relay store that no admin approved yet. Only an admin sees it.      |
+| author      | An account that the owner of a spot names in `[authors]`, so its releases update the spot. |
 | approval    | An admin's signed yes to a proposed release, after which the Store lists it.               |

@@ -77,6 +77,7 @@ extension SettingsView {
     private func menu(_ account: AccountStatus) -> some View {
         Menu {
             Button("Copy Public Key") { book.copyPublicKey() }
+            if account.id != nil { Button("Copy Account ID") { book.copyAccountID() } }
             Button("Key Details…") { step = .key }
             Button(account.handle == nil ? "Add Handle…" : "Change Handle…") { step = .handle }
             Button("Replace Key…") { step = .replace }

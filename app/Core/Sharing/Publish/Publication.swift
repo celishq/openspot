@@ -19,7 +19,7 @@ final class Publication: Equatable, Sendable {
         let (spot, package, proof) = try await signed(id, at: place)
         try package.write(to: folder)
         let root = package.roots.first ?? ""
-        return "Published \(spot.name) Version \(proof.version), signed by \(proof.author.name), to \(folder.appendingPathComponent(root).path).\n"
+        return "Published \(spot.name) Version \(proof.version), signed by \(proof.signer.name), to \(folder.appendingPathComponent(root).path).\n"
     }
 
     func publish(_ id: String, at place: URL? = nil, to store: RelayStore) async throws -> String {
@@ -37,15 +37,19 @@ final class Publication: Equatable, Sendable {
             throw SpotError.failed(1, "This spot has no proof or no spot.toml, so the Store can't list it.")
         }
         let name = Manifest(text: manifest, folder: root).title ?? proof.last.spot
-        guard let key = try await account.signing(), key.publicKey == proof.last.event.publicKey else {
+        let isSigner = { (key: AccountKey) in key.publicKey == proof.last.event.publicKey }
+        guard let key = try await account.signing(), try isSigner(key) || proof.accepts(places.account.record()?.account) else {
             throw SpotError.failed(1, "This Mac's account key didn't sign \(name) Version \(proof.version), so it can't publish it. Change the spot, then publish again.")
         }
         guard let network = places.network else { throw StoreFault.noNetwork }
         let relay = network.relay(store.relay)
         let proofHash = FileHash.hex(of: Data(proof.text.utf8))
         let held = try await relay.events(RelayFilter(kinds: [StoreRelease.kind], tags: ["x": [proofHash]]), signedIn: RelaySignIn(key: key))
-        if let release = held.first(where: { $0.publicKey == key.publicKey }) {
+        if let release = held.first(where: { $0.publicKey == proof.last.event.publicKey }) {
             return "\(name) Version \(proof.version) is already in \(store.name). Its event is \(release.id).\n"
+        }
+        guard isSigner(key) else {
+            throw SpotError.failed(1, "\(proof.signer.name) signed \(name) Version \(proof.version), and \(store.name) doesn't show it, so only they can publish it. Change the spot to publish the next version.")
         }
         let blobs = package.files.map(\.contents) + package.blobs.values + [Data(proof.text.utf8)]
         let server = network.blobs(store.blossom)

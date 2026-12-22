@@ -41,6 +41,7 @@ public enum ManifestSchema {
         properties[Manifest.Event.table] = table(table(reference("parameter")))
         properties[Manifest.usesKey] = reference("uses")
         properties[Manifest.authorizeKey] = table(["type": "string"])
+        properties[Manifest.authorsKey] = table(["type": "string", "pattern": "^[0-9a-f]{64}$"])
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
     }
