@@ -3,8 +3,8 @@
 A theme sets how Openspot looks: its colours, glass, sizes, type and motion, the picture under your spots, its material
 and your stickers. It can also give one spot, or one size of its card, a look of its own.
 
-To use a theme, open Themes in the panel and press Return on one, or click one in Settings › Appearance. Openspot comes
-with built-in themes, such as `Openspot`, `Openspot Liquid` and `Dracula`.
+To use a theme, click one in Settings › Appearance. Openspot comes with built-in themes, such as `Openspot`,
+`Openspot Liquid` and `Dracula`.
 
 ## Dress it in a photo
 

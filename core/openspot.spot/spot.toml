@@ -292,7 +292,7 @@ main = "settings.sh"
 title = "Settings"
 icon = "gearshape"
 detail = "Openspot"
-keywords = ["preferences", "access", "keys", "look", "account"]
+keywords = ["preferences", "access", "keys", "look", "theme", "appearance", "account"]
 
 [scripts.settings.actions.settings]
 title = "Open Settings"
@@ -350,17 +350,6 @@ title = "Open in Store"
 offers = ["attachments"]
 takes = ["spot"]
 inputs.file = { type = "file", required = true, description = "The spot folder to review and install" }
-
-[scripts.themes]
-main = "themes.sh"
-title = "Themes"
-icon = "paintpalette"
-detail = "Change the look"
-keywords = ["theme", "look"]
-uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
-
-[scripts.themes.on]
-"openspot.sheet.open" = true
 
 [scripts.setups]
 main = "setups.sh"
@@ -566,15 +555,5 @@ close = false
 
 [scripts.setups.actions.stop]
 close = false
-
-[scripts.themes.actions.delete]
-
-[scripts.themes.actions.duplicate]
-
-[scripts.themes.actions.file]
-
-[scripts.themes.actions.prompt]
-
-[scripts.themes.actions.rename]
 
 [scripts.welcome.actions.next]

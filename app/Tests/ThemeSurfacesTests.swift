@@ -188,11 +188,11 @@ final class ThemeSurfacesTests: XCTestCase {
     }
 
     func testTheTargetOfOneSizeOrTheWindowNamesItsSpotAndItsFrame() {
-        let square = LookTarget.card("openspot/themes", on: .card(.square))
+        let square = LookTarget.card("openspot/setups", on: .card(.square))
 
-        XCTAssertEqual(square.id, "openspot/themes@square")
-        XCTAssertEqual(LookTarget.card("openspot/themes", on: .sheet).id, "openspot/themes@sheet")
-        XCTAssertEqual(square.spot, "openspot/themes")
+        XCTAssertEqual(square.id, "openspot/setups@square")
+        XCTAssertEqual(LookTarget.card("openspot/setups", on: .sheet).id, "openspot/setups@sheet")
+        XCTAssertEqual(square.spot, "openspot/setups")
         XCTAssertEqual(LookTarget(square.id), square)
         XCTAssertNil(LookTarget.panel.spot)
         XCTAssertFalse(LookTarget(LookTarget.fieldID).isCard)
