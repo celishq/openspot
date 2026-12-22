@@ -97,6 +97,41 @@ When you add these lines after the row of Wi-Fi, a list with one network, Office
 A `button` whose `parent` is the list acts on the selected item. [Buttons](../reference/blocks.md#buttons) says where a
 button shows.
 
+## Show people how to start
+
+A sheet with nothing in it yet can say what your spot does and how to start. A `box` with `role=guide` is that page. You
+give its heading, its rows and its buttons, and Openspot lays them out.
+
+`plants.spot/spot.toml`:
+
+```toml
+main = "plants.sh"
+title = "Plants"
+icon = "leaf"
+
+[actions.add]
+```
+
+`plants.spot/plants.sh`:
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+printf 'frame=\n\nbox=guide\nrole=guide\ntitle=Never forget to water a plant\n'
+openspot_item name 'Name each plant and its days' '' leaf parent=guide
+openspot_item wait 'See which one is thirsty today' '' drop parent=guide
+openspot_item done 'Press Return once you water it' '' checkmark.circle parent=guide
+printf '\nbutton=add\nparent=guide\ntitle=Add a Plant\nclass=bg-accent\n'
+```
+
+![The Plants sheet: a large heading, Never forget to water a plant, three rows, each a symbol in the accent colour and a line, and an Add a Plant button](../images/plants-guide.png)
+
+- A `detail` on the guide is a line under the heading. A `detail` on an item is its second line.
+- In JavaScript, the rows and the buttons are the `children` of `{ box: "guide", role: "guide", title }`.
+- `class=card:hidden` on the guide keeps it off the panel, so a spot such as Alerts takes no room there while it's empty.
+
+[Boxes](../reference/blocks.md#boxes) lists the rules of a guide.
+
 ## See also
 
 - [Show a value on the card](the-card.md) uses `card:` to put a value on the card.

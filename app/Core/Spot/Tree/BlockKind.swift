@@ -62,7 +62,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let all = [text, item, series, number, picture, toggle, slider, hotkey, choice, field, button]
 
-    static let lists = [items, peek, option, box]
+    static let lists = [items, peek, guide, option, box]
 
     static let wordsKinds = [text, item]
 
@@ -240,6 +240,8 @@ public struct BlockKind: Sendable, Equatable {
     public static let box = BlockKind(name: "box", keys: boxKeys)
 
     public static let peek = BlockKind(name: "peek", word: "box", picks: { $0.value(roleKey) == "peek" }, keys: boxKeys)
+
+    static let guide = BlockKind(name: "guide", word: "box", picks: { $0.value(roleKey) == "guide" }, keys: boxKeys.union(["title", "detail"]))
 
     private static func range(of block: TextBlock) -> (low: Double, high: Double) {
         (block.number("min") ?? 0, block.number("max") ?? 100)

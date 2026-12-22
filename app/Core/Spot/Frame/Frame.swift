@@ -100,7 +100,7 @@ public struct Frame: Equatable, Sendable {
 
     init(grouped written: [TextBlock], kinds: [BlockKind]) {
         var unknown: [String] = []
-        let blocks = TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { Self.known($0, kinds: kinds, unknown: &unknown) }
+        let blocks = GuidePage.laidOut(TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { Self.known($0, kinds: kinds, unknown: &unknown) })
         unknownKeys = unknown
         let frame = FrameRoot(blocks: blocks, kinds: kinds)
         isPicture = frame.isPicture

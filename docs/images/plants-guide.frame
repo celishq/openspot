@@ -1,0 +1,25 @@
+frame=
+
+box=guide
+role=guide
+title=Never forget to water a plant
+
+item=name
+title=Name each plant and its days
+icon=leaf
+parent=guide
+
+item=wait
+title=See which one is thirsty today
+icon=drop
+parent=guide
+
+item=done
+title=Press Return once you water it
+icon=checkmark.circle
+parent=guide
+
+button=add
+parent=guide
+title=Add a Plant
+class=bg-accent

@@ -88,7 +88,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 People select a block with the arrow keys or the pointer.
 
 - `←` and `→` move along a row or a line of a grid, and `↑` and `↓` move between lines.
-- An `item` is selectable unless it has `selectable=false`.
+- An `item` is selectable unless it has `selectable=false` or sits in a [guide](#boxes).
 - Another kind is selectable with `selectable=true`. It then takes `action`, `wait` and `close`, as an [item](#items)
   does.
 - A selected block has a `⌘K` menu.
@@ -104,7 +104,9 @@ A `box` lays out its children in the order you print them.
 
 | Key          | Value            | Default | Is                                                |
 | ------------ | ---------------- | ------- | ------------------------------------------------- |
-| `role`       | `list`, `peek` or `stack` | none | Makes it the list of the frame, a peek, or a stack, as below. |
+| `role`       | `list`, `peek`, `stack` or `guide` | none | Makes it the list of the frame, a peek, a stack or a guide, as below. |
+| `title`      | text             | none    | On a guide, its heading.                          |
+| `detail`     | text             | none    | On a guide, the line under its heading.           |
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
 | `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
@@ -176,6 +178,17 @@ detail=postgres
   button pushes has your first sheet behind it when the stack has more than one page.
 - On the sheet, a stack lays out its pages as a `box` does.
 
+#### Rules of a guide
+
+- `role=guide` makes the box a page that says how to start: a large heading, a row for each `item` in it, then its
+  buttons. [Show people how to start](../show/a-layout.md#show-people-how-to-start) builds one.
+- Openspot sets the sizes, the gaps and the colours. A `class` on the guide or on an item adds to them.
+- An item shows its `icon`, its `title` and its `detail`. People can't select it or find it, and its other keys do
+  nothing.
+- A `frame=` with a guide needs no `class`.
+- With `class=card:hidden` on the guide, its rows and buttons take no room on the panel either.
+- An Openspot older than the guide shows only its rows, as a list.
+
 ## Items
 
 An `item` is one entry of a list. A press runs `press`, or its `action`.
@@ -198,7 +211,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
 | `wait`        | text                                                 | none    | What it says while its press waits.   |
 | `close`       | bool                                                 | `true`  | `false` keeps the panel open after a press. |
-| `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). |
+| `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). An item of a [guide](#boxes) never is. |
 | `selected`    | bool                                                 | `false` | `true` selects it first.              |
 | `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
 
