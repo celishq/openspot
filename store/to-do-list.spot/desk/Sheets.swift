@@ -1,18 +1,21 @@
 import Foundation
 
 /// The sheets on the desktop, as the disk keeps them.
-struct Pile: Codable, Equatable {
-    var notes: [Note] = []
+struct Sheets: Codable, Equatable {
+    var all: [Sheet] = []
 
-    /// Reads the pile from a file, or gives an empty one when there is none. A file that no longer reads moves aside, so
+    /// The name in the file, which sheets kept before still use.
+    private enum CodingKeys: String, CodingKey { case all = "notes" }
+
+    /// Reads the sheets from a file, or gives none when there is no file. A file that no longer reads moves aside, so
     /// that the next save doesn't write over it.
-    static func read(_ file: URL) -> Pile {
-        guard let data = try? Data(contentsOf: file) else { return Pile() }
-        if let pile = try? JSONDecoder().decode(Pile.self, from: data) { return pile }
+    static func read(_ file: URL) -> Sheets {
+        guard let data = try? Data(contentsOf: file) else { return Sheets() }
+        if let sheets = try? JSONDecoder().decode(Sheets.self, from: data) { return sheets }
         let aside = file.deletingPathExtension().appendingPathExtension("unread.json")
         try? FileManager.default.removeItem(at: aside)
         try? FileManager.default.moveItem(at: file, to: aside)
-        return Pile()
+        return Sheets()
     }
 
     func save(to file: URL) throws {
@@ -21,6 +24,6 @@ struct Pile: Codable, Equatable {
     }
 
     func holdsSheet(of day: Date, calendar: Calendar = .current) -> Bool {
-        notes.contains { calendar.isDate($0.made, inSameDayAs: day) }
+        all.contains { calendar.isDate($0.made, inSameDayAs: day) }
     }
 }

@@ -9,5 +9,5 @@ platform=$(xcrun --sdk macosx --show-sdk-platform-path)
 mkdir -p "$out/ToDoList.xctest/Contents/MacOS"
 xcrun swiftc -module-name ToDoListTests -target "$(uname -m)-apple-macos26.0" -F "$platform/Developer/Library/Frameworks" -I "$platform/Developer/usr/lib" \
   -L "$platform/Developer/usr/lib" -emit-library -o "$out/ToDoList.xctest/Contents/MacOS/ToDoList" \
-  "$spot"/sources/*.swift "$spot"/model/*.swift "$spot"/app/*.swift "$spot"/tests/*Tests.swift
+  "$spot"/sources/*.swift "$spot"/sheet/*.swift "$spot"/desk/*.swift "$spot"/looks/*.swift "$spot"/confetti/*.swift "$spot"/tests/*Tests.swift
 TO_DO_LIST_TESTS="$out" xcrun xctest "$out/ToDoList.xctest"

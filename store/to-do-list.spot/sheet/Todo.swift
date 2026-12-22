@@ -1,7 +1,7 @@
 import Foundation
 
 /// One thing to do on a sheet.
-struct Line: Codable, Identifiable, Equatable {
+struct Todo: Codable, Identifiable, Equatable {
     var id = UUID()
     var text = ""
     var done = false

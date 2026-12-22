@@ -19,6 +19,14 @@ enum Spread {
         return kept(CGPoint(x: last.minX - gap, y: last.maxY - gap), size: size, on: [screen])
     }
 
+    /// The paper of a sheet that grew, moved back onto its screen when it went past the foot or the right side.
+    static func grown(_ paper: CGRect, from old: CGRect, in screen: CGRect) -> CGRect {
+        var paper = paper
+        if paper.height > old.height, paper.minY < screen.minY { paper.origin.y = min(screen.minY, screen.maxY - paper.height) }
+        if paper.width > old.width, paper.maxX > screen.maxX { paper.origin.x = max(screen.maxX - paper.width, screen.minX) }
+        return paper
+    }
+
     /// The same corner, moved onto a screen when none holds enough of the sheet to take hold of it.
     static func kept(_ corner: CGPoint, size: CGSize, on screens: [CGRect]) -> CGPoint {
         let top = CGRect(x: corner.x, y: corner.y - 40, width: size.width, height: 40)

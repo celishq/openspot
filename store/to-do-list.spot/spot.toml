@@ -1,6 +1,6 @@
 id = "to-do-list"
 main = "to-do-list"
-build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift model/*.swift app/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output to-do-list; rm -f .arm64 .x86_64"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift sheet/*.swift desk/*.swift looks/*.swift confetti/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output to-do-list; rm -f .arm64 .x86_64"
 test = "sh tests/run.sh"
 title = "To-Do List"
 icon = "checklist"
@@ -20,4 +20,4 @@ icon = "checklist"
 "openspot.app.launch" = true
 
 [settings]
-look = { type = "choice", title = "Look", icon = "paintpalette", options = ["Sticker", "Openspot", "macOS", "Calendar"], default = "Sticker", pictures = "looks" }
+look = { type = "choice", title = "Look", icon = "paintpalette", options = ["Sticker", "Openspot", "macOS", "Calendar"], default = "Sticker", pictures = "pictures" }
