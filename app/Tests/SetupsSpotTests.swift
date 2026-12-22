@@ -51,6 +51,12 @@ final class SetupsSpotTests: BuiltInCase {
         XCTAssertEqual(effects(), ["route back", "select Work", "notify Work"])
     }
 
+    func testNextOpensSetupsUntilThereAreTwo() async throws {
+        try await setups.perform("next", timeout: 60)
+
+        XCTAssertEqual(effects(), ["spot open openspot/setups"])
+    }
+
     func testRenameIsAPushedFormThatGoesBackToTheRow() async throws {
         try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
         try await setups.perform("rename", input: "input.openspot.item=Main\n", timeout: 60)

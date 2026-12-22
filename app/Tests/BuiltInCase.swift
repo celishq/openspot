@@ -52,7 +52,7 @@ class BuiltInCase: XCTestCase {
         let log = root.appendingPathComponent("effects")
         let app = tools.appendingPathComponent("openspot-app")
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: app)
-        try fake("openspot", "[ \"$1\" != route ] || '\(app.path)' help route \"$2\" >/dev/null || exit 2\ncase \"$1\" in notify | select | route) echo \"$*\" >> '\(log.path)'; exit 0 ;; esac\nexec '\(app.path)' \"$@\"")
+        try fake("openspot", "[ \"$1\" != route ] || '\(app.path)' help route \"$2\" >/dev/null || exit 2\ncase \"$1 $2\" in notify\\ * | select\\ * | route\\ * | 'spot open') echo \"$*\" >> '\(log.path)'; exit 0 ;; esac\nexec '\(app.path)' \"$@\"")
         return { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
     }
 

@@ -147,10 +147,7 @@ case "$1" in
     ;;
   next)
     next=$(openspot setup list | awk '/^item=/ { names[++n] = substr($0, 6) } /^used=true/ { used = n } END { if (n > 1) print names[used % n + 1] }')
-    if [ -z "$next" ]; then
-      echo 'There is only one setup. Open Setups to make another.' >&2
-      exit 1
-    fi
+    [ -n "$next" ] || exec openspot spot open openspot/setups
     openspot setup use "$next" >/dev/null || exit 1
     openspot notify "$next"
     ;;
