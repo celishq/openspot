@@ -34,17 +34,17 @@ public struct SetupFolder: Sendable {
     }
 
     @discardableResult
-    public func use(_ name: String, installed: [String] = [], allow: (SetupChange) throws -> Void = { _ in }) throws -> SetupChange {
-        try exchange(installed: installed, allow: allow) { _, scan in
+    public func use(_ name: String, installed: [Spot] = [], core: [Spot] = [], allow: (SetupChange) throws -> Void = { _ in }) throws -> SetupChange {
+        try exchange(installed: installed, core: core, allow: allow) { _, scan in
             let found = try find(name, in: scan)
             return found.isInUse ? nil : (found.name, try part(of: found.name), false)
         }
     }
 
     @discardableResult
-    public func make(_ name: String, isEmpty: Bool = false, installed: [String] = [], allow: (SetupChange) throws -> Void = { _ in }) throws -> SetupChange {
+    public func make(_ name: String, isEmpty: Bool = false, installed: [Spot] = [], core: [Spot] = [], allow: (SetupChange) throws -> Void = { _ in }) throws -> SetupChange {
         let new = try Self.checked(name)
-        return try exchange(installed: installed, allow: allow) { now, scan in
+        return try exchange(installed: installed, core: core, allow: allow) { now, scan in
             try refuse(new, in: scan)
             return (new, isEmpty ? Config() : now.setupPart, !isEmpty)
         }
@@ -55,12 +55,7 @@ public struct SetupFolder: Sendable {
         return try lock.hold {
             if config.read().setup == nil { try config.change { $0.set(setup: Self.firstName) } }
             let scan = scan()
-            var free = base
-            var number = 2
-            while scan.find(free) != nil {
-                free = "\(base) \(number)"
-                number += 1
-            }
+            let free = NameRule.free(base) { scan.find($0) != nil }
             try write(part, as: free)
             return free
         }
@@ -105,12 +100,7 @@ public struct SetupFolder: Sendable {
         try lock.hold {
             let scan = scan()
             guard scan.items.contains(where: \.isInUse) else { return }
-            try config.change { $0.arrangement.forget(where: isGone) }
-            for item in scan.items where !item.isInUse {
-                var part = try part(of: item.name)
-                part.arrangement.forget(where: isGone)
-                try write(part, as: item.name)
-            }
+            for item in scan.items { try change(item) { $0.arrangement.forget(where: isGone) } }
         }
     }
 
@@ -118,14 +108,18 @@ public struct SetupFolder: Sendable {
         try lock.hold {
             let found = try find(name, in: scan())
             let gone = try read(found.name).missing(from: installed)
-            if found.isInUse {
-                try config.change { $0.forget(where: gone.contains) }
-            } else {
-                var part = try part(of: found.name)
-                part.forget(where: gone.contains)
-                try write(part, as: found.name)
-            }
+            try change(found) { $0.forget(where: gone.contains) }
             return gone
+        }
+    }
+
+    private func change(_ item: SetupScan.Item, _ work: (inout Config) -> Void) throws {
+        if item.isInUse {
+            try config.change(work)
+        } else {
+            var part = try part(of: item.name)
+            work(&part)
+            try write(part, as: item.name)
         }
     }
 
@@ -136,7 +130,7 @@ public struct SetupFolder: Sendable {
     }
 
     private func exchange(
-        installed: [String], allow: (SetupChange) throws -> Void, _ next: (Config, SetupScan) throws -> (name: String, part: Config, copiesSecrets: Bool)?
+        installed: [Spot], core: [Spot], allow: (SetupChange) throws -> Void, _ next: (Config, SetupScan) throws -> (name: String, part: Config, copiesSecrets: Bool)?
     ) throws -> SetupChange {
         try lock.hold {
             try settleTokens()
@@ -145,7 +139,7 @@ public struct SetupFolder: Sendable {
             var left = Self.firstName
             try config.change { now in
                 left = now.setup ?? Self.firstName
-                now.arrangement.name(installed)
+                now.arrangement.name(installed.map(\.id))
                 guard var (name, part, copiesSecrets) = try next(now, scan(inUse: now.setup)) else {
                     change = SetupChange(name: left, left: left, stopped: [], changed: [])
                     return
@@ -153,11 +147,11 @@ public struct SetupFolder: Sendable {
                 guard left.caseInsensitiveCompare(name) != .orderedSame else {
                     throw SpotError.failed(1, "Openspot names what you have now \(left). Pick another name for the new setup.")
                 }
-                for spot in installed where !part.arrangement.names(spot) {
+                for spot in installed.map(\.id) where !part.arrangement.names(spot) {
                     part.arrangement.name([spot])
                     part.set(setting: ReservedSetting.enabled, of: spot, to: "false")
                 }
-                change = SetupChange(name: name, left: left, from: now, to: part, secrets: copiesSecrets ? [] : secretChanges(to: name))
+                change = SetupChange(name: name, left: left, from: now, to: part, secrets: copiesSecrets ? [] : secretChanges(to: name), spots: installed + core)
                 try allow(change)
                 try write(now.setupPart, as: left)
                 now.takeSetup(of: part)
@@ -209,10 +203,7 @@ public struct SetupFolder: Sendable {
 
     static func checked(_ given: String) throws -> String {
         let name = given.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { throw SpotError.failed(1, "A setup needs a name, such as `Work`.") }
-        guard !name.contains("/"), !name.contains(":") else { throw SpotError.failed(1, "A setup's name cannot hold `/` or `:`. Pick a name such as `Work`.") }
-        guard !name.hasPrefix(".") else { throw SpotError.failed(1, "A setup's name cannot start with `.`. Pick a name such as `Work`.") }
-        guard name.rangeOfCharacter(from: .newlines) == nil else { throw SpotError.failed(1, "A setup's name cannot hold a new line. Pick a name such as `Work`.") }
+        try NameRule(noun: "setup", example: "Work", barred: ["/", ":"]).check(name)
         return name
     }
 }

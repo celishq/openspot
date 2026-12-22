@@ -77,6 +77,25 @@ final class SetupCallTests: PanelCase {
         XCTAssertEqual(model.runs.timers(of: "agenda").count, 0)
     }
 
+    func testASpotThatShipsOffAndIsOnInOneSetupStopsLikeAnyOther() async throws {
+        try script("clip", toml: "title = 'Clip'\nenabled = false\nuses = { timer = '' }\n\n[actions.wake]", "cat >/dev/null; [ \"$1\" = wake ] && exec sleep 60; exit 0")
+        try await call("setup", "new", "Work")
+        try await call("setting", "set", "--spot", "clip", "enabled", "true")
+        try await wait("Clip is on") { self.model.runsByID["clip"] != nil }
+        let time = ISO8601DateFormatter().string(from: clock.time.addingTimeInterval(60))
+        try await call("timer", "add", time, "wake", as: "clip")
+        model.runs.byID["clip"]?.trigger(Message("wake"), key: "wake")
+        try await wait("Clip runs") { self.model.runs.runningNames["clip"] != nil }
+
+        let held = try await call("setup", "use", "Main")
+        XCTAssertTrue(held.errors.contains("Clip is running"), held.errors)
+
+        try await call("setup", "use", "Main", "--yes")
+        XCTAssertNil(model.runsByID["clip"])
+        XCTAssertEqual(model.toasts.front?.note.words, "1 timer waits in Work until you switch back.")
+        try await wait("Clip ends") { self.model.runs.runningNames["clip"] == nil }
+    }
+
     func testASpotWhoseSettingsDifferStartsAgainWithNoCache() async throws {
         try await call("setup", "new", "Work")
         try model.files.config.change { $0.set(setting: "calendar", of: "agenda", to: "work") }

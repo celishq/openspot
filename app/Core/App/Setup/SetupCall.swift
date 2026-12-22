@@ -56,7 +56,7 @@ enum SetupCall: NounCall, Equatable {
     }
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        let (places, app, caller) = (context.places, context.app, context.spot)
+        let (places, app) = (context.places, context.app)
         let setups = SetupFolder(places: places)
         return switch self {
         case .list(let form):
@@ -68,17 +68,13 @@ enum SetupCall: NounCall, Equatable {
             }
         case .use(let name, let isConfirmed):
             CommandAnswer.work {
-                let running = await app?.prepareSwitch() ?? [:]
-                let change = try setups.use(name, installed: Self.installed(in: places)) { try Self.allow(isConfirmed ? [] : $0.names(in: running, but: caller), command: "openspot setup use \(name)") }
-                await app?.take(change, theme: ThemeFolder(config: places.config, builtIn: context.mac.theme).read())
-                return "Switched to the setup \(change.name).\n"
+                let name = try await Self.switched(in: context, command: isConfirmed ? nil : "use \(name)") { try setups.use(name, installed: $0, core: $1, allow: $2) }
+                return "Switched to the setup \(name).\n"
             }
         case .new(let name, let isEmpty, let isConfirmed):
             CommandAnswer.work {
-                let running = await app?.prepareSwitch() ?? [:]
-                let change = try setups.make(name, isEmpty: isEmpty, installed: Self.installed(in: places)) { try Self.allow(isConfirmed ? [] : $0.names(in: running, but: caller), command: "openspot setup new \(name)\(isEmpty ? " --empty" : "")") }
-                await app?.take(change, theme: ThemeFolder(config: places.config, builtIn: context.mac.theme).read())
-                return "Made the setup \(change.name), and switched to it.\n"
+                let name = try await Self.switched(in: context, command: isConfirmed ? nil : "new \(name)\(isEmpty ? " --empty" : "")") { try setups.make(name, isEmpty: isEmpty, installed: $0, core: $1, allow: $2) }
+                return "Made the setup \(name), and switched to it.\n"
             }
         case .rename(let old, let new):
             CommandAnswer.work {
@@ -97,7 +93,7 @@ enum SetupCall: NounCall, Equatable {
         case .share(let name, let path, let left, let isDryRun):
             if let account = context.account {
                 CommandAnswer.work { [folder = context.folder, themes = ThemeFolder(config: places.config, builtIn: context.mac.theme)] in
-                    let contents = try SetupContents(name, without: left, in: places, themes: themes)
+                    let contents = try OutgoingSetup(name, without: left, in: places, themes: themes)
                     if isDryRun { return try PrintForm.frame.text(of: contents.items.map { PrintedSpot(id: $0.id, title: $0.spot.name, icon: $0.spot.picture) }) }
                     let file = try Self.file(for: contents.name, at: path, in: folder)
                     try await contents.signed(by: account).write(to: file)
@@ -121,12 +117,17 @@ enum SetupCall: NounCall, Equatable {
         return file
     }
 
-    private static func installed(in places: AppPlaces) throws -> [String] {
-        try places.spots.scanOwn().scripts.map(\.id)
-    }
-
-    private static func allow(_ names: [String], command: String) throws {
-        guard !names.isEmpty else { return }
-        throw SpotError.failed(1, "\(ListFormatter.localizedString(byJoining: names)) \(names.count == 1 ? "is" : "are") running, and the switch stops \(names.count == 1 ? "it" : "them"). Run `\(command) --yes` to switch anyway.")
+    private static func switched(in context: CallContext, command: String?, _ change: ([Spot], [Spot], (SetupChange) throws -> Void) throws -> SetupChange) async throws -> String {
+        let (places, app, caller) = (context.places, context.app, context.spot)
+        let running = await app?.prepareSwitch() ?? [:]
+        let core = try places.spots.scan().scripts.filter(places.spots.isCore)
+        let change = try change(places.spots.scanOwn().scripts, core) { change in
+            let names = change.names(in: running, but: caller)
+            guard let command, !names.isEmpty else { return }
+            let words = names.count == 1 ? ("is", "it") : ("are", "them")
+            throw SpotError.failed(1, "\(ListFormatter.localizedString(byJoining: names)) \(words.0) running, and the switch stops \(words.1). Run `openspot setup \(command) --yes` to switch anyway.")
+        }
+        await app?.take(change, theme: ThemeFolder(config: places.config, builtIn: context.mac.theme).read())
+        return change.name
     }
 }

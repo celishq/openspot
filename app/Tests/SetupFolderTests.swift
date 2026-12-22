@@ -51,6 +51,10 @@ final class SetupFolderTests: XCTestCase {
         setups.scan().items.map { $0.name + ($0.isInUse ? "*" : "") }
     }
 
+    private func spots(_ ids: String...) -> [Spot] {
+        ids.map { Spot(id: $0, name: $0, url: folder.appendingPathComponent("\($0).sh")) }
+    }
+
     private func files() -> [String] {
         ((try? FileManager.default.contentsOfDirectory(atPath: setups.url.path)) ?? []).sorted()
     }
@@ -63,7 +67,7 @@ final class SetupFolderTests: XCTestCase {
     func testTheFirstNewSetupCopiesTheConfigAndKeepsItAsMain() throws {
         let before = config.read()
 
-        XCTAssertEqual(try setups.make("Work", installed: ["agenda", "rss"]).name, "Work")
+        XCTAssertEqual(try setups.make("Work", installed: spots("agenda", "rss")).name, "Work")
 
         let now = config.read()
         XCTAssertEqual(names(), ["Main", "Work*"])
@@ -78,7 +82,7 @@ final class SetupFolderTests: XCTestCase {
     }
 
     func testAnEmptySetupKeepsOnlyWhatAllSetupsShare() throws {
-        try setups.make("Personal", isEmpty: true, installed: ["agenda"])
+        try setups.make("Personal", isEmpty: true, installed: spots("agenda"))
 
         let now = config.read()
         XCTAssertEqual(now.panelKey, Shortcut(text: "option+space"))
@@ -188,25 +192,25 @@ final class SetupFolderTests: XCTestCase {
     }
 
     func testASpotInstalledInOneSetupIsOffInTheOthersAndOnWhenItComesBack() throws {
-        try setups.make("Work", installed: ["agenda"])
+        try setups.make("Work", installed: spots("agenda"))
 
-        let there = try setups.use("Main", installed: ["agenda", "rss"])
+        let there = try setups.use("Main", installed: spots("agenda", "rss"))
         XCTAssertEqual(config.read().setting("enabled", of: "rss"), "false")
         XCTAssertNil(config.read().setting("enabled", of: "agenda"))
         XCTAssertEqual(there.stopped, ["rss"])
         XCTAssertEqual(there.changed, [])
 
-        let back = try setups.use("Work", installed: ["agenda", "rss"])
+        let back = try setups.use("Work", installed: spots("agenda", "rss"))
         XCTAssertNil(config.read().setting("enabled", of: "rss"))
         XCTAssertEqual(back.stopped, [])
     }
 
     func testASwapNamesEachSpotWhoseSettingsOrTokensDiffer() throws {
-        try setups.make("Work", installed: ["agenda", "rss", "pen"])
+        try setups.make("Work", installed: spots("agenda", "rss", "pen"))
         try config.change { $0.set(setting: "calendar", of: "agenda", to: "home") }
         try secrets.keep("tok" + "en-of-work", key: "token", of: "rss")
 
-        let change = try setups.use("Main", installed: ["agenda", "rss", "pen"])
+        let change = try setups.use("Main", installed: spots("agenda", "rss", "pen"))
 
         XCTAssertEqual(change.changed, ["agenda", "rss"])
         XCTAssertEqual(change.stopped, [])
@@ -246,10 +250,10 @@ final class SetupFolderTests: XCTestCase {
     }
 
     func testARefusedSwapChangesNothing() throws {
-        try setups.make("Work", installed: ["agenda"])
+        try setups.make("Work", installed: spots("agenda"))
         let before = config.read().text
 
-        XCTAssertThrowsError(try setups.use("Main", installed: ["agenda"]) { _ in throw SpotError.fault("busy") })
+        XCTAssertThrowsError(try setups.use("Main", installed: spots("agenda")) { _ in throw SpotError.fault("busy") })
 
         XCTAssertEqual(config.read().text, before)
         XCTAssertEqual(files(), ["Main.toml"])
@@ -257,7 +261,7 @@ final class SetupFolderTests: XCTestCase {
 
     func testARemovedSpotLeavesEachSetup() throws {
         try config.change { $0.arrangement.set(isOnPanel: true, of: "agenda") }
-        try setups.make("Work", installed: ["agenda", "rss"])
+        try setups.make("Work", installed: spots("agenda", "rss"))
 
         try setups.forget { $0 == "agenda" }
 

@@ -1,12 +1,22 @@
 import Foundation
 import Synchronization
 
-struct SetupContents: Sendable {
+struct OutgoingSetup: Sendable {
     struct Item: Equatable, Sendable {
         let id: String
-        let spot: Spot
-        let spots: Set<String>
-        let calls: Set<String>
+        let scripts: [Spot]
+
+        var spot: Spot {
+            scripts[0]
+        }
+
+        func holds(_ spot: String) -> Bool {
+            id == spot || scripts.contains { $0.id == spot }
+        }
+
+        func calls(_ other: Item) -> Bool {
+            scripts.flatMap(\.bindings).contains { binding in other.scripts.contains { $0.id == binding.spot } }
+        }
     }
 
     let name: String
@@ -21,23 +31,17 @@ struct SetupContents: Sendable {
         let found = scan.find(name)
         let isInUse = found?.isInUse ?? (scan.items.isEmpty && name.caseInsensitiveCompare(SetupFolder.firstName) == .orderedSame)
         let part = isInUse ? places.config.read().setupPart : try setups.read(name)
-        let own = try places.spots.scanOwn().files.compactMap { file -> Item? in
-            guard let spot = file.spots.first else { return nil }
-            return Item(id: file.id, spot: spot, spots: Set(file.spots.map(\.id)), calls: Set(file.spots.flatMap(\.bindings).map(\.spot)))
-        }
-        let isIn: (String, Item) -> Bool = { id, item in item.id == id || item.spots.contains(id) }
-        for id in left where !own.contains(where: { isIn(id, $0) }) {
+        let own = try places.spots.scanOwn().files.filter { !$0.spots.isEmpty }.map { Item(id: $0.id, scripts: $0.spots) }
+        for id in left where !own.contains(where: { $0.holds(id) }) {
             throw SpotError.failed(1, "The setup \(name) sends no spot \(id). Run `openspot setup share \(name) --dry-run` to see each one.")
         }
-        let offered = own.filter { item in !left.contains { isIn($0, item) } }
+        let offered = own.filter { !left.contains(where: $0.holds) }
         var sent = offered.filter { item in
-            (isInUse || item.spots.contains(where: part.arrangement.names)) && item.spots.contains { id in
-                part.setting(ReservedSetting.enabled, of: id).flatMap(Bool.init) ?? !item.spot.shipsOff
-            }
+            (isInUse || item.scripts.contains { part.arrangement.names($0.id) }) && item.scripts.contains(where: part.isOn)
         }
-        while let called = offered.first(where: { item in !sent.contains(item) && sent.contains { !$0.calls.isDisjoint(with: item.spots) } }) { sent.append(called) }
+        sent += sent.reaching { item in offered.filter(item.calls) }
         items = sent.sorted { $0.spot.name.localizedStandardCompare($1.spot.name) == .orderedAscending }
-        let unsent = Set(own.filter { !sent.contains($0) }.flatMap(\.spots))
+        let unsent = Set(own.filter { !sent.contains($0) }.flatMap(\.scripts).map(\.id))
         var config = part.sent
         config.forget { unsent.contains($0) }
         self.name = found?.name ?? SetupFolder.firstName

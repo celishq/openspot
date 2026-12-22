@@ -236,6 +236,10 @@ public struct Config: Equatable, Sendable {
         return sent
     }
 
+    func isOn(_ spot: Spot) -> Bool {
+        spot.isOn(by: setting(ReservedSetting.enabled, of: spot.id))
+    }
+
     func missing(from installed: Set<String>) -> [String] {
         arrangement.choices.filter { $0.isOnPanel == true && !installed.contains($0.id) && setting(ReservedSetting.enabled, of: $0.id) != "false" }.map(\.id)
     }
