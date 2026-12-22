@@ -19,10 +19,12 @@ final class SetupsSpotTests: BuiltInCase {
         page.parts.first { $0.id == id }?.label
     }
 
-    func testTheListOffersANewSetupAloneUntilThereIsOne() async throws {
+    func testTheSheetIsAGuideWithNewSetupUntilThereIsOne() async throws {
         let output = try await setups.items(timeout: 60)
 
-        XCTAssertEqual(output.items.map(\.title), ["New Setup…"])
+        XCTAssertEqual(words("title", in: output), "A panel for each part of your day")
+        XCTAssertEqual(words("new", in: output), "New Setup")
+        XCTAssertEqual(output.items.map(\.title), [])
     }
 
     func testTheFormMakesASetupAndTheListChecksIt() async throws {
@@ -31,9 +33,10 @@ final class SetupsSpotTests: BuiltInCase {
         let output = try await setups.items(timeout: 60)
 
         XCTAssertEqual(form.fields.map { $0.block.value("field") }, ["name", "empty"])
-        XCTAssertEqual(output.items.map(\.title), ["Main", "Work", "New Setup…"])
+        XCTAssertEqual(output.items.map(\.title), ["Main", "Work"])
         XCTAssertEqual(output.items.filter(\.isOn).map(\.run), ["Work"])
-        XCTAssertEqual(output.items.map { $0.hides ?? [] }, [["get", "clean"], ["get", "clean", "delete"], ["rename", "share", "get", "clean", "delete"]])
+        XCTAssertEqual(words("new", in: output), "New Setup")
+        XCTAssertEqual(output.items.map { $0.hides ?? [] }, [["get", "clean"], ["get", "clean", "delete"]])
         XCTAssertEqual(effects(), ["route back", "select Work"])
     }
 
@@ -53,7 +56,7 @@ final class SetupsSpotTests: BuiltInCase {
         try await setups.perform("rename", input: "input.openspot.item=Main\ninput.name=Home\n", timeout: 60)
         let output = try await setups.answer("delete", input: "input.openspot.item=Home\n", timeout: 60)
 
-        XCTAssertEqual(output.items.map(\.title), ["Work", "New Setup…"])
+        XCTAssertEqual(output.items.map(\.title), ["Work"])
         XCTAssertEqual(effects(), ["route back", "select Work", "select Home", "notify Moved the setup Home to the Trash."])
     }
 

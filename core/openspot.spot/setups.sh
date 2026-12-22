@@ -1,31 +1,64 @@
 #!/bin/sh
 . "$OPENSPOT_SH"
 
-# The setups, with the one in use checked. Return switches to a setup. The one in use can't be deleted, so its row hides
-# Move to Trash. When a spot that the switch would stop is running, a page asks first.
+# The setups, with the one in use checked, or a short guide while there is none. Return switches to a setup. The one in use
+# can't be deleted, so its row hides Move to Trash. When a spot that the switch would stop is running, a page asks first.
+
+# Prints the button that opens the form of a new setup, in the box $1 when it is given.
+new_button() {
+  printf '\nbutton=new\ntitle=New Setup\nclass=bg-accent\nshortcut=cmd+return\nclose=false\naction=route push new --title "New Setup"\n'
+  [ -z "${1-}" ] || openspot_kv parent "$1"
+}
+
+# Prints one act of the guide: its id, its symbol and its words.
+step() {
+  printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3\n' "$1"
+  printf '\npicture=%s-icon\nparent=%s\nclass=size-4 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
+  printf '\ntext=%s-words\nparent=%s\nclass=grow\nvalue=%s\n' "$1" "$1" "$3"
+}
+
+guide() {
+  printf 'frame=\nclass=gap-0\n'
+  printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
+  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=A panel for each part of your day\n'
+  printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
+  step make square.on.square 'Make one for Work, one for home'
+  step switch arrow.left.arrow.right 'Switch spots and settings at once'
+  step share square.and.arrow.up 'Share a setup as a file'
+  printf '\nbox=end\nclass=gap-inner pt-4\n'
+  new_button end
+}
 
 list() {
   setups=$(openspot setup list) || exit 1
-  printf '%s\n' "$setups" | awk '/^used=true/ { print "detail=" item "\n"; exit } { item = substr($0, index($0, "=") + 1) }'
-  printf 'box=list\nrole=list\nrecents=false\n\nbutton=press\ntitle=Switch\nclose=false\n\n'
-  printf 'button=rename\ntitle=Rename\nclose=false\n\n'
-  printf 'button=share\ntitle=Share\nclose=false\n\nbutton=get\ntitle=Get Missing Spots\nwait=Getting…\nclose=false\n\n'
-  printf 'button=clean\ntitle=Remove Missing Spots\nconfirm=Removing the missing spots from the setup.\nclose=false\n\n'
-  printf 'button=delete\ntitle=Move to Trash\nshortcut=cmd+backspace\nconfirm=Moving the setup to the Trash.\nclose=false\n'
+  [ -n "$setups" ] || { guide; return; }
+  printf 'frame=\nclass=gap-section\n'
+  openspot_kv detail "$(printf '%s\n' "$setups" | in_use)"
+  printf '\ntext=about\nclass=text-secondary px-1.5\nvalue=Each setup keeps its own panel, spots and settings.\n'
+  printf '\nbox=list\nrole=list\nrecents=false\n\nbutton=press\nparent=list\ntitle=Switch\nclose=false\n\n'
+  printf 'button=rename\nparent=list\ntitle=Rename\nclose=false\n\n'
+  printf 'button=share\nparent=list\ntitle=Share\nclose=false\n\nbutton=get\nparent=list\ntitle=Get Missing Spots\nwait=Getting…\nclose=false\n\n'
+  printf 'button=clean\nparent=list\ntitle=Remove Missing Spots\nconfirm=Removing the missing spots from the setup.\nclose=false\n\n'
+  printf 'button=delete\nparent=list\ntitle=Move to Trash\nshortcut=cmd+backspace\nconfirm=Moving the setup to the Trash.\nclose=false\n'
   printf '%s\n' "$setups" | awk 'BEGIN { RS = ""; FS = "\n" }
     /^item=/ {
       used = 0; missing = 0; name = substr($1, 6)
       for (i = 2; i <= NF; i++) { if ($i == "used=true") used = 1; if ($i ~ /^missing=/) missing++ }
-      printf "\nitem=%s\ntitle=%s\nicon=square.on.square\n", name, name
+      printf "\nitem=%s\nparent=list\ntitle=%s\nicon=square.on.square\n", name, name
       if (missing) printf "detail=%d %s missing\n", missing, (missing == 1 ? "spot" : "spots")
       else printf "hides=get\nhides=clean\n"
       if (used) printf "checked=true\nhides=delete\n" }'
-  printf '\nitem=openspot:new\ntitle=New Setup…\ndetail=Copy this one, or start empty\nicon=plus\naction=route push new\nhides=rename\nhides=share\nhides=get\nhides=clean\nhides=delete\n'
+  new_button
+}
+
+# Prints the name of the setup in use, of the records on stdin.
+in_use() {
+  awk '/^item=/ { item = substr($0, 6) } /^used=true/ { print item; exit }'
 }
 
 # Prints the name of the setup in use.
 used() {
-  openspot setup list | awk '/^item=/ { item = substr($0, 6) } /^used=true/ { print item; exit }'
+  openspot setup list | in_use
 }
 
 # Runs `openspot setup` with the words after $3, which switches to setup $2 by the way $1: use, copy or empty. When a
