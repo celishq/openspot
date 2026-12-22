@@ -26,6 +26,6 @@ public struct ListLines: Equatable, Sendable {
     }
 
     public func fits(in room: CGFloat = SpotTokens.listRoom) -> Bool {
-        rowsHeight < room
+        rowsHeight <= room + 0.5
     }
 }

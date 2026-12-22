@@ -40,6 +40,7 @@ final class SheetLayoutTests: XCTestCase {
         let three = ListLines(rows: 3).rowsHeight
 
         XCTAssertTrue(ListLines(rows: 3).fits())
+        XCTAssertTrue(ListLines(rows: 3).fits(in: three))
         XCTAssertFalse(ListLines(rows: 3).fits(in: three - 1))
         XCTAssertGreaterThan(SpotTokens.sheetRect(ListLines(rows: 3)).height, three)
     }
