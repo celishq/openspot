@@ -60,6 +60,35 @@ final class TileTests: PanelCase {
         XCTAssertEqual(tile.size, tile.card?.size)
     }
 
+    func testTheHintOfAMarkedTileNamesItsLevel() async throws {
+        try "#!/bin/sh\necho one\n".writeScript(to: storeCopy.appendingPathComponent("taxes.spot/taxes.sh"), toml: "title = 'Taxes'\ndetail = 'Sends your trades'\nfiles = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.example.com\" = \"Uploads your trades.\"")
+        try keepStore()
+        await model.reload()
+        model.openHub()
+        try await wait("the Store lists both spots", until: { self.model.hub.store.count == 2 })
+        model.show(tab: .store)
+
+        let tiles = model.hub.tiles.flatMap(\.tiles)
+        let taxes = try XCTUnwrap(tiles.first { $0.title == "Taxes" })
+        let clock = try XCTUnwrap(tiles.first { $0.title == "Clock" })
+        XCTAssertEqual(taxes.level, .sharesYourData)
+        XCTAssertEqual(taxes.hint, [SpotLevel.sharesYourData.title, taxes.note].compactMap(\.self).joined(separator: "\n"))
+        XCTAssertEqual(clock.hint, clock.note)
+    }
+
+    func testTheHintOfAnInstalledTileSaysSo() async throws {
+        try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: storeCopy.appendingPathComponent("clock.spot"), to: spots.appendingPathComponent("clock.spot"))
+        await model.reload()
+        model.openHub()
+        try await wait("the Store lists its spot", until: { self.model.hub.store.count == 1 })
+        model.show(tab: .store)
+
+        let clock = try XCTUnwrap(model.hub.tiles.flatMap(\.tiles).first)
+        XCTAssertEqual(clock.mark, .installed)
+        XCTAssertEqual(clock.hint?.components(separatedBy: "\n").first, HubMark.installed.title)
+    }
+
     func testAFoldedGroupKeepsItsHeadAndNoTiles() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()

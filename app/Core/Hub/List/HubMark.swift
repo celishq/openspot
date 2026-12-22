@@ -25,7 +25,8 @@ public enum HubMark: Equatable, Sendable {
         switch self {
         case .update: "arrow.down.circle"
         case .changed: "arrow.up.circle"
-        case .get, .installed, .needsYou, .running, .off: nil
+        case .installed: "checkmark"
+        case .get, .needsYou, .running, .off: nil
         }
     }
 }
