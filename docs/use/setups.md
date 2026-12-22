@@ -6,18 +6,19 @@ setup, and your whole panel changes at once.
 ## Make a setup
 
 1. Search for Setups and press Return.
-2. Press Return on New Setup…, and type its name.
-3. To start with none of the spots you added, turn on Start empty. Otherwise the new setup starts as a copy of this one.
+2. Press `⌘` Return for New Setup, and type its name.
+3. In Start with, choose a copy of this setup or none of the spots you added.
 4. Press `⌘` Return.
 
-You're now in the new setup. What you had before is a setup too, named Main, which you can rename.
+You're now in the new setup, and Setups shows it checked. What you had before is a setup too, named Main, which you can rename.
 
 ## Switch to a setup
 
 Search for the setup's name and press Return, or press Return on it in Setups. To go through your setups with a
-shortcut, open the Settings of Setups with `⌘,`, and give Next Setup a key.
+shortcut, open the Settings of Setups with `⌘,`, and give Next Setup a key. With only one setup, it opens Setups.
 
-If a spot that the switch stops is running, such as a recording, Openspot asks first.
+If a spot that the switch stops is running, such as a recording, Setups names it and asks first. To go on, press Switch
+Anyway.
 
 ## What each setup keeps
 
@@ -61,7 +62,7 @@ Setup. The setup lands beside yours, and your panel stays as it is until you swi
 
 ## Rename or delete a setup
 
-In Setups, select the setup and press `⌘K`. Move to Trash waits behind a toast that you can undo. You can't delete the
+In Setups, select the setup, press `⌘K` and choose Rename or Move to Trash. Move to Trash waits behind a toast that you can undo. You can't delete the
 setup you're in, so switch to another one first.
 
 ## Use setups from Terminal

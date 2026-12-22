@@ -546,18 +546,25 @@ confirm = "Deleting the last 15 minutes."
 [scripts.setups.actions.clean]
 
 [scripts.setups.actions.create]
+close = false
 
 [scripts.setups.actions.delete]
 
 [scripts.setups.actions.get]
 
+[scripts.setups.actions.keep]
+close = false
+
 [scripts.setups.actions.rename]
+close = false
 
 [scripts.setups.actions.send]
+close = false
 
 [scripts.setups.actions.share]
 
 [scripts.setups.actions.stop]
+close = false
 
 [scripts.themes.actions.delete]
 

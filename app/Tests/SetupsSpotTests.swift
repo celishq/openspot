@@ -15,22 +15,29 @@ final class SetupsSpotTests: BuiltInCase {
         }
     }
 
-    func testTheListOffersANewSetupAloneUntilThereIsOne() async throws {
+    private func words(_ id: String, in page: Frame) -> String? {
+        page.parts.first { $0.id == id }?.label
+    }
+
+    func testTheSheetIsAGuideWithNewSetupUntilThereIsOne() async throws {
         let output = try await setups.items(timeout: 60)
 
-        XCTAssertEqual(output.items.map(\.title), ["New Setup…"])
+        XCTAssertEqual(words("title", in: output), "A panel for each part of your day")
+        XCTAssertEqual(words("new", in: output), "New Setup")
+        XCTAssertEqual(output.items.map(\.title), [])
     }
 
     func testTheFormMakesASetupAndTheListChecksIt() async throws {
         let form = try await setups.items(page: "new", timeout: 60)
-        try await setups.perform("create", input: "input.name=Work\ninput.empty=true\n", page: "new", timeout: 60)
+        try await setups.perform("create", input: "input.name=Work\ninput.start=empty\n", page: "new", timeout: 60)
         let output = try await setups.items(timeout: 60)
 
-        XCTAssertEqual(form.fields.map { $0.block.value("field") }, ["name", "empty"])
-        XCTAssertEqual(output.items.map(\.title), ["Main", "Work", "New Setup…"])
+        XCTAssertEqual(form.fields.map { $0.block.value("field") }, ["name", "start"])
+        XCTAssertEqual(output.items.map(\.title), ["Main", "Work"])
         XCTAssertEqual(output.items.filter(\.isOn).map(\.run), ["Work"])
-        XCTAssertEqual(output.items.map { $0.hides ?? [] }, [["get", "clean"], ["get", "clean", "delete"], ["rename", "share", "get", "clean", "delete"]])
-        XCTAssertEqual(effects(), ["route pop"])
+        XCTAssertEqual(words("new", in: output), "New Setup")
+        XCTAssertEqual(output.items.map { $0.hides ?? [] }, [["get", "clean"], ["get", "clean", "delete"]])
+        XCTAssertEqual(effects(), ["route back", "select Work"])
     }
 
     func testReturnSwitchesAndNextGoesRound() async throws {
@@ -41,38 +48,81 @@ final class SetupsSpotTests: BuiltInCase {
         try await setups.perform("next", timeout: 60)
 
         XCTAssertEqual(file.read().setupName, "Work")
-        XCTAssertEqual(effects(), ["route pop", "notify Work"])
+        XCTAssertEqual(effects(), ["route back", "select Work", "notify Work"])
     }
 
-    func testRenameAndMoveToTrash() async throws {
-        try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
-        try await setups.perform("rename", input: "input.openspot.item=Main\ninput.name=Home\n", timeout: 60)
-        let output = try await setups.answer("delete", input: "input.openspot.item=Home\n", timeout: 60)
+    func testNextOpensSetupsUntilThereAreTwo() async throws {
+        try await setups.perform("next", timeout: 60)
 
-        XCTAssertEqual(output.items.map(\.title), ["Work", "New Setup…"])
-        XCTAssertEqual(effects(), ["route pop", "select Home", "notify Moved the setup Home to the Trash."])
+        XCTAssertEqual(effects(), ["spot open openspot/setups"])
+    }
+
+    func testRenameIsAPushedFormThatGoesBackToTheRow() async throws {
+        try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
+        try await setups.perform("rename", input: "input.openspot.item=Main\n", timeout: 60)
+        let form = try await setups.items(page: "rename:Main", timeout: 60)
+        let taken = try await setups.answer("rename", input: "input.openspot.route=rename:Main\ninput.name=work\n", timeout: 60)
+        try await setups.perform("rename", input: "input.name=Home\n", page: "rename:Main", timeout: 60)
+
+        XCTAssertEqual(form.fields.map { $0.block.value("value") }, ["Main"])
+        XCTAssertEqual(taken.root?.value("error"), "A setup named Work is already there. Pick another name.")
+        XCTAssertEqual(effects().suffix(3), ["route push rename:Main --title Rename Main", "route back", "select Home"])
+        let output = try await setups.items(timeout: 60)
+        XCTAssertEqual(output.items.map(\.title), ["Home", "Work"])
+    }
+
+    func testMoveToTrash() async throws {
+        try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
+        let output = try await setups.answer("delete", input: "input.openspot.item=Main\n", timeout: 60)
+
+        XCTAssertEqual(output.items.map(\.title), ["Work"])
+        XCTAssertEqual(effects().last, "notify Moved the setup Main to the Trash.")
+    }
+
+    func testEachFormKeepsThePanelOpen() throws {
+        let actions = try setups.actions.filter { ["create", "keep", "rename", "send", "stop"].contains($0.id) }
+
+        XCTAssertEqual(actions.map(\.after), Array(repeating: .stay, count: 5))
     }
 
     func testARunningSpotAsksBeforeTheSwitch() async throws {
         try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
-        try await setups.perform("create", input: "input.name=Off\ninput.empty=true\n", page: "new", timeout: 60)
+        try await setups.perform("create", input: "input.name=Off\ninput.start=empty\n", page: "new", timeout: 60)
         try file.change { $0.set(setting: "device", of: "mic", to: "1") }
         await app.run("Mic", as: "mic")
 
         _ = try await setups.answer("press", input: "input.openspot.item=Work\n", timeout: 60)
         XCTAssertEqual(file.read().setupName, "Off")
-        XCTAssertEqual(effects().last, "route push ask:Work --title Work")
-        try await setups.perform("stop", page: "ask:Work", timeout: 60)
+        let route = "ask:use:Work:Mic is running, and the switch stops it."
+        XCTAssertEqual(effects().last, "route push \(route) --title Work")
+        let page = try await setups.items(page: route, timeout: 60)
+        XCTAssertEqual(words("running", in: page), "Mic is running, and the switch stops it.")
+        try await setups.perform("stop", page: route, timeout: 60)
 
         XCTAssertEqual(file.read().setupName, "Work")
+        XCTAssertEqual(effects().suffix(2), ["route back", "select Work"])
     }
 
-    func testATakenNameKeepsTheFormOpen() async throws {
+    func testARunningSpotAsksBeforeANewEmptySetup() async throws {
+        try file.change { $0.set(setting: "device", of: "mic", to: "1") }
+        await app.run("Mic", as: "mic")
+
+        _ = try await setups.answer("create", input: "input.openspot.route=new\ninput.name=Work\ninput.start=empty\n", timeout: 60)
+        XCTAssertNil(file.read().setupName)
+        let route = "ask:empty:Work:Mic is running, and the switch stops it."
+        XCTAssertEqual(effects(), ["route push \(route) --title Work --replace"])
+        try await setups.perform("stop", page: route, timeout: 60)
+
+        XCTAssertEqual(file.read().setupName, "Work")
+        XCTAssertNil(file.read().setting("device", of: "mic"))
+    }
+
+    func testATakenNameSaysSoOnTheForm() async throws {
         try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
 
         let output = try await setups.answer("create", input: "input.openspot.route=new\ninput.name=work\n", timeout: 60)
 
-        XCTAssertEqual(output.fields.map { $0.block.value("field") }, ["name", "empty"])
+        XCTAssertEqual(output.root?.value("error"), "A setup named Work is already there. Pick another name.")
         XCTAssertEqual(file.read().setupName, "Work")
     }
 
@@ -96,5 +146,8 @@ final class SetupsSpotTests: BuiltInCase {
         let page = try await setups.items(page: "share:Work", timeout: 60)
 
         XCTAssertTrue(page.fields.map { $0.block.value("field") }.contains("tea"))
+        XCTAssertEqual(words("leaves", in: page), "The file leaves out your settings, secrets and data. Check the spots you made for secrets.")
+        let flipped = try await setups.answer("keep", input: "input.openspot.route=share:Work\ninput.tea=false\n", timeout: 60)
+        XCTAssertEqual(flipped.fields.first { $0.block.value("field") == "tea" }?.block.value("value"), "false")
     }
 }
