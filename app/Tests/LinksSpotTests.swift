@@ -303,7 +303,7 @@ final class LinksSpotTests: RepoSpotsCase {
             try await links.perform("press", input: "input.openspot.item=\(item.run)\n", timeout: 60)
 
             XCTAssertEqual(item.iconFile, place.path)
-            XCTAssertEqual(try self.read("opened", in: folder), place.path + "\n")
+            XCTAssertEqual(try self.read("file-open", in: folder), place.path + "\n")
         }
     }
 
@@ -330,7 +330,7 @@ final class LinksSpotTests: RepoSpotsCase {
 
             try await links.perform("reveal", input: "input.openspot.item=\(downloads.run)\n", timeout: 60)
 
-            XCTAssertEqual(try self.read("opened", in: folder), "-R\n")
+            XCTAssertEqual(try self.read("file-open", in: folder), "--reveal \(folder.path)/home/Downloads\n")
         }
     }
 }

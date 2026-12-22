@@ -48,4 +48,18 @@ final class ShelfExampleTests: RepoSpotsCase {
             XCTAssertEqual(items, [])
         }
     }
+
+    func testAFileOpensAndShowsInFinderThroughTheApp() async throws {
+        let shelf = try shelf
+        try await withPrivateHome { folder in
+            let file = folder.appendingPathComponent("home/a b.txt").path
+            try Data().write(to: URL(fileURLWithPath: file))
+
+            try await shelf.perform("press", input: "input.openspot.item=\(file)\n", timeout: 60)
+            XCTAssertEqual(try self.read("file-open", in: folder), file + "\n")
+
+            try await shelf.perform("reveal", input: "input.openspot.item=\(file)\n", timeout: 60)
+            XCTAssertEqual(try self.read("file-open", in: folder), "--reveal \(file)\n")
+        }
+    }
 }
