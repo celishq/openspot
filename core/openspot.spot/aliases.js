@@ -22,20 +22,13 @@ function own(known, { spot, run }) {
 /** The page that sets one alias: what it opens, the word, and what the word opens now when it is taken. */
 function page(at, known, word) {
   const taken = known.find((one) => one.item === word.trim().toLowerCase() && one !== own(known, at))
-  return [
-    { frame: "alias", class: "gap-0" },
-    { box: "head", class: "gap-1.5 px-1.5 pt-2", children: [
-      { text: "title", class: "font-heading", value: at.title },
-      { text: "detail", class: "font-subheading text-secondary", value: at.run === undefined ? "Its alias puts it first in the search." : `From ${at.name}. Its alias puts it first in the search.` },
-    ] },
+  return [{ frame: "alias" }, { box: "guide", role: "guide", title: at.title, detail: at.run === undefined ? "Its alias puts it first in the search." : `From ${at.name}. Its alias puts it first in the search.`, children: [
     { box: "body", class: "gap-1.5 pt-3", children: [
       { field: "word", title: "Alias", placeholder: "A short word, such as gh", value: word },
       ...(taken ? [{ text: "taken", class: "font-detail text-warn px-1.5", value: `Opens ${taken.title} now. Save moves it here.` }] : []),
     ] },
-    { box: "end", class: "gap-inner pt-4", children: [
-      { button: "save", title: "Save", class: "bg-accent", shortcut: "return", close: false },
-    ] },
-  ]
+    { button: "save", title: "Save", class: "bg-accent", shortcut: "return", close: false },
+  ] }]
 }
 
 /** The first page with no alias yet. */

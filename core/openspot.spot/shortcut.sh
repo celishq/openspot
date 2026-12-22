@@ -14,18 +14,14 @@ action() {
 
 # Prints the page: the keys, or the field that records them with an argument, then Save and Record another key.
 page() {
-  printf 'frame=%s\nclass=gap-0\n' "$item"
-  printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
-  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Press its keys\n'
-  printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\n'
-  openspot_kv value "They run $(action) from any app."
-  printf '\nbox=body\nclass=pt-3\n'
+  printf 'frame=%s\n\nbox=guide\nrole=guide\ntitle=Press its keys\n' "$item"
+  openspot_kv detail "They run $(action) from any app."
+  printf '\nbox=body\nparent=guide\nclass=pt-3\n'
   printf '\nfield=key\nparent=body\nclass=h-32\ntype=shortcut\n'
   openspot_kv value "$1"
   if [ -n "${2-}" ]; then printf 'recording=true\n'; else printf 'recording=false\n'; fi
-  printf '\nbox=end\nclass=gap-inner pt-4\n'
-  printf '\nbutton=save\nparent=end\ntitle=Use these keys\nclass=bg-accent\nclose=false\n'
-  printf '\nbutton=record\nparent=end\ntitle=Record other keys\nshortcut=backspace\nclose=false\n'
+  printf '\nbutton=save\nparent=guide\ntitle=Use these keys\nclass=bg-accent\nclose=false\n'
+  printf '\nbutton=record\nparent=guide\ntitle=Record other keys\nshortcut=backspace\nclose=false\n'
 }
 
 case "$1" in
