@@ -60,7 +60,7 @@ final class AliasesSpotTests: PanelCase {
         XCTAssertNil(part("taken"))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
-        try await wait("the kept alias") { self.kept == [SearchAlias(word: "gh", spot: "links", run: "hub", title: "GitHub")] }
+        try await wait("the kept alias") { self.kept == [SearchAlias(word: "gh", row: SearchRow(spot: "links", run: "hub", title: "GitHub"))] }
         try await wait("the closed page") { self.model.openSheetID == nil }
     }
 
@@ -73,7 +73,7 @@ final class AliasesSpotTests: PanelCase {
         try await wait("the taken word") { self.part("taken")?.title == "Opens GitHub now. Save moves it here." }
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
-        try await wait("the moved alias") { self.kept == [SearchAlias(word: "gh", spot: "calendar", title: "Calendar")] }
+        try await wait("the moved alias") { self.kept == [SearchAlias(word: "gh", row: SearchRow(spot: "calendar", title: "Calendar"))] }
     }
 
     func testAnEmptyWordRemovesTheAlias() async throws {
@@ -91,7 +91,7 @@ final class AliasesSpotTests: PanelCase {
     func testTheListShowsEachAliasAndMarksOneWithNoTarget() async throws {
         _ = try model.add(alias: "gh", to: "links", run: "hub")
         _ = try model.add(alias: "cal", to: "calendar", run: nil)
-        model.changeSearch(.hide(spot: "links", run: "hub"))
+        model.changeSearch(.hide(SearchRow(spot: "links", run: "hub", title: "hub")))
 
         model.pushFirst(Self.page, moving: false)
 
@@ -111,7 +111,7 @@ final class AliasesSpotTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
         try await wait("the changed list") { self.model.openSheet?.list.all.map(\.title) == ["hub"] }
-        XCTAssertEqual(kept, [SearchAlias(word: "hub", spot: "links", run: "hub", title: "GitHub")])
+        XCTAssertEqual(kept, [SearchAlias(word: "hub", row: SearchRow(spot: "links", run: "hub", title: "GitHub"))])
     }
 
     func testANewAliasPicksASpotThenItsWord() async throws {
@@ -125,7 +125,7 @@ final class AliasesSpotTests: PanelCase {
         try await type("cal")
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 
-        try await wait("the kept alias") { self.kept == [SearchAlias(word: "cal", spot: "calendar", title: "Calendar")] }
+        try await wait("the kept alias") { self.kept == [SearchAlias(word: "cal", row: SearchRow(spot: "calendar", title: "Calendar"))] }
         try await wait("the list with it") { self.model.openSheetID == Self.page && self.model.openSheet?.list.all.map(\.title) == ["cal"] }
     }
 

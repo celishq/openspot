@@ -14,7 +14,7 @@ extension SpotsModel {
         let limit: Int
         let answers: [Entry]
         let isWhole: Bool
-        let aliased: String?
+        let lead: Entry?
 
         func found() -> (matches: [(list: Int, item: SpotItem)], search: PanelSearch) {
             SearchRanks.meter?.add()
@@ -38,7 +38,7 @@ extension SpotsModel {
         }
         indexSpots()
         let command = isArranging ? nil : SlashCommand(query)
-        if command != nil, slash == nil { commands = CommandIndex(cards, aliases: spotAliases) }
+        if command != nil, slash == nil { commands = CommandIndex(cards, aliases: aliasWords) }
         let rows = command.map(commandEntries) ?? []
         let next = rows.isEmpty ? nil : command
         if slash != next { slash = next }
@@ -53,15 +53,16 @@ extension SpotsModel {
         let answering = answering(text) { isInSearch($0.id) }
         let answers = answers(of: answering).prefix(Self.searchLimit)
         let search = runs.search(of: text)
-        let aliased = config.search.aliases.first { search.rank(ofAlias: $0.word) == SearchQuery.aliasRank }?.entry
+        let named = config.search.alias(named: search)?.row
+        let lead = named.flatMap(found)
         let ask = SearchAsk(
             query: search,
-            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: $0.hiddenRuns, aliases: $0.aliases) },
+            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: named.map($0.runs(hiding:)) ?? $0.hiddenRuns, aliases: $0.aliases) },
             search: panelSearch,
-            limit: max(Self.searchLimit - answers.count, aliased == nil ? 0 : 1),
+            limit: max(Self.searchLimit - answers.count - (lead == nil ? 0 : 1), 0),
             answers: Array(answers),
             isWhole: !answering.contains { runsByID[$0.id]?.isAnswering == true },
-            aliased: aliased
+            lead: lead
         )
         takeFound(ask)
     }
@@ -82,7 +83,7 @@ extension SpotsModel {
         spotListIsStale = false
         spotListBuilds += 1
         spotList.replace(cards.filter(\.isFound).map(Self.foundItem))
-        commands = CommandIndex(cards, aliases: spotAliases)
+        commands = CommandIndex(cards, aliases: aliasWords)
     }
 
     private func placed(_ answers: [Entry], around found: [Entry]) -> [Entry] {
@@ -94,13 +95,13 @@ extension SpotsModel {
         panelSearch = found.search
         let ids = Set(ask.answers.map(\.id))
         let spots = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        foundSpots = found.matches.compactMap { match in
+        foundSpots = [ask.lead].compactMap { $0 } + found.matches.compactMap { match in
             ask.sources[match.list].spot.map { Entry(spot: $0, item: match.item) } ?? spots[match.item.run]
         }
         let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
         let answers = ask.answers.filter { !answersBelow.contains($0.spot.id) || !named.contains($0.spot.id) }
         let rows = placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
-        let next = rows.filter { $0.id == ask.aliased } + rows.filter { $0.id != ask.aliased }
+        let next = [ask.lead].compactMap { $0 } + rows.filter { $0.id != ask.lead?.id }
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
             holdsRows = true
             return

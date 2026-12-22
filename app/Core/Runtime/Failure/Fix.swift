@@ -4,7 +4,7 @@ public enum Fix: Equatable, Sendable {
     case url(URL)
     case settings(SettingsPlace)
     case schedule(String)
-    case unhide(HiddenRow)
+    case unhide(SearchRow)
     case failures(String)
     case wait
 

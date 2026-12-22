@@ -2,7 +2,8 @@ import Foundation
 
 extension SpotsModel {
     func commandEntries(_ command: SlashCommand) -> [Entry] {
-        commands.entries(matching: runs.search(of: command.word), text: command.text, limit: command.word.isEmpty ? .max : Self.searchLimit)
+        let query = runs.search(of: command.word)
+        return commands.entries(matching: query, first: config.search.alias(named: query)?.row.id, text: command.text, limit: command.word.isEmpty ? .max : Self.searchLimit)
     }
 
     func launch(_ shown: Entry, with text: String) {

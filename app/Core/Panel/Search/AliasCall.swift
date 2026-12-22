@@ -28,9 +28,9 @@ enum AliasCall: NounCall {
 
         init(_ standing: AliasStanding) {
             item = standing.alias.word
-            title = standing.alias.title
-            spot = standing.alias.spot
-            run = standing.alias.run
+            title = standing.alias.row.title
+            spot = standing.alias.row.spot
+            run = standing.alias.row.run
             name = standing.name
             icon = standing.icon
             found = standing.isFound
@@ -50,15 +50,15 @@ enum AliasCall: NounCall {
             guard let app = context.app else { return CommandAnswer.notRunning("alias add") }
             return CommandAnswer.work {
                 let change = try await app.add(alias: word, to: spot, run: run)
-                let moved = change.moved.map { "It opened \($0.title) before.\n" } ?? ""
+                let moved = change.moved.map { "It opened \($0.row.title) before.\n" } ?? ""
                 let replaced = change.replaced.map { "It takes the place of \($0.word).\n" } ?? ""
-                return "\(change.alias.word) opens \(change.alias.title).\n" + moved + replaced
+                return "\(change.alias.word) opens \(change.alias.row.title).\n" + moved + replaced
             }
         case .remove(let word):
             guard let app = context.app else { return CommandAnswer.notRunning("alias remove") }
             return CommandAnswer.work {
                 let alias = try await app.remove(alias: word)
-                return "\(alias.word) no longer opens \(alias.title).\n"
+                return "\(alias.word) no longer opens \(alias.row.title).\n"
             }
         }
     }

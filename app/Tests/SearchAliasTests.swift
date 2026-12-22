@@ -68,8 +68,8 @@ final class SearchAliasTests: PanelCase {
         try await open(config: "[aliases]\nGH = { spot = \"links\", run = \"hub\" }\n\"c.l\" = { spot = \"calendar\" }\nbad = 3\n")
 
         XCTAssertEqual(model.config.search.aliases, [
-            SearchAlias(word: "gh", spot: "links", run: "hub", title: "hub"),
-            SearchAlias(word: "c.l", spot: "calendar", title: "calendar")
+            SearchAlias(word: "gh", row: SearchRow(spot: "links", run: "hub", title: "hub")),
+            SearchAlias(word: "c.l", row: SearchRow(spot: "calendar", title: "calendar"))
         ])
         XCTAssertEqual(model.config.faults, ["config.toml: the alias bad needs a word of its own and a spot, such as gh = { spot = \"links\" }."])
         model.query = "gh"
@@ -101,7 +101,7 @@ final class SearchAliasTests: PanelCase {
         try await open()
         _ = try await call("alias", "add", "gh", "links", "hub")
         _ = try await call("alias", "add", "cal", "calendar")
-        model.changeSearch(.hide(spot: "links", run: "hub"))
+        model.changeSearch(.hide(SearchRow(spot: "links", run: "hub", title: "hub")))
 
         let list = try await call("alias", "list")
 
@@ -117,12 +117,14 @@ final class SearchAliasTests: PanelCase {
         let word = try await call("alias", "add", "two words", "links")
         let spot = try await call("alias", "add", "gh", "nope")
         let item = try await call("alias", "add", "gh", "links", "gone")
+        let source = try await call("alias", "add", "gh", "openspot/spots", "links")
         let alias = try await call("alias", "remove", "gh")
 
-        XCTAssertEqual([word, spot, item, alias].map(\.code), [1, 1, 1, 1])
+        XCTAssertEqual([word, spot, item, source, alias].map(\.code), [1, 1, 1, 1, 1])
         XCTAssertEqual(word.errors, "Openspot cannot use `two words`. An alias is one word that starts with a letter and holds letters, digits, `-`, `_` or `.`.\n")
         XCTAssertEqual(spot.errors, "Openspot has no spot `nope`. Run `openspot spot list` to see each one.\n")
         XCTAssertEqual(item.errors, "The search doesn't show the item `gone` of Links, so an alias cannot open it.\n")
+        XCTAssertEqual(source.errors, "Openspot has no spot `openspot/spots`. Run `openspot spot list` to see each one.\n")
         XCTAssertEqual(alias.errors, "Openspot has no alias `gh`. Run `openspot alias list` to see each one.\n")
     }
 
