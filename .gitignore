@@ -12,6 +12,7 @@ app/Local.xcconfig
 /store/dictate.spot/dictate
 /store/windows.spot/windows
 /store/pen.spot/pen
+/store/to-do-list.spot/to-do-list
 /examples/agents.spot/agents
 /examples/shot.spot/shot
 /store/draw.spot/draw
