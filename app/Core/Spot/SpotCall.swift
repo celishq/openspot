@@ -26,7 +26,6 @@ public enum SpotCall: NounCall {
     private static let folder = "changes your spots folder"
     private static let panel = "opens the panel"
     private static let window = "opens a window"
-    private static let dryRunWord = "--dry-run"
 
     static let noun = CommandNoun("spot", verbs: [
         CommandVerb("new", "<name> [--from kind]", rule: CallRule(use: .spots, used: "wrote a new spot")) { words in
@@ -34,7 +33,7 @@ public enum SpotCall: NounCall {
             return Self.new(name: fit.rest[0], starter: starter)
         },
         CommandVerb("run", "<id> [call] [--dry-run] [value]...", rule: CallRule(use: .spots, used: "ran a spot", flags: .startsScripts)) { words in
-            let rest = words.rest.filter { $0 != Self.dryRunWord }
+            let rest = words.rest.filter { $0 != CommandForm.dryRunWord }
             return rest.first.map { Self.run(id: $0, arguments: Array(rest.dropFirst()), isDryRun: rest.count < words.rest.count) }
         },
         CommandVerb("build", "<id | folder>", rule: CallRule(use: .spots, used: "built a spot")) { $0.one.map(Self.build) },

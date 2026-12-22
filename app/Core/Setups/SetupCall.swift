@@ -31,7 +31,7 @@ enum SetupCall: NounCall, Equatable {
             rule: CallRule(use: .app, used: "shared a setup", inShow: .changes("writes a file"), flags: .needsApp, onlyPerson: "cannot share a setup. Only you can, in Setups or with `openspot setup share` in Terminal.")
         ) { words in
             guard let fit = words.fit, (1...2).contains(fit.rest.count) else { return nil }
-            return Self.share(fit.rest[0], to: fit.rest.dropFirst().first, without: fit.values("--without"), isDryRun: fit.has("--dry-run"))
+            return Self.share(fit.rest[0], to: fit.rest.dropFirst().first, without: fit.values("--without"), isDryRun: fit.isDryRun)
         },
     ])
 
@@ -53,13 +53,6 @@ enum SetupCall: NounCall, Equatable {
         var blocks: [[(String, String?)]] {
             [[("item", setup), ("used", used ? "true" : nil)] + missing.map { ("missing", $0) }]
         }
-    }
-
-    func rule(_ rule: CallRule, spot: String?) -> CallRule {
-        guard case .share(_, _, _, true) = self else { return rule }
-        var rule = rule
-        rule.inShow = .free
-        return rule
     }
 
     func work(in context: CallContext) -> CommandAPI.Work? {
