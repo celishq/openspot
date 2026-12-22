@@ -83,6 +83,33 @@ offers = ["actions mine, search"]
 when = "isInStore"
 confirm = "Removing your spot from the Store."
 
+[scripts.aliases]
+main = "aliases.js"
+title = "Aliases"
+icon = "character.cursor.ibeam"
+detail = "Open things with a short word"
+keywords = ["alias", "nickname", "abbreviation", "short word", "rename"]
+starts = "alias"
+
+[scripts.aliases.uses]
+spots = "Lists your spots, to pick what an alias opens."
+
+[scripts.aliases.uses.app]
+"alias list" = "Shows your aliases."
+"alias add" = "Keeps the alias you type."
+"alias remove" = "Removes an alias."
+
+[scripts.aliases.on]
+"openspot.sheet.open" = true
+
+[scripts.aliases.actions.word]
+
+[scripts.aliases.actions.save]
+
+[scripts.aliases.actions.new]
+
+[scripts.aliases.actions.delete]
+
 [scripts.import]
 main = "import.sh"
 title = "Import"
@@ -335,6 +362,21 @@ uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
 [scripts.themes.on]
 "openspot.sheet.open" = true
 
+[scripts.setups]
+main = "setups.sh"
+title = "Setups"
+icon = "square.on.square"
+detail = "Switch your panel and spots"
+keywords = ["setup", "work", "personal", "profile", "workspace"]
+places = ["card", "search"]
+uses = { app = "Reads and switches your setups.", spots = "Gets the spots that a setup misses." }
+
+[scripts.setups.on]
+"openspot.sheet.open" = true
+
+[scripts.setups.actions.next]
+title = "Next Setup"
+
 [scripts.updates]
 main = "updates.sh"
 title = "Updates"
@@ -500,6 +542,29 @@ confirm = "Deleting the last 15 minutes."
 [scripts.new.actions.folder]
 
 [scripts.new.actions.guide]
+
+[scripts.setups.actions.clean]
+
+[scripts.setups.actions.create]
+close = false
+
+[scripts.setups.actions.delete]
+
+[scripts.setups.actions.get]
+
+[scripts.setups.actions.keep]
+close = false
+
+[scripts.setups.actions.rename]
+close = false
+
+[scripts.setups.actions.send]
+close = false
+
+[scripts.setups.actions.share]
+
+[scripts.setups.actions.stop]
+close = false
 
 [scripts.themes.actions.delete]
 

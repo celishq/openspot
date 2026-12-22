@@ -65,6 +65,22 @@ final class SpotsModelConfigTests: PanelCase {
         XCTAssertFalse(keys.contains { $0.spot == "e" })
     }
 
+    func testTurningOnASpotOffersToTurnOnTheOneItNeeds() async throws {
+        try script("d", toml: "title = 'Desk'\nenabled = false\n\n[bindings]\ntea = { spot = 'e' }", ":")
+        try script("e", toml: "title = 'Tea'\nenabled = false", ":")
+        await model.reload()
+        takeCalls()
+        let api = try XCTUnwrap(model.runs.api)
+
+        _ = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "d", "enabled", "true"], in: model.files.environment))?()
+        XCTAssertTrue(host.toasts.last?.note.words.contains("Tea, which is off.") == true, "\(host.toasts)")
+        XCTAssertNil(model.files.config.read().setting("enabled", of: "e"))
+        model.run(try XCTUnwrap(host.toasts.last?.note.fix))
+
+        try await wait("Tea runs") { self.model.runs.byID["e"] != nil }
+        XCTAssertEqual(model.files.config.read().setting("enabled", of: "e"), "true")
+    }
+
     func testASpotThatIsTurnedOffStopsRunning() async throws {
         takeCalls()
         let api = try XCTUnwrap(model.runs.api)

@@ -245,7 +245,8 @@ public struct Spot: Equatable, Sendable {
             defaults: defaults,
             name: self.name,
             chosen: Set(self.actions.map(\.id)),
-            shipsOff: self.isBuiltIn ? nil : self.shipsOff
+            shipsOff: self.isBuiltIn ? nil : self.shipsOff,
+            takesAlias: self.isFound
         )
         return spot
     }
@@ -300,8 +301,12 @@ public struct Spot: Equatable, Sendable {
         return spot
     }
 
+    func isOn(by setting: String?) -> Bool {
+        setting.flatMap(Bool.init) ?? !self.shipsOff
+    }
+
     func turning(_ setting: String?) -> Spot {
-        let isOff = !(setting.flatMap(Bool.init) ?? !self.shipsOff)
+        let isOff = !isOn(by: setting)
         guard self.host == nil, !self.isBuiltIn, isOff != self.isOff else { return self }
         var spot = self
         spot.isOff = isOff

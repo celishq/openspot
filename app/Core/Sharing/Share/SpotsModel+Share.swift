@@ -24,7 +24,7 @@ extension SpotsModel {
             let owner = await accountRecord()
             let file = try await Self.sharedPlace(named: spot.name).get()
             var page: SharedSpot?
-            if let account = owner?.account, openSheetID != ShareSetup.id {
+            if let account = owner?.account, openSheetID != AccountSheet.id {
                 page = SharedSpot(file: file, symbol: spot.symbol, author: await author(account: account, handle: owner?.handle, owner: owner))
                 if let page { await showShared(page) }
             }
@@ -94,7 +94,7 @@ extension SpotsModel {
         let folder = files.chop(of: key.account ?? "")
         let chop = await Task.detached(priority: .userInitiated) { folder.read() }.value
         let draft = AccountDraft(account: account, suggestion: AccountHandle.suggestion(from: NSFullUserName()), key: key)
-        shareSetup = ShareSetup(
+        accountSheet = AccountSheet(
             entry: id, account: account, draft: draft, key: key, chop: chop, handle: draft.handle,
             resume: { [weak self] key in await self?.resumeSharing(id, unlocked: key) },
             signedHandle: { [files, account] key in
@@ -104,7 +104,7 @@ extension SpotsModel {
             }
         )
         await reload()
-        open(ShareSetup.id)
+        open(AccountSheet.id)
     }
 
     private func resumeSharing(_ id: String, unlocked: AccountKey?) {

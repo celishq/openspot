@@ -135,10 +135,13 @@ struct SpotCardView: View, @MainActor Equatable {
     }
 
     private var title: some View {
-        Text(entry.shownState.title)
-            .font(SpotType.title)
-            .modifier(SpotInk())
-            .lineLimit(1)
+        HStack(alignment: .firstTextBaseline, spacing: SpotTokens.aliasGap) {
+            Text(entry.shownState.title)
+                .font(SpotType.title)
+                .modifier(SpotInk())
+                .lineLimit(1)
+            SpotAliasWord(model: model, entry: entry.id)
+        }
     }
 
     private func detail(_ text: String) -> some View {

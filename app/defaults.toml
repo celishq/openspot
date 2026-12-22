@@ -38,6 +38,10 @@ id = "openspot/hub"
 panel = false
 
 [[spots]]
+id = "openspot/aliases"
+panel = false
+
+[[spots]]
 id = "openspot/feedback"
 panel = false
 
@@ -129,6 +133,10 @@ panel = false
 
 [[spots]]
 id = "openspot/playground"
+panel = false
+
+[[spots]]
+id = "openspot/setups"
 panel = false
 
 [[spots]]

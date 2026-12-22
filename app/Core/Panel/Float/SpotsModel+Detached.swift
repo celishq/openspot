@@ -23,7 +23,7 @@ extension SpotsModel {
         asOnePress {
             runs.land(id)
             host.land(id)
-            if id == runs.accessSheet { endGrant() }
+            if id == runs.sheet(for: .access) { endGrant() }
         }
     }
 

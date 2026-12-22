@@ -9,6 +9,10 @@ public struct ModelApp: RunningApp {
         self.update = update
     }
 
+    public func offer(_ needed: [Spot], of spot: String) async {
+        await model.offer(needed, of: spot)
+    }
+
     public func configChanged(_ change: ConfigChange, to config: KeptConfig) async {
         await model.configChanged(change, to: config)
     }
@@ -46,6 +50,14 @@ public struct ModelApp: RunningApp {
         await MainActor.run {
             model.take(theme)
         }
+    }
+
+    public func prepareSwitch() async -> [String: String] {
+        await model.prepareSwitch()
+    }
+
+    public func take(_ change: SetupChange, theme: Theme) async {
+        await model.take(change, theme: theme)
     }
 
     public func open(_ page: FlowSheet) async -> Bool {
@@ -118,9 +130,21 @@ public struct ModelApp: RunningApp {
         await model.searchSources
     }
 
-    public func changeSearch(_ change: SearchChange) async -> [SearchSource] {
-        await model.changeSearch(change)
+    public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
+        try await model.saveChange(change)
         return await model.searchSources
+    }
+
+    public func aliases() async -> [AliasStanding] {
+        await model.aliasStandings
+    }
+
+    public func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange {
+        try await model.add(alias: word, to: spot, run: run)
+    }
+
+    public func remove(alias word: String) async throws -> Alias {
+        try await model.remove(alias: word)
     }
 
     public func openStore(_ id: String?, search: String?) async -> Bool {

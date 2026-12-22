@@ -3,11 +3,14 @@ import Foundation
 public protocol RunningApp: Sendable {
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async
     func spotsChanged() async
+    func offer(_ needed: [Spot], of spot: String) async
     func status() async -> (calls: Int, isFirstLaunch: Bool)
     var update: AppUpdate? { get async }
     func quit() async
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
+    func prepareSwitch() async -> [String: String]
+    func take(_ change: SetupChange, theme: Theme) async
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
     func leave(_ id: String) async -> Bool
@@ -23,7 +26,10 @@ public protocol RunningApp: Sendable {
     func top(_ id: String, selects: Bool) async -> PanelPlace
     func takeOff(_ id: String) async -> Bool
     func searchSources() async -> [SearchSource]
-    func changeSearch(_ change: SearchChange) async -> [SearchSource]
+    func changeSearch(_ change: SearchChange) async throws -> [SearchSource]
+    func aliases() async -> [AliasStanding]
+    func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange
+    func remove(alias word: String) async throws -> Alias
     func openStore(_ id: String?, search: String?) async -> Bool
     func openStore(source text: String) async -> Bool
     func openStore(proposal: StoreProposal) async -> Bool
@@ -45,6 +51,15 @@ public protocol RunningApp: Sendable {
 }
 
 extension RunningApp {
+    public func prepareSwitch() async -> [String: String] {
+        [:]
+    }
+
+    public func take(_ change: SetupChange, theme: Theme) async {
+        await spotsChanged()
+        await apply(theme)
+    }
+
     public func ask(_ id: String, from caller: String?, title: String?) async -> Bool {
         await open(FlowSheet(spot: id))
     }
@@ -91,8 +106,20 @@ extension RunningApp {
         []
     }
 
-    public func changeSearch(_ change: SearchChange) async -> [SearchSource] {
+    public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
         []
+    }
+
+    public func aliases() async -> [AliasStanding] {
+        []
+    }
+
+    public func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange {
+        throw SpotError.failed(1, "Openspot cannot keep an alias here.")
+    }
+
+    public func remove(alias word: String) async throws -> Alias {
+        throw SpotError.failed(1, "Openspot has no alias `\(word)`.")
     }
 
     public func grant(_ id: String?, needs: [MacAccess]) async -> Bool {

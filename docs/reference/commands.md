@@ -19,7 +19,7 @@ The commands come in these groups:
 | [What people work on](commands-work.md)        | The front app, the browser, attachments and the clipboard.                        |
 | [Other spots and the Store](commands-spots.md) | `run`, `emit`, and adding, signing and reviewing spots, and the Store.            |
 | [The Mac](commands-mac.md)                     | Permissions, calendars, reminders, the screen and windows.                        |
-| [The panel and the app](commands-panel.md)     | The panel, its search and sessions, and the app, its updates, themes and account. |
+| [The panel and the app](commands-panel.md)     | The panel, its search and sessions, and the app, its updates, themes, setups and account. |
 | [Build and check](commands-build.md)           | The guide, checks, pictures and prompts.                                          |
 
 Each command follows these rules:
@@ -55,7 +55,7 @@ A call ends with one of these exit codes:
 - In each command, an app is its bundle ID, such as `com.apple.Safari`.
 - A capability that can't answer prints `status=<word>`, as [`translate text`](commands-mac.md#translate-text) does.
 - Each call that lists or reports, such as `app status`, `power readings`, `account show`, `spot list`, `spot stats`,
-  `store list`, `setting list` and `theme list`, prints blocks, the format of a frame. `--json` prints JSON.
+  `store list`, `setting list`, `theme list` and `setup list`, prints blocks, the format of a frame. `--json` prints JSON.
 - Commands only grow; see [Versions](protocol.md#versions).
 
 ## The commands that fail in a read

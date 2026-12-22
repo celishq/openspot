@@ -123,6 +123,21 @@ To bring it back later, go to Settings › General and click Show in Search unde
 hidden. A spot's own Settings list its hidden items too.
 `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
 
+## Give something an alias
+
+An alias is a short word of yours for a spot or an item. When you type the whole word, what it names comes first, above
+every other match. For example, `gh` can open your GitHub link.
+
+- To set an alias, select a spot or an item, choose Set Alias… in its `⌘K` menu, type the word and press Return. A word
+  that opens something else says so first, then moves.
+- To see or change your aliases, search for Aliases. Press Return to change the selected one, `⌘N` to add one, or
+  `⌘⌫` to remove it.
+- To give a spot an alias in Settings, type it in Alias under Open It on the spot's page.
+- To hand text to a spot by its alias, type `/` before it, such as `/cal lunch`.
+
+When what an alias names is gone or hidden from search, Aliases shows Not found. The alias works again when it's back.
+`openspot alias add <word> <id> [run]` and `openspot alias remove <word>` do the same.
+
 ## Rename a slash command
 
 To rename or remove a slash command, edit `~/.config/openspot/config.toml`. The same file can keep a spot out of search,

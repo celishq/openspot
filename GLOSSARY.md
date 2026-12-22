@@ -27,6 +27,7 @@ Openspot
 | hint        | The line under the panel that names the keys of what's selected, such as ⏎ Open.            |
 | sheet       | What a card opens in the panel's place. A sheet can push more sheets, and `⌘[` goes back.   |
 | item        | One entry of a list, such as a file, a port or a copy. You select, press and peek at items. |
+| alias       | A short word of yours for a spot or an item. Type it in the search, and what it names comes first. |
 | action      | Something a spot does, such as Copy or Stop. Return runs the first one, and `⌘K` lists all. |
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
@@ -43,6 +44,7 @@ Openspot
 | backup      | A copy of your settings, your spots and what they keep, which you can restore on another Mac. |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
 | theme       | The colours, glass, sizes, type and motion of Openspot.                                     |
+| setup       | Your panel and your spots, arranged for one part of your life, such as Work. You switch between setups, and share one as a `.setup` file. |
 | menu bar, float | Other places a spot can show: in the menu bar, or in a small window at the pointer. |
 
 ## What a spot is made of

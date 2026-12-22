@@ -24,11 +24,11 @@ extension SettingsView {
         }
     }
 
-    private func hiddenLine(_ row: HiddenRow, _ line: String) -> some View {
+    private func hiddenLine(_ row: SearchRow, _ line: String) -> some View {
         HStack(spacing: SpotTokens.pageRowGap) {
             titled(row.title, line)
             Spacer(minLength: SpotTokens.pageTrailingGap)
-            Button("Show in Search") { model.changeSearch(.unhide(spot: row.spot, run: row.run)) }
+            Button("Show in Search") { model.changeSearch(.unhide(row)) }
         }
     }
 }

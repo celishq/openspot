@@ -25,7 +25,7 @@ final class ShareFlowTests: PanelCase {
 
     private func openSetup() async throws {
         model.share(try await hello())
-        try await wait("the setup page") { self.model.openSheetID == ShareSetup.id && self.part("stamp") != nil }
+        try await wait("the setup page") { self.model.openSheetID == AccountSheet.id && self.part("stamp") != nil }
     }
 
     private func create(handle: String) async throws {
@@ -136,7 +136,7 @@ final class ShareFlowTests: PanelCase {
         try await wait("the rule") { self.words("problem-words") == AccountHandle.rule }
 
         XCTAssertNil(try store.key())
-        XCTAssertEqual(model.openSheetID, ShareSetup.id)
+        XCTAssertEqual(model.openSheetID, AccountSheet.id)
     }
 
     func testACancelledTouchIDKeepsTheNewKeyAndTheSetupPage() async throws {
@@ -147,12 +147,12 @@ final class ShareFlowTests: PanelCase {
         try await wait("the failure") { self.host.notes.contains { $0.hasPrefix("Hello was not copied.") } }
 
         XCTAssertEqual(try store.record()?.handle, "kolom")
-        XCTAssertEqual(model.openSheetID, ShareSetup.id)
+        XCTAssertEqual(model.openSheetID, AccountSheet.id)
     }
 
     func testAPressOnAPartThatOnlyShowsFailsNothing() async throws {
         try await openSetup()
-        let setup = try XCTUnwrap(model.shareSetup)
+        let setup = try XCTUnwrap(model.accountSheet)
         for part in ["claim", "sign", "stamp"] { _ = try await setup.answer([part], input: nil) }
 
         _ = try store.keyMadeOnce(handle: "kolom")
@@ -220,7 +220,7 @@ final class ShareFlowTests: PanelCase {
         try await wait("the Ready to share page again") { self.model.openSheetID == SharedSpot.id && self.words("heading") == "Ready to share" }
         defer { dropSharedFile() }
 
-        XCTAssertNil(model.shareSetup)
+        XCTAssertNil(model.accountSheet)
         XCTAssertNil(try store.key())
         XCTAssertEqual(host.asked, ["sign your spot"])
         XCTAssertEqual(part("stamp")?.title, "@kolom")
@@ -281,7 +281,7 @@ final class ShareFlowTests: PanelCase {
 
         model.share(try XCTUnwrap(helloEntry))
 
-        try await wait("the setup page") { self.model.openSheetID == ShareSetup.id && self.part("stamp") != nil }
+        try await wait("the setup page") { self.model.openSheetID == AccountSheet.id && self.part("stamp") != nil }
         XCTAssertNil(try store.key())
     }
 
@@ -297,7 +297,7 @@ final class ShareFlowTests: PanelCase {
     func testIAlreadyHaveAKeyOpensItsPageInThePanelAndCreateANewKeyGoesBack() async throws {
         try await openOwnKey()
 
-        XCTAssertEqual(model.openSheetID, ShareSetup.id)
+        XCTAssertEqual(model.openSheetID, AccountSheet.id)
         XCTAssertEqual(host.dismissals, 0)
         XCTAssertEqual(part("phrase")?.isMultiline, true)
         XCTAssertEqual(model.openParts?.selectedPart?.id, "phrase")
@@ -343,7 +343,7 @@ final class ShareFlowTests: PanelCase {
         try await wait("the reason") { self.words("problem-words") == "Type all 12 words first." }
 
         XCTAssertNil(try store.key())
-        XCTAssertEqual(model.openSheetID, ShareSetup.id)
+        XCTAssertEqual(model.openSheetID, AccountSheet.id)
     }
 
     func testTheHandleOfASpotThatTheTypedKeySignedFillsTheHandle() async throws {
@@ -357,7 +357,7 @@ final class ShareFlowTests: PanelCase {
         try script("hello", toml: "title = 'Hello'", "printf 'item=hello\\ntitle=Hello again\\n'")
         await model.reload()
         model.share(try XCTUnwrap(helloEntry))
-        try await wait("the setup page") { self.model.openSheetID == ShareSetup.id && self.part("own") != nil }
+        try await wait("the setup page") { self.model.openSheetID == AccountSheet.id && self.part("own") != nil }
         model.pressPart(try XCTUnwrap(part("own")))
         try await wait("the sign-in page") { self.words("heading") == "Sign in" }
 
@@ -380,7 +380,7 @@ final class ShareFlowTests: PanelCase {
         hideAndShow()
 
         try await wait("the own key page with no words") { self.words("heading") == "Sign in" && self.part("phrase")?.value == "" }
-        XCTAssertEqual(model.openSheetID, ShareSetup.id)
+        XCTAssertEqual(model.openSheetID, AccountSheet.id)
         XCTAssertNil(words("found-words"))
     }
 
@@ -390,7 +390,7 @@ final class ShareFlowTests: PanelCase {
         hideAndShow()
 
         try await wait("the panel") { self.model.openSheetID == nil }
-        XCTAssertNil(model.shareSetup)
+        XCTAssertNil(model.accountSheet)
     }
 
     func testShareOpensThePreparingPageBeforeItAsksToSign() async throws {

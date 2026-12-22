@@ -24,7 +24,7 @@ final class SpotViews {
 
     private static var own: [String: Make] {
         [
-            ShareSetup.stepView: ShareStepLook.make,
+            AccountSheet.stepView: ShareStepLook.make,
             SharedSpot.fileView: SharedFileLook.make,
             SharedSpot.stampView: ShareStampLook.make
         ]

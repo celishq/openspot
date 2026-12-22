@@ -90,6 +90,18 @@ public struct SearchQuery: Equatable, Sendable {
         rank / 2 <= titleStartRank ? 0 : rank / 2 < keywordRank ? 1 : 2
     }
 
+    func names(_ word: String) -> Bool {
+        let letters = word.map(FoldedText.code)
+        return !letters.isEmpty && ([typed] + converted).contains { $0.letters == letters }
+    }
+
+    func rank(ofAlias word: String) -> Int? {
+        guard !typed.letters.isEmpty else { return nil }
+        let letters = word.map(FoldedText.code)
+        if letters.starts(with: typed.letters) { return Self.keywordRank * 2 }
+        return converted.contains { letters.starts(with: $0.letters) } ? Self.keywordRank * 2 + 1 : nil
+    }
+
     private static let titleStartRank = 1
 
     private static let keywordRank = 5

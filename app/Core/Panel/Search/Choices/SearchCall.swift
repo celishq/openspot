@@ -18,10 +18,10 @@ enum SearchCall: NounCall {
             words.fit.flatMap { $0.rest.isEmpty ? Self.hidden($0.form) : nil }
         },
         CommandVerb("hide", "<id> <run>", rule: CallRule(inShow: .changes("changes the search"))) { words in
-            words.rest.count == 2 ? Self.change(.hide(spot: words.rest[0], run: words.rest[1])) : nil
+            words.rest.count == 2 ? Self.change(.hide(SearchRow(source: words.rest[0], item: words.rest[1], title: words.rest[1]))) : nil
         },
         CommandVerb("unhide", "<id> <run>", rule: CallRule(inShow: .changes("changes the search"))) { words in
-            words.rest.count == 2 ? Self.change(.unhide(spot: words.rest[0], run: words.rest[1])) : nil
+            words.rest.count == 2 ? Self.change(.unhide(SearchRow(source: words.rest[0], item: words.rest[1], title: words.rest[1]))) : nil
         },
     ])
 
@@ -46,10 +46,10 @@ enum SearchCall: NounCall {
         let title: String
         let spot: String
 
-        init(_ row: HiddenRow) {
-            run = row.run
+        init(_ row: SearchRow) {
+            run = row.item
             title = row.title
-            spot = row.spot
+            spot = row.source
         }
 
         var blocks: [[(String, String?)]] {
@@ -91,24 +91,24 @@ enum SearchCall: NounCall {
                 switch change {
                 case .order(let ids):
                     _ = try ids.map(named)
-                    let sources = await app.changeSearch(change)
+                    let sources = try await app.changeSearch(change)
                     return "The search shows \(sources.map(\.name).joined(separator: ", ")) in this order.\n"
                 case .turn(let id, _, let isOn):
                     let source = try named(id)
-                    _ = await app.changeSearch(change)
+                    _ = try await app.changeSearch(change)
                     return "\(source.name) is \(isOn ? "in" : "out of") the search.\n"
-                case .hide(let spot, let run):
-                    let source = try named(spot)
-                    let sources = await app.changeSearch(change)
-                    let title = sources.first { $0.id == spot }?.hidden.first { $0.run == run }?.title ?? run
+                case .hide(let row):
+                    let source = try named(row.source)
+                    let sources = try await app.changeSearch(change)
+                    let title = sources.first { $0.id == source.id }?.hidden.first { $0.id == row.id }?.title ?? row.title
                     return "\(title) of \(source.name) is out of the search.\n"
-                case .unhide(let spot, let run):
-                    let source = try named(spot)
-                    guard let row = source.hidden.first(where: { $0.run == run }) else {
-                        throw SpotError.failed(1, "No item `\(run)` of `\(spot)` is hidden from the search. Run `openspot search hidden` to see each one.")
+                case .unhide(let row):
+                    let source = try named(row.source)
+                    guard let hidden = source.hidden.first(where: { $0.id == row.id }) else {
+                        throw SpotError.failed(1, "No item `\(row.item)` of `\(row.source)` is hidden from the search. Run `openspot search hidden` to see each one.")
                     }
-                    _ = await app.changeSearch(change)
-                    return "\(row.title) of \(source.name) is in the search again.\n"
+                    _ = try await app.changeSearch(change)
+                    return "\(hidden.title) of \(source.name) is in the search again.\n"
                 }
             }
         }

@@ -102,6 +102,14 @@ public struct ThemeFolder: Sendable {
         return try use(name)
     }
 
+    func add(_ text: String, as name: String) throws -> String {
+        try check(name)
+        if let mine = scan().find(name), !mine.isBuiltIn, let file = mine.file, (try? String(contentsOf: file, encoding: .utf8)) == text { return mine.name }
+        let free = free(name, from: nil)
+        try write(text, as: free)
+        return free
+    }
+
     public func duplicate(_ name: String?) throws -> String {
         let scan = scan()
         let source = try find(name ?? readInUse(), in: scan)
@@ -165,10 +173,7 @@ public struct ThemeFolder: Sendable {
     }
 
     private func check(_ name: String) throws {
-        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { throw SpotError.failed(1, "A theme needs a name, such as `Dusk`.") }
-        guard !name.contains("/") else { throw SpotError.failed(1, "A theme's name cannot hold `/`. Pick a name such as `Dusk`.") }
-        guard !name.hasPrefix(".") else { throw SpotError.failed(1, "A theme's name cannot start with `.`. Pick a name such as `Dusk`.") }
-        guard name.rangeOfCharacter(from: .newlines) == nil else { throw SpotError.failed(1, "A theme's name cannot hold a new line. Pick a name such as `Dusk`.") }
+        try NameRule(noun: "theme", example: "Dusk").check(name)
     }
 
     public func find(_ name: String) throws -> ThemeScan.Item {
@@ -185,11 +190,7 @@ public struct ThemeFolder: Sendable {
 
     private func free(_ base: String, from first: Int?) -> String {
         let scan = scan()
-        let taken = { (name: String) in scan.find(name) != nil }
-        if first == nil, !taken(base) { return base }
-        var number = first ?? 2
-        while taken("\(base) \(number)") { number += 1 }
-        return "\(base) \(number)"
+        return NameRule.free(base, from: first) { scan.find($0) != nil }
     }
 
     private func write(_ text: String, as name: String) throws {

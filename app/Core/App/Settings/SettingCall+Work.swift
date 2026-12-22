@@ -1,6 +1,11 @@
 import Foundation
 
 extension SettingCall {
+    private static func needed(by spot: String, in scripts: [Spot], config: Config) -> [Spot] {
+        let byID = Dictionary(scripts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return [byID[spot]].compactMap { $0 }.reaching { $0.bindings.compactMap { byID[$0.spot] }.filter { !config.setup.isOn($0) } }
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         let (places, app, secrets, caller) = (context.places, context.app, context.secrets, context.spot)
         return switch self {
@@ -11,6 +16,7 @@ extension SettingCall {
                     return config.keys.first { $0.spot == spot && $0.act == act }.map { $0.trigger.text + "\n" } ?? ""
                 }
                 if key == ReservedSetting.panelShortcut { return config.arrangement.key(of: spot).map { $0.text + "\n" } ?? "" }
+                if key == ReservedSetting.alias { return config.search.alias(of: spot).map { $0.word + "\n" } ?? "" }
                 if let secret = try secrets.read()[spot]?[key] { return (own == spot ? secret : FieldValues.hidden) + "\n" }
                 return config.setting(key, of: spot).map { $0 + "\n" } ?? ""
             }
@@ -22,7 +28,8 @@ extension SettingCall {
                 if caller != nil, Self.isWrites(key, of: spot, in: places) {
                     throw SpotError.failed(1, "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row.")
                 }
-                let suggested = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts.first { $0.id == spot }?.floatKey : nil
+                let scripts = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts : []
+                let suggested = scripts.first { $0.id == spot }?.floatKey
                 let config = try places.config.change { config in
                     config.set(setting: key, of: spot, to: value)
                     if let suggested, !config.keys.contains(where: { $0.trigger == suggested || ($0.spot == spot && $0.act == .float) }) {
@@ -30,6 +37,8 @@ extension SettingCall {
                     }
                 }
                 await app?.configChanged([ReservedSetting.icon, ReservedSetting.enabled, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+                let needed = Self.needed(by: spot, in: scripts, config: places.config.read())
+                if !needed.isEmpty { await app?.offer(needed, of: spot) }
                 return ""
             }
         case .remove(let spot, let key):
@@ -57,7 +66,7 @@ extension SettingCall {
                     throw SpotError.failed(1, "\(spot) \(cause), so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
                 }
                 if [.search, .searchItems].contains(place), let app {
-                    _ = await app.changeSearch(.turn(spot, place: place, isOn: isOn))
+                    _ = try await app.changeSearch(.turn(spot, place: place, isOn: isOn))
                     return ""
                 }
                 let config = try places.config.change { $0.arrangement.set(place, isOn: isOn, of: spot) }
@@ -102,6 +111,19 @@ extension SettingCall {
                     try await toggle.turn(isOn, mac: mac, app: app)
                     return ""
                 }
+            }
+        case .alias(let spot, let word):
+            if let app {
+                CommandAnswer.work {
+                    if let word, !word.isEmpty {
+                        _ = try await app.add(alias: word, to: spot, run: nil)
+                    } else if let kept = places.config.read().search.alias(of: spot) {
+                        _ = try await app.remove(alias: kept.word)
+                    }
+                    return ""
+                }
+            } else {
+                CommandAnswer.notRunning("setting set --spot \(spot) alias")
             }
         case .theme(let name): ThemeCall.use(name).work(in: context)
         case .registries(let domains): CommandAnswer.work {

@@ -1,6 +1,6 @@
 # The panel and the app
 
-These commands drive the panel, its search and its sessions, and the app with its updates, themes and account:
+These commands drive the panel, its search and its sessions, and the app with its updates, themes, setups and account:
 
 ```sh
 openspot panel open
@@ -12,11 +12,13 @@ openspot app status
 | --------- | ---------------------------------------- |
 | `panel`   | Opens, drives and arranges the panel.    |
 | `search`  | Chooses what joins the search.           |
+| `alias`   | Keeps your words for what you open.      |
 | `session` | Moves between sessions.                  |
 | `app`     | Reads, quits and restarts the app.       |
 | `state`   | Backs up, restores and forgets Openspot. |
 | `update`  | Checks for and installs updates.         |
 | `theme`   | Makes, changes and uses themes.          |
+| `setup`   | Makes, changes and switches setups.      |
 | `account` | Makes and shows your account.            |
 
 ## The panel
@@ -274,6 +276,49 @@ Puts an item hidden from the panel's search back in it.
 Needs no use. Works in a read. Any spot can run it.
 
 Prints each item hidden from the panel's search, with its spot and title.
+
+</details>
+
+<details>
+<summary><code>alias list</code> — Lists your aliases.</summary>
+
+### alias list
+
+`openspot alias list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints each alias as `item`, with the `spot` and the `run` it opens and `found=false` when search doesn't show that.
+
+</details>
+
+<details>
+<summary><code>alias add</code> — Gives a spot or an item an alias.</summary>
+
+### alias add
+
+`openspot alias add <word> <id> [run]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Gives a spot, or with `run` one item of it, a word that puts it first in the panel's search.
+
+- The word starts with a letter and holds letters, digits, `-`, `_` or `.`. Capitals don't matter.
+- A word that opens something else moves, and the command prints what it opened before.
+- A spot or an item has one alias, so a new one takes the place of the old one.
+
+</details>
+
+<details>
+<summary><code>alias remove</code> — Removes an alias.</summary>
+
+### alias remove
+
+`openspot alias remove <word>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Removes an alias. What it opened stays.
 
 </details>
 
@@ -580,6 +625,111 @@ Opens the file of the theme in use, or the named one, in the text editor.
 Needs `app`. Fails in a read. Any spot can run it.
 
 Reads the theme in use again from its file, and draws with it.
+
+</details>
+
+<details>
+<summary><code>setup list</code> — Lists each setup.</summary>
+
+### setup list
+
+`openspot setup list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints an `item=<name>` record for each setup.
+
+- `used=true` marks the one in use.
+- `missing=<spot>` names each spot of its panel that isn't on this Mac.
+
+</details>
+
+<details>
+<summary><code>setup use</code> — Switches to a setup.</summary>
+
+### setup use
+
+`openspot setup use <name> [--yes]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Switches to a setup: its spots, their settings and secrets, and its theme.
+
+- It fails when a spot that the switch stops is running. `--yes` switches anyway.
+- A spot that isn't in the setup is off. A spot whose settings differ starts again with an empty cache.
+
+</details>
+
+<details>
+<summary><code>setup new</code> — Makes a setup and switches to it.</summary>
+
+### setup new
+
+`openspot setup new <name> [--empty] [--yes]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Copies the setup in use, and switches to the copy.
+
+- `--empty` starts with none of the spots you added.
+- `--yes` switches also while a spot that the switch stops is running.
+
+</details>
+
+<details>
+<summary><code>setup rename</code> — Renames a setup.</summary>
+
+### setup rename
+
+`openspot setup rename <name> <new name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Renames a setup.
+
+</details>
+
+<details>
+<summary><code>setup delete</code> — Moves a setup to the Trash.</summary>
+
+### setup delete
+
+`openspot setup delete <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Moves a setup to the Trash. The one in use stays, so switch to another first.
+
+</details>
+
+<details>
+<summary><code>setup clean</code> — Removes the missing spots from a setup.</summary>
+
+### setup clean
+
+`openspot setup clean <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Removes from a setup each spot that isn't on this Mac.
+
+</details>
+
+<details>
+<summary><code>setup share</code> — Writes a setup to a file you can send.</summary>
+
+### setup share
+
+`openspot setup share <name> [file] [--without <spot>]... [--dry-run]`
+
+Needs `app`. Fails in a read. Only you can run it.
+
+Writes a setup and its spots, signed by you, to a `.setup` file.
+
+- `file` is a path or a folder. With none, it writes `<name>.setup` in the current folder. It never replaces a file.
+- `--without` leaves a spot out, and `--dry-run` prints an `item=<id>` record for each spot that the file would hold.
+- The file leaves out setting values, secrets and what the spots keep.
+- [`spot add`](commands-spots.md#spot-add) adds the file on another Mac.
 
 </details>
 
