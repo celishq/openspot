@@ -151,7 +151,7 @@ final class IncomingSetupTests: PanelCase {
         relaunch()
 
         let setup = try await IncomingSetup.read(file, in: model.files, themes: ThemeFolder(config: model.files.config, builtIn: Repo.theme))
-        XCTAssertEqual(setup.items.map(\.origin), [.store])
+        XCTAssertEqual(setup.spots.map { $0.new?.source }, [.store])
         _ = try await setup.add(nil)
 
         XCTAssertEqual(try model.files.lock.entries().map { $0.source.hasPrefix("store:") }, [true])

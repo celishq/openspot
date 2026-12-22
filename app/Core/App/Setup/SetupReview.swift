@@ -42,7 +42,7 @@ public final class SetupReview: Equatable, Sendable {
 
     var frame: String {
         let config = setup.file.config
-        let count = setup.items.count
+        let count = setup.spots.count
         let facts = [count == 1 ? "1 spot" : "\(count) spots", config.theme.map { "\($0) theme" }, "\(config.panel.columns) columns"].compactMap { $0 }
         var blocks = [
             RootKey.block([.init(key: "class", value: "gap-section")]),
@@ -50,7 +50,7 @@ public final class SetupReview: Equatable, Sendable {
             TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("value", setup.file.name)]),
             TextBlock("text", "lead", [("parent", "head"), ("class", "font-subheading text-secondary"), ("value", facts.joined(separator: " · "))])
         ]
-        blocks += preview + setup.items.flatMap(rows)
+        blocks += preview + setup.spots.flatMap(rows)
         if !setup.clashes.isEmpty {
             blocks += [
                 TextBlock("field", "clash", [("type", "choice"), ("title", "Another spot has the same name"), ("value", SpotClash.keepBoth.rawValue)]),
@@ -64,17 +64,17 @@ public final class SetupReview: Equatable, Sendable {
         return blocks.map(\.text).joined(separator: "\n")
     }
 
-    private func rows(_ item: IncomingSetup.Item) -> [TextBlock] {
-        let row = "spot-\(item.id)"
-        let isRefused = !item.isNew && item.origin != .yours
+    private func rows(_ spot: IncomingSpot) -> [TextBlock] {
+        let row = "spot-\(spot.id)"
+        let isRefused = if case .refused = spot.standing { true } else { false }
         var blocks = [
             TextBlock("box", row, [("class", "bg-tile rounded-card p-3 flex-row gap-3")]),
-            TextBlock("picture", "\(row)-icon", [("parent", row), ("class", "size-4 shrink-0" + (isRefused ? " text-bad" : "")), ("value", item.symbol)]),
+            TextBlock("picture", "\(row)-icon", [("parent", row), ("class", "size-4 shrink-0" + (isRefused ? " text-bad" : "")), ("value", spot.symbol)]),
             TextBlock("box", "\(row)-words", [("parent", row), ("class", "grow gap-1")]),
-            TextBlock("text", "\(row)-name", [("parent", "\(row)-words"), ("value", item.name)]),
-            TextBlock("text", "\(row)-from", [("parent", "\(row)-words"), ("class", "text-secondary"), ("value", IncomingSetup.words(of: item) + (item.isClash ? ". You have another spot of this name" : ""))])
+            TextBlock("text", "\(row)-name", [("parent", "\(row)-words"), ("value", spot.name)]),
+            TextBlock("text", "\(row)-from", [("parent", "\(row)-words"), ("class", "text-secondary"), ("value", spot.words + (spot.new?.isClash == true ? ". You have another spot of this name" : ""))])
         ]
-        guard item.isNew, let review = item.review else { return blocks }
+        guard let review = spot.new?.review else { return blocks }
         let can = SpotCanDo.Row.allCases.compactMap { kind -> String? in
             let words = review.canDo.facts.filter { $0.row == kind }.map(\.words)
             return words.isEmpty ? nil : "\(kind.rawValue): \(words.joined(separator: ", "))"
@@ -88,11 +88,11 @@ public final class SetupReview: Equatable, Sendable {
     private var preview: [TextBlock] {
         let config = setup.file.config
         let defaults = setup.defaults
-        let own = Dictionary(setup.items.flatMap(\.spots).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let own = Dictionary(setup.spots.flatMap { $0.new?.scripts ?? [] }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let ids = config.arrangement.choices.map(\.id) + defaults.choices.map(\.id).filter { !config.arrangement.names($0) }
         let shown = ids.filter { id in
-            (config.arrangement.isOnPanel(of: id) ?? defaults.isOnPanel(of: id)) == true && config.setting(ReservedSetting.enabled, of: id) != "false"
-        }.compactMap { id in own[id] ?? setup.mine[id] }
+            (config.arrangement.isOnPanel(of: id) ?? defaults.isOnPanel(of: id)) == true
+        }.compactMap { id in own[id] ?? setup.mine[id] }.filter(config.isOn)
         let panel = config.panel
         let laid = panel.place(shown.map { spot in
             PanelSpot(size: config.arrangement.size(of: spot.id) ?? spot.size, cell: config.arrangement.cells(of: spot.id)?[panel.columns])
