@@ -13,18 +13,16 @@ public struct Config: Equatable, Sendable {
     public private(set) var panelKey: Shortcut? = .standard
     public private(set) var fixKey: Shortcut? = .fix
     public private(set) var faults: [String] = []
-    public var arrangement = SpotChoices()
-    public var keys: [GlobalKey] = []
-    public private(set) var settings: [KeptSetting] = []
-    public internal(set) var actions: [KeptAction] = []
-    public private(set) var theme: String?
-    public private(set) var panel = PanelLayout()
+    public internal(set) var setup = Setup()
+    public private(set) var setupName: String?
+    var sharedKeys: [GlobalKey] = []
     public private(set) var restoreWithin = Self.restoreTimes[1].name
     public private(set) var undoWithin = Self.undoTimes[0].name
     public private(set) var registries: [String]?
-    public private(set) var servers: [KeptServer] = []
+    public private(set) var spotServers: [KeptSpotServer] = []
     public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
+    public private(set) var alertsServer: String?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -53,9 +51,9 @@ public struct Config: Equatable, Sendable {
         kept = document
         kept.tables = []
         Self.gone.forEach { kept.remove($0) }
-        let known = ["spots", "keys", "settings", KeptAction.table, KeptServer.table, "stores", SearchChoices.hiddenTable]
+        let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", Self.columnsKey, SearchChoices.orderKey, ActionOrder.section, Self.setupKey, Alias.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -65,20 +63,26 @@ public struct Config: Equatable, Sendable {
         actions = document.tables(named: KeptAction.table).compactMap { table in
             KeptAction(table) ?? unread(table, "config.toml: an action needs a spot and an id.")
         }
-        servers = document.tables(named: KeptServer.table).compactMap { table in
-            KeptServer(table) ?? unread(table, "config.toml: a server needs a host, such as \"example.com\".")
+        spotServers = document.tables(named: KeptSpotServer.table).compactMap { table in
+            KeptSpotServer(table) ?? unread(table, "config.toml: a spot server needs a host, such as \"example.com\".")
         }
         for table in document.tables(named: "stores") {
             guard let store = store(of: table) else { continue }
             if case .boolean(true)? = table["default"] { defaultStore = store } else { stores.append(store) }
         }
+        for (old, new) in Self.merged { merge(old, into: new) }
         search = SearchChoices(document: document, faults: &faults, unread: &kept.tables)
         actionOrder = ActionOrder(document: document, faults: &faults)
         kept.tables += document.tables.filter { !known.contains($0.name) }
         panelKey = shortcut(document, .panelKey, or: .standard)
         fixKey = shortcut(document, .fixKey, or: .fix)
+        switch document.values[Self.setupKey] {
+        case .string(let name)?: setupName = name
+        case nil: break
+        default: faults.append("config.toml: setup is the name of a setup, such as \"Work\".")
+        }
         switch document.values[AppSetting.theme.rawValue] {
-        case .string(let name)?: theme = name
+        case .string(let name)?: setup.theme = name
         case nil: break
         default: fault(.theme, "is the name of a theme, such as \"Openspot\".")
         }
@@ -112,16 +116,43 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: fault(.registries, "is a list of domains, such as [\"openspot.sh\"].")
         }
-        switch document.values["columns"] {
-        case .integer(let count)? where PanelLayout.widths.contains(count): panel = PanelLayout(columns: count)
+        switch document.values[AppSetting.alertsServer.rawValue] {
+        case .string(let address)? where ServerAddress.api(address) != nil: alertsServer = ServerAddress.api(address)
+        case nil: break
+        default: fault(.alertsServer, "is an https address, or an http address on localhost, such as \"https://api.example.com\".")
+        }
+        switch document.values[Self.columnsKey] {
+        case .integer(let count)? where PanelLayout.widths.contains(count): setup.columns = count
         case nil: break
         default: faults.append("config.toml: columns is 4, 6 or 8.")
         }
+        setup.unread = kept.tables.filter { Setup.tables.contains($0.name) }
+        kept.tables.removeAll { Setup.tables.contains($0.name) }
+    }
+
+    private static let merged = ["clipboard-history": "clipboard"]
+
+    private mutating func merge(_ old: String, into new: String) {
+        guard settings.contains(where: { $0.spot == old }) || keys.contains(where: { $0.spot == old }) || arrangement.choices.contains(where: { $0.id == old }) || actions.contains(where: { $0.spot == old }) else { return }
+        let taken = Set(settings.filter { $0.spot == old }.map(\.key)).union([ReservedSetting.enabled])
+        settings = settings.compactMap { setting in
+            if setting.spot == new, taken.contains(setting.key) { return nil }
+            return setting.spot == old ? KeptSetting(spot: new, key: setting.key, value: setting.value) : setting
+        }
+        let acts = Set(keys.filter { $0.spot == old }.map(\.act))
+        keys = keys.compactMap { key in
+            if key.spot == new, acts.contains(key.act) { return nil }
+            return key.spot == old ? GlobalKey(spot: new, act: key.act, trigger: key.trigger) : key
+        }
+        arrangement = SpotChoices(choices: arrangement.choices.filter { $0.id != old })
+        actions.removeAll { $0.spot == old }
     }
 
     public var text: String {
         var document = kept
-        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + servers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + kept.tables
+        document.keep(setup.theme.map(ConfigDocument.Value.string), as: AppSetting.theme.rawValue) { if case .string = $0 { true } else { false } }
+        document.keep(setup.columns.map(ConfigDocument.Value.integer), as: Self.columnsKey) { if case .integer(let count) = $0 { PanelLayout.widths.contains(count) } else { false } }
+        document.tables = arrangement.tables + keys.map(\.table) + settings.map(\.table) + actions.map(\.table) + spotServers.map(\.table) + ([defaultStore].compactMap { $0?.table(isDefault: true) } + stores.map { $0.table(isDefault: false) }) + search.tables + setup.unread + kept.tables
         return document.text
     }
 
@@ -135,12 +166,8 @@ public struct Config: Equatable, Sendable {
         if search != other.search { sections.insert(.search) }
         same.panelKey = panelKey
         same.fixKey = fixKey
-        same.keys = keys
-        same.arrangement = arrangement
-        same.settings = settings
-        same.actions = actions
-        same.theme = theme
-        same.panel = panel
+        same.sharedKeys = sharedKeys
+        same.setup = setup
         same.search = search
         same.kept = kept
         same.kept.tables = other.kept.tables
@@ -159,18 +186,15 @@ public struct Config: Equatable, Sendable {
 
     mutating func order(actions ids: [String]?, for type: Thing.ContentType) {
         actionOrder.set(ids, for: type)
-        var table = kept.sections.first { $0.name == ActionOrder.section } ?? ConfigDocument.Table(ActionOrder.section)
-        table[type.rawValue] = ids.map(ConfigDocument.Value.strings)
-        if let index = kept.sections.firstIndex(where: { $0.name == ActionOrder.section }) {
-            kept.sections[index] = table
-        } else {
-            kept.sections.append(table)
-        }
+        kept.change(section: ActionOrder.section) { $0[type.rawValue] = ids.map(ConfigDocument.Value.strings) }
     }
 
-    public mutating func set(theme: String) {
-        self.theme = theme
-        kept.set(AppSetting.theme.rawValue, to: .string(theme))
+    private static let setupKey = "setup"
+    private static let columnsKey = "columns"
+
+    public mutating func set(setupName name: String?) {
+        setupName = name
+        if let name { kept.set(Self.setupKey, to: .string(name)) } else { kept.remove(Self.setupKey) }
     }
 
     public static let restoreTimes: [(name: String, seconds: TimeInterval)] = [("30 seconds", 30), ("90 seconds", Park.restoreTime), ("5 minutes", 300), ("1 hour", 3600)]
@@ -195,20 +219,25 @@ public struct Config: Equatable, Sendable {
         kept.set(AppSetting.registries.rawValue, to: .strings(domains))
     }
 
-    var authorizedServers: Set<AuthorizedHost> {
-        Set(servers.filter(\.authorizes).map(\.host))
-    }
-
-    mutating func keep(_ server: KeptServer) {
-        if let at = servers.firstIndex(where: { $0.host == server.host }) { servers[at] = server } else { servers.append(server) }
-    }
-
-    mutating func forget(server host: AuthorizedHost) {
-        servers.removeAll { $0.host == host }
-    }
-
     public mutating func set(stores: [StoreAddress]) {
         self.stores = stores
+    }
+
+    public mutating func set(alertsServer address: String?) {
+        alertsServer = address
+        if let address { kept.set(AppSetting.alertsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.alertsServer.rawValue) }
+    }
+
+    var authorizedSpotServers: Set<AuthorizedHost> {
+        Set(spotServers.filter(\.authorizes).map(\.host))
+    }
+
+    mutating func keep(_ spotServer: KeptSpotServer) {
+        if let at = spotServers.firstIndex(where: { $0.host == spotServer.host }) { spotServers[at] = spotServer } else { spotServers.append(spotServer) }
+    }
+
+    mutating func forget(spotServer host: AuthorizedHost) {
+        spotServers.removeAll { $0.host == host }
     }
 
     public mutating func set(restoreWithin name: String) {
@@ -217,22 +246,19 @@ public struct Config: Equatable, Sendable {
     }
 
     mutating func change(search work: (inout SearchChoices) -> Void) {
+        let before = search.aliases
         work(&search)
         if let order = search.order { kept.set(SearchChoices.orderKey, to: .strings(order)) }
+        if search.aliases != before { keep(search.aliases, over: before) }
     }
 
-    public mutating func set(columns: Int) {
-        panel = PanelLayout(columns: columns)
-        kept.set("columns", to: .integer(columns))
-    }
-
-    public mutating func set(setting key: String, of spot: String, to value: String?) {
-        let new = value.map { KeptSetting(spot: spot, key: key, value: $0) }
-        if let place = settings.firstIndex(where: { $0.spot == spot && $0.key == key }) {
-            settings.removeAll { $0.spot == spot && $0.key == key }
-            if let new { settings.insert(new, at: place) }
-        } else if let new {
-            settings.append(new)
+    private mutating func keep(_ aliases: [Alias], over before: [Alias]) {
+        let gone = Set(before.map(\.word)).subtracting(aliases.map(\.word))
+        kept.change(section: Alias.section) { table in
+            for key in table.keys where Alias.word(ofKey: key).map(gone.contains) == true { table[key] = nil }
+            for alias in aliases where !before.contains(alias) {
+                table[table.keys.first { Alias.word(ofKey: $0) == alias.word } ?? alias.key] = alias.value
+            }
         }
     }
 
@@ -252,10 +278,6 @@ public struct Config: Equatable, Sendable {
         faults.append(fault)
         kept.tables.append(table)
         return nil
-    }
-
-    public func setting(_ key: String, of spot: String) -> String? {
-        settings.first { $0.spot == spot && $0.key == key }?.value
     }
 
     private mutating func setting(of table: ConfigDocument.Table) -> KeptSetting? {

@@ -161,6 +161,10 @@ extension SpotRun {
         link.settle()
     }
 
+    func stopCalls() {
+        calls.forEach(stop)
+    }
+
     func prepareToQuit() {
         pauses.values.forEach { $0.cancel() }
         pauses = [:]

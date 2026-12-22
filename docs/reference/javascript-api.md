@@ -64,6 +64,8 @@ What a function returns decides what Openspot shows:
 
 - A function can also return a promise of any of these.
 - An array as a value of a key repeats the key, once per value.
+- `children` holds the blocks inside a block, such as `{ box: "row", children: [{ text: "left", value: "Left" }] }`.
+  Each child gets the block's id as its `parent`, so it can't name one of its own. A block with `parent` works too.
 - When a function throws, the call fails with its message, as a script that prints `error=` does.
 
 ## env
@@ -74,10 +76,10 @@ printed, and throws when the command fails. A command needs its [use](spot-toml.
 | Method | What it does |
 | ------ | ------------ |
 | <a id="envnounverb"></a>`env.<noun>.<verb>()` | An `openspot` command: its words in order, then an object of its inputs, then its flags, such as `env.timer.add(t, "remind", { words: "Stand-up" })`. |
-| <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. `env.raise("Push?", { approve: "Push", reject: "Cancel" })` takes its options the same way. |
+| <a id="envnotify"></a>`env.notify()` | `openspot notify`, such as `env.notify("Uploading 3 files.", { id: "upload" })`. An array of blocks in place of the words draws a frame. |
 | <a id="envbindingaction"></a>`env.<binding>.<action>()` | An action of a spot you [bind](spot-toml.md#bindings), with an object of its inputs. It gives back its `out=` block as an object, or `null` when people close what it shows. |
 | <a id="envemit"></a>`env.emit()` | `openspot emit`: sends one of your spot's [events](spot-toml.md#eventsname), such as `env.emit("streak", { days: 3 })`. |
-| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[authorize]`](spot-toml.md#authorize). |
+| <a id="envfetch"></a>`env.fetch` | The web, as a browser's `fetch`: `env.fetch(url, { method, headers, body, authorize })`. It needs `network` in [`[uses]`](spot-toml.md#uses). `authorize: true` signs the request as the person, to a host of [`[uses.network]`](spot-toml.md#usesnetwork). |
 | <a id="envcache"></a>`env.cache` | `await env.cache.get(name)` and `await env.cache.set(name, value)` read and write your spot's [cache](../remember/cache.md), in the same turn of the key. `get` gives `{ value, age }`, with the age in seconds, or `null`. `set` keeps the value as a string, and rejects with an error that says why it can't. |
 | <a id="envopen"></a>`env.open()` | `openspot spot open`: opens the panel on a spot, by its id. |
 | <a id="envwords-envgroup-envitem"></a>`env.words()`, `env.group()`, `env.item()` | The blocks that [the shell helper](protocol.md#the-shell-helper) prints, as an array to spread into your answer. |
@@ -120,11 +122,14 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `offline`     | The Mac has no network.                                    |
 | `timeout`     | No answer came in time.                                    |
 | `limit`       | The answer was too large.                                  |
-| `refused`     | The spot has no `network` in `[uses]`, or `authorize: true` names an `http` link or a host outside its `[authorize]`. |
+| `refused`     | The spot has no `network` in `[uses]`, `env.fetch` names a site that its `[uses.network]` doesn't list, or `authorize: true` names an `http` link or a site without `authorize = true`. |
 | `no-account`  | `authorize: true`, and the Mac has no account.             |
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 
 #### `env.words()`, `env.group()` and `env.item()`: their arguments
+
+`children` does the work of `env.group()` and `env.item()` with no helper: `{ box: id, children }` holds the items of a
+group, and `{ item: id, children: [{ button: "press", title }] }` gives an item its press.
 
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
 - `env.group(id, title, parent)` gives a group of a list.
@@ -145,4 +150,21 @@ Otherwise the promise rejects with an error whose `cause` says why:
 - It reaches the network only with [`env.fetch`](#envfetch).
 - A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
   code itself runs for 10 seconds at most.
-- A call that waits on a promise that no command or fetch will settle fails after 30 seconds.
+- A call that waits on a promise that no command or fetch will settle fails after 30 seconds. An action with
+  [`timeout`](spot-toml.md#timeout) waits up to that long, so a later call can settle it:
+
+```js norun
+let opened
+export default {
+  async knock() { return new Promise((resolve) => { opened = resolve }) },
+  async open(input) { opened({ who: input.who }) },
+}
+```
+
+- Each call of your spot shares the file's top-level values while Openspot runs.
+- A thrown error with a `code` ends the call with that exit code, such as `4` for closed; see
+  [How a command ends](commands.md#how-a-command-ends):
+
+```js norun
+throw Object.assign(new Error("You closed the alert."), { code: 4 })
+```

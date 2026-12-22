@@ -7,54 +7,64 @@ struct SettingsFormSheet: View {
 
     var body: some View {
         let draft = session.draft
-        VStack(spacing: 0) {
-            Form {
-                if let sole = draft.form.soleChoice {
-                    Section { picker(sole, in: draft) } header: { header(draft) }
-                } else {
-                    Section { ForEach(draft.form.fields, id: \.name) { field($0, in: draft) } } header: { header(draft) }
+        Dialog(title: draft.form.title, line: nil) {
+            SpotIcon(spot: session.entry.spot, side: SpotTokens.dialogTile)
+        } content: {
+            if draft.form.isStacked {
+                ForEach(draft.form.fields, id: \.name) { stacked($0, in: draft) }
+            } else {
+                Form {
+                    if let sole = draft.form.soleChoice {
+                        Section { picker(sole, in: draft) }
+                    } else {
+                        Section { ForEach(draft.form.fields, id: \.name) { field($0, in: draft) } }
+                    }
                 }
+                .formStyle(.grouped)
+                .frame(height: SpotTokens.pageFormHeight)
             }
-            .formStyle(.grouped)
-            .frame(height: SpotTokens.pageFormHeight)
-            HStack(spacing: SpotTokens.pageRowGap) {
-                Spacer()
-                if draft.isWhole {
-                    Button("Done") { model.cancelSettingsForm() }
-                        .buttonStyle(.borderedProminent)
-                        .keyboardShortcut(.defaultAction)
-                } else {
-                    Button("Cancel") { model.cancelSettingsForm() }
-                        .keyboardShortcut(.cancelAction)
-                    Button("Save") { model.submitSettingsForm() }
-                        .buttonStyle(.borderedProminent)
-                        .keyboardShortcut(.return, modifiers: .command)
-                }
+        } buttons: {
+            if draft.isWhole {
+                Button("Done") { model.cancelSettingsForm() }
+                    .dialogMain()
+            } else {
+                Button(draft.escapeWords) { model.cancelSettingsForm() }
+                    .keyboardShortcut(.cancelAction)
+                Button(draft.form.save ?? "Save") { model.submitSettingsForm() }
+                    .dialogMain(key: .init(.return, modifiers: .command))
             }
-            .controlSize(.large)
-            .padding(SpotTokens.pageSheetPadding)
         }
-        .frame(width: SpotTokens.pageSheetWidth)
     }
 
-    private func header(_ draft: FormDraft) -> some View {
-        HStack(spacing: SpotTokens.pageCompactGap) {
-            SpotIcon(spot: session.entry.spot, side: SpotTokens.pageRowTile)
-            Text(draft.form.title)
-                .font(SpotType.pageGroup)
-                .foregroundStyle(.primary)
+    private func stacked(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
+        let value = draft.values[field.name] ?? ""
+        return VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
+            Text(field.label)
+                .font(SpotType.pageLine)
+                .foregroundStyle(.secondary)
+            if field.isReadOnly {
+                Text(value)
+                    .font(SpotType.code)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(SpotTokens.pageNotePadding)
+                    .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.pageRecordCorner))
+            } else {
+                self.field(field, in: draft)
+                    .labelsHidden()
+                    .onSubmit { model.submitSettingsForm() }
+            }
         }
-        .textCase(nil)
     }
 
     private func picker(_ field: ItemForm.Field, in draft: FormDraft) -> some View {
         let picks = field.picks ?? [draft.values[field.name] ?? ""]
-        let color = SpotTheme.settingsSpot(session.entry.id, symbol: session.entry.spot.symbol)
         return ForEach(field.options, id: \.id) { option in
             Toggle(isOn: Binding(get: { picks.contains(option.id) }, set: { _ in model.tapSettingsForm(option.id) })) {
                 HStack(spacing: SpotTokens.pageCompactGap) {
                     if case .symbol(let name) = option.icon {
-                        IconTile(symbol: name, color: color, side: SpotTokens.pageRowTile)
+                        IconTile(symbol: name, color: SpotTheme.settingsSpot(session.entry.id, symbol: session.entry.spot.symbol), side: SpotTokens.pageRowTile)
                     }
                     Text(option.title)
                         .lineLimit(1)

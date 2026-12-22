@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public final class ScriptProcess: @unchecked Sendable {
@@ -22,6 +23,7 @@ public final class ScriptProcess: @unchecked Sendable {
     private let limit: TimeInterval?
     private let dataName: String?
     private let sandbox: Sandbox?
+    private var sitePass: SiteProxy.Pass?
     private let variables: [String: String]
     private let withheld: Set<String>
     private let base: [String: String]?
@@ -100,9 +102,26 @@ public final class ScriptProcess: @unchecked Sendable {
         try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         let path = SearchPath.adding(SearchPath.system, to: ([helpers] + [base["PATH"]].compactMap { $0 }).joined(separator: ":"))
         var environment = base.merging(["PATH": path, "LC_ALL": locale, "OPENSPOT_DATA": data.path, "OPENSPOT_CONFIG": config.path], uniquingKeysWith: { _, new in new })
+        if let dataName {
+            let temp = tempFolder(config: config, base: base, dataName: dataName)
+            try? FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+            environment["TMPDIR"] = temp.path + "/"
+        }
         let shell = contents.appendingPathComponent("Resources/openspot.sh").path
         if FileManager.default.fileExists(atPath: shell) { environment["OPENSPOT_SH"] = shell }
         return environment
+    }
+
+    static let tempPrefix = "openspot-"
+
+    public static func tempFolder(base: [String: String], dataName: String) -> URL {
+        tempFolder(config: SpotsFolder.config(environment: base, home: home(of: base)), base: base, dataName: dataName)
+    }
+
+    private static func tempFolder(config: URL, base: [String: String], dataName: String) -> URL {
+        let room = SHA256.hash(data: Data(config.standardizedFileURL.path.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+        let root = URL(fileURLWithPath: base["TMPDIR"] ?? NSTemporaryDirectory(), isDirectory: true).appendingPathComponent(tempPrefix + room, isDirectory: true)
+        return root.appendingPathComponent(URL(fileURLWithPath: dataName).lastPathComponent, isDirectory: true)
     }
 
     static func dataFolder(base: [String: String], dataName: String?) -> URL {
@@ -144,8 +163,16 @@ public final class ScriptProcess: @unchecked Sendable {
             text = given
             hasInput = given != nil
         }
-        let environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
-        let fence = sandbox?.words(in: environment) ?? []
+        var environment = Self.environment(base: base ?? ProcessInfo.processInfo.environment, app: Bundle.main.executablePath ?? "", dataName: dataName).merging(variables) { _, new in new }.merging(mode.variables) { _, new in new }.filter { !withheld.contains($0.key) }
+        var fenced = sandbox
+        if let sites = sandbox?.sites, let pass = SiteProxy.shared.pass(for: sites) {
+            lock.withLock { sitePass = pass }
+            fenced?.proxy = pass.port
+            environment.merge(pass.variables) { _, new in new }
+            environment["NO_PROXY"] = nil
+            environment["no_proxy"] = nil
+        }
+        let fence = fenced?.words(in: environment) ?? []
         let errors = errorOutput
         signal(SIGPIPE, SIG_IGN)
         guard !isStopped else {
@@ -587,6 +614,7 @@ public final class ScriptProcess: @unchecked Sendable {
         var usage = rusage()
         var result: pid_t = -1
         repeat { result = wait4(started, &code, 0, &usage) } while result == -1 && errno == EINTR
+        if let pass = lock.withLock({ sitePass }) { SiteProxy.shared.end(pass) }
         if result == -1 { code = 1 << 8 }
         let time = read ?? ProcessTime(usage)
         let handlers = lock.withLock {

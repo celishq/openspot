@@ -45,7 +45,7 @@ final class SampleSpotsTests: RepoSpotsCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         try await withPrivateHome { folder in
-            try "#!/bin/sh\ncase \"$1 $2\" in 'app status') echo '{}' ;; 'spot list'|'setting list') echo '[]' ;; esac\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
+            try "#!/bin/sh\ncase \"$1 $2\" in 'app status') echo '{}' ;; 'spot list'|'setting list'|'alias list') echo '[]' ;; esac\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
             let views = ViewLibrary(cache: folder.appendingPathComponent("views"))
             let places = [
                 "spots": SpotsFolder(url: folder.appendingPathComponent("none"), core: root.appendingPathComponent("core")),
@@ -290,7 +290,7 @@ final class SampleSpotsTests: RepoSpotsCase {
             try fake.writeScript(to: tool)
 
             let failed = try await emoji.items(timeout: 60)
-            let data = folder.appendingPathComponent(".config/openspot/data/\(try XCTUnwrap(emoji.dataName))")
+            let data = folder.appendingPathComponent("home/.config/openspot/data/\(try XCTUnwrap(emoji.dataName))")
 
             XCTAssertEqual(failed.items.map(\.title), ["rightwards arrow"])
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: data.path).filter { $0.hasPrefix("rows") }, [])

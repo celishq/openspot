@@ -1,5 +1,7 @@
 Shows each release that waits for an admin of the Store, newest first, and how many wait on its card and in the menu bar.
 
+- **Answer on Alerts.** Each release asks on the Alerts card. Open shows its page in the Store, and the ask comes back at
+  the next open of the panel while the release waits. Later keeps it away until Openspot starts again.
 - **Review a release.** To read its page in the Store before you decide, press Return.
 - **Approve a release.** To list it in the Store, press `⌘` Return.
 - **Reject a release.** To hold it back and tell its author why, press `⌘⌫` and type the reason.

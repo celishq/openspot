@@ -79,7 +79,7 @@ public struct SpotFile: Equatable, Sendable {
         guard startsWord == nil || starts != nil else {
             throw SpotError.fault("\(name) has an unknown starts: \(startsWord ?? ""). Use starts = \"first-launch\", starts = \"access\" or starts = \"shortcut\".")
         }
-        let size = try manifest.size.map { written in
+        let sizes = try manifest.sizes.map { written in
             guard let size = SpotSize(name: written) else { throw SpotError.fault("\(name) has size = \"\(written)\". Write one of \(SpotSize.names).") }
             return size
         }
@@ -89,7 +89,7 @@ public struct SpotFile: Equatable, Sendable {
             name: name,
             url: url,
             kind: .list,
-            size: size ?? .wide,
+            size: sizes.first ?? .wide,
             icon: icon,
             subtitle: manifest.detail,
             triggers: triggers,
@@ -112,6 +112,7 @@ public struct SpotFile: Equatable, Sendable {
         command.actionUses = actionUses
         command.reasons = reasons
         command.authorizedHosts = manifest.authorizedHosts
+        command.listed = manifest.listed
         command.bindings = manifest.bindings
         command.events = manifest.events
         command.places = commands.isEmpty && triggers.showsNothing && (triggers.search || !offeredActions.isEmpty) ? places.subtracting([.panel]) : places
@@ -119,6 +120,10 @@ public struct SpotFile: Equatable, Sendable {
         command.unknownKeys = unknownKeys
         command.localKeys = manifest.localKeys
         command.remoteSpot = manifest.remoteSpot
+        command.shipsOff = manifest.enabled == false
+        command.floatsAtTextCursor = manifest.floatAt == "text-cursor"
+        command.floatKey = manifest.floatKey
+        if manifest.offersSizes, !sizes.isEmpty { command.sizes = sizes }
         self.init(id: id, spots: [command])
     }
 

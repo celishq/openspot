@@ -68,6 +68,7 @@ public final class SpotsModel {
     @ObservationIgnored var spotListIsStale = true
     @ObservationIgnored var hoveredItem: String?
     @ObservationIgnored var holdsRows = false
+    @ObservationIgnored var leavingCards: Set<String> = []
     @ObservationIgnored var commands = CommandIndex()
     public internal(set) var slash: SlashCommand?
     @ObservationIgnored var content = PanelContent.cards
@@ -105,7 +106,6 @@ public final class SpotsModel {
     public internal(set) var backdropSheet: SpotRun?
     public private(set) var panelHeight = SpotTokens.contentHeight(panelHeight: 0, room: 0)
     public internal(set) var fieldRoom: CGFloat = 0
-    public internal(set) var alertRoom: CGFloat = 0
 
     func takePlacements() {
         let free = panel.freeCells(around: placements)
@@ -167,11 +167,11 @@ public final class SpotsModel {
     @ObservationIgnored public var closingPick: (item: SpotItem, entry: Entry)?
     public let runs: SpotRuns
     public let toasts: Toasts
-    public let alerts: Alerts
     public let waitLine: WaitLine
     public var reviewed: ReviewSpot?
-    @ObservationIgnored var shareSetup: ShareSetup?
+    @ObservationIgnored var accountSheet: AccountSheet?
     @ObservationIgnored public internal(set) var sharedSpot: SharedSpot?
+    @ObservationIgnored var setupReview: SetupReview?
     @ObservationIgnored var sharing: Set<String> = []
     public var isFirstLaunch = false
     public var isShown = false {
@@ -267,7 +267,6 @@ public final class SpotsModel {
 
     private func takeShade() {
         var next = PanelShade()
-        let placements = showsAlerts ? placements + [alertPlace] : placements
         if let menuSession, openSheetID == nil {
             let isRowMenu = isHubOpen && hub.session.menuRow != nil
             let leaving = isChipMenu ? nil : isRowMenu ? visible.firstIndex { $0.id == menuSession.target.entry.id } : selection.card
@@ -300,7 +299,7 @@ public final class SpotsModel {
             if pickWord != formPickWord { formPickWord = pickWord }
             let isMultiple = form?.draft.isMultiple == true
             if isMultiple != formIsMultiple { formIsMultiple = isMultiple }
-            let hint = HintWords(KeyRow.hint(of: formRows))
+            let hint = KeyRow.hint(of: formRows)
             if hint != formHint { formHint = hint }
             takeMode()
         }
@@ -313,20 +312,16 @@ public final class SpotsModel {
     public internal(set) var settingsForm: FormSession?
     public private(set) var formHint = HintWords("")
     @ObservationIgnored var pendingAsk: UUID?
-    public internal(set) var arranging: ArrangeMode? {
-        didSet {
-            takeCardsPlay()
-            takeAlertRoom()
-            guard isArranging != (oldValue != nil) else { return }
-            takeMode()
-            takePlacements()
-        }
+    public internal(set) var hubState = HubState.closed {
+        didSet { takeArranging(wasArranging: oldValue == .front || isQuickArranging) }
     }
-    public var isArranging: Bool { arranging != nil }
-    public var isHubOpen: Bool { arranging == .hub }
-    @ObservationIgnored var dockFlights = 0
-    @ObservationIgnored var isCopyDrawn = false
-    public internal(set) var hubDock = HubDock.away
+    public internal(set) var isQuickArranging = false {
+        didSet { takeArranging(wasArranging: oldValue || hubState == .front) }
+    }
+    public var isArranging: Bool { isHubOpen || isQuickArranging }
+    public var isHubOpen: Bool { hubState == .front }
+    public var isPanelOverHub: Bool { hubState == .underPanel }
+    @ObservationIgnored var frontAtEnd: FrontSurface?
     public var showsBackdrop: Bool { !isHubOpen }
     var command = CommandHold.up
     @ObservationIgnored var leftOut: Set<String> = []
@@ -369,6 +364,7 @@ public final class SpotsModel {
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
+    public internal(set) var aliasWords: [String: String] = [:]
     @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashIcon: Icon?
@@ -389,6 +385,7 @@ public final class SpotsModel {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
+            if kept.config.alertsServer != oldValue.config.alertsServer { files.fetch.choice.take(api: files.chosen(in: kept.config).api) }
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
@@ -406,6 +403,7 @@ public final class SpotsModel {
         return studio
     }()
     @ObservationIgnored private(set) var assignedKeys = SharedKeys()
+    @ObservationIgnored var floatHold: FloatHold?
 
     public init(host: SpotsHost, files: AppPlaces = .standard, runs: SpotRuns? = nil) {
         self.host = host
@@ -421,16 +419,18 @@ public final class SpotsModel {
             stats: files.stats,
             timers: files.timers,
             schedule: files.schedule,
-            timeline: files.timeline
+            timeline: files.timeline,
+            timelineKey: files.timelineKey,
+            timelineLock: Timeline.lockAfter
         )
         self.runs = runs
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
-        alerts = Alerts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
         attachmentEnd = Delay(clock: runs.clock)
         attachmentPose = DueWatch(clock: runs.clock)
         self.runs.secrets = files.secrets
+        self.runs.fetch = runs.fetch.sharing(files.fetch.choice)
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
@@ -439,7 +439,6 @@ public final class SpotsModel {
             bringParts(of: id, bring)
         }
         settingsBook.model = self
-        alerts.surface = self
     }
 
     public var config: Config {
@@ -468,11 +467,11 @@ public final class SpotsModel {
 
     public func beginFirstLaunch() async {
         isFirstLaunch = true
-        if runs.firstLaunchSheet == nil { await reload() }
-        if let first = runs.firstLaunchSheet, isWarming {
+        if runs.sheet(for: .firstLaunch) == nil { await reload() }
+        if let first = runs.sheet(for: .firstLaunch), isWarming {
             pushFirst(first, moving: false) { [weak self] _ in self?.host.present() }
         } else {
-            if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
+            if let first = runs.sheet(for: .firstLaunch) { push(FlowSheet(spot: first)) }
             host.present()
         }
         do {
@@ -545,17 +544,18 @@ public final class SpotsModel {
         let unreviewed = scan.spots.filter { spot in
             spot.triggers.runsAlone && spot.host == nil && !spot.isBuiltIn && !folder.isCore(spot) && !allowed.contains { $0.holds(spot.id) }
         }
-        runs.take(scan, menuBar: scan.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)))
+        let live = scan.live
+        runs.take(live, menuBar: live.offering(.menuBar, config.arrangement.menuBar), stamps: stamps, unreviewed: Set(unreviewed.map(\.id)), off: Set(scan.spots.filter(\.isOff).map(\.id)))
         lastScan = scan
         loaded = (load.stamp, hosted, allowed)
         let others = ids.map { ids in { (stamps: [String: FileStamp]) in stamps.filter { !ids.contains($0.key) } } }
         let isOnlyNamed = others.map { $0(stamps) == $0(fileStamps) } ?? false
-        let isInstalledSetChanged = Set(scan.spots.map(\.url)) != Set(scanned.map(\.url)) || stamps != fileStamps
+        let isInstalledSetChanged = Set(live.spots.map(\.url)) != Set(scanned.map(\.url)) || stamps != fileStamps
         fileStamps = stamps
         holdAssignedKeys(config)
         if panel != config.panel { panel = config.panel }
         if let store = hubStore, isInstalledSetChanged { Task { await store.read() } }
-        scanned = scan.spots
+        scanned = live.spots
         if panelSeen == nil { seePanel() }
         if let ids, isOnlyNamed { patchEntries(ids) } else { rebuildEntries() }
         settingsBook.refresh()
@@ -570,6 +570,10 @@ public final class SpotsModel {
         }
     }
 
+    public func showPlayground(at place: PlaygroundPlace?) async -> Bool {
+        await host.showPlayground(at: place)
+    }
+
     public func reveal(_ id: String) async -> Bool {
         await reload()
         return showCard(id)
@@ -579,7 +583,7 @@ public final class SpotsModel {
         guard let entry = card(id: id) else { return false }
         closeMenu()
         form = nil
-        endArranging(moving: false)
+        bringPanel()
         if openSheetID != nil { closeSheet(moving: false) }
         showWindow()
         takeQuery(visible.contains { $0.id == id } ? "" : entry.state.title)
@@ -675,7 +679,6 @@ public final class SpotsModel {
             finishPick()
             resumePark()
             selection = firstCard
-            alerts.rewind()
             openAttachment()
             askAnswers()
             host.nextFrame { [weak self] in
@@ -688,7 +691,7 @@ public final class SpotsModel {
     public func panelWillHide() {
         asOnePress {
             if cardsPlay, !newCards.isEmpty || !usedCards.isEmpty { seePanel() }
-            parkPanel()
+            if !isPanelOverHub { parkPanel() }
             dropPeekNow()
             holdCommand(false)
             endSpread()
@@ -698,9 +701,18 @@ public final class SpotsModel {
             stopRecording()
             closeMenu()
             endArranging(moving: false)
+            if isPanelOverHub { return lowerPanel() }
+            shutHub()
             isShown = false
             takeEntryKey()
         }
+    }
+
+    private func takeArranging(wasArranging: Bool) {
+        takeCardsPlay()
+        guard isArranging != wasArranging else { return }
+        takeMode()
+        takePlacements()
     }
 
     public func waitForShows() async {
@@ -755,12 +767,15 @@ public final class SpotsModel {
                 markFound(id)
                 if mayMove(id) { updateVisible() }
             }
+        case .cacheChange:
+            if settingsBook.isOpen { settingsBook.readSettingItems(of: id) }
         case .answered:
             if holdsRows { asOnePress { updateVisible() } }
         case .parts:
             if id == openSheetID { recordAskedField() }
         case .frame:
             markFound(id)
+            takeShape(of: id)
             if id == openSheetID { takeKeyField() }
         case .landed:
             host.land(id)

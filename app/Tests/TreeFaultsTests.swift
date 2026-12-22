@@ -83,4 +83,13 @@ final class TreeFaultsTests: XCTestCase {
 
         XCTAssertEqual(FrameCheck(text: text).partFaults, ["the item head sits outside a list, so it is no row. Print it as text=head"])
     }
+
+    func testARoleThatNoBoxHasIsReportedAndEachRoleIsTaken() {
+        func faults(_ role: String) -> [String] {
+            FrameCheck(text: "frame=\nclass=gap-inner\n\ntext=a\nvalue=A\n\nbox=b\nrole=\(role)\nparent=\(role == "peek" ? "a" : "")\n").partFaults.filter { $0.contains("role") }
+        }
+
+        XCTAssertEqual(faults("giude"), ["the box b has an unknown role: giude. Use list, peek, stack or guide"])
+        XCTAssertEqual(["list", "peek", "stack", "guide"].flatMap(faults), [])
+    }
 }

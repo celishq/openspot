@@ -24,7 +24,7 @@ struct StoreAskView: View {
         }
     }
 
-    private var warnings: [ReviewSentence] {
+    private var warnings: [CanDoFact] {
         if case .install(let review) = ask { review.warnings } else { [] }
     }
 
@@ -37,22 +37,23 @@ struct StoreAskView: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        Dialog(title: title, line: line) {
             if let item {
-                HubItemIcon(model: model, kind: item.kind, side: SpotTokens.pageSheetIcon)
-                    .padding([.top, .leading], SpotTokens.pageSheetPadding)
+                HubItemIcon(model: model, kind: item.kind, side: SpotTokens.dialogTile)
                     .accessibilityHidden(true)
+            } else {
+                IconTile(symbol: "bag", color: SpotTheme.settings(.general), side: SpotTokens.dialogTile)
             }
-            StoreSheet(title: title, line: line) {
-                if !warnings.isEmpty {
-                    VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
-                        ForEach(warnings, id: \.words) { ReviewSentenceRow(sentence: $0) }
+        } content: {
+            if !warnings.isEmpty {
+                VStack(alignment: .leading, spacing: SpotTokens.pageRowGap) {
+                    ForEach(warnings, id: \.words) { fact in
+                        DialogRow { CanDoFactRow(fact: fact).tile } words: { CanDoFactRow(fact: fact).words }
                     }
                 }
-            } buttons: {
-                Spacer(minLength: 0)
-                buttons
             }
+        } buttons: {
+            buttons
         }
     }
 
@@ -74,11 +75,11 @@ struct StoreAskView: View {
         case .update:
             cancel("Cancel")
             Button("Update") { Task { await store.confirm() } }
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
         case .revert:
             cancel("Cancel")
             Button("Replace") { Task { await store.confirm(.replace) } }
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
         }
     }
 

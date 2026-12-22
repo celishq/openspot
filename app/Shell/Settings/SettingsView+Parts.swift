@@ -61,24 +61,28 @@ extension SettingsView {
         }
     }
 
+    func textField(_ row: SettingRow) -> some View {
+        TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
+            .labelsHidden()
+            .focused($field, equals: row.item)
+            .onSubmit {
+                submit(row, drafts[row.item] ?? row.value ?? "")
+                field = nil
+            }
+            .onKeyPress(.escape) { leave(row) }
+    }
+
     @ViewBuilder
-    private func value(of row: SettingRow) -> some View {
+    func value(of row: SettingRow) -> some View {
         switch row.kind {
         case .key:
             keycaps(row)
         case .toggle:
             switchToggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
         case .field, .text:
-            TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
-                .labelsHidden()
+            textField(row)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: SpotTokens.pageFieldWidth)
-                .focused($field, equals: row.item)
-                .onSubmit {
-                    submit(row, drafts[row.item] ?? row.value ?? "")
-                    field = nil
-                }
-                .onKeyPress(.escape) { leave(row) }
         case .choice where row.isSegmented:
             ViewThatFits(in: .horizontal) {
                 SpotSegments(row.title, selection: choice(row), choices: row.choices)
@@ -110,7 +114,7 @@ extension SettingsView {
     }
 
     private func draft(_ row: SettingRow) -> Binding<String> {
-        Binding(get: { drafts[row.item] ?? row.value ?? "" }, set: { drafts[row.item] = $0 })
+        Binding(get: { drafts[row.item] ?? row.value ?? "" }, set: { drafts[row.item] = row.draft($0) })
     }
 
     private func submit(_ row: SettingRow, _ value: String) {

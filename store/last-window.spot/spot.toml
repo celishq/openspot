@@ -3,6 +3,7 @@ main = "last-window.sh"
 title = "Last Window"
 icon = "xmark.app"
 detail = "Quit apps with no window left"
+places = []
 
 [uses]
 windows = "Sees when an app has no window left."
@@ -13,4 +14,4 @@ apps = "Quits that app."
 "openspot.window.close" = true
 
 [settings]
-keep = { type = "[text]", title = "Apps to keep open", description = "An app’s name, such as Music, or its bundle ID", icon = "macwindow" }
+keep = { type = "[file]", title = "Apps to keep open", takes = ["app"], icon = "macwindow" }

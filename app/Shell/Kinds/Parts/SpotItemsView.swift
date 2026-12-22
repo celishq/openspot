@@ -89,7 +89,7 @@ struct SpotItemsView: View {
     }
 
     private var bottomInset: CGFloat {
-        SpotTokens.rowsFit(rows: list.lineCount, perLine: list.perLine, sections: list.sectionCount, in: room) ? SpotTokens.padding : Self.bottomFade
+        list.lines.fits(in: room) ? SpotTokens.padding : Self.bottomFade
     }
 
     private var pinnedScroll: some View {

@@ -14,7 +14,8 @@ final class SpotInstallTests: XCTestCase {
             home: root,
             defaults: UserDefaults(suiteName: "openspot-install-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
-            defaultConfig: nil
+            defaultConfig: nil,
+            servers: .test
         )
         try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try source.appendingPathComponent("clock.spot").signSpot()
@@ -88,7 +89,7 @@ final class SpotInstallTests: XCTestCase {
         } catch {
             let said = (error as? SpotError)?.reason ?? ""
             XCTAssertTrue(said.hasPrefix("Paste\n\nUses\nclipboard\n\n"), said)
-            XCTAssertTrue(said.contains("Can also\nCopy with pbcopy in place of openspot clipboard\n\n"), said)
+            XCTAssertTrue(said.contains("Also does\nCopy with pbcopy in place of openspot clipboard\n\n"), said)
             XCTAssertTrue(said.contains("Files\npaste.spot/paste.sh\npaste.spot/spot.toml\n\n"), said)
             XCTAssertTrue(said.hasSuffix("Openspot installed nothing. Run `openspot store get paste --yes` to install it."), said)
         }

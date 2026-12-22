@@ -344,6 +344,20 @@ Draws the Playground window, opened at a page as `playground open` opens it, dar
 </details>
 
 <details>
+<summary><code>render timeline</code> — Draws the Timeline window with made-up entries.</summary>
+
+## render timeline
+
+`openspot render timeline [--light] <file.png>`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Draws the Timeline window, as `timeline open` opens it, with made-up entries over the last week, dark or light. It never
+reads your own Timeline.
+
+</details>
+
+<details>
 <summary><code>render store</code> — Draws the Store page of a spot.</summary>
 
 ## render store

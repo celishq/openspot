@@ -19,6 +19,7 @@ struct NodeFace: View {
             touched(content(style, colour: colour)
                 .environment(\.spotNode.variants, node.kind == .button ? given : variants)
                 .modifier(NodeLook(style: style, drawsFill: !takesLook, colour: colour)))
+                .padding(.horizontal, -tree.cardReach(of: node, in: variants))
                 .layoutValue(key: NodeSlot.self, value: style)
         }
     }
@@ -43,6 +44,7 @@ struct NodeFace: View {
     @ViewBuilder
     private func content(_ style: Style, colour: SpotColor?) -> some View {
         switch node.kind {
+        case .box where isOnCard && tree.stack?.id == node.id: NodeStack(node: node, style: style, tree: tree)
         case .box: NodeBox(children: node.children, style: style, tree: tree)
         case .text, .item: NodeText(title: node.title ?? node.value, detail: node.detail, tone: node.tone, icon: node.icon, colour: style.ink == nil ? colour : nil)
         case .picture where node.isMark:

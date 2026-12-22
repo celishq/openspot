@@ -20,8 +20,7 @@ public enum MotionTokens {
     public static var fadeIn: Double { SpotTokens.layout.motion.fadeIn * slow }
     public static var fadeOut: Double { SpotTokens.layout.motion.fadeOut * slow }
     public static var press: Double { SpotTokens.layout.motion.press * slow }
-    public static var dock: Double { 0.3 * slow }
-    public static var zoom: Double { dock }
+    public static var zoom: Double { 0.3 * slow }
     public static var growBounce: Double { SpotTokens.layout.motion.growBounce }
     public static var moveBounce: Double { SpotTokens.layout.motion.moveBounce }
     public static var pressBounce: Double { SpotTokens.layout.motion.pressBounce }
@@ -39,8 +38,6 @@ public enum MotionTokens {
     public static let keycapLeastScale = 0.6
     public static let keycapLegendScale = 0.7
     public static let shrinkCurve = (x1: 0.2, y1: 0.1, x2: 0.2, y2: 1.0)
-    public static let dockCurve = (x1: 0.2, y1: 0.8, x2: 0.2, y2: 1.0)
-    public static let dockBend = 0.05
 
     public static let visibleTravel = 0.5
     public static var longestTravel: Double { hypot(SpotTokens.layout.windowWidth, SpotTokens.layout.windowHeight) }

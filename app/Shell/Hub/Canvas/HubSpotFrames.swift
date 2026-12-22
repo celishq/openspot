@@ -40,7 +40,7 @@ struct HubSpotFrames: View {
     }
 
     private var sheetRect: CGRect {
-        model.runsByID[entry.id]?.sheetRect ?? SpotTokens.sheetRect(rows: 0)
+        model.runsByID[entry.id]?.sheetRect ?? SpotTokens.sheetRect()
     }
 
     private var menuFrame: ActionMenuFrame? {

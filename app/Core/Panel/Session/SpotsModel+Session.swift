@@ -17,8 +17,8 @@ extension SpotsModel {
         present(FlowSheet(spot: bound))
     }
 
-    func showTimeline(about id: String, tag: String? = nil) {
-        present(FlowSheet(spot: Self.timelineSpot, query: "spot:\(id) " + (tag.map { "tag:\($0) " } ?? "")))
+    public func showTimeline(about id: String?) {
+        host.openTimeline(spot: id)
     }
 
     public func endSession() {

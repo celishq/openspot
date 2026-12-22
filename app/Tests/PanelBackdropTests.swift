@@ -21,7 +21,7 @@ final class PanelBackdropTests: PanelCase {
         try await openList()
         let panel = model.panelHeight
 
-        XCTAssertEqual(model.backdrop.height, SpotTokens.sheetRect(rows: 1).height + edges)
+        XCTAssertEqual(model.backdrop.height, SpotTokens.sheetRect(ListLines(rows: 1)).height + edges)
         XCTAssertNotEqual(model.backdrop.height, panel)
 
         XCTAssertTrue(model.handleKey(escape))

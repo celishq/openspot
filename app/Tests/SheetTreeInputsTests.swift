@@ -107,6 +107,39 @@ final class SheetTreeInputsTests: PanelCase {
         try await wait("the press of add") { self.calls(in: calls).contains("add") }
     }
 
+    private let rowFoot = """
+    frame=\\nclass=gap-inner\\n\\nbox=list\\nrole=list\\n\\n\
+    item=a\\nparent=list\\ntitle=Apple\\nclose=false\\n\\n\
+    button=a-keep\\nparent=a\\nclass=grow\\ntitle=Keep\\nclose=false\\n\\n\
+    button=a-eat\\nparent=a\\nclass=grow bg-accent\\ntitle=Eat\\nshortcut=cmd+return\\nclose=false\\n\\n\
+    item=b\\nparent=list\\ntitle=Banana\\nclose=false\\n\\n\
+    button=b-peel\\nparent=b\\nclass=bg-accent\\ntitle=Peel\\nshortcut=cmd+return\\nclose=false\\n
+    """
+
+    func testTheFilledButtonsOfTheSelectedRowShowAtTheFootAndActOnIt() async throws {
+        let calls = try await open(rowFoot)
+        try await wait("the foot of Apple") { self.titles == ["Apple", "Banana"] && self.model.openParts?.parts.map(\.id) == ["a-keep", "a-eat"] }
+        XCTAssertNil(model.openParts?.selectedPart)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Eat"), model.hint.text)
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
+        try await wait("the press of Eat") { self.calls(in: calls).contains("a-eat") }
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "down")))
+        XCTAssertEqual(model.openItems?.selectedItem?.run, "b")
+        XCTAssertEqual(model.openParts?.parts.map(\.id), ["b-peel"])
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "down")))
+        XCTAssertEqual(model.openParts?.selectedPart?.id, "b-peel")
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return")))
+        try await wait("the press of Peel") { self.calls(in: calls).contains("b-peel") }
+
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "up")))
+        XCTAssertNil(model.openParts?.selectedPart)
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return")))
+        try await wait("the press of Banana") { self.calls(in: calls).contains("press b") }
+        XCTAssertFalse(self.calls(in: calls).contains("a-keep"))
+    }
+
     func testARightOrForceClickOnAnItemOfASheetOpensItsMenuAndOffAnItemOpensNone() async throws {
         _ = try await open(list)
         try await wait("the items") { self.titles == ["Apple", "Banana"] }
@@ -190,6 +223,21 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "down")))
         XCTAssertTrue(tree.isSelected(save, selection: selection))
         XCTAssertTrue(tree.follows([.pressed], at: save) == false && tree.follows([.selected], at: save))
+    }
+
+    func testTheRowsAreToldWhenTheFocusLeavesThemAndWhenItComesBack() async throws {
+        _ = try await open(rows)
+        try await wait("the items") { self.titles == ["Apple"] }
+        let selection = model.sheetContent(of: try XCTUnwrap(model.card(id: "tree"))).selection
+        nonisolated(unsafe) var told: [String] = []
+
+        for (key, shown) in [("down", Int.max), ("up", 0)] {
+            withObservationTracking { _ = selection() } onChange: { told.append(key) }
+            XCTAssertTrue(model.handleKey(ActionKey(name: key)))
+            XCTAssertEqual(selection(), shown)
+        }
+
+        XCTAssertEqual(told, ["down", "up"])
     }
 
     func testTheItemsHoldTheFocusUntilItLeavesThemForAPartBelow() async throws {

@@ -9,7 +9,8 @@ struct FakeViewTools {
         let place = folder.appendingPathComponent("tools")
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         try "#!/bin/sh\necho x >> '\(folder.appendingPathComponent("asks").path)'\n\(selector)\n".writeScript(to: place.appendingPathComponent("xcode-select"))
-        try "#!/bin/sh\necho x >> '\(folder.appendingPathComponent("compiles").path)'\n\(compiler)\n".writeScript(to: place.appendingPathComponent("swiftc"))
+        try "#!/bin/sh\ncase \" $* \" in *\" -c \"*) echo x >> '\(folder.appendingPathComponent("compiles").path)' ;; esac\n\(compiler)\n".writeScript(to: place.appendingPathComponent("swiftc"))
+        for name in ["nm", "xcrun"] { try "#!/bin/sh\nexit 0\n".writeScript(to: place.appendingPathComponent(name)) }
         try "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = -output ] && printf both > \"$2\"; shift; done\n".writeScript(to: place.appendingPathComponent("lipo"))
         return place
     }

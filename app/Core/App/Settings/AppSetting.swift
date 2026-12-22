@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppSetting: String, CaseIterable {
-    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme, registries, stores
+    case panelKey = "panel-key", fixKey = "fix-key", restore = "restore-within", undo = "undo-within", slow, login, autoUpdate = "auto-update", link, theme, registries, stores, alertsServer = "alerts-server"
 
     static let name = "Openspot"
 
@@ -34,6 +34,7 @@ enum AppSetting: String, CaseIterable {
         case .theme: "Theme"
         case .registries: "Handle registries"
         case .stores: "Stores"
+        case .alertsServer: "Alerts"
         }
     }
 
@@ -46,6 +47,7 @@ enum AppSetting: String, CaseIterable {
         case .link: "The command line tool"
         case .registries: "Domains that confirm a handle, in order, after the default"
         case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
+        case .alertsServer: "Where your channels take alerts"
         default: nil
         }
     }
@@ -63,6 +65,7 @@ enum AppSetting: String, CaseIterable {
         case .theme: "paintpalette"
         case .registries: "checkmark.seal"
         case .stores: "storefront"
+        case .alertsServer: "bell"
         }
     }
 
@@ -71,6 +74,7 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .key
         case .slow, .login, .autoUpdate, .link: .toggle
         case .restore, .undo, .theme: .choice
+        case .alertsServer: .field
         case .registries, .stores: .list
         }
     }
@@ -80,7 +84,7 @@ enum AppSetting: String, CaseIterable {
         case .panelKey, .fixKey: .keyboard
         case .theme: .look
         case .restore, .undo, .login, .autoUpdate, .link: .general
-        case .slow, .registries, .stores: .developer
+        case .slow, .registries, .stores, .alertsServer: .developer
         }
     }
 

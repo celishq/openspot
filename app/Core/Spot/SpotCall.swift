@@ -26,7 +26,6 @@ public enum SpotCall: NounCall {
     private static let folder = "changes your spots folder"
     private static let panel = "opens the panel"
     private static let window = "opens a window"
-    private static let dryRunWord = "--dry-run"
 
     static let noun = CommandNoun("spot", verbs: [
         CommandVerb("new", "<name> [--from kind]", rule: CallRule(use: .spots, used: "wrote a new spot")) { words in
@@ -34,7 +33,7 @@ public enum SpotCall: NounCall {
             return Self.new(name: fit.rest[0], starter: starter)
         },
         CommandVerb("run", "<id> [call] [--dry-run] [value]...", rule: CallRule(use: .spots, used: "ran a spot", flags: .startsScripts)) { words in
-            let rest = words.rest.filter { $0 != Self.dryRunWord }
+            let rest = words.rest.filter { $0 != CommandForm.dryRunWord }
             return rest.first.map { Self.run(id: $0, arguments: Array(rest.dropFirst()), isDryRun: rest.count < words.rest.count) }
         },
         CommandVerb("build", "<id | folder>", rule: CallRule(use: .spots, used: "built a spot")) { $0.one.map(Self.build) },
@@ -51,12 +50,12 @@ public enum SpotCall: NounCall {
         },
         CommandVerb("browse", "<server | address of a spot on a server>", rule: CallRule(use: .network, used: "listed the spots of a server")) { $0.one.map(Self.browse) },
         CommandVerb(
-            "add", "[git url | folder | file.spot | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]",
+            "add", "[git url | folder | file.spot | file.setup | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]",
             rule: CallRule(use: .spots, used: "added a spot", inShow: .changes(folder))
         ) { words in
             guard let fit = words.fit, fit.rest.count <= 1, !(fit.has("--replace") && fit.has("--keep-both")) else { return nil }
             let clash: SpotClash? = fit.has("--replace") ? .replace : fit.has("--keep-both") ? .keepBoth : nil
-            guard clash == nil || fit.rest.first.map(StoreSource.namesOneSpot) == true else { return nil }
+            guard clash == nil || fit.rest.first.map({ StoreSource.namesOneSpot($0) || SetupFile.isFile($0) }) == true else { return nil }
             guard let name = fit.value("--name") else { return Self.add(fit.rest.first, isConfirmed: fit.has("--yes"), clash: clash) }
             guard let address = fit.rest.first, let remote = try? RemoteSpot(text: address) else { return nil }
             return Self.add(SpotSource.remoteSpot(remote, title: name).text, isConfirmed: fit.has("--yes"), clash: clash)

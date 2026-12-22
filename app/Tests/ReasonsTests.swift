@@ -9,6 +9,16 @@ final class ReasonsTests: XCTestCase {
         XCTAssertEqual(spot.needs.map(\.reason), ["Takes the picture you send.", "Types it into your app."])
     }
 
+    func testAFloatAtTheTextCursorLoadsAndAnUnknownPlaceRefusesTheSpot() throws {
+        let near = try XCTUnwrap(try loaded(toml: "float-at = 'text-cursor'").spot)
+        let plain = try XCTUnwrap(try loaded(toml: "").spot)
+        let lost = try loaded(toml: "float-at = 'nowhere'")
+
+        XCTAssertTrue(near.floatsAtTextCursor)
+        XCTAssertFalse(plain.floatsAtTextCursor)
+        XCTAssertEqual(lost.refused, ["Snooze cannot load: spot.toml: float-at takes \"pointer\" or \"text-cursor\", such as float-at = \"text-cursor\"."])
+    }
+
     func testAListOfUsesRefusesTheSpotAndShowsTheTable() throws {
         let loaded = try self.loaded(toml: "uses = ['screen']")
 

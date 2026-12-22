@@ -2,6 +2,7 @@ import Foundation
 
 extension SpotTokens {
     public static let arrowWidth: CGFloat = 7
+    public static let aliasGap: CGFloat = 6
     public static let fieldTextGap: CGFloat = 8
     public static let tipGap: CGFloat = 4
     public static let tipWidth: CGFloat = 280
@@ -236,6 +237,8 @@ extension SpotTokens {
     public static let buttonKeyCorner: CGFloat = 5
     public static let buttonKeyPaddingX: CGFloat = 6
     public static let buttonKeyPaddingY: CGFloat = 2
+    public static let buttonKeyRoom: CGFloat = 32
+    public static let cardButton: CGFloat = 32
     public static let keycapEdge: CGFloat = 2.5
     public static let keycapLitEdge: CGFloat = 2
     public static let keycapGlow: CGFloat = 2.5
@@ -339,13 +342,9 @@ extension SpotTokens {
     public static let solidSwitchInset: CGFloat = 2
     public static let slotButton: CGFloat = 28
     public static let choiceListRows = 8
-    public static var alertInset: CGFloat { 2 * padding }
-    public static let alertButton: CGFloat = 32
-    public static let alertGap: CGFloat = 16
-    public static let alertKeyRoom: CGFloat = 32
-    public static let alertDot: CGFloat = 5
-    public static let alertDots: CGFloat = 10
-    public static let alertDotsGap: CGFloat = 1
+    public static let stackDot: CGFloat = 5
+    public static let stackDots: CGFloat = 10
+    public static let stackDotsGap: CGFloat = 1
     public static let slotChipPaddingX: CGFloat = 12
 
     public static let workThickLine: CGFloat = 4
@@ -360,6 +359,50 @@ extension SpotTokens {
     public static let menuDragStart: CGFloat = 6
 
     public static let playgroundWindowSize = CGSize(width: 1120, height: 760)
+    public static let timelineWindowSize = CGSize(width: 1180, height: 760)
+    public static let timelineList: ClosedRange<CGFloat> = 300...420
+    public static let timelineRowIcon: CGFloat = 16
+    public static let timelineRowPicture: CGFloat = 20
+    public static let timelineIntroWidth: CGFloat = 340
+    public static let dialogInset: CGFloat = 20
+    public static let dialogTile: CGFloat = 28
+    public static let dialogGap: CGFloat = 16
+    public static let timelineRowBadge: CGFloat = 10
+    public static let timelineRowBadgeShift: CGFloat = 3
+    public static let timelineThumbRadius: CGFloat = 4
+    public static let timelineCardIcon: CGFloat = 48
+    public static let timelineFileIcon: CGFloat = 32
+    public static let timelineFileLimit = 6
+    public static let timelineShortText = 60
+    public static let timelineLongText = 280
+    public static let timelineTextHeight: CGFloat = 320
+    public static let timelineCardMinWidth: CGFloat = 380
+    public static let timelineFootPadding: CGFloat = 14
+    public static let timelineFootIcon: CGFloat = 20
+    public static let timelineFanWidth: CGFloat = 400
+    public static let timelineFanHeight: CGFloat = 220
+    public static let timelineFanLines = 6
+    public static let timelineFanLimit = 4
+    public static let timelineBadge: CGFloat = 26
+    public static let timelineBadgeSide: CGFloat = 4
+    public static let timelineBadgeRing: CGFloat = 2.5
+    public static let timelineFanTurns: [Double] = [0, -5, 4, -8]
+    public static let timelineFanShifts: [CGSize] = [.zero, CGSize(width: -18, height: -12), CGSize(width: 20, height: -20), CGSize(width: -26, height: -30)]
+    public static let timelineStageTop: CGFloat = 72
+    public static let timelineStageSide: CGFloat = 56
+    public static let timelineStageFoot: CGFloat = 200
+    public static let timelineMomentRadius: CGFloat = 18
+    public static let timelineBehindRise: CGFloat = 28
+    public static let timelineBehindShrink: CGFloat = 0.05
+    public static let timelineBehindFade: Double = 0.2
+    public static let timelineCardPadding: CGFloat = 28
+    public static let timelineCardWidth: CGFloat = 620
+    public static let timelineFootGap: CGFloat = 12
+    public static let timelineFootHeight: CGFloat = 64
+    public static let timelineButtonWidth: CGFloat = 120
+    public static let timelineShade: CGFloat = 28
+    public static let timelineDrop: CGFloat = 12
+    public static let timelineGap: CGFloat = 8
     public static let playgroundEditorMin: CGFloat = 320
     public static let playgroundStageMin: CGFloat = 380
     public static let playgroundHeaderPadding: CGFloat = 16
@@ -435,17 +478,21 @@ extension SpotTokens {
     public static let pageTileLightEnd: CGFloat = 0.55
     public static let pageBadge: CGFloat = 18
     public static let pageRowGap: CGFloat = 10
+    public static let canDoLabel: CGFloat = 52
+    public static let canDoFactGap: CGFloat = 10
     public static let pageRim: CGFloat = 0.5
     public static let pageGroupGap: CGFloat = 8
     public static let pageTitleGap: CGFloat = 4
     public static let pageLineGap: CGFloat = 1
     public static let pageTrailingGap: CGFloat = 8
     public static let pageValueGap: CGFloat = 12
-    public static let pageRecordHeight: CGFloat = 22
+    public static let pageRecordHeight: CGFloat = 24
     public static let pageRecordWidth: CGFloat = 132
     public static let pageRecordRing: CGFloat = 1
     public static let pageRecordClear: CGFloat = 5
     public static let pageRecordCorner: CGFloat = 5
+    public static let pageSwitchWidth: CGFloat = 44
+    public static let pageOpenFieldWidth = pageRecordWidth + pageValueGap + pageSwitchWidth
     public static let pageFieldWidth: CGFloat = 220
     public static let pageFieldHeight: CGFloat = 24
     public static let pageSecretInset: CGFloat = 4
@@ -467,8 +514,6 @@ extension SpotTokens {
     public static let pageSheetWidth: CGFloat = 460
     public static let pageSheetPadding: CGFloat = 24
     public static let pageSheetGap: CGFloat = 14
-    public static let pageSheetIcon: CGFloat = 48
-    public static let pageSheetTop: CGFloat = 6
     public static let pageWordsGapX: CGFloat = 24
     public static let pageWordsGapY: CGFloat = 8
     public static let pageWordsNumber: CGFloat = 18
@@ -572,8 +617,6 @@ extension SpotTokens {
     public static let pageTileColumns = 2
     public static let pageTypeSegments = 5
     public static let pageMenuFooterLines = 2
-    public static let pageExplainerIcon: CGFloat = 52
-    public static let pageFactSymbol: CGFloat = 28
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
     public static var hubStageAspect: CGFloat { width(columns: SpotSize.wide.columns) / height(rows: SpotSize.wide.rows) }
@@ -587,6 +630,8 @@ extension SpotTokens {
     public static let hubSlotRing: CGFloat = 1
     public static let hubSlotDash: CGFloat = 2
     public static let hubSlotInset: CGFloat = 4
+    public static let emptyCardRing: CGFloat = 1
+    public static let emptyCardDash: CGFloat = 3
     public static let hubSlotOfferWidth: CGFloat = 240
     public static let hubSlotOfferHeight: CGFloat = 260
     public static let pageTileBleed: CGFloat = 10
@@ -618,7 +663,7 @@ extension SpotTokens {
     public static let accountCardRing: CGFloat = 1.5
     public static let accountCardWidth: CGFloat = 320
     public static let accountCardHeight: CGFloat = 200
-    public static let accountCheckPause: Duration = .milliseconds(300)
+    public static let typingPause: Duration = .milliseconds(300)
     public static let storeFetchRest: Duration = .milliseconds(250)
     public static let chopMarkShadow: CGFloat = 5
     public static let chopMarkShadowDrop: CGFloat = 2

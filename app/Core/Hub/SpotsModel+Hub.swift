@@ -100,7 +100,7 @@ extension SpotsModel {
     public func openPage(ofSpot id: String) {
         asOnePress {
             guard hasSpot(id) else { return }
-            arrange()
+            openHub()
             guard isHubOpen else { return }
             hub.session.hasListFocus = false
             hub.open(picking: id)
@@ -109,7 +109,7 @@ extension SpotsModel {
 
     public func openStorePage(_ id: String) {
         asOnePress {
-            arrange()
+            openHub()
             guard isHubOpen else { return }
             hub.open(picking: id, in: hub.store.contains { $0.id == id } ? .store : .spots)
         }
@@ -166,7 +166,7 @@ extension SpotsModel {
 
     public func showStore(_ id: String?, search text: String?) async -> Bool {
         asOnePress {
-            arrange(at: .store)
+            openHub(at: .store)
             if id == nil, text == nil { openStore() }
         }
         guard id != nil || text != nil else { return hubStore != nil }
@@ -191,14 +191,14 @@ extension SpotsModel {
 
     public func showStore(source text: String) async -> Bool {
         let wasOpen = isHubOpen
-        arrange()
+        openHub()
         guard let store = hubStore, await store.show(source: text), let id = store.page?.id else { return false }
         return openFresh(id, wasOpen: wasOpen)
     }
 
     public func showStore(proposal: StoreProposal) async -> Bool {
         let wasOpen = isHubOpen
-        arrange()
+        openHub()
         guard let store = hubStore, await store.show(proposal: proposal), let id = store.page?.id else { return false }
         return openFresh(id, wasOpen: wasOpen)
     }
@@ -249,7 +249,7 @@ extension SpotsModel {
 
     public func keepColumns(list: CGFloat? = nil, pane: CGFloat? = nil) {
         if let list { hub.keep(list: list) }
-        if let pane, !hubDock.isMoving { hub.keep(pane: pane) }
+        if let pane { hub.keep(pane: pane) }
     }
 
     func readColumns() {
@@ -269,7 +269,6 @@ extension SpotsModel {
                 motion = hub.showPane(isShown)
             }, completion: { [hub] in hub.settlePane(motion) })
             takeCardsPlay()
-            if !isShown, hubDock == .movingIn || hubDock == .landed { settleDock() }
             if !isShown, tip != nil { tip = nil }
         }
     }
@@ -289,7 +288,19 @@ extension SpotsModel {
     private static let columnsKey = "hubColumns"
 
 
-    func openHub(at tab: HubTab) {
+    public func keepHub(window content: CGRect) {
+        hub.keep(window: content)
+    }
+
+    public func keepHubPanel(corner: CGPoint) {
+        hub.keep(panelCorner: corner)
+    }
+
+    public func keepCanvas(pane: CGRect) {
+        host.snap { hub.keep(canvas: pane) }
+    }
+
+    func loadHub(at tab: HubTab) {
         if !settingsBook.isOpen { settingsBook.open(at: nil) }
         takeHubItems()
         hub.reopen(in: HubSession(clock: runs.clock), at: tab)
@@ -312,6 +323,9 @@ extension SpotsModel {
                 hub.open(picking: tab == .spots ? row.spot : Self.item(of: row.spot == ReservedSetting.appSpot ? row.section ?? .general : .general), in: tab)
                 takePick()
                 settingsBook.point(at: row)
+            case .adding(let item):
+                showSettings(at: .row(item))
+                if let row = settingsBook.rows.row(item) { openNewItem(of: row) }
             case .search(let words):
                 hub.show(tab)
                 searchHub(words)
@@ -322,7 +336,7 @@ extension SpotsModel {
     func hubTab(of place: SettingsPlace) -> HubTab {
         switch place {
         case .page(.top(.attention)), .page(.spotOf): .spots
-        case .row(let item):
+        case .row(let item), .adding(let item):
             settingsBook.rows.row(item).map { $0.spot != ReservedSetting.appSpot && settingsBook.spots.standing($0.spot) != nil } == true ? .spots : .settings
         case .page, .search: .settings
         }
@@ -342,7 +356,7 @@ extension SpotsModel {
         let waiting = Dictionary(settingsBook.spots.waiting.map { ($0.id, $0.fix) }) { first, _ in first }
         let updates = Set(hubStore?.updates.map(\.id) ?? [])
         let mine = hubStore?.mine ?? [:]
-        let yours = entries
+        var yours = entries
             .filter { $0.item == nil && [.mine, .core].contains(origin(of: $0.spot)) }
             .sorted { $0.spot.comesBefore($1.spot) }
             .map { entry in
@@ -363,6 +377,17 @@ extension SpotsModel {
                 item.search = Self.foundItem(entry).searchText
                 return item
             }
+        let listed = Set(yours.map(\.id))
+        let turnedOff = lastScan.spots
+            .filter { $0.isOff && !listed.contains($0.id) && [.mine, .core].contains(origin(of: $0)) }
+            .sorted { $0.comesBefore($1) }
+            .map { spot in
+                var item = HubListItem(id: spot.id, kind: .spot(spot), title: spot.name, line: spot.subtitle ?? "")
+                item.location = origin(of: spot) == .core ? .openspot : .yours
+                item.isOff = true
+                return item
+            }
+        yours += turnedOff
         let had = Dictionary(yours.map { ($0.id, $0) }) { first, _ in first }
         let offered = (hubStore?.offered ?? []).map { card in
             var item = HubListItem(id: card.id, kind: .store(card.spot), title: card.spot.name, line: card.spot.subtitle ?? "")
@@ -402,6 +427,7 @@ extension SpotsModel {
         case .row(let row): settingsBook.reveal(row)
         case .spot:
             settingsBook.show(page ?? .spotOf(item.id))
+            settingsBook.readSettingItems(of: item.id)
             readAbout(item.id)
             storeWatch?.see(item.id)
         case .store: showAbout(item.id)

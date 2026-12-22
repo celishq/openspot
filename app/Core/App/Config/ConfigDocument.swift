@@ -87,7 +87,7 @@ public struct ConfigDocument: Equatable, Sendable {
             if line.isEmpty || line.hasPrefix("#") { continue }
             guard let equals = line.unicodeScalars.firstIndex(of: "=") else { throw fault("expected a key and a value") }
             let key = String(line.unicodeScalars[..<equals]).trimmingCharacters(in: .whitespaces)
-            guard !key.isEmpty, !key.contains(" ") else { throw fault("expected a key and a value") }
+            guard !key.isEmpty, !key.contains(" ") || key.count > 1 && key.hasPrefix("\"") && key.hasSuffix("\"") else { throw fault("expected a key and a value") }
             guard let value = Self.value(line.unicodeScalars[line.unicodeScalars.index(after: equals)...]) else { throw fault("\(key) has a value that cannot be read") }
             if isInSection {
                 guard sections[sections.count - 1][key] == nil else { throw fault("\(key) is set twice") }
@@ -117,6 +117,21 @@ public struct ConfigDocument: Equatable, Sendable {
         }
         if values[key] == nil { keys.append(key) }
         values[key] = value
+    }
+
+    mutating func change(section name: String, _ work: (inout Table) -> Void) {
+        let place = sections.firstIndex { $0.name == name }
+        var table = place.map { sections.remove(at: $0) } ?? Table(name)
+        work(&table)
+        if !table.keys.isEmpty { sections.insert(table, at: place ?? sections.endIndex) }
+    }
+
+    mutating func keep(_ value: Value?, as key: String, replacing isOwn: (Value) -> Bool) {
+        if let value {
+            if values[key] != value { set(key, to: value) }
+        } else if values[key].map(isOwn) == true {
+            remove(key)
+        }
     }
 
     public mutating func remove(_ key: String) {

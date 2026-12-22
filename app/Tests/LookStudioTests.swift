@@ -22,7 +22,18 @@ final class LookStudioTests: PanelCase {
         try script("a", toml: "title = 'A'", "")
         try script("b", toml: "title = 'B'", "")
         await model.reload()
-        model.arrange(at: .settings)
+        model.openHub(at: .settings)
+    }
+
+    func testASwitchOfSetupWearsTheSkinOfItsTheme() async throws {
+        try await arrange()
+        var skin = Skin(in: try temporaryFolder())
+        skin.material = .soft
+        let look = Look(theme: Theme(), skin: skin, cards: [:])
+
+        await ModelApp(model: model).take(SetupChange(name: "Work", left: "Personal", stopped: [], changed: []), look: look)
+
+        XCTAssertEqual(host.skins.last??.material, .soft)
     }
 
     func testAnEditOfASpotOffThePanelOpensNothing() async throws {

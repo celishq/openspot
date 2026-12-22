@@ -37,7 +37,7 @@ struct SkinStickerHandles: View {
     }
 
     private func release(_ id: String, at point: CGPoint, in shown: CGRect) -> Bool {
-        guard model.hub.place.view.contains(point), let stickers = shelf.skin?.on(frame).stickers.filter({ $0.part == part && !$0.hidden }) else { return false }
+        guard model.hub.paneFrame.contains(point), let stickers = shelf.skin?.on(frame).stickers.filter({ $0.part == part && !$0.hidden }) else { return false }
         let scale = shown.width / max(room.width, 1)
         guard scale > 0 else { return false }
         let inside = CGPoint(x: (point.x - shown.minX) / scale, y: (point.y - shown.minY) / scale)

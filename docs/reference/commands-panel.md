@@ -1,6 +1,6 @@
 # The panel and the app
 
-These commands drive the panel, its search and its sessions, and the app with its updates, themes and account:
+These commands drive the panel, its search and its sessions, and the app with its updates, themes, setups and account:
 
 ```sh
 openspot panel open
@@ -12,11 +12,13 @@ openspot app status
 | --------- | ---------------------------------------- |
 | `panel`   | Opens, drives and arranges the panel.    |
 | `search`  | Chooses what joins the search.           |
+| `alias`   | Keeps your words for what you open.      |
 | `session` | Moves between sessions.                  |
 | `app`     | Reads, quits and restarts the app.       |
 | `state`   | Backs up, restores and forgets Openspot. |
 | `update`  | Checks for and installs updates.         |
 | `theme`   | Makes, changes and uses themes.          |
+| `setup`   | Makes, changes and switches setups.      |
 | `account` | Makes and shows your account.            |
 
 ## The panel
@@ -278,6 +280,49 @@ Prints each item hidden from the panel's search, with its spot and title.
 </details>
 
 <details>
+<summary><code>alias list</code> — Lists your aliases.</summary>
+
+### alias list
+
+`openspot alias list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints each alias as `item`, with the `spot` and the `run` it opens and `found=false` when search doesn't show that.
+
+</details>
+
+<details>
+<summary><code>alias add</code> — Gives a spot or an item an alias.</summary>
+
+### alias add
+
+`openspot alias add <word> <id> [run]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Gives a spot, or with `run` one item of it, a word that puts it first in the panel's search.
+
+- The word starts with a letter and holds letters, digits, `-`, `_` or `.`. Capitals don't matter.
+- A word that opens something else moves, and the command prints what it opened before.
+- A spot or an item has one alias, so a new one takes the place of the old one.
+
+</details>
+
+<details>
+<summary><code>alias remove</code> — Removes an alias.</summary>
+
+### alias remove
+
+`openspot alias remove <word>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Removes an alias. What it opened stays.
+
+</details>
+
+<details>
 <summary><code>session open</code> — Opens the session of a timeline entry again.</summary>
 
 ### session open
@@ -345,8 +390,9 @@ Needs no use. Fails in a read. Any spot can run it.
 
 Opens the Hub at General under Installed, or at a place when one is given.
 
-- A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `attention`, `general`, `keys`, `look`,
-  `account`, `context-menu`, `developer` or `search/<words>`.
+- A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `add/<spot>/<key>`, `attention`, `general`,
+  `keys`, `look`, `account`, `context-menu`, `developer` or `search/<words>`.
+- `add/<spot>/<key>` opens the form that adds an item to a list setting.
 
 </details>
 
@@ -613,6 +659,113 @@ copies the theme and lays the picture on the copy, so your theme stays as it is.
 </details>
 
 <details>
+<summary><code>setup list</code> — Lists each setup.</summary>
+
+### setup list
+
+`openspot setup list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints an `item=<name>` record for each setup.
+
+- `used=true` marks the one in use.
+- `missing=<spot>` names each spot of its panel that isn't on this Mac.
+
+</details>
+
+<details>
+<summary><code>setup use</code> — Switches to a setup.</summary>
+
+### setup use
+
+`openspot setup use <name> [--yes]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Switches to a setup: its spots, their settings and secrets, and its theme.
+
+- It fails when a spot that the switch stops is running. `--yes` switches anyway.
+- A spot that isn't in the setup is off. A spot whose settings differ starts again with an empty cache.
+
+</details>
+
+<details>
+<summary><code>setup new</code> — Makes a setup and switches to it.</summary>
+
+### setup new
+
+`openspot setup new <name> [--empty] [--yes]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Copies the setup in use, and switches to the copy.
+
+- `--empty` starts with none of the spots you added.
+- `--yes` switches also while a spot that the switch stops is running.
+
+</details>
+
+<details>
+<summary><code>setup rename</code> — Renames a setup.</summary>
+
+### setup rename
+
+`openspot setup rename <name> <new name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Renames a setup.
+
+</details>
+
+<details>
+<summary><code>setup delete</code> — Moves a setup to the Trash.</summary>
+
+### setup delete
+
+`openspot setup delete <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Moves a setup to the Trash. The one in use stays, so switch to another first.
+
+- With only the one in use left, there are no setups again. Your panel stays as it is.
+
+</details>
+
+<details>
+<summary><code>setup clean</code> — Removes the missing spots from a setup.</summary>
+
+### setup clean
+
+`openspot setup clean <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Removes from a setup each spot that isn't on this Mac.
+
+</details>
+
+<details>
+<summary><code>setup share</code> — Writes a setup to a file you can send.</summary>
+
+### setup share
+
+`openspot setup share <name> [file] [--without <spot>]... [--dry-run]`
+
+Needs `app`. Fails in a read. Only you can run it.
+
+Writes a setup and its spots, signed by you, to a `.setup` file.
+
+- `file` is a path or a folder. With none, it writes `<name>.setup` in the current folder. It never replaces a file.
+- `--without` leaves a spot out, and `--dry-run` prints an `item=<id>` record for each spot that the file would hold. A dry run works in a read.
+- The file leaves out setting values, secrets and what the spots keep.
+- [`spot add`](commands-spots.md#spot-add) adds the file on another Mac.
+
+</details>
+
+<details>
 <summary><code>account show</code> — Prints the public facts of the account.</summary>
 
 ### account show
@@ -682,8 +835,11 @@ Needs `network`. Works in a read. Any spot can run it.
 Prints the `Authorization` header that signs one request to an `https` link as your account, a
 [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event. Give it the method and the body that you send. `--body -` reads the body from stdin.
 
-- A spot gets it only for a host of its [`[authorize]`](spot-toml.md#authorize), with no prompt.
-- Outside a spot, such as in Terminal, it signs with no prompt to a host that an installed spot names in `[authorize]`, since you agreed to it at the install. For any other host it asks for Touch ID or your password first.
+The event also carries your account's id and keys, in an `account` tag that holds the events of your
+[account's chain](spot-file.md#proof-records), oldest first. So a server still knows you after you replace your key.
+
+- A spot gets it only for a site that its [`[uses.network]`](spot-toml.md#usesnetwork) gives `authorize = true`, with no prompt.
+- Outside a spot, such as in Terminal, it signs to any host with no prompt.
 
 ```sh norun
 curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://usage.example.com/sql)" \

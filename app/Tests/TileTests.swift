@@ -47,7 +47,7 @@ final class TileTests: PanelCase {
     func testTheHubKeepsATileForEachSpotThatHoldsWhatTheTileShows() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         try await wait("the Store lists its spot", until: { self.model.hub.store.count == 1 })
         model.show(tab: .store)
 
@@ -63,7 +63,7 @@ final class TileTests: PanelCase {
     func testAFoldedGroupKeepsItsHeadAndNoTiles() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         let group = try XCTUnwrap(model.hub.groups.first)
 
         model.fold(group.id)
@@ -75,7 +75,7 @@ final class TileTests: PanelCase {
     func testATileScrolledOutOfTheWindowHasNoPlaceInIt() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.show(layout: .icon)
         model.hub.keep(bounds: CGRect(x: 0, y: 0, width: 900, height: 600))
         model.hub.keep(grid: layout(["alpha"], width: 300))
@@ -90,7 +90,7 @@ final class TileTests: PanelCase {
     func testAHiddenListHasNoTileAtAPoint() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         model.show(layout: .icon)
         model.hub.keep(grid: layout(["alpha"], width: 300))
         XCTAssertNotNil(model.hub.frame(inWindowOf: "alpha"))
@@ -106,7 +106,7 @@ final class TileTests: PanelCase {
         try script("alpha", toml: "title = 'Alpha'", "")
         try script("beta", toml: "title = 'Beta'", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         let told = Told()
         withObservationTracking { _ = model.hub.tiles } onChange: { told.count += 1 }
 

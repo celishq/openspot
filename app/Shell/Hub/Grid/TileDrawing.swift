@@ -71,6 +71,12 @@ struct TileDrawing: @MainActor Equatable {
     }
 
     private func drawMark() -> CGFloat {
+        let edge = drawStateMark()
+        guard let level = tile.level else { return edge }
+        return draw(note: level.title, before: edge < room.maxX ? edge : room.maxX) - SpotTokens.pageGroupGap
+    }
+
+    private func drawStateMark() -> CGFloat {
         if let area = getArea {
             NSColor(SpotTheme.ink.opacity(SpotTheme.fill).color).setFill()
             NSBezierPath(cgPath: Capsule().path(in: area).cgPath).fill()
@@ -79,7 +85,7 @@ struct TileDrawing: @MainActor Equatable {
         }
         var edge = room.maxX
         switch tile.mark {
-        case .installed: edge = draw(note: HubMark.installed.title, before: edge)
+        case .installed, .off: edge = draw(note: tile.mark?.title ?? "", before: edge)
         case .needsYou: edge = drawBadge()
         case .update, .changed: edge = draw(symbol: tile.mark?.symbol ?? "")
         case .running:

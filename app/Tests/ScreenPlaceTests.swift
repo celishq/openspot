@@ -17,18 +17,31 @@ final class ScreenPlaceTests: XCTestCase {
     func testAFloatCentresOnThePointerAndStaysWholeOnItsScreen() {
         let float = CGSize(width: 289, height: 200)
 
-        XCTAssertEqual(place.origin(of: float, under: CGPoint(x: 700, y: 500)), CGPoint(x: 555, y: 400))
-        XCTAssertEqual(place.origin(of: float, under: CGPoint(x: 1490, y: 960)), CGPoint(x: 1207, y: 738))
-        XCTAssertEqual(place.origin(of: float, under: CGPoint(x: -2550, y: -280)), CGPoint(x: -2560, y: -288))
+        XCTAssertEqual(place.origin(of: float, at: .pointer(CGPoint(x: 700, y: 500))), CGPoint(x: 555, y: 400))
+        XCTAssertEqual(place.origin(of: float, at: .pointer(CGPoint(x: 1490, y: 960))), CGPoint(x: 1207, y: 738))
+        XCTAssertEqual(place.origin(of: float, at: .pointer(CGPoint(x: -2550, y: -280))), CGPoint(x: -2560, y: -288))
+    }
+
+    func testAFloatAtTheTextCursorOpensJustUnderItsLineFromItsLeftEdge() {
+        let caret = CGRect(x: 400, y: 600, width: 1, height: 18)
+
+        XCTAssertEqual(place.origin(of: CGSize(width: 289, height: 200), at: .caret(caret)), CGPoint(x: 400, y: 395))
+    }
+
+    func testAFloatAtTheTextCursorNearTheFootOpensAboveItsLineAndStaysWhole() {
+        let float = CGSize(width: 289, height: 200)
+
+        XCTAssertEqual(place.origin(of: float, at: .caret(CGRect(x: 400, y: 150, width: 1, height: 18))), CGPoint(x: 400, y: 173))
+        XCTAssertEqual(place.origin(of: float, at: .caret(CGRect(x: 1400, y: 600, width: 1, height: 18))), CGPoint(x: 1207, y: 395))
     }
 
     func testADropdownHangsUnderItsMenuBarItemFromItsLeftEdge() {
-        XCTAssertEqual(place.origin(ofDropdown: CGSize(width: 289, height: 200), under: item), CGPoint(x: 1000, y: 733))
+        XCTAssertEqual(place.origin(of: CGSize(width: 289, height: 200), at: .menuItem(item)), CGPoint(x: 1000, y: 733))
     }
 
     func testADropdownNearTheEdgeStaysWholeOnTheScreenOfItsItem() {
-        XCTAssertEqual(place.origin(ofDropdown: CGSize(width: 289, height: 200), under: CGRect(x: 1450, y: 938, width: 33, height: 29)), CGPoint(x: 1207, y: 733))
-        XCTAssertEqual(place.origin(ofDropdown: CGSize(width: 289, height: 900), under: item), CGPoint(x: 1000, y: 86))
+        XCTAssertEqual(place.origin(of: CGSize(width: 289, height: 200), at: .menuItem(CGRect(x: 1450, y: 938, width: 33, height: 29))), CGPoint(x: 1207, y: 733))
+        XCTAssertEqual(place.origin(of: CGSize(width: 289, height: 900), at: .menuItem(item)), CGPoint(x: 1000, y: 86))
     }
 
     func testAToastHangsUnderTheItemInTheMenuBarOfTheScreenItBelongsTo() {

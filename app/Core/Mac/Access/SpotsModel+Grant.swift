@@ -21,7 +21,7 @@ extension SpotsModel {
         grantWatch = nil
         showGrantDrag()
         keepGrant()
-        if let ask = runs.accessSheet, runs.floating.contains(ask) { land(ask) }
+        if let ask = runs.sheet(for: .access), runs.floating.contains(ask) { land(ask) }
         readLocks()
         settingsBook.refresh()
     }
@@ -77,8 +77,9 @@ extension SpotsModel {
 
     private func start(_ next: AccessGrant, from source: String? = nil, isNew: Bool = true) -> Bool {
         grantWatch?.cancel()
-        let ask = runs.accessSheet
-        let inWindow = ask.map { !runs.floating.contains($0) && openSheetID != $0 } == true && settingsBook.isOpen && (isPanelHidden || isHubOpen)
+        let ask = runs.sheet(for: .access)
+        let inWindow = ask.map { !runs.floating.contains($0) && (isPanelOverHub || openSheetID != $0) } == true && settingsBook.isOpen && (isPanelHidden || hubState != .closed)
+        if inWindow, isPanelOverHub { returnToHub() }
         walk.begin(next, inWindow: inWindow)
         keepGrant()
         guard let next = grant else { return true }
@@ -103,7 +104,7 @@ extension SpotsModel {
         toast(ToastNote(words: done.name.map { "\($0) is ready" } ?? "Openspot can use \(MacAccess.names(done.steps))"), of: done.spot ?? "")
         guard let press else { return }
         if let id = done.spot { unlock(id) }
-        if openSheetID == runs.accessSheet { closeSheet(moving: false) }
+        if openSheetID == runs.sheet(for: .access) { closeSheet(moving: false) }
         guard let entry = entry(press) else { return }
         guard entry.kind.opensSheet, !entry.spot.opensToKeys else { return }
         runsByID[press]?.forgetAnswer()
@@ -125,7 +126,7 @@ extension SpotsModel {
 
     private func showStep(_ next: AccessGrant) {
         if grantPlace == .alert { return host.alert(next) }
-        if let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
+        if let ask = runs.sheet(for: .access) { runsByID[ask]?.showOnce() }
         if isPanelHidden, frontApp != Self.settingsApp { showWindow() }
     }
 
@@ -166,11 +167,11 @@ extension SpotsModel {
     }
 
     private var grantPlace: GrantPlace {
-        grant?.inWindow == true ? .alert : runs.accessSheet.map(runs.floating.contains) == true ? .floating : .panel
+        grant?.inWindow == true ? .alert : runs.sheet(for: .access).map(runs.floating.contains) == true ? .floating : .panel
     }
 
     private func showTries() {
-        if let ask = runs.accessSheet { runsByID[ask]?.showOnce() }
+        if let ask = runs.sheet(for: .access) { runsByID[ask]?.showOnce() }
     }
 
     private func ask(_ step: MacAccess) {

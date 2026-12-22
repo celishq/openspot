@@ -502,7 +502,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.press(try XCTUnwrap(sheet.panel?.parts.first))
         try await wait("the first frame") { sheet.panel?.parts.map(\.title) == ["half"] }
         let call = try XCTUnwrap(sheet.calls.first)
-        XCTAssertTrue(call.isAct)
+        XCTAssertEqual(call.kind, .work)
         XCTAssertEqual(call.handler, "go")
         sheet.close()
         runs.panelClosed()
@@ -553,7 +553,7 @@ final class SpotRunsCallTests: SpotRunsCase {
         sheet.open {}
 
         try await wait("the read") { sheet.panel?.parts.last?.title == "idle" }
-        XCTAssertEqual(sheet.calls.filter(\.isAct).first?.status?.fill, 0.5)
+        XCTAssertEqual(sheet.calls.filter { $0.kind == .work }.first?.status?.fill, 0.5)
     }
 
     func testANewValueStopsTheOlderCallOfThatPartAndNoOther() async throws {

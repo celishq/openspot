@@ -2,10 +2,11 @@ import Foundation
 
 public enum PanePreview: Equatable, Sendable {
     case place(spot: String, SpotPlace)
+    case alias(spot: String, word: String)
     case menu(Thing.ContentType)
     case look(ListedTheme)
 
-    public init?(of item: HubListItem?, pointed place: SpotPlace?, demo type: Thing.ContentType, look: ListedTheme?) {
+    public init?(of item: HubListItem?, pointed row: PointedPlace.Row?, alias word: String?, demo type: Thing.ContentType, look: ListedTheme?) {
         guard let item else { return nil }
         switch item.kind {
         case .page(.look):
@@ -14,6 +15,11 @@ public enum PanePreview: Equatable, Sendable {
         case .page(.contextMenu):
             self = .menu(type)
         case .spot:
+            if row == .alias, let word {
+                self = .alias(spot: item.id, word: word)
+                return
+            }
+            let place: SpotPlace? = if case .place(let place)? = row { place } else { nil }
             guard let shown = place ?? (item.isInSearch ? .search : nil), shown.hasPreview else { return nil }
             self = .place(spot: item.id, shown)
         default:
@@ -24,7 +30,7 @@ public enum PanePreview: Equatable, Sendable {
     public var isInPane: Bool {
         switch self {
         case .place(_, let place): place.isPreviewInPane
-        case .menu, .look: true
+        case .alias, .menu, .look: true
         }
     }
 }

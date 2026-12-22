@@ -61,7 +61,7 @@ extension SpotsModel {
     }
 
     private var recordedSetting: String {
-        guard let page = flow.current, page.spot == runs.shortcutSheet, let route = page.route else {
+        guard let page = flow.current, page.spot == runs.sheet(for: .shortcut), let route = page.route else {
             return SettingRow.item(AppSetting.panelKey.rawValue, of: ReservedSetting.appSpot)
         }
         return route

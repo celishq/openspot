@@ -48,7 +48,7 @@ device_rows() {
     return "headphones"
   }
   NF {
-    printf "device-%d\t%s%s\t\t%s\tparent=list\taction=bluetooth\tpress=Bluetooth Settings\t\001number=device-%d-level\tparent=device-%d\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), NR, NR, $3, ($3 <= 20 ? "color=bad" : "")
+    printf "device-%d\t%s%s\t\t%s\tparent=device-list\taction=bluetooth\tpress=Bluetooth Settings\t\001number=device-%d-level\tparent=device-%d\tvalue=%d\tmax=100\tvariant=ring\tunit=%%\t%s\n", NR, $1, ($2 == "" ? "" : ", " tolower($2)), symbol($1, $2), NR, NR, $3, ($3 <= 20 ? "color=bad" : "")
   }')
   printf '%s\n' "$rows" | openspot_items | /usr/bin/awk '{ gsub(/\001/, "\n"); print }'
 }

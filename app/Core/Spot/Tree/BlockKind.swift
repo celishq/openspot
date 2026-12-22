@@ -62,7 +62,7 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let all = [text, item, series, number, picture, toggle, slider, hotkey, choice, field, button]
 
-    static let lists = [items, peek, option, box]
+    static let lists = [items, peek, guide, option, box]
 
     static let wordsKinds = [text, item]
 
@@ -72,7 +72,6 @@ public struct BlockKind: Sendable, Equatable {
         Set((all + lists).map(\.word))
     }
 
-    static let roleKey = "role"
     static let recentsKey = "recents"
     static let hotkeysKey = "hotkeys"
     static let opensPeekKey = "peek"
@@ -206,7 +205,7 @@ public struct BlockKind: Sendable, Equatable {
         control: { .text($0.value("value") ?? "", placeholder: $0.value("placeholder"), isReadOnly: $0.flag("readonly") ?? false) },
         field: { block, name, label in
             let type: ItemForm.Field.Kind = block.value(variantKey) == ItemForm.Field.Kind.multiline.rawValue ? .multiline : .text
-            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"))
+            return ItemForm.Field(name: name, label: label, type: type, value: block.value("value"), required: block.flag("required"), placeholder: block.value("placeholder"), isReadOnly: block.flag("readonly") ?? false)
         }
     )
 
@@ -233,13 +232,15 @@ public struct BlockKind: Sendable, Equatable {
 
     public static let button = BlockKind(name: "button", keys: ["title", "icon", PeekAct.key, "wait", "close", "shortcut", "scope", "confirm", "placeholder"], presses: true)
 
-    public static let items = BlockKind(name: "items", word: "box", picks: { $0.value(roleKey) == "list" }, keys: boxKeys)
+    public static let items = BlockKind(name: "items", word: "box", picks: { BoxRole(of: $0) == .list }, keys: boxKeys)
 
     public static let option = BlockKind(name: "option", keys: ["title", "value", "icon", "color"])
 
-    public static let box = BlockKind(name: "box", keys: boxKeys)
+    public static let box = BlockKind(name: "box", keys: boxKeys, faults: BoxRole.faults)
 
-    public static let peek = BlockKind(name: "peek", word: "box", picks: { $0.value(roleKey) == "peek" }, keys: boxKeys)
+    public static let peek = BlockKind(name: "peek", word: "box", picks: { BoxRole(of: $0) == .peek }, keys: boxKeys)
+
+    static let guide = BlockKind(name: "guide", word: "box", picks: { BoxRole(of: $0) == .guide }, keys: boxKeys.union(["title", "detail"]))
 
     private static func range(of block: TextBlock) -> (low: Double, high: Double) {
         (block.number("min") ?? 0, block.number("max") ?? 100)

@@ -1,6 +1,6 @@
 # Use the keys of a spot
 
-Every spot answers to the same keys, so you learn them once. A key does the same on a card, an item or an attachment. Return does the main action, and `⌘` Return pastes into the
+Every spot answers to the same keys, so you learn them once. A key does the same on a card, an item or an attachment. Return opens or runs what you selected, and `⌘` Return presses the main button where one shows, and otherwise pastes into the
 app you were in. Adding `⇧` widens a key, so `⇧⌘Y` opens the whole Timeline and `⇧⌘C` copies a path or a link. No spot
 uses these keys for anything else.
 
@@ -8,7 +8,7 @@ uses these keys for anything else.
 | ---------- | ----------------------------------------------------------------------------- |
 | Return     | Runs the spot's main action and closes the panel, or opens its sheet.        |
 | `⌘,`       | Opens the spot's page in Settings: its settings, its shortcuts, where it shows and what it uses. |
-| `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. On the Clipboard card, it opens Clipboard History. |
+| `⌘Y`       | Opens the Timeline with `spot:<id>` typed, to show what the spot kept. Delete it to see every spot. |
 | `⇧⌘Y`      | Opens the Timeline, whatever card is selected. To change it, open Settings › Keyboard, and click it under In the Panel. |
 | `⌘P`       | Shows the whole text, picture, file or link of the selected item of a sheet. Page Up and Page Down (`fn` ↑ and `fn` ↓), or the trackpad, scroll long text. |
 | `⌘N`       | Makes a new entry, such as a link, in a spot that keeps them. It's also the first item of the sheet. |

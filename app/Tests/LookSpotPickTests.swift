@@ -7,7 +7,7 @@ final class LookSpotPickTests: PanelCase {
         try script("a", toml: "title = 'A'", "")
         try script("b", toml: "title = 'B'", "")
         await model.reload()
-        model.arrange(at: .settings)
+        model.openHub(at: .settings)
     }
 
     func testAClickOnACardWhileAppearanceShowsPicksThatSpotAndAClickAgainLetsItGo() async throws {

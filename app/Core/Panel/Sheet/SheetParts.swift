@@ -24,18 +24,23 @@ public struct SheetParts: Equatable, Sendable {
     public private(set) var placesSearch: Bool
     public private(set) var tree: ViewTree
     public private(set) var height: CGFloat
+    private var listHeight: CGFloat?
     public private(set) var pictureTimes: [String: Double]
     public private(set) var rows: [[String]]
     public private(set) var picks: [String: SpotItem]
     private var focusLines = FocusLines()
+    public private(set) var foot: [String] = []
+    private var footRow: String?
     public private(set) var selected: String?
     public private(set) var top: SheetTop
     public private(set) var variants: Set<Style.Variant>
 
-    public init(output: Frame, variants: Set<Style.Variant> = [.sheet, .dark]) {
+    public init(output: Frame, variants: Set<Style.Variant> = [.sheet, .dark], row: String? = nil) {
         let every = output.parts
         holdsParts = !every.isEmpty
-        shown = holdsParts ? output.tree.partIDs(shownIn: [variants]) : []
+        footRow = row
+        foot = output.tree.foot(of: row)
+        shown = holdsParts ? output.tree.partIDs(shownIn: [variants], adding: foot) : []
         self.variants = variants
         showsRows = output.showsRows
         placesSearch = output.placesSearch && holdsParts
@@ -64,36 +69,52 @@ public struct SheetParts: Equatable, Sendable {
         return times
     }
 
-    private static func height(of tree: ViewTree, shownIn variants: Set<Style.Variant>, room: CGFloat) -> CGFloat {
-        tree.height(in: SpotTokens.partsWidth, variants: variants).map { min($0, room) } ?? room
+    private static func height(of tree: ViewTree, adding foot: [String], shownIn variants: Set<Style.Variant>, room: CGFloat, list: CGFloat?) -> CGFloat {
+        tree.height(in: SpotTokens.partsWidth, variants: variants, known: KnownSizes(list: list), adding: foot).map { min($0, room) } ?? room
+    }
+
+    mutating func fit(_ list: ItemList) {
+        let height = list.lines.height
+        guard tree.holdsItems, height != listHeight else { return }
+        listHeight = height
+        place()
     }
 
     mutating func place(top: SheetTop? = nil) {
         if let top { self.top = top }
-        height = holdsParts ? Self.height(of: tree, shownIn: variants, room: self.top.partsRoom) : 0
-        focusLines = FocusLines(of: tree, parts: Set(shown), in: variants)
+        height = holdsParts ? Self.height(of: tree, adding: foot, shownIn: variants, room: self.top.partsRoom, list: listHeight) : 0
+        focusLines = FocusLines(of: tree, parts: Set(shown), in: variants, adding: foot)
+    }
+
+    mutating func showFoot(of row: String?) {
+        footRow = row
+        let next = tree.foot(of: row)
+        guard next != foot else { return }
+        foot = next
+        shown = tree.partIDs(shownIn: [variants], adding: foot)
+        place()
     }
 
     mutating func show(in variants: Set<Style.Variant>) {
         guard variants != self.variants else { return }
         self.variants = variants
-        shown = tree.partIDs(shownIn: [variants])
+        shown = tree.partIDs(shownIn: [variants], adding: foot)
         place()
     }
 
     public var inputs: [TextBlock.Field] {
-        tree.partIDs(shownIn: Frame.sheetPlaces).compactMap { id in part(id)?.value.map { .init(key: id, value: $0) } }
+        tree.partIDs(shownIn: Frame.sheetPlaces, adding: foot).compactMap { id in part(id)?.value.map { .init(key: id, value: $0) } }
     }
 
-    public var hint: String {
+    public var hint: HintWords {
         hint(stopping: { _ in false })
     }
 
-    public func hint(escape: String = "Close", stopping isRunning: (SpotPart) -> Bool, actions: Bool = false) -> String {
-        let keys = parts.compactMap { part in part.key.map { "\($0.label) \(isRunning(part) ? "Stop" : part.label)" } }
-        if actions { return (keys + ["\(ActionMenu.key) Actions"]).joined(separator: "   ") }
-        let close = parts.contains { $0.key == ActionKey(name: "escape") } ? [] : ["Esc \(escape)"]
-        return (keys + close).joined(separator: "   ")
+    public func hint(escape: String = "Close", stopping isRunning: (SpotPart) -> Bool, actions: Bool = false) -> HintWords {
+        let keys = parts.compactMap { part in part.key.map { HintWords.Group(key: $0.label, words: isRunning(part) ? "Stop" : part.label) } }
+        if actions { return HintWords(keys + [HintWords.Group(key: ActionMenu.key, words: "Actions")]) }
+        let close = parts.contains { $0.key == ActionKey(name: "escape") } ? [] : [HintWords.Group(key: "Esc", words: escape)]
+        return HintWords(keys + close)
     }
 
     public var drawsKeys: Bool {
@@ -202,7 +223,8 @@ public struct SheetParts: Equatable, Sendable {
         placesSearch = output.placesSearch && holdsParts
         tree = output.tree
         if let id, let kept { tree.set(kept, of: id) }
-        shown = tree.partIDs(shownIn: [variants])
+        foot = tree.foot(of: footRow)
+        shown = tree.partIDs(shownIn: [variants], adding: foot)
         pictureTimes = Self.pictureTimes(of: every)
         rows = output.rows
         picks = output.picks

@@ -41,6 +41,7 @@ value, or Not set. The type of a setting decides how the row looks, which is why
 - A `[file]` draws a list of folders, with a remove button on each and Add Folder….
 - Any other list, such as `[url]`, draws a text field that adds a value and a button that removes the selected one.
   Your spot gets one line for each value.
+- An `[item]` draws a section of rows that your spot gives; see [Keep a list of your own](#keep-a-list-of-your-own).
 - Any other type draws a text field. Return keeps the value, and an empty field removes it.
 
 [Types](../reference/spot-toml.md#types) lists every type.
@@ -71,6 +72,58 @@ openspot setting set zone Europe/London
 When a `text` setting has the name of one of your `[actions]`, such as Agenda's `calendars`, its row shows Choose…,
 which runs that change; see [setting change](../reference/commands-keep.md#setting-change).
 
+## Keep a list of your own
+
+Use an `[item]` setting for a list that your spot makes and keeps, such as the senders that may reach it, each made by a
+server. Your Settings page then shows a table of rows that your spot gives, with + and − under it.
+
+Senders keeps a name on each line of a file, and declares the list with an action of the same name:
+
+```toml
+title = "Senders"
+icon = "paperplane"
+
+[settings]
+senders = { type = "[item]", title = "Senders", description = "Each sender may send you alerts." }
+
+[actions.senders]
+
+[actions.add]
+
+[actions.remove]
+```
+
+```sh
+#!/bin/sh
+in=$(cat)
+file="$OPENSPOT_DATA/senders"
+touch "$file"
+case "$1" in
+  senders)
+    printf 'box=list\nrole=list\nnew=add\n\n'
+    printf 'button=add\ntitle=Add a Sender…\nscope=spot\n\n'
+    printf 'button=remove\ntitle=Remove\nshortcut=cmd+backspace\nscope=item\nconfirm=Removing the sender.\n\n'
+    while read -r name; do printf 'item=%s\nparent=list\ntitle=%s\nicon=paperplane\n\n' "$name" "$name"; done < "$file"
+    ;;
+  add)
+    { cat "$file"; echo "Sender $(($(wc -l < "$file") + 1))"; } > "$file.new"
+    mv "$file.new" "$file"
+    ;;
+  remove)
+    name=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.item=//p')
+    grep -vx "$name" "$file" > "$file.new"
+    mv "$file.new" "$file"
+    ;;
+esac
+```
+
+Openspot runs `senders` when people open the page, and shows a row for each item. + runs `add`, which may ask for a
+name in a [form](../act/forms.md). − or `⌘⌫` on the selected row shows Removing the sender., and once the time to undo
+ends, runs `remove` with the row's item. After each, Openspot runs `senders` again.
+The two actions have no `title` in `spot.toml`, since an action with one is also a command of the search and gets a
+shortcut under Open It.
+[`[item]`](../reference/spot-toml.md#item-the-rows-your-spot-gives) says what else reads the rows again.
+
 ## Set up after an install
 
 Use this to ask for settings as soon as people install your spot. A spot that lists `openspot.spot.install` in `[on]`
@@ -83,18 +136,18 @@ openspot.spot.install) openspot spot open "$OPENSPOT_ID" && openspot route push 
 Without such a run, Openspot only selects your card. [After an install](../reference/protocol.md#after-an-install) says
 which installs send the word.
 
-## Write only to some folders
+## Reach only some folders
 
-A spot writes only to its data folder and the temp folders. Use `files`, at the top of `spot.toml`, when your spot must
-write to other folders, such as caches it cleans:
+A spot reads and writes only its own folder, its data folder, the temp folders and what people give it. Use `files`, at the top of `spot.toml`, when your spot must
+reach other folders, such as caches it cleans:
 
 ```toml
 title = "Junk"
 files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
 ```
 
-The spot can then write to these folders, and people see them when they add your spot.
-[The sandbox](../../TRUST.md#the-sandbox) says what else they open. Only people change the list, in your spot's Settings; see [setting set](../reference/commands-keep.md#setting-set).
+The spot can then read and write these folders, and people see them when they add your spot.
+[The sandbox](../reference/sandbox.md) says what else they open. Only people change the list, in your spot's Settings; see [setting set](../reference/commands-keep.md#setting-set).
 [`files`](../reference/spot-toml.md#files) says how your spot gets it.
 
 ## See also

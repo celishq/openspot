@@ -26,6 +26,7 @@ extension SpotsModel {
 
     public func handleKey(_ key: ActionKey, editing: HubEditing) -> Bool {
         guard !isHubOpen || editing == .none || key.name == "escape" || key.isCommand && key.name.count == 1 else { return false }
+        guard key != ActionKey(name: "w", isCommand: true) || hasHubPage else { return false }
         return takeZoomKey(key) || handleKey(key)
     }
 
@@ -41,7 +42,7 @@ extension SpotsModel {
             switch turn {
             case .focus: hub.focusSearch()
             case .clear: searchHub("")
-            case .close: endArranging()
+            case .close: closeHub()
             case .follow: followSearch()
             }
         }
@@ -119,8 +120,8 @@ extension SpotsModel {
     var hubRows: [KeyRow] {
         guard isHubOpen else { return [] }
         return [
-            KeyRow("up", act: { [self] _ in hub.session.hasListFocus ? movePick(by: -1) : nil }),
-            KeyRow("down", act: { [self] _ in hub.session.hasListFocus ? movePick(by: 1) : nil }),
+            KeyRow("up", act: { [self] key in hub.session.hasListFocus ? movePick(by: -1, isRepeat: key.isRepeat) : nil }),
+            KeyRow("down", act: { [self] key in hub.session.hasListFocus ? movePick(by: 1, isRepeat: key.isRepeat) : nil }),
             KeyRow("k", command: true, act: { [self] _ in hub.session.hasListFocus && hub.pickedItem?.spot != nil ? openPickedMenu() : nil }),
             KeyRow(" ", act: { [self] _ in switchPicked() }),
             KeyRow("1", command: true, act: { [self] _ in showLayout(.list) }),
@@ -129,8 +130,8 @@ extension SpotsModel {
         ]
     }
 
-    func movePick(by step: Int) -> Bool {
-        hub.move(by: step)
+    func movePick(by step: Int, isRepeat: Bool = false) -> Bool {
+        hub.move(by: step, isRepeat: isRepeat)
         return true
     }
 

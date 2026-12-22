@@ -10,9 +10,9 @@ enum AttachmentCall: NounCall {
         CommandVerb(
             "add", "[--id <id>] [--for <time>] [input...]",
             rule: rule
-        ) { words in
-            guard words.rest.first == "clipboard" else { return Self.add(words.rest) }
-            return ClipboardCall.within(in: ClipboardCall.withinForm.fit(Array(words.rest.dropFirst()))).map(Self.clipboard)
+        ) { Self.add($0.rest) },
+        CommandVerb("add clipboard", "[--within <age>]", rule: rule) { words in
+            ClipboardCall.within(in: ClipboardCall.withinForm.fit(words.rest)).map(Self.clipboard)
         }
     ])
 
@@ -32,8 +32,8 @@ enum AttachmentCall: NounCall {
         }
         switch self {
         case .clipboard(let within):
-            guard caller.spot.uses.contains(.clipboard) else {
-                return { CommandAnswer(errors: "`openspot attachment add clipboard` needs `clipboard` in the `uses` of your spot.toml. Add it, then open the panel again.\n", code: 1) }
+            guard caller.spot.uses.contains(.clipboardRead) else {
+                return { CommandAnswer(errors: "`openspot attachment add clipboard` needs `clipboard-read` in the `uses` of your spot.toml. Add it, then open the panel again.\n", code: 1) }
             }
             return Self.addClipboard(context.mac.clipboard, within: within, images: context.places.clipboard, to: runs, from: caller)
         case .add(let words): return add(words, to: runs, from: caller, stdin: context.stdin)

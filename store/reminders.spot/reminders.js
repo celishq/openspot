@@ -110,11 +110,11 @@ function when(moment) {
 
 /** The tiles, three in a row: the one tile of a typed moment alone, else those whose title holds the typed text, with
  * no Someday when the reminder must keep a date. */
-function tileBlocks(now, moments, text, list, hasSomeday = true) {
+function tileBlocks(now, moments, text, hasSomeday = true) {
   const typed = text.trim()
   if (moments[typed]) {
     const moment = moments[typed]
-    return [{ item: iso(moment), parent: list, title: dayWords(moment, now), detail: `${moment.getHours()}:${two(moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" }]
+    return [{ item: iso(moment), title: dayWords(moment, now), detail: `${moment.getHours()}:${two(moment.getMinutes())}`, icon: "clock.fill", class: "bg-tile" }]
   }
   const query = typed.toLowerCase()
   const blocks = []
@@ -124,17 +124,14 @@ function tileBlocks(now, moments, text, list, hasSomeday = true) {
     const moment = said ? moments[said] : null
     if (said && !moment) continue
     if (today.includes(id) && daysFrom(now, moment) !== 0) continue
-    blocks.push({ item: id, parent: list, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" })
+    blocks.push({ item: id, title, detail: moment ? words(moment, now) : none, icon, class: "bg-tile" })
   }
   return blocks
 }
 
-/** The icon of a link or a text: the icon of a page's site, a link, or a quote; when cached, only an icon Openspot
- * kept. */
-async function iconOf(url, env, cached = false) {
-  if (!url) return "text.quote"
-  const read = await env.link.read(url, { cached }).catch(() => "")
-  return openspot.blocks(read)[0]?.icon || "link"
+/** The icon of a link or a text: a link, or a quote. Reminders reads your reminders, so it reaches no site. */
+async function iconOf(url) {
+  return url ? "link" : "text.quote"
 }
 
 /** What the sheet keeps: a link, a text, or the link of a reminder, with its title and the app it came from, or nil. */
@@ -156,15 +153,15 @@ function subjectOf(input) {
 /** The header of the sheet: what Return keeps and what happens to it. */
 async function header(subject, env) {
   if (subject.kind === "reminder") return { frame: "", title: `Change the date of “${subject.title}”`, detail: "Moves the reminder to the time you pick", icon: "calendar" }
-  if (subject.kind === "url" && subject.app) return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Closes the tab, and opens it again at the time you pick", icon: await iconOf(subject.url, env) }
-  if (subject.kind === "url") return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Opens the link again at the time you pick", icon: await iconOf(subject.url, env) }
+  if (subject.kind === "url" && subject.app) return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Closes the tab, and opens it again at the time you pick", icon: await iconOf(subject.url) }
+  if (subject.kind === "url") return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Opens the link again at the time you pick", icon: await iconOf(subject.url) }
   return { frame: "", title: `Remind me of “${subject.title}”`, detail: "Reminders reminds you at the time you pick", icon: "text.quote" }
 }
 
 /** The sheet on a subject: its header and the tiles; a reminder keeps a date, so it has no Someday. */
 async function subjectSheet(subject, now, choices, env, text = "") {
   const moments = await momentsOf([text.trim(), ...tileWords], now, choices, env)
-  return [await header(subject, env), { box: "list", role: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "list", subject.kind !== "reminder")]
+  return [await header(subject, env), { box: "list", role: "list", class: "grid grid-cols-3", children: tileBlocks(now, moments, text, subject.kind !== "reminder") }]
 }
 
 /** The open reminders of the list, or nil when Reminders has not been allowed yet. */
@@ -176,7 +173,7 @@ async function waitingIn(env) {
 
 /** The row of a waiting reminder, which holds only its link. */
 async function waitingRow(reminder, env) {
-  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: await iconOf(reminder.page, env, true), url: reminder.url, "data.title": reminder.title }
+  return { item: reminder.url, title: reminder.title, detail: reminder.due ? when(reminder.due) : "Someday", icon: await iconOf(reminder.page), url: reminder.url, "data.title": reminder.title }
 }
 
 /** The page of an empty list, as the basics page of Openspot shows its facts: a heading and its line, a fact with a
@@ -189,19 +186,21 @@ function emptyPage() {
   ]
   return [
     { frame: "", class: "gap-0" },
-    { box: "head", class: "gap-1.5 px-1.5 pt-2" },
-    { text: "title", parent: "head", class: "font-heading", value: "Nothing waiting yet" },
-    { text: "line", parent: "head", class: "font-subheading text-secondary", value: "Save it now. Get it back later." },
-    { box: "facts", class: "gap-4 px-1.5 pt-4" },
-    ...facts.flatMap(([id, icon, title, detail]) => [
-      { box: id, parent: "facts", class: "flex-row items-center gap-3" },
-      { picture: `${id}-icon`, parent: id, class: "size-4 shrink-0 text-accent", value: icon },
-      { box: `${id}-words`, parent: id, class: "grow" },
-      { text: `${id}-title`, parent: `${id}-words`, value: title },
-      { text: `${id}-detail`, parent: `${id}-words`, class: "font-detail text-secondary", value: detail },
-    ]),
-    { box: "foot", class: "gap-2 px-1.5 pt-6" },
-    { button: "open-list", parent: "foot", title: "Open Reminders", close: "false" },
+    { box: "head", class: "gap-1.5 px-1.5 pt-2", children: [
+      { text: "title", class: "font-heading", value: "Nothing waiting yet" },
+      { text: "line", class: "font-subheading text-secondary", value: "Save it now. Get it back later." },
+    ] },
+    { box: "facts", class: "gap-4 px-1.5 pt-4", children: facts.map(([id, icon, title, detail]) => (
+      { box: id, class: "flex-row items-center gap-3", children: [
+        { picture: `${id}-icon`, class: "size-4 shrink-0 text-accent", value: icon },
+        { box: `${id}-words`, class: "grow", children: [
+          { text: `${id}-title`, value: title },
+          { text: `${id}-detail`, class: "font-detail text-secondary", value: detail },
+        ] },
+      ] })) },
+    { box: "foot", class: "gap-2 px-1.5 pt-6", children: [
+      { button: "open-list", title: "Open Reminders", close: "false" },
+    ] },
   ]
 }
 
@@ -218,7 +217,7 @@ async function waitingPage(env, text = "") {
 /** The tiles alone, under the title of what another spot asks a time for. */
 async function pickSheet(now, choices, title, env, text = "") {
   const moments = await momentsOf([text.trim(), ...tileWords], now, choices, env)
-  return [title ? { frame: "", title } : { frame: "" }, { box: "tiles", role: "list", class: "grid grid-cols-3" }, ...tileBlocks(now, moments, text, "tiles")]
+  return [title ? { frame: "", title } : { frame: "" }, { box: "tiles", role: "list", class: "grid grid-cols-3", children: tileBlocks(now, moments, text) }]
 }
 
 /** The sheet: the tiles for another spot, the tiles on a subject, or what waits. */
@@ -259,11 +258,12 @@ async function sync(env) {
 }
 
 /** Makes a reminder of a link or a text in the list until the moment: a link has no alert and a timer brings it back,
- * and the tab it came from closes when its front tab still shows the link. */
+ * and the tab it came from closes when its front tab still shows the link. The link is in the notes too, since Reminders
+ * does not show the url of a reminder that an app adds. */
 async function keep(subject, until, env) {
   const time = { at: until === "someday" ? "none" : until, list: listOf(env.settings) }
   if (subject.kind === "url") {
-    await env.reminders.add(subject.title, { url: subject.url, noAlert: true, ...time })
+    await env.reminders.add(subject.title, { url: subject.url, notes: subject.url, noAlert: true, ...time })
     await sync(env)
     if (subject.app) {
       const closed = openspot.blocks(await env.browser.close(subject.app, { url: subject.url }).catch(() => ""))[0]

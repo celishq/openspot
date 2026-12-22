@@ -115,7 +115,7 @@ final class FlowNavigationTests: PanelCase {
 
         try await wait("the page of parts") { self.model.openParts?.parts.first?.title == "Detail" }
 
-        XCTAssertEqual(model.hint, "Esc Back")
+        XCTAssertEqual(model.hint.text, "Esc Back")
     }
 
     func testAStepSwapsThePageAtThePressAndHoldsACopyOfThePageItLeaves() async throws {

@@ -75,6 +75,7 @@ and the program prints what to show.
   - [Timeline and sessions](docs/reference/timeline-and-sessions.md)
   - [Spot stats](docs/reference/spot-stats.md)
 - [The .spot file](docs/reference/spot-file.md)
+- [The sandbox](docs/reference/sandbox.md)
 
 ## The model
 

@@ -53,6 +53,14 @@ extension SpotRun {
     }
 
     public var shownState: SpotState {
+        showing(state)
+    }
+
+    public var shownCardState: SpotState {
+        showing(cardState)
+    }
+
+    private func showing(_ state: SpotState) -> SpotState {
         guard let call = acts.first else { return state }
         return state.showing(title: call.status?.title, detail: call.status?.detail)
     }
@@ -71,8 +79,13 @@ extension SpotRun {
         act(message, key: Self.cardKey, as: Act(undo: before))
     }
 
-    public func setCardPart(_ id: String, to value: String?) {
-        guard let value else { return act(Message(id), key: Self.key(part: id)) }
+    public func pressCardPart(_ id: String) {
+        let node = state.face.node(id)
+        if let act = node?.part?.act, case .commands = act { return perform(act) }
+        act(Message(node?.part?.act?.word ?? id, inputs: stackPageInputs + (node?.block.carried ?? [])), key: Self.key(part: id))
+    }
+
+    public func setCardPart(_ id: String, to value: String) {
         state = state.setting(value, of: id)
         act(Self.setting(id, to: value), key: Self.key(part: id))
     }
@@ -92,7 +105,7 @@ extension SpotRun {
     }
 
     func startWaitingFiles() {
-        guard !waitingFiles.isEmpty, !calls.contains(where: \.isAct) else { return }
+        guard !waitingFiles.isEmpty, !calls.contains(where: { $0.kind == .work }) else { return }
         let (message, pipe) = waitingFiles.removeFirst()
         act(message, key: Self.cardKey, as: Act(ended: pipe?.ended), pipe: pipe)
     }
@@ -197,18 +210,18 @@ extension SpotRun {
         press(acting(action, item: item), ended: ended)
     }
 
-    func run(_ offer: ThingAction, with value: Thing, stream: (any ByteStream)? = nil) {
+    func run(_ offer: TakingAction, with value: Thing, stream: (any ByteStream)? = nil) {
         guard offer.takesPipe else { return press(offer.message(for: value)) }
         press(offer.message(for: value), pipe: pipe(for: offer, stream: stream ?? value.stream))
     }
 
-    func take(subject value: Thing, of offer: ThingAction, stream: (any ByteStream)?) {
-        take(subject: offer.message(for: value).inputs + (value.app.map { [.init(key: ThingAction.appInput, value: $0)] } ?? []))
+    func take(subject value: Thing, of offer: TakingAction, stream: (any ByteStream)?) {
+        take(subject: offer.message(for: value).inputs)
         guard offer.takesPipe else { return }
         subjectPipe = (offer.name, pipe(for: offer, stream: stream ?? value.stream))
     }
 
-    private func pipe(for offer: ThingAction, stream: any ByteStream) -> CallPipe {
+    private func pipe(for offer: TakingAction, stream: any ByteStream) -> CallPipe {
         let copy = offer.pipesOut ? ClipboardOutput() : nil
         let board = runs.api?.mac.clipboard
         return CallPipe(input: stream, output: copy?.output) { end in
@@ -389,8 +402,10 @@ extension SpotRun {
 
 extension SpotRun {
     public func call(_ action: String, inputs: [TextBlock.Field] = []) async throws -> [TextBlock.Field] {
-        let message = Message(action, inputs: inputs)
-        guard let output = try await answer(to: message, key: "call:\(action)", isPressed: false) else { return [] }
-        return output.outputs
+        try await frame(of: action, inputs: inputs)?.outputs ?? []
+    }
+
+    func frame(of action: String, inputs: [TextBlock.Field] = []) async throws -> Frame? {
+        try await answer(to: Message(action, inputs: inputs), key: "call:\(action)", isPressed: false)
     }
 }

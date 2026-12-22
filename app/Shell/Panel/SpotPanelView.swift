@@ -62,7 +62,7 @@ struct SpotPanelView: View {
                     model: model,
                     id: entry.id,
                     size: card.size,
-                    takesOffPanel: model.arranging == .quick && !card.isLifted && model.takesOffPanel(entry),
+                    takesOffPanel: model.isQuickArranging && !card.isLifted && model.takesOffPanel(entry),
                     sizes: model.isArranging && !card.isLifted ? model.sizes(of: entry) : [],
                     isResizing: model.resize?.id == entry.id,
                     isDragging: drag != nil
@@ -87,17 +87,6 @@ struct SpotPanelView: View {
         .contentShape(Rectangle())
         .modifier(SpotPointerMove(at: { model.point(at: .panel($0)) }, hover: { SpotSkinHands.shared.move(to: $0, in: model) }))
         .onDrop(of: [.fileURL], delegate: SpotPanelDrop(model: model, target: $dropTarget))
-        .overlay(alignment: .topLeading) {
-            if model.showsAlerts {
-                let place = model.alertPlace
-                AlertStackView(model: model)
-                    .modifier(SpotMenuDim(model: model, index: place.index))
-                    .modifier(motion(of: place, at: place.rect, id: AlertSheet.id))
-                    .spotShown(openID != AlertSheet.id)
-                    .allowsHitTesting(openID != AlertSheet.id)
-                    .transition(.opacity)
-            }
-        }
     }
 
     private func motion(of placement: SpotPlacement, at place: CGRect, id: String) -> SpotPushedCard {

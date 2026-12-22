@@ -23,6 +23,10 @@ protocol ScriptMode: AnyObject {
 }
 
 extension ScriptMode {
+    var isAsking: Bool {
+        run?.calls.contains(where: \.isAsking) ?? false
+    }
+
     func stop(_ call: ScriptCall) {}
 
     func settle() {}

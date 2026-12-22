@@ -3,10 +3,10 @@ openspot.value = function value(key, text) {
   return String(text || "").split("\n").filter((line) => line.startsWith(key + "=")).map((line) => read(line.slice(key.length + 1))).join("\n")
 }
 openspot.handle = function handle(handlers, name, input, env, done) {
-  const fail = (error) => done(false, error && error.message !== undefined ? String(error.message) : String(error))
+  const fail = (error) => done(false, error && error.message !== undefined ? String(error.message) : String(error), error && Number.isInteger(error.code) && error.code > 1 && error.code < 126 ? error.code : 1)
   let result
   try { result = handlers[name](input, env) } catch (error) { return fail(error) }
-  Promise.resolve(result).then((value) => done(true, openspot.answer(value)), fail)
+  Promise.resolve(result).then(openspot.answer).then((text) => done(true, text), fail)
 }
 openspot.answer = function answer(value) {
   const frame = (value) => {
@@ -22,7 +22,14 @@ openspot.answer = function answer(value) {
   if (value === undefined || value === null) return ""
   if (typeof value === "string") return value
   if (typeof value === "boolean") return value ? "true" : ""
-  if (Array.isArray(value)) return frame(value)
+  const flat = (blocks, parent) => blocks.flatMap((one) => {
+    if (Array.isArray(one)) return flat(one, parent)
+    const { children, ...block } = one || {}
+    if (parent !== undefined && block.parent !== undefined) throw new Error(`Block \`${Object.values(block)[0]}\` is inside \`${parent}\`, so remove its \`parent\`.`)
+    const [kind, ...keys] = Object.entries(block)
+    return [parent === undefined ? block : Object.fromEntries([kind, ["parent", parent], ...keys]), ...(children ? flat(children, kind[1]) : [])]
+  })
+  if (Array.isArray(value)) return frame(flat(value))
   return "out=\n" + frame(value)
 }
 openspot.env = function env(call, spec, bindings, settings, mac) {

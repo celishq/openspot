@@ -42,7 +42,8 @@ final class PanelDiskTests: PanelCase {
             kinds: { paths in
                 reads.add()
                 return FileKinds.Disk().read(paths)
-            }
+            },
+            servers: .test
         )
     }
 

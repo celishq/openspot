@@ -138,7 +138,7 @@ final class ItemsTests: PanelCase {
         try await open("box=devices\nrole=list\n\ntext=heading\nparent=devices\nvalue=Nearby\n\nbox=nearby\nparent=devices\n\nitem=mouse\nparent=nearby\ntitle=Mouse\n\nitem=keyboard\nparent=nearby\ntitle=Keyboard\n")
 
         let run = try XCTUnwrap(model.runsByID["items"])
-        XCTAssertEqual(run.sheetRect, SpotTokens.sheetRect(rows: 3, sections: 1, top: run.top))
+        XCTAssertEqual(run.sheetRect, SpotTokens.sheetRect(ListLines(rows: 3, sections: 1), top: run.top))
     }
 
     func testAButtonInsideTheListIsAnActOfTheRowsAndNotAPartOfTheSheet() {

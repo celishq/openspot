@@ -40,7 +40,7 @@ extension SpotsModel {
     }
 
     public var menuHome: MenuHome {
-        hubDock == .inHub ? .hub : .panel
+        isHubOpen ? .hub : .panel
     }
 
     public func pointSubmenu(row: Int) {
@@ -141,7 +141,7 @@ extension SpotsModel {
                 let fix: [CommandAction] = if case .failed(let failure) = chip.state, let fix = failure.fix { [.fix(fix.title)] } else { [] }
                 return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: fix, head: ThingHead(chip))
             }
-            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id, limit: .max) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
+            return ActionMenu(spot: target.entry.spot, item: nil, showsOpen: false, showsOwn: false, extras: takes(of: value, from: target.entry.spot.id) + (hasSettings(target.entry) ? [.settings] : []), head: ThingHead(value))
         }
         let isOpenList = openSheetID == target.entry.id
         return ActionMenu(
@@ -161,28 +161,29 @@ extension SpotsModel {
     }
 
     func extras(on target: Target) -> [CommandAction] {
+        let aliases: [CommandAction] = runs.sheet(for: .alias) == nil || aliasRow(of: target) == nil ? [] : [.alias]
         if openSheetID != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
             let playback: [CommandAction] = if peekPane.isPeeking, case .video = peekPane.peek?.look { [.playback(isPlaying: !peekPane.isPaused)] } else { [] }
-            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings
+            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings + aliases
         }
         let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
-        guard openSheetID == nil, target.item == nil else { return hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
+        guard openSheetID == nil, target.item == nil else { return aliases + hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
         let commands = spot.commands.filter { $0.id != spot.mainCommand }.map(CommandAction.command)
-        return opens + history + commands + hides
+        return opens + history + commands + aliases + hides
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {
-        Thing(row: item).map { takes(of: $0, from: id, limit: Self.thingActionLimit) } ?? []
+        Thing(row: item).map { takes(of: $0, from: id) } ?? []
     }
 
-    private func takes(of value: Thing, from id: String, limit: Int) -> [CommandAction] {
+    private func takes(of value: Thing, from id: String) -> [CommandAction] {
         indexSpots()
-        return commands.thingActions(of: value, matching: nil, limit: limit == .max ? limit : limit + 1, order: actionOrder(of: value)).filter { $0.spot != id }.prefix(limit).map { CommandAction.take($0.action, by: $0.spot) }
+        return commands.takingActions(of: value, order: actionOrder(of: value)).filter { $0.spot != id }.map { CommandAction.take($0.action, by: $0.spot) }
     }
 
     func holdOption(_ isHeld: Bool) {

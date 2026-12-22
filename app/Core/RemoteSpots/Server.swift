@@ -10,15 +10,12 @@ public struct Server: Equatable, Hashable, Sendable {
     public let url: URL
 
     init?(url: URL) {
-        guard let host = url.host(), !host.isEmpty, url.user() == nil, url.password() == nil else { return nil }
+        guard ServerAddress(url: url) != nil else { return nil }
         self.url = url
-        let scheme = url.scheme?.lowercased()
-        guard scheme == "https" || scheme == "http" && OpenspotServers.isLocal(self.host) else { return nil }
     }
 
     init?(text: String) {
-        let written = text.contains("://") ? text : (OpenspotServers.isLocal(text.split(separator: "/").first.map(String.init) ?? "") ? "http://" : "https://") + text
-        guard let url = URL(string: written.hasSuffix("/") ? String(written.dropLast()) : written) else { return nil }
+        guard let url = ServerAddress.url(of: text) else { return nil }
         self.init(url: url)
     }
 
@@ -38,14 +35,15 @@ public struct Server: Equatable, Hashable, Sendable {
 
     func answer(_ path: String, method: String, headers: [String: String] = [:], body: String? = nil, through fetch: Fetch, in session: URLSession, limit: Int = Fetch.byteLimit, authorize: Authorization? = nil) async -> (sent: URL, answer: FetchAnswer) {
         let declared = url.appendingPathComponent(path)
-        let sent = fetch.servers.reached(declared)
+        let sent = fetch.choice.reached(declared)
         return (sent, await fetch.answer(sent.absoluteString, method: method, headers: headers, body: body, in: session, limit: limit, authorize: authorize, declared: declared))
     }
 
     func read(_ path: String, through fetch: Fetch, authorize: Authorization?) async throws -> String {
-        let session = fetch.session()
-        defer { session.finishTasksAndInvalidate() }
-        switch await answer(path, method: "GET", through: fetch, in: session, authorize: await authorize?.reaching(self)).answer {
+        let answer = await fetch.configuration.withSession {
+            await answer(path, method: "GET", through: fetch, in: $0, authorize: await authorize?.reaching(self)).answer
+        }
+        switch answer {
         case .answered(200, _, _, let body): return body
         case .answered(let status, _, _, let body): throw SpotError.failed(1, refusal(status: status, body: body))
         case .failed(_, let why): throw SpotError.failed(1, why)

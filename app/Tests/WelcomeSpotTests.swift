@@ -72,7 +72,8 @@ final class WelcomeSpotTests: BuiltInCase {
 
         let output = try await read(page: "key")
 
-        try assertHead(output, "Choose your key", "It opens Openspot from any app.")
+        XCTAssertEqual(try part("guide.title", in: output).title, "Choose your key")
+        XCTAssertEqual(try part("guide.detail", in: output).title, "It opens Openspot from any app.")
         XCTAssertEqual(try part("key", in: output).control, .shortcut("option+space"))
         let use = try part("use", in: output)
         XCTAssertEqual(use.title, "Use this key")
@@ -80,9 +81,9 @@ final class WelcomeSpotTests: BuiltInCase {
         let record = try part("record", in: output)
         XCTAssertEqual(record.title, "Record another key")
         XCTAssertEqual(record.key, ActionKey(name: "backspace"))
-        XCTAssertEqual(output.tree.children, ["head", "body", "end"])
+        XCTAssertEqual(try node("guide", in: output).children, ["guide.head", "body", "guide.buttons"])
         XCTAssertEqual(try node("body", in: output).children, ["key"])
-        XCTAssertEqual(try node("end", in: output).children, ["use", "record"])
+        XCTAssertEqual(try node("guide.buttons", in: output).children, ["use", "record"])
         XCTAssertFalse(try part("key", in: output).asksToRecord)
     }
 

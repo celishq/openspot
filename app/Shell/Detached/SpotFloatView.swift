@@ -37,7 +37,7 @@ struct SpotFloatView: View {
         guard entry.kind.opensSheet else {
             return CGSize(width: SpotTokens.width(columns: entry.size.columns), height: SpotTokens.height(rows: entry.size.rows))
         }
-        return SpotTokens.floatSize(rows: run.shape.rows, perLine: run.shape.perLine, parts: run.panel, setsApart: run.shape.setsApart, sections: run.shape.sections)
+        return SpotTokens.sheetRect(run.lines, parts: run.panel, top: .bare).size
     }
 
     private func sheet(_ entry: SpotsModel.Entry, _ run: SpotRun, size: CGSize) -> some View {
@@ -63,7 +63,7 @@ struct SpotFloatView: View {
         HStack(spacing: SpotTokens.wordsGap) {
             SpotGlyph(entry: entry)
                 .modifier(SpotFileDragSource(items: run.list.shown, hasFiles: run.list.hasFiles, onDrop: { model.dragOut($0, of: id) }))
-            SpotSheetTitle(title: entry.shownState.title, subtitle: entry.shownState.subtitle)
+            SpotSheetTitle(title: run.shownState.title, subtitle: run.shownState.subtitle)
             Spacer(minLength: 0)
             if !isHung { SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) } }
         }

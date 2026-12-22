@@ -54,6 +54,7 @@ offers = ["actions on-panel, away"]
 
 [scripts.actions.actions.delete]
 title = "Move to Trash"
+destructive = true
 shortcut = "cmd+backspace"
 close = false
 offers = ["actions mine, away"]
@@ -81,6 +82,33 @@ close = false
 offers = ["actions mine, search"]
 when = "isInStore"
 confirm = "Removing your spot from the Store."
+
+[scripts.aliases]
+main = "aliases.js"
+title = "Aliases"
+icon = "character.cursor.ibeam"
+detail = "Open things with a short word"
+keywords = ["alias", "nickname", "abbreviation", "short word", "rename"]
+starts = "alias"
+
+[scripts.aliases.uses]
+spots = "Lists your spots, to pick what an alias opens."
+
+[scripts.aliases.uses.app]
+"alias list" = "Shows your aliases."
+"alias add" = "Keeps the alias you type."
+"alias remove" = "Removes an alias."
+
+[scripts.aliases.on]
+"openspot.sheet.open" = true
+
+[scripts.aliases.actions.word]
+
+[scripts.aliases.actions.save]
+
+[scripts.aliases.actions.new]
+
+[scripts.aliases.actions.delete]
 
 [scripts.import]
 main = "import.sh"
@@ -121,7 +149,7 @@ schedule = ["0 12 * * *"]
 
 [scripts.backup.settings]
 auto = { type = "choice", title = "Back up automatically", icon = "clock.arrow.circlepath", options = ["Never", "Daily", "Weekly"], default = "Never" }
-folder = { type = "text", title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
+folder = { type = "file", title = "Folder", icon = "folder", description = "The folder that keeps your backups" }
 keep = { type = "choice", title = "Backups to keep", icon = "square.stack.3d.up", description = "Older backups go to the Trash", options = ["1", "5", "10", "30", "All"], default = "10" }
 
 [scripts.backup.actions.backup]
@@ -148,7 +176,9 @@ title = "Send Feedback"
 icon = "bubble.left.and.exclamationmark.bubble.right"
 detail = "Tell us what to fix or add"
 keywords = ["feedback", "bug", "report", "idea", "contact", "support"]
-uses = { network = "Sends your feedback to Openspot." }
+
+[scripts.feedback.uses.network]
+"api.openspot.sh" = "Sends your feedback to Openspot."
 
 [scripts.feedback.bindings]
 feedback = { spot = "openspot-feedback" }
@@ -332,6 +362,22 @@ uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
 [scripts.themes.on]
 "openspot.sheet.open" = true
 
+[scripts.setups]
+main = "setups.sh"
+title = "Setups"
+icon = "square.on.square"
+detail = "Switch your panel and spots"
+keywords = ["setup", "work", "personal", "profile", "workspace"]
+places = ["card", "search"]
+uses = { app = "Reads and switches your setups.", spots = "Gets the spots that a setup misses." }
+
+[scripts.setups.on]
+"openspot.sheet.open" = true
+
+[scripts.setups.actions.next]
+title = "Next Setup"
+close = false
+
 [scripts.updates]
 main = "updates.sh"
 title = "Updates"
@@ -458,24 +504,18 @@ offers = ["attachments"]
 inputs.url = { type = "url", required = true, description = "The link to paste into the app in front" }
 
 [scripts.timeline]
-main = "timeline.js"
+main = "timeline-window.js"
 title = "Timeline"
 icon = "clock.arrow.circlepath"
-detail = "What you copied, newest first"
+detail = "What your spots kept, over time"
 keywords = ["timeline", "history"]
-uses = { timeline = "Shows the Timeline.", spots = "Reads the timelines of other spots.", clipboard = "Copies an entry.", paste = "Types an entry into your app." }
+uses = { timeline = "Opens, pauses and deletes from your Timeline." }
 
 [scripts.timeline.on]
-"openspot.sheet.open" = true
-"openspot.sheet.text" = true
-"openspot.sheet.more" = true
-search = true
 command = ["timeline"]
 
-[scripts.timeline.actions.sessions]
-title = "Recent Sessions"
-icon = "clock"
-close = false
+[scripts.timeline.actions.open]
+title = "Open Timeline"
 
 [scripts.timeline.actions.pause]
 title = "Pause Timeline for an Hour"
@@ -483,15 +523,10 @@ title = "Pause Timeline for an Hour"
 [scripts.timeline.actions.resume]
 title = "Resume Timeline"
 
-[scripts.timeline.actions.restore]
-
-
-[scripts.timeline.settings]
-keep = { type = "choice", title = "Keep for", icon = "calendar", options = ["7 days", "30 days", "90 days", "365 days"], default = "30 days" }
-in-search = { type = "bool", title = "Show in search", icon = "magnifyingglass", default = false }
-morning = { type = "choice", title = "Start the morning at", description = "Today's copies fold into Morning from this hour.", icon = "sunrise", options = ["4:00", "5:00", "6:00", "7:00", "8:00", "9:00"], default = "5:00" }
-afternoon = { type = "choice", title = "Start the afternoon at", description = "Today's copies fold into Afternoon from this hour.", icon = "sun.max", options = ["11:00", "12:00", "13:00", "14:00"], default = "12:00" }
-evening = { type = "choice", title = "Start the evening at", description = "Today's copies fold into Evening from this hour.", icon = "sunset", options = ["16:00", "17:00", "18:00", "19:00", "20:00"], default = "17:00" }
+[scripts.timeline.actions.delete-recent]
+title = "Delete the Last 15 Minutes"
+icon = "trash"
+confirm = "Deleting the last 15 minutes."
 
 [scripts.forget.actions.forget]
 
@@ -508,6 +543,29 @@ evening = { type = "choice", title = "Start the evening at", description = "Toda
 [scripts.new.actions.folder]
 
 [scripts.new.actions.guide]
+
+[scripts.setups.actions.clean]
+
+[scripts.setups.actions.create]
+close = false
+
+[scripts.setups.actions.delete]
+
+[scripts.setups.actions.get]
+
+[scripts.setups.actions.keep]
+close = false
+
+[scripts.setups.actions.rename]
+close = false
+
+[scripts.setups.actions.send]
+close = false
+
+[scripts.setups.actions.share]
+
+[scripts.setups.actions.stop]
+close = false
 
 [scripts.themes.actions.delete]
 

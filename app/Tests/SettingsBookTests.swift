@@ -72,7 +72,7 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .access)
         XCTAssertEqual(book.spots.standing("cups")?.lock.own, [.screen])
         XCTAssertEqual(book.spots.standing("cups")?.uses.first { $0.id == .screen }?.needs, [.screen])
-        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
+        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
         XCTAssertFalse(book.spots.all.contains { $0.id.hasPrefix("openspot/") && $0.spot.settings.isEmpty })
         XCTAssertEqual(try row("openspot/panel-key").kind, .key)
         XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
@@ -93,7 +93,7 @@ final class SettingsBookTests: PanelCase {
         try await wait("the spots and rows show") { book.spots.standing("cups") != nil }
         XCTAssertEqual(book.access.access(.screen)?.status, .unread)
         XCTAssertEqual(book.spots.standing("cups")?.readiness, .unread)
-        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen, .camera, .microphone, .input])
+        XCTAssertEqual(book.spots.standing("cups")?.accesses, [.screen])
         XCTAssertEqual(try row("cups/key.fill").title, "Fill")
         XCTAssertEqual(try row("openspot/panel-key").value, "ctrl+space")
         XCTAssertEqual(book.access.access(.screen)?.spots, ["cups"])
@@ -140,7 +140,7 @@ final class SettingsBookTests: PanelCase {
     func testAFocusDuringTheOpensReadAddsNoReadAndALaterFocusReadsThePermissionsAndTheLoginAgain() async throws {
         await model.reload()
         await model.lockRead?.value
-        model.arrange()
+        model.openHub()
         await model.storeOpening?.value
         try await wait("the arrange's read ends") { !book.isReading }
         let before = accesses.reads.filter { $0 == .screen }.count
@@ -262,8 +262,8 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(book.rows.rows(in: .keyboard).map(\.key), ["panel-key", "fix-key"])
-        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow", "registries", "stores"])
-        XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores"].contains($0.key) })
+        XCTAssertEqual(book.rows.rows(in: .developer).map(\.key), ["slow", "registries", "stores", "alerts-server"])
+        XCTAssertFalse(book.rows.rows(in: .general).contains { ["slow", "registries", "stores", "alerts-server"].contains($0.key) })
     }
 
     func testAStoreAddedInSettingsIsKeptInTheConfigAndRemovedAgain() async throws {
@@ -293,7 +293,7 @@ final class SettingsBookTests: PanelCase {
 
     func testAnOpenStoreReadsAgainWhenAStoreIsAdded() async throws {
         await model.reload()
-        model.arrange()
+        model.openHub()
         await model.storeOpening?.value
         await read()
         let store = try XCTUnwrap(model.hubStore)
@@ -316,7 +316,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testEachPlaceReadsBackFromItsWords() {
-        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .page(.top(.keyboard)), .row("openspot/panel-key"), .search("screen rec")]
+        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .page(.top(.keyboard)), .row("openspot/panel-key"), .adding("alerts/channels"), .search("screen rec")]
 
         XCTAssertEqual(places.map { SettingsPlace(place: $0.place) }, places)
         XCTAssertNil(SettingsPlace(place: "access/nothing"))
@@ -406,6 +406,29 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.rows.ownRows(of: "diary").map(\.key), ["books"])
     }
 
+    func testAListOfFilesThatTakesAppsIsARowThatPicksApps() async throws {
+        try script("last", toml: "title = 'Last'\n[settings]\nkeep = { type = '[file]', title = 'Apps', takes = ['app'] }", "")
+        await read()
+
+        let pick = try row("last/keep").pick
+        XCTAssertEqual(try row("last/keep").kind, .files)
+        XCTAssertEqual(pick.types, ["com.apple.application-bundle"])
+        XCTAssertEqual(pick.start, "/Applications")
+        XCTAssertEqual(pick.noun, "App")
+        XCTAssertEqual(pick.name(of: "/Applications/Zed.app"), "Zed")
+    }
+
+    func testAListOfFoldersPicksFolders() async throws {
+        try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
+        await read()
+
+        let pick = try row("shelf/folders").pick
+        XCTAssertEqual(pick.types, [])
+        XCTAssertNil(pick.start)
+        XCTAssertEqual(pick.noun, "Folder")
+        XCTAssertEqual(pick.name(of: "/a/Downloads"), "Downloads")
+    }
+
     func testAListOfFoldersIsARowOfPathsThatAFolderJoinsAndARemovalLeaves() async throws {
         try script("shelf", toml: "title = 'Shelf'\n[settings]\nfolders = { type = '[file]', title = 'Folders' }", "")
         await read()
@@ -428,7 +451,7 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         XCTAssertEqual(book.items(of: try row("junk/files")), ["/a/one", "/a/two"])
-        XCTAssertEqual(try row("junk/files").detail, "Junk writes only to these folders and the Trash.")
+        XCTAssertEqual(try row("junk/files").detail, "Junk reads and changes only these folders, and can move files to the Trash.")
         await book.remove("/a/one", from: try row("junk/files"))
         await book.remove("/a/two", from: try row("junk/files"))
 
@@ -993,9 +1016,20 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         let open = book.rows.openRows(of: "board", hasPanel: true)
-        XCTAssertEqual(open.map(\.place), [.panel, .float])
-        XCTAssertEqual(open.map(\.key?.key), ["open", "float"])
-        XCTAssertEqual(open[1].key?.title, "Float at the pointer")
+        XCTAssertEqual(open.map(\.place), [.panel, .search, .float])
+        XCTAssertEqual(open.map(\.key?.key), ["open", nil, "float"])
+        XCTAssertEqual(open[2].key?.title, "Float at the pointer")
+    }
+
+    func testASpotWithOnlyACardHasASwitchForTheSearchButNoneForItsItems() async throws {
+        try script("mug", toml: "title = 'Mug'\nplaces = ['card', 'menubar']", "")
+        await read()
+
+        let open = book.rows.openRows(of: "mug", hasPanel: true)
+
+        XCTAssertEqual(open.map(\.place).prefix(3), [.panel, .search, .menuBar])
+        XCTAssertEqual(try XCTUnwrap(open[1].toggle).value, "true")
+        XCTAssertNil(book.rows.row("mug/search-items"))
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
@@ -1005,7 +1039,7 @@ final class SettingsBookTests: PanelCase {
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
         XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["menubar"])
+        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["search", "menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
         XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")

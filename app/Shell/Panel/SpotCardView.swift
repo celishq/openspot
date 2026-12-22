@@ -9,12 +9,13 @@ struct SpotCardView: View, @MainActor Equatable {
     let takesDrag: Bool
     let isDropTarget: Bool
     let model: SpotsModel
+    var isInSearch = false
     var onTap: (() -> Void)?
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.entry == rhs.entry && lhs.size == rhs.size && lhs.index == rhs.index && lhs.isPressed == rhs.isPressed
             && lhs.takesDrag == rhs.takesDrag && lhs.isDropTarget == rhs.isDropTarget
-            && lhs.model === rhs.model
+            && lhs.isInSearch == rhs.isInSearch && lhs.model === rhs.model
     }
 
     private var shape: SpotRoundShape {
@@ -22,6 +23,23 @@ struct SpotCardView: View, @MainActor Equatable {
     }
 
     var body: some View {
+        if entry.spot.shape.isEmpty, model.isArranging {
+            emptyCard
+        } else {
+            card
+        }
+    }
+
+    private var emptyCard: some View {
+        words.padding(SpotTokens.padding)
+            .frame(width: SpotTokens.width(columns: size.columns), height: SpotTokens.height(rows: size.rows), alignment: .topLeading)
+            .background(SpotTheme.slotDash.dashedRing(of: shape, width: SpotTokens.emptyCardRing, dash: SpotTokens.emptyCardDash))
+            .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape)).allowsHitTesting(false))
+            .contentShape(shape)
+            .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
+    }
+
+    private var card: some View {
         ZStack(alignment: .topLeading) { content }
             .environment(\.spotIsOnSolid, isSolid)
             .environment(\.spotViewPlace, SpotViewPlace(model: model))
@@ -33,6 +51,11 @@ struct SpotCardView: View, @MainActor Equatable {
             .modifier(SpotGlass(shape: shape, isSolid: isSolid))
             .modifier(SpotSkinCard(id: entry.id, size: size, isPressed: showsPress))
             .overlay { SpotCardMark(model: model, entry: entry, size: size) }
+            .overlay(alignment: .bottom) {
+                if let count = pageCount {
+                    CardDots(model: model, spot: entry.id, count: count)
+                }
+            }
             .contentShape(shape)
             .onTapGesture { if let onTap { onTap() } else { model.tap(entry.id) } }
             .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
@@ -60,6 +83,11 @@ struct SpotCardView: View, @MainActor Equatable {
         } else {
             row
         }
+    }
+
+    private var pageCount: Int? {
+        guard drawsOwnCard, entry.state.face.draws(on: size), let count = entry.state.face.stack?.pages.count, count > 1 else { return nil }
+        return count
     }
 
     private var drawsOwnCard: Bool {
@@ -110,10 +138,13 @@ struct SpotCardView: View, @MainActor Equatable {
     }
 
     private var title: some View {
-        Text(entry.shownState.title)
-            .font(SpotType.title)
-            .modifier(SpotInk())
-            .lineLimit(1)
+        HStack(alignment: .firstTextBaseline, spacing: SpotTokens.aliasGap) {
+            Text(entry.shownState.title)
+                .font(SpotType.title)
+                .modifier(SpotInk())
+                .lineLimit(1)
+            SpotAliasWord(model: model, entry: entry.id, isInSearch: isInSearch)
+        }
     }
 
     private func detail(_ text: String) -> some View {

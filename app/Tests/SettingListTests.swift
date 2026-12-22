@@ -56,7 +56,9 @@ final class SettingListTests: XCTestCase {
             Row(item: "weather/open", key: "open", title: "Open", value: "ctrl+option+w", kind: "key", section: "spot"),
             Row(item: "weather/key.refresh", key: "key.refresh", title: "Refresh", value: nil, kind: "key", section: "spot"),
             Row(item: "weather/float", key: "float", title: "Float at the pointer", value: nil, kind: "key", section: "spot"),
-            Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot")
+            Row(item: "weather/search", key: "search", title: "Show in the search", value: "true", kind: "toggle", section: "spot"),
+            Row(item: "weather/menubar", key: "menubar", title: "Show in the menu bar", value: "false", kind: "toggle", section: "spot"),
+            Row(item: "weather/alias", key: "alias", title: "Alias", value: nil, kind: "field", section: "spot")
         ]
     }
 
@@ -95,7 +97,8 @@ final class SettingListTests: XCTestCase {
             Row(item: "openspot/auto-update", key: "auto-update", title: "Update automatically", value: "true", kind: "toggle", section: "general"),
             Row(item: "openspot/theme", key: "theme", title: "Theme", value: ThemeFolder.builtInName, kind: "choice", section: "look"),
             Row(item: "openspot/registries", key: "registries", title: "Handle registries", value: nil, kind: "list", section: "developer"),
-            Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer")
+            Row(item: "openspot/stores", key: "stores", title: "Stores", value: nil, kind: "list", section: "developer"),
+            Row(item: "openspot/alerts-server", key: "alerts-server", title: "Alerts", value: nil, kind: "field", section: "developer")
         ])
     }
 
@@ -172,6 +175,17 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(menuBar.code, 1)
         XCTAssertEqual(menuBar.errors, "notes does not name \"menubar\" in its places, so it cannot show in the menu bar.\n")
         XCTAssertEqual(places.config.read().arrangement.menuBar, [])
+    }
+
+    func testATextThatIsTheSavedOneIsNoDraft() {
+        func row(_ value: String?) -> SettingRow {
+            SettingRow(spot: "notes", name: "Notes", key: "alias", title: "Alias", value: value, kind: .field, section: nil, icon: "gear")
+        }
+
+        XCTAssertNil(row(nil).draft(""))
+        XCTAssertNil(row("n").draft("n"))
+        XCTAssertEqual(row("n").draft(""), "")
+        XCTAssertEqual(row(nil).draft("n"), "n")
     }
 
     func testAnUnknownSpotFails() async throws {

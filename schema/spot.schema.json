@@ -12,6 +12,9 @@
         "confirm" : {
           "type" : "string"
         },
+        "destructive" : {
+          "type" : "boolean"
+        },
         "detail" : {
           "type" : "string"
         },
@@ -44,19 +47,12 @@
         },
         "takes" : {
           "items" : {
-            "enum" : [
-              "image",
-              "video",
-              "audio",
-              "text",
-              "link",
-              "color",
-              "file",
-              "folder",
-              "spot"
-            ]
+            "type" : "string"
           },
           "type" : "array"
+        },
+        "timeout" : {
+          "type" : "string"
         },
         "title" : {
           "type" : "string"
@@ -189,6 +185,9 @@
         "edits" : {
           "$ref" : "#/$defs/texts"
         },
+        "enabled" : {
+          "type" : "boolean"
+        },
         "events" : {
           "additionalProperties" : {
             "additionalProperties" : {
@@ -203,6 +202,13 @@
             "type" : "string"
           },
           "type" : "array"
+        },
+        "float-at" : {
+          "enum" : [
+            "pointer",
+            "text-cursor"
+          ],
+          "type" : "string"
         },
         "icon" : {
           "$ref" : "#/$defs/texts"
@@ -240,12 +246,29 @@
           "type" : "object"
         },
         "size" : {
-          "enum" : [
-            "small",
-            "wide",
-            "square",
-            "strip",
-            "large"
+          "anyOf" : [
+            {
+              "enum" : [
+                "small",
+                "wide",
+                "square",
+                "strip",
+                "large"
+              ]
+            },
+            {
+              "items" : {
+                "enum" : [
+                  "small",
+                  "wide",
+                  "square",
+                  "strip",
+                  "large"
+                ]
+              },
+              "minItems" : 1,
+              "type" : "array"
+            }
           ]
         },
         "starts" : {
@@ -286,6 +309,12 @@
           "type" : "string"
         },
         "options" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "takes" : {
           "items" : {
             "type" : "string"
           },
@@ -335,7 +364,8 @@
         "[choice]",
         "attachment",
         "[attachment]",
-        "pipe"
+        "pipe",
+        "[item]"
       ]
     },
     "uses" : {
@@ -365,6 +395,9 @@
         "clipboard" : {
           "type" : "string"
         },
+        "clipboard-read" : {
+          "type" : "string"
+        },
         "color" : {
           "type" : "string"
         },
@@ -384,6 +417,9 @@
           "type" : "string"
         },
         "power" : {
+          "type" : "string"
+        },
+        "record" : {
           "type" : "string"
         },
         "reminders" : {
@@ -438,6 +474,9 @@
     "edits" : {
       "$ref" : "#/$defs/texts"
     },
+    "enabled" : {
+      "type" : "boolean"
+    },
     "events" : {
       "additionalProperties" : {
         "additionalProperties" : {
@@ -452,6 +491,13 @@
         "type" : "string"
       },
       "type" : "array"
+    },
+    "float-at" : {
+      "enum" : [
+        "pointer",
+        "text-cursor"
+      ],
+      "type" : "string"
     },
     "icon" : {
       "$ref" : "#/$defs/texts"
@@ -495,12 +541,29 @@
       "type" : "object"
     },
     "size" : {
-      "enum" : [
-        "small",
-        "wide",
-        "square",
-        "strip",
-        "large"
+      "anyOf" : [
+        {
+          "enum" : [
+            "small",
+            "wide",
+            "square",
+            "strip",
+            "large"
+          ]
+        },
+        {
+          "items" : {
+            "enum" : [
+              "small",
+              "wide",
+              "square",
+              "strip",
+              "large"
+            ]
+          },
+          "minItems" : 1,
+          "type" : "array"
+        }
       ]
     },
     "starts" : {

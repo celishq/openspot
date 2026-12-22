@@ -62,12 +62,13 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 | Key        | Value            | Default          | Is                                              |
 | ---------- | ---------------- | ---------------- | ----------------------------------------------- |
 | `title`    | text             | the spot's title | The title of the card and of the sheet.         |
-| `detail`   | text             | none             | The line under that title.                      |
+| `detail`   | text             | the spot's `detail` | The line under that title. Empty, as `detail=`, shows none. |
 | `icon`     | an icon          | the spot's icon  | The icon of the sheet's header and of the card. |
 | `class`    | classes          | none             | The classes of the whole sheet.                 |
 | `active`   | bool             | `false`          | `true` while your spot's thing is on, such as a timer. With no value, it is `true` while a program that your spot left running in the background runs. |
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
 | `wait`     | text             | none             | What Save says while a form is sent.            |
+| `rows`     | 1 to 4           | the card's size  | The height of the card, in rows.                |
 
 #### When the head's keys show
 
@@ -76,6 +77,10 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
   prints it runs, where it breathes.
 - With `class`, the frame has a layout.
 - With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
+- `rows` keeps the width of the card's [size](spot-toml.md#size). The card grows or shrinks when a frame changes it.
+- A `frame=` with no `title`, `detail` or `icon` takes no room on the panel when no block follows it, or when each block
+  that follows has the class `card:hidden`. Arrange shows the card as a dashed outline. [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something)
+  shows one. When a frame turns empty, with no block at all, while its sheet is open, the sheet closes.
 - When several blocks show on the card or in the menu bar, the first one leads.
 
 ## Selected blocks
@@ -83,7 +88,7 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 People select a block with the arrow keys or the pointer.
 
 - `←` and `→` move along a row or a line of a grid, and `↑` and `↓` move between lines.
-- An `item` is selectable unless it has `selectable=false`.
+- An `item` is selectable unless it has `selectable=false` or sits in a [guide](#boxes).
 - Another kind is selectable with `selectable=true`. It then takes `action`, `wait` and `close`, as an [item](#items)
   does.
 - A selected block has a `⌘K` menu.
@@ -99,12 +104,15 @@ A `box` lays out its children in the order you print them.
 
 | Key          | Value            | Default | Is                                                |
 | ------------ | ---------------- | ------- | ------------------------------------------------- |
-| `role`       | `list` or `peek` | none    | Makes it the list of the frame, or a peek.        |
+| `role`       | `list`, `peek`, `stack` or `guide` | none | Makes it the list of the frame, a peek, a stack or a guide, as below. |
+| `title`      | text             | none    | On a guide, its heading.                          |
+| `detail`     | text             | none    | On a guide, the line under its heading.           |
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
 | `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
 | `new`        | an action id     | none    | On a list, the action that makes a new item.      |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
+| `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
 
 ```ini
 frame=
@@ -156,6 +164,32 @@ detail=postgres
   with an item titled by that action, selected, so Return runs it. When the search finds nothing and the action takes
   text, Return runs it with the search as its first text input.
 
+#### Rules of a stack
+
+- `role=stack` makes each child `box` a page of the card. The card shows one page at a time, with a dot for each page
+  under it.
+- While the card is selected, `←` and `→` turn the pages, and leave the stack at its first and last page for the next
+  card. A swipe with two fingers and a click on a dot turn them too.
+- A frame holds one stack, and a stack shows its first 20 pages.
+- A page keeps its place when your spot prints the frame again, as long as its `box` keeps its id.
+- A button, a key and a [`hint:`](classes.md#prefixes) block of a page work only while the page shows. A press of a
+  button of the card sends the shown page's id as `input.openspot.item`, then the button's `data.<key>`.
+- With `action=route push <route>` on a page, Return opens that sheet while the page shows. A sheet that a page or its
+  button pushes has your first sheet behind it when the stack has more than one page.
+- On the sheet, a stack lays out its pages as a `box` does.
+
+#### Rules of a guide
+
+- `role=guide` makes the box a page that says how to start: a large heading, a row for each `item` in it, any other
+  blocks in it, then its buttons. [Show people how to start](../show/a-layout.md#show-people-how-to-start) builds one.
+- Openspot sets the sizes, the gaps and the colours of the heading, the rows and the buttons. A `class`
+  on the guide or on an item adds to them.
+- An item shows its `icon`, its `title` and its `detail`. People can't select it or find it, and its other keys do
+  nothing.
+- A `frame=` with a guide needs no `class`.
+- With `class=card:hidden` on the guide, its rows and buttons take no room on the panel either.
+- An Openspot older than the guide shows only its rows, as a list.
+
 ## Items
 
 An `item` is one entry of a list. A press runs `press`, or its `action`.
@@ -178,7 +212,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
 | `wait`        | text                                                 | none    | What it says while its press waits.   |
 | `close`       | bool                                                 | `true`  | `false` keeps the panel open after a press. |
-| `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). |
+| `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). An item of a [guide](#boxes) never is. |
 | `selected`    | bool                                                 | `false` | `true` selects it first.              |
 | `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
 
@@ -376,12 +410,21 @@ confirm=Clearing all.
 
 - A button that acts on no item shows its `wait` in the sheet's foot.
 - `shortcut` takes `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`.
+- On a card, `shortcut=cmd+return` and `shortcut=backspace` take the key while the card is selected. Return still opens
+  the card, so no button takes Return alone.
+- On a card, a button with `grow` or a fill, such as `bg-accent`, fills its room and shows its key while the card is
+  selected. Any other button is a chip, and the hint names its key.
+- In a sheet, a button whose `parent` is an item and that fills, with `grow` or a fill, shows in a row at the sheet's
+  foot while its item is selected. `↓` from the last item reaches it, and Return presses the selected one. A press sends
+  the button's own `data.*`, so give it what names its item. Return on the item still runs the item's `action`.
 - `scope=item` makes the button an action of the `⌘K` menu of the selected block. `scope=spot` makes it an action of
   the spot's menu.
 - With `placeholder`, the button is a command that takes typed text, such as `45`.
 - A button is an action of the `⌘K` menu when it has a `scope`, sits in the list or a peek, or is in a frame with no
   layout. Anywhere else, it draws where the layout puts it.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
+- In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`; see
+  [Name Save](../act/forms.md#name-save).
 - A press sends each `data.<key>` as `input.openspot.item.data.<key>`, after the data of the selected item. With
   `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the wait.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.

@@ -16,8 +16,8 @@ struct AccountKeyStep: AccountStep {
         }
         .padding(SpotTokens.pagePhrasePadding)
         .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: SpotRoundShape(radius: SpotTokens.pagePhraseCorner))
-        buttons(leading: { Button("Replace Key…") { step = .replace } }, cancel: "Close") {
-            EmptyView()
+        buttons(leading: { Button("Replace Key…") { step = .replace } }, cancel: nil) {
+            Button("Close") { step = nil }
         }
     }
 }

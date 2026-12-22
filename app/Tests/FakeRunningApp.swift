@@ -54,6 +54,18 @@ actor FakeRunningApp: RunningApp {
         running = nil
     }
 
+    private var openWork: [String: OpenWork] = [:]
+
+    func run(_ name: String, as id: String) {
+        openWork[id] = OpenWork(name: name)
+    }
+
+    func prepareSwitch() -> [String: OpenWork] {
+        openWork
+    }
+
+    func offer(_ needed: [Spot], of spot: String) {}
+
     func spotsChanged() {
         spotChanges += 1
     }
@@ -185,6 +197,10 @@ actor FakeRunningApp: RunningApp {
     func editTheme(of spot: String?, picture: URL?) -> Bool {
         opened.append((["theme"] + [spot, picture?.lastPathComponent].compactMap { $0 }).joined(separator: " "))
         return spot != "gone"
+    }
+
+    func openTimeline(spot: String?) {
+        opened.append(spot.map { "timeline \($0)" } ?? "timeline")
     }
 
     func playground(at place: PlaygroundPlace?) -> Bool {

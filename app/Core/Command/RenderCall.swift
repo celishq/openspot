@@ -8,6 +8,7 @@ public enum RenderCall: NounCall {
     case store(String, scene: StoreScene)
     case settings(at: String?, path: String, isLight: Bool, isSmallest: Bool = false)
     case playground(at: PlaygroundPlace?, path: String, isLight: Bool)
+    case timeline(path: String, isLight: Bool)
 
     private static let rule = CallRule(flags: .ownProcess)
 
@@ -65,6 +66,10 @@ public enum RenderCall: NounCall {
             let at = words.fit?.value("--at")
             guard let fit = words.fit, fit.rest.count == 1, at == nil || at.flatMap(PlaygroundPlace.init(place:)) != nil else { return nil }
             return Self.playground(at: at.flatMap(PlaygroundPlace.init(place:)), path: fit.rest[0], isLight: fit.has("--light"))
+        },
+        CommandVerb("timeline", "[--light] <file.png>", rule: rule) { words in
+            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
+            return Self.timeline(path: fit.rest[0], isLight: fit.has("--light"))
         }
     ])
 

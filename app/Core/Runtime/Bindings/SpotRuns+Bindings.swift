@@ -9,6 +9,7 @@ extension SpotRuns {
             return .failed("\(spot.name) binds \(binding.name) to the spot \(binding.spot), which is not installed. Install \(binding.spot), or remove \(binding.name) from the [bindings] of its spot.toml.")
         }
         let bound = spotRun.spot
+        if let refusal = Self.join(of: spot, and: bound) { return .refused(refusal) }
         let action: Manifest.Action
         let pipe: CallPipe?
         do {
@@ -81,6 +82,11 @@ extension SpotRuns {
 
     static let chainLimit = 4
 
+    nonisolated static func join(of spot: Spot, and other: Spot) -> String? {
+        guard !SpotReach(spot: spot).joins(SpotReach(spot: other)) else { return nil }
+        return "Openspot keeps \(spot.name) and \(other.name) apart, since together they could send what one of them reads."
+    }
+
     func waitsInRun(_ id: String) -> Bool {
         runWaits[id] != nil
     }
@@ -100,7 +106,7 @@ extension SpotRuns {
         let chain = (request?.chain ?? []) + [spot.id]
         let source = OwnedSheet.owner(of: spot.id) == nil ? spot.id : editor?.id
         for run in byID.values where OwnedSheet.owner(of: run.spot.id) == nil || run.isInView {
-            for binding in run.spot.bindings where binding.spot == source {
+            for binding in run.spot.bindings where binding.spot == source && Self.join(of: spot, and: run.spot) == nil {
                 let heard = Manifest.BoundEvent(binding: binding.name, event: event)
                 if run.spot.triggers.bindings.contains(heard) { run.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
             }

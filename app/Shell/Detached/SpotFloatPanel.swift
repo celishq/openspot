@@ -5,13 +5,18 @@ import SwiftUI
 final class SpotFloatPanel: NSPanel {
     private var model: SpotsModel?
     private var id = ""
-    var item: NSRect?
+    var anchor: FloatAnchor?
 
     override var canBecomeKey: Bool { true }
 
     override func resignKey() {
         super.resignKey()
-        guard let item, isVisible, !item.contains(NSEvent.mouseLocation) else { return }
+        switch anchor {
+        case .caret: break
+        case .menuItem(let item) where !item.contains(NSEvent.mouseLocation): break
+        default: return
+        }
+        guard isVisible else { return }
         model?.land(id)
     }
 
@@ -22,7 +27,7 @@ final class SpotFloatPanel: NSPanel {
 
     func show(at pointer: NSPoint, isDragging: Bool) {
         let place = ScreenPlace(screens: ScreenPlace.Screen.all)
-        let origin = item.map { place.origin(ofDropdown: frame.size, under: $0) } ?? place.origin(of: frame.size, under: pointer)
+        let origin = place.origin(of: frame.size, at: anchor ?? .pointer(pointer))
         if let origin { setFrameOrigin(origin) }
         if isDragging {
             orderFrontRegardless()
@@ -41,7 +46,7 @@ final class SpotFloatPanel: NSPanel {
         if let entry = model?.card(id: id) { take(SurfaceEdge(float: entry.kind, size: entry.size)) }
     }
 
-    static func make(model: SpotsModel, id: String, under item: NSRect?) -> SpotFloatPanel {
+    static func make(model: SpotsModel, id: String, at anchor: FloatAnchor?) -> SpotFloatPanel {
         let panel = SpotFloatPanel(
             contentRect: NSRect(x: 0, y: 0, width: SpotTokens.panelWidth, height: SpotTokens.cell),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -50,10 +55,10 @@ final class SpotFloatPanel: NSPanel {
         )
         panel.model = model
         panel.id = id
-        panel.item = item
+        panel.anchor = anchor
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.take(clear: SpotFloatView(model: model, id: id, isHung: item != nil) { [weak panel] in panel?.fit($0) }, hasShadow: true)
+        panel.take(clear: SpotFloatView(model: model, id: id, isHung: anchor?.hangs == true) { [weak panel] in panel?.fit($0) }, hasShadow: true)
         return panel
     }
 }

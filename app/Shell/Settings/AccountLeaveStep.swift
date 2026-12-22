@@ -17,17 +17,14 @@ struct AccountLeaveStep: AccountStep {
                 Button("Show My Words…") { step = .words }
             }
         }
-        HStack(spacing: SpotTokens.pageRowGap) {
-            Spacer()
+        DialogFoot {
             Button("Cancel") { step = nil }
                 .keyboardShortcut(.cancelAction)
             Button("Sign Out", role: .destructive) {
                 step = nil
                 Task { await book.signOut() }
             }
-            .keyboardShortcut(.defaultAction)
+            .dialogMain()
         }
-        .controlSize(.large)
-        .padding(.top, SpotTokens.pageSheetTop)
     }
 }

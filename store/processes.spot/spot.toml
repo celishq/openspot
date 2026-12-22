@@ -1,0 +1,17 @@
+id = "processes"
+main = "processes.sh"
+title = "Processes"
+icon = "cpu"
+detail = "Stop the apps that slow you"
+keywords = ["activity monitor", "task manager", "processes", "running apps", "background apps", "cpu", "memory", "ram", "kill", "kill process", "quit", "force quit", "stop", "end", "terminate", "close app", "slow", "lag", "frozen", "freeze", "stuck", "hangs", "not responding", "hot", "overheating", "fan", "loud", "battery drain", "top", "htop"]
+
+[on]
+"openspot.panel.open" = true
+"openspot.system.load" = true
+skip-while-hidden = ["openspot.system.load"]
+
+[actions.kill]
+
+[actions.untick]
+
+[actions.sort]

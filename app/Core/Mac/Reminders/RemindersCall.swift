@@ -20,7 +20,7 @@ enum RemindersCall: NounCall {
         CommandVerb("lists", "", rule: CallRule(use: .reminders, used: read, needs: [.reminders])) { $0.none ? Self.lists : nil },
         CommandVerb("add", "[--dry-run] [--url link] [--notes text] [--at time] [--list list] [--no-alert] <words>...", rule: CallRule(use: .reminders, used: "added a reminder", inShow: .changes(change), needs: [.reminders])) { words in
             words.fit.flatMap { fit in
-                fit.rest.isEmpty ? nil : Self.add(words: fit.rest.joined(separator: " "), isDry: fit.has("--dry-run"), fields: ReminderFields(
+                fit.rest.isEmpty ? nil : Self.add(words: fit.rest.joined(separator: " "), isDry: fit.isDryRun, fields: ReminderFields(
                     url: fit.value("--url"), notes: fit.value("--notes") ?? "", at: fit.value("--at"), list: fit.value("--list"), isAlerted: !fit.has("--no-alert")))
             }
         },
@@ -34,20 +34,10 @@ enum RemindersCall: NounCall {
             }
         },
         CommandVerb("move", "<id> [--dry-run] [--no-alert] <words>...", rule: CallRule(use: .reminders, used: "moved a reminder", inShow: .changes(change), needs: [.reminders])) { words in
-            words.fit.flatMap { fit in fit.rest.count < 2 ? nil : Self.move(id: fit.rest[0], words: fit.rest.dropFirst().joined(separator: " "), isDry: fit.has("--dry-run"), isAlerted: !fit.has("--no-alert")) }
+            words.fit.flatMap { fit in fit.rest.count < 2 ? nil : Self.move(id: fit.rest[0], words: fit.rest.dropFirst().joined(separator: " "), isDry: fit.isDryRun, isAlerted: !fit.has("--no-alert")) }
         },
         CommandVerb("show", "[<id>]", rule: CallRule(use: .reminders, used: "opened Reminders", inShow: .changes("opens Reminders"))) { $0.none ? Self.show(id: nil) : $0.one.map { Self.show(id: $0) } }
     ])
-
-    func rule(_ rule: CallRule, spot: String?) -> CallRule {
-        switch self {
-        case .add(_, true, _), .move(_, _, true, _): break
-        default: return rule
-        }
-        var rule = rule
-        rule.inShow = .free
-        return rule
-    }
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         let reminders = context.reminders

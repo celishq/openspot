@@ -28,7 +28,8 @@ final class StoreWatchTests: XCTestCase {
             ],
             home: root.appendingPathComponent(mac, isDirectory: true), defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
             trash: { try FileManager.default.removeItem(at: $0) }, defaultConfig: nil,
-            network: StoreNetwork(relay: { _ in relay }, blobs: { _ in server })
+            network: StoreNetwork(relay: { _ in relay }, blobs: { _ in server }),
+            servers: .test
         )
     }
 

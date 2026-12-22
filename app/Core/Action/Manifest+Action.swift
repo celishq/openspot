@@ -12,6 +12,9 @@ extension Manifest {
         static let usesKey = "uses"
         static let dryRunKey = "dry-run"
         static let changesKey = "changes"
+        static let destructiveKey = "destructive"
+        static let timeoutKey = "timeout"
+        static let flags: Set<String> = [dryRunKey, changesKey, destructiveKey]
 
         public let id: String
         public private(set) var title: String?
@@ -26,6 +29,8 @@ extension Manifest {
         let reasons: [String: String]
         public private(set) var value: String?
         public let changes: Bool
+        public let isDestructive: Bool
+        public let timeout: TimeInterval?
         let takes: [Thing.ContentType]?
         public let files: DropKinds?
         private(set) var shortcut: String?
@@ -48,32 +53,26 @@ extension Manifest {
             var uses: [String] = []
             var reasons: [String: String] = [:]
             var skipped: [String] = []
-            var dryRun = false
-            var changes = false
+            var flags: [String: Bool] = [:]
+            var timeout: TimeInterval?
             for key in table.keys {
                 let path = Manifest.path(key)
                 if path.count == 2, path[0] == Self.inputs || path[0] == Self.outputs, Setting.isKey(path[1]) {
                     let parameter = try Parameter(name: path[1], value: table[key], keys: Parameter.inputKeys, place: "\(section) \(key)")
                     if path[0] == Self.inputs { inputs.append(parameter) } else { outputs.append(parameter) }
                 } else if key == Self.takesKey {
-                    let words: [String] = switch table[key] {
-                    case .string(let text): [text]
-                    case .strings(let texts): texts
-                    default: throw fault("takes a list of types in takes, such as takes = [\"image\"].")
-                    }
+                    let words = try Parameter.takes(table[key], fault: fault)
                     let types = words.compactMap(Thing.ContentType.init(rawValue:))
-                    let endings = words.filter { Thing.ContentType(rawValue: $0) == nil }
-                    guard !words.isEmpty, endings.allSatisfy({ $0 == "*" || !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber } }) else {
-                        throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")), a file ending such as png, or *.")
-                    }
-                    takes = types + (endings.isEmpty || types.contains(.file) ? [] : [.file])
+                    takes = types + (words.count == types.count || types.contains(.file) ? [] : [.file])
                     takenWords = words
-                } else if key == Self.dryRunKey {
-                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in dry-run.") }
-                    dryRun = isOn
-                } else if key == Self.changesKey {
-                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in changes.") }
-                    changes = isOn
+                } else if key == Self.timeoutKey {
+                    guard case .string(let text)? = table[key], let seconds = Manifest.Triggers.age(text), seconds <= Timeout.longest else {
+                        throw fault("takes a time of up to 24 hours in timeout, such as \"10m\" or \"24h\".")
+                    }
+                    timeout = seconds
+                } else if Self.flags.contains(key) {
+                    guard case .boolean(let isOn)? = table[key] else { throw fault("takes true or false in \(key).") }
+                    flags[key] = isOn
                 } else if key == Self.usesKey || path.count == 2 && path[0] == Self.usesKey {
                     let pairs: [(String, ConfigDocument.Value)] = switch table[key] {
                     case .table(let table) where path.count == 1: table.sorted { $0.key < $1.key }
@@ -111,8 +110,10 @@ extension Manifest {
             icon = texts["icon"]
             confirm = texts["confirm"]
             value = texts["value"]
-            self.dryRun = dryRun
-            self.changes = changes
+            dryRun = flags[Self.dryRunKey] ?? false
+            changes = flags[Self.changesKey] ?? false
+            isDestructive = flags[Self.destructiveKey] ?? false
+            self.timeout = timeout
             self.inputs = inputs
             self.outputs = outputs
             offers = appValues["offers"] ?? []

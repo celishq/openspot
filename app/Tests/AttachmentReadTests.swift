@@ -45,7 +45,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         XCTAssertEqual(chips.map(\.spot), ["tab"])
         XCTAssertEqual(chips.map(\.state), [.unread])
-        XCTAssertTrue(model.hint.hasPrefix("⇥ Attach"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⇥ Attach"))
         XCTAssertEqual(log("tab-log"), [])
     }
 
@@ -171,7 +171,7 @@ final class AttachmentReadTests: AttachmentCase {
         openGate()
         XCTAssertEqual(log("done"), [])
         XCTAssertEqual(chips.map(\.state), [.unread])
-        XCTAssertTrue(model.hint.hasPrefix("⇥ Attach"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⇥ Attach"))
     }
 
     func testTheEndOfAStoppedReadLeavesTheNextReadOfTheChipLoading() async throws {
@@ -211,12 +211,12 @@ final class AttachmentReadTests: AttachmentCase {
         try await refuse()
 
         XCTAssertEqual(model.menu?.head?.label, "Openspot can't read Safari. Allow it in Openspot's settings.")
-        XCTAssertEqual(model.hint, "⏎ Allow Automation   ⇥ Next   ⌘, Settings   Esc Leave")
+        XCTAssertEqual(model.hint.text, "⏎ Allow Automation   ⇥ Next   ⌘, Settings   Esc Leave")
         XCTAssertEqual(shown, ["Allow Automation"])
         XCTAssertEqual(host.notes, [])
         pressReturn()
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.settingsBook.page, .accessOf(.automation))
         XCTAssertNil(model.openSheetID)
     }
@@ -226,7 +226,7 @@ final class AttachmentReadTests: AttachmentCase {
 
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
         XCTAssertNil(model.menu)
     }
@@ -239,10 +239,10 @@ final class AttachmentReadTests: AttachmentCase {
         XCTAssertTrue(model.handleKey(tab))
 
         XCTAssertEqual(shown, ["keep", "Settings"])
-        XCTAssertEqual(model.hint, "⏎ keep   ⇥ Next   ⌘, Settings   Esc Leave")
+        XCTAssertEqual(model.hint.text, "⏎ keep   ⇥ Next   ⌘, Settings   Esc Leave")
         try pressAction("Settings")
 
-        XCTAssertEqual(model.arranging, .hub)
+        XCTAssertTrue(model.isHubOpen)
         XCTAssertEqual(model.settingsBook.page, .spotOf("tab"))
     }
 

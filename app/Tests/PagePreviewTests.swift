@@ -7,12 +7,12 @@ final class PagePreviewTests: PanelCase {
         (try? String(contentsOf: folder.appendingPathComponent("config/config.toml"), encoding: .utf8)) ?? ""
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         let actions = [("cut", "Cut"), ("trim", "Trim"), ("play", "Play")].map { "[actions.\($0.0)]\ntitle = '\($0.1)'\noffers = ['attachments']\ninputs.file = { type = 'file', required = true }" }
         try script("clips", toml: "title = 'Clips'\n" + actions.joined(separator: "\n"), "")
         try script("keep", toml: "title = 'Keep'\n[actions.keep]\ntitle = 'Keep'\noffers = ['attachments']\ninputs.url = { type = 'url', required = true }", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
     }
 
     private func show(_ section: SettingsPage.Section) {
@@ -27,7 +27,7 @@ final class PagePreviewTests: PanelCase {
     }
 
     func testTheContextMenuPageShowsADemoCardWithTheMenuInItsOrderAndLeavingItPutsThePanelBack() async throws {
-        try await arrange()
+        try await openHub()
         let placements = model.placements
         let config = configText
 
@@ -55,17 +55,17 @@ final class PagePreviewTests: PanelCase {
     }
 
     func testEndingArrangeRemovesTheDemoCard() async throws {
-        try await arrange()
+        try await openHub()
         show(.contextMenu)
         XCTAssertNotNil(model.menuDemo)
 
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertNil(model.menuDemo)
     }
 
     func testAThemeChipPaintsThePanelOnlyWhileAppearanceIsShownAndLeavingPaintsTheChosenTheme() async throws {
-        try await arrange()
+        try await openHub()
         let config = configText
         let dracula = look("Dracula")
 
@@ -85,7 +85,7 @@ final class PagePreviewTests: PanelCase {
     }
 
     func testAThemeChipShapesThePanelWithItsCornersAndLeavingGivesTheTakenCornersBack() async throws {
-        try await arrange()
+        try await openHub()
         let taken = SpotTokens.layout.radius
         let retro = look("Retro Deck", corner: 6)
         let square = look("Square", corner: 2)
@@ -111,7 +111,7 @@ final class PagePreviewTests: PanelCase {
     }
 
     func testAThemeTakenWhileTheLibraryShowsTheLooksShapesThePanelAtOnceAndStaysAfterThePointerLeaves() async throws {
-        try await arrange()
+        try await openHub()
         let square = look("Square", corner: 2)
         let round = look("Round", corner: 30)
         show(.look)
@@ -127,7 +127,7 @@ final class PagePreviewTests: PanelCase {
     }
 
     func testALookShapesThePanelWithItsSpacingTextAndSpeedAndLeavingGivesTheTakenLayoutBack() async throws {
-        try await arrange()
+        try await openHub()
         let taken = SpotTokens.layout
         var theme = Theme()
         for (key, value) in [("density", 1.4), ("type", 16.0), ("speed", 1.8)] { theme = theme.setting(ThemeKey(section: "look", key: key), to: .number(value)) }
@@ -146,7 +146,7 @@ final class PagePreviewTests: PanelCase {
     }
 
     func testPlayOnTheLookPageGrowsTheMenuOnThePanelAndClosesItAgain() async throws {
-        try await arrange()
+        try await openHub()
         model.playLookMotion()
         XCTAssertNil(model.menuDemo)
 

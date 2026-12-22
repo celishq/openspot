@@ -114,14 +114,16 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         parts.reads = SpotReads(frontApp: { [weak self] in self?.frontApp })
         let api = CommandAPI(mac: parts, places: model.files, raise: { [model] event in
             await MainActor.run { model.runs.raise(event) }
-        }, app: SpotRunningApp(model: model, update: update), runs: model.runs)
+        }, app: ModelApp(model: model, update: update), runs: model.runs)
         self.api = api
         model.runs.api = api
+        PictureFile.sealed.withLock { $0 = model.runs.timelinePictures }
         model.runs.cache.listenForMemoryPressure()
         Task { await launch(update: update, api: api) }
     }
 
     private func launch(update: AppUpdate?, api: CommandAPI) async {
+        await model.settleSetup()
         await model.reload()
         let oldRates = model.files.home.appendingPathComponent("Library/Caches/openspot/calc-rates.json")
         Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: oldRates) }
@@ -223,7 +225,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
             showsAtLaunch.toggle()
             return
         }
-        if model.focusHub() { return }
+        if raiseOverHub() { return }
         if model.isShown, !model.isWarming {
             panel?.hide()
         } else {
@@ -245,6 +247,12 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     func openSettings() {
         show()
         model.openSettings()
+    }
+
+    func raiseOverHub() -> Bool {
+        guard model.isHubOpen else { return false }
+        recordFront()
+        return model.raisePanel()
     }
 
     @discardableResult

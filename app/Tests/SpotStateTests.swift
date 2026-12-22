@@ -25,6 +25,12 @@ final class SpotStateTests: XCTestCase {
         XCTAssertEqual(try state("detail=Off").on, nil)
     }
 
+    func testAnEmptyDetailInTheFrameShowsNoSubtitle() throws {
+        XCTAssertNil(try state("frame=\ndetail=\n").subtitle)
+        XCTAssertEqual(try state("frame=\n").subtitle, "From header")
+        XCTAssertEqual(try state("frame=\ndetail=Here\n").subtitle, "Here")
+    }
+
     func testAChangedStateStaysOffThePanel() throws {
         let hidden = SpotState(title: "Name", level: 1, isOnPanel: false)
         let block = Frame(text: "field=power\ntype=bool\nclass=card:flex\nvalue=true")

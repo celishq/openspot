@@ -391,6 +391,14 @@ final class SpotsFolderTests: XCTestCase {
         XCTAssertEqual(try scan.spots.map(\.id), ["c", "b", "d", "a"])
     }
 
+    func testRefusesASizeListWithAnUnknownSize() throws {
+        try write("b.sh", toml: "size = ['strip', 'huge']")
+
+        XCTAssertEqual(try scan.refused, [
+            ScanResult.Refusal(file: "b", reason: "B has size = \"huge\". Write one of \(SpotSize.names).")
+        ])
+    }
+
     func testRefusesAHeaderWithAFault() throws {
         try write("b.sh", toml: "size = 'huge'")
 

@@ -14,7 +14,7 @@ struct SettingsListGroup: View {
                 HStack(spacing: SpotTokens.pageValueGap) {
                     VStack(alignment: .leading, spacing: SpotTokens.pageLineGap) {
                         Text(entry.title).lineLimit(1).truncationMode(.middle)
-                        if let line = entry.line {
+                        ForEach([entry.line, entry.setBy].compactMap(\.self), id: \.self) { line in
                             Text(line)
                                 .font(SpotType.pageLine)
                                 .foregroundStyle(.secondary)
@@ -24,7 +24,9 @@ struct SettingsListGroup: View {
                     }
                     Spacer(minLength: SpotTokens.pageValueGap)
                     if entry.isDefault {
-                        Text("Default").foregroundStyle(.secondary)
+                        if entry.setBy == nil { Text("Default").foregroundStyle(.secondary) }
+                    } else if row.kind != .list {
+                        Button("Reset") { Task { await book.remove(entry.text, from: row) } }
                     } else {
                         Button(role: .destructive) {
                             Task { await book.remove(entry.text, from: row) }

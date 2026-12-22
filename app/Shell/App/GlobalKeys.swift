@@ -14,6 +14,7 @@ final class GlobalKeys {
     private var configFaults: [String] = []
     private var shakeWatch: SpotShakeWatch?
     private var tapWatch: SpotTapWatch?
+    private let floatKeyWatch = FloatKeyWatch()
 
     init(model: SpotsModel, toggle: @escaping @MainActor () -> Void, fault: @escaping @MainActor (String) -> Void, fix: @escaping @MainActor (String, URL) -> Void) {
         self.model = model
@@ -67,7 +68,7 @@ final class GlobalKeys {
         for key in wanted where held[key] == nil {
             guard case .key(let shortcut) = key.trigger else { continue }
             let registration = HotKey.register(shortcut) { [weak self] in
-                MainActor.assumeIsolated { self?.model.press(key) }
+                MainActor.assumeIsolated { self?.press(key, holding: shortcut) }
             }
             if let registration {
                 held[key] = registration
@@ -77,6 +78,13 @@ final class GlobalKeys {
         }
         if faults != keyFaults, !faults.isEmpty { fault(faults.joined(separator: " ")) }
         keyFaults = faults
+    }
+
+    private func press(_ key: GlobalKey, holding shortcut: Shortcut) {
+        let wasHolding = model.isHoldingFloatKey
+        model.press(key, isHeld: true)
+        guard model.isHoldingFloatKey, !wasHolding else { return }
+        floatKeyWatch.watch(shortcut) { [model] in model.releaseFloatKey() }
     }
 
     private func register(_ key: Shortcut) -> HotKey.Registration? {

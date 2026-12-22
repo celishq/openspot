@@ -23,6 +23,9 @@ final class SourceSpotTests: AttachmentCase {
     private func copy(_ name: String) throws {
         let source = try XCTUnwrap(Repo.spotFolders.map { Repo.root.appendingPathComponent("\($0)/\(name).spot") }.first { FileManager.default.fileExists(atPath: $0.path) })
         try FileManager.default.copyItem(at: source, to: spots.appendingPathComponent("\(name).spot"))
+        let config = ConfigFile(url: configFolder.appendingPathComponent("config.toml"))
+        try FileManager.default.createDirectory(at: configFolder, withIntermediateDirectories: true)
+        try config.change { $0.set(setting: "enabled", of: name, to: "true") }
     }
 
     private func state(of id: String) -> AttachmentChip.State? {
@@ -149,46 +152,5 @@ final class SourceSpotTests: AttachmentCase {
         try await wait("the end of the read") { self.model.runsByID["clipboard"]?.isShowing == false && self.log("witness-log").count == 1 }
 
         XCTAssertEqual(chips, [])
-    }
-
-    private func kept() -> [String] {
-        (model.runs.timeline.list(Timeline.Query(spots: ["clipboard"]), at: Date()) ?? []).map(\.value)
-    }
-
-    func testClipboardKeepsEachCopyInTheTimelineWhileThePanelIsClosed() async throws {
-        try copy("clipboard")
-        await model.reload()
-
-        board.copy("https://a.com/x\n")
-        try await wait("the kept link") { self.kept() == ["https://a.com/x"] }
-        board.copy("two\nlines")
-
-        try await wait("the kept text") { self.kept() == ["two\nlines", "https://a.com/x"] }
-        XCTAssertFalse(model.isShown)
-    }
-
-    func testClipboardKeepsNoPassword() async throws {
-        try copy("clipboard")
-        try witness()
-        await model.reload()
-
-        board.copy(concealed: "hunter2")
-        board.copy("after")
-
-        try await wait("the kept text") { self.kept() == ["after"] }
-    }
-
-    func testClipboardKeepsNothingWithKeepHistoryOff() async throws {
-        try copy("clipboard")
-        model.runs.take(settings: [KeptSetting(spot: "clipboard", key: "history", value: "false")])
-        await model.reload()
-
-        board.copy("secret")
-        try await wait("the seen copy") { self.model.runs.copyWatch.seen?.count == self.board.count() }
-        try await wait("the end of the run") { self.model.runsByID["clipboard"]?.calls.isEmpty == true }
-        model.runs.take(settings: [KeptSetting(spot: "clipboard", key: "history", value: "true")])
-        board.copy("after")
-
-        try await wait("the kept text") { self.kept() == ["after"] }
     }
 }

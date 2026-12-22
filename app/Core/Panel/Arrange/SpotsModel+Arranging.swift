@@ -4,62 +4,33 @@ import Observation
 extension SpotsModel {
 
     public func sizes(of entry: Entry) -> [SpotSize] {
-        entry.item == nil ? SpotSize.all : [entry.size]
+        entry.item == nil ? entry.spot.shape.offeredSizes(of: entry.spot.sizes) : [entry.size]
     }
 
-    public func arrange(at tab: HubTab = .spots) {
-        asOnePress {
-            guard !isHubOpen else { return }
-            if openSheetID != nil { closeSheet(moving: false) }
-            showWindow()
-            if !hub.isPlaced { readColumns() }
-            begin(.hub, at: tab)
+    func enterArrange(motion: PanelMotion?, _ mode: () -> Void) {
+        leaveMenu()
+        missedSearch.drop()
+        letGo = nil
+        change(motion) {
+            mode()
+            query = ""
+            forgetArrangements()
+            updateVisible()
         }
+        hideAttachments()
     }
 
-    public func reopenHub(at tab: HubTab?) {
-        arrange(at: tab ?? hub.tab)
-    }
-
-    public func focusHub() -> Bool {
-        guard isHubOpen else { return false }
-        host.focusHub()
-        return true
-    }
-
-    private func begin(_ mode: ArrangeMode, at tab: HubTab = .spots) {
+    func beginQuickArrange() {
         asOnePress {
             guard openSheetID == nil else { return }
-            leaveMenu()
-            missedSearch.drop()
-            if mode == .hub { openHubStore() }
-            letGo = nil
-            change(mode == .hub ? nil : .move) {
-                arranging = mode
-                query = ""
-                forgetArrangements()
-                updateVisible()
-            }
-            if mode == .hub {
-                openHub(at: tab)
-                endUndock()
-                if hub.isFilled { hub.isFilled = false }
-                isCopyDrawn = false
-                if hub.isPlaced { dock() }
-                host.showHub(true)
-                host.nextFrame { [self] in
-                    dock()
-                    fillHub()
-                }
-            }
-            hideAttachments()
+            enterArrange(motion: .move) { isQuickArranging = true }
         }
     }
 
     func arrangeByKey() {
         guard command == .held, !isArranging, openSheetID == nil, menu == nil, form == nil, recording == nil,
               query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        begin(.quick)
+        beginQuickArrange()
     }
 
     func holdCommand(_ isHeld: Bool) {
@@ -71,13 +42,13 @@ extension SpotsModel {
     func spoilCommand(by key: ActionKey) {
         guard key.isCommand, command != .up else { return }
         if command != .spoiled { command = .spoiled }
-        guard arranging == .quick else { return }
+        guard isQuickArranging else { return }
         if gesture != nil { dropGesture() }
         endArranging(moving: false)
     }
 
     func endQuickArranging() {
-        guard arranging == .quick, command == .up, gesture == nil, landing == nil else { return }
+        guard isQuickArranging, command == .up, gesture == nil, landing == nil else { return }
         endArranging()
     }
 
@@ -106,31 +77,15 @@ extension SpotsModel {
 
     public func endArranging(moving: Bool = true) {
         asOnePress {
-            guard isArranging else { return }
+            guard isQuickArranging else { return }
             stopDragWait()
-            let wasHub = isHubOpen
-            let isStowed = hubDock == .inHub
-            let wasDocked = hubDock != .away
-            var next = HubDock.away
-            if wasHub {
-                hub.settlePane()
-                saveColumns()
-                next = undock()
-                hub.close()
-                host.showHub(false)
-            }
-            if isStowed { host.stow(false) }
-            leave(to: next, motion: moving && !wasDocked ? .move : nil, flies: moving && next == .movingOut, wasHub: wasHub)
+            leave(motion: moving ? .move : nil) { isQuickArranging = false }
         }
     }
 
-    private func leave(to leaving: HubDock, motion: PanelMotion?, flies: Bool, wasHub: Bool) {
-        dockFlights += 1
-        let flight = dockFlights
-        let landed: @MainActor () -> Void = { [self] in if flight == dockFlights { endUndock() } }
-        let body = { [self] in
-            if hubDock != leaving { hubDock = leaving }
-            arranging = nil
+    func leave(motion: PanelMotion?, ending: () -> Void) {
+        change(motion) { [self] in
+            ending()
             tip = nil
             gesture = nil
             landing = nil
@@ -139,19 +94,9 @@ extension SpotsModel {
             pointerMove = nil
             selection = .card(0)
             forgetArrangements()
-            hubStore?.dismissAsk()
-            hubStore = nil
-            if settingsBook.isOpen { settingsBook.closed() }
             updateVisible()
         }
-        if flies {
-            snap(body)
-            host.fly(isOpen: false, landed: landed)
-        } else {
-            change(motion, body, completion: landed)
-        }
         takePanePreview()
-        if wasHub { readHubAhead() }
     }
 
     func moveSelectedSpot(dx: Int, dy: Int) {
@@ -200,7 +145,7 @@ extension SpotsModel {
         save(change) { next in
             for (entry, placement) in changes {
                 if entry.cell(in: panel) != placement.cell { next.set(cell: placement.cell, of: entry.id, columns: count) }
-                if entry.size != placement.size { next.set(size: placement.size, of: entry.id) }
+                if entry.size != placement.size { next.set(size: entry.spot.shape.keptSize(of: placement.size, in: entry.spot.sizes), of: entry.id) }
             }
             also(&next)
         }

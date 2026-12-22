@@ -55,9 +55,9 @@ final class SlashCommandPanelTests: PanelCase {
         XCTAssertEqual(model.slash, SlashCommand("/note buy milk"))
         XCTAssertEqual(model.visible.map(\.state.title), ["Add note", "Find note"])
         XCTAssertEqual(model.selection.card, 0)
-        XCTAssertEqual(model.hint, "⏎ Add note \"buy milk\"")
+        XCTAssertEqual(model.hint.text, "⏎ Add note \"buy milk\"")
         XCTAssertTrue(model.handleSearchKey(ActionKey(name: "down")))
-        XCTAssertEqual(model.hint, "⏎ Find note \"buy milk\"")
+        XCTAssertEqual(model.hint.text, "⏎ Find note \"buy milk\"")
     }
 
     func testASpotThatThePersonKeepsOutOfSearchIsNotFoundAndListsNoCommand() async throws {
@@ -132,7 +132,7 @@ final class SlashCommandPanelTests: PanelCase {
         try await open()
 
         type("/solo")
-        XCTAssertEqual(model.hint, "⏎ solo")
+        XCTAssertEqual(model.hint.text, "⏎ solo")
         model.runSelected()
 
         try await wait("the command") { self.host.confirms == ["Ran"] }

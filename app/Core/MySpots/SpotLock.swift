@@ -82,9 +82,23 @@ public struct SpotLock: Equatable, Sendable {
     private struct Facts {
         let hash: String
         let uses: [SpotUse]
-        let canDo: [String]
+        let review: Result<SpotCanDo, SpotError>
         let proof: SpotProof?
         let blobs: [String: Data]
+
+        var canDo: [String] {
+            switch review {
+            case .success(let canDo): canDo.keys
+            case .failure(let fault): [fault.reason]
+            }
+        }
+
+        func added(over kept: [String]) -> [String] {
+            switch review {
+            case .success(let canDo): canDo.added(over: kept)
+            case .failure(let fault): kept.contains(fault.reason) ? [] : [fault.reason]
+            }
+        }
     }
 
     private static let name = "spots.lock"
@@ -98,22 +112,24 @@ public struct SpotLock: Equatable, Sendable {
     let fetch: Fetch
     let account: AccountStore?
     let config: ConfigFile?
+    let servers: OpenspotServers
 
-    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil) {
+    public init(url: URL, environment: [String: String] = ProcessInfo.processInfo.environment, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: OpenspotServers = .of()) {
         self.url = url
         self.environment = environment
         self.network = network
         self.fetch = fetch
         self.account = account
         self.config = config
+        self.servers = servers
     }
 
     public static func == (one: SpotLock, other: SpotLock) -> Bool {
         one.url == other.url && one.environment == other.environment && one.config == other.config
     }
 
-    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil) -> SpotLock {
-        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, fetch: fetch, account: account, config: config)
+    public static func standard(environment: [String: String], home: URL = FileManager.default.homeDirectoryForCurrentUser, network: StoreNetwork? = nil, fetch: Fetch = Fetch(), account: AccountStore? = nil, config: ConfigFile? = nil, servers: OpenspotServers = .of()) -> SpotLock {
+        SpotLock(url: SpotsFolder.config(environment: environment, home: home).appendingPathComponent(name), environment: environment, network: network, fetch: fetch, account: account, config: config, servers: servers)
     }
 
     public func entries() throws -> [Entry] {
@@ -235,7 +251,7 @@ public struct SpotLock: Equatable, Sendable {
 
     private static func refuseGrowth(from uses: [SpotUse], _ canDo: [String], to new: Facts, confirm: String) throws {
         let added = new.uses.filter { !uses.contains($0) }
-        let more = new.canDo.filter { !canDo.contains($0) }
+        let more = new.added(over: canDo)
         guard !added.isEmpty || !more.isEmpty else { return }
         let head = added.isEmpty ? "This version can do more." : "This version adds: \(added.map(\.rawValue).joined(separator: ", "))."
         throw SpotError.fault(([head] + more + ["Openspot kept the one you have. Run `\(confirm)` to update it."]).joined(separator: "\n"))
@@ -259,16 +275,16 @@ public struct SpotLock: Equatable, Sendable {
         let names = Set(paths.map { SpotID(path: $0).name })
         let scripts = scan.scripts.filter { script in names.contains(SpotID(script.id).name) }
         let uses = SpotUse.allCases.filter { use in scripts.contains { $0.uses.contains(use) } }
-        let canDo: [String]
+        let review: Result<SpotCanDo, SpotError>
         do {
             guard let spot else { throw unread ?? SpotError.fault("This file holds no spot.") }
-            canDo = try ReviewSpot(spot: spot, folder: nil).canDo
+            review = .success(try ReviewSpot(spot: spot, folder: nil).canDo)
         } catch {
-            canDo = ["Cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)"]
+            review = .failure(.fault("Cannot review it: \((error as? SpotError)?.reason ?? error.localizedDescription)"))
         }
         let proof = try spot.flatMap { $0.proof == nil ? nil : try $0.checkedProof(by: chains) }
         let digest = try spot.map { SpotDigest($0.files) } ?? SpotDigest(walking: paths, in: folder)
-        return Facts(hash: digest.hash, uses: uses, canDo: canDo, proof: proof, blobs: spot?.blobs ?? [:])
+        return Facts(hash: digest.hash, uses: uses, review: review, proof: proof, blobs: spot?.blobs ?? [:])
     }
 
     private func keepChops(of facts: Facts?) {
@@ -294,7 +310,7 @@ public struct SpotLock: Equatable, Sendable {
 
     func relayStore(for source: SpotSource) -> RelayStore? {
         guard case .relay(_, let named) = source, let config else { return nil }
-        return RelayStore.all(environment: environment, config: config.read(), keptIn: config.keptStores).first { $0.relay.absoluteString == named }
+        return RelayStore.all(environment: environment, config: config.read(), servers: servers, keptIn: config.keptStores).first { $0.relay.absoluteString == named }
     }
 
     func update(of entry: Entry) -> RelaySpot? {
@@ -307,7 +323,7 @@ public struct SpotLock: Equatable, Sendable {
             return update(of: entry, in: store) ?? store.copy.listing(event: event).map { RelaySpot(store: store, listing: $0) }
         }
         guard entry.source.hasPrefix(Self.formerStore), let path = entry.paths.first, let config else { return nil }
-        let store = RelayStore.defaultStore(environment: environment, config: config.read(), keptIn: config.keptStores)
+        let store = RelayStore.defaultStore(environment: environment, config: config.read(), servers: servers, keptIn: config.keptStores)
         return store.copy.listing(named: path).map { RelaySpot(store: store, listing: $0) }
     }
 

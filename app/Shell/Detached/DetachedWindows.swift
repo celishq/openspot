@@ -14,12 +14,13 @@ final class DetachedWindows {
 
     func float(_ entry: SpotsModel.Entry, followsDrag: Bool, under item: NSRect? = nil) {
         let pointer = NSEvent.mouseLocation
+        let anchor = item.map(FloatAnchor.menuItem) ?? (entry.spot.floatsAtTextCursor && !followsDrag ? TextCursor.rect().map(FloatAnchor.caret) : nil)
         if let shown = floats[entry.id] {
-            shown.item = item
+            shown.anchor = anchor
             shown.show(at: pointer, isDragging: followsDrag)
             return
         }
-        let window = SpotFloatPanel.make(model: model, id: entry.id, under: item)
+        let window = SpotFloatPanel.make(model: model, id: entry.id, at: anchor)
         floats[entry.id] = window
         Task { @MainActor [model] in
             let end = ContinuousClock.now + .seconds(model.runs.opening.answerPause)

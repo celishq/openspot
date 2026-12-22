@@ -46,7 +46,7 @@ final class TriggerPanelTests: PanelCase {
         type("/later tomorrow")
 
         XCTAssertEqual(model.visible.map(\.state.title), ["later"])
-        XCTAssertEqual(model.hint, "⏎ later \"tomorrow\"")
+        XCTAssertEqual(model.hint.text, "⏎ later \"tomorrow\"")
     }
 
     func testACommandThatReturnsNothingClosesThePanel() async throws {

@@ -10,6 +10,7 @@ public final class SpotRun {
         case frame(String)
         case parts
         case listChange
+        case cacheChange
         case answered
         case landed
         case closed
@@ -114,6 +115,7 @@ public final class SpotRun {
         }
         set {
             guard newValue != rows else { return }
+            let movesFoot = parts?.tree.holdsRowButtons == true && newValue.selectedItem?.run != rows.selectedItem?.run
             let tellsList = !newValue.differsOnlyInText(from: rows)
             let findsSameRows = newValue.findsSameRows(as: rows)
             tell(\.query, newValue.query != rows.query) {
@@ -121,6 +123,7 @@ public final class SpotRun {
                     tell(\.list, tellsList) { rows = newValue }
                 }
             }
+            if movesFoot { panel = parts }
             guard tellsList else { return }
             settle()
             if !findsSameRows { onReport(.listChange) }
@@ -141,6 +144,10 @@ public final class SpotRun {
         return rows.selected
     }
 
+    var shownSelection: Int {
+        selectedPart == nil ? selection : Int.max
+    }
+
     public var selectedItem: SpotItem? {
         access(keyPath: \.list)
         access(keyPath: \.selection)
@@ -158,6 +165,8 @@ public final class SpotRun {
             return parts
         }
         set {
+            var newValue = newValue
+            newValue?.showFoot(of: rows.selectedItem?.run)
             guard newValue != parts else { return }
             if let newValue, let parts, newValue.differsOnlyInSelection(from: parts) {
                 withMutation(keyPath: \.selectedPart) { self.parts = newValue }
@@ -186,6 +195,7 @@ public final class SpotRun {
         return parts?.selectedPart
     }
     public internal(set) var nudge = SheetParts.Nudge.rest
+    var turnedPage: CardStack.Shown?
     public internal(set) var menuOpening: SheetParts.MenuOpening?
     public var isOpen: Bool {
         runs.openID == spot.id
@@ -199,11 +209,10 @@ public final class SpotRun {
     var showsSheet: Bool {
         !places.isEmpty
     }
-    public private(set) var shape = Shape(rows: 0, perLine: 1)
+    public private(set) var lines = ListLines.none
     public private(set) var isWaiting = false
-    public private(set) var partsRect: CGRect?
     public private(set) var takesKeys = true
-    public private(set) var sheetRect = SpotTokens.sheetRect(rows: 0)
+    public private(set) var sheetRect = SpotTokens.sheetRect()
     public private(set) var showsField = true
     public private(set) var top = SheetTop.plain
     @ObservationIgnored var heardRows: Bool? {
@@ -269,6 +278,8 @@ public final class SpotRun {
     @ObservationIgnored var isParked = false
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
+    @ObservationIgnored var leavingState: SpotState?
+    @ObservationIgnored var isEmptied = false
     @ObservationIgnored var shownFrame: String?
     @ObservationIgnored var shownEvent: ShowEvent?
     @ObservationIgnored var finishesShow = false
@@ -326,9 +337,10 @@ public final class SpotRun {
             link = Self.link(for: new, runs: runs)
             link.run = self
             old.end()
+            endAsks()
         }
         shownFrame = nil
-        spot = lastAnswer.map(new.taking) ?? new
+        spot = lastAnswer.map { new.taking($0, shape: cardShape(besides: $0)) } ?? new
         if reading.label != new.name || reading.headerSymbol != new.headerSymbol {
             reading = MetricReading(label: new.name, headerSymbol: new.headerSymbol)
         }
@@ -337,20 +349,6 @@ public final class SpotRun {
 
     public var awaitsAnswer: Bool {
         spot.showsState && !hasAsked
-    }
-
-    public struct Shape: Equatable, Sendable {
-        public let rows: Int
-        public let perLine: Int
-        public let setsApart: Bool
-        public let sections: Int
-
-        public init(rows: Int, perLine: Int, setsApart: Bool = false, sections: Int = 0) {
-            self.rows = rows
-            self.sections = sections
-            self.perLine = perLine
-            self.setsApart = setsApart
-        }
     }
 
     func layOut() {
@@ -362,8 +360,8 @@ public final class SpotRun {
     }
 
     func settle() {
-        let next = Shape(rows: rows.lineCount, perLine: rows.perLine, setsApart: rows.setsApart, sections: rows.sectionCount)
-        if next != shape { shape = next }
+        let next = rows.lines
+        if next != lines { lines = next }
         let waits = heardRows == nil && showsSheet && answered == nil && panel?.holdsParts != true && rows.search == .local && rows.isLoading && !rows.holdsItems
         if waits != isWaiting { isWaiting = waits }
         let showsRows = heardRows ?? (!waits && panel?.showsRows != false)
@@ -372,15 +370,14 @@ public final class SpotRun {
         let header = SheetHeader.shared.extra(for: shownState.subtitle)
         let nextTop = SheetTop(showsRows: panel.map { $0.showsRows && !$0.placesSearch } ?? true, search: rows.search, header: header)
         if nextTop != top { top = nextTop }
-        if var placed = panel, placed.top != nextTop {
-            placed.place(top: nextTop)
+        if var placed = panel {
+            if placed.top != nextTop { placed.place(top: nextTop) }
+            placed.fit(rows)
             panel = placed
         }
-        let rect = panel.flatMap { $0.holdsParts ? SpotTokens.panelRect($0) : nil }
-        if rect != partsRect { partsRect = rect }
         let keys = panel?.showsRows != false
         if keys != takesKeys { takesKeys = keys }
-        let sheet = rect ?? SpotTokens.sheetRect(rows: next.rows, perLine: next.perLine, setsApart: next.setsApart, sections: next.sections, top: nextTop)
+        let sheet = SpotTokens.sheetRect(next, parts: panel, top: nextTop)
         if sheet != sheetRect { sheetRect = sheet }
     }
 

@@ -21,7 +21,7 @@ struct SettingsAccountSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpotTokens.pageSheetGap) {
+        VStack(alignment: .leading, spacing: SpotTokens.dialogGap) {
             switch shown {
             case .handle: AccountRenameStep(book: book, step: $step)
             case .signIn: AccountSignInStep(book: book, step: $step)
@@ -32,7 +32,7 @@ struct SettingsAccountSheet: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .settingsSheet()
+        .dialogFrame()
         .onChange(of: step) { if let step { shown = step } }
     }
 }

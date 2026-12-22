@@ -11,12 +11,12 @@ struct RemoteSpotCall: Sendable {
     let message: Message
     let authorization: Authorization?
 
-    init?(spot: Spot, message: Message, account: Account?) {
+    init?(spot: Spot, message: Message, account: Account?, servers: ServerChoice) {
         guard let remote = spot.remoteSpot else { return nil }
         self.spot = spot
         self.remote = remote
         self.message = message
-        let authorization = Authorization(caller: spot, account: account)
+        let authorization = Authorization(caller: spot, account: account, servers: servers)
         self.authorization = AuthorizedHost(text: remote.host).map(authorization.covers) == true ? authorization : nil
     }
 

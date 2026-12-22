@@ -5,8 +5,8 @@
 - `app/` is the Mac app, built with XcodeGen from `app/project.yml`. Run `xcodegen generate` in `app/` after you
   add or move a file. Targets:
   - `Core/` — the spot contract and loading. It imports no UI framework; see [Core and Shell](#core-and-shell).
-    `Core/Store/` is what the Store offers, with an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
-    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it.
+    `Core/Store/` is what the Store offers, with the relay and the file server it talks to in `Network/` and an admin's `Moderation/`. `Core/MySpots/` is what a person has, and how a spot is reviewed
+    and lands there. `Core/Sharing/` packs, signs and publishes a spot. `Core/Setups/` is the arrangements a person switches between, each a `Setup`, and its `Share/` the file that carries one to another Mac. `Core/Account/` is who signs, and its `Chop/` the picture an account signs with. `Core/Shortcuts/` is each shortcut, who has it and the keyboard that shows it. `Core/Trust/` is what a spot may read and where it may send: its level, its sandbox, the sites it reaches, what a view may call and the rows that show it.
   - `Shell/` — the menu bar app, the panel and the hotkey. Imports AppKit and SwiftUI.
   - `Client/` — the `openspot` command, which talks to the running app.
   - `Shared/` — the files that both `Client/` and `Core/` compile: how the command finds the app's socket, hands it its stdin, stdout and stderr, and finds its run's link.
@@ -96,7 +96,7 @@ Each part of what the key opens has one name, in words and in code.
 ## UX
 
 Each spot follows [Use the keys of a spot](docs/use/keys.md): Return does its main action, `⌘,` opens
-its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
+its Settings, `⌘` Return presses the main button where one shows or pastes a value, `⌘Y` its History, `⌘K` the menu of all actions. Openspot makes these for every spot, so a rule changes in one place.
 
 - Settings follow the level they change. openspot's Settings hold only the app's rows. Each spot's own Settings hold its
   own fields first, then its keys, Open, each command and Float, then its menu bar, with the same Not set and
@@ -108,7 +108,7 @@ its Settings, `⌘` Return pastes a value, `⌘Y` its History, `⌘K` the menu o
 
 ## Core and Shell
 
-- `Core/` imports only Foundation, Compression, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Observation, os, P256K, Security
+- `Core/` imports only Foundation, Compression, CoreGraphics, CryptoKit, CommonCrypto, ImageIO, JavaScriptCore, Network, Observation, os, P256K, Security
   and Synchronization. `make verify` runs `scripts/check-core.sh`, which fails on any other import, also after an attribute
   such as `@preconcurrency`.
 - Logic that a window needs goes in `Core/`. Only drawing and window handling go in `Shell/`.
@@ -226,8 +226,8 @@ below is one a reviewer can check in a diff.
 
 ### Motion
 
-Each motion is one of seven kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
-fade, press, zoom, the scale of the Hub's canvas, and dock, the panel's flight into the Hub and home, which starts fast and bows down (`DockArc`). The dock is one Core Animation animation of the panel's layer, so the render server plays it while the main thread builds the Hub. SwiftUI never sees it: the panel's content keeps its place on screen while its window grows to reach the pane, and a pane that moves during the flight leaves it as it is, since the copy shows where the pane rests when the panel lands. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
+Each motion is one of six kinds, each with one curve in `Shell/Surface/SpotMotion.swift`: grow (and its way back), move,
+fade, press, zoom, and the scale of the Hub's canvas. The Hub is a window of its own, and the panel never moves into it. Each duration, bounce and motion scale is in `Core/Theme/MotionTokens.swift`. A part of a surface that grows
 takes its look from the surface's progress, by `SheetMorph`, and keeps no curve of its own. `Core/Panel/Motion/` holds the geometry and the clock of each motion, such as `SheetMorph`, `SheetPush` and `SheetOpening`. `make verify` runs
 `scripts/check-motion.sh`, which fails on a curve written anywhere else in `app/` or `scripts/`, except the base that `SpotSpring` builds for each spring of `SpotMotion`.
 
@@ -264,10 +264,6 @@ takes its look from the surface's progress, by `SheetMorph`, and keeps no curve 
   (`SpringEnd`). It reports its logical end on the same frame as the plain spring, and its removal comes sooner.
 - Content that reaches a surface during its open or close motion is applied when the motion ends. A close that cuts an open
   short holds the content to the close's end.
-- A window that opens beside a motion it is not the subject of, such as the Hub under the panel's flight, shows a light
-  frame at the press and fills its content, its toolbar's controls and the pane's copy in one cut on the next frame
-  (`HubFilled`, `HubToolbar`), since the motion plays in the render server and its frames do not wait for the fill.
-  The copy is built hidden and shows no sooner than the frame after, since a view's first commit can come without its drawing, so a panel that lands first waits in the pane (`HubDock.landed`). The panel gives way to its copy in the update that shows the copy: its content hides in the same Core Animation commit that draws the copy, and its window leaves the screen after, since a window's order is no part of that commit, so the two never show together.
 - A sheet opens and closes by one rule, whatever its source (`SheetMorph.Source`): a card in sight, or the field for any
   other sheet. The source shows its own look and words, and they fade over the first half of the motion. The sheet's
   content, its title too, fades in from `MotionTokens.contentStart`, softened by `MotionTokens.contentSoftness`, and fades

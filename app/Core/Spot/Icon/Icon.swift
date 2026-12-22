@@ -8,11 +8,14 @@ public enum Icon: Hashable, Sendable {
     case color(String)
     case logo(Logo)
 
+    private static let timelinePrefix = "timeline:"
     private static let pictures: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "tif", "tiff", "webp", "bmp", "pdf", "icns", "svg"]
 
     public init?(text: String?) {
         guard let text, !text.isEmpty else { return nil }
-        if let hex = Self.hex(of: text) {
+        if text.hasPrefix(Self.timelinePrefix), text.count > Self.timelinePrefix.count {
+            self = .image(text)
+        } else if let hex = Self.hex(of: text) {
             self = .color(hex)
         } else if text.hasPrefix(Logo.prefix) {
             guard let logo = Logo(name: String(text.dropFirst(Logo.prefix.count))) else { return nil }
@@ -43,6 +46,10 @@ public enum Icon: Hashable, Sendable {
         if case .file(let path) = self { path } else { nil }
     }
 
+    public var timelineEntry: String? {
+        image.flatMap { $0.hasPrefix(Self.timelinePrefix) ? String($0.dropFirst(Self.timelinePrefix.count)) : nil }
+    }
+
     public var image: String? {
         if case .image(let path) = self { path } else { nil }
     }
@@ -58,6 +65,7 @@ public enum Icon: Hashable, Sendable {
     func placed(beside url: URL) -> Icon {
         switch self {
         case .file(let path): .file(SpotFile.path(path, beside: url))
+        case .image(let path) where path.hasPrefix(Self.timelinePrefix): self
         case .image(let path): .image(SpotFile.path(path, beside: url))
         case .symbol, .glyph, .color, .logo: self
         }

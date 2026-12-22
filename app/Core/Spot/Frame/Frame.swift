@@ -37,11 +37,13 @@ public struct Frame: Equatable, Sendable {
     public private(set) var ends: [String] = []
     public private(set) var start: String?
     public private(set) var select: String?
+    public private(set) var shape = CardShape()
     public let isPicture: Bool
     public let isMark: Bool
+    let isBlank: Bool
 
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
-    private static let itemsBlock = TextBlock(fields: [.init(key: BlockKind.items.word, value: "items"), .init(key: BlockKind.roleKey, value: "list")])
+    private static let itemsBlock = BoxRole.list.box("items")
     static let searchType = "search"
     static let sheetPlaces: [Set<Style.Variant>] = [[.sheet, .dark], [.sheet, .light]]
 
@@ -98,12 +100,16 @@ public struct Frame: Equatable, Sendable {
 
     init(grouped written: [TextBlock], kinds: [BlockKind]) {
         var unknown: [String] = []
-        let blocks = TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { Self.known($0, kinds: kinds, unknown: &unknown) }
+        let blocks = GuideBox.laidOut(TextBlock.patching([], with: written) { ViewTree.patchID(of: $0, in: kinds) }.map { Self.known($0, kinds: kinds, unknown: &unknown) })
         unknownKeys = unknown
         let frame = FrameRoot(blocks: blocks, kinds: kinds)
         isPicture = frame.isPicture
         isMark = frame.isMark
         let head = frame.block
+        let isBare = head?.fields.first?.key == RootKey.frame.rawValue && head?.fields.allSatisfy { CardShape.keys.contains($0.key) } == true
+        let content = blocks.indices.filter { $0 != frame.index && !RootKey.isMark(blocks[$0]) }.map { blocks[$0] }
+        isBlank = isBare && content.isEmpty
+        shape = CardShape(rows: CardShape.rows(in: head), isEmpty: isBare && content.allSatisfy(CardShape.isOffCard))
         tree = ViewTree(blocks: blocks, root: head, kinds: kinds)
         let list = blocks.first(where: BlockKind.items.holds)
         let repeated = list?.fields.first?.value
@@ -119,6 +125,7 @@ public struct Frame: Equatable, Sendable {
         var listedRows: [TextBlock] = []
         var values: [(block: TextBlock, kind: BlockKind)] = []
         var unplaced: [TextBlock] = []
+        items.reserveCapacity(blocks.count)
         for (index, block) in blocks.enumerated() {
             let word = block.fields.first?.key
             if word == BlockKind.box.word {
@@ -140,7 +147,7 @@ public struct Frame: Equatable, Sendable {
                         unplaced.append(block)
                     } else if !isPlaced, !(id.map(tree.headingIDs.contains) ?? false), let item = SpotItem(block: block, kind: kind, section: id.flatMap { tree.group(of: $0) }) {
                         listedRows.append(block)
-                        if runs.insert(item.run).inserted { items.append(item) }
+                        if runs.insert(item.run).inserted { items.append(item.sharing(items.last)) }
                     }
                 } else {
                     errors.append(block.firstLine)
@@ -154,7 +161,7 @@ public struct Frame: Equatable, Sendable {
                 errors.append(block.firstLine)
             }
         }
-        partIDs = tree.partIDs(shownIn: Self.sheetPlaces)
+        partIDs = tree.partIDs(shownIn: Self.sheetPlaces) + tree.rowButtonIDs
         if partIDs.contains(where: { tree.node($0)?.source != nil }) {
             rows = listedRows.map { $0.fields.flatMap { [$0.key, $0.value] } }
         }

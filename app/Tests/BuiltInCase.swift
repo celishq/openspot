@@ -52,7 +52,7 @@ class BuiltInCase: XCTestCase {
         let log = root.appendingPathComponent("effects")
         let app = tools.appendingPathComponent("openspot-app")
         try FileManager.default.moveItem(at: tools.appendingPathComponent("openspot"), to: app)
-        try fake("openspot", "case \"$1\" in notify | select | route) echo \"$*\" >> '\(log.path)'; exit 0 ;; esac\nexec '\(app.path)' \"$@\"")
+        try fake("openspot", "[ \"$1\" != route ] || '\(app.path)' help route \"$2\" >/dev/null || exit 2\ncase \"$1 $2\" in notify\\ * | select\\ * | route\\ * | 'spot open') echo \"$*\" >> '\(log.path)'; exit 0 ;; esac\nexec '\(app.path)' \"$@\"")
         return { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
     }
 
@@ -79,7 +79,7 @@ class BuiltInCase: XCTestCase {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
         try BuiltClient.copy(to: tools.appendingPathComponent("openspot"))
-        places = .test(TestEnvironment.values)
+        places = .test(TestEnvironment.values, trash: { try FileManager.default.removeItem(at: $0) })
         api = CommandAPI(mac: Mac(calendar: FakeCalendar(), reminders: FakeReminders(), clipboard: clipboard, reads: reads, accesses: accesses, guide: guide, theme: repoSpots.deletingLastPathComponent().appendingPathComponent("app/Themes/openspot.theme/theme.toml"), openText: { [mac] in mac.opened.append($0) }, openFiles: { [mac] in mac.files.append("open " + $0.map(\.path).joined(separator: " ")) }, revealFiles: { [mac] in mac.files.append("reveal " + $0.map(\.path).joined(separator: " ")) }), places: places, app: app, runs: runs)
         sockets = [root, root.appendingPathComponent("home/.config/openspot")].compactMap { CommandSocket(folder: $0, api: api) }
     }

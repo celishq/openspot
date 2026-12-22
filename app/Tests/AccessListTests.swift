@@ -21,7 +21,7 @@ final class AccessListTests: XCTestCase {
         try FileManager.default.createDirectory(at: spots, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
         try "#!/bin/sh\nopenspot power lid-closed\n".writeScript(to: spots.spotFile("lid"), toml: "title = 'Lid'\nuses = { power = '' }")
-        try "#!/bin/sh\nopenspot screen record start display mic \"$1\"\nopenspot clipboard copy\n".writeScript(to: spots.spotFile("shot"), toml: "title = 'Shot'\nuses = { screen = '', clipboard = '' }")
+        try "#!/bin/sh\nopenspot screen record start display mic \"$1\"\nopenspot clipboard copy\n".writeScript(to: spots.spotFile("shot"), toml: "title = 'Shot'\nuses = { record = '', clipboard = '' }")
         try "#!/bin/sh\nopenspot color pick\n".writeScript(to: spots.spotFile("pick"), toml: "title = 'Pick'\nuses = { color = '' }")
         try "#!/bin/sh\n".writeScript(to: spots.spotFile("plain"), toml: "title = 'Plain'")
     }
@@ -57,7 +57,18 @@ final class AccessListTests: XCTestCase {
         let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
 
         XCTAssertEqual(standing.needs, [.accessibility, .screen, .calendars])
-        XCTAssertEqual(standing.maybe, [.automation, .camera, .microphone, .input])
+        XCTAssertEqual(standing.maybe, [.automation])
+    }
+
+    func testOnlyARecordingMayAskForTheCameraTheMicrophoneAndTheKeys() throws {
+        let script = spots.spotFile("tape")
+        try "#!/bin/sh\n".writeScript(to: script, toml: "uses = { record = '' }")
+        let spot = try XCTUnwrap(try SpotsFolder(url: spots).scan().spots.first { $0.id == "tape" })
+
+        let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
+
+        XCTAssertEqual(standing.needs, [.screen])
+        XCTAssertEqual(standing.maybe, [.camera, .microphone, .input])
     }
 
     func testAnActionNeedsItsAccessAloneSoTheSpotOpensAndTheActionLocks() throws {
@@ -154,7 +165,7 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(found["lid"]?["uses"], "power")
         XCTAssertEqual(found["lid"]?["needs"], "helper")
         XCTAssertEqual(found["shot"]?["state"], "access")
-        XCTAssertEqual(found["shot"]?["uses"], "clipboard,screen")
+        XCTAssertEqual(found["shot"]?["uses"], "clipboard,record")
         XCTAssertEqual(found["shot"]?["needs"], "screen")
         XCTAssertEqual(found["pick"]?["state"], "ready")
         XCTAssertNil(found["pick"]?["needs"])
@@ -168,8 +179,8 @@ final class AccessListTests: XCTestCase {
         let answer = try await call(["spot", "list"], api: api())
         let found = records(answer.output)
 
-        XCTAssertEqual(found["shot"]?["access.screen"], "screen")
-        XCTAssertEqual(found["shot"]?["maybe.screen"], "camera,microphone,input")
+        XCTAssertEqual(found["shot"]?["access.record"], "screen")
+        XCTAssertEqual(found["shot"]?["maybe.record"], "camera,microphone,input")
         XCTAssertNil(found["shot"]?["access.clipboard"])
         XCTAssertEqual(found["lid"]?["access.power"], "helper")
         XCTAssertNil(found["pick"]?["access.color"])

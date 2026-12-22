@@ -24,14 +24,14 @@ final class SpotViews {
 
     private static var own: [String: Make] {
         [
-            ShareSetup.stepView: ShareStepLook.make,
+            AccountSheet.stepView: ShareStepLook.make,
             SharedSpot.fileView: SharedFileLook.make,
             SharedSpot.stampView: ShareStampLook.make
         ]
     }
 
     init(folder: SpotsFolder) {
-        builds = ViewBuilds(places: [folder.url, folder.core, Self.ownFile].compactMap(\.self))
+        builds = ViewBuilds(places: [folder.url, folder.core, Self.ownFile].compactMap(\.self), trusted: [folder.core, Self.ownFile].compactMap(\.self))
         for (source, make) in Self.own { phases[source] = .ready(make) }
     }
 

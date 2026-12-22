@@ -7,6 +7,9 @@ detail = "Spots that run on a server"
 network = "Lists the spots of each server you add, authorized as you where you choose."
 spots = "Adds the remote spot you name."
 
+[actions.add]
+close = false
+
 [actions.connect]
 close = false
 inputs.server = { type = "text", required = true, description = "The address of a server" }

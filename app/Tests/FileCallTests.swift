@@ -15,7 +15,7 @@ final class FileCallTests: XCTestCase {
 
     private func answer(_ arguments: [String], in folder: URL, acts: Acts) async throws -> CommandAnswer {
         let mac = Mac(
-            openFiles: { files in acts.keep("open " + files.map(\.lastPathComponent).joined(separator: " ")) },
+            openFiles: { files in acts.keep("open " + files.map { $0.isFileURL ? $0.lastPathComponent : $0.absoluteString }.joined(separator: " ")) },
             revealFiles: { files in acts.keep("reveal " + files.map(\.lastPathComponent).joined(separator: " ")) }
         )
         let api = CommandAPI(mac: mac, places: .test(["OPENSPOT_CONFIG": folder.path]))
@@ -35,6 +35,17 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(acts.all, ["open a.txt b.pdf", "reveal a.txt b.pdf"])
     }
 
+    func testFileOpenOpensAPaneOfSystemSettingsButNoOtherLink() async throws {
+        let folder = try temporaryFolder()
+        let acts = Acts()
+
+        let pane = try await answer(["file", "open", "x-apple.systempreferences:com.apple.Localization-Settings.extension"], in: folder, acts: acts)
+        let page = try await answer(["file", "open", "https://example.com/?secret=1"], in: folder, acts: acts)
+
+        XCTAssertEqual([pane.code, page.code], [0, 1])
+        XCTAssertEqual(acts.all, ["open x-apple.systempreferences:com.apple.Localization-Settings.extension"])
+    }
+
     func testFileOpenOfAMissingFileFailsAndOpensNothing() async throws {
         let folder = try temporaryFolder()
         try "a".write(to: folder.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
@@ -48,7 +59,7 @@ final class FileCallTests: XCTestCase {
     }
 
     @MainActor
-    func testASpotWritesAndReadsInItsDataFolderAndNeedsFilesToWriteElsewhere() async throws {
+    func testASpotWritesAndReadsInItsDataFolderAndNeedsFilesToReachYourFolders() async throws {
         let folder = try temporaryFolder()
         let runs = SpotRuns()
         let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
@@ -72,10 +83,11 @@ final class FileCallTests: XCTestCase {
         let read = try await answer(["file", "read", own], fenced)
         let refused = try await answer(["file", "write", away], fenced, stdin: "# Wishes\n")
         let allowed = try await answer(["file", "write", away], free, stdin: "# Notes\n")
-        let readAway = try await answer(["file", "read", away], fenced)
-        let missing = try await answer(["file", "read", outside.appendingPathComponent("none.md").path], fenced)
+        let readAway = try await answer(["file", "read", away], free)
+        let unread = try await answer(["file", "read", away], fenced)
+        let missing = try await answer(["file", "read", outside.appendingPathComponent("none.md").path], free)
         let relative = try await answer(["file", "read", "\(shelf)/Wishes.md"], fenced)
-        let tilde = try await answer(["file", "read", "~/" + away.dropFirst(home.path.count + 1)], fenced)
+        let tilde = try await answer(["file", "read", "~/" + away.dropFirst(home.path.count + 1)], free)
         let gone = try await answer(["file", "write", outside.appendingPathComponent("gone/Wishes.md").path], free, stdin: "# Gone\n")
 
         XCTAssertEqual(kept.code, 0, kept.errors)
@@ -83,6 +95,7 @@ final class FileCallTests: XCTestCase {
         XCTAssertEqual(refused.errors, "Openspot keeps List from writing \(away). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.\n")
         XCTAssertEqual(allowed.code, 0, allowed.errors)
         XCTAssertEqual(readAway.output, "# Notes\n")
+        XCTAssertEqual(unread.errors, "Openspot keeps List from reading \(away). Add its folder to `files` in its spot.toml.\n")
         XCTAssertNotEqual(missing.code, 0)
         XCTAssertTrue(missing.errors.hasPrefix("Openspot cannot find "), missing.errors)
         XCTAssertEqual(relative.output, "# Wishes\n")
@@ -98,7 +111,7 @@ final class FileCallTests: XCTestCase {
         let fenced = runs.callers.issue(for: Spot(id: "list", name: "List", url: folder.appendingPathComponent("list.js"), dataName: "list"))
         let trashed = Acts()
         let name = "openspot-test-\(UUID().uuidString)"
-        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path], home: folder, defaults: UserDefaults(suiteName: name) ?? .standard, trash: { trashed.keep($0.lastPathComponent) }, defaultConfig: nil)
+        let places = AppPlaces(environment: ["OPENSPOT_CONFIG": folder.appendingPathComponent("config").path], home: folder, defaults: UserDefaults(suiteName: name) ?? .standard, trash: { trashed.keep($0.lastPathComponent) }, defaultConfig: nil, servers: .test)
         let api = CommandAPI(mac: Mac(), places: places, runs: runs)
         func answer(_ arguments: [String]) async throws -> CommandAnswer {
             let request = CommandRequest(arguments: arguments, folder: folder.path, caller: fenced)

@@ -72,7 +72,7 @@ final class ActionOrderTests: AttachmentCase {
 
         let menu = try XCTUnwrap(model.menu)
         XCTAssertEqual(menu.shown.map { menu.title(of: $0) }, ["keep", "save · Always first", "Settings"])
-        XCTAssertTrue(model.hint.hasPrefix("⌥⏎ Always first"))
+        XCTAssertTrue(model.hint.text.hasPrefix("⌥⏎ Always first"))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
         model.hold([])
 

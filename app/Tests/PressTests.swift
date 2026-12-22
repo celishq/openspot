@@ -38,7 +38,7 @@ final class PressTests: PanelCase {
         let takes = await takes { model.pick(item, of: entry) }
 
         XCTAssertEqual(takes, [1, 1])
-        XCTAssertEqual(model.sheetHint, HintWords(model.hint))
+        XCTAssertEqual(model.sheetHint, model.hint)
     }
 
     func testARunOfARowWorksTheHintOutOnceByTheEndOfThePress() async throws {
@@ -48,7 +48,7 @@ final class PressTests: PanelCase {
         let takes = await takes { model.runItem(item) }
 
         XCTAssertEqual(takes, [1, 1])
-        XCTAssertEqual(model.sheetHint, HintWords(model.hint))
+        XCTAssertEqual(model.sheetHint, model.hint)
     }
 
     func testAChoiceOfAFormWorksTheHintOutOnceByTheEndOfThePress() async throws {
@@ -91,7 +91,7 @@ final class PressTests: PanelCase {
         ]
 
         for test in presses {
-            if test.inArrange, !model.isArranging { model.arrange() }
+            if test.inArrange, !model.isArranging { model.openHub() }
             let takes = await takes(stale: true, of: test.press)
 
             XCTAssertEqual(takes, [1, 1], test.name)

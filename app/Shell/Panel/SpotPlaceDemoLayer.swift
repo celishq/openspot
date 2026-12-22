@@ -23,7 +23,7 @@ struct SpotPlaceDemoLayer: View {
                 }
                 ForEach(Array(zip(demo.rows, demo.placements)), id: \.0.id) { entry, placement in
                     let rect = placement.rect.offsetBy(dx: origin.x, dy: origin.y)
-                    SpotCardView(entry: entry, size: placement.size, index: SpotPlaceDemoLayer.unselectable, isPressed: false, takesDrag: false, isDropTarget: false, model: model)
+                    SpotCardView(entry: entry, size: placement.size, index: SpotPlaceDemoLayer.unselectable, isPressed: false, takesDrag: false, isDropTarget: false, model: model, isInSearch: !demo.query.isEmpty)
                         .offset(x: rect.minX, y: rect.minY)
                 }
             }

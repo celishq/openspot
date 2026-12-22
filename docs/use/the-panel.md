@@ -52,20 +52,26 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 
 ## Answer an alert
 
-A program, such as a coding agent or a script, can ask or tell you something. Its alert sits on top of the panel, above
-your spots. While you select one that needs an answer, the foot of the panel shows how much time is left.
+A program, such as a coding agent or a script, can ask or tell you something. Its alert shows on the Alerts card,
+first on the panel. With no alert, the card takes no room. Its top line shows who sent it and how much time is left,
+in orange in the last minute.
 
-- To answer, click one of its buttons. Or select the alert and press Return for the main button, the last one, or `⌫`
-  for the first one. While the alert is selected, each button or the foot of the panel shows the key.
-- To answer a question, click its button, fill in the sheet that opens, then click a button there.
-- To add a comment, click its words. This works when the alert has a field to fill in.
-- To dismiss an alert with no buttons, select it and press `⌫`.
-- To close any alert without an answer, move the pointer over it and click ✕.
+- To answer, click one of its buttons. Or select the card and press `⌘` Return for the main button, the last one, or `⌫`
+  for the other one. Return opens the alert's page, with all its words. Each button shows its key while you select the card.
+- To answer an alert with fields, press `⌘` Return or click Answer…. Its page opens in the sheet. Fill in the fields, then
+  click its main button, or press `⌘` Return. A required field keeps the button off until you fill it in.
+- To dismiss an alert with no buttons, select it and press `⌫`. Or click it, then click Dismiss.
 - When more than one alert waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
+- After you answer on a page, the next alert takes its place. The last answer closes the sheet.
+- To see every alert that waits, go back from a page, or open Alerts from the search. Its sheet lists what asks you, then
+  what tells you, each with its time. Select one and press Return to open its page. Its buttons show at the foot of the
+  sheet: press `⌘` Return for the main one, or press `↓` to select one and press Return. With only one, the sheet is its
+  page. With none, it shows how to send one.
+- When you take the card off the panel, a notification shows each alert that arrives. Click it to open the sheet.
 
-An alert leaves when you answer or dismiss it, or when its time runs out. One that needs an answer also leaves when its
-program stops. While you search, alerts are hidden.
-[`openspot raise`](../reference/commands-show.md#raise) sends one.
+An alert leaves when you answer or dismiss it, or when its time runs out. The Timeline keeps each alert and how it
+ended.
+[Let your programs ask you](alerts.md) says how a program, a server or a CI job sends one.
 
 ## Move the panel
 
@@ -85,11 +91,12 @@ work. To choose, open the spot's page in Settings and turn on the place under Op
 holds its switch and its shortcut on one row.
 
 To see a place before you turn it on, point at its row. Menu Bar shows the spot's icon in the menu bar, and Float
-outlines where the float opens; click Try to open it. Search, Items in Search, Search Field and Context Menu show that
-moment on the panel beside the page. Pointing changes nothing.
+outlines where the float opens; click Try to open it. Search, Alias, Items in Search, Search Field and Context Menu show
+that moment on the panel beside the page. Alias does so once you set one. Pointing changes nothing.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
-  in other apps.
+  in other apps. To pick a row fast, hold the shortcut's modifier keys: each press of its last key moves down one row,
+  and letting go runs the main action of the row. A hold with no extra press runs the first row after a moment.
 - A spot that adds actions to the menu of a link, text or a file has a Context Menu switch on its page. For example,
   Links adds Add to Links. When you turn the switch off, those actions leave every such menu, and the spot stays on.
 
@@ -102,7 +109,7 @@ Links and Snippets start at the top, Spots among the rest, and Openspot's own Se
 spots by name. A spot that shows only in search, such as System Settings, shows its items but not itself.
 
 - To set the order, run `openspot search order <id>...`.
-- To keep a spot and its items out of search, turn off Spot in Search under Open It in its Settings.
+- To keep a spot and any items it has out of search, turn off Spot in Search under Open It in its Settings.
   `openspot search off <id>` does the same.
 - To keep only a spot's items out, turn off Items in Search. Search still finds the spot by name. Emojis & Symbols
   starts this way.
@@ -116,6 +123,22 @@ undo, click the notification or press `⌥⌘O`.
 To bring it back later, go to Settings › General and click Show in Search under Hidden from Search, which lists all you've
 hidden. A spot's own Settings list its hidden items too.
 `openspot search hide <id> <run>` and `openspot search unhide <id> <run>` do the same.
+
+## Give something an alias
+
+An alias is a short word of yours for a spot or an item. When you type the whole word, what it names comes first, above
+every other match. For example, `gh` can open your GitHub link.
+
+- To set an alias, select a spot or an item, choose Set Alias… in its `⌘K` menu, type the word and press Return. A word
+  that opens something else says so first, then moves.
+- To see or change your aliases, search for Aliases. Press Return to change the selected one, `⌘N` to add one, or
+  `⌘⌫` to remove it.
+- To give a spot an alias in Settings, type it in Alias, below Spot in Search under Open It on the spot's page. An
+  alias works only while Spot in Search is on.
+- To hand text to a spot by its alias, type `/` before it, such as `/cal lunch`.
+
+When what an alias names is gone or hidden from search, Aliases shows Not found. The alias works again when it's back.
+`openspot alias add <word> <id> [run]` and `openspot alias remove <word>` do the same.
 
 ## Rename a slash command
 

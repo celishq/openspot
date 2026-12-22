@@ -19,19 +19,25 @@ public enum FileCall: NounCall {
         }
     ])
 
+    private static func pane(_ path: String) -> URL? {
+        path.hasPrefix("x-apple.systempreferences:") ? URL(string: path) : nil
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
         case .open(let paths, let reveals):
             let act = reveals ? context.mac.revealFiles : context.mac.openFiles
-            let files = paths.map { SpotPath($0, in: context) }
+            let panes = paths.compactMap(Self.pane)
+            let files = paths.filter { Self.pane($0) == nil }.map { SpotPath($0, in: context) }
             return CommandAnswer.work {
                 if let missing = files.first(where: { !FileManager.default.fileExists(atPath: $0.url.path) }) { throw SpotError.fault(missing.missing) }
                 let act = try Mac.part(act, "Finder")
-                await act(files.map(\.url))
+                await act(panes + files.map(\.url))
                 return ""
             }
         case .read(let path):
             let file = SpotPath(path, in: context)
+            if let refusal = file.readRefusal(in: context) { return refusal }
             return CommandAnswer.work {
                 guard let data = FileManager.default.contents(atPath: file.url.path) else { throw SpotError.fault(file.missing) }
                 return String(decoding: data, as: UTF8.self)

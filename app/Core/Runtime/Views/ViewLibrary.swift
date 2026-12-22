@@ -8,6 +8,7 @@ public struct ViewLibrary: Sendable {
     private static let preludeName = "openspot-view.swift"
     private static let hashLength = 64
     static let sourceFault = "This view does not compile."
+    static let drawFault = "Openspot doesn't draw this view, since it does more than draw:"
     static let toolsFault = "To draw a view, install the Command Line Tools: xcode-select --install"
 
     static let prelude = """
@@ -399,7 +400,7 @@ public struct ViewLibrary: Sendable {
     }
 
     public static func standard(cache: URL = AppCache.folder()) -> ViewLibrary {
-        ViewLibrary(cache: cache.appendingPathComponent("views", isDirectory: true))
+        ViewLibrary(cache: cache.appendingPathComponent("checked-views", isDirectory: true))
     }
 
     static func path(beside source: String, text: Data) -> String {
@@ -425,10 +426,13 @@ public struct ViewLibrary: Sendable {
     }
 
     func kept(of source: URL, text: Data) -> URL? {
-        let carried = URL(fileURLWithPath: Self.path(beside: source.path, text: text))
-        if FileManager.default.fileExists(atPath: carried.path) { return carried }
         let built = cache.appendingPathComponent("\(Self.name(of: text)).dylib")
         return FileManager.default.fileExists(atPath: built.path) ? built : nil
+    }
+
+    func carried(of source: URL, text: Data) -> URL? {
+        let carried = URL(fileURLWithPath: Self.path(beside: source.path, text: text))
+        return FileManager.default.fileExists(atPath: carried.path) ? carried : nil
     }
 
     func library(of source: URL, text: Data) async throws -> URL {
@@ -481,7 +485,12 @@ public struct ViewLibrary: Sendable {
         let module = "View\(Self.name(of: source).prefix(16))"
         let flags = ["-emit-library", "-parse-as-library", "-O", "-module-name", module, "-Xfrontend", "-import-module", "-Xfrontend", "SwiftUI", "-Xfrontend", "-import-module", "-Xfrontend", "AppKit"]
         let files = [SwiftBuild.File(name: Self.preludeName, data: Data(Self.prelude.utf8)), SwiftBuild.File(name: name, data: source)]
-        return try await SwiftBuild(tools: tools).output(of: files, flags: flags, kinds: kinds, toolsFault: Self.toolsFault, fault: Self.sourceFault)
+        let build = SwiftBuild(tools: tools)
+        guard await build.hasTools() else { throw SpotError.fault(Self.toolsFault) }
+        if let word = ViewSymbols.refused(source: String(decoding: source, as: UTF8.self)) { throw SpotError.fault("\(Self.drawFault) \(name) uses \(word).") }
+        let found = try await build.symbols(of: files, checking: name, flags: flags.filter { $0 != "-emit-library" }, fault: Self.sourceFault)
+        if let call = ViewSymbols(module: module).refused(names: found.names, demangled: found.demangled) { throw SpotError.fault("\(Self.drawFault) \(name) calls \(call).") }
+        return try await build.output(of: files, flags: flags, kinds: kinds, toolsFault: nil, fault: Self.sourceFault)
     }
 
     private static var thisMac: String {

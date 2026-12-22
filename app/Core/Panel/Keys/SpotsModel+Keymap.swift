@@ -51,7 +51,7 @@ extension SpotsModel {
     }
 
     var escapeWords: String {
-        flow.behind == nil && openSheetID != AlertSheet.id ? "Close" : "Back"
+        flow.behind == nil ? "Close" : "Back"
     }
 
     var escapeRow: KeyRow {
@@ -129,6 +129,7 @@ extension SpotsModel {
                 openMenu(on: target)
                 return menu != nil
             },
+            KeyRow("return", command: true) { [self] key in pressCardButton(with: key) ? true : nil },
             .any { [self] key in target.flatMap { runAction(with: key, on: $0) } },
             .any { [self] key in runNumbered(key) },
             peekRow,
@@ -141,8 +142,7 @@ extension SpotsModel {
 
     private var searchRows: [KeyRow] {
         [
-            KeyRow("return") { [self] key in pressAlert(with: key) ? true : nil },
-            KeyRow("backspace") { [self] key in pressAlert(with: key) ? true : nil },
+            KeyRow("backspace") { [self] key in pressCardButton(with: key) ? true : nil },
             KeyRow("return", shift: nil, does: { [self] _ in runSelected() }),
         ] + Arrow.allCases.map { [self] arrow in
             KeyRow(arrow.rawValue, command: nil, shift: nil) { key in

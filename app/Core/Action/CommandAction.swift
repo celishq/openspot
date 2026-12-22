@@ -15,6 +15,7 @@ public struct CommandAction: Equatable, Sendable {
         case playback
         case open
         case hide
+        case alias
         case secret(String)
         case option(String)
         case take(spot: String, action: String)
@@ -51,16 +52,18 @@ public struct CommandAction: Equatable, Sendable {
 
     public static let hide = CommandAction(kind: .hide, title: "Hide from Search", scope: .item, after: .stay)
 
+    static let alias = CommandAction(kind: .alias, title: "Set Alias…", scope: .item, after: .stay)
+
     public static func command(_ offer: Manifest.Action) -> CommandAction {
-        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, after: offer.after, confirm: offer.confirm)
+        CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, of: offer)
     }
 
     public static func word(_ name: String, shown word: String? = nil) -> CommandAction {
         CommandAction(kind: .word(name), title: word ?? name, scope: .spot, after: .close)
     }
 
-    static func take(_ action: ThingAction, by spot: String) -> CommandAction {
-        CommandAction(kind: .take(spot: spot, action: action.name), title: action.title, key: action.key, scope: .item, after: action.after, confirm: action.confirm)
+    static func take(_ action: TakingAction, by spot: String) -> CommandAction {
+        CommandAction(kind: .take(spot: spot, action: action.name), title: action.title, key: action.key, scope: .item, of: action.source)
     }
 
     static let settings = CommandAction(kind: .settings, title: "Settings", key: ActionKey(name: ",", isCommand: true), scope: .spot, after: .stay)
@@ -89,6 +92,7 @@ public struct CommandAction: Equatable, Sendable {
     public let confirm: String?
     public let placeholder: String?
     public let wait: String?
+    public let isDestructive: Bool
     private var call: String?
     private(set) var carried: [TextBlock.Field] = []
 
@@ -100,9 +104,14 @@ public struct CommandAction: Equatable, Sendable {
         after: AfterPress = .stay,
         confirm: String? = nil,
         placeholder: String? = nil,
-        wait: String? = nil
+        wait: String? = nil,
+        isDestructive: Bool = false
     ) {
-        self.init(kind: .frame(id), title: title, key: key, scope: scope, after: after, confirm: confirm, placeholder: placeholder, wait: wait)
+        self.init(kind: .frame(id), title: title, key: key, scope: scope, after: after, confirm: confirm, placeholder: placeholder, wait: wait, isDestructive: isDestructive)
+    }
+
+    init(kind: Kind, title: String, key: ActionKey? = nil, scope: Scope, of action: Manifest.Action) {
+        self.init(kind: kind, title: title, key: key, scope: scope, after: action.after, confirm: action.confirm, isDestructive: action.isDestructive)
     }
 
     private init(
@@ -113,7 +122,8 @@ public struct CommandAction: Equatable, Sendable {
         after: AfterPress = .stay,
         confirm: String? = nil,
         placeholder: String? = nil,
-        wait: String? = nil
+        wait: String? = nil,
+        isDestructive: Bool = false
     ) {
         self.kind = kind
         self.title = title
@@ -123,11 +133,12 @@ public struct CommandAction: Equatable, Sendable {
         self.confirm = confirm
         self.placeholder = placeholder
         self.wait = wait
+        self.isDestructive = isDestructive
     }
 
     var section: MenuSection {
         switch kind {
-        case .settings: .change
+        case .settings, .alias: .change
         case .hide: .away
         default: .use
         }
@@ -151,6 +162,7 @@ public struct CommandAction: Equatable, Sendable {
         case .playback: "openspot.playback"
         case .open: "openspot.open"
         case .hide: "openspot.hide"
+        case .alias: "openspot.alias"
         case .secret(let key): "openspot.secret." + key
         case .option(let key): "openspot.option." + key
         case .take(let spot, let action): "openspot.take." + spot + "/" + action

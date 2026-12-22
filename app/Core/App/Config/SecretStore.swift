@@ -42,8 +42,12 @@ public final class SecretStore: Equatable, Sendable {
         }
     }
 
+    var known: Values {
+        kept.withLock { $0 ?? [:] }
+    }
+
     func values(of spot: String) -> [String: String] {
-        kept.withLock { $0?[spot] ?? [:] }
+        known[spot] ?? [:]
     }
 
     func keep(_ value: String?, key: String, of spot: String) throws {
@@ -52,7 +56,7 @@ public final class SecretStore: Equatable, Sendable {
 
     func remove(where isGone: (String) -> Bool) throws {
         try change { all in
-            for spot in all.keys where isGone(spot) { all[spot] = nil }
+            for place in all.keys where place != Self.setupPlace && isGone(Self.spot(in: place)) { all[place] = nil }
         }
     }
 
@@ -67,7 +71,7 @@ public final class SecretStore: Equatable, Sendable {
         }
     }
 
-    private func change<Result: Sendable>(_ work: (inout Values) -> Result) throws -> Result {
+    func change<Result: Sendable>(_ work: (inout Values) -> Result) throws -> Result {
         try kept.withLock { values in
             var all = try values ?? load()
             let result = work(&all)

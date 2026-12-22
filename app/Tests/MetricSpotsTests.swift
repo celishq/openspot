@@ -30,7 +30,7 @@ final class MetricSpotsTests: SpotRunsCase {
         let body = lines.prefix(header) + ["echo $$ >> '\(path("pids"))'"] + lines.dropFirst(header)
         let toml = try String(contentsOf: source.deletingLastPathComponent().appendingPathComponent(Manifest.fileName), encoding: .utf8)
         try body.joined(separator: "\n").writeScript(to: folder.appendingPathComponent("\(name).spot/\(name).sh"), toml: toml)
-        for parts in ["gauges", "apps"] {
+        for parts in ["gauges"] {
             let copy = folder.appendingPathComponent("\(name).spot/\(parts)")
             try? FileManager.default.removeItem(at: copy)
             try FileManager.default.copyItem(at: Repo.spot(name).appendingPathComponent(parts), to: copy)
@@ -73,7 +73,7 @@ final class MetricSpotsTests: SpotRunsCase {
         try await wait("the read of the mount") { self.log("tools.log").filter { $0 == "df" }.count == 2 && !self.runs.isShowing }
     }
 
-    func testSystemsSheetShowsItsNumbersInOneRowOverTheAppsAndKeepsTheBluetoothReport() async throws {
+    func testSystemsSheetShowsItsGaugesWhichOpenProcessesAndKeepsTheBluetoothReport() async throws {
         var frames: [String] = []
 
         for (handler, input) in [("show", ""), ("openspot.system.load", "input.openspot.cpu=12\ninput.openspot.memory=40\n")] {
@@ -82,7 +82,9 @@ final class MetricSpotsTests: SpotRunsCase {
 
         for frame in frames {
             XCTAssertTrue(frame.contains("box=gauges\nclass=grid grid-cols-5 "), frame)
-            XCTAssertTrue(frame.contains("text=apps-head\nparent=list\nclass=font-section\nvalue=Apps by CPU\n\nbox=apps\nparent=list\n\nitem=app-1\n"), frame)
+            XCTAssertTrue(frame.contains("action=spot push processes cpu --title Processes\n"), frame)
+            XCTAssertTrue(frame.contains("action=spot push processes memory --title Processes\n"), frame)
+            XCTAssertFalse(frame.contains("item=app-"), frame)
             XCTAssertFalse(frame.contains("text=mac\n"), frame)
         }
         XCTAssertEqual(log("tools.log").filter { $0 == "system_profiler" }, ["system_profiler"])

@@ -15,6 +15,14 @@ picture() {
   printf '</svg>\n'
 }
 
+# Prints the page while no spot is chosen: what Icon does and how to start it from a card.
+guide() {
+  printf 'frame=\n\nbox=guide\nrole=guide\ntitle=Draw an icon for any spot\ndetail=Give a card a look of its own, square by square.\n'
+  openspot_item menu 'Select a card and press ⌘K' '' command parent=guide
+  openspot_item change 'Choose Change Icon › Draw…' '' paintbrush parent=guide
+  openspot_item save 'Fill the squares, then press Save' '' square.grid.3x3 parent=guide
+}
+
 # Takes the spot's own icon back.
 reset() {
   rm -f "$data/$name".*.svg "$data/$name".*.picture.* "$data/$name.dots" "$data/$name.draft"
@@ -43,7 +51,7 @@ case "$1" in
     openspot setting set --spot "$target" icon "$file"
     ;;
   show)
-    [ -n "$target" ] || { printf 'item=none\ntitle=No spot\ndetail=Choose Change Icon › Draw… in the menu of a card\n'; exit 0; }
+    [ -n "$target" ] || { guide; exit 0; }
     dots=$(cat "$data/$name.draft" 2>/dev/null || cat "$data/$name.dots" 2>/dev/null)
     [ ${#dots} -eq 81 ] || dots=$empty
     printf 'frame=\ntitle=%s\nclass=gap-inner\n\n' "$target"

@@ -88,6 +88,170 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "data temp cache screenshots read")
     }
 
+    private func doors(uses: String = "") throws -> SpotRun {
+        let other = folder.appendingPathComponent("data/other", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        try "kept".write(to: other.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        let temp = ScriptProcess.tempFolder(base: environment, dataName: "other")
+        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+        try "kept".write(to: temp.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        try script(toml: "uses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        r=
+        echo | /usr/bin/nc -U -w 1 /private/var/run/mDNSResponder >/dev/null 2>&1 && r="${r}dns "
+        /usr/bin/open -g -a NoSuchAppOfOpenspot >/dev/null 2>&1; [ $? -ne 126 ] && r="${r}open "
+        pbpaste -pboard ruler >/dev/null 2>&1 && r="${r}clipboard "
+        cat "$(dirname "$OPENSPOT_DATA")/other/secret" >/dev/null 2>&1 && r="${r}data "
+        cat "$(dirname "$TMPDIR")/other/secret" >/dev/null 2>&1 && r="${r}temp "
+        case "$TMPDIR" in */script|*/script/) r="${r}own" ;; esac
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotWithNoNetworkLooksUpNoNameOpensNoURLAndReachesNoOtherSpotsFolders() async throws {
+        let result = try await result(of: doors())
+
+        XCTAssertEqual(result, "own")
+    }
+
+    func testASpotWithTheNetworkLooksUpNamesAndOpensButStillReachesNoPasteboardOrSharedFolder() async throws {
+        let result = try await result(of: doors(uses: "network"))
+
+        XCTAssertEqual(result, "dns open own")
+    }
+
+    func testASpotWithTheBrowserUseOpensButLooksUpNoName() async throws {
+        let result = try await result(of: doors(uses: "browser"))
+
+        XCTAssertEqual(result, "open own")
+    }
+
+    func testAFullAccessSpotReachesEveryDoor() async throws {
+        let result = try await result(of: doors(uses: "full-access"))
+
+        XCTAssertEqual(result, "dns open clipboard data temp own")
+    }
+
+    private func vault(uses: String) throws -> SpotRun {
+        for place in [".ssh", "Library/Application Support/Exodus", "Library/Application Support/Google/Chrome/Default", "Library/Keychains", "Documents"] {
+            let folder = URL(fileURLWithPath: home).appendingPathComponent(place, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try "kept".write(to: folder.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        }
+        try script(toml: "files = ['~']\nuses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        r=
+        for place in .ssh 'Library/Application Support/Exodus' 'Library/Application Support/Google/Chrome/Default' Library/Keychains Documents; do
+          cat "$HOME/$place/secret" >/dev/null 2>&1 && r="${r}${place##*/} "
+          echo a >> "$HOME/$place/secret" 2>/dev/null && r="${r}+ "
+        done
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotThatReadsYourHomeAndSendsStillReadsNoKeyWalletOrBrowserProfile() async throws {
+        let result = try await result(of: vault(uses: "network"))
+
+        XCTAssertEqual(result, "Documents + ")
+    }
+
+    func testAFullAccessSpotReadsTheVault() async throws {
+        let result = try await result(of: vault(uses: "full-access"))
+
+        XCTAssertEqual(result, ".ssh + Exodus + Default + Keychains + Documents + ")
+    }
+
+    private func reading(toml: String) throws -> SpotRun {
+        for place in ["Documents", "Pictures"] {
+            let folder = URL(fileURLWithPath: home).appendingPathComponent(place, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try "kept".write(to: folder.appendingPathComponent("secret"), atomically: true, encoding: .utf8)
+        }
+        try script(toml: toml, """
+        r=
+        cat "$HOME/Documents/secret" >/dev/null 2>&1 && r="${r}documents "
+        cat "$HOME/Pictures/secret" >/dev/null 2>&1 && r="${r}pictures "
+        ls "$HOME/Documents" >/dev/null 2>&1 && r="${r}list "
+        head -c 1 /etc/hosts >/dev/null 2>&1 && r="${r}system "
+        cat "$0" >/dev/null 2>&1 && r="${r}own"
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testASpotWithNoFilesReadsNothingOfYoursButItsOwnFolderAndTheSystem() async throws {
+        let result = try await result(of: reading(toml: "uses = { network = '' }"))
+
+        XCTAssertEqual(result, "system own")
+    }
+
+    func testASpotReadsTheFoldersOfItsFiles() async throws {
+        let result = try await result(of: reading(toml: "files = ['\(home)/Documents']"))
+
+        XCTAssertEqual(result, "documents list system own")
+    }
+
+    func testASpotReadsTheAppItRunsFromWhenTheAppLivesInYourHome() async throws {
+        let resources = URL(fileURLWithPath: home).appendingPathComponent("Applications/Openspot.app/Contents/Resources", isDirectory: true)
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        try "app=yes\n".write(to: resources.appendingPathComponent("openspot.sh"), atomically: true, encoding: .utf8)
+        runs = runs(environment: environment.merging(["OPENSPOT_SH": resources.appendingPathComponent("openspot.sh").path]) { _, new in new })
+        try script(toml: "uses = { network = '' }", """
+        app=$(cat "$OPENSPOT_SH" 2>/dev/null)
+        printf 'text=t\\nvalue=%s\\n' "${app:-app=no}"
+        """)
+
+        let result = try await result(of: sheet())
+
+        XCTAssertEqual(result, "app=yes")
+    }
+
+    func testAFolderPickedInTheSpotsSettingsCountsAsGiven() async throws {
+        let result = try await result(of: reading(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }"))
+
+        XCTAssertEqual(result, "pictures system own")
+    }
+
+    func testASpotWithListedSitesReachesOnlyThemThroughOpenspot() async throws {
+        try script(toml: "[uses.network]\n\"listed.test\" = \"Reads it.\"", """
+        listed=$(/usr/bin/curl -s --max-time 20 http://listed.test/)
+        other=$(/usr/bin/curl -s --max-time 20 http://other.test/)
+        tunnel=$(/usr/bin/curl -s --max-time 20 https://other.test/ 2>&1 >/dev/null; echo $?)
+        echo | /usr/bin/nc -U -w 1 /private/var/run/mDNSResponder >/dev/null 2>&1 && dns=dns || dns=nodns
+        printf 'text=t\\nvalue=%s|%s|%s|%s\\n' "$listed" "$other" "$tunnel" "$dns"
+        """)
+
+        let result = try await result(of: sheet())
+
+        XCTAssertEqual(result, "Openspot cannot reach listed.test.|Openspot keeps this spot from reaching other.test. Add it to [uses.network] in its spot.toml.|56|nodns")
+    }
+
+    func testAFolderPickedInTheSpotsSettingsCanBeWritten() async throws {
+        try script(toml: "[settings]\nkeep = { type = 'file', default = '\(home)/Pictures' }", """
+        mkdir -p "$HOME/Pictures" "$HOME/Movies"
+        r=
+        echo a > "$HOME/Pictures/w" 2>/dev/null && r="${r}pictures "
+        echo a > "$HOME/Movies/w" 2>/dev/null && r="${r}movies"
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+
+        let result = try await result(of: sheet())
+
+        XCTAssertEqual(result, "pictures ")
+    }
+
+    func testOpenspotFileReadReadsOnlyWhatTheSpotMayRead() async throws {
+        let sheet = try reading(toml: "files = ['\(home)/Documents']")
+        let api = try api()
+
+        let inside = try await call(["file", "read", home + "/Documents/secret"], from: sheet.spot, in: api)
+        let outside = try await call(["file", "read", home + "/Pictures/secret"], from: sheet.spot, in: api)
+
+        XCTAssertEqual(inside.output, "kept")
+        XCTAssertEqual(outside.code, 1)
+        XCTAssertEqual(outside.errors, "Openspot keeps Script from reading \(URL(fileURLWithPath: home + "/Pictures/secret").standardizedFileURL.path). Add its folder to `files` in its spot.toml.\n")
+    }
+
     func testAStayingSpotIsSandboxedToo() async throws {
         try script(toml: "stay = true", """
         echo a > '\(outside.path)/written' 2>/dev/null && r=files || r=kept
@@ -222,7 +386,7 @@ final class SandboxTests: SpotRunsCase {
     }
 
     func testTheHelperProcessOfAnInlineSpotIsSandboxedToo() async throws {
-        let bin = outside.appendingPathComponent("bin", isDirectory: true)
+        let bin = folder.appendingPathComponent("bin", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
         let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
@@ -237,5 +401,31 @@ final class SandboxTests: SpotRunsCase {
         let result = try await result(of: sheet)
 
         XCTAssertEqual(result, "kept")
+    }
+
+    func testTheCommandOfAnAppInTheHomeFolderReadsItsOwnInfoSoItReachesThatApp() {
+        let helpers = "/h/Developer/Openspot Nightly.app/Contents/Helpers"
+
+        let words = Sandbox(uses: []).words(data: "/d", temp: "/t", home: "/h", programs: [helpers, "/usr/bin"])
+
+        XCTAssertTrue(words.contains { $0.hasSuffix("=/h/Developer/Openspot Nightly.app/Contents/Info.plist") }, words.joined(separator: " "))
+    }
+
+    func testTheHelperProcessOfAnInlineSpotWritesTheFoldersItsSpotMay() async throws {
+        let bin = folder.appendingPathComponent("bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        try "#!/bin/sh\necho a > '\(outside.path)/written' 2>/dev/null && echo files || echo kept\n".writeScript(to: bin.appendingPathComponent("openspot"))
+        let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        runs.quit()
+        runs = runs(environment: ProcessInfo.processInfo.environment.merging(["PATH": "\(bin.path):\(path)"]) { _, new in new })
+        let script = folder.spotFile("script", extension: "js")
+        try FileManager.default.createDirectory(at: script.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "export default { async show(_, env) { return `text=t\\nvalue=${(await env.version()).trim()}\\n` } }\n"
+            .writeInline(to: script, toml: "files = ['\(outside.path)']")
+        let sheet = try sheet()
+
+        let result = try await result(of: sheet)
+
+        XCTAssertEqual(result, "files")
     }
 }

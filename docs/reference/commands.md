@@ -19,7 +19,7 @@ The commands come in these groups:
 | [What people work on](commands-work.md)        | The front app, the browser, attachments and the clipboard.                        |
 | [Other spots and the Store](commands-spots.md) | `run`, `emit`, and adding, signing and reviewing spots, and the Store.            |
 | [The Mac](commands-mac.md)                     | Permissions, calendars, reminders, the screen and windows.                        |
-| [The panel and the app](commands-panel.md)     | The panel, its search and sessions, and the app, its updates, themes and account. |
+| [The panel and the app](commands-panel.md)     | The panel, its search and sessions, and the app, its updates, themes, setups and account. |
 | [Build and check](commands-build.md)           | The guide, checks, pictures and prompts.                                          |
 
 Each command follows these rules:
@@ -41,8 +41,10 @@ A call ends with one of these exit codes:
 | `2`       | `openspot` doesn't take its words: an unknown verb, binding or action, or an input of the wrong type. |
 | `3`       | It needs the app, and no app answered.                                                         |
 | `4`       | The person closed what it showed, such as the form of an action that `run` runs. It's not a failure. |
-| `5`       | The time ran out before the person answered, as in [`raise`](commands-show.md#raise).          |
+| `5`       | Its time ran out, such as an alert that no one answered or an action past its `timeout`.        |
 
+- A spot's action ends with its own code: a script with its exit code, and JavaScript with the `code` of the error it
+  throws; see [Limits](javascript-api.md#limits).
 - Words that `openspot` doesn't take print the verbs of the noun they name, or the command they're closest to.
 - `--help` after a noun or a verb prints what `openspot help` prints for it. `openspot help --json` prints each verb
   with its form, its gist, its effect and whether it needs the app.
@@ -53,7 +55,7 @@ A call ends with one of these exit codes:
 - In each command, an app is its bundle ID, such as `com.apple.Safari`.
 - A capability that can't answer prints `status=<word>`, as [`translate text`](commands-mac.md#translate-text) does.
 - Each call that lists or reports, such as `app status`, `power readings`, `account show`, `spot list`, `spot stats`,
-  `store list`, `setting list` and `theme list`, prints blocks, the format of a frame. `--json` prints JSON.
+  `store list`, `setting list`, `theme list` and `setup list`, prints blocks, the format of a frame. `--json` prints JSON.
 - Commands only grow; see [Versions](protocol.md#versions).
 
 ## The commands that fail in a read

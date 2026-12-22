@@ -43,6 +43,7 @@ extension Style {
         next.isUppercase = other.isUppercase || isUppercase
         next.hidesWords = other.hidesWords || hidesWords
         next.lineLimit = other.lineLimit ?? lineLimit
+        next.fitsText = other.fitsText || fitsText
         next.tabularNumbers = other.tabularNumbers || tabularNumbers
         next.pulses = other.pulses || pulses
         next.animatesLayout = other.animatesLayout || animatesLayout

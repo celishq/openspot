@@ -9,7 +9,7 @@ final class DoomExampleTests: RepoSpotsCase {
     }
 
     private func data(in folder: URL) -> URL {
-        folder.appendingPathComponent(".config/openspot/data/doom")
+        folder.appendingPathComponent("home/.config/openspot/data/doom")
     }
 
     private func engine(in folder: URL) throws -> URL {
@@ -314,16 +314,16 @@ final class DoomExampleTests: RepoSpotsCase {
             let pictures = try await Self.pictures(spots: spots, changes: [
                 {
                     try FileManager.default.createDirectory(at: screens, withIntermediateDirectories: true)
-                    try Data("png".utf8).write(to: first)
+                    try Data("one".utf8).write(to: first)
                     try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1000)], ofItemAtPath: first.path)
                 },
                 {
-                    try Data("png".utf8).write(to: second)
+                    try Data("two".utf8).write(to: second)
                     try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 2000)], ofItemAtPath: second.path)
                 }
             ])
 
-            XCTAssertEqual(pictures.map(\.picture), [nil, first.path, second.path])
+            XCTAssertEqual(pictures.map(\.picture), [nil, Data("one".utf8).base64EncodedString(), Data("two".utf8).base64EncodedString()])
             XCTAssertEqual(pictures.map(\.sheet), [nil, ["screen", "play"], ["screen", "play"]])
             XCTAssertFalse(self.exists("fetched", in: folder))
             XCTAssertFalse(self.exists("compiled", in: folder))

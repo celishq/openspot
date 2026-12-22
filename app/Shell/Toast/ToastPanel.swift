@@ -2,12 +2,11 @@ import AppKit
 import OpenspotCore
 import SwiftUI
 
-final class ToastPanel: NSPanel, ToastWindow {
+final class ToastPanel: NSPanel, ToastWindow, ClickWindow {
     private(set) var toasts: Toasts?
     private var fixKey: HotKey.Registration?
     private let nextFrames = NextFrame()
-    private lazy var pointer = ToastPointer(area: { [weak self] in self?.surface ?? .zero }) { [weak self] inside in
-        self?.ignoresMouseEvents = !inside
+    private lazy var pointer = ToastPointer(window: self, area: { [weak self] in self?.surface ?? .zero }) { [weak self] inside in
         if inside { self?.toasts?.pause() } else { self?.toasts?.resume() }
     }
     private var anchor: ToastAnchor?
@@ -55,7 +54,6 @@ final class ToastPanel: NSPanel, ToastWindow {
     func putAway() {
         anchor = nil
         pointer.stop()
-        ignoresMouseEvents = true
         orderOut(nil)
     }
 

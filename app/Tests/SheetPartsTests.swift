@@ -277,15 +277,15 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testTheHintListsTheKeysOfItsParts() throws {
-        XCTAssertEqual(try panel(lights).hint, "⌘Q Quit   Esc Close")
-        XCTAssertEqual(try panel("frame=\nclass=gap-inner\n\nbutton=swap\nicon=arrow.up.arrow.down\nshortcut=cmd+shift+s\n").hint, "⇧⌘S Swap   Esc Close")
+        XCTAssertEqual(try panel(lights).hint.text, "⌘Q Quit   Esc Close")
+        XCTAssertEqual(try panel("frame=\nclass=gap-inner\n\nbutton=swap\nicon=arrow.up.arrow.down\nshortcut=cmd+shift+s\n").hint.text, "⇧⌘S Swap   Esc Close")
     }
 
     func testAButtonCanTakeEscapeAndThenTheHintHasNoCloseOfItsOwn() throws {
         let sheet = try panel("frame=\nclass=grid grid-cols-2 gap-inner\n\nbutton=cancel\ntitle=Cancel\nshortcut=escape\n\nbutton=remove\ntitle=Move to Trash\nshortcut=cmd+return\n")
 
         XCTAssertEqual(sheet.parts.first?.key, ActionKey(name: "escape"))
-        XCTAssertEqual(sheet.hint, "Esc Cancel   ⌘⏎ Move to Trash")
+        XCTAssertEqual(sheet.hint.text, "Esc Cancel   ⌘⏎ Move to Trash")
         XCTAssertEqual(FrameCheck(text: "button=a\ntitle=A\nshortcut=cmd+escape\n".placed).partFaults, ["the button a has shortcut=cmd+escape, which a button cannot take. Use cmd or shift with a letter, a digit, return, backspace or a comma, or escape"])
     }
 
@@ -317,7 +317,7 @@ final class SheetPartsTests: XCTestCase {
     func testTheHintSaysThatAPressStopsARunningPart() throws {
         let sheet = try panel("frame=\nclass=grid grid-cols-2 gap-inner\n\nbutton=quit\ntitle=Quit\nshortcut=cmd+q\n\nbutton=swap\ntitle=Swap\nshortcut=cmd+s\n")
 
-        XCTAssertEqual(sheet.hint(stopping: { $0.id == "quit" }), "⌘Q Stop   ⌘S Swap   Esc Close")
+        XCTAssertEqual(sheet.hint(stopping: { $0.id == "quit" }).text, "⌘Q Stop   ⌘S Swap   Esc Close")
         XCTAssertEqual(sheet.hint(stopping: { _ in false }), sheet.hint)
     }
 

@@ -5,15 +5,15 @@ public struct Spot: Equatable, Sendable {
     @usableFromInline
     final class Header: Sendable {
         @usableFromInline let facts: SpotFacts
-        let thingActions: [ThingAction]
-        let drops: [ThingAction]
+        let takingActions: [TakingAction]
+        let drops: [TakingAction]
         let needs: [AccessNeed]
 
         init(_ facts: SpotFacts) {
             self.facts = facts
             needs = AccessNeed.list(own: facts.ownUses, actions: facts.actionUses, reasons: facts.reasons)
-            thingActions = facts.actions.filter { $0.title != nil }.compactMap { ThingAction($0, of: facts.name) }
-            drops = facts.actions.filter { $0.files != nil }.compactMap { ThingAction($0, of: facts.name) }
+            takingActions = facts.actions.filter { $0.title != nil }.compactMap { TakingAction($0, of: facts.name) }
+            drops = facts.actions.filter { $0.files != nil }.compactMap { TakingAction($0, of: facts.name) }
         }
     }
 
@@ -26,6 +26,7 @@ public struct Spot: Equatable, Sendable {
     public private(set) var pick: AfterPress
     public private(set) var keepsRecent = true
     public private(set) var newActionID: String?
+    public private(set) var shape = CardShape()
     public internal(set) var isAdded = false
     public private(set) var openTitle: String?
     public private(set) var frameActions: [CommandAction]
@@ -141,13 +142,44 @@ public struct Spot: Equatable, Sendable {
         SpotUse.reachesAccountKey(self.uses, isBuiltIn: self.isBuiltIn)
     }
 
-    func fence(in settings: [String: [String: String]]) -> Sandbox? {
-        SpotUse.runsOutsideTheSandbox(self.uses) ? nil : Sandbox(uses: self.uses, folders: writes(in: settings))
+    func fence(in settings: [String: [String: String]], given message: Message? = nil) -> Sandbox? {
+        guard !SpotUse.runsOutsideTheSandbox(self.uses) else { return nil }
+        let reach = SpotReach(spot: self, settings: settings)
+        var sandbox = Sandbox(uses: self.uses, folders: folders(in: settings))
+        sandbox.reads = [folder.path] + (message.map(given) ?? [])
+        sandbox.sites = reach.sites
+        return sandbox
+    }
+
+    func folders(in settings: [String: [String: String]]) -> [String]? {
+        let picks = picks(in: settings)
+        return writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks)
+    }
+
+    func siteRefusal(_ host: String) -> String? {
+        guard let sites = SpotReach(spot: self).sites, !SiteProxy.allows(host, in: sites) else { return nil }
+        return "Openspot keeps \(self.name) from reaching \(host). Add it to [uses.network] in its spot.toml."
+    }
+
+    func picks(in settings: [String: [String: String]]) -> [String] {
+        self.settings.filter { $0.parameter.type.kind == .file && !$0.writes }.flatMap { field in
+            Self.paths(in: settings[self.id]?[field.id] ?? field.defaultValue ?? "")
+        }
+    }
+
+    func given(in message: Message) -> [String] {
+        let kinds: Set<ValueType.Kind> = [.file, .attachment]
+        let inputs = Set((self.actions.first { $0.id == message.handler }?.inputs ?? []).filter { kinds.contains($0.type.kind) }.map(\.name))
+        return message.inputs.filter { inputs.contains($0.key) || $0.key.hasPrefix("openspot.attachment") }.flatMap { Self.paths(in: $0.value) }
+    }
+
+    private static func paths(in value: String) -> [String] {
+        value.split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") }
     }
 
     func writes(in settings: [String: [String: String]]) -> [String]? {
         guard let field = self.settings.first(where: \.writes) else { return nil }
-        return (settings[self.id]?[field.id] ?? field.defaultValue ?? "").split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") || $0 == Sandbox.anywhere }
+        return (settings[self.id]?[field.id] ?? field.defaultValue ?? "").split(separator: "\n").map(String.init).filter { $0.hasPrefix("/") || $0 == Sandbox.home }
     }
 
     public var fault: FaultSpot? {
@@ -158,6 +190,14 @@ public struct Spot: Equatable, Sendable {
         if let action = self.actions.first(where: { $0.id == id }) { return action }
         let names = self.actions.map(\.id)
         throw SpotError.fault("\(self.name) has no action \(id). " + (names.isEmpty ? "It declares no [actions]." : "Name one of its [actions]: \(names.joined(separator: ", "))."))
+    }
+
+    func timeout(of handler: String) -> TimeInterval? {
+        self.actions.first { $0.id == handler }?.timeout
+    }
+
+    func waits(on handler: String) -> Bool {
+        timeout(of: handler) != nil
     }
 
     public func icon(of command: String) -> Icon {
@@ -194,7 +234,7 @@ public struct Spot: Equatable, Sendable {
         let commands = self.commands.filter { !$0.changes }.map { action in
             SpotRows.Key(act: .command(action.id), title: action.title ?? "", icon: action.icon ?? icon, isChangeable: isChangeable(action.id), takesTurns: action.takesTurns)
         }
-        let float = offers(.float) ? [SpotRows.Key(act: .float, title: SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
+        let float = offers(.float) ? [SpotRows.Key(act: .float, title: self.floatsAtTextCursor ? "Float at the text cursor" : SpotPlace.float.title, icon: SpotPlace.float.icon)] : []
         return [SpotRows.Key(act: .open, title: "Open", icon: icon)] + commands + float
     }
 
@@ -208,7 +248,9 @@ public struct Spot: Equatable, Sendable {
             keys: settingKeys,
             defaults: defaults,
             name: self.name,
-            chosen: Set(self.actions.map(\.id))
+            chosen: Set(self.actions.map(\.id)),
+            shipsOff: self.isBuiltIn ? nil : self.shipsOff,
+            takesAlias: self.isFound
         )
         return spot
     }
@@ -260,6 +302,18 @@ public struct Spot: Equatable, Sendable {
         guard isHidden, self.isAttachmentSource else { return self }
         var spot = self
         spot.isAttachmentHidden = true
+        return spot
+    }
+
+    func isOn(by setting: String?) -> Bool {
+        setting.flatMap(Bool.init) ?? !self.shipsOff
+    }
+
+    func turning(_ setting: String?) -> Spot {
+        let isOff = !isOn(by: setting)
+        guard self.host == nil, !self.isBuiltIn, isOff != self.isOff else { return self }
+        var spot = self
+        spot.isOff = isOff
         return spot
     }
 
@@ -319,10 +373,10 @@ public struct Spot: Equatable, Sendable {
     public func offers(_ place: SpotPlace) -> Bool {
         guard self.host == nil else { return false }
         switch place.source {
-        case .manifest: return place == .search ? self.joinsSearch : self.places.contains(place)
+        case .manifest: return place == .search ? self.joinsSearch || self.isFound : self.places.contains(place)
         case .items: return self.showsRowsInSearch
         case .uses: return self.isAttachmentSource
-        case .offers: return !self.isBuiltIn && !(header.thingActions.isEmpty && self.offeredActions.isEmpty)
+        case .offers: return !self.isBuiltIn && !(header.takingActions.isEmpty && self.offeredActions.isEmpty)
         case .sheet: return self.hasSheet
         }
     }
@@ -355,12 +409,12 @@ public struct Spot: Equatable, Sendable {
         header.drops.contains { $0.fits(value) }
     }
 
-    func dropActions(_ value: Thing) -> [ThingAction] {
+    func dropActions(_ value: Thing) -> [TakingAction] {
         header.drops.filter { $0.fits(value) }
     }
 
-    var thingActions: [ThingAction] {
-        self.isMenuHidden ? [] : header.thingActions
+    var takingActions: [TakingAction] {
+        self.isMenuHidden ? [] : header.takingActions
     }
 
     public var attachmentIcon: Icon? {
@@ -368,20 +422,21 @@ public struct Spot: Equatable, Sendable {
     }
 
     func offers(_ value: Thing) -> Bool {
-        self.thingActions.contains { $0.fits(value) }
+        self.takingActions.contains { $0.fits(value) }
     }
 
     public var newAction: CommandAction? {
         newActionID.flatMap { id in frameActions.first { $0.id == id } ?? self.commands.first { $0.id == id }.map(CommandAction.command) }
     }
 
-    public func taking(_ output: Frame) -> Spot {
+    public func taking(_ output: Frame, shape: CardShape? = nil) -> Spot {
         var command = self
         command.frameActions = output.actions
         command.openTitle = output.openTitle
         command.pick = output.pick
         command.keepsRecent = output.keepsRecent
         command.newActionID = output.newActionID
+        command.shape = shape ?? output.shape
         if showsState { command.kind = output.kind }
         return command
     }

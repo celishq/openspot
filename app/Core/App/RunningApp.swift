@@ -3,6 +3,7 @@ import Foundation
 public protocol RunningApp: Sendable {
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async
     func spotsChanged() async
+    func offer(_ needed: [Spot], of spot: String) async
     func status() async -> (calls: Int, isFirstLaunch: Bool)
     var update: AppUpdate? { get async }
     func quit() async
@@ -10,6 +11,8 @@ public protocol RunningApp: Sendable {
     func apply(_ theme: Theme) async
     func wear(_ look: Look) async
     func editTheme(of spot: String?, picture: URL?) async -> Bool
+    func prepareSwitch() async -> [String: OpenWork]
+    func take(_ change: SetupChange, look: Look) async
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
     func leave(_ id: String) async -> Bool
@@ -25,12 +28,16 @@ public protocol RunningApp: Sendable {
     func top(_ id: String, selects: Bool) async -> PanelPlace
     func takeOff(_ id: String) async -> Bool
     func searchSources() async -> [SearchSource]
-    func changeSearch(_ change: SearchChange) async -> [SearchSource]
+    func changeSearch(_ change: SearchChange) async throws -> [SearchSource]
+    func aliases() async -> [AliasStanding]
+    func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange
+    func remove(alias word: String) async throws -> Alias
     func openStore(_ id: String?, search: String?) async -> Bool
     func openStore(source text: String) async -> Bool
     func openStore(proposal: StoreProposal) async -> Bool
     func reveal(_ id: String) async -> Bool
     func playground(at place: PlaygroundPlace?) async -> Bool
+    func openTimeline(spot: String?) async
     func changeSetting(_ key: String, of spot: String) async -> Bool
     func allows(_ reason: String) async -> Bool
     func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value
@@ -43,20 +50,23 @@ public protocol RunningApp: Sendable {
     func openSettings(at place: SettingsPlace?) async
     func take(_ act: PanelAct) async -> Bool
     func panelState() async -> PanelState
-    func answer(to alert: PanelAlert) async -> AlertEnd
-    func removeAlert(_ key: PanelAlert.Key) async
 }
 
 extension RunningApp {
+    public func prepareSwitch() async -> [String: OpenWork] {
+        [:]
+    }
+
+    public func take(_ change: SetupChange, look: Look) async {
+        await spotsChanged()
+        await wear(look)
+    }
+
     public func ask(_ id: String, from caller: String?, title: String?) async -> Bool {
         await open(FlowSheet(spot: id))
     }
 
-    public func answer(to alert: PanelAlert) async -> AlertEnd {
-        .stopped
-    }
-
-    public func removeAlert(_ key: PanelAlert.Key) async {}
+    public func openTimeline(spot: String?) async {}
 
     public func leave(_ id: String) async -> Bool {
         await pop(id, all: false)
@@ -98,8 +108,20 @@ extension RunningApp {
         []
     }
 
-    public func changeSearch(_ change: SearchChange) async -> [SearchSource] {
+    public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
         []
+    }
+
+    public func aliases() async -> [AliasStanding] {
+        []
+    }
+
+    public func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange {
+        throw SpotError.failed(1, "Openspot cannot keep an alias here.")
+    }
+
+    public func remove(alias word: String) async throws -> Alias {
+        throw SpotError.failed(1, "Openspot has no alias `\(word)`.")
     }
 
     public func grant(_ id: String?, needs: [MacAccess]) async -> Bool {

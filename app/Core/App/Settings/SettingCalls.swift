@@ -48,7 +48,8 @@ struct SettingCalls {
             .panelKey: (config.panelKey ?? .standard).text,
             .fixKey: (config.fixKey ?? .fix).text,
             .restore: config.restoreWithin,
-            .undo: config.undoWithin
+            .undo: config.undoWithin,
+            .alertsServer: config.alertsServer ?? ""
         ]) { flag, _ in flag })
     }
 }

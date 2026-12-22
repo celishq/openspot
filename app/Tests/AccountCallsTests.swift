@@ -92,10 +92,11 @@ final class AccountCallsTests: XCTestCase {
 
         let event = try event(of: signed.output)
         XCTAssertEqual(event.publicKey, key.publicKey)
-        XCTAssertEqual(event.tags, [["u", "https://usage.test/analytics/sql"], ["method", "POST"], ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"]])
+        XCTAssertEqual(event.tags, [["u", "https://usage.test/analytics/sql"], ["method", "POST"], ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"],
+                                    ["account"] + (try AccountRecord(key: key).chain().events.map(\.line))])
         XCTAssertTrue(event.isAuthentic)
         XCTAssertEqual(other.code, 1)
-        XCTAssertEqual(other.errors, "Account names no [authorize] host other.test. Add \"other.test\" to its [authorize] table.\n")
+        XCTAssertEqual(other.errors, "Account doesn't sign to other.test. Give it \"other.test\" = { why = \"…\", authorize = true } in its [uses.network].\n")
         XCTAssertEqual(try self.event(of: piped.output).value(of: "payload"), "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5")
         XCTAssertEqual(plain.code, 2)
         XCTAssertNotEqual(unused.code, 0)
@@ -104,25 +105,9 @@ final class AccountCallsTests: XCTestCase {
         XCTAssertEqual(asked, [])
     }
 
-    func testOutsideASpotTheAuthorizationOfARequestNeedsTouchID() async throws {
+    func testOutsideASpotTheAuthorizationOfARequestToAnyHostSignsWithNoPrompt() async throws {
         let key = try store.keyMadeOnce()
         await app.set(allows: false)
-        let refused = try await call(["account", "authorize", "https://usage.test/"])
-        await app.set(allows: true)
-
-        let signed = try await call(["account", "authorize", "https://usage.test/"])
-
-        XCTAssertNotEqual(refused.code, 0)
-        XCTAssertEqual(refused.output, "")
-        XCTAssertEqual(try event(of: signed.output).publicKey, key.publicKey)
-        let asked = await app.asked
-        XCTAssertEqual(asked, ["authorize as you to usage.test", "authorize as you to usage.test"])
-    }
-
-    func testOutsideASpotAHostThatAnInstalledSpotNamesIsSignedWithNoPrompt() async throws {
-        let key = try store.keyMadeOnce()
-        await app.set(allows: false)
-        try "export default { show() { return [] } }\n".writeInline(to: folder.appendingPathComponent("spots").spotFile("usage", extension: "js"), toml: "[authorize]\n\"usage.test\" = \"Reads your usage.\"\n")
 
         let signed = try await call(["account", "authorize", "https://usage.test/"])
 

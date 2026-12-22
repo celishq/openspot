@@ -31,7 +31,7 @@ extension SpotsPanel {
     }
 
     func takeDrag() {
-        guard drag == nil, panelFrame.docked == nil, model?.isShown == true else { return }
+        guard drag == nil, model?.isShown == true else { return }
         let rest = panelFrame.rest(in: frame)
         let field = SpotTokens.fieldRect(room: 0)
         drag = WindowDrag(screens: ScreenPlace.Screen.all, frame: rest, anchor: CGPoint(x: field.midX, y: rest.height - field.midY), pointer: NSEvent.mouseLocation)
@@ -151,7 +151,9 @@ extension SpotsPanel {
     }
 
     func takeSwipe(_ event: NSEvent) -> Bool {
-        guard let model, NSEvent.isSwipeTrackingFromScrollEventsEnabled || model.isOnAlerts, model.openSheetID != nil || model.isOnAlerts, event.momentumPhase.isEmpty else { return false }
+        guard let model, event.momentumPhase.isEmpty else { return false }
+        let turns = model.hasPages
+        guard NSEvent.isSwipeTrackingFromScrollEventsEnabled || turns, model.openSheetID != nil || turns else { return false }
         let phase: FlowSwipe.Phase
         if event.phase.contains(.began) {
             phase = .began
@@ -164,8 +166,8 @@ extension SpotsPanel {
         }
         let dx = Double(event.scrollingDeltaX) * (event.isDirectionInvertedFromDevice ? 1 : -1)
         switch swipe.take(dx: dx, dy: Double(event.scrollingDeltaY), phase: phase) {
-        case .back: return model.stepAlert(by: -1) || model.back()
-        case .forward: return model.stepAlert(by: 1) || model.forward()
+        case .back: return model.turnPage(by: -1) || model.back()
+        case .forward: return model.turnPage(by: 1) || model.forward()
         case nil: return false
         }
     }

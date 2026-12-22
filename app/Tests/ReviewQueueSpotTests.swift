@@ -1,91 +1,232 @@
 import XCTest
 @testable import OpenspotCore
 
-final class ReviewQueueSpotTests: RepoSpotsCase {
-    private var folder: URL!
-    private var script: URL {
-        Repo.root.appendingPathComponent("admin").spotFile("review-queue")
+final class ReviewQueueSpotTests: PanelCase {
+    private var relay: FakeRelay!
+    private var server: FakeBlobServer!
+    private let clock = FakeClock()
+
+    override var runClock: RunClock {
+        clock.value
     }
 
-    override func setUp() async throws {
-        folder = try temporaryFolder()
-        let waiting = #"[{"event":"e2","spot":"mugs","title":"Mugs","version":"1","author":"@bob","created":2000},{"event":"e1","spot":"cups","title":"Cups","version":"3","author":"@alice","created":1000,"tests":true}]"#
-        try Data(waiting.utf8).write(to: folder.appendingPathComponent("waiting.json"))
-        try """
-        #!/bin/sh
-        echo "$*" >> '\(folder.path)/calls'
-        case "$1 $2" in
-          'store proposed') cat '\(folder.path)/waiting.json' ;;
-          'store approve') printf '[{"event":"e2","spot":"mugs","title":"Mugs","version":"1","author":"@bob","created":2000}]' > '\(folder.path)/waiting.json' ;;
-          'store open') echo '\(folder.path)/files' ;;
-          'store list') printf '[{"item":"plates","title":"Plates","store":"/relay"},{"item":"notes","title":"Notes"}]' ;;
-        esac
-        """.writeScript(to: folder.appendingPathComponent("tools/openspot"))
-        try "#!/bin/sh\necho \"$1\" > '\(folder.path)/opened'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
+    override var defaultConfig: URL? {
+        Repo.root.appendingPathComponent("app/defaults.toml")
     }
 
-    private func run(_ arguments: [String], _ input: String = "") throws -> String {
-        let ran = try runSpot(script, arguments, input: input, environment: [
-            "PATH": "\(folder.path)/tools:/usr/bin:/bin", "OPENSPOT_DATA": folder.path, "HOME": folder.path,
-            "OPENSPOT_SH": Repo.root.appendingPathComponent("app/Shell/openspot.sh").path,
-        ])
-        XCTAssertEqual(ran.code, 0, ran.errors)
-        return ran.output
+    override func setUpFolder() throws {
+        let (relay, server) = (FakeRelay(admins: [try DemoAccount.bob.key().publicKey]), FakeBlobServer())
+        self.relay = relay
+        self.server = server
+        storeNetwork = StoreNetwork(relay: { _ in relay }, blobs: { _ in server })
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("core/alerts.spot"), to: core.appendingPathComponent("alerts.spot"))
+        try FileManager.default.copyItem(at: Repo.root.appendingPathComponent("admin/review-queue.spot"), to: spots.appendingPathComponent("review-queue.spot"))
+        try places().account.keep(AccountRecord(key: DemoAccount.bob.key(), isBackedUp: true, handle: "bob"))
+        try author.account.keep(AccountRecord(key: DemoAccount.alice.key(), isBackedUp: true, handle: "alice"))
     }
 
-    func testItCountsTheWaitingReleasesNewestFirst() throws {
-        let shown = try run(["show"], "input.openspot.event=openspot.panel.open\n")
-
-        XCTAssertTrue(shown.hasPrefix("frame=\ndetail=2 waiting\n") && shown.contains("number=count\nvalue=2\n"), shown)
-        XCTAssertLessThan(try XCTUnwrap(shown.range(of: "item=e2")).lowerBound, try XCTUnwrap(shown.range(of: "item=e1")).lowerBound)
-        XCTAssertTrue(shown.contains("title=Cups 3\ndetail=") && shown.contains(" ago · @alice · Tests\n") && shown.contains(" ago · @bob · No tests\n"), shown)
+    private var author: AppPlaces {
+        let home = folder.appendingPathComponent("author", isDirectory: true)
+        return AppPlaces(
+            environment: ["OPENSPOT_CONFIG": home.appendingPathComponent("config").path, "OPENSPOT_SPOTS": home.appendingPathComponent("spots").path, "OPENSPOT_CORE": home.appendingPathComponent("none").path],
+            home: home, defaults: defaults, trash: trash, defaultConfig: nil, network: storeNetwork, servers: .test
+        )
     }
 
-    func testAnApprovedReleaseKeepsItsPlaceWithAMarkUntilTheNextOpen() throws {
-        _ = try run(["show"], "input.openspot.event=openspot.panel.open\n")
-
-        _ = try run(["approve"], "input.openspot.item=e1\n")
-        let after = try run(["show"])
-        let reopened = try run(["show"], "input.openspot.event=openspot.panel.open\n")
-
-        XCTAssertTrue(after.contains("number=count\nvalue=1\n"), after)
-        XCTAssertTrue(after.contains("item=e1\nparent=items\ntitle=Cups 3\ndetail=") && after.contains("icon=checkmark.circle\ncolor=good"), after)
-        XCTAssertFalse(reopened.contains("item=e1"), reopened)
+    private func publish(_ id: String) async throws -> StoreRelease {
+        let source = folder.appendingPathComponent("author/spots/\(id).spot", isDirectory: true)
+        try "#!/bin/sh\necho 'title=\(id.capitalized)'\n".writeScript(to: source.appendingPathComponent("\(id).sh"), toml: "title = '\(id.capitalized)'")
+        let api = CommandAPI(mac: Mac(), places: author, app: FakeRunningApp())
+        let answer = await (try XCTUnwrap(api.work(for: CommandRequest(arguments: ["spot", "publish", id, "--store"], folder: folder.path))))()
+        XCTAssertEqual(answer.code, 0, answer.errors)
+        return try StoreRelease(event: XCTUnwrap(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).last { (try? StoreRelease(event: $0))?.last.spot == id }))
     }
 
-    func testRejectSendsTheReasonAndShowInFinderOpensTheFolderOfItsFiles() throws {
-        _ = try run(["show"], "input.openspot.event=openspot.panel.open\n")
-
-        _ = try run(["reject"], "input.openspot.item=e2\ninput.reason=It reads the clipboard.\n")
-        _ = try run(["reveal"], "input.openspot.item=e1\n")
-
-        XCTAssertTrue(try read("calls", in: folder).contains("store reject e2 It reads the clipboard.\n"))
-        XCTAssertEqual(try read("opened", in: folder), "\(folder.path)/files\n")
+    private func openPanel() async throws {
+        takeCalls()
+        _ = try model.files.config.change { $0.arrangement.set(isOnPanel: true, of: "review-queue") }
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
     }
 
-    func testItListsEachSpotOfTheStoreWithRemoveInPlaceOfApprove() throws {
-        let shown = try run(["show"], "input.openspot.event=openspot.panel.open\n")
-
-        XCTAssertTrue(shown.contains("button=remove\nparent=items\ntitle=Remove from Store\n"), shown)
-        XCTAssertTrue(shown.contains("item=plates\nparent=items\ntitle=Plates\ndetail=In the Store\nicon=bag\nhides=approve\nhides=reject\nhides=reveal\n"), shown)
-        XCTAssertTrue(shown.contains("item=e1\nparent=items\n") && shown.contains("hides=remove\n"), shown)
-        XCTAssertFalse(shown.contains("item=notes"), shown)
+    private func reopenPanel() async throws {
+        model.isShown = false
+        model.panelDidHide()
+        clock.advance(by: 60)
+        model.isShown = true
+        model.panelWillShow()
     }
 
-    func testRemoveSendsTheSpotAndTheReason() throws {
-        _ = try run(["remove"], "input.openspot.item=plates\ninput.reason=It reads the clipboard.\n")
-
-        XCTAssertTrue(try read("calls", in: folder).contains("store remove plates It reads the clipboard.\n"))
+    private var asks: [String] {
+        model.runsByID["alerts"]?.state.face.stack?.pages ?? []
     }
 
-    func testRejectAndRemoveWithNoReasonAskForItAndSendNothing() throws {
-        let before = (try? read("calls", in: folder)) ?? ""
+    private func ask(of release: StoreRelease) -> String {
+        "local.\(release.id)"
+    }
 
-        let reject = try run(["reject"], "input.openspot.item=e2\n")
-        let remove = try run(["remove"], "input.openspot.item=plates\n")
+    private func press(_ button: String, of release: StoreRelease) async throws {
+        let part = "\(ask(of: release)).\(button)"
+        try await wait("the button \(button)") { self.model.runsByID["alerts"]?.state.face.node(part)?.part != nil }
+        model.pressCardPart("alerts", part)
+    }
 
-        XCTAssertEqual(reject, "form=reject\ntitle=Reject\n\nfield=reason\ntitle=Reason\nplaceholder=Why, for the author\nrequired=true\n")
-        XCTAssertEqual(remove, "form=remove\ntitle=Remove from Store\n\nfield=reason\ntitle=Reason\nplaceholder=Why, for the author\nrequired=true\n")
-        XCTAssertEqual((try? read("calls", in: folder)) ?? "", before)
+    private func verdicts() -> [StoreLabel] {
+        relay.stored(RelayFilter(kinds: [StoreLabel.kind])).compactMap { StoreLabel($0) }
+    }
+
+    @discardableResult
+    private func queue(_ handler: String, _ inputs: [String: String]) async throws -> Frame? {
+        let run = try XCTUnwrap(model.runsByID["review-queue"])
+        return try await run.answer(to: Message(handler, inputs: inputs.map { .init(key: $0.key, value: $0.value) }), key: "test:\(handler)")
+    }
+
+    private func rows(_ inputs: [String: String] = [:]) async throws -> [TextBlock] {
+        return TextBlock.blocks(in: try await model.runs.answer(of: try XCTUnwrap(model.runsByID["review-queue"]?.spot), "show", input: inputs.map { "input.\($0.key)=\($0.value)\n" }.joined(), limit: 60))
+    }
+
+    private func count() -> String? {
+        model.runsByID["review-queue"]?.state.face.node("count")?.block.value("value")
+    }
+
+    func testEachWaitingReleaseIsAnAskWithOpenAndLaterAndAReopenAddsNoSecondOne() async throws {
+        let cups = try await publish("cups")
+        let mugs = try await publish("mugs")
+
+        try await openPanel()
+        try await wait("an ask for each release") { Set(self.asks) == [self.ask(of: cups), self.ask(of: mugs)] }
+        try await reopenPanel()
+        try await wait("the end of the reads") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+
+        XCTAssertEqual(asks.count, 2)
+        let face = try XCTUnwrap(model.runsByID["alerts"]?.state.face)
+        XCTAssertEqual(face.node("\(ask(of: cups)).title")?.block.value("value"), "Review Cups 1?")
+        XCTAssertEqual(["reject", "approve"].map { face.node("\(ask(of: cups)).\($0)")?.block.value("title") }, ["Later", "Open"])
+    }
+
+    func testOpenShowsTheReleaseInTheStoreAndItAsksAgainAtTheNextOpenWhileItWaits() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+
+        try await press("approve", of: cups)
+
+        try await wait("the page of the release") { self.model.isHubOpen && self.model.hub.tab == .store }
+        try await wait("no ask") { self.asks.isEmpty }
+        XCTAssertTrue(verdicts().isEmpty)
+        XCTAssertEqual(host.asked, [])
+        try await reopenPanel()
+        try await wait("the ask again") { self.asks == [self.ask(of: cups)] }
+    }
+
+    func testLaterKeepsAReleaseFromAskingUntilOpenspotStartsAgain() async throws {
+        let cups = try await publish("cups")
+        let mugs = try await publish("mugs")
+        try await openPanel()
+        try await press("reject", of: cups)
+        try await wait("the other ask") { self.asks == [self.ask(of: mugs)] }
+        try await wait("the end of the answer") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+        model.runs.dropScript(of: "review-queue")
+
+        try await reopenPanel()
+        try await wait("the end of the reads") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+
+        XCTAssertEqual(asks, [ask(of: mugs)])
+        XCTAssertEqual(count(), "2")
+        XCTAssertTrue(verdicts().isEmpty)
+        relaunch()
+        takeCalls()
+        await model.reload()
+        model.runs.launched()
+        try await wait("the end of the launch") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+        clock.advance(by: 60)
+        try await openPanel()
+        try await wait("both asks") { Set(self.asks) == [self.ask(of: cups), self.ask(of: mugs)] }
+    }
+
+    func testAReleaseProposedLaterAsksWhenTheStoreSaysSo() async throws {
+        try await openPanel()
+        try await wait("the empty queue") { self.count() == "0" }
+        let cups = try await publish("cups")
+
+        model.runs.raise(.named(EventName.storeProposal, value: nil, showsEachSpot: true))
+
+        try await wait("the ask") { self.asks == [self.ask(of: cups)] }
+        try await wait("the count") { self.count() == "1" }
+    }
+
+    func testAReleaseJudgedElsewhereTakesItsAskAwayAtTheNextOpen() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+        try await wait("the ask") { self.asks == [self.ask(of: cups)] }
+        let api = CommandAPI(mac: Mac(), places: model.files, app: FakeRunningApp())
+        let approved = await (try XCTUnwrap(api.work(for: CommandRequest(arguments: ["store", "approve", cups.id], folder: folder.path))))()
+        XCTAssertEqual(approved.code, 0, approved.errors)
+
+        try await reopenPanel()
+
+        try await wait("no ask") { self.asks.isEmpty }
+    }
+
+    func testAnAskSurvivesTheUnloadOfItsSender() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+        try await wait("the ask") { self.asks == [self.ask(of: cups)] }
+
+        model.runs.dropScript(of: "review-queue")
+
+        XCTAssertEqual(asks, [ask(of: cups)])
+        try await press("approve", of: cups)
+        try await wait("the page of the release") { self.model.isHubOpen && self.model.hub.tab == .store }
+    }
+
+    func testTheSheetListsTheNewestReleaseFirstAndMarksOneItApprovedUntilTheNextOpen() async throws {
+        let cups = try await publish("cups")
+        let mugs = try await publish("mugs")
+        try await openPanel()
+        try await wait("the count") { self.count() == "2" }
+
+        try await queue("approve", ["openspot.item": cups.id])
+        let shown = try await rows()
+
+        XCTAssertEqual(Set(shown.compactMap { $0.value("item") }), [cups.id, mugs.id])
+        let row = try XCTUnwrap(shown.first { $0.value("item") == cups.id })
+        XCTAssertEqual(row.value("title"), "Cups 1")
+        XCTAssertEqual(row.value("detail"), "0 min ago · @alice · No tests")
+        XCTAssertEqual([row.value("icon"), row.value("color"), row.value("hides")], ["checkmark.circle", "good", "remove"])
+        XCTAssertEqual(shown.first { $0.value("number") == "count" }?.value("value"), "1")
+        try await wait("the ask of the other") { self.asks == [self.ask(of: mugs)] }
+        let reopened = try await rows(["openspot.event": "openspot.sheet.open"])
+        XCTAssertNil(reopened.first { $0.value("item") == cups.id })
+    }
+
+    func testTheSheetListsEachSpotOfTheStoreUnderTheReleases() async throws {
+        let cups = try await publish("cups")
+        let mugs = try await publish("mugs")
+        try await openPanel()
+        try await wait("the count") { self.count() == "2" }
+        try await queue("approve", ["openspot.item": cups.id])
+        let places = try places()
+        try await places.defaultStore(in: places.config.read()).copy.refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
+
+        let shown = try await rows()
+        let row = try XCTUnwrap(shown.first { $0.value("detail") == "In the Store" })
+        XCTAssertEqual(row.value("item"), "cups")
+        XCTAssertEqual(row.value("title"), "Cups")
+        XCTAssertTrue(shown.contains { $0.value("item") == mugs.id })
+    }
+
+    func testRejectAndRemoveWithNoReasonAskForItAndSendNothing() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+
+        let reject = try await queue("reject", ["openspot.item": cups.id]).flatMap(ItemForm.init(output:))
+        let remove = try await queue("remove", ["openspot.item": "cups"]).flatMap(ItemForm.init(output:))
+
+        XCTAssertEqual(reject?.action, "reject")
+        XCTAssertEqual(remove?.action, "remove")
+        XCTAssertEqual([reject, remove].map { $0?.fields.map(\.required) }, [[true], [true]])
+        XCTAssertTrue(verdicts().isEmpty)
     }
 }

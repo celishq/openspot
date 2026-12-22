@@ -11,4 +11,23 @@ final class SpotItemTests: XCTestCase {
 
         XCTAssertEqual([safari, shot, visit, plain, file].map(\.cardIcon), [.file("/Applications/Safari.app"), .image("/tmp/shot.png"), .symbol("note.text"), nil, nil])
     }
+
+    func testItemsInARowWithTheSameExtrasHoldThemOnce() {
+        let hides = "hides=tone-light\nhides=tone-dark"
+        let items = Frame(text: "item=a\n\(hides)\n\nitem=b\n\(hides)\n\nitem=c\nhides=tone-dark\n\nitem=d\n").items
+
+        XCTAssertEqual(items.map(\.hides), [["tone-light", "tone-dark"], ["tone-light", "tone-dark"], ["tone-dark"], nil])
+        XCTAssertTrue(items[1].sharesExtras(with: items[0]))
+        XCTAssertFalse(items[2].sharesExtras(with: items[1]))
+        XCTAssertFalse(items[3].sharesExtras(with: items[2]))
+    }
+
+    func testAFrameHoldsRoomForItsItemsAndNoMore() {
+        for count in [600, 900, 1300, 1700] {
+            let items = Frame(text: (0 ..< count).map { "item=\($0)\n" }.joined(separator: "\n")).items
+
+            XCTAssertEqual(items.count, count)
+            XCTAssertLessThan(items.capacity, count * 5 / 4)
+        }
+    }
 }

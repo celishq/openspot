@@ -27,6 +27,16 @@ extension SpotsModel {
         host.wear(spots: spots)
     }
 
+    func gather(_ look: Look) async {
+        await host.gather(look)
+    }
+
+    func wearGathered(_ look: Look) {
+        wear(look.skin)
+        wear(spots: look.cards)
+        host.dropGathered()
+    }
+
     func widen() {
         guard apply(laidOut ?? Theme.Layout()) else { return }
         showVisible()

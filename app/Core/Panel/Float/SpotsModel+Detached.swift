@@ -23,7 +23,7 @@ extension SpotsModel {
         asOnePress {
             runs.land(id)
             host.land(id)
-            if id == runs.accessSheet { endGrant() }
+            if id == runs.sheet(for: .access) { endGrant() }
         }
     }
 
@@ -44,7 +44,7 @@ extension SpotsModel {
                 if key.isCommand {
                     spotRun.list.moveLine(by: step, toEdge: true)
                 } else {
-                    spotRun.list.move(by: step)
+                    spotRun.list.moveOrScroll(by: step, isRepeat: key.isRepeat)
                 }
             }
         }

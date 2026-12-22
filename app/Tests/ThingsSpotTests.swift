@@ -41,14 +41,14 @@ final class ThingsSpotTests: BuiltInCase {
 
     func testAFileALinkAndACopiedPictureGetTheirActions() throws {
         let things = try spot("things")
-        let names = { (value: Thing) in things.thingActions.filter { $0.fits(value) }.map(\.name) }
+        let names = { (value: Thing) in things.takingActions.filter { $0.fits(value) }.map(\.name) }
         let copied = Thing(.files(FileKinds(["/a/shot.png"])), title: "Copied image", rest: .clipboard(ClipboardCopy(count: 1, image: URL(fileURLWithPath: "/a/shot.png"))))
 
         XCTAssertEqual(names(Thing(files: FileKinds(["/a/Invoice.pdf"]))), ["file", "reveal", "path", "open", "paste"])
         XCTAssertEqual(names(Thing(url: "https://example.com")), ["link", "url", "paste-link"])
         XCTAssertEqual(names(Thing(text: "#ff8800")), ["copy", "paste-text"])
         XCTAssertEqual(names(copied), ["file", "reveal", "path", "open", "paste"])
-        XCTAssertEqual(things.thingActions.map { $0.key?.label ?? "" }, ["⌘C", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", "⌘C", "⌘⏎", "⌘⏎"])
+        XCTAssertEqual(things.takingActions.map { $0.key?.label ?? "" }, ["⌘C", "⌘R", "⇧⌘C", "⌘O", "⌘⏎", "⌘O", "⇧⌘C", "⌘C", "⌘⏎", "⌘⏎"])
     }
 
     func testThingsIsNotFoundInSearchNorArranged() throws {
@@ -60,7 +60,7 @@ final class ThingsSpotTests: BuiltInCase {
     func testEachActionOfTheShippedOrderIsAnActionOfAShippedSpot() throws {
         let defaults = Config(text: try String(contentsOf: Repo.root.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
         let spots = try SpotsFolder(url: root.appendingPathComponent("none"), core: repoSpots).scan().scripts
-        let actions = Set(spots.flatMap { spot in spot.thingActions.map { ActionOrder.id(of: $0.name, in: spot.id) } })
+        let actions = Set(spots.flatMap { spot in spot.takingActions.map { ActionOrder.id(of: $0.name, in: spot.id) } })
 
         let named = defaults.actionOrder.lists.values.flatMap { $0 }.filter { $0 != "*" }
 
@@ -71,7 +71,7 @@ final class ThingsSpotTests: BuiltInCase {
 
     func testReturnCopiesEachValueByTheShippedOrder() throws {
         let defaults = Config(text: try String(contentsOf: Repo.root.appendingPathComponent("app/defaults.toml"), encoding: .utf8))
-        let titles = Dictionary(uniqueKeysWithValues: try spot("things").thingActions.map { (ActionOrder.id(of: $0.name, in: "openspot/things"), $0.title) })
+        let titles = Dictionary(uniqueKeysWithValues: try spot("things").takingActions.map { (ActionOrder.id(of: $0.name, in: "openspot/things"), $0.title) })
 
         let firsts = defaults.actionOrder.lists.values.compactMap { $0.first.flatMap { titles[$0] } }
 

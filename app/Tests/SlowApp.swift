@@ -5,6 +5,7 @@ struct SlowApp: RunningApp {
     let folder: URL
 
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async {}
+    func offer(_ needed: [Spot], of spot: String) async {}
     func spotsChanged() async {}
     func status() async -> (calls: Int, isFirstLaunch: Bool) { (0, false) }
     func allows(_ reason: String) async -> Bool { false }

@@ -3,7 +3,7 @@ import Foundation
 public struct Manifest: Equatable, Sendable {
     public static let fileName = "spot.toml"
     public static let keys: Set<String> = [
-        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "id", "files"
+        "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "float-at", "id", "files"
     ]
     public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey]
     static let usesKey = "uses"
@@ -17,18 +17,25 @@ public struct Manifest: Equatable, Sendable {
     static let protocolKey = "protocol"
     static let protocolMajor = 1
     static let stayKey = "stay"
+    static let enabledKey = "enabled"
+    static let floatAtKey = "float-at"
+    static let floatPlaces = ["pointer", "text-cursor"]
     static let filesKey = "files"
+    static let sizeKey = "size"
 
     struct Script {
         var values: [String: [String]] = [:]
         var written: [String] = []
         var settings: [Setting] = []
+        var floatKey: Trigger?
         var actions: [Action] = []
         var bindings: [Binding] = []
         var events: [Event] = []
         var triggers = Triggers()
         var reasons: [String: String] = [:]
         var authorizedHosts: [AuthorizedHost: String] = [:]
+        var listed: [SpotUse: [String: String]] = [:]
+        var lists: Set<String> = []
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -39,23 +46,61 @@ public struct Manifest: Equatable, Sendable {
                     try takeUses(pairs.sorted { $0.key < $1.key })
                     continue
                 }
-                if key == Manifest.stayKey, case .boolean = value {} else if key == Manifest.stayKey {
-                    throw SpotError.fault("\(Manifest.fileName): stay takes true or false, such as stay = true.")
+                if key == Manifest.floatAtKey, case .string(let place) = value, !Manifest.floatPlaces.contains(place) {
+                    throw SpotError.fault("\(Manifest.fileName): float-at takes \"pointer\" or \"text-cursor\", such as float-at = \"text-cursor\".")
+                }
+                if [Manifest.stayKey, Manifest.enabledKey].contains(key), case .boolean = value {} else if [Manifest.stayKey, Manifest.enabledKey].contains(key) {
+                    throw SpotError.fault("\(Manifest.fileName): \(key) takes true or false, such as \(key) = \(key == Manifest.stayKey).")
                 }
                 written.append(key)
+                if case .strings = value { lists.insert(key) }
                 var texts = try Manifest.texts(key, value).filter { !$0.isEmpty }
                 if key == Manifest.filesKey {
                     if let wrong = texts.first(where: { !$0.hasPrefix("/") && !$0.hasPrefix("~") }) {
                         throw SpotError.fault("\(Manifest.fileName): files takes folders that start with / or ~, such as files = [\"~/Library/Caches\"], and got \(wrong).")
                     }
-                    texts = texts.map { $0 == Sandbox.anywhere ? $0 : NSString(string: $0).expandingTildeInPath }
+                    texts = texts.map { $0 == Sandbox.home ? $0 : NSString(string: $0).expandingTildeInPath }
                 }
                 values[key, default: []] += texts
             }
         }
 
+        mutating func takeListed(_ use: SpotUse, _ entries: [(String, ConfigDocument.Value?)]) throws {
+            if !(values[Manifest.usesKey] ?? []).contains(use.rawValue) { values[Manifest.usesKey, default: []].append(use.rawValue) }
+            var kept = listed[use] ?? [:]
+            for (key, value) in entries {
+                let name = Manifest.path(key).joined(separator: ".")
+                let host = use == .network ? AuthorizedHost(text: name) : nil
+                if use == .network, host == nil { throw SpotError.fault(Manifest.listedFault(use)) }
+                switch value {
+                case .string(let why)?:
+                    kept[host?.text ?? name] = why
+                case .table(let fields)? where use == .network:
+                    guard let host, fields.keys.allSatisfy({ ["why", "authorize"].contains($0) }) else { throw SpotError.fault(Manifest.listedFault(use)) }
+                    var why = ""
+                    if let given = fields["why"] {
+                        guard case .string(let text) = given else { throw SpotError.fault(Manifest.listedFault(use)) }
+                        why = text
+                    }
+                    kept[host.text] = why
+                    switch fields["authorize"] {
+                    case .boolean(true)?: authorizedHosts[host] = why
+                    case .boolean(false)?, nil: break
+                    default: throw SpotError.fault(Manifest.listedFault(use))
+                    }
+                default:
+                    throw SpotError.fault(Manifest.listedFault(use))
+                }
+            }
+            listed[use] = kept
+        }
+
         mutating func takeUses(_ pairs: [(String, ConfigDocument.Value?)]) throws {
             for (use, value) in pairs {
+                if let listedUse = SpotUse(rawValue: use), Manifest.listedUses.contains(listedUse), case .table(let entries)? = value {
+                    try takeListed(listedUse, entries.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
+                    continue
+                }
                 guard case .string(let reason)? = value else { throw SpotError.fault(Manifest.usesFault) }
                 values[Manifest.usesKey, default: []].append(use)
                 if !reason.isEmpty { reasons[use] = reason }
@@ -63,7 +108,17 @@ public struct Manifest: Equatable, Sendable {
         }
     }
 
-    static let authorizeFault = "\(fileName): [authorize] is a table of the hosts your spot authorizes to as the person, each with why, such as \"openspot.sh\" = \"Reads your team's usage.\""
+    static let listedUses: Set<SpotUse> = [.network, .spots, .app]
+
+    static func listedFault(_ use: SpotUse) -> String {
+        switch use {
+        case .network: "\(fileName): [uses.network] is a table of the sites your spot reaches, each with why, such as \"api.example.com\" = \"Reads your usage.\", or { why = \"Reads your usage.\", authorize = true } to sign to it as the person."
+        case .spots: "\(fileName): [uses.spots] is a table of the spots your spot reaches, each with why, such as \"clipboard\" = \"Opens your clipboard.\""
+        default: "\(fileName): [uses.app] is a table of the openspot calls your spot makes, each with why, such as \"panel press\" = \"Presses the card you pick.\""
+        }
+    }
+
+    static let authorizeFault = "\(fileName): [authorize] moved into [uses.network]. Give the site { why = \"…\", authorize = true }, such as \"openspot.sh\" = { why = \"Reads your team's usage.\", authorize = true }."
 
     static let usesFault = "\(fileName): uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""
 
@@ -72,7 +127,8 @@ public struct Manifest: Equatable, Sendable {
     public let icon: String?
     public let detail: String?
     public let keywords: [String]
-    public let size: String?
+    public let sizes: [String]
+    public let offersSizes: Bool
     public let edits: String?
     public let starts: String?
     public let views: [String]
@@ -86,9 +142,13 @@ public struct Manifest: Equatable, Sendable {
     public let bindings: [Binding]
     public let events: [Event]
     public let stay: Bool?
+    public let enabled: Bool?
+    public let floatAt: String?
+    public let floatKey: Trigger?
     public let triggers: Triggers
     public let reasons: [String: String]
     public let authorizedHosts: [AuthorizedHost: String]
+    public let listed: [SpotUse: [String: String]]
     public let main: String?
     public let remoteSpot: RemoteSpot?
     let localKeys: [String]
@@ -139,7 +199,8 @@ public struct Manifest: Equatable, Sendable {
         icon = text("icon")
         detail = text("detail")
         keywords = list("keywords").filter { !$0.isEmpty }
-        size = text("size")
+        sizes = list(Self.sizeKey)
+        offersSizes = script.lists.contains(Self.sizeKey)
         edits = text("edits")
         starts = text("starts")
         views = list("views")
@@ -153,9 +214,13 @@ public struct Manifest: Equatable, Sendable {
         bindings = script.bindings
         events = script.events
         stay = text(Self.stayKey).flatMap(Bool.init)
+        enabled = text(Self.enabledKey).flatMap(Bool.init)
+        floatAt = text(Self.floatAtKey)
+        floatKey = script.floatKey
         triggers = script.triggers
         reasons = script.reasons
         authorizedHosts = script.authorizedHosts
+        listed = script.listed
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
         written = script.written
@@ -228,23 +293,28 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0])
+            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0]) || path.count == 2 && path[0] == usesKey && SpotUse(rawValue: path[1]).map(listedUses.contains) == true
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
-                script.settings += try section.keys.map { key in
+                let float = GlobalKey.Act.float.setting
+                if section.keys.contains(float) {
+                    guard case .table(let fields)? = section[float], fields.count == 1, case .string(let text)? = fields["default"], let key = Trigger(text: text) else {
+                        throw SpotError.fault("\(fileName): \(heading) \(float) takes only the key it starts with, such as \(float) = { default = \"option+cmd+v\" }.")
+                    }
+                    script.floatKey = key
+                }
+                script.settings += try section.keys.filter { $0 != float }.map { key in
                     guard Setting.isKey(key) else { throw SpotError.fault("\(fileName): \(heading) has a key with a space: \(key).") }
                     return Setting(try Parameter(name: key, value: section[key], keys: Parameter.settingKeys, place: "\(heading) \(key)"))
                 }
             } else if path == [usesKey] {
                 script.written.append(usesKey)
                 try script.takeUses(section.keys.map { ($0, section[$0]) })
+            } else if path.count == 2, path[0] == usesKey, let use = SpotUse(rawValue: path[1]), listedUses.contains(use) {
+                script.written.append(usesKey)
+                try script.takeListed(use, section.keys.map { ($0, section[$0]) })
             } else if path == [authorizeKey] {
-                for key in section.keys {
-                    guard case .string(let reason)? = section[key], let host = AuthorizedHost(text: Manifest.path(key).joined(separator: ".")) else {
-                        throw SpotError.fault(authorizeFault)
-                    }
-                    script.authorizedHosts[host] = reason
-                }
+                throw SpotError.fault(authorizeFault)
             } else if path == [Binding.table] {
                 script.bindings += try section.keys.map { try Binding(name: $0, value: section[$0], section: heading) }
             } else if path.count == 2, path[0] == Event.table {

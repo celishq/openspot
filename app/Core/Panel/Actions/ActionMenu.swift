@@ -19,7 +19,7 @@ public struct ActionMenu: Equatable, Sendable {
         }
 
         public var isDestructive: Bool {
-            section == .away && owner != nil && action?.id == CardAct.delete.rawValue
+            action?.isDestructive == true
         }
     }
 
@@ -242,10 +242,14 @@ public struct ActionMenu: Equatable, Sendable {
         hint(stopping: { _ in false })
     }
 
-    public func hint(stopping isRunning: (Row) -> Bool, second: [String] = []) -> String {
-        var keys = footerRows.map { "\($0.keyLabel) \(isRunning($0) ? Self.stopTitle(of: $0) : $0.title)" }
+    public func hint(stopping isRunning: (Row) -> Bool) -> String {
+        HintWords(groups(stopping: isRunning)).text
+    }
+
+    func groups(stopping isRunning: (Row) -> Bool, second: [HintWords.Group] = []) -> [HintWords.Group] {
+        var keys = footerRows.map { HintWords.Group(key: $0.keyLabel, words: isRunning($0) ? Self.stopTitle(of: $0) : $0.title) }
         keys.insert(contentsOf: second, at: min(1, keys.count))
-        return (keys + (holdsMore ? ["\(Self.key) Actions"] : [])).joined(separator: "   ")
+        return keys + (holdsMore ? [HintWords.Group(key: Self.key, words: "Actions")] : [])
     }
 
     public var holdsMore: Bool {
@@ -258,15 +262,20 @@ public struct ActionMenu: Equatable, Sendable {
         return Array(keyed.filter { !isEscape($0) }.prefix(2)) + keyed.filter(isEscape)
     }
 
-    public mutating func move(by step: Int, toEdge: Bool = false) {
+    public mutating func move(by step: Int, toEdge: Bool = false, isRepeat: Bool = false) {
         guard step != 0 else { return }
         if let submenu {
-            let reach = toEdge ? submenu.rows.count : 1
-            self.submenu?.selected = min(max(submenu.selected + step * reach, 0), max(submenu.rows.count - 1, 0))
+            self.submenu?.selected = Self.moved(submenu.selected, by: step, in: submenu.rows.count, toEdge: toEdge, isRepeat: isRepeat)
         } else {
-            let reach = toEdge ? shown.count : 1
-            selected = min(max(selected + step * reach, 0), max(shown.count - 1, 0))
+            selected = Self.moved(selected, by: step, in: shown.count, toEdge: toEdge, isRepeat: isRepeat)
         }
+    }
+
+    private static func moved(_ selected: Int, by step: Int, in count: Int, toEdge: Bool, isRepeat: Bool) -> Int {
+        let last = max(count - 1, 0)
+        let target = min(max(selected + step * (toEdge ? count : 1), 0), last)
+        guard target == selected, !toEdge, !isRepeat else { return target }
+        return step > 0 ? 0 : last
     }
 
     public mutating func select(_ action: CommandAction) {

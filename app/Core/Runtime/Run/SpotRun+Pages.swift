@@ -32,8 +32,20 @@ extension SpotRun {
         answered = nil
         lastAnswer = nil
         shownFrame = nil
-        if showsSheet { show(need: .change, event: .sheet) }
+        if showsSheet {
+            show(need: .change, event: .sheet)
+        } else if next.route == nil, runs.isPanelOpen {
+            show(need: .change, event: .panel)
+        }
         return kept != nil
+    }
+
+    var cardState: SpotState {
+        page.route == nil ? state : pageStates.first { $0.route == nil }?.state.state ?? state
+    }
+
+    func cardShape(besides lines: Frame) -> CardShape? {
+        route == nil || lines.isBlank ? nil : spot.shape
     }
 
     private static let routeInput = "openspot.route"

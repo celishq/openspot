@@ -20,7 +20,7 @@ then the spots of each folder you added.
 
 Openspot copies the spot at once, because its page is the review. Get turns into Open in Spots, which opens its page in
 the Spots tab.
-[The review before an add](../../TRUST.md#the-review-before-an-add) says what the page shows.
+[Check a spot before you add it](review.md) says what the page shows.
 
 ### Look at a spot file in Finder
 
@@ -35,7 +35,7 @@ To install a spot and place it at once, drag the spot, or its card, onto the pan
 pointer, and the page you were on stays open.
 
 If the spot has a warning, such as that it runs by itself, Openspot
-[asks first](../../TRUST.md#an-install-from-a-store): Add installs it, Review opens its page, and Cancel sends the card
+[asks first](review.md#install-from-a-store): Add installs it, Review opens its page, and Cancel sends the card
 back.
 
 ### Install a spot whose id you already have
@@ -96,7 +96,7 @@ title of Updates. A spot you installed from the Store takes updates until you ed
 "Updated 3 Nov".
 
 An update that asks for nothing new installs quietly. One that asks for more waits under Updates, near the top of the
-list, where Update names only what it adds. [Updates](../../TRUST.md#updates) says which versions count as an update.
+list, where Update names only what it adds. [Updates](review.md#updates) says which versions count as an update.
 If the version changes after you look at it, Openspot installs nothing and shows the spot again. A spot that updated
 keeps its row until you open the Hub again.
 

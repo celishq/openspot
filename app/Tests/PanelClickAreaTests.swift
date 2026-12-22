@@ -28,7 +28,7 @@ final class PanelClickAreaTests: PanelCase {
     func testArrangeHasNoHandleArea() async throws {
         await model.reload()
         model.isShown = true
-        model.arrange()
+        model.openHub()
 
         XCTAssertNil(model.handleArea)
     }
@@ -36,7 +36,7 @@ final class PanelClickAreaTests: PanelCase {
     func testArrangeTakesEveryClickWhileThePanelMovesIntoTheHub() async throws {
         await model.reload()
         host.heldEnds = []
-        model.arrange()
+        model.openHub()
 
         XCTAssertTrue(model.isHubOpen)
         XCTAssertNil(model.clickArea)

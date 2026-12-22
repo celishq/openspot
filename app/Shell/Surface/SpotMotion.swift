@@ -21,15 +21,6 @@ enum SpotMotion {
 
     static var zoom: Animation { grow(isOpen: true, duration: MotionTokens.zoom) }
 
-    static func dock(through poses: [CATransform3D], duration: Double) -> CAKeyframeAnimation {
-        let curve = MotionTokens.dockCurve
-        let animation = CAKeyframeAnimation(keyPath: "transform")
-        animation.values = poses
-        animation.duration = duration
-        animation.timingFunction = CAMediaTimingFunction(controlPoints: Float(curve.x1), Float(curve.y1), Float(curve.x2), Float(curve.y2))
-        return animation
-    }
-
     static var move: Animation { spring(duration: MotionTokens.move, bounce: MotionTokens.moveBounce) }
 
     static func fade(isShown: Bool) -> Animation {

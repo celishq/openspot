@@ -6,7 +6,7 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
     public let readme: Readme
     public let shown: [ReadmeBlock]
     public let trust: [ReviewLine]
-    public let sentences: [ReviewSentence]
+    public let canDo: SpotCanDo?
     public let copy: SpotCopy
     public let samples: SpotSamples
     public let history: SignedHistory
@@ -20,11 +20,11 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
         self.readme = readme
         shown = readme.blocks(under: spot.name)
         trust = review?.lines ?? []
-        sentences = review?.sentences ?? []
+        canDo = review?.canDo
         self.copy = copy
         samples = SpotSamples.read(of: spot, drawsViews: drawsViews)
         self.history = history
-        facts = PageFacts(version: history.version, date: revision?.day(now: now), bytes: review?.shared.files.map { Int64($0.contents.count) } ?? [], runs: review?.lines.first { $0.title == ReviewSpot.runsTitle }?.words ?? [])
+        facts = PageFacts(version: history.version, date: revision?.day(now: now), bytes: review?.shared.files.map { Int64($0.contents.count) } ?? [])
         self.isCard = isCard
     }
 

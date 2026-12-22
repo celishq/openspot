@@ -11,7 +11,6 @@ final class Timeline: Sendable {
     static let forgottenAge: TimeInterval = 600
     static let failureTag = "failure"
     static let sessionTag = "session"
-    static let pinTag = "pinned"
     static let hiddenTags: Set = [failureTag, sessionTag]
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -31,8 +30,10 @@ final class Timeline: Sendable {
         var peek: [TextBlock]
         var session: SessionPlace?
         var tags: [String]
+        var keep: TimeInterval?
+        var picture: Data?
 
-        init(kind: Thing.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = []) {
+        init(kind: Thing.Kind, values: [String], title: String? = nil, app: String? = nil, icon: String? = nil, detail: String? = nil, key: String? = nil, at: Date? = nil, peek: [TextBlock] = [], tags: [String] = [], keep: TimeInterval? = nil) {
             self.kind = kind
             self.values = values
             self.title = title
@@ -43,6 +44,7 @@ final class Timeline: Sendable {
             self.at = at
             self.peek = peek
             self.tags = tags
+            self.keep = keep
         }
     }
 
@@ -56,11 +58,7 @@ final class Timeline: Sendable {
         var span: DateInterval?
         var tags: [TimelineName] = []
         var untags: Set<String> = []
-        var parts = DayParts()
-
-        var folds: Bool {
-            text == nil && order == nil && span == nil
-        }
+        var shows: Set<String> = []
 
         mutating func narrow(to window: DateInterval) {
             span = span.map { $0.intersection(with: window) ?? DateInterval(start: window.start, duration: 0) } ?? window
@@ -73,8 +71,8 @@ final class Timeline: Sendable {
     }
 
     struct Choices: Codable, Equatable, Sendable {
-        var keptDays = Timeline.keptDays
         var pausedUntil: Date?
+        var hasExplained: Bool?
     }
 
     private struct Kept {
@@ -83,24 +81,95 @@ final class Timeline: Sendable {
         var isRead = false
         var choices = Choices()
         var readers: [String: Set<String>?] = [:]
+        var openUntil: Date?
     }
 
     private let folder: URL
     private let byteLimit: Int64
     private let kept = Mutex(Kept())
     private let writes = DispatchQueue(label: "openspot.timeline")
+    private let seal: TimelineSeal
+    private let lockAfter: TimeInterval?
 
-    init(folder: URL, byteLimit: Int64 = Timeline.byteLimit) {
+    init(folder: URL, byteLimit: Int64 = Timeline.byteLimit, key: TimelineKey? = nil, lockAfter: TimeInterval? = nil) {
         self.folder = folder
         self.byteLimit = byteLimit
+        seal = TimelineSeal(key: key ?? TimelineKey(file: folder.deletingLastPathComponent().appendingPathComponent(TimelineKey.fileName)))
+        self.lockAfter = lockAfter
+        kept.withLock { $0.openUntil = lockAfter == nil ? .distantFuture : nil }
     }
 
-    func keep(days: Int, at now: Date) {
-        change(at: now) { $0.keptDays = days }
+    func isLocked(at now: Date) -> Bool {
+        kept.withLock { ($0.openUntil ?? .distantPast) <= now }
+    }
+
+    func unlock(at now: Date) {
+        kept.withLock { $0.openUntil = lockAfter.map { now.addingTimeInterval($0) } ?? .distantFuture }
+    }
+
+    func lock() {
+        kept.withLock { $0.openUntil = nil }
+    }
+
+    func used(at now: Date) {
+        guard let lockAfter else { return }
+        kept.withLock { kept in
+            guard let until = kept.openUntil, until > now else { return }
+            kept.openUntil = now.addingTimeInterval(lockAfter)
+        }
+    }
+
+    func picture(of entry: TimelineEntry) -> Data? {
+        guard let path = entry.pictureFile, let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { return nil }
+        return seal.open(data)
+    }
+
+    func keep(picture data: Data, of id: String, by spot: String) -> TimelineEntry? {
+        kept.withLock { kept in
+            read(&kept)
+            guard let index = kept.entries.firstIndex(where: { $0.id == id && $0.spot == spot }), Int64(data.count) <= Self.entryLimit else { return nil }
+            let entry = kept.entries[index]
+            let place = blobs(of: spot, day: fileDay(of: entry.at)).appendingPathComponent(id, isDirectory: true)
+            guard let file = try? keep(picture: data, in: place) else { return nil }
+            kept.entries[index].pictureFile = file.path
+            write(day: fileDay(of: entry.at), of: spot, kept.entries)
+            return kept.entries[index]
+        }
+    }
+
+    private func keep(picture data: Data, in place: URL) throws -> URL {
+        guard let sealed = seal.seal(data) else { throw SpotError.fault("Openspot cannot reach the key of your Timeline.") }
+        let file = place.appendingPathComponent("picture")
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        try sealed.write(to: file, options: .atomic)
+        return file
+    }
+
+    func peek(of entry: TimelineEntry) -> String? {
+        guard let path = entry.peekFile, let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { return nil }
+        return opened(data).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    private func opened(_ data: Data) -> Data? {
+        if let open = seal.open(data) { return open }
+        return data.starts(with: Data("peek=".utf8)) ? data : nil
+    }
+
+    func explained(at now: Date) {
+        change(at: now) { $0.hasExplained = true }
     }
 
     func pause(until time: Date?, at now: Date) {
         writes.sync { change(at: now) { $0.pausedUntil = time } }
+    }
+
+    func delete(since start: Date, of spot: String?) -> [String] {
+        kept.withLock { kept in
+            read(&kept)
+            let gone = kept.entries.filter { entry in entry.at >= start && (spot == nil || entry.spot == spot) }
+            if !gone.isEmpty { remove(gone.map(\.id), from: &kept) }
+            return gone.map(\.spot)
+        }
     }
 
     func cut(at now: Date) -> Date? {
@@ -108,7 +177,7 @@ final class Timeline: Sendable {
             read(&kept)
             cut(&kept, at: now)
             let forgotten = kept.entries.compactMap(\.forgotten).min().map { $0.addingTimeInterval(Self.forgottenAge + 1) }
-            let oldest = kept.entries.filter { $0.forgotten == nil && !$0.isPinned }.map(\.at).min().map { Self.end(of: $0, days: kept.choices.keptDays) }
+            let oldest = kept.entries.filter { $0.forgotten == nil }.map { Self.end(of: $0) }.min()
             return [forgotten, oldest].compactMap { $0 }.min()
         }
     }
@@ -184,7 +253,7 @@ final class Timeline: Sendable {
                     && query.span.map { entry.at >= $0.start && entry.at < $0.end } != false
                     && query.tags.allSatisfy { tag in entry.marks.contains(where: tag.matches) }
                     && query.untags.isDisjoint(with: entry.marks)
-                    && (query.about?.matches(entry.spot) == true || Self.hiddenTags.intersection(entry.marks).allSatisfy { tag in query.tags.contains { $0.matches(tag) } })
+                    && (query.about?.matches(entry.spot) == true || Self.hiddenTags.subtracting(query.shows).intersection(entry.marks).allSatisfy { tag in query.tags.contains { $0.matches(tag) } })
             }
             var sorted = found.sorted { query.order == .oldest ? $0.at < $1.at : $0.at > $1.at }
             let text = SearchQuery(text: query.text ?? "")
@@ -194,7 +263,7 @@ final class Timeline: Sendable {
                 }
                 kept.search = search
                 let byID = Dictionary(uniqueKeysWithValues: sorted.map { ($0.id, $0) })
-                let matched = search.matching(text).compactMap { byID[$0.id] }
+                let matched = search.matching(text).compactMap { byID[$0.id] }.filter { $0.isSecret != true }
                 if query.order != nil {
                     let ids = Set(matched.map(\.id))
                     sorted = sorted.filter { ids.contains($0.id) }
@@ -225,11 +294,10 @@ final class Timeline: Sendable {
             .filter { $0.pathExtension == "jsonl" }
             .sorted { $0.lastPathComponent > $1.lastPathComponent }
         let last = before.map { fileDay(of: $0) }
-        let decoder = JSONDecoder()
         var found: [TimelineEntry] = []
         for file in files where last.map({ file.deletingPathExtension().lastPathComponent <= $0 }) ?? true {
             guard let data = try? Data(contentsOf: file) else { continue }
-            let entries = data.split(separator: UInt8(ascii: "\n")).compactMap { try? decoder.decode(TimelineEntry.self, from: $0) }
+            let entries = seal.entries(in: data).map(\.entry)
             found += entries.filter { entry in entry.session != nil && entry.forgotten == nil && (before.map { entry.at < $0 } ?? true) }.sorted { $0.at > $1.at }
             if found.count >= limit { break }
         }
@@ -264,6 +332,10 @@ final class Timeline: Sendable {
 
     func drop(reader: String) {
         kept.withLock { _ = $0.readers.removeValue(forKey: reader) }
+    }
+
+    func readers() -> [String] {
+        kept.withLock { $0.readers.keys.sorted() }
     }
 
     func readers(of spot: String) -> [String] {
@@ -310,13 +382,18 @@ final class Timeline: Sendable {
             let text = keep(draft.peek, of: id, in: place)
             let file = place.appendingPathComponent("peek.frame")
             try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: file, options: .atomic)
+            try (seal.seal(Data(text.utf8)) ?? Data()).write(to: file, options: .atomic)
             peekFile = file.path
             bytes += Int64(text.utf8.count)
         }
+        let pictureFile = try draft.picture.map { try keep(picture: $0, in: place).path }
+        bytes += Int64(draft.picture?.count ?? 0)
+        let isSecret = draft.kind == .text && SecretShape.holds(draft.values.first ?? "")
+        let until = [draft.keep, isSecret ? Self.secretAge : nil].compactMap { $0 }.min().map { at.addingTimeInterval($0) }
         return TimelineEntry(
-            id: id, spot: spot, at: at, kind: draft.kind, value: value, textFile: textFile, files: files, title: draft.title ?? Self.title(of: draft),
-            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, session: draft.session, bytes: bytes, peekFile: peekFile, forgotten: nil, tags: draft.tags.isEmpty ? nil : draft.tags
+            id: id, spot: spot, at: at, kind: draft.kind, value: value, textFile: textFile, files: files, title: isSecret ? SecretShape.mask(value) : draft.title ?? Self.title(of: draft),
+            app: draft.app, icon: draft.icon, detail: draft.detail, key: draft.key, session: draft.session, bytes: bytes, peekFile: peekFile, forgotten: nil, tags: draft.tags.isEmpty ? nil : draft.tags,
+            until: until, isSecret: isSecret ? true : nil, pictureFile: pictureFile
         )
     }
 
@@ -328,7 +405,7 @@ final class Timeline: Sendable {
     private func keep(_ peek: [TextBlock], of id: String, in place: URL) -> String {
         let old = peek.first?.value(BlockKind.peek.word)
         let new = "peek-\(id)"
-        let head = TextBlock(fields: [.init(key: BlockKind.peek.word, value: new), .init(key: BlockKind.roleKey, value: "peek"), .init(key: ViewNode.parentKey, value: id)] + (peek.first?.fields.dropFirst().filter { $0.key != ViewNode.parentKey && $0.key != BlockKind.roleKey } ?? []))
+        let head = BoxRole.peek.box(new, [(ViewNode.parentKey, id)] + (peek.first?.fields.dropFirst().filter { $0.key != ViewNode.parentKey && $0.key != BoxRole.key }.map { ($0.key, $0.value) } ?? []))
         let parts = peek.dropFirst().filter { $0.fields.first?.key != BlockKind.button.word || !$0.values(PeekAct.key).isEmpty || Self.holdsGroup($0, in: peek) }.map { block in
             TextBlock(fields: block.fields.map { field in
                 if field.key == ViewNode.parentKey, field.value == old { return .init(key: field.key, value: new) }
@@ -363,28 +440,55 @@ final class Timeline: Sendable {
         guard !kept.isRead else { return }
         kept.isRead = true
         if let choices = KeptFile<Choices>(url: folder.appendingPathComponent("choices.json")).read(or: Choices()) { kept.choices = choices }
-        let decoder = JSONDecoder()
+        for (old, new) in Self.moved { move(old, to: new) }
         var found: [String: TimelineEntry] = [:]
+        var plain: Set<[String]> = []
         for spotFolder in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
             for file in (try? FileManager.default.contentsOfDirectory(at: spotFolder, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension == "jsonl" {
                 guard let data = try? Data(contentsOf: file) else { continue }
-                for line in data.split(separator: UInt8(ascii: "\n")) {
-                    guard let entry = try? decoder.decode(TimelineEntry.self, from: line) else { continue }
+                for (entry, isPlain) in seal.entries(in: data) {
                     found[entry.id] = entry
+                    if isPlain { plain.insert([entry.spot, fileDay(of: entry.at)]) }
                 }
             }
         }
         kept.entries = found.values.sorted { $0.at < $1.at }
         kept.search = nil
+        for day in plain {
+            for entry in kept.entries where entry.spot == day[0] && fileDay(of: entry.at) == day[1] {
+                guard let path = entry.peekFile, let data = try? Data(contentsOf: URL(fileURLWithPath: path)), data.starts(with: Data("peek=".utf8)), let sealed = seal.seal(data) else { continue }
+                try? sealed.write(to: URL(fileURLWithPath: path), options: .atomic)
+            }
+            write(day: day[1], of: day[0], kept.entries)
+        }
+    }
+
+    private func move(_ old: String, to new: String) {
+        let from = folder.appendingPathComponent(Self.folderName(of: old), isDirectory: true)
+        let to = folder.appendingPathComponent(Self.folderName(of: new), isDirectory: true)
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: from.path), !manager.fileExists(atPath: to.path), (try? manager.moveItem(at: from, to: to)) != nil else { return }
+        let prefix = (from.path + "/", to.path + "/")
+        let moved = { (path: String) in path.hasPrefix(prefix.0) ? prefix.1 + path.dropFirst(prefix.0.count) : path }
+        for file in (try? manager.contentsOfDirectory(at: to, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension == "jsonl" {
+            guard let data = try? Data(contentsOf: file) else { continue }
+            let lines = seal.entries(in: data).compactMap { entry, _ -> Data? in
+                let movedEntry = entry.moved(to: new, path: moved)
+                if let text = peek(of: movedEntry), let sealed = seal.seal(Data(text.replacingOccurrences(of: prefix.0, with: prefix.1).utf8)), let path = movedEntry.peekFile {
+                    try? sealed.write(to: URL(fileURLWithPath: path), options: .atomic)
+                }
+                return seal.line(of: movedEntry)
+            }
+            try? lines.map { $0 + Data("\n".utf8) }.reduce(Data(), +).write(to: file, options: .atomic)
+        }
     }
 
     private func cut(_ kept: inout Kept, at now: Date) {
-        let days = kept.choices.keptDays
-        let old = kept.entries.filter { Self.end(of: $0.at, days: days) <= now && !$0.isPinned || $0.forgotten.map { now.timeIntervalSince($0) > Self.forgottenAge } == true }
+        let old = kept.entries.filter { Self.end(of: $0) <= now || $0.forgotten.map { now.timeIntervalSince($0) > Self.forgottenAge } == true }
         var gone = Set(old.map(\.id))
         var bytes = kept.entries.reduce(Int64(0)) { $0 + (gone.contains($1.id) ? 0 : $1.bytes) }
         if bytes > byteLimit {
-            for entry in kept.entries.sorted(by: { $0.at < $1.at }) where bytes > byteLimit && !gone.contains(entry.id) && !entry.isPinned {
+            for entry in kept.entries.sorted(by: { $0.at < $1.at }) where bytes > byteLimit && !gone.contains(entry.id) {
                 gone.insert(entry.id)
                 bytes -= entry.bytes
             }
@@ -408,7 +512,7 @@ final class Timeline: Sendable {
 
     private func append(_ entry: TimelineEntry) {
         let file = file(of: entry.spot, day: fileDay(of: entry.at))
-        guard let line = try? JSONEncoder().encode(entry) else { return }
+        guard let line = seal.line(of: entry) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         guard let handle = FileHandle(forWritingAtPath: file.path) else {
             try? (line + Data("\n".utf8)).write(to: file, options: .atomic)
@@ -421,7 +525,7 @@ final class Timeline: Sendable {
 
     private func write(day: String, of spot: String, _ entries: [TimelineEntry]) {
         let file = file(of: spot, day: day)
-        let lines = entries.filter { $0.spot == spot && self.fileDay(of: $0.at) == day }.compactMap { try? JSONEncoder().encode($0) }
+        let lines = entries.filter { $0.spot == spot && self.fileDay(of: $0.at) == day }.compactMap(seal.line)
         guard !lines.isEmpty else {
             try? FileManager.default.removeItem(at: file)
             try? FileManager.default.removeItem(at: blobs(of: spot, day: day))
@@ -448,9 +552,17 @@ final class Timeline: Sendable {
         Calendar.current.startOfDay(for: date)
     }
 
+    private static func end(of entry: TimelineEntry) -> Date {
+        entry.until ?? end(of: entry.at, days: keptDays)
+    }
+
     private static func end(of date: Date, days: Int) -> Date {
         calendar.startOfDay(for: date).addingTimeInterval(Double(days) * 86_400)
     }
+
+    private static let moved = ["clipboard-history": "clipboard"]
+    static let secretAge: TimeInterval = 3_600
+    static let lockAfter: TimeInterval = 900
 
     private static func newID() -> String {
         String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(16)).lowercased()

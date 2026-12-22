@@ -5,7 +5,6 @@
 
 ```sh
 openspot timeline list --search "since:7d tag:work" --limit 5
-openspot timeline list --fold 6h
 ```
 
 | Command                                               | Does                                                                          |
@@ -16,7 +15,6 @@ openspot timeline list --fold 6h
 | `openspot timeline forget <id>`                       | Takes an entry out of the timeline.                                           |
 | `openspot timeline restore <id>`                      | Brings back an entry forgotten in the last 10 minutes.                        |
 | `openspot timeline tag <id> <tag>`, `untag <id> <tag>` | Adds a tag to an entry, or takes it away.                                    |
-| `openspot timeline keep <days>`                       | Sets how many days every timeline keeps.                                      |
 | `openspot timeline pause <age>`, `resume`             | Adds nothing for the age, or ends the pause.                                  |
 | `openspot session open <id>`                          | Opens a session again, as it was.                                             |
 | `openspot session back [<steps>]`, `forward [<steps>]` | Goes to the session before or after.                                         |
@@ -42,6 +40,8 @@ The words of `--search` take the place of flags:
 | `is:session`                               | The sessions, as `tag:session` does.                       |
 | `on:2026-11-26`, `on:2026-11-26-morning`, `on:2026-W48` | The entries of a day, a part of a day, or a week. |
 
+The night starts at 0:00, the morning at 5:00, the afternoon at 12:00 and the evening at 17:00.
+
 Each word is read as the start of its value while no space follows the last word. A word that can't be right yet is
 left out.
 
@@ -49,29 +49,26 @@ Two kinds of entry list only when a word asks for them. A failed run of a spot i
 `tag:failure` or `spot:<id>` of its spot. A session is tagged `session`, and lists only under `is:session`,
 `tag:session` or `spot:openspot`.
 
-## Fold
-
-`--fold <age>` works when the words only pick a spot or a kind. It prints the entries of the age, then the older ones in
-a group for each part of today, such as `2026-11-26-morning`, each day before it this week, and each week before that.
-Each group is a block `group=<span>` with its `size`, `at`, `count` and `sessions`, a `spot=<id>:<count>` line for each
-spot, and its three most common `icon=` lines. Its newest 8 entries follow it.
-
-The night starts at 0:00, the morning at 5:00, the afternoon at 12:00 and the evening at 17:00. `--parts 5,12,17` sets
-the hours at which the morning, the afternoon and the evening start, for the groups and for `on:`.
-
 ## Tags
 
-Keep for never removes an entry tagged `pinned`. Openspot sets `failure` and `session` itself, so a `tag` or an
-`untag` of them fails with exit code 2.
+A tag only marks an entry for search, and a tagged entry ends with the others. Openspot sets `failure` and `session`
+itself, so a `tag` or an `untag` of them fails with exit code 2.
 
 ## Keep and pause
 
-Openspot keeps each entry for as long as Keep for in the Settings of Timeline says, 30 days by default, then drops it
-with its day. By default, a file of up to 25 MB on the disk of the home folder is kept as a copy, and `file=` of the
+Openspot keeps each entry for as long as its `keep=` says, such as Keep history in the Settings of Clipboard,
+or 30 days when it says nothing, then drops it with its day. By default, a file of up to 25 MB on the disk of the home folder is kept as a copy, and `file=` of the
 entry names the copy. A larger file, a folder, or a file on another disk keeps only its path. The timeline stays within
 2 GB in all by default, and past that its oldest entries go first.
 
-`timeline keep`, `pause` and `resume` change every timeline. Only the person and Openspot's own spots can run them.
+Openspot encrypts each entry and its peek with a key that only this Mac keeps, in the Keychain, so another app or a
+backup reads none of them. A long text and a kept file stay as they are, since spots read them by their path.
+
+The timeline locks at launch and after 15 minutes with no read, and on [`timeline lock`](commands-keep.md#timeline-lock).
+While it's locked, a read fails with exit code 3, so a sheet shows a row whose Return runs
+[`timeline unlock`](commands-keep.md#timeline-unlock), which asks for Touch ID.
+
+`timeline pause`, `resume` and `delete` change every timeline. Only the person and Openspot's own spots can run them.
 
 ## Sessions
 

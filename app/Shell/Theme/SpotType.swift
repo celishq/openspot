@@ -80,6 +80,11 @@ enum SpotType {
     static func attachmentBadge(on side: CGFloat) -> Font { Font.system(size: SpotTokens.badgeGlyph(on: side), weight: .medium) }
     static func attachmentTile(on side: CGFloat) -> Font { Font.system(size: SpotTokens.attachmentSymbol * SpotTokens.cardScale(on: side), weight: .medium) }
     static let code = Font.system(size: 12, design: .monospaced)
+    static let timelineValue = Font.system(size: 26, weight: .semibold)
+    static let timelineValueMedium = Font.system(size: 19, weight: .medium)
+    static let timelineValueLong = Font.system(size: 14)
+    static let timelineCode = Font.system(size: 20, design: .monospaced)
+    static let timelineCodeLong = Font.system(size: 13, design: .monospaced)
     @MainActor static let codeText = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
     @MainActor static let codeHead = NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
     @MainActor static let codeNumber = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular)

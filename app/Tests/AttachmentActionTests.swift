@@ -172,8 +172,8 @@ final class AttachmentActionTests: AttachmentCase {
         try await wait("the action") { self.log("later-log").count == 3 }
         XCTAssertEqual(log("later-log"), ["keep", "input.value.url=\(pull)", "input.openspot.title=Fix"])
         let spot = try XCTUnwrap(model.runsByID["later"]?.spot)
-        XCTAssertTrue(spot.thingActions.contains { $0.fits(Thing(text: "a")) })
-        XCTAssertTrue(spot.thingActions.contains { $0.fits(Thing(files: FileKinds(["/a/b.pdf"]))) })
+        XCTAssertTrue(spot.takingActions.contains { $0.fits(Thing(text: "a")) })
+        XCTAssertTrue(spot.takingActions.contains { $0.fits(Thing(files: FileKinds(["/a/b.pdf"]))) })
     }
 
     private func takes(_ extra: String) async throws -> Spot {
@@ -257,7 +257,7 @@ final class AttachmentActionTests: AttachmentCase {
         esac
         """)
         let first = "https://example.com/first", second = "https://example.com/second"
-        try script("tab", toml: "title = 'tab'\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
+        try script("tab", toml: "title = 'tab'\nfiles = ['\(folder.path)']\nuses = { attachment = '' }\n\n[on]\n\"openspot.panel.open\" = true", """
         case "$1" in
           show) \(cli) attachment add url="$(cat '\(path("url"))')" title=Tab ;;
         esac

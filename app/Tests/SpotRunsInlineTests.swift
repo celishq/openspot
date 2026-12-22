@@ -34,6 +34,45 @@ final class SpotRunsInlineTests: SpotRunsCase {
         XCTAssertFalse(sheet.isAnswering)
     }
 
+    func testAnInlineCallThatEndedLeavesMemory() async throws {
+        runs(frameWait: .nanoseconds(0))
+        let sheet = try searching(after: 100)
+        sheet.show(event: .sheet)
+        try await wait("the rows") { sheet.list.shown.map(\.run) == ["a", "b"] }
+        sheet.search("zz")
+        weak var call = try XCTUnwrap(sheet.calls.last)
+
+        try await wait("the answer") { sheet.list.shown.map(\.title) == ["Found zz"] }
+
+        try await wait("the end of the call in memory") { call == nil }
+    }
+
+    func testAnAnsweredSearchNoLongerAsks() async throws {
+        runs(frameWait: .nanoseconds(0))
+        let sheet = try searching(after: 100)
+        sheet.show(event: .sheet)
+        try await wait("the rows") { sheet.list.shown.map(\.run) == ["a", "b"] }
+        sheet.search("zz")
+        XCTAssertTrue(sheet.isShowing)
+
+        try await wait("the answer") { sheet.list.shown.map(\.title) == ["Found zz"] }
+
+        XCTAssertFalse(sheet.isShowing)
+    }
+
+    func testASpotThatTurnsInlineAsksAtOnceThoughItsOldScriptStillRuns() async throws {
+        let old = try script(body: "sleep 30")
+        let sheet = try sheet()
+        sheet.show()
+        XCTAssertTrue(sheet.isShowing)
+        try FileManager.default.removeItem(at: old)
+        try inline(toml: "", "export default { show() { return 'title=New' } }")
+
+        _ = try scanned()
+
+        XCTAssertFalse(sheet.isShowing)
+    }
+
     private func searching(after busy: Int = 0) throws -> SpotRun {
         try inline(toml: "\(TestSpot.sheet)\n\"openspot.sheet.text\" = true", """
         export default {
@@ -271,6 +310,33 @@ final class SpotRunsInlineTests: SpotRunsCase {
         XCTAssertEqual(items.first?.title, "one\n\ntext=x\nvalue=x")
         XCTAssertEqual(items.first?.hides, ["x", "y"])
         XCTAssertEqual(items.last?.isOn, true)
+    }
+
+    func testAnAnswerOfNestedBlocksPrintsEachChildAfterItsParentWithItsParentsId() async throws {
+        try inline(toml: "title = 'Script'", """
+        export default { show() { return [
+          { frame: "" },
+          { box: "row", class: "flex-row", children: [{ text: "left", value: "L" }, { box: "inner", children: [{ text: "deep", value: "D" }] }] },
+          { text: "flat", parent: "row", value: "F" },
+        ] } }
+        """)
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        let text = try await runs.answer(of: spot, "show", limit: 60)
+
+        XCTAssertEqual(text, "frame=\n\nbox=row\nclass=flex-row\n\ntext=left\nparent=row\nvalue=L\n\nbox=inner\nparent=row\n\ntext=deep\nparent=inner\nvalue=D\n\ntext=flat\nparent=row\nvalue=F\n")
+    }
+
+    func testANestedBlockThatNamesItsOwnParentFailsTheCall() async throws {
+        try inline(toml: "title = 'Script'", #"export default { show() { return [{ box: "row", children: [{ text: "x", parent: "other" }] }] } }"#)
+        let spot = try XCTUnwrap(try scanned().scripts.first)
+
+        do {
+            let text = try await runs.answer(of: spot, "show", limit: 60)
+            XCTFail("the run returned \(text)")
+        } catch SpotError.failed(_, let reason, _) {
+            XCTAssertTrue(reason.contains("Block `x` is inside `row`"), reason)
+        }
     }
 
     private func runs(limit: TimeInterval = 10, idle: TimeInterval = 30, frameWait: DispatchTimeInterval = .milliseconds(2), log: CallLog? = nil) {

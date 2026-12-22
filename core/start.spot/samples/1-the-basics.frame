@@ -1,145 +1,41 @@
 frame=
-class=gap-0
 
-box=head
-class=gap-1.5 px-1.5 pt-2
+box=guide
+role=guide
+title=A few keys work on every spot
 
-text=title
-parent=head
-class=font-heading
-value=A few keys work on every spot
+item=find
+title=Type to find anything
+detail=Such as an app, a file or a setting.
+icon=magnifyingglass
+parent=guide
 
-box=facts
-class=gap-4 px-1.5 pt-4
+item=use
+title=Press Return to use a card
+detail=Each spot does its main thing.
+icon=return
+parent=guide
 
-box=find
-parent=facts
-class=flex-row items-center gap-3
+item=menu
+title=Press ⌘K to see every action
+detail=It shows what the selected card can do.
+icon=command
+parent=guide
 
-picture=find-icon
-parent=find
-class=size-4 shrink-0 text-accent
-value=magnifyingglass
+item=hand
+title=Press Tab to hand over a copy
+detail=Copy a link, open Openspot, then pick a spot.
+icon=arrow.right.to.line
+parent=guide
 
-box=find-words
-parent=find
-class=grow
+item=make
+title=Press ⌘N to make your own spot
+detail=Describe it, and your agent builds it.
+icon=plus
+parent=guide
 
-text=find-title
-parent=find-words
-value=Type to find anything
-
-text=find-detail
-parent=find-words
-class=font-detail text-secondary
-value=Such as an app, a file or a setting.
-
-box=use
-parent=facts
-class=flex-row items-center gap-3
-
-picture=use-icon
-parent=use
-class=size-4 shrink-0 text-accent
-value=return
-
-box=use-words
-parent=use
-class=grow
-
-text=use-title
-parent=use-words
-value=Press Return to use a card
-
-text=use-detail
-parent=use-words
-class=font-detail text-secondary
-value=Each spot does its main thing.
-
-box=menu
-parent=facts
-class=flex-row items-center gap-3
-
-picture=menu-icon
-parent=menu
-class=size-4 shrink-0 text-accent
-value=command
-
-box=menu-words
-parent=menu
-class=grow
-
-text=menu-title
-parent=menu-words
-value=Press ⌘K to see every action
-
-text=menu-detail
-parent=menu-words
-class=font-detail text-secondary
-value=It shows what the selected card can do.
-
-box=hand
-parent=facts
-class=flex-row items-center gap-3
-
-picture=hand-icon
-parent=hand
-class=size-4 shrink-0 text-accent
-value=arrow.right.to.line
-
-box=hand-words
-parent=hand
-class=grow
-
-text=hand-title
-parent=hand-words
-value=Press Tab to hand over a copy
-
-text=hand-detail
-parent=hand-words
-class=font-detail text-secondary
-value=Copy a link, open Openspot, then pick a spot.
-
-box=make
-parent=facts
-class=flex-row items-center gap-3
-
-picture=make-icon
-parent=make
-class=size-4 shrink-0 text-accent
-value=plus
-
-box=make-words
-parent=make
-class=grow
-
-text=make-title
-parent=make-words
-value=Press ⌘N to make your own spot
-
-text=make-detail
-parent=make-words
-class=font-detail text-secondary
-value=Describe it, and your agent builds it.
-
-box=done
-parent=facts
-class=flex-row items-center gap-3
-
-picture=done-icon
-parent=done
-class=size-4 shrink-0 text-accent
-value=minus.circle
-
-box=done-words
-parent=done
-class=grow
-
-text=done-title
-parent=done-words
-value=Done? Take this card off the panel
-
-text=done-detail
-parent=done-words
-class=font-detail text-secondary
-value=Press ⌘K, choose Arrange, then drag it out.
+item=done
+title=Done? Take this card off the panel
+detail=Press ⌘K, choose Arrange, then drag it out.
+icon=minus.circle
+parent=guide

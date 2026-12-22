@@ -85,7 +85,7 @@ final class SpotAddTests: XCTestCase {
         let none = try await answer(["access", "grant", "tea"])
 
         XCTAssertEqual(unknown.code, 1)
-        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display, apps or full-access\n")
+        XCTAssertEqual(unknown.errors, "tea has an unknown use in its uses: camera. Use app, spots, screen, record, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display, apps, full-access or clipboard-read\n")
         XCTAssertEqual(none.code, 3)
         XCTAssertTrue(none.errors.hasPrefix("`openspot access grant tea` needs the Openspot app"), none.errors)
     }
@@ -564,7 +564,7 @@ final class SpotAddTests: XCTestCase {
         let refused = try await answer(["spot", "add", repo.url.path])
 
         XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "This version can do more.\nBinds mail: mailer\nOpenspot kept the one you have. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to update it.\n")
+        XCTAssertEqual(refused.errors, "This version can do more.\nAlso: Calls the spot mailer\nOpenspot kept the one you have. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to update it.\n")
         let accepted = try await answer(["spot", "add", repo.url.path, "--yes"])
         XCTAssertEqual(accepted.code, 0, accepted.errors)
     }
@@ -593,8 +593,47 @@ final class SpotAddTests: XCTestCase {
         let refused = try await answer(["spot", "add", repo.url.path])
 
         XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "This version can do more.\nCan also: Delete files with rm\nRuns by itself: Every 60 seconds\nOpenspot kept the one you have. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to update it.\n")
+        XCTAssertEqual(refused.errors, "This version can do more.\nRuns: Every 60 seconds\nAlso: Deletes files\nOpenspot kept the one you have. Run `openspot spot add \(repo.url.standardizedFileURL.path) --yes` to update it.\n")
         XCTAssertEqual(try files(in: spots), before)
+    }
+
+    func testTheLockKeepsEachFactByAKeyOfWhatItIsAndNotByItsWords() async throws {
+        let repo = try repo()
+        try repo.commit(["coffee.sh": "#!/bin/sh\nrm -f /tmp/x\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\nfiles = ['/tmp/openspot-coffee']\n\n[on]\nevery = 60"])
+
+        _ = try await answer(["spot", "add", repo.url.path, "--yes"])
+
+        let entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("spots.lock"))) as? [[String: Any]])
+        XCTAssertEqual(entries[0]["canDo"] as? [String], ["reads.folder./tmp/openspot-coffee", "runs.coffee:every.60", "also.code.rm"])
+    }
+
+    func testAnUpdateOverALockWrittenBeforeTheRowsComparesOnlyItsUses() async throws {
+        let repo = try repo()
+        _ = try await answer(["spot", "add", repo.url.path])
+        let lock = root.appendingPathComponent("spots.lock")
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: lock)) as? [[String: Any]])
+        entries[0]["canDo"] = ["Can also: Copy to the clipboard"]
+        try JSONSerialization.data(withJSONObject: entries).write(to: lock)
+        try repo.commit(["coffee.sh": "#!/bin/sh\nrm -f /tmp/x\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n"])
+
+        let updated = try await answer(["spot", "add", repo.url.path])
+
+        XCTAssertEqual(updated.code, 0, updated.errors)
+    }
+
+    func testAnUpdateOverALockThatWordedItsRunsTheOldWayAsksNothingForTheSameRuns() async throws {
+        let repo = try repo()
+        try repo.commit(["coffee.sh": "#!/bin/sh\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n\n[on]\nevery = 60"])
+        _ = try await answer(["spot", "add", repo.url.path, "--yes"])
+        let lock = root.appendingPathComponent("spots.lock")
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: lock)) as? [[String: Any]])
+        entries[0]["canDo"] = ["Runs: Runs by itself every 60 seconds"]
+        try JSONSerialization.data(withJSONObject: entries).write(to: lock)
+        try repo.commit(["coffee.sh": "#!/bin/sh\necho\n", "spot.toml": "main = 'coffee.sh'\ntitle = 'Coffee'\n\n[on]\nevery = 60"])
+
+        let updated = try await answer(["spot", "add", repo.url.path])
+
+        XCTAssertEqual(updated.code, 0, updated.errors)
     }
 
     func testWithNoSourceAFolderThatCanDoMoreNeedsYes() async throws {
@@ -608,7 +647,7 @@ final class SpotAddTests: XCTestCase {
         let refused = try await answer(["spot", "add"])
 
         XCTAssertEqual(refused.code, 1)
-        XCTAssertEqual(refused.errors, "tea: This version can do more.\nCan also: Delete files with rm\nOpenspot kept the one you have. Run `openspot spot add --yes` to update it.\n")
+        XCTAssertEqual(refused.errors, "tea: This version can do more.\nAlso: Deletes files\nOpenspot kept the one you have. Run `openspot spot add --yes` to update it.\n")
         XCTAssertEqual(try ids(), [])
     }
 

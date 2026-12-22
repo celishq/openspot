@@ -33,12 +33,13 @@ struct CallContext {
     }
 
     func readAuthorization() -> Authorization {
-        .reading(Authorization.unaskedHosts(of: caller, installed: caller == nil ? installedHosts() : []).union(places.config.read().authorizedServers), as: places.account)
+        .reading((caller.map { Set($0.authorizedHosts.keys) } ?? installedHosts()).union(places.config.read().authorizedSpotServers), as: places.account)
     }
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {
         guard let caller else { return nil }
-        return (caller, Sandbox(uses: caller.uses, folders: caller.writes(in: Self.chosenSettings(of: caller.id, in: places))))
+        guard let sandbox = caller.fence(in: Self.chosenSettings(of: caller.id, in: places)) else { return nil }
+        return (caller, sandbox)
     }
 
     static func chosenSettings(of spot: String, in places: AppPlaces) -> [String: [String: String]] {

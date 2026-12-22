@@ -157,10 +157,14 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertNil(command(kind: .slider).openTitle(hasItem: false))
     }
 
-    func testMovingStopsAtEachEnd() throws {
+    func testAMovePastAnEndGoesRoundAndAHeldKeyStops() throws {
         var menu = try XCTUnwrap(ActionMenu(spot: command(), item: item))
 
-        menu.move(by: -3)
+        menu.move(by: -1, isRepeat: true)
+        XCTAssertEqual(menu.selected, 0)
+        menu.move(by: -1)
+        XCTAssertEqual(menu.selected, 3)
+        menu.move(by: 1)
         XCTAssertEqual(menu.selected, 0)
         menu.move(by: 30)
         XCTAssertEqual(menu.selected, 3)
@@ -222,13 +226,13 @@ final class ActionMenuTests: XCTestCase {
         XCTAssertEqual(alone.titles, [])
     }
 
-    private func offer(_ id: String, _ title: String, of spot: String? = nil, section: MenuSection = .change, isSearchOnly: Bool = false) -> OfferedAction {
-        OfferedAction(action: CommandAction(id: id, title: title, scope: .spot), owner: spot ?? "openspot/actions", section: spot.map(MenuSection.spot) ?? section, isSearchOnly: isSearchOnly)
+    private func offer(_ id: String, _ title: String, of spot: String? = nil, section: MenuSection = .change, isSearchOnly: Bool = false, isDestructive: Bool = false) -> OfferedAction {
+        OfferedAction(action: CommandAction(id: id, title: title, scope: .spot, isDestructive: isDestructive), owner: spot ?? "openspot/actions", section: spot.map(MenuSection.spot) ?? section, isSearchOnly: isSearchOnly)
     }
 
     func testACardsMenuGoesFromUseToChangeToOtherSpotsToAwayWithALineBetweenItsOwnGroups() throws {
         let menu = try XCTUnwrap(ActionMenu(spot: command(), item: nil, extras: [.history, .hide], offered: [
-            offer("delete", "Move to Trash", section: .away), offer("edit", "Edit"), offer("star", "Star", of: "Zoo"), offer("stop", "Stop", section: .use), offer("pull", "Open Pull Request", of: "GitHub"),
+            offer("delete", "Move to Trash", section: .away, isDestructive: true), offer("edit", "Edit"), offer("star", "Star", of: "Zoo"), offer("stop", "Stop", section: .use), offer("pull", "Open Pull Request", of: "GitHub"),
         ]))
 
         XCTAssertEqual(menu.rows.map(\.title), ["Open", "New", "Stop", "Timeline", "Edit", "Open Pull Request", "Star", "Hide from Search", "Move to Trash"])

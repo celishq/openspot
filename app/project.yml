@@ -115,7 +115,19 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes:
               - dev.openspot.spot
+          - CFBundleTypeName: Openspot setup
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - dev.openspot.setup
         UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.openspot.setup
+            UTTypeDescription: Openspot setup
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - setup
           - UTTypeIdentifier: dev.openspot.spot
             UTTypeDescription: Openspot spot
             UTTypeConformsTo:
@@ -376,7 +388,7 @@ targets:
       - path: Tests
       - path: Shell/Surface/SpotSpring.swift
       - path: Shell/Surface/SpotMotion.swift
-      - path: Shell/Theme/SpotHeadingWidth.swift
+      - path: Shell/Theme/SpotTextWidth.swift
       - path: Shell/Field/SpotFieldLines.swift
       - path: Shell/Surface/CGImage+Soft.swift
       - path: Shell/Window/SpotSheetWindow.swift

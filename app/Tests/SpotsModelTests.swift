@@ -157,7 +157,7 @@ final class SpotsModelTests: PanelCase {
         }
         let defaults = folder.appendingPathComponent("defaults.toml")
         try "[[spots]]\nid = \"d\"\n\n[[spots]]\nid = \"b\"\n".write(to: defaults, atomically: true, encoding: .utf8)
-        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults)
+        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults, servers: .test)
         let ordered = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
         defer { ordered.quit() }
 
@@ -175,7 +175,7 @@ final class SpotsModelTests: PanelCase {
         try script("c", toml: "title = 'C'", "")
         let defaults = folder.appendingPathComponent("defaults.toml")
         try "[[spots]]\nid = \"a\"\nsize = \"small\"\n\n[[spots]]\nid = \"b\"\nsize = \"small\"\n".write(to: defaults, atomically: true, encoding: .utf8)
-        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults)
+        let files = AppPlaces(environment: model.files.environment, home: folder, defaults: self.defaults, defaultConfig: defaults, servers: .test)
         let sized = SpotsModel(host: host, files: files, runs: SpotRuns(stopPause: 0.2))
         defer { sized.quit() }
         try sized.files.config.write(SpotChoices(choices: [SpotChoices.Choice(id: "b", size: .large)]))
@@ -699,7 +699,7 @@ final class SpotsModelTests: PanelCase {
 
     func testAReadOfTheSameRowsGivesTheGlyphsItCollectedBefore() async throws {
         let calls = folder.appendingPathComponent("calls").path
-        try script("faces", toml: "", "echo x >> '\(calls)'; printf 'frame=\\ntitle=Read %s\\n\\n' $(wc -l < '\(calls)'); for i in $(seq 1 100); do printf 'item=f%s\\ntitle=Face %s\\nicon=😀\\n\\n' $i $i; done")
+        try script("faces", toml: "files = ['\(folder.path)']", "echo x >> '\(calls)'; printf 'frame=\\ntitle=Read %s\\n\\n' $(wc -l < '\(calls)'); for i in $(seq 1 100); do printf 'item=f%s\\ntitle=Face %s\\nicon=😀\\n\\n' $i $i; done")
         try await model.reloadOnPanel()
         model.isShown = true
         model.panelWillShow()
@@ -868,7 +868,7 @@ final class SpotsModelTests: PanelCase {
         try script("other", toml: "", "printf 'item=a\\ntitle=A\\n'")
         try await model.reloadOnPanel()
         model.selection = .card(1)
-        model.arrange()
+        model.openHub()
 
         model.panelWillHide()
 
@@ -1036,7 +1036,7 @@ final class SpotsModelTests: PanelCase {
 
         model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "add" }), on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form of one field") { model.form?.draft.form.fields.count == 1 }
-        XCTAssertTrue(KeyRow.hint(of: model.formRows).hasPrefix("⏎ Save"), KeyRow.hint(of: model.formRows))
+        XCTAssertTrue(KeyRow.hint(of: model.formRows).text.hasPrefix("⏎ Save"), KeyRow.hint(of: model.formRows).text)
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
         try await wait("the save on Return") { sends().count == 1 }
         XCTAssertTrue(sends()[0].hasPrefix("add "), sends()[0])
@@ -1044,7 +1044,7 @@ final class SpotsModelTests: PanelCase {
 
         model.openForm(try XCTUnwrap(entry.spot.frameActions.first { $0.id == "note" }), on: SpotsModel.Target(entry: entry, item: nil))
         try await wait("the form of lines") { model.form?.draft.form.fields.first?.type == .multiline }
-        XCTAssertTrue(KeyRow.hint(of: model.formRows).hasPrefix("⌘⏎ Save"), KeyRow.hint(of: model.formRows))
+        XCTAssertTrue(KeyRow.hint(of: model.formRows).text.hasPrefix("⌘⏎ Save"), KeyRow.hint(of: model.formRows).text)
         XCTAssertFalse(model.handleKey(ActionKey(name: "return")))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
         try await wait("the save on Command-Return") { sends().count == 2 }
@@ -1400,7 +1400,7 @@ final class SpotsModelTests: PanelCase {
                 + "button=guide\\ntitle=Read the guide\\nscope=spot\\n"
         )
         XCTAssertEqual(model.openParts?.selectedPart?.id, "describe")
-        XCTAssertEqual(model.hint, "⌘⏎ Copy prompt   ⌘K Actions")
+        XCTAssertEqual(model.hint.text, "⌘⏎ Copy prompt   ⌘K Actions")
         model.setPart(try XCTUnwrap(model.openParts?.selectedPart), to: "Weather")
 
         XCTAssertTrue(model.handleKey(ActionKey(name: "return", isCommand: true)))
@@ -1858,7 +1858,7 @@ final class SpotsModelTests: PanelCase {
         try await model.reloadOnPanel()
         model.isShown = true
         model.followHint()
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
         XCTAssertFalse(model.panelHint.groups.isEmpty)
         nonisolated(unsafe) var told = false
         withObservationTracking { _ = (model.panelHint, model.sheetHint) } onChange: { told = true }
@@ -1867,7 +1867,7 @@ final class SpotsModelTests: PanelCase {
         model.selection = .card(1)
         try await wait("the hint taken again") { model.hintTakes > takes }
 
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
         XCTAssertFalse(told)
     }
 
@@ -1878,10 +1878,10 @@ final class SpotsModelTests: PanelCase {
         model.followHint()
         let panel = model.panelHint
 
-        model.arrange()
+        model.openHub()
 
         XCTAssertNotEqual(model.panelHint, panel)
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
         XCTAssertEqual(host.motions.last, .some(nil))
         XCTAssertEqual(host.joinedHints.last, .some(nil))
         XCTAssertFalse(host.motions.contains(.fade))
@@ -1891,13 +1891,13 @@ final class SpotsModelTests: PanelCase {
         try await openList()
         model.followHint()
         let sheet = model.sheetHint
-        XCTAssertEqual(sheet, HintWords(model.hint))
+        XCTAssertEqual(sheet, model.hint)
 
         XCTAssertTrue(model.stepBack())
 
         XCTAssertNil(model.openSheetID)
         XCTAssertNotEqual(model.panelHint, sheet)
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testAPressThatLeavesTheHintTheSameTellsNoReaderOfIt() async throws {
@@ -1983,7 +1983,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: ",", isCommand: true)))
 
         XCTAssertEqual(model.hintTakes - takes, 1)
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testAPointerMoveThatLeavesTheSelectionWorksNothingOut() async throws {
@@ -2014,7 +2014,7 @@ final class SpotsModelTests: PanelCase {
         let takes = await hintTakes { model.search("zzz") }
 
         XCTAssertEqual(takes, 1)
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testEnteringAndLeavingEditSpotsEachWorkTheHintOutOnceInTheEditsOwnTransaction() async throws {
@@ -2022,8 +2022,8 @@ final class SpotsModelTests: PanelCase {
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
 
-        let begin = await hintTakes { model.arrange() }
-        let end = await hintTakes { model.endArranging() }
+        let begin = await hintTakes { model.openHub() }
+        let end = await hintTakes { model.closeHub(givesPanel: true) }
 
         XCTAssertEqual(begin, 1)
         XCTAssertEqual(end, 1)
@@ -2035,9 +2035,9 @@ final class SpotsModelTests: PanelCase {
         try await followThreeCards()
         XCTAssertTrue(model.showsBackdrop)
 
-        model.arrange()
+        model.openHub()
         XCTAssertFalse(model.showsBackdrop)
-        model.endArranging()
+        model.closeHub(givesPanel: true)
 
         XCTAssertTrue(model.showsBackdrop)
     }
@@ -2050,41 +2050,41 @@ final class SpotsModelTests: PanelCase {
         model.holdCommand(true)
         model.arrangeByKey()
 
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.move])
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testLeavingEditSpotsByACutWritesTheHintInTheCutsOwnTransaction() async throws {
         try await followThreeCards()
-        model.arrange()
+        model.openHub()
         await hopsEnd()
         let writes = host.hintWrites.count
         let joined = host.joinedHints.count
 
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
 
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testLeavingEditSpotsWithTheThirdCardSelectedWritesTheHintInTheEditsOwnTransaction() async throws {
         try await followThreeCards()
-        model.arrange()
+        model.openHub()
         model.selection = .card(2)
         await hopsEnd()
         let writes = host.hintWrites.count
 
         let joined = host.joinedHints.count
 
-        model.endArranging()
-        try await wait("the flight home starts", until: { model.arranging == nil })
+        model.closeHub(givesPanel: true)
+        try await wait("arrange ends", until: { !model.isArranging })
 
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testACutSheetWritesTheHintInTheCutsOwnTransaction() async throws {
@@ -2100,7 +2100,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [nil])
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testAMovingCloseWritesTheHintInTheClosesOwnTransaction() async throws {
@@ -2115,7 +2115,7 @@ final class SpotsModelTests: PanelCase {
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(host.hintWrites.count, writes)
         XCTAssertEqual(Array(host.joinedHints.dropFirst(joined)), [.grow(isOpen: false)])
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
     }
 
     func testATypedLetterWritesItsHintOutsideAnyTransaction() async throws {
@@ -2127,7 +2127,7 @@ final class SpotsModelTests: PanelCase {
 
         XCTAssertEqual(takes, 1)
         XCTAssertNotEqual(model.panelHint, before)
-        XCTAssertEqual(model.panelHint, HintWords(model.hint))
+        XCTAssertEqual(model.panelHint, model.hint)
         XCTAssertEqual(host.hintWrites.count, writes)
     }
 
@@ -2141,7 +2141,7 @@ final class SpotsModelTests: PanelCase {
         try await wait("the open sheet") { model.openSheetID == "list" }
         let empty = model.sheetHint
 
-        try await wait("the hint of the list") { model.openItems?.shown.count == 1 && model.sheetHint == HintWords(model.hint) && model.sheetHint != empty }
+        try await wait("the hint of the list") { model.openItems?.shown.count == 1 && model.sheetHint == model.hint && model.sheetHint != empty }
     }
 
     func testTheSameTextOfTheSearchFindsNothingAgain() async throws {
@@ -2317,7 +2317,7 @@ final class SpotsModelTests: PanelCase {
 
         model.runSelected()
 
-        XCTAssertEqual(model.runsByID["calc"]?.calls.contains(where: \.isAct), true)
+        XCTAssertEqual(model.runsByID["calc"]?.calls.contains { $0.kind == .work }, true)
     }
 
     func testAProgramIsAskedOnceTypingPausesWithTheNewestQuery() async throws {
@@ -2348,7 +2348,7 @@ final class SpotsModelTests: PanelCase {
     func testAnAnswerIsAskedAgainWhenThePanelShowsAgain() async throws {
         let calls = folder.appendingPathComponent("calls").path
         let body = #"in=$(cat); t=$(printf '%s\n' "$in" | \#(TestSpot.input("query"))); [ "$1" = search ] && [ -n "$t" ] && echo x >> '\#(calls)' && printf 'item=%s\ntitle=Call %s\n' "$t" "$(wc -l < '\#(calls)' | tr -d ' ')""#
-        try script("calc", toml: "title = 'Calc'\n[on]\nsearch = true", body)
+        try script("calc", toml: "title = 'Calc'\nfiles = ['\(folder.path)']\n[on]\nsearch = true", body)
         listen(CommandAPI(mac: Mac(), places: model.files, app: ModelApp(model: model), runs: model.runs))
         try await model.reloadOnPanel()
         model.isShown = true
@@ -2576,7 +2576,7 @@ final class SpotsModelTests: PanelCase {
         try await wait("the New spot sheet") { model.openSheetID == "new" }
 
         model.closeSheet(moving: false)
-        model.arrange()
+        model.openHub()
         XCTAssertTrue(model.handleKey(ActionKey(name: "n", isCommand: true)))
         XCTAssertFalse(model.isArranging)
         try await wait("the New spot sheet from Arrange") { model.openSheetID == "new" }
@@ -2589,7 +2589,7 @@ final class SpotsModelTests: PanelCase {
         model.query = "edit spots"
         XCTAssertEqual(model.visible.first?.id, "store")
 
-        model.arrange()
+        model.openHub()
         XCTAssertTrue(model.isArranging)
         XCTAssertEqual(model.query, "")
     }

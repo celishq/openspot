@@ -4,17 +4,12 @@ import Foundation
 class OnceMode: ScriptMode {
     weak var run: SpotRun?
     private let runs: SpotRuns
-    private let asking = AskingCalls()
 
     required init(runs: SpotRuns) {
         self.runs = runs
     }
 
     nonisolated deinit {}
-
-    var isAsking: Bool {
-        asking.isAsking
-    }
 
     class var answersInApp: Bool {
         false
@@ -32,8 +27,8 @@ class OnceMode: ScriptMode {
         let values = run.fieldValues
         let (stream, halt, process) = runs.mode(of: run.spot).frames(of: run.spot, run.message(of: request, values: values), limit: request.limit, reason: request.event?.name, variables: [:], call: call, in: runs)
         made.halt = halt
-        asking.open(call, in: run)
-        Task { [weak run, runs, asking] in
+        run.track(call.made)
+        Task { [weak run, runs] in
             var end = ScriptCall.End.ended
             do {
                 for try await frame in stream {
@@ -52,7 +47,7 @@ class OnceMode: ScriptMode {
             }
             runs.dropFinished()
             if let failed = process?.failedFrame { call.frames.append(failed) }
-            await asking.close(call, made.isStopped ? .stopped : end, errors: process?.errorBytes ?? Data(), in: run)
+            await run?.close(call, made.isStopped ? .stopped : end, errors: process?.errorBytes ?? Data())
         }
         return true
     }

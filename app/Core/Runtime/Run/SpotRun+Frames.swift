@@ -6,7 +6,7 @@ extension SpotRun {
 
     func track(_ call: ScriptCall) {
         calls.append(call)
-        guard call.isAct else { return }
+        guard call.kind != .read else { return }
         actCalls.append(call)
         Task { [weak self, sleep = runs.clock.sleep] in
             var left = Self.actPause
@@ -19,12 +19,21 @@ extension SpotRun {
         }
     }
 
+    func endAsks() {
+        calls.forEach { $0.endAsk() }
+    }
+
     func showActs() {
         let time = runs.clock.now()
-        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }
+        let shown = actCalls.filter { says($0) || $0.kind == .work && time.timeIntervalSince($0.started) >= Self.actPause }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
+    }
+
+    var openWork: OpenWork? {
+        if isOn || actCalls.contains(where: { $0.kind == .work || says($0) }) { return OpenWork(name: spot.name) }
+        return actCalls.isEmpty ? nil : OpenWork(name: spot.name, waits: true)
     }
 
     func says(_ call: ScriptCall) -> Bool {
@@ -109,12 +118,13 @@ extension SpotRun {
         let next: ItemList.Rows? = if case .show = ask { await newRows(lines.items, search: Self.search(of: lines, in: spot)) } else { nil }
         lastAnswer = lines
         shownFrame = if case .show = ask, !frame.isEmpty, frame.utf8.count <= Self.shownFrameLimit { frame } else { nil }
-        spot = spot.taking(lines)
+        let hadRoom = !spot.shape.isEmpty
+        spot = spot.taking(lines, shape: cardShape(besides: lines))
         switch ask {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.clock.now() }
             if let form = ItemForm(output: lines) { return onReport(.form(form)) }
-            if spot.showsState { takeState(lines) } else { takeHeader(lines) }
+            if spot.showsState { takeState(lines, leaves: spot.shape.isEmpty && (hadRoom || leavingState != nil)) } else { takeHeader(lines) }
             takeValue(lines)
             let kept = selecting
             selecting = nil
@@ -129,7 +139,9 @@ extension SpotRun {
                     if let kept, !$0.select(run: kept), self.selecting == nil { self.selecting = kept }
                 }
             }
-            if showsSheet || panel?.holdsParts == true {
+            if lines.isBlank, hadRoom, isOpen, !isFloating {
+                isEmptied = true
+            } else if showsSheet || panel?.holdsParts == true {
                 takePanel(lines, generation: generation, keeping: keeping, rows: takeRows)
             } else {
                 takeRows()
@@ -197,7 +209,8 @@ extension SpotRun {
         guard route == nil else { return }
         let title = lines.root?.value(RootKey.title)
         let icon = Icon(text: lines.root?.value(RootKey.icon))?.placed(beside: spot.url)
-        let header = title.map { SpotState.Header(title: $0, detail: lines.root?.value(RootKey.detail), icon: icon) }
+        let detail = lines.root?.fields.first { $0.key == RootKey.detail.rawValue }?.value
+        let header = title != nil || detail == "" ? SpotState.Header(title: title, detail: detail, icon: icon) : nil
         if header != answerHeader { answerHeader = header }
     }
 
@@ -235,12 +248,26 @@ extension SpotRun {
         Array(items.prefix(SpotTokens.firstScreen(perLine: list.perLine)))
     }
 
-    func takeState(_ lines: Frame?) {
+    func takeState(_ lines: Frame?, leaves: Bool = false) {
         guard let lines, let next = try? spot.state(of: lines) else {
-            if lines == nil { state = spot.headerState }
+            if lines == nil {
+                leavingState = nil
+                state = spot.headerState
+            }
             return
         }
+        guard !leaves else {
+            leavingState = next
+            return
+        }
+        leavingState = nil
         state = keepingLevel(next)
+    }
+
+    func landState() {
+        guard let leaving = leavingState else { return }
+        leavingState = nil
+        state = keepingLevel(leaving)
     }
 
     private func keepingLevel(_ next: SpotState) -> SpotState {

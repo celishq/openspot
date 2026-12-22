@@ -54,12 +54,14 @@ extension SpotsModel {
             hub.session.pointedLook = nil
             dropLookCard()
         }
-        let next = isHubOpen ? PanePreview(of: hub.pickedItem, pointed: hub.session.pointedPlace?.place, demo: demoType, look: hub.session.pointedLook) : nil
+        let next = isHubOpen ? PanePreview(of: hub.pickedItem, pointed: hub.session.pointedPlace?.row, alias: hub.picked.flatMap(openedAlias), demo: demoType, look: hub.session.pointedLook) : nil
         let last = panePreview
         guard next != last else { return takeDemoMenu() }
         panePreview = next
         if case .place(_, let preview)? = last { endPlacePreview(preview) }
+        if case .alias? = last, placeDemo != nil { placeDemo = nil }
         if case .place(let id, let preview)? = next { showPlacePreview(preview, of: id) }
+        if case .alias(let id, let word)? = next { placeDemo = aliasDemo(of: word, for: id) }
         if case .look(let look)? = next { paint(look) } else if case .look? = last { paint(nil) }
         takeMenuDemo()
     }

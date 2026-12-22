@@ -449,10 +449,21 @@ final class SpotDropTests: XCTestCase {
         XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
 
         runs.panelClosed()
-        XCTAssertEqual(sheet.calls.first?.isAct, true)
+        XCTAssertEqual(sheet.calls.first?.kind, .work)
 
         try await wait("the end of the work") { self.exists("done") && sheet.calls.isEmpty }
         XCTAssertEqual(failures, [])
+    }
+
+    func testADropRunsWhileACallWaitsForItsAnswer() async throws {
+        let sheet = try sheet(toml: "\(TestSpot.command)\n\n[actions.ask]\ntimeout = \"1h\"\n\n[actions.drop]\ntakes = [\"mov\"]\ninputs.file = { type = '[file]', required = true }", "cat >/dev/null; [ \"$1\" = ask ] && exec sleep 60; touch '\(path("done"))'")
+        sheet.trigger(Message("ask"), key: "ask")
+
+        XCTAssertTrue(sheet.drop(paths: [file("a.mov")]))
+
+        try await wait("the drop") { self.exists("done") }
+        XCTAssertEqual(sheet.calls.first?.kind, .wait)
+        sheet.calls.forEach(sheet.stop)
     }
 
     func testADropShowsItsFramesAndItsToastAndKeepsItsLastFrame() async throws {

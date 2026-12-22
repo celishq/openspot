@@ -103,7 +103,7 @@ struct SpotActionMenuView: View, @MainActor Equatable {
             }
             .padding(.horizontal, SpotTokens.menuTextInset)
             .frame(height: SpotTokens.menuRow)
-            .spotFill(isSolid: call != nil, otherwise: .clear, in: shape)
+            .spotFill(isSolid: call != nil, in: shape)
             .modifier(SpotLiveSelectionRing(isSelected: { [selection] in index == selection() }, shape: shape))
             .contentShape(shape)
         }

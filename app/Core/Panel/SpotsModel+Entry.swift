@@ -34,7 +34,9 @@ extension SpotsModel {
             id = spot.id
             sizeChoice = choice.size(of: spot.id)
             defaultSize = defaults.size(of: spot.id)
-            panelChoice = choice.isOnPanel(of: spot.id) ?? (isCore && !choice.names(spot.id) ? false : defaults.isOnPanel(of: spot.id)) ?? (isOwn ? false : nil)
+            let isUnplacedCore = isCore && !choice.names(spot.id)
+            let byDefault = isUnplacedCore ? defaults.isOnPanel(of: spot.id) == true : defaults.isOnPanel(of: spot.id)
+            panelChoice = choice.isOnPanel(of: spot.id) ?? byDefault ?? (isOwn ? false : nil)
             isInSearch = choice.isInSearch(of: spot.id, over: defaults)
             wordChoices = choice.commands(of: spot.id) ?? defaults.commands(of: spot.id) ?? [:]
             cells = choice.cells(of: spot.id) ?? defaults.cells(of: spot.id) ?? [:]
@@ -76,7 +78,8 @@ extension SpotsModel {
         }
 
         @MainActor public var size: SpotSize {
-            let size = sizeChoice ?? defaultSize ?? spot.size
+            guard item == nil else { return sizeChoice ?? spot.size }
+            let size = spot.shape.shaping([sizeChoice, defaultSize].lazy.compactMap(\.self).first(where: spot.sizes.contains) ?? spot.size)
             return spot.fault != nil && size == .small ? .wide : size
         }
 
@@ -107,7 +110,7 @@ extension SpotsModel {
         }
 
         @MainActor public var state: SpotState {
-            run?.state ?? fixedState
+            run?.cardState ?? fixedState
         }
 
         @MainActor public var isOn: Bool {
@@ -119,11 +122,11 @@ extension SpotsModel {
         }
 
         @MainActor public var searchWord: String {
-            run?.list.prompt ?? SearchPrompt.word(for: state.title)
+            run?.list.prompt ?? SearchPrompt.word(for: (run?.state ?? fixedState).title)
         }
 
         @MainActor public var shownState: SpotState {
-            run?.shownState ?? fixedState
+            run?.shownCardState ?? fixedState
         }
 
         @MainActor public var act: ScriptCall? {
@@ -135,7 +138,7 @@ extension SpotsModel {
         }
 
         public static func == (lhs: Entry, rhs: Entry) -> Bool {
-            lhs.id == rhs.id && lhs.item == rhs.item && lhs.sizeChoice == rhs.sizeChoice && lhs.panelChoice == rhs.panelChoice && lhs.cells == rhs.cells && lhs.defaultSize == rhs.defaultSize && lhs.role == rhs.role
+            lhs.id == rhs.id && lhs.item == rhs.item && lhs.sizeChoice == rhs.sizeChoice && lhs.panelChoice == rhs.panelChoice && lhs.isInSearch == rhs.isInSearch && lhs.wordChoices == rhs.wordChoices && lhs.cells == rhs.cells && lhs.defaultSize == rhs.defaultSize && lhs.role == rhs.role
                 && lhs.run === rhs.run && lhs.fixedSpot == rhs.fixedSpot && lhs.fixedState == rhs.fixedState
         }
     }

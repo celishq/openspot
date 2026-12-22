@@ -43,7 +43,7 @@ struct SpotsView: View {
                     .padding(.bottom, Self.panelBottom)
                     .background { WindowDragArea(isOn: !model.isArranging) }
             }
-            .scrollDisabled(model.isPanelFixed && !model.panelOverflows)
+            .scrollDisabled(model.isPanelFixed)
             .scrollPosition($scroll)
             .modifier(PanelSelectionFollow(model: model, scroll: $scroll))
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }, action: { _, offset in
@@ -96,7 +96,7 @@ struct SpotsView: View {
             SpotPeekLayer(model: model, item: item)
         }
         .background(alignment: .topLeading) { SpotBackdrop(model: model, motion: motion) }
-        .environment(\.spotIsShown, isLibrary ? model.isShown || model.isPaneLive : model.isShown && !model.hubDock.showsCopy)
+        .environment(\.spotIsShown, isLibrary ? model.isShown || model.isPaneLive : model.isShown && !model.isHubOpen)
         .environment(\.spotMoves, moves && (!isLibrary || model.isPaneLive))
         .environment(\.spotViewPlace, SpotViewPlace(model: model))
         .environment(\.spotPanel, model.panel)
@@ -144,7 +144,7 @@ struct SpotsView: View {
     }
 
     private func rect(of id: String?) -> CGRect {
-        model.runsByID[id ?? ""]?.sheetRect ?? SpotTokens.sheetRect(rows: 0)
+        model.runsByID[id ?? ""]?.sheetRect ?? SpotTokens.sheetRect()
     }
 
     private var panelPush: CGFloat {

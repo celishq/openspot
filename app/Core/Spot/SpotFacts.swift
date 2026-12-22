@@ -5,6 +5,7 @@ public struct SpotFacts: Equatable, Sendable {
     public let name: String
     public internal(set) var url: URL
     public let size: SpotSize
+    public internal(set) var sizes = SpotSize.all
     public let headerIcon: Icon?
     let baseSymbol: String
     public let subtitle: String?
@@ -13,6 +14,10 @@ public struct SpotFacts: Equatable, Sendable {
     public let isAttachmentSource: Bool
     public internal(set) var isAttachmentHidden = false
     public internal(set) var isMenuHidden = false
+    public internal(set) var shipsOff = false
+    public internal(set) var floatsAtTextCursor = false
+    public internal(set) var floatKey: Trigger?
+    public internal(set) var isOff = false
     public internal(set) var order: Int
     public internal(set) var installDate: Date?
     public let host: HostSheet?
@@ -28,6 +33,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var actionUses: [String: Set<SpotUse>] = [:]
     public internal(set) var reasons: [SpotUse: String] = [:]
     public internal(set) var authorizedHosts: [AuthorizedHost: String] = [:]
+    public internal(set) var listed: [SpotUse: [String: String]] = [:]
     public internal(set) var commands: [Manifest.Action]
     public let offeredActions: [OfferedAction]
     public internal(set) var actions: [Manifest.Action] = []

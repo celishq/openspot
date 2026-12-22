@@ -17,7 +17,8 @@ public final class SettingsBook {
     @ObservationIgnored public var flushLook: (@MainActor () async -> Void)?
     @ObservationIgnored var lookWrite: Task<Void, Never>?
     public private(set) var account: AccountStatus?
-    private(set) var listDefaults: [String: [String]] = [:]
+    public internal(set) var settingItems: [String: SettingItems] = [:]
+    private(set) var listDefaults: [String: [SettingsListEntry]] = [:]
     public internal(set) var author: Author?
     private var settledAuthor: String?
 
@@ -179,7 +180,7 @@ public final class SettingsBook {
 
     private func lacks(_ place: SettingsPlace) -> Bool {
         switch place {
-        case .row(let item): rows.row(item) == nil
+        case .row(let item), .adding(let item): rows.row(item) == nil
         case .page(.spotOf(let id)): spots.standing(id) == nil
         case .search, .page: false
         }
@@ -312,7 +313,8 @@ public final class SettingsBook {
 
     public func entries(of row: SettingRow) -> [SettingsListEntry] {
         let defaults = row.isOfApp ? listDefaults[row.key] ?? [] : []
-        return defaults.map { SettingsListEntry(text: $0, isDefault: true) } + items(of: row).map { SettingsListEntry(text: $0, isDefault: false) }
+        let own = row.kind == .list ? items(of: row) : [value(of: row).text].filter { !$0.isEmpty }
+        return (row.kind == .list || own.isEmpty ? defaults : []) + own.map { SettingsListEntry(text: $0, isDefault: false) }
     }
 
     public func add(_ item: String, to row: SettingRow) async {

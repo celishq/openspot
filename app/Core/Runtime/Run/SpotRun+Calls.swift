@@ -21,7 +21,7 @@ extension SpotRun {
             }
             acted()
         }
-        return link.send(OpenCall(call, started: runs.clock.now()))
+        return link.send(OpenCall(call, waits: spot.waits(on: call.handler), started: runs.clock.now()))
     }
 
     private func refuse(_ call: Call, _ error: Error) {
@@ -61,7 +61,7 @@ extension SpotRun {
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
         if lines.isOut || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
         call.made.take(lines)
-        if call.made.isAct, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
+        if call.made.kind != .read, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
         switch call.request.purpose {
         case .ask(let ask):
             if lines.isPicture {
@@ -131,7 +131,13 @@ extension SpotRun {
         return false
     }
 
+    func close(_ call: OpenCall, _ end: ScriptCall.End, errors: Data) async {
+        await takeEnd(of: call, end)
+        finish(call, end, errors: errors)
+    }
+
     func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: Data = Data()) {
+        call.made.endAsk()
         var end = end
         if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
         let silent = Self.silentFailure(of: call, end, errors: errors)

@@ -30,6 +30,7 @@ extension SpotSheetWindow {
     }
 
     private func take(_ event: NSEvent, in model: SpotsModel) -> Bool {
+        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type) { model.returnToHub() }
         switch event.type {
         case .flagsChanged:
             model.hold(event.keyModifiers)
@@ -43,10 +44,7 @@ extension SpotSheetWindow {
                 if turn == .focus { heldKey = event }
                 return true
             }
-            if model.handleKey(key, editing: editing) { return true }
-            guard key == ActionKey(name: "w", isCommand: true) else { return false }
-            performClose(nil)
-            return true
+            return model.handleKey(key, editing: editing)
         case .leftMouseDown:
             heldKey = nil
         case .rightMouseDown:

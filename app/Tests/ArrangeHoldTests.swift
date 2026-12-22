@@ -32,31 +32,31 @@ final class ArrangeHoldTests: PanelCase {
         try await spots(["a"], off: [])
         holdOverThePanel()
         XCTAssertTrue(model.isArranging)
-        XCTAssertEqual(model.hint, "")
+        XCTAssertEqual(model.hint.text, "")
         model.hold([])
 
         try await spots([], off: ["b", "c"])
         holdOverThePanel()
 
         XCTAssertTrue(model.isArranging)
-        XCTAssertEqual(model.hint, "2 spots are off the panel.")
+        XCTAssertEqual(model.hint.text, "2 spots are off the panel.")
     }
 
     func testArrangeFromAHeldCommandStaysAfterItsRelease() async throws {
         try await spots(["a"], off: ["b"])
         holdOverThePanel()
 
-        model.arrange()
+        model.openHub()
         model.hold([])
 
         XCTAssertTrue(model.isHubOpen)
-        XCTAssertTrue(model.hint.hasPrefix("1 spot is off the panel. Pick one and press Space to put it on the panel."))
+        XCTAssertTrue(model.hint.text.hasPrefix("1 spot is off the panel. Pick one and press Space to put it on the panel."))
     }
 
     func testUndoInAHeldArrangeTakesBackAMoveThroughTheHubsUndo() async throws {
         try await spots(["a", "b"], off: [])
         holdOverThePanel()
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         let home = model.placements.map(\.cell)
 
         model.moveSpot("b", to: PanelCell(row: model.panel.rows - 1, column: 0))
@@ -69,7 +69,7 @@ final class ArrangeHoldTests: PanelCase {
     func testAHeldCommandOverTheSearchFieldArrangesOnlyWithNoTextAndNoKey() async throws {
         try await spots(["a"], off: [])
         holdOverTheField()
-        XCTAssertEqual(model.arranging, .quick)
+        XCTAssertTrue(model.isQuickArranging)
         model.hold([])
 
         model.search("a")

@@ -28,6 +28,16 @@ move_kept() {
   rm -f "$moved"
 }
 
+# Prints the first page while you have no server: what a remote spot is, how you add one, then Add a server.
+guide_page() {
+  printf 'frame=\ndetail=\n\nbox=guide\nrole=guide\ntitle=Bring a server’s spots to your panel\n'
+  openspot_item server 'Add a server by its address' '' network parent=guide
+  openspot_item pick 'Choose one of the spots it runs' '' square.grid.2x2 parent=guide
+  openspot_item name 'Name it, and it’s your remote spot' '' character.cursor.ibeam parent=guide
+  openspot_item send 'What you type goes to that server' '' paperplane parent=guide
+  printf '\nbutton=add\nparent=guide\ntitle=Add a server\nclass=bg-accent\nshortcut=return\nclose=false\n'
+}
+
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….
 # It browses every server at once, so the page waits for the slowest one alone.
 servers_page() {
@@ -52,11 +62,7 @@ servers_page() {
     fi
     openspot_kv action "route push $server"
   done < "$browsed/servers"
-  if [ -s "$browsed/servers" ]; then
-    openspot_item add "Add a server…" "" plus
-  else
-    openspot_item add "Add a server…" "A server runs spots, and each you add is a remote spot" plus
-  fi
+  openspot_item add "Add a server…" "" plus
   rm -rf "$browsed"
   printf 'action=route push add\n'
 }
@@ -115,11 +121,12 @@ case "$1" in
         printf 'field=server\ntitle=Address\nplaceholder=example.com\nrequired=true\n\n'
         printf 'field=authorize\ntitle=Authorize as you\ntype=bool\nvalue=false\n'
         ;;
-      "") servers_page ;;
+      "") if [ -n "$(kept)" ]; then servers_page; else guide_page; fi ;;
       */spots/*) spot_page "$route" ;;
       *) server_page "$route" ;;
     esac
     ;;
+  add) openspot route push add ;;
   connect)
     if ! listed=$(openspot spot browse "$(value server)" 2>&1); then
       openspot_kv error "$listed"

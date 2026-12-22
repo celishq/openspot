@@ -1,4 +1,3 @@
-var written = (blocks) => blocks.map((b) => Object.entries(b).map(([k, v]) => `${k}=${v}`).join("\n")).join("\n\n") + "\n"
 var reads = {
   "in an hour": "2026-11-18T15:20:00", "later": "2026-11-18T17:20:00", "evening": "2026-11-18T19:00:00",
   "tomorrow": "2026-11-19T08:00:00", "weekend": "2026-11-21T08:00:00", "next week": "2026-11-23T08:00:00",

@@ -11,7 +11,7 @@ final class ShelfExampleTests: RepoSpotsCase {
     func testItKeepsDroppedFilesOnceAndForgetsWhatADragTookOut() async throws {
         let shelf = try shelf
         try await withPrivateHome { folder in
-            let files = ["a.txt", "b\\c.txt"].map { folder.appendingPathComponent($0).path }
+            let files = ["a.txt", "b\\c.txt"].map { folder.appendingPathComponent("home").appendingPathComponent($0).path }
             try files.forEach { try Data().write(to: URL(fileURLWithPath: $0)) }
 
             try await shelf.give(files, to: "keep", timeout: 60)
@@ -46,6 +46,20 @@ final class ShelfExampleTests: RepoSpotsCase {
 
             let items = try await shelf.items(timeout: 60).items
             XCTAssertEqual(items, [])
+        }
+    }
+
+    func testAFileOpensAndShowsInFinderThroughTheApp() async throws {
+        let shelf = try shelf
+        try await withPrivateHome { folder in
+            let file = folder.appendingPathComponent("home/a b.txt").path
+            try Data().write(to: URL(fileURLWithPath: file))
+
+            try await shelf.perform("press", input: "input.openspot.item=\(file)\n", timeout: 60)
+            XCTAssertEqual(try self.read("file-open", in: folder), file + "\n")
+
+            try await shelf.perform("reveal", input: "input.openspot.item=\(file)\n", timeout: 60)
+            XCTAssertEqual(try self.read("file-open", in: folder), "--reveal \(file)\n")
         }
     }
 }

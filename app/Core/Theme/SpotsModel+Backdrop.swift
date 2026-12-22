@@ -13,11 +13,11 @@ extension SpotsModel {
     }
 
     public var pushFoot: WindowFoot {
-        WindowFoot(closed: panelHeight, open: Self.foot(of: backdropSheetRect ?? SpotTokens.sheetRect(rows: 0)))
+        WindowFoot(closed: panelHeight, open: Self.foot(of: backdropSheetRect ?? SpotTokens.sheetRect()))
     }
 
     private var backdropSheetRect: CGRect? {
-        formRect ?? backdropSheet?.sheetRect ?? (transition.id == nil ? nil : SpotTokens.sheetRect(rows: 0))
+        formRect ?? backdropSheet?.sheetRect ?? (transition.id == nil ? nil : SpotTokens.sheetRect())
     }
 
     private static func foot(of sheet: CGRect) -> CGFloat {

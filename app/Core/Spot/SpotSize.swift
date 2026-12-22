@@ -15,6 +15,7 @@ public struct SpotSize: Hashable, Sendable {
     ]
 
     public static let all = named.map(\.size)
+    static let cards = Set(all.flatMap { size in CardShape.rowRange.map { SpotSize(columns: size.columns, rows: $0) } })
     public static let names = named.map { "\"\($0.name)\"" }.joined(separator: ", ")
 
     public init(columns: Int, rows: Int) {

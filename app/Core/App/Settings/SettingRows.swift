@@ -46,12 +46,26 @@ public struct SettingRows: Equatable, Sendable {
     public static let appName = AppSetting.name
 
     public func ownRows(of spot: String) -> [SettingRow] {
-        let own: Set<SettingRow.Kind> = [.field, .text, .secret, .choice, .toggle, .files, .list, .form]
-        return rows(of: spot).filter { row in own.contains(row.kind) && !SpotPlace.tiles.contains { $0.key == row.key } }
+        let own: Set<SettingRow.Kind> = [.field, .text, .secret, .choice, .toggle, .files, .list, .form, .items]
+        return rows(of: spot).filter { row in own.contains(row.kind) && row.key != ReservedSetting.alias && !SpotPlace.tiles.contains { $0.key == row.key } }
+    }
+
+    public func ownGroups(of spot: String) -> [[SettingRow]] {
+        ownRows(of: spot).reduce(into: []) { groups, row in
+            if row.kind != .items, let last = groups.last?.last, last.kind != .items {
+                groups[groups.count - 1].append(row)
+            } else {
+                groups.append([row])
+            }
+        }
     }
 
     public func actionRows(of spot: String) -> [SettingRow] {
         rows(of: spot).filter(\.isChangeable)
+    }
+
+    public func aliasRow(of spot: String) -> SettingRow? {
+        row(SettingRow.item(ReservedSetting.alias, of: spot))
     }
 
     public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {

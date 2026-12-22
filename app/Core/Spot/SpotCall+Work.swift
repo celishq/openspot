@@ -62,6 +62,15 @@ extension SpotCall {
                 return try core ? list.core(form) : list.loaded(form)
             }
         case .add(let source?, let isConfirmed, let clash):
+            if SetupFile.isFile(source) {
+                return CommandAnswer.work { [theme = context.mac.theme] in
+                    let setup = try await IncomingSetup.read(URL(typed: source, in: folder), in: places, themes: ThemeFolder(config: places.config, builtIn: theme))
+                    guard isConfirmed else { throw SpotError.failed(1, setup.summary(asking: "openspot spot add \(source)\(clash.map { " --\($0.rawValue)" } ?? "")")) }
+                    let said = try await setup.add(clash)
+                    await app?.spotsChanged()
+                    return said
+                }
+            }
             return CommandAnswer.work { [authorize = context.readAuthorization()] in
                 guard StoreSource.namesOneSpot(source) else {
                     let source = SpotSource(text: source, place: folder)
@@ -98,6 +107,7 @@ extension SpotCall {
                 try Self.refuseCore(id, .delete, in: places)
                 let removed = try places.lock.remove(id, from: places.spots.url).name
                 try secrets.remove { SpotID($0).isSameFolder(as: SpotID(removed)) }
+                try SetupFolder(places: places).forget { SpotID($0).isSameFolder(as: SpotID(removed)) }
                 await app?.spotsChanged()
                 return "Removed \(removed).\n"
             }
@@ -219,7 +229,7 @@ extension SpotCall {
             let run = TerminalRun(
                 spot: spot, handler: handler.name, input: text, inputs: handler.inputs, settings: settings, chosen: chosen,
                 callers: runs?.callers, environment: places.environment, folder: folder, usage: usage, isDryRun: isDryRun,
-                clock: runs?.clock ?? RunClock(), account: context.account
+                clock: runs?.clock ?? RunClock(), fetch: await runs?.fetch ?? Fetch(), account: context.account, runs: runs
             )
             let begin = Date()
             var first = true
@@ -230,7 +240,7 @@ extension SpotCall {
             if let usage, let caller {
                 let failure: StatsLog.Failure? = switch end.code {
                 case 0: nil
-                case 124: .timeout
+                case 5: .timeout
                 default: .exit
                 }
                 usage.ran(spot, by: caller.id, CallOutcome(seconds: Date().timeIntervalSince(begin), failure: failure), at: usage.now())

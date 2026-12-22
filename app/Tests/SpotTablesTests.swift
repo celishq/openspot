@@ -84,7 +84,7 @@ final class SpotTablesTests: XCTestCase {
     func testASettingThatAsksForAHotkeyIsAFault() {
         XCTAssertEqual(
             fault(of: "title = 'T'\n[settings]\nkey = { type = 'hotkey', title = 'Shortcut' }"),
-            "Probe cannot load: spot.toml: [settings] key has an unknown type: hotkey. Use text, number, bool, date, duration, url, file, secret, choice, or a list such as [text]."
+            "Probe cannot load: spot.toml: [settings] key has an unknown type: hotkey. Use text, number, bool, date, duration, url, file, secret, choice, [item], or a list such as [text]."
         )
         XCTAssertNil(fault(of: "title = 'T'\n[settings]\ntoken = { type = 'secret' }"))
     }
@@ -104,7 +104,7 @@ final class SpotTablesTests: XCTestCase {
     func testAPipeIsOnlyOneInputOrOutputOfAnAction() {
         XCTAssertEqual(
             fault(of: "title = 'T'\n[settings]\nfeed = 'pipe'"),
-            "Probe cannot load: spot.toml: [settings] feed has an unknown type: pipe. Use text, number, bool, date, duration, url, file, secret, choice, or a list such as [text]."
+            "Probe cannot load: spot.toml: [settings] feed has an unknown type: pipe. Use text, number, bool, date, duration, url, file, secret, choice, [item], or a list such as [text]."
         )
         XCTAssertEqual(
             fault(of: "title = 'T'\n[actions.go]\ninputs.pictures = '[pipe]'"),
@@ -121,7 +121,7 @@ final class SpotTablesTests: XCTestCase {
         let row = try XCTUnwrap(manifest.settings.first)
 
         XCTAssertEqual(row.id, "files")
-        XCTAssertEqual(row.title, "Folders it writes to")
+        XCTAssertEqual(row.title, "Folders it reads and changes")
         XCTAssertEqual(row.parameter.type, ValueType(.file, isList: true))
         XCTAssertEqual(row.defaultValue, "/a\n/b")
         XCTAssertTrue(row.writes)
@@ -150,7 +150,7 @@ final class SpotTablesTests: XCTestCase {
 
     func testFilesAndAgentAreNoUse() {
         for use in ["files", "agent"] {
-            XCTAssertEqual(fault(of: "title = 'T'\nuses = { \(use) = '' }"), "T has an unknown use in its uses: \(use). Use app, spots, screen, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display, apps or full-access", use)
+            XCTAssertEqual(fault(of: "title = 'T'\nuses = { \(use) = '' }"), "T has an unknown use in its uses: \(use). Use app, spots, screen, record, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display, apps, full-access or clipboard-read", use)
         }
     }
 

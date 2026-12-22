@@ -49,6 +49,7 @@ public struct SpotState: Equatable, Sendable {
 
     public init(output: Frame, header: SpotState) {
         let block = output.root
+        let detail = block?.fields.first { $0.key == "detail" }?.value
         let control = output.control
         var on: Bool?
         if case .toggle(let value)? = control?.control { on = value }
@@ -57,7 +58,7 @@ public struct SpotState: Equatable, Sendable {
         if case .slider(let value, let low, let high)? = output.valuePart?.control { level = (value, low, high) }
         self.init(
             title: block?.value("title") ?? header.title,
-            subtitle: block?.value("detail") ?? header.subtitle,
+            subtitle: detail.map { $0.isEmpty ? nil : $0 } ?? header.subtitle,
             on: on,
             active: block?.flag("active"),
             level: level?.0,
@@ -104,7 +105,7 @@ public struct SpotState: Equatable, Sendable {
     }
 
     public struct Header: Equatable, Sendable {
-        public let title: String
+        public let title: String?
         public let detail: String?
         public var icon: Icon? = nil
     }
@@ -112,7 +113,7 @@ public struct SpotState: Equatable, Sendable {
     public func showing(title: String?, detail: String?, icon: Icon? = nil) -> SpotState {
         var next = self
         next.title = title ?? self.title
-        next.subtitle = detail ?? subtitle
+        next.subtitle = detail.map { $0.isEmpty ? nil : $0 } ?? subtitle
         next.icon = icon ?? self.icon
         return next
     }

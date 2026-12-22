@@ -306,13 +306,31 @@ final class ViewTreeTests: XCTestCase {
     }
 
     func testABoldHeadingCountsTheLinesItsWiderLettersDraw() throws {
-        HeadingWidth.take { SpotHeadingWidth.width(of: $0) }
-        defer { HeadingWidth.take(nil) }
+        TextWidth.take { SpotTextWidth.width(of: $0, in: $1) }
+        defer { TextWidth.take(nil) }
 
         for (value, lines) in [("Agenda needs your OK", 2), ("Agenda would like to access your calendars and reminders", 3)] {
             let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-heading\nvalue=\(value)\n").tree.height(in: SpotTokens.partsWidth))
             XCTAssertEqual(height, CGFloat(lines) * (CGFloat(SpotTokens.headingFace) + SpotTokens.headingLeading), value)
         }
+    }
+
+    func testASubheadingCountsTheLinesItsLettersDraw() throws {
+        TextWidth.take { SpotTextWidth.width(of: $0, in: $1) }
+        defer { TextWidth.take(nil) }
+
+        let value = "It's not you, it's us. The app stays, and it forgets all of this."
+        let height = try XCTUnwrap(Frame(text: "frame=\n\nbox=head\nclass=px-1.5\n\ntext=a\nparent=head\nclass=font-subheading\nvalue=\(value)\n").tree.height(in: SpotTokens.partsWidth))
+        XCTAssertEqual(height, 2 * (CGFloat(SpotTokens.leadFace) + SpotTokens.leadLeading))
+    }
+
+    func testABodyTextBesideASymbolCountsTheLinesItsLettersDraw() throws {
+        TextWidth.take { SpotTextWidth.width(of: $0, in: $1) }
+        defer { TextWidth.take(nil) }
+
+        let text = "frame=\n\nbox=row\nclass=flex-row items-center gap-3 px-1.5\n\npicture=icon\nparent=row\nclass=size-4 shrink-0\nvalue=gearshape\n\ntext=a\nparent=row\nclass=grow\nvalue=Name it, and it shows on your panel\n"
+        let height = try XCTUnwrap(Frame(text: text).tree.height(in: SpotTokens.partsWidth))
+        XCTAssertEqual(height, CGFloat(SpotTokens.layout.type.body) + SpotTokens.textLeading)
     }
 
     func testATextCountsEachLineItsWordsWrapTo() throws {

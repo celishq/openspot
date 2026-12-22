@@ -40,8 +40,8 @@ esac
 
 ## How it takes it
 
-Page Title never names Active App, the source that attaches the tab. Openspot matches the two by the kind of value: an
-action shows under the attachment when it has a `title` and one required input of the attachment's kind:
+Page Title never names Active App, the source that attaches the tab. Openspot matches the two by the kind of value: a
+[taking action](../../GLOSSARY.md), one with a `title` and one required input of the attachment's kind, shows under the attachment:
 
 - `url` for a link
 - `text` for words
@@ -53,7 +53,8 @@ Its other inputs are optional. [`takes`](../reference/spot-toml.md#actionsid) na
 Its item shows the action's title over your spot's title.
 
 When people pick it, Openspot closes the panel, so a paste or a key goes to the app in front. Then it runs the action
-with the value and the attachment's title, such as `input.url=` and `input.openspot.title=`.
+with the value and the attachment's title, such as `input.url=` and `input.openspot.title=`. When the attachment came from
+an app, `input.openspot.app=` holds the app's bundle ID.
 
 The action also shows in the `⌘K` menu of the attachment. In the menu of an item whose value it takes, it shows after
 the item's own actions. Tab on a search item hands its value too.

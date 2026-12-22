@@ -23,9 +23,10 @@ enum LinkCall: NounCall {
             var blocks: [String] = []
             var failures: [String] = []
             for text in texts {
-                guard let url = URL(string: text), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host() != nil else {
+                guard let url = URL(string: text), ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let host = url.host() else {
                     return CommandAnswer(errors: "Openspot reads only an http or https link: \(text).\n", code: 2)
                 }
+                if let caller = context.caller, let refusal = caller.siteRefusal(host) { return CommandAnswer(errors: refusal + "\n", code: 1) }
                 var page = cache.page(of: url)
                 if page == nil, !cached {
                     do {

@@ -9,29 +9,26 @@ struct Authorization: Sendable {
     static let header = "Authorization"
 
     let reach: Reach
-    let local: Bool
-    let key: @Sendable (AuthorizedHost) async throws -> AccountKey?
+    let isLocal: @Sendable () -> Bool
+    let signature: @Sendable () async throws -> RequestSignature?
 
-    init(reach: Reach, local: Bool, key: @escaping @Sendable (AuthorizedHost) async throws -> AccountKey?) {
-        self.reach = reach
-        self.local = local
-        self.key = key
+    init(reach: Reach, local: Bool, signature: @escaping @Sendable () async throws -> RequestSignature?) {
+        self.init(reach: reach, isLocal: { local }, signature: signature)
     }
 
-    init(caller: Spot?, account: Account?, installed: Set<AuthorizedHost> = []) {
-        let local = OpenspotServers.of() == .local
-        let unasked = Self.unaskedHosts(of: caller, installed: installed)
-        if let caller {
-            self.init(reach: .hosts(unasked, spot: caller.name), local: local) { _ in try account?.signInKey() }
-        } else {
-            self.init(reach: .anyHost, local: local) { host in
-                unasked.contains(host) ? try account?.signInKey() : try await account?.signing(to: "authorize as you to \(host.text)")
-            }
-        }
+    private init(reach: Reach, isLocal: @escaping @Sendable () -> Bool, signature: @escaping @Sendable () async throws -> RequestSignature?) {
+        self.reach = reach
+        self.isLocal = isLocal
+        self.signature = signature
+    }
+
+    init(caller: Spot?, account: Account?, servers: ServerChoice) {
+        let reach = caller.map { Reach.hosts(Set($0.authorizedHosts.keys), spot: $0.name) } ?? .anyHost
+        self.init(reach: reach, isLocal: { servers.hasLocalAPI }) { try account?.signature() }
     }
 
     static func reading(_ hosts: Set<AuthorizedHost>, as account: AccountStore?) -> Authorization {
-        Authorization(reach: .hosts(hosts, spot: "Openspot"), local: true) { _ in try account?.key() }
+        Authorization(reach: .hosts(hosts, spot: "Openspot"), local: true) { try account?.record().map { RequestSignature($0) } }
     }
 
     func covers(_ host: AuthorizedHost) -> Bool {
@@ -40,19 +37,15 @@ struct Authorization: Sendable {
     }
 
     func reaching(_ server: Server) async -> Authorization? {
-        guard let host = AuthorizedHost(text: server.host), covers(host), let key = try? await key(host) else { return nil }
-        return Authorization(reach: .anyHost, local: local) { _ in key }
-    }
-
-    static func unaskedHosts(of caller: Spot?, installed: Set<AuthorizedHost>) -> Set<AuthorizedHost> {
-        caller.map { Set($0.authorizedHosts.keys) } ?? installed
+        guard let host = AuthorizedHost(text: server.host), covers(host), let signature = try? await signature() else { return nil }
+        return Authorization(reach: .anyHost, isLocal: isLocal) { signature }
     }
 
     func header(to url: URL, declared: URL? = nil, method: String, body: Data?) async throws -> String {
         let declared = declared ?? url
-        guard let host = AuthorizedHost(url: declared, local: local) else { throw AuthorizationRefusal.notHttps(declared.absoluteString) }
+        guard let host = AuthorizedHost(url: declared, local: isLocal()) else { throw AuthorizationRefusal.notHttps(declared.absoluteString) }
         if case .hosts(let hosts, let spot) = reach, !hosts.contains(host) { throw AuthorizationRefusal.undeclared(host, spot: spot) }
-        guard let key = try await key(host) else { throw AuthorizationRefusal.noAccount(host) }
-        return try RequestAuthorization(key: key).header(of: url, method: method, body: body)
+        guard let signature = try await signature() else { throw AuthorizationRefusal.noAccount(host) }
+        return try signature.header(of: url, method: method, body: body)
     }
 }

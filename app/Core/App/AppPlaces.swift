@@ -9,12 +9,14 @@ public struct AppPlaces: Sendable {
     public let defaultConfig: URL?
     public let account: AccountStore
     public let secrets: SecretStore
+    let timelineKey: TimelineKey
     public let config: ConfigFile
     public let systemKeys: SystemKeys
     public let spots: SpotsFolder
     public let lock: SpotLock
     public let fetch: Fetch
     public let network: StoreNetwork?
+    public let servers: OpenspotServers
     let relayCopies = RelayCopies()
     let configFolder: URL
 
@@ -27,9 +29,11 @@ public struct AppPlaces: Sendable {
         defaultConfig: URL? = Bundle.main.url(forResource: "defaults", withExtension: "toml"),
         disk: any ConfigDisk = LocalDisk(),
         fetch: Fetch = Fetch(),
-        network: StoreNetwork? = nil
+        network: StoreNetwork? = nil,
+        servers: OpenspotServers = .of()
     ) {
         self.fetch = fetch
+        self.servers = servers
         self.network = network
         self.environment = environment
         self.home = home
@@ -41,10 +45,11 @@ public struct AppPlaces: Sendable {
         configFolder = own ?? SpotsFolder.defaultConfig(home: home)
         account = .standard(own: own)
         secrets = .standard(own: own)
+        timelineKey = .standard(own: own)
         systemKeys = .standard(home: home)
         config = .standard(in: configFolder, disk: disk)
         spots = .standard(environment: environment, home: home)
-        lock = .standard(environment: environment, home: home, network: network, fetch: fetch, account: account, config: config)
+        lock = .standard(environment: environment, home: home, network: network, fetch: fetch, account: account, config: config, servers: servers)
     }
 
     public static func systemTrash(_ url: URL) throws {
@@ -53,25 +58,18 @@ public struct AppPlaces: Sendable {
 
     public static var standard: AppPlaces {
         AppPlaces(
-            environment: standardEnvironment(ProcessInfo.processInfo.environment),
+            environment: ProcessInfo.processInfo.environment,
             home: FileManager.default.homeDirectoryForCurrentUser, defaults: .standard, network: .live
         )
     }
 
-    static func standardEnvironment(
-        _ own: [String: String],
-        devState: String? = Bundle.main.object(forInfoDictionaryKey: "OpenspotDevState") as? String
-    ) -> [String: String] {
-        let index = ["OPENSPOT_REGISTRIES": OpenspotServers.of(devState: devState).registry]
-        return index.merging(own) { _, own in own }
-    }
-
-    public var defaultRegistries: [String] {
-        (environment["OPENSPOT_REGISTRIES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
+    public func chosen(in config: Config) -> OpenspotServers {
+        servers.chosen(in: config, environment: environment)
     }
 
     public func registries(in config: Config) -> DefaultedList<String> {
-        DefaultedList(defaults: defaultRegistries, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
+        let defaults = chosen(in: config).registry.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter(AccountHandle.isDomain)
+        return DefaultedList(defaults: defaults, added: (config.registries ?? []).filter(AccountHandle.isDomain)) { $0 }
     }
 
     public func readRegistries() -> [HandleRegistry] {

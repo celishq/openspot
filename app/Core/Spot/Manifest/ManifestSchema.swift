@@ -25,12 +25,15 @@ public enum ManifestSchema {
         var properties: [String: Any] = [:]
         for key in Manifest.keys { properties[key] = reference("texts") }
         properties["stay"] = ["type": "boolean"]
+        properties["enabled"] = ["type": "boolean"]
+        properties["float-at"] = ["type": "string", "enum": Manifest.floatPlaces]
         properties[Manifest.mainKey] = ["type": "string"]
         properties["build"] = ["type": "string"]
         properties["test"] = ["type": "string"]
         properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
         properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
-        properties["size"] = ["enum": SpotSize.all.map(\.name)]
+        let size: [String: Any] = ["enum": SpotSize.all.map(\.name)]
+        properties[Manifest.sizeKey] = ["anyOf": [size, ["type": "array", "items": size, "minItems": 1]]]
         properties[Manifest.Triggers.table] = reference("on")
         properties[Manifest.Setting.table] = table(["anyOf": [reference("type"), reference("setting")]])
         properties[Manifest.Action.table] = table(reference("action"))
@@ -47,19 +50,17 @@ public enum ManifestSchema {
         var scriptProperties = script["properties"] as? [String: Any] ?? [:]
         scriptProperties[scripts] = nil
         script["properties"] = scriptProperties
-        let names = ValueType.Kind.allCases.flatMap { $0 == .pipe ? [ValueType($0).name] : [ValueType($0).name, ValueType($0, isList: true).name] }
+        let names = ValueType.Kind.allCases.flatMap { $0 == .pipe ? [ValueType($0).name] : $0 == .item ? [ValueType.items.name] : [ValueType($0).name, ValueType($0, isList: true).name] }
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]
         let fields: [String: [String: Any]] = [
             "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
             "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "detail": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
             "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
-            Manifest.Action.takesKey: ["type": "array", "items": ["enum": Thing.ContentType.allCases.map(\.rawValue)]],
-            Manifest.Action.dryRunKey: ["type": "boolean"],
-            Manifest.Action.changesKey: ["type": "boolean"], "value": ["type": "string"]
-        ]
+            Manifest.Action.takesKey: ["type": "array", "items": ["type": "string"]], "value": ["type": "string"], Manifest.Action.timeoutKey: ["type": "string"]
+        ].merging(Manifest.Action.flags.map { ($0, ["type": "boolean"]) }) { field, _ in field }
         let settingKeys = Manifest.Parameter.settingKeys
         let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
-        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.dryRunKey, Manifest.Action.changesKey]), from: fields)
+        var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.timeoutKey]).union(Manifest.Action.flags), from: fields)
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
         actionProperties[Manifest.Action.inputs] = table(reference("parameter"))
         actionProperties[Manifest.Action.outputs] = table(reference("parameter"))

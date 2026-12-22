@@ -19,12 +19,15 @@ extension SettingsView {
                 self.banner(standing, banner.title, banner.line)
             }
         case .settings:
-            let rows = book.rows.ownRows(of: standing.id)
-            if !rows.isEmpty {
-                group(SettingRows.ownGroup) { lines(rows) { settingLine($0) } }
+            ForEach(book.rows.ownGroups(of: standing.id), id: \.[0].item) { rows in
+                if rows[0].kind == .items {
+                    group(rows[0].title) { SettingItemsView(model: model, row: rows[0], items: book.settingItems[rows[0].item]) }
+                } else {
+                    group(SettingRows.ownGroup) { lines(rows) { settingLine($0) } }
+                }
             }
         case .openIt:
-            openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), item)
+            openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), alias: book.rows.aliasRow(of: standing.id), item)
             actionsGroup(of: standing)
         case .hidden:
             hiddenGroup(of: standing)
@@ -87,9 +90,7 @@ extension SettingsView {
         let caps = book.value(of: row).caps
         let clash = book.rows.clash(of: row.item) != nil
         let isRecording = book.recording == row.item
-        let field = SpotRoundShape(radius: SpotTokens.pageRecordCorner)
         let ink: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : caps.isEmpty ? .secondary : .primary
-        let rim: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : Color.primary.opacity(SpotTheme.settingsCapRim)
         return ZStack(alignment: .trailing) {
             Button {
                 book.startRecording(row)
@@ -99,9 +100,7 @@ extension SettingsView {
                     .foregroundStyle(ink)
                     .lineLimit(1)
                     .frame(maxWidth: SpotTokens.pageRecordWidth, minHeight: SpotTokens.pageRecordHeight, maxHeight: SpotTokens.pageRecordHeight)
-                    .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: field)
-                    .overlay(field.strokeBorder(rim, lineWidth: isRecording ? SpotTokens.pageRecordRing : SpotTokens.pageRim))
-                    .contentShape(field)
+                    .modifier(SettingsControlBox(isActive: isRecording, isClash: clash))
             }
             .buttonStyle(.plain)
             .modifier(SpotShake(count: { [book] in book.clashes(of: row.item) }))

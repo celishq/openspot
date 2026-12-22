@@ -22,7 +22,7 @@ struct NodeButton: View {
                         }
                     }
                 } else {
-                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
+                    ButtonDrawing(part: part, look: look, size: size, isCard: context.isCard, isFilled: node.isFilled(in: context.variants, part: part), call: context.call(of: part), keepsIconColumn: context.keepsIconColumn(part)) { context.press(part) }
                 }
             }
         }
@@ -34,6 +34,7 @@ private struct ButtonDrawing: View {
     let look: SpotPart.Look?
     let size: CGSize
     let isCard: Bool
+    let isFilled: Bool
     let call: ScriptCall?
     let keepsIconColumn: Bool
     let onPress: () -> Void
@@ -64,6 +65,8 @@ private struct ButtonDrawing: View {
                 )
             }
             .modifier(NodeTile(isOn: look == .tile))
+        case .line where isCard && isFilled:
+            NodePressable(action: onPress) { cardLabel }
         case .line where isCard:
             NodePressable(action: onPress) {
                 Text(part.label)
@@ -82,6 +85,26 @@ private struct ButtonDrawing: View {
         }
     }
 
+    private var cardLabel: some View {
+        let isSolid = look == .strong
+        return words(part.label, font: SpotType.body.weight(.medium))
+            .padding(.horizontal, part.key == nil ? SpotTokens.padding : SpotTokens.buttonKeyRoom)
+            .frame(maxWidth: .infinity)
+            .frame(height: SpotTokens.cardButton)
+            .overlay(alignment: .trailing) {
+                if let key = part.key, SpotsModel.cardKeys.contains(key) {
+                    CardButtonKey(label: key.label, ink: tone == nil ? nil : SpotTheme.onAccent)
+                        .padding(.trailing, SpotTokens.placeGap)
+                }
+            }
+            .modifier(CardButtonFill(tone: tone, isSolid: isSolid, shape: shape))
+    }
+
+    private var tone: MetricValue.Tone? {
+        if case .tone(let tone) = look { return tone }
+        return nil
+    }
+
     private var ink: SpotColor {
         SpotTheme.ink(onSolid: isOnSolid)
     }
@@ -98,7 +121,7 @@ private struct ButtonDrawing: View {
                 .padding(.horizontal, SpotTokens.padding)
                 .padding(.vertical, SpotTokens.chipPaddingY)
                 .fixedSize()
-                .spotFill(isSolid: call != nil, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: Capsule())
+                .spotFill(isSolid: call != nil, strength: SpotTheme.selectedFill, in: Capsule())
                 .spotHover(isOnSolid: call != nil, in: Capsule())
                 .contentShape(Capsule())
         case .bare:
@@ -169,8 +192,42 @@ private struct ButtonDrawing: View {
         keyed(words(part.label, font: SpotType.body.weight(.medium)))
             .padding(.horizontal, SpotTokens.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .spotFill(isSolid: isActive, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
+            .spotFill(isSolid: isActive, strength: SpotTheme.selectedFill, in: shape)
             .spotHover(isOnSolid: isActive, in: shape)
             .contentShape(shape)
+    }
+}
+
+private struct CardButtonKey: View {
+    let label: String
+    let ink: SpotColor?
+    @Environment(\.spotNode.host) private var host
+
+    var body: some View {
+        SpotButtonKey(label: label, ink: ink)
+            .spotShown(host.showsCardKeys)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct CardButtonFill: ViewModifier {
+    let tone: MetricValue.Tone?
+    let isSolid: Bool
+    let shape: SpotRoundShape
+    @Environment(\.spotIsOnSolid) private var isOnSolid
+
+    func body(content: Content) -> some View {
+        if let tone {
+            content
+                .foregroundStyle(SpotTheme.onAccent)
+                .background(PartColor(tone: tone).colour, in: shape)
+                .spotHover(isOnSolid: true, in: shape)
+                .contentShape(shape)
+        } else {
+            content
+                .spotFill(isSolid: isSolid, strength: SpotTheme.selectedFill, in: shape)
+                .spotHover(isOnSolid: isSolid != isOnSolid, in: shape)
+                .contentShape(shape)
+        }
     }
 }

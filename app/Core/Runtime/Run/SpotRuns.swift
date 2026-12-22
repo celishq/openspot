@@ -34,6 +34,7 @@ public final class SpotRuns {
     public nonisolated let media = LiveMediaShelf()
     @ObservationIgnored let clock: RunClock
     @ObservationIgnored public var fetch = Fetch()
+    @ObservationIgnored var timelineReader: (@MainActor () -> Void)?
     @ObservationIgnored private(set) lazy var remoteSpotSession = fetch.session()
     public nonisolated let cache: SpotCache
     @ObservationIgnored let stopPause: TimeInterval
@@ -60,6 +61,7 @@ public final class SpotRuns {
     public private(set) var runningSpot: String?
     @ObservationIgnored let clockWatch: DueWatch
     @ObservationIgnored var timers: SpotTimers
+    @ObservationIgnored private(set) var off: Set<String> = []
     @ObservationIgnored let timeline: Timeline
     @ObservationIgnored let timelineWatch: DueWatch
     @ObservationIgnored var timelineUse: Date?
@@ -137,11 +139,13 @@ public final class SpotRuns {
         schedule: URL? = nil,
         callers: SpotCallers = SpotCallers(),
         cache: SpotCache? = nil,
-        timeline: URL? = nil
+        timeline: URL? = nil,
+        timelineKey: TimelineKey? = nil,
+        timelineLock: TimeInterval? = nil
     ) {
         self.environment = environment
         self.cache = cache ?? .standard(environment: environment)
-        self.timeline = Timeline(folder: timeline ?? FileManager.default.temporaryDirectory.appendingPathComponent("openspot-timeline-\(UUID().uuidString)", isDirectory: true))
+        self.timeline = Timeline(folder: timeline ?? FileManager.default.temporaryDirectory.appendingPathComponent("openspot-timeline-\(UUID().uuidString)", isDirectory: true), key: timelineKey, lockAfter: timelineLock)
         self.callers = callers
         self.log = log
         usage = StatsLog(folder: stats, at: clock.now(), now: clock.now)
@@ -169,7 +173,7 @@ public final class SpotRuns {
 
     nonisolated deinit {}
 
-    public func take(_ scan: ScanResult, menuBar: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = []) {
+    public func take(_ scan: ScanResult, menuBar: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = [], off: Set<String> = []) {
         let scripts = scan.scripts
         self.unreviewed = unreviewed
         self.stamps = stamps
@@ -180,14 +184,11 @@ public final class SpotRuns {
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
-            byID[id] = nil
-            turns[id] = nil
-            if run.isOpen { onReport(id, .closed) }
-            if floating.remove(id) != nil { onReport(id, .landed) }
-            run.close()
-            run.stopShows()
-            timeline.drop(reader: id)
+            if off.contains(id) { run.stopCalls() }
+            drop(run)
         }
+        let isOffChanged = off != self.off
+        self.off = off
         scripts.forEach { run(for: $0).scanned(stamps[$0.id]) }
         showMarks()
         showActs()
@@ -197,6 +198,32 @@ public final class SpotRuns {
         updateClock()
         runSchedule()
         showOfferedItems()
+        if isOffChanged { scheduleTimers() }
+    }
+
+    func restart(_ ids: Set<String>) {
+        for (id, run) in byID where ids.contains(id) {
+            run.stopCalls()
+            jobs[id]?.process.endJob()
+            drop(run)
+            dropScript(of: id)
+            cache.remove(of: id)
+            self.run(for: run.spot).scanned(stamps[id])
+        }
+        showMarks()
+        showActs()
+        updateClock()
+    }
+
+    private func drop(_ run: SpotRun) {
+        let id = run.spot.id
+        byID[id] = nil
+        turns[id] = nil
+        if run.isOpen { onReport(id, .closed) }
+        if floating.remove(id) != nil { onReport(id, .landed) }
+        run.close()
+        run.stopShows()
+        timeline.drop(reader: id)
     }
 
     public func run(for spot: Spot) -> SpotRun {
@@ -271,16 +298,8 @@ public final class SpotRuns {
         byID.values.forEach { $0.dropParked() }
     }
 
-    public var firstLaunchSheet: String? {
-        byID.values.lazy.map(\.spot).first { $0.starts == .firstLaunch && $0.isBuiltIn }?.id
-    }
-
-    public var shortcutSheet: String? {
-        byID.values.lazy.map(\.spot).first { $0.starts == .shortcut && $0.isBuiltIn }?.id
-    }
-
-    public var accessSheet: String? {
-        byID.values.lazy.map(\.spot).first { $0.starts == .access && $0.isBuiltIn }?.id
+    func sheet(for start: SpotStart) -> String? {
+        byID.values.lazy.map(\.spot).first { $0.starts == start && $0.isBuiltIn }?.id
     }
 
     public var isShowing: Bool {
@@ -341,6 +360,10 @@ public final class SpotRuns {
         let next = order.flatMap { id in (byID[id]?.acts ?? []).map { (id: id, call: $0) } }.sorted { $0.call.started < $1.call.started }
         if !next.elementsEqual(acts, by: { $0.id == $1.id && $0.call === $1.call }) { acts = next }
         showRunning()
+    }
+
+    var openWork: [String: OpenWork] {
+        byID.compactMapValues(\.openWork)
     }
 
     func showRunning() {
@@ -435,8 +458,8 @@ public final class SpotRuns {
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
         caller.attach(call, as: SpotCaller.Request(call))
-        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
-        process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name
+        let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, in: spot, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
+        process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name && !spot.waits(on: message.handler)
         track(process, of: spot.id, caller: caller)
         process.fix = { caller.takeFix() }
         let stream = process.start()
@@ -444,8 +467,8 @@ public final class SpotRuns {
         return (stream, { process.stop() }, process)
     }
 
-    func limit(of handler: String, given: TimeInterval?) -> TimeInterval {
-        given ?? (handler == ScriptEntry.show.name ? showLimit : runLimit)
+    func limit(of handler: String, in spot: Spot, given: TimeInterval?) -> TimeInterval {
+        given ?? (handler == ScriptEntry.show.name ? showLimit : spot.timeout(of: handler) ?? runLimit)
     }
 
     func variables(of spot: Spot, given: [String: String]) -> [String: String] {

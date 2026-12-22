@@ -10,7 +10,7 @@ final class AuthorizationTests: XCTestCase {
 
     private func spot(_ toml: String) throws -> Spot {
         let url = folder.appendingPathComponent("usage.spot/usage.js")
-        try "export default {}\n".writeInline(to: url, toml: "uses = { network = '' }\n\(toml)")
+        try "export default {}\n".writeInline(to: url, toml: toml.contains("[uses.network]") ? toml : "uses = { network = '' }\n\(toml)")
         return try XCTUnwrap(SpotFile(file: url, id: "usage")?.spots.first)
     }
 
@@ -36,8 +36,8 @@ final class AuthorizationTests: XCTestCase {
         let local = try host("localhost:8792")
         let url = try XCTUnwrap(URL(string: "http://localhost:8792/spots/cities"))
         let key = try DemoAccount.alice.key()
-        let debug = Authorization(reach: .hosts([local], spot: "Cities"), local: true) { _ in key }
-        let release = Authorization(reach: .hosts([local], spot: "Cities"), local: false) { _ in key }
+        let debug = Authorization(reach: .hosts([local], spot: "Cities"), local: true) { RequestSignature(key: key) }
+        let release = Authorization(reach: .hosts([local], spot: "Cities"), local: false) { RequestSignature(key: key) }
 
         let header = try await debug.header(to: url, method: "POST", body: nil)
 
@@ -48,25 +48,54 @@ final class AuthorizationTests: XCTestCase {
         await assertRefusal(.notHttps("http://usage.test/")) { _ = try await debug.header(to: try XCTUnwrap(URL(string: "http://usage.test/")), method: "GET", body: nil) }
     }
 
+    func testASpotSignsToLocalhostOverHttpOnlyWhenTheApiItReachesIsOnLocalhost() async throws {
+        let spot = try spot("[uses.network]\n\"localhost:8792\" = { authorize = true }\n")
+        let url = try XCTUnwrap(URL(string: "http://localhost:8792/alerts"))
+        let servers = { (api: String) in ServerChoice(api: api) }
+        let local = Authorization(caller: spot, account: nil, servers: servers("http://localhost:8792"))
+        let remote = Authorization(caller: spot, account: nil, servers: servers("https://api.example.com"))
+
+        await assertRefusal(.noAccount(try host("localhost:8792"))) { _ = try await local.header(to: url, method: "GET", body: nil) }
+        await assertRefusal(.notHttps(url.absoluteString)) { _ = try await remote.header(to: url, method: "GET", body: nil) }
+    }
+
     func testASpotHoldsTheHostsItAuthorizesWithTheirReasons() throws {
-        let spot = try spot("[authorize]\n\"usage.test\" = \"Reads your usage.\"\n\"local.test:8790\" = \"\"\n")
+        let spot = try spot("[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n\"local.test:8790\" = { authorize = true }\n\"plain.test\" = \"Reads the weather.\"\n")
 
         XCTAssertEqual(spot.authorizedHosts, [try host("usage.test"): "Reads your usage.", try host("local.test:8790"): ""])
+        XCTAssertEqual(spot.listed[.network], ["usage.test": "Reads your usage.", "local.test:8790": "", "plain.test": "Reads the weather."])
+        XCTAssertTrue(spot.uses.contains(.network))
+    }
+
+    func testTheOldAuthorizeTableSaysWhereItMoved() throws {
+        let url = folder.appendingPathComponent("old.spot/old.js")
+        try "export default {}\n".writeInline(to: url, toml: "[authorize]\n\"usage.test\" = \"Reads your usage.\"\n")
+
+        XCTAssertThrowsError(try SpotFile(file: url, id: "old")) { error in
+            XCTAssertEqual((error as? SpotError)?.reason.contains("[authorize] moved into [uses.network]"), true, "\(error)")
+        }
+    }
+
+    func testAFetchToASiteTheSpotDoesntListIsRefused() async throws {
+        let spot = try spot("[uses.network]\n\"usage.test\" = \"Reads your usage.\"\n")
+
+        XCTAssertEqual(spot.siteRefusal("usage.test"), nil)
+        XCTAssertEqual(spot.siteRefusal("other.test"), "Openspot keeps Usage from reaching other.test. Add it to [uses.network] in its spot.toml.")
     }
 
     func testAnAuthorizeTableThatNamesALinkInPlaceOfAHostIsAFault() throws {
         let url = folder.appendingPathComponent("usage.spot/usage.js")
-        try "export default {}\n".writeInline(to: url, toml: "[authorize]\n\"https://usage.test\" = \"Reads your usage.\"\n")
+        try "export default {}\n".writeInline(to: url, toml: "[uses.network]\n\"https://usage.test\" = { why = \"Reads your usage.\", authorize = true }\n")
 
         XCTAssertThrowsError(try SpotFile(file: url, id: "usage")) { error in
-            XCTAssertEqual((error as? SpotError)?.reason.contains("[authorize] is a table of the hosts your spot authorizes to"), true, "\(error)")
+            XCTAssertEqual((error as? SpotError)?.reason.contains("[uses.network] is a table of the sites your spot reaches"), true, "\(error)")
         }
     }
 
     func testTheAuthorizationSignsOnlyAnHttpsLinkToAHostItNamesAndSaysWhyItRefuses() async throws {
         let key = try DemoAccount.alice.key()
-        let policy = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in key }
-        let signedOut = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { _ in nil }
+        let policy = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { RequestSignature(key: key) }
+        let signedOut = Authorization(reach: .hosts([try host("usage.test")], spot: "Usage"), local: false) { nil }
         let url = try XCTUnwrap(URL(string: "https://usage.test/analytics/sql"))
 
         let header = try await policy.header(to: url, method: "post", body: Data("SELECT 1".utf8))
@@ -92,10 +121,10 @@ final class AuthorizationTests: XCTestCase {
 
     func testAFetchIsSignedOnlyWhenTheSpotAsksAndARefusalHasItsOwnCause() async throws {
         let key = try DemoAccount.alice.key()
-        let spot = try spot("[authorize]\n\"usage.test\" = \"Reads your usage.\"\n")
+        let spot = try spot("[uses.network]\n\"usage.test\" = { why = \"Reads your usage.\", authorize = true }\n\"other.test\" = \"Reads others.\"\n")
         let hosts = Set(spot.authorizedHosts.keys)
-        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in key })
-        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { _ in nil })
+        let env = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { RequestSignature(key: key) })
+        let signedOut = SpotEnv(spot: spot, cache: SpotCache(folder: folder), fetch: Fetch(configuration: FakeWeb.configuration), authorization: Authorization(reach: .hosts(hosts, spot: spot.name), local: false) { nil })
         for url in ["https://usage.test/signed", "https://usage.test/plain", "https://usage.test/cased"] {
             FakeWeb.answers.withLock { $0[url] = .init(status: 200, body: Data("rows".utf8), headers: [:]) }
         }
@@ -111,7 +140,7 @@ final class AuthorizationTests: XCTestCase {
         XCTAssertNil(asked("https://usage.test/plain")?.value(forHTTPHeaderField: "Authorization"))
         XCTAssertTrue(asked("https://usage.test/cased")?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
         XCTAssertEqual(plainHttp, .failed(.refused, "Openspot authorizes only to an https link: http://usage.test/."))
-        XCTAssertEqual(undeclared, .failed(.refused, "Usage names no [authorize] host other.test. Add \"other.test\" to its [authorize] table."))
+        XCTAssertEqual(undeclared, .failed(.refused, "Usage doesn't sign to other.test. Give it \"other.test\" = { why = \"…\", authorize = true } in its [uses.network]."))
         XCTAssertEqual(refused, .failed(.noAccount, "Openspot has no account to authorize to usage.test with. Make one in Settings."))
     }
 

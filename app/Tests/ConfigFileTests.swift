@@ -112,6 +112,35 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertEqual(Config(text: disk.text ?? "").stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test"), second])
     }
 
+    func testTheRegistriesTheStoresAndTheAlertsServerOfAConfigOfMainLoadAndAnotherChangeKeepsThem() throws {
+        let text = "registries = [\"example.com\"]\nalerts-server = \"api.example.com\"\n\n[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n\n[[stores]]\nrelay = \"wss://relay.test\"\nblossom = \"https://blobs.test\"\n"
+        let disk = FakeDisk(text: text)
+        let file = ConfigFile(url: file.url, disk: disk)
+
+        let read = file.read()
+        try file.change { $0.set(theme: "Dawn") }
+        let written = Config(text: disk.text ?? "")
+
+        XCTAssertEqual(read.faults, [])
+        XCTAssertEqual([read.registries, written.registries], [["example.com"], ["example.com"]])
+        XCTAssertEqual([read.alertsServer, written.alertsServer], ["https://api.example.com", "https://api.example.com"])
+        XCTAssertEqual(written.defaultStore, StoreAddress(relay: "ws://localhost:8787", blossom: "http://localhost:8788"))
+        XCTAssertEqual(written.stores, [StoreAddress(relay: "wss://relay.test", blossom: "https://blobs.test")])
+    }
+
+    func testTheAlertsServerIsKeptWithItsSchemeAndRemovedWithNoAddress() throws {
+        let disk = FakeDisk(text: "")
+        let file = ConfigFile(url: file.url, disk: disk)
+
+        try file.change { $0.set(alertsServer: "http://localhost:8792") }
+        let kept = Config(text: disk.text ?? "").alertsServer
+        try file.change { $0.set(alertsServer: nil) }
+
+        XCTAssertEqual(kept, "http://localhost:8792")
+        XCTAssertEqual(Config(text: disk.text ?? "").alertsServer, nil)
+        XCTAssertEqual(Config(text: "alerts-server = \"http://example.com\"\n").faults, ["config.toml: alerts-server is an https address, or an http address on localhost, such as \"https://api.example.com\"."])
+    }
+
     func testAnUnknownKeyIsAFaultAndTheOthersStillLoad() {
         let config = Config(text: "look = \"dark\"\npanel-key = \"cmd+k\"\n")
 
@@ -377,5 +406,48 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertThrowsError(try file.change(from: file.readKept()) { $0.set(theme: "Dusk") })
         XCTAssertThrowsError(try file.begin(naming: ["a"]))
         XCTAssertEqual(try Data(contentsOf: file.url), bytes)
+    }
+
+    func testClipboardHistoryMergesIntoClipboardWithItsSwitchSettingsAndKey() {
+        let config = Config(text: """
+        [[settings]]
+        spot = "clipboard"
+        key = "enabled"
+        value = "true"
+
+        [[settings]]
+        spot = "clipboard"
+        key = "attachment"
+        value = "false"
+
+        [[settings]]
+        spot = "clipboard-history"
+        key = "enabled"
+        value = "false"
+
+        [[settings]]
+        spot = "clipboard-history"
+        key = "keep"
+        value = "7 days"
+
+        [[keys]]
+        spot = "clipboard-history"
+        key = "ctrl+option+v"
+
+        [[spots]]
+        id = "clipboard-history"
+        """)
+
+        XCTAssertEqual(config.faults, [])
+        XCTAssertEqual(config.settings.map { "\($0.spot) \($0.key) \($0.value)" }, ["clipboard attachment false", "clipboard enabled false", "clipboard keep 7 days"])
+        XCTAssertEqual(config.keys.map(\.spot), ["clipboard"])
+        XCTAssertFalse(config.arrangement.choices.contains { $0.id == "clipboard-history" })
+        XCTAssertFalse(config.text.contains("clipboard-history"))
+    }
+
+    func testClipboardStaysOffWhenClipboardHistoryWasNeverOn() {
+        let config = Config(text: "[[settings]]\nspot = \"clipboard\"\nkey = \"enabled\"\nvalue = \"true\"\n\n[[settings]]\nspot = \"clipboard-history\"\nkey = \"keep\"\nvalue = \"7 days\"\n")
+
+        XCTAssertNil(config.setting("enabled", of: "clipboard"))
     }
 }

@@ -35,7 +35,23 @@ final class HubActsTests: PanelCase {
             _ = try model.files.config.change { $0.arrangement.set(isOnPanel: false, of: name) }
         }
         await model.reload()
-        model.arrange()
+        model.openHub()
+    }
+
+    func testASpotThatShipsOffIsListedMarkedOffAndTurningItOnRunsIt() async throws {
+        try script("quiet", toml: "title = 'Quiet'\nenabled = false", "")
+        try await arrange()
+
+        let off = try XCTUnwrap(hub.installed.first { $0.id == "quiet" })
+        XCTAssertEqual(off.mark, .off)
+        XCTAssertNil(model.runsByID["quiet"])
+        takeCalls()
+        model.settingsBook.refresh()
+        try await wait("its Use row") { self.model.settingsBook.rows.rows(of: "quiet").contains { $0.key == "enabled" } }
+        let api = try XCTUnwrap(model.runs.api)
+        _ = await api.work(for: CommandRequest.test(["setting", "set", "--spot", "quiet", "enabled", "true"], in: model.files.environment))?()
+        try await wait("the spot runs") { self.model.runsByID["quiet"] != nil }
+        try await wait("its mark goes") { self.hub.installed.first { $0.id == "quiet" }?.mark != .off }
     }
 
     func testCommandClickAddsARowShiftClickPicksARangeAndAClickPicksOne() async throws {
@@ -108,6 +124,15 @@ final class HubActsTests: PanelCase {
         XCTAssertEqual(hub.shownLayout, .list)
         XCTAssertTrue(model.handleKey(ActionKey(name: "backspace", isCommand: true)))
         XCTAssertFalse(model.hasSpot("beta"))
+    }
+
+    func testCommandWInTheHubIsLeftToItsWindowAlsoWhileThePanelIsRaisedOverIt() async throws {
+        try await arrange()
+        let close = ActionKey(name: "w", isCommand: true)
+
+        XCTAssertFalse(model.handleKey(close, editing: .none))
+        model.raisePanel()
+        XCTAssertFalse(model.handleKey(close, editing: .none))
     }
 
     func testASpotThatComesWithOpenspotStaysWhenTheChoiceMovesTheRestToTheTrash() async throws {
@@ -228,7 +253,7 @@ final class HubActsTests: PanelCase {
         XCTAssertFalse(try XCTUnwrap(model.menu).rows.map(\.title).contains("Reset to Defaults"))
         let entry = try XCTUnwrap(model.entries.first { $0.id == "beta" })
         model.closeMenu()
-        model.endArranging(moving: false)
+        model.closeHub(givesPanel: true)
         let card = try XCTUnwrap(model.actionMenu(on: SpotsModel.Target(entry: entry, item: nil)))
         XCTAssertEqual(found("reset to defaults", card), [])
     }

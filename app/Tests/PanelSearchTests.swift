@@ -243,6 +243,43 @@ final class PanelSearchTests: PanelCase {
         try await wait("no row by the setting") { !self.shown.contains { $0.hasPrefix("apps\n") } }
     }
 
+    func testASpotSwitchedOutOfTheSearchWhileThePanelRunsIsNoLongerFoundByItsName() async throws {
+        try await showPanel()
+        model.search("alp")
+        XCTAssertEqual(shown, ["alpha"])
+
+        for isOn in [false, true] {
+            let config = try model.files.config.change { $0.arrangement.set(isInSearch: isOn, of: "alpha") }
+            model.configChanged(.spots(["alpha"]), to: config)
+            XCTAssertEqual(shown, isOn ? ["alpha"] : [])
+        }
+    }
+
+    func testTheSearchCommandTakesASpotWithOnlyACardOutOfTheSearchAndBack() async throws {
+        try await showPanel()
+        takeCalls()
+        let turn = { (word: String) async throws -> CommandAnswer in
+            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(["search", word, "alpha"])))
+            return await work()
+        }
+        model.search("alp")
+
+        let off = try await turn("off")
+        XCTAssertEqual(off.output, "Alpha is out of the search.\n", off.errors)
+        XCTAssertEqual(shown, [])
+        let on = try await turn("on")
+        XCTAssertEqual(on.output, "Alpha is in the search.\n", on.errors)
+        XCTAssertEqual(shown, ["alpha"])
+    }
+
+    func testAnEntryWithANewWordForACommandDiffersFromTheOneBefore() {
+        let spot = Spot(id: "notes", name: "Notes", url: URL(fileURLWithPath: "/tmp"))
+        var choice = SpotChoices.Choice(id: "notes")
+        choice.commands = ["add": "jot"]
+
+        XCTAssertNotEqual(SpotsModel.Entry(spot: spot, run: nil), SpotsModel.Entry(spot: spot, run: nil, choice: SpotChoices(choices: [choice])))
+    }
+
     func testASpotWithItsItemsOutOfTheSearchIsFoundByItsNameButShowsNoItem() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()
@@ -296,18 +333,18 @@ final class PanelSearchTests: PanelCase {
         model.panelWillShow()
         model.query = "ope"
         try await wait("the rows") { self.shown.contains("apps\napp") && self.shown.contains("openers") }
-        let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
-        let name = HiddenRow(spot: SpotsModel.spotNames.id, run: "openers", title: "Openers")
+        let row = SearchRow(spot: "apps", run: "app", title: "Openspot")
+        let name = SearchRow(spot: "openers", title: "Openers")
 
-        model.changeSearch(.hide(spot: row.spot, run: row.run))
-        model.changeSearch(.hide(spot: name.spot, run: name.run))
+        model.changeSearch(.hide(row))
+        model.changeSearch(.hide(name))
 
         try await wait("no hidden row") { !self.shown.contains("apps\napp") && !self.shown.contains("openers") }
         XCTAssertTrue(shown.contains("apps\nother"))
         XCTAssertEqual(model.runsByID["apps"]?.list.all.map(\.run), ["app", "other"])
         XCTAssertEqual(model.files.config.read().search.hidden, [row, name])
 
-        model.changeSearch(.unhide(spot: row.spot, run: row.run))
+        model.changeSearch(.unhide(row))
 
         try await wait("the row again") { self.shown.contains("apps\napp") }
         XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [name])
@@ -339,7 +376,7 @@ final class PanelSearchTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == CommandAction.hide.title }))
 
-        let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
+        let row = SearchRow(spot: "apps", run: "app", title: "Openspot")
         try await wait("no row") { !self.shown.contains("apps\napp") }
         XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [row])
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .unhide(row) })
@@ -517,7 +554,7 @@ final class PanelSearchTests: PanelCase {
 
         model.query = "zzz"
 
-        XCTAssertFalse(model.hint.contains("Type /"))
+        XCTAssertFalse(model.hint.text.contains("Type /"))
     }
 
     func testANarrowedKeyRanksOnlyTheMatchesOfTheLastKey() {

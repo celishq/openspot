@@ -29,11 +29,11 @@ extension SpotRuns {
         timerWatch.stop()
         guard !hasQuit else { return }
         let time = clock.now()
-        let due = timers.takeDue(at: time)
+        let due = timers.takeDue(at: time, holding: off)
         if !due.isEmpty { timers.write() }
         for timer in due {
             byID[timer.spot]?.trigger(Message(timer.action, inputs: timer.inputs.map { .init(key: $0.name, value: $0.value) }), key: "\(SpotTimer.call).\(timer.id)")
         }
-        timerWatch.wait(until: timers.next) { [weak self] in self?.scheduleTimers() }
+        timerWatch.wait(until: timers.next(holding: off)) { [weak self] in self?.scheduleTimers() }
     }
 }

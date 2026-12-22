@@ -19,6 +19,14 @@ extension OpenspotApp: LookSetup {
         await SpotSkinCoat.shared.warm(skin, spots: cards)
     }
 
+    func gather(_ look: Look) async {
+        await SpotSkinCoat.shared.gather(look.skin, spots: look.cards)
+    }
+
+    func dropGathered() {
+        SpotSkinCoat.shared.dropGathered()
+    }
+
     func keepWornPictures() {
         SpotSkinPictures.shared.keep(only: SpotSkinCoat.shared.skin?.atlas)
     }

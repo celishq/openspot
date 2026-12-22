@@ -21,7 +21,7 @@ final class LastWindowSpotTests: XCTestCase {
             printf '"Musik" ASN:0x0-0x1: \\n    bundleID="%s"\\n    bundle path="/System/Applications/Music.app"\\n' "$2"
             """)
         runs = SpotRuns(
-            environment: ["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": f, "TMPDIR": f + "/", "OPENSPOT_SH": try XCTUnwrap(TestEnvironment.values["OPENSPOT_SH"])],
+            environment: ["PATH": "\(folder.appendingPathComponent("tools").path):/usr/bin:/bin", "HOME": f + "/home", "TMPDIR": f + "/", "OPENSPOT_SH": try XCTUnwrap(TestEnvironment.values["OPENSPOT_SH"])],
             stopPause: 0.2
         )
     }
@@ -76,7 +76,7 @@ final class LastWindowSpotTests: XCTestCase {
     }
 
     func testAnAppOfTheListStaysOpenByItsNameItsFileOrItsBundleID() async throws {
-        for keep in ["Mail\nmusic", "Musik", "com.apple.Music"] {
+        for keep in ["Mail\nmusic", "Musik", "com.apple.Music", "/System/Applications/Music.app"] {
             let calls = try await close("com.apple.Music", keeping: keep)
 
             XCTAssertEqual(calls, [], keep)
@@ -96,6 +96,6 @@ final class LastWindowSpotTests: XCTestCase {
         runs.run(for: spot).trigger(ScriptEntry.event(EventName.spotInstall).message([]), key: EventName.spotInstall) { _ in ended.fulfill() }
 
         await fulfillment(of: [ended], timeout: 60)
-        XCTAssertEqual(calls(), ["setting set keep Music", "Mail", "Messages"])
+        XCTAssertEqual(calls(), ["setting set keep /System/Applications/Music.app", "/System/Applications/Mail.app", "/System/Applications/Messages.app"])
     }
 }

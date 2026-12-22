@@ -86,17 +86,15 @@ openspot store remove ports
 
 Copies already installed stay. To list it again, publish a new version, which waits for an admin's approval.
 
-The Store keeps a copy of its list, so it shows while your Mac is offline. To add a store of your own, type its relay
-and its Blossom server in Settings › Developer › Stores, and the Store shows it in its own section. To replace the
-default store, add `default = true` to its `[[stores]]` table in `config.toml`, or run Openspot with `OPENSPOT_RELAY`
-and `OPENSPOT_BLOSSOM`.
+The Store keeps a copy of its list, so it shows while your Mac is offline. To add a store of your own, or to replace the
+default one, see [Choose the servers of Openspot](../use/change-settings.md#choose-the-servers-of-openspot).
 
 ## Add a shared spot
 
 To add a shared spot, your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store opens at its page. It shows your readme, the
 trust lines and Last Signed By, with your chop, your name, your short key and your versions. Show More lists each version and its signer.
 
-The page is [the review](../../TRUST.md#the-review-before-an-add). Install adds the file as they saw it. A `.zip` of
+The page is [the review](../use/review.md). Install adds the file as they saw it. A `.zip` of
 the spot, as a messenger may send it, opens the same way; see [The layout](../reference/spot-file.md#the-layout).
 
 `openspot spot add` takes the file, a folder, a git URL, or a link to one spot:
@@ -109,7 +107,7 @@ openspot spot add https://github.com/owner/spots/tree/main/clock.spot
 ## Update and fork a spot
 
 Each share of a change is the next version of Ports, and when your friend adds it, their Ports updates. An update that adds a use waits for their yes;
-[Updates](../../TRUST.md#updates) says what else waits. People see the day of each version, never a hash.
+[Updates](../use/review.md#updates) says what else waits. People see the day of each version, never a hash.
 
 - A spot you add is yours to change. When you share a spot that someone else signed, your release follows theirs and
   makes a fork.
@@ -117,5 +115,5 @@ Each share of a change is the next version of Ports, and when your friend adds i
 
 ## See also
 
-- [Signed releases](../../TRUST.md#signed-releases) says what Openspot checks in a shared spot.
+- [Who made a spot](../use/review.md#who-made-a-spot) says what Openspot checks in a shared spot.
 - [Other spots and the Store](../reference/commands-spots.md) lists `spot share`, `spot add` and the other commands.

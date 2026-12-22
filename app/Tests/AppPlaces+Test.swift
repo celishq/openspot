@@ -6,7 +6,7 @@ extension AppPlaces {
         let name = "openspot-test-\(UUID().uuidString)"
         let home = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
         let own = ["OPENSPOT_CONFIG": home.appendingPathComponent("config", isDirectory: true).path].merging(environment) { _, given in given }
-        return AppPlaces(environment: own, home: home, defaults: UserDefaults(suiteName: name) ?? .standard, trash: trash, defaultConfig: nil)
+        return AppPlaces(environment: own, home: home, defaults: UserDefaults(suiteName: name) ?? .standard, trash: trash, defaultConfig: nil, servers: .test)
     }
 
     static func test(in root: URL) -> AppPlaces {
@@ -20,9 +20,14 @@ extension AppPlaces {
             defaults: UserDefaults(suiteName: "openspot-test-\(UUID().uuidString)") ?? .standard,
             trash: { url in try FileManager.default.moveItem(at: url, to: trash.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)) },
             defaultConfig: nil,
-            network: .test()
+            network: .test(),
+            servers: .test
         )
     }
+}
+
+extension OpenspotServers {
+    static let test = OpenspotServers(store: OpenspotServers.of().store, registry: "", api: OpenspotServers.of().api)
 }
 
 extension CommandRequest {

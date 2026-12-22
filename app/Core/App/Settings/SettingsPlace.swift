@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SettingsPlace: Hashable, Sendable {
-    case page(SettingsPage), row(String), search(String)
+    case page(SettingsPage), row(String), adding(String), search(String)
 
     public static let access = page(.access)
     public static let look = page(.look)
@@ -25,6 +25,7 @@ public enum SettingsPlace: Hashable, Sendable {
             self = .accessOf(access)
         case ("spot", let id?): self = .spotOf(id)
         case ("row", let item?): self = .row(item)
+        case ("add", let item?): self = .adding(item)
         case ("search", let words): self = .search(words ?? "")
         case ("keys", nil): self = .page(.top(.keyboard))
         case ("spot", nil): self = .general
@@ -39,6 +40,7 @@ public enum SettingsPlace: Hashable, Sendable {
         switch self {
         case .page(let page): page.place
         case .row(let item): "row/\(item)"
+        case .adding(let item): "add/\(item)"
         case .search(let words): "search/\(words)"
         }
     }

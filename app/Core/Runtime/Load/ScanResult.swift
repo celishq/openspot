@@ -37,15 +37,22 @@ public struct ScanResult: Equatable, Sendable {
         }
     }
 
+    public var live: ScanResult {
+        ScanResult(files: files.compactMap { file in
+            let spots = file.spots.filter { !$0.isOff }
+            return spots.isEmpty ? nil : SpotFile(id: file.id, spots: spots)
+        }, refused: refused)
+    }
+
     public func offered(_ keys: [GlobalKey]) -> [GlobalKey] {
         keys.filter { offers($0.act, of: $0.spot) }
     }
 
     func offers(_ act: GlobalKey.Act, of id: String) -> Bool {
         switch act {
-        case .open: scripts.contains { $0.id == id }
-        case .float: scripts.contains { $0.id == id && $0.offers(.float) }
-        case .command(let command): scripts.contains { $0.id == id && $0.commands.contains { $0.id == command } }
+        case .open: scripts.contains { $0.id == id && !$0.isOff }
+        case .float: scripts.contains { $0.id == id && !$0.isOff && $0.offers(.float) }
+        case .command(let command): scripts.contains { $0.id == id && !$0.isOff && $0.commands.contains { $0.id == command } }
         }
     }
 
@@ -70,7 +77,7 @@ public struct ScanResult: Equatable, Sendable {
     public mutating func addSettings(in config: ConfigFile, read: Config? = nil, defaults: SpotChoices = SpotChoices()) {
         let read = read ?? config.read()
         files = files.map { SpotFile(id: $0.id, spots: $0.spots.map { spot in
-            spot.taking(actions: read.actions).takingRows(defaults: defaults.only(spot.id)).withIcon(read.setting(ReservedSetting.icon, of: spot.id)).hidingAttachment(read.hidesAttachment(of: spot.id)).hidingMenu(read.hidesMenu(of: spot.id))
+            spot.taking(actions: read.actions).takingRows(defaults: defaults.only(spot.id)).withIcon(read.setting(ReservedSetting.icon, of: spot.id)).hidingAttachment(read.hidesAttachment(of: spot.id)).hidingMenu(read.hidesMenu(of: spot.id)).turning(read.setting(ReservedSetting.enabled, of: spot.id))
         }) }
     }
 }

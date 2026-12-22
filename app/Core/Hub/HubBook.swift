@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -21,12 +22,13 @@ public final class HubBook {
     @ObservationIgnored private var gridOrigin: () -> CGPoint = { .zero }
     @ObservationIgnored var keptBounds: CGRect?
     public internal(set) var panelOrigin = CGPoint.zero
-    @ObservationIgnored public internal(set) var place = HubPlace()
+    @ObservationIgnored var windowContent = CGRect.zero
+    @ObservationIgnored var panelCorner = CGPoint.zero
+    @ObservationIgnored public internal(set) var paneFrame = CGRect.zero
     @ObservationIgnored public internal(set) var keptColumns = HubColumns()
     @ObservationIgnored var paneMotion: Int?
     @ObservationIgnored var paneMotions = 0
     public internal(set) var shownColumns = HubColumns()
-    public internal(set) var isFilled = false
     public internal(set) var isListShown = true
     public internal(set) var canvas = HubCanvas()
     @ObservationIgnored public private(set) var listStart = HubListStart.top
@@ -336,11 +338,13 @@ public final class HubBook {
     }
 
     @discardableResult
-    func move(by step: Int) -> Bool {
+    func move(by step: Int, isRepeat: Bool = false) -> Bool {
         let list = groups.filter { !$0.isFolded }.flatMap(\.items).map(\.id)
         guard !list.isEmpty else { return false }
         let index = picked.flatMap { list.firstIndex(of: $0) } ?? 0
-        return pick(list[min(max(index + step, 0), list.count - 1)])
+        let target = min(max(index + step, 0), list.count - 1)
+        guard target == index, !isRepeat else { return pick(list[target]) }
+        return pick(list[step > 0 ? 0 : list.count - 1])
     }
 
     var chosenItems: [HubListItem] {

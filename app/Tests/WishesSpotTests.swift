@@ -67,7 +67,6 @@ final class WishesSpotTests: XCTestCase {
             page: async (link, options) => { calls.push("browser page " + link + (options && options.html ? " --html" : "")); return pages[link + " tab"] ?? "" },
           },
         }
-        var written = (blocks) => (blocks || []).map((b) => Object.entries(b).flatMap(([k, v]) => v === undefined || v === null ? [] : (Array.isArray(v) ? v : [v]).map((one) => `${k}=${one}`)).join("\\n")).join("\\n\\n") + "\\n"
         var result
         """)
         let library = try XCTUnwrap(Bundle(for: InlineScript.self).url(forResource: "InlineScript", withExtension: "js"))
@@ -80,7 +79,7 @@ final class WishesSpotTests: XCTestCase {
     @discardableResult
     private func call(_ context: JSContext, _ handler: String, _ input: [String: String] = [:]) throws -> [TextBlock] {
         let json = try XCTUnwrap(String(data: JSONSerialization.data(withJSONObject: input), encoding: .utf8))
-        context.evaluateScript("result = undefined; Promise.resolve(handlers['\(handler)'](\(json), env)).then((v) => { result = written(v) }, (e) => { result = 'error=' + e })")
+        context.evaluateScript("result = undefined; Promise.resolve(handlers['\(handler)'](\(json), env)).then((v) => { result = openspot.answer(v) }, (e) => { result = 'error=' + e })")
         XCTAssertNil(context.exception)
         let text = try XCTUnwrap(context.evaluateScript("result")?.toString())
         XCTAssertFalse(text.hasPrefix("error="), text)
@@ -212,16 +211,13 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Star ornament")
     }
 
-    func testAShopThatHidesItsPageIsReadFromAnOpenTab() throws {
+    func testAShopThatHidesItsPageIsNeverReadFromYourBrowser() throws {
         let link = "https://shop.example/p/2"
-        let context = try context(pages: [link: "<title>Just a moment...</title>", link + " tab": #"<title>Seneka moralni lysty</title><meta property="product:price:amount" content="320"><meta property="product:price:currency" content="UAH"><p>ISBN 978-617-12-0000-0</p>"#])
+        let context = try context(pages: [link: "<title>Just a moment...</title>", link + " tab": "<title>Seneka moralni lysty</title>"])
 
-        let form = try call(context, "wish", ["url": link])
+        _ = try call(context, "wish", ["url": link])
 
-        XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
-        XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "320 UAH")
-        XCTAssertEqual(form.first { $0.value("field") == "type" }?.value("value"), hex("Books"))
-        XCTAssertTrue(value(context, "calls.join('|')").contains("browser page \(link) --html"))
+        XCTAssertFalse(value(context, "calls.join('|')").contains("browser page"))
     }
 
     func testATextThatIsNoLinkOpensTheFormWithItAsTheNameAndSaveKeepsItWithNoLink() throws {

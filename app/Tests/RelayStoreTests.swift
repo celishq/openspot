@@ -127,9 +127,9 @@ final class RelayStoreTests: XCTestCase {
     func testTheStoreIsProductionUnlessTheConfigOrTheEnvironmentNamesAnother() throws {
         let local = Config(text: "[[stores]]\nrelay = \"ws://localhost:8787\"\nblossom = \"http://localhost:8788\"\ndefault = true\n")
 
-        let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: "")
-        let configured = RelayStore.defaultStore(environment: [:], config: local, keptIn: root, devState: "")
-        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, keptIn: root, devState: "")
+        let standard = RelayStore.defaultStore(environment: [:], config: Config(), servers: .of(devState: "", choice: nil), keptIn: root)
+        let configured = RelayStore.defaultStore(environment: [:], config: local, servers: .of(devState: "", choice: nil), keptIn: root)
+        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: local, servers: .of(devState: "", choice: nil), keptIn: root)
 
         XCTAssertEqual(local.faults, [])
         XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["wss://relay.openspot.sh", "https://blossom.openspot.sh"])
@@ -141,9 +141,9 @@ final class RelayStoreTests: XCTestCase {
         let production = Config(text: "[[stores]]\nrelay = \"wss://relay.openspot.sh\"\nblossom = \"https://blossom.openspot.sh\"\ndefault = true\n")
         let debug = root.appendingPathComponent("dev-state").path
 
-        let standard = RelayStore.defaultStore(environment: [:], config: Config(), keptIn: root, devState: debug)
-        let configured = RelayStore.defaultStore(environment: [:], config: production, keptIn: root, devState: debug)
-        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, keptIn: root, devState: debug)
+        let standard = RelayStore.defaultStore(environment: [:], config: Config(), servers: .of(devState: debug, choice: nil), keptIn: root)
+        let configured = RelayStore.defaultStore(environment: [:], config: production, servers: .of(devState: debug, choice: nil), keptIn: root)
+        let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, servers: .of(devState: debug, choice: nil), keptIn: root)
 
         XCTAssertEqual(production.faults, [])
         XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])

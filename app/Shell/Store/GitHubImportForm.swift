@@ -17,7 +17,7 @@ struct GitHubImportForm: View {
     }
 
     var body: some View {
-        StoreSheet(title: "Import from GitHub", line: "Openspot fetches each .spot folder of the repository, or only those in the folder you give, once, and shows the review of each. It never checks GitHub for an update.") {
+        Dialog(title: "Import from GitHub", line: "Openspot fetches each .spot folder of the repository, or only those in the folder you give, once, and shows the review of each. It never checks GitHub for an update.", symbol: "square.and.arrow.down", color: SpotTheme.settings(.general)) {
             TextField("github.com/celishq/openspot/tree/main/examples", text: Binding(get: { link }, set: { read($0) }))
                 .textFieldStyle(.roundedBorder)
                 .disabled(isFetching)
@@ -28,11 +28,10 @@ struct GitHubImportForm: View {
                 .onSubmit(take)
             status
         } buttons: {
-            Spacer(minLength: 0)
             Button("Cancel") { isShown = false }
                 .keyboardShortcut(.cancelAction)
             Button("Import", action: take)
-                .keyboardShortcut(.defaultAction)
+                .dialogMain()
                 .disabled(reading == nil || isFetching)
         }
     }

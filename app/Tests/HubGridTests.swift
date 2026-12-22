@@ -13,30 +13,30 @@ final class HubGridTests: PanelCase {
         try keepStore()
     }
 
-    private func arrange() async throws {
+    private func openHub() async throws {
         try script("alpha", toml: "title = 'Alpha'", "")
         try script("beta", toml: "title = 'Beta'", "")
         try script("clockwork", toml: "title = 'Clockwork'\n[settings]\nhands = { type = 'text', title = 'Clock hands' }", "")
         await model.reload()
-        model.arrange()
+        model.openHub()
         try await wait("Discover lists the store", until: { hub.store.count == 2 })
     }
 
     func testTheHubStartsInListAndKeepsItsViewAndGroupingUntilTheAppQuits() async throws {
-        try await arrange()
+        try await openHub()
         XCTAssertEqual(hub.shownLayout, .list)
 
         model.show(layout: .icon)
         model.show(grouping: .location)
-        model.endArranging(moving: false)
-        model.arrange()
+        model.closeHub(givesPanel: true)
+        model.openHub()
 
         XCTAssertEqual(hub.layout, .icon)
         XCTAssertEqual(hub.grouping, .location)
     }
 
     func testSettingsIsAlwaysAListAndLeavesTheViewOfTheOtherTabs() async throws {
-        try await arrange()
+        try await openHub()
         model.show(layout: .icon)
 
         model.show(tab: .settings)
@@ -58,7 +58,7 @@ final class HubGridTests: PanelCase {
     }
 
     func testGroupByLocationListsOpenspotAboveYourSpots() async throws {
-        try await arrange()
+        try await openHub()
 
         model.show(grouping: .location)
 
@@ -67,7 +67,7 @@ final class HubGridTests: PanelCase {
     }
 
     func testTheHubIsGroupedByThePanelBelowOpenspotsOwnRows() async throws {
-        try await arrange()
+        try await openHub()
         model.pick("beta")
         model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
 
@@ -77,9 +77,17 @@ final class HubGridTests: PanelCase {
         XCTAssertFalse(hub.groups[0].items.contains { $0.id == "beta" })
     }
 
+    func testASpotThatWorksInTheBackgroundIsListedLastInTheBackground() async throws {
+        try TestSpot(toml: "title = 'Last'\nplaces = []\nuses = { windows = '' }\n[on]\n\"openspot.window.close\" = true", body: "").write(to: spots.spotFile("last"))
+        try await openHub()
+
+        XCTAssertEqual(hub.groups.last?.title, "In the Background")
+        XCTAssertEqual(hub.groups.last?.items.map(\.id), ["last"])
+    }
+
     func testASpotThatLivesOnlyInTheSearchFieldIsListedInSearchAfterOffThePanelAndCannotGoOnThePanel() async throws {
         try script("sum", toml: "title = 'Sum'\nplaces = []\n[on]\nsearch = true", "")
-        try await arrange()
+        try await openHub()
         model.pick("beta")
         model.setOnPanel(false, of: [try XCTUnwrap(hub.picked)])
 
@@ -98,7 +106,7 @@ final class HubGridTests: PanelCase {
     }
 
     func testATileShowsItsPageBesideTheGrid() async throws {
-        try await arrange()
+        try await openHub()
         model.show(layout: .icon)
 
         model.pick("beta")
@@ -109,7 +117,7 @@ final class HubGridTests: PanelCase {
     }
 
     func testAStoreTileOpensItsAboutPage() async throws {
-        try await arrange()
+        try await openHub()
         model.show(tab: .store)
 
         model.pick("clock")
@@ -120,7 +128,7 @@ final class HubGridTests: PanelCase {
 
     func testASearchFindsYourSpotsAndSettingsRowsInTheHubAndTheStoreInTheStoreAndPicksTheFirst() async throws {
         takeCalls()
-        try await arrange()
+        try await openHub()
         await model.settingsBook.read()
         model.show(layout: .icon)
 
@@ -140,7 +148,7 @@ final class HubGridTests: PanelCase {
     }
 
     func testASectionFoldsKeepsItsRowsOutOfTheArrowsAndUnfoldsAgain() async throws {
-        try await arrange()
+        try await openHub()
         model.setOnPanel(false, of: ["beta"])
         model.pick("alpha")
         let group = try XCTUnwrap(hub.groups.first?.id)
@@ -157,7 +165,7 @@ final class HubGridTests: PanelCase {
 
     func testASettingsResultOpensItsPageAndMarksItsRow() async throws {
         takeCalls()
-        try await arrange()
+        try await openHub()
         await model.settingsBook.read()
         model.show(tab: .settings)
         model.searchHub("hands")

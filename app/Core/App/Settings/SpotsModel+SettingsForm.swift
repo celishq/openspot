@@ -21,6 +21,40 @@ extension SpotsModel {
         }
     }
 
+    public func addItem(to row: SettingRow) {
+        asOnePress {
+            guard let entry = entry(row.spot), let run = runsByID[row.spot], let new = settingsBook.settingItems[row.item]?.new else { return }
+            openForm(of: entry, for: new) { [settingsBook] in
+                let answer = try await run.change(action: new, item: nil)
+                settingsBook.readSettingItems(of: row.spot)
+                return answer
+            }
+        }
+    }
+
+    func openNewItem(of row: SettingRow) {
+        Task {
+            await settingsBook.readItems(of: row.key, in: row.spot)
+            guard settingsBook.isOpen else { return }
+            addItem(to: row)
+        }
+    }
+
+    public func remove(_ item: SpotItem, from row: SettingRow) {
+        asOnePress {
+            guard let run = runsByID[row.spot], let remove = settingsBook.settingItems[row.item]?.remove else { return }
+            let words = remove.confirm ?? run.spot.commands.first { $0.id == remove.callName }?.confirm ?? "Removing \(item.title)."
+            wait(words, of: row.spot) { [settingsBook] in run.run(remove, item: item) { settingsBook.readSettingItems(of: row.spot) } }
+        }
+    }
+
+    public func flip(_ item: SpotItem, of row: SettingRow) {
+        guard let run = runsByID[row.spot] else { return }
+        asOnePress {
+            run.pick(item) { [settingsBook] _ in settingsBook.readSettingItems(of: row.spot) }
+        }
+    }
+
     private static func change(of item: SpotItem?, by action: CommandAction) -> String {
         item.map { "Change \($0.title)" } ?? action.title
     }
@@ -59,8 +93,8 @@ extension SpotsModel {
     }
 
     public func submitSettingsForm() {
-        guard let form = settingsForm else { return }
         asOnePress {
+            guard let form = settingsForm else { return }
             if let missing = form.draft.missing { return toast(.failure("Enter a value for \(missing.label).")) }
             send(form, keeping: false)
         }
@@ -73,6 +107,7 @@ extension SpotsModel {
                 let answer = try await settingsBook.change(actionsOf: form.entry.id, named: Self.change(of: form.item, by: form.action)) {
                     try await run.submit(form.action, item: form.item, draft: form.draft)
                 }
+                settingsBook.readSettingItems(of: form.entry.id)
                 guard settingsForm?.id == form.id else { return }
                 if case .form(let next) = answer {
                     settingsForm?.draft = FormDraft(form: next, after: form.draft)

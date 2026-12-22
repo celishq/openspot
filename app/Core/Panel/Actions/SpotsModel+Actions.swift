@@ -13,7 +13,7 @@ extension SpotsModel {
     func openSheet(on key: ActionKey) -> Bool {
         guard let id = spot(openedBy: key) else { return key == Self.settingsKey && openFocusSettings() }
         guard openSheetID == nil else { return false }
-        endArranging(moving: false)
+        bringPanel()
         pushFirst(id, moving: true)
         return true
     }
@@ -147,6 +147,8 @@ extension SpotsModel {
             act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
         } else if case .group = action.kind {
             return
+        } else if action == .alias {
+            openAlias(of: target)
         } else if action == .hide {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind, let files = target.files {
@@ -154,7 +156,7 @@ extension SpotsModel {
         } else if case .take(let spot, let name) = action.kind {
             let chip = target.chip.map { _ in target.entry.id }
             guard let value = target.thing,
-                  let offer = entry(spot)?.spot.thingActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
+                  let offer = entry(spot)?.spot.takingActions.first(where: { $0.name == name && $0.fits(value) }) else { return }
             give(value, to: spot, by: offer, while: { [weak self] in chip == nil || self?.attachments.selectedChip?.spot == chip }) { [weak self] failure in
                 if let chip { self?.failAttachment(Failure(failure), of: chip) } else { self?.toast(.failure(failure)) }
             }
@@ -247,7 +249,7 @@ extension SpotsModel {
     public func changeSetting(_ key: String, of id: String) -> Bool {
         guard let entry = entry(id), let run = runsByID[id] else { return false }
         if let act = GlobalKey.Act(setting: key) {
-            guard let page = runs.shortcutSheet, lastScan.offers(act, of: id) else { return false }
+            guard let page = runs.sheet(for: .shortcut), lastScan.offers(act, of: id) else { return false }
             return present(FlowSheet(spot: page, route: SettingRow.item(key, of: id), title: "Shortcut"))
         }
         if let field = entry.spot.settings.first(where: { $0.id == key && $0.isSecret }) {
