@@ -524,6 +524,8 @@ confirm = "Deleting the last 15 minutes."
 
 [scripts.setups.actions.get]
 
+[scripts.setups.actions.keep]
+
 [scripts.setups.actions.rename]
 
 [scripts.setups.actions.send]

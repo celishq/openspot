@@ -2,7 +2,7 @@
 . "$OPENSPOT_SH"
 
 # The setups, with the one in use checked. Return switches to a setup. The one in use can't be deleted, so its row hides
-# Move to Trash. When a spot that the switch would stop is running, the page `ask:<name>` asks first.
+# Move to Trash. When a spot that the switch would stop is running, a page asks first.
 
 list() {
   setups=$(openspot setup list) || exit 1
@@ -23,16 +23,25 @@ list() {
   printf '\nitem=openspot:new\ntitle=New Setup…\ndetail=Copy this one, or start empty\nicon=plus\naction=route push new\nhides=rename\nhides=share\nhides=get\nhides=clean\nhides=delete\n'
 }
 
-# Switches to setup $1. When a running spot holds the switch, it asks on a page of its own.
-use() {
-  if said=$(openspot setup use "$1" 2>&1); then return 0; fi
+# Prints the name of the setup in use.
+used() {
+  openspot setup list | awk '/^item=/ { item = substr($0, 6) } /^used=true/ { print item; exit }'
+}
+
+# Runs `openspot setup` with the words after $3, which switches to setup $2 by the way $1: use, copy or empty. When a
+# running spot holds the switch, it asks on the page `ask:<way>:<name>:<why>`, pushed with the flag $3. Any other failure
+# is left in said.
+switch() {
+  way=$1 name=$2 flag=$3
+  shift 3
+  said=$(openspot setup "$@" 2>&1) && return 0
   case "$said" in
-    *' --yes`'*) openspot route push "ask:$1" --title "$1" ;;
-    *)
-      printf '%s\n' "$said" >&2
-      exit 1
+    *' --yes`'*)
+      openspot route push "ask:$way:$name:${said%% Run \`*}" --title "$name" ${flag:+"$flag"}
+      exit
       ;;
   esac
+  return 1
 }
 
 new() {
@@ -46,10 +55,24 @@ new() {
 # The spots that go into the file of setup $1, each with a switch that leaves it out.
 sent() {
   spots=$(openspot setup share "$1" --dry-run) || exit 1
-  printf 'form=send\ntitle=Share %s\n' "$1"
-  printf '%s\n' "$spots" | awk '/^item=/ { print "\nfield=" substr($0, 6) "\ntype=bool\nvalue=true" } /^title=/ { print }'
-  printf '\ntext=The file leaves out your settings, secrets and data. Check the spots you made for secrets.\n'
-  printf '\nbutton=send\ntitle=Choose Folder…\nwait=Signing…\n'
+  printf 'frame=\nclass=gap-section\n'
+  openspot_kv title "Share $1"
+  printf '\ntext=leaves\nclass=text-secondary px-1.5\nvalue=%s\n' 'The file leaves out your settings, secrets and data. Check the spots you made for secrets.'
+  printf '\nbox=spots\nclass=gap-inner\n'
+  printf '%s\n' "$spots" | openspot_rows item title | while IFS="$(printf '\t')" read -r id title; do
+    [ -n "$id" ] || continue
+    printf '\nfield=%s\nparent=spots\ntype=bool\naction=keep\n' "$id"
+    openspot_kv title "$title"
+    if [ "$(value "input.$id")" = false ]; then echo 'value=false'; else echo 'value=true'; fi
+  done
+  printf '\nbutton=send\ntitle=Choose Folder…\nclass=bg-accent\nshortcut=cmd+return\nwait=Signing…\nclose=false\n'
+}
+
+# Says which spot a switch stops, with a button that switches anyway.
+asked() {
+  printf 'frame=\nclass=gap-section\n\ntext=running\nclass=px-1.5\n'
+  openspot_kv value "$1"
+  printf '\nbutton=stop\ntitle=Switch Anyway\nclass=bg-accent\nshortcut=cmd+return\nclose=false\n'
 }
 
 route=$(value openspot.route)
@@ -59,14 +82,27 @@ case "$1" in
     case "$route" in
       new) new ;;
       share:*) sent "${route#share:}" ;;
-      ask:*) printf 'frame=\nclass=gap-section\n\ntext=A spot is running, and the switch stops it.\n\nbutton=stop\ntitle=Switch Anyway\nshortcut=cmd+return\nclose=false\n' ;;
+      ask:*) asked "${route#ask:*:*:}" ;;
       *) list ;;
     esac
     ;;
-  press) use "$setup" && list ;;
+  press)
+    switch use "$setup" '' use "$setup" || { printf '%s\n' "$said" >&2; exit 1; }
+    list
+    ;;
   stop)
-    openspot setup use "${route#ask:}" --yes >/dev/null || exit 1
+    ask=${route#ask:}
+    way=${ask%%:*}
+    name=${ask#*:}
+    name=${name%%:*}
+    case "$way" in
+      use) set -- use "$name" ;;
+      copy) set -- new "$name" ;;
+      empty) set -- new "$name" --empty ;;
+    esac
+    openspot setup "$@" --yes >/dev/null || exit 1
     openspot route back
+    openspot select "$(used)"
     ;;
   next)
     next=$(openspot setup list | awk '/^item=/ { names[++n] = substr($0, 6) } /^used=true/ { used = n } END { if (n > 1) print names[used % n + 1] }')
@@ -79,12 +115,13 @@ case "$1" in
     ;;
   create)
     name=$(value input.name)
-    if [ "$(value input.empty)" = true ]; then set -- --empty; else set --; fi
-    if said=$(openspot setup new "$name" "$@" 2>&1); then
+    if [ "$(value input.empty)" = true ]; then way=empty; else way=copy; fi
+    set -- new "$name"
+    [ "$way" = copy ] || set -- "$@" --empty
+    if switch "$way" "$name" --replace "$@"; then
       openspot route back
+      openspot select "$(used)"
     else
-      new
-      printf '\n'
       openspot_kv error "$said"
     fi
     ;;
@@ -99,6 +136,7 @@ case "$1" in
     openspot select "$name"
     list
     ;;
+  keep) sent "${route#share:}" ;;
   share) openspot route push "share:$setup" --title "$setup" ;;
   send)
     name=${route#share:}
