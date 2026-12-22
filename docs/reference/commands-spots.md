@@ -133,7 +133,7 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 ### spot add
 
-`openspot spot add [git url | folder | file.spot | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]`
+`openspot spot add [git url | folder | file.spot | file.setup | link to one spot | address of a spot on a server] [--name <words>] [--yes] [--replace | --keep-both]`
 
 Needs `spots`. Fails in a read. Any spot can run it.
 
@@ -147,6 +147,8 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 
 - A git spot comes at its newest commit. A source that `spots.lock` has already updates its spot.
 - With no source, it adds each spot of `spots.lock` that is missing, at its commit.
+- A `.setup` file adds a setup and the spots you don't have, without switching to it. With no `--yes`, it prints what each
+  spot can do and adds nothing. A spot comes from the Store when the Store has it from the same author, else from the file.
 - A link to one spot is an https address of a `.spot` file, or a GitHub link to a `.spot` folder, such as
   `https://github.com/owner/spots/tree/main/clock.spot`. Openspot adds it only when someone signed it, leaves it off
   the panel, and fetches it once. To take a newer version, add the link again.

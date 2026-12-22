@@ -44,13 +44,25 @@ extension SpotPackage {
     }
 
     public func zip(to file: URL) throws {
+        try zipped().write(to: file, options: .atomic)
+    }
+
+    func rooted(at new: String) throws -> SpotPackage {
+        guard let old = roots.first, old != new else { return self }
+        var package = try SpotPackage(files: files.map { File(path: new + $0.path.dropFirst(old.count), isExecutable: $0.isExecutable, contents: $0.contents) })
+        package.proof = proof
+        package.blobs = blobs
+        return package
+    }
+
+    func zipped() throws -> Data {
         guard roots.count == 1, let root = roots.first else { throw SpotError.fault("A .spot file holds one spot.") }
         var all = files(in: root).map { File(path: String($0.path.dropFirst(root.count + 1)), isExecutable: $0.isExecutable, contents: $0.contents) }
         if let proof {
             all.append(File(path: "\(SpotProof.folder)/\(SpotProof.fileName)", isExecutable: false, contents: Data(proof.text.utf8)))
             all += blobs.sorted { $0.key < $1.key }.map { File(path: "\(SpotProof.folder)/\(SpotProof.blobsName)/\(FileHash.blobName(of: $0.key))", isExecutable: false, contents: $0.value) }
         }
-        try ZipFile.data(of: all).write(to: file, options: .atomic)
+        return try ZipFile.data(of: all)
     }
 
     public static func holdsSpot(_ paths: [String]) -> Bool {

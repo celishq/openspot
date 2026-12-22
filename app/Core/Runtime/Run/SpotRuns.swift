@@ -61,6 +61,7 @@ public final class SpotRuns {
     public private(set) var runningSpot: String?
     @ObservationIgnored let clockWatch: DueWatch
     @ObservationIgnored var timers: SpotTimers
+    @ObservationIgnored private(set) var off: Set<String> = []
     @ObservationIgnored let timeline: Timeline
     @ObservationIgnored let timelineWatch: DueWatch
     @ObservationIgnored var timelineUse: Date?
@@ -172,7 +173,7 @@ public final class SpotRuns {
 
     nonisolated deinit {}
 
-    public func take(_ scan: ScanResult, menuBar: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = []) {
+    public func take(_ scan: ScanResult, menuBar: Set<String> = [], stamps: [String: FileStamp] = [:], unreviewed: Set<String> = [], off: Set<String> = []) {
         let scripts = scan.scripts
         self.unreviewed = unreviewed
         self.stamps = stamps
@@ -183,14 +184,11 @@ public final class SpotRuns {
         let owners = Dictionary(scan.spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for (id, run) in byID where !order.contains(id) {
             if let owner = OwnedSheet.owner(of: id), owner.sheet == .edit, owners[owner.spot] != nil, editor != nil { continue }
-            byID[id] = nil
-            turns[id] = nil
-            if run.isOpen { onReport(id, .closed) }
-            if floating.remove(id) != nil { onReport(id, .landed) }
-            run.close()
-            run.stopShows()
-            timeline.drop(reader: id)
+            if off.contains(id) { run.stopCalls() }
+            drop(run)
         }
+        let isOffChanged = off != self.off
+        self.off = off
         scripts.forEach { run(for: $0).scanned(stamps[$0.id]) }
         showMarks()
         showActs()
@@ -200,6 +198,32 @@ public final class SpotRuns {
         updateClock()
         runSchedule()
         showOfferedItems()
+        if isOffChanged { scheduleTimers() }
+    }
+
+    func restart(_ ids: Set<String>) {
+        for (id, run) in byID where ids.contains(id) {
+            run.stopCalls()
+            jobs[id]?.process.endJob()
+            drop(run)
+            dropScript(of: id)
+            cache.remove(of: id)
+            self.run(for: run.spot).scanned(stamps[id])
+        }
+        showMarks()
+        showActs()
+        updateClock()
+    }
+
+    private func drop(_ run: SpotRun) {
+        let id = run.spot.id
+        byID[id] = nil
+        turns[id] = nil
+        if run.isOpen { onReport(id, .closed) }
+        if floating.remove(id) != nil { onReport(id, .landed) }
+        run.close()
+        run.stopShows()
+        timeline.drop(reader: id)
     }
 
     public func run(for spot: Spot) -> SpotRun {
@@ -336,6 +360,10 @@ public final class SpotRuns {
         let next = order.flatMap { id in (byID[id]?.acts ?? []).map { (id: id, call: $0) } }.sorted { $0.call.started < $1.call.started }
         if !next.elementsEqual(acts, by: { $0.id == $1.id && $0.call === $1.call }) { acts = next }
         showRunning()
+    }
+
+    var runningNames: [String: String] {
+        byID.filter { $0.value.isOn || !$0.value.actCalls.isEmpty }.mapValues(\.spot.name)
     }
 
     func showRunning() {

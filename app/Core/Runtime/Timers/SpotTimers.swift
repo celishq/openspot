@@ -19,8 +19,8 @@ public struct SpotTimers: Equatable, Sendable {
         file.write(list)
     }
 
-    var next: Date? {
-        list.compactMap(\.at).min()
+    func next(holding off: Set<String>) -> Date? {
+        list.filter { !off.contains($0.spot) }.compactMap(\.at).min()
     }
 
     func of(_ spot: String) -> [SpotTimer] {
@@ -42,9 +42,10 @@ public struct SpotTimers: Equatable, Sendable {
         return true
     }
 
-    mutating func takeDue(at time: Date) -> [SpotTimer] {
-        let due = list.filter { $0.at.map { $0 <= time } == true }
-        if !due.isEmpty { list.removeAll { $0.at.map { $0 <= time } == true } }
+    mutating func takeDue(at time: Date, holding off: Set<String>) -> [SpotTimer] {
+        let isDue: (SpotTimer) -> Bool = { timer in !off.contains(timer.spot) && timer.at.map { $0 <= time } == true }
+        let due = list.filter(isDue)
+        if !due.isEmpty { list.removeAll(where: isDue) }
         return due.sorted { ($0.at ?? .distantFuture) < ($1.at ?? .distantFuture) }
     }
 }

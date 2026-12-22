@@ -69,6 +69,10 @@ public final class Toasts {
         leave(id)
     }
 
+    func settleAll() {
+        queue.filter { $0.settle != nil }.map(\.id).forEach(leave)
+    }
+
     public func pause() {
         guard !isHovered else { return }
         isHovered = true

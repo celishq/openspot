@@ -152,7 +152,7 @@ public struct ReviewSpot: Equatable, Sendable {
         ])
     }
 
-    private static func scan(of spot: SpotPackage) throws -> ScanResult {
+    static func scan(of spot: SpotPackage) throws -> ScanResult {
         let place = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-review-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: place) }
         try spot.add(to: place)
