@@ -104,6 +104,27 @@ final class CardStackTests: PanelCase {
         XCTAssertFalse(log("log").contains("approve"))
     }
 
+    func testReturnOpensTheRouteOfTheShownPageOverTheFirstSheet() async throws {
+        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\nroute=disk"))
+        XCTAssertTrue(key("right"))
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the sheet of the page") { self.model.openSheetID == "alerts" && self.run?.route == "disk" }
+        XCTAssertTrue(model.popPage())
+        XCTAssertNil(run?.route)
+        XCTAssertEqual(model.openSheetID, "alerts")
+    }
+
+    func testTheRouteOfAnOnlyPageOpensWithNoSheetBehindIt() async throws {
+        try await openPanel(pages: disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\nroute=disk"))
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the sheet of the page") { self.model.openSheetID == "alerts" && self.run?.route == "disk" }
+        XCTAssertFalse(model.popPage())
+    }
+
     func testAHeldKeyPressesNothing() async throws {
         try await openPanel()
 

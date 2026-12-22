@@ -57,14 +57,16 @@ first on the panel. With no alert, the card takes no room. Its top line shows wh
 in orange in the last minute.
 
 - To answer, click one of its buttons. Or select the card and press `⌘` Return for the main button, the last one, or `⌫`
-  for the other one. Return opens the Alerts sheet. Each button shows its key while you select the card.
+  for the other one. Return opens the alert's page, with all its words. Each button shows its key while you select the card.
 - To answer an alert with fields, press `⌘` Return or click Answer…. Its page opens in the sheet. Fill in the fields, then
   click its main button, or press `⌘` Return. A required field keeps the button off until you fill it in.
 - To dismiss an alert with no buttons, select it and press `⌫`. Or click it, then click Dismiss.
 - When more than one alert waits, dots show under the card. Press `←` or `→`, swipe with two fingers, or click a dot.
-- To see every alert that waits, open Alerts from the search. Its sheet lists what asks you, then what tells you, each
-  with its time. Select one and press Return to open its page. Its buttons show at the foot of the sheet: press
-  `⌘` Return for the main one, or press `↓` to select one and press Return. With none, it shows an example and the ways
+- After you answer on a page, the next alert takes its place. The last answer closes the sheet.
+- To see every alert that waits, go back from a page, or open Alerts from the search. Its sheet lists what asks you, then
+  what tells you, each with its time. Select one and press Return to open its page. Its buttons show at the foot of the
+  sheet: press `⌘` Return for the main one, or press `↓` to select one and press Return. With only one, the sheet is its
+  page. With none, it shows an example and the ways
   to send one.
 - When you take the card off the panel, a notification shows each alert that arrives. Click it to open the sheet.
 

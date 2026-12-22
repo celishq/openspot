@@ -8,8 +8,9 @@
  * alert that names no sender shows its question or title on the head line, beside its time. A tell is its head
  * line and its title, with no button.
  * ⌘ Return presses the main button and ⌫ the other one, or dismisses an alert that only tells, and Return opens the sheet. On an alert with a form,
- * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
- * the selected one show at the sheet's foot; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
+ * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. Return on the card opens the page of the shown alert, over the list when more wait. The sheet is the page of the only
+ * alert, or lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
+ * the selected one show at the sheet's foot. An answer in the sheet goes on to the next alert, and the last one closes it; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the channels this Mac made, which
  * take alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch.
  * The spot keeps the list in its data folder, since no server knows which channels are yours. An answer names the version of the alert you saw, and one
@@ -283,11 +284,6 @@ function senderLine(alert) {
   return [alert.from, alert.detail].filter(Boolean).join(" · ") || undefined
 }
 
-/** A count of a word, such as `2 asks`, or none when there is none. */
-function counted(count, word) {
-  return count ? `${count} ${word}${count === 1 ? "" : "s"}` : null
-}
-
 /** The words of the card's button that opens the page of an alert with a form, and of a row that opens its page. */
 const answerTitle = "Answer…"
 
@@ -319,9 +315,9 @@ function lacksField(alert) {
   return alert.form ? openspot.blocks(alert.form).some((block) => block.field !== undefined && block.required === "true" && !alert.draft[block.field]) : false
 }
 
-/** What a button of an alert sends, and whether it is on the alert's page. */
-function buttonData(alert, button, onPage) {
-  return { action: "choose", close: "false", "data.alert": alert.item, "data.button": button.id, "data.page": onPage ? "true" : undefined }
+/** What a button of an alert sends, and whether it is on the sheet. */
+function buttonData(alert, button, inSheet) {
+  return { action: "choose", close: "false", "data.alert": alert.item, "data.button": button.id, "data.sheet": inSheet ? "true" : undefined }
 }
 
 /** The button of an alert with a form on the card or its row, which opens its page in place of the buttons that send
@@ -341,18 +337,24 @@ function waitsForPage(alert, button, onPage) {
  * on the card shows only in the hint. */
 function answerButtons(alert, parent, place) {
   const onPage = place === "page"
-  const id = place === "row" ? `${alert.item}.entry` : alert.item
+  const inSheet = place !== "card"
+  const id = alert.item + { page: ".page", row: ".entry", card: "" }[place]
   if (!isAsk(alert)) {
     const look = { page: {}, row: { class: "grow" }, card: { class: "hidden hint:flex" } }[place]
-    return [{ button: `${id}.dismiss`, parent, ...look, title: dismissTitle, shortcut: shortcutOf("dismiss", place), ...buttonData(alert, {}, false) }]
+    return [{ button: `${id}.dismiss`, parent, ...look, title: dismissTitle, shortcut: shortcutOf("dismiss", place), ...buttonData(alert, {}, inSheet) }]
   }
   const blocks = alert.buttons.filter((button) => !waitsForPage(alert, button, onPage)).map((button) => {
     const isMain = button.role === "main"
     const style = [onPage ? null : "grow", isMain ? "bg-accent" : null, isMain && lacksField(alert) ? "opacity-40" : null].filter(Boolean).join(" ") || undefined
-    return { button: `${id}.${button.id}`, parent, class: style, title: button.title, shortcut: shortcutOf(button.role, place), ...buttonData(alert, button, onPage) }
+    return { button: `${id}.${button.id}`, parent, class: style, title: button.title, shortcut: shortcutOf(button.role, place), ...buttonData(alert, button, inSheet) }
   })
   if (onPage) return [blocks.at(-1), ...blocks.slice(0, -1)]
   return alert.form ? [...blocks, answerBlock(alert, parent, id)] : blocks
+}
+
+/** The id of the blocks of an alert's page, which can share a frame with its card. */
+function pageID(alert) {
+  return `${alert.item}.page`
 }
 
 /** The kinds of block that the view of an alert takes, since `openspot.blocks` keeps no order of keys. */
@@ -360,7 +362,7 @@ const viewKinds = ["button", "picture", "number", "text", "box"]
 
 /** The sender's own view of an alert, its ids made its own, with each of its buttons answering by its key. */
 function ownView(alert, parent, onPage) {
-  const id = alert.item
+  const id = onPage ? pageID(alert) : alert.item
   const buttons = Object.fromEntries(alert.buttons.map((button) => [button.id, button]))
   const blocks = openspot.blocks(alert.view).flatMap((block) => {
     const kind = viewKinds.find((word) => block[word] !== undefined)
@@ -417,7 +419,7 @@ function cardPage(alert, rows) {
   const isAlone = !isAsk(alert) && rows === 1
   const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} ${isAlone ? "truncate" : "line-clamp-2"}`, value: alert.title }
   return [
-    { box: id, parent: "alerts", class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
+    { box: id, parent: "alerts", route: id, class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
     { box: top, parent: id, class: isAlone ? "gap-0.5" : "gap-1" },
     ...headLine(alert, top, title),
     ...(alert.view ? [...ownView(alert, id, false), ...(isAsk(alert) ? [] : answerButtons(alert, id, "card"))] : [
@@ -462,33 +464,46 @@ function listRow(alert, group) {
   ].filter(Boolean)
 }
 
-/** The frame of the alerts: on the card a page for each in a stack, as tall as the tallest page, and on the sheet a
- * list of the asks, then the tells. */
+/** The list of the alerts in the sheet: the asks, then the tells, each under its head when both wait. */
+function alertList(alerts) {
+  const groups = [["asks", "Ask you", alerts.filter(isAsk)], ["tells", "Tell you", alerts.filter((alert) => !isAsk(alert))]].filter(([, , some]) => some.length)
+  const rows = groups.length > 1
+    ? groups.flatMap(([id, title, some]) => [...section(id, title), ...some.flatMap((alert) => listRow(alert, id))])
+    : alerts.flatMap((alert) => listRow(alert, "list"))
+  return [listBox({ class: "card:hidden" }), ...rows]
+}
+
+/** The frame of the alerts: on the card a page for each in a stack, as tall as the tallest page, and on the sheet the
+ * page of the only one, or the list of them. */
 function alertsFrame(alerts) {
-  const asks = alerts.filter(isAsk)
-  const tells = alerts.filter((alert) => !isAsk(alert))
-  const groups = [["asks", "Ask you", asks], ["tells", "Tell you", tells]].filter(([, , some]) => some.length)
   const rows = Math.max(...alerts.map(rowsOf))
+  const [only] = alerts
+  const isOnly = alerts.length === 1
   return [
-    { frame: "", rows: String(rows), detail: [counted(asks.length, "ask"), counted(tells.length, "tell")].filter(Boolean).join(" · "), class: "gap-inner" },
+    { frame: "", rows: String(rows), detail: isOnly ? [only.from, sheetTime(only)].filter(Boolean).join(" · ") : `${alerts.length} waiting`, class: "gap-inner" },
     { box: "alerts", role: "stack", class: "grow gap-section sheet:hidden" },
     ...alerts.flatMap((alert) => cardPage(alert, rows)),
-    listBox({ class: "card:hidden" }),
-    ...groups.flatMap(([id, title, some]) => [...section(id, title), ...some.flatMap((alert) => listRow(alert, id))]),
+    ...(isOnly ? pageBlocks(only) : alertList(alerts)),
   ]
 }
 
-/** The page of one alert: who sent it and its time left, its question and detail, its fields, then its buttons. */
+/** The page of one alert, under who sent it and its time. */
 function alertPage(alert) {
-  const id = alert.item
+  return [{ frame: "", title: alert.from, detail: sheetTime(alert), icon: alert.icon, class: "gap-inner" }, ...pageBlocks(alert)]
+}
+
+/** The blocks of an alert's page: its question or title and its detail, or its sender's own view, then its fields and its buttons. */
+function pageBlocks(alert) {
+  const id = pageID(alert)
+  const inPage = (block) => ({ ...block, parent: block.parent ?? id })
   return [
-    { frame: "", title: alert.from, detail: sheetTime(alert), icon: alert.icon, class: "gap-inner" },
-    ...(alert.view ? ownView(alert, undefined, true) : [
-      { text: `${id}.title`, class: "font-title", value: alert.title },
-      alert.detail ? { text: `${id}.detail`, class: "font-detail text-secondary", value: alert.detail } : null,
+    { box: id, class: "card:hidden gap-inner" },
+    ...(alert.view ? ownView(alert, id, true) : [
+      { text: `${id}.title`, parent: id, class: "font-title", value: alert.title },
+      alert.detail ? { text: `${id}.detail`, parent: id, class: "text-secondary", value: alert.detail } : null,
     ]),
-    ...(alert.form ? fieldBlocks(alert) : []),
-    ...(alert.view ? [] : [footBox(`${id}.foot`), ...answerButtons(alert, `${id}.foot`, "page")]),
+    ...(alert.form ? fieldBlocks(alert).map(inPage) : []),
+    ...(alert.view && isAsk(alert) ? [] : [inPage(footBox(`${id}.foot`)), ...answerButtons(alert, `${id}.foot`, "page")]),
   ].filter(Boolean)
 }
 
@@ -514,6 +529,17 @@ function emptyFrame() {
     footBox("foot"),
     { button: "settings", parent: "foot", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
   ]
+}
+
+/** Shows what comes after an alert that was answered in the sheet: the next one in its place, or the only one left, or
+ * the panel when none waits. A page whose alert is gone shows what the first sheet shows. */
+async function showNext(alert, place, input, env) {
+  const left = await waiting(env, Date.now())
+  if (left.some((one) => keyOf(one) === keyOf(alert))) return
+  if (!left.length) return env.route.close().catch(() => {})
+  if (!input["openspot.route"]) return
+  if (left.length === 1) return env.route.back({ root: true }).catch(() => {})
+  return env.route.push(keyOf(left[Math.min(place, left.length - 1)]), { replace: true }).catch(() => {})
 }
 
 /** Whether the spot's own sheet shows, so an empty list draws the page that says how to start. */
@@ -831,14 +857,19 @@ export default {
   async choose(input, env) {
     const alert = await pressed(input, env)
     if (!alert) return
+    const place = (await keptAlerts(env)).findIndex((one) => keyOf(one) === keyOf(alert))
+    const next = () => input["openspot.item.data.sheet"] === "true" ? showNext(alert, place, input, env) : undefined
     const buttons = buttonsOf(alert)
-    if (!buttons.length) return end(alert, { status: "closed", fields: {} }, "Dismissed", env)
+    if (!buttons.length) {
+      await end(alert, { status: "closed", fields: {} }, "Dismissed", env)
+      return next()
+    }
     const button = buttons.find((one) => one.id === input["openspot.item.data.button"])
     if (!button) return
     const fields = typed(alert, input, await kept(env, draftsKey, {}))
     if (button.role === "main" && lacksField({ ...alert, draft: fields })) return
     await end(alert, { button: button.id, status: "answered", fields }, `You chose ${button.title}`, env)
-    if (input["openspot.item.data.page"] === "true") await env.route.close().catch(() => {})
+    await next()
   },
   async draft(input, env) {
     const drafts = await kept(env, draftsKey, {})

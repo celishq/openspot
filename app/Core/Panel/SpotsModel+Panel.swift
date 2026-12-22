@@ -129,7 +129,7 @@ extension SpotsModel {
     }
 
     private func runShown(_ entry: Entry) {
-        if openWaiting(entry) { return }
+        if openWaiting(entry) || openStackPage(of: entry) { return }
         if content == .slash, entry.role == .command { return launch(entry, with: slash?.text ?? "") }
         run(seen: entry)
     }
