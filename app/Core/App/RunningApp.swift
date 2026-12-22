@@ -26,7 +26,10 @@ public protocol RunningApp: Sendable {
     func top(_ id: String, selects: Bool) async -> PanelPlace
     func takeOff(_ id: String) async -> Bool
     func searchSources() async -> [SearchSource]
-    func changeSearch(_ change: SearchChange) async -> [SearchSource]
+    func changeSearch(_ change: SearchChange) async throws -> [SearchSource]
+    func aliases() async -> [AliasStanding]
+    func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange
+    func remove(alias word: String) async throws -> Alias
     func openStore(_ id: String?, search: String?) async -> Bool
     func openStore(source text: String) async -> Bool
     func openStore(proposal: StoreProposal) async -> Bool
@@ -103,8 +106,20 @@ extension RunningApp {
         []
     }
 
-    public func changeSearch(_ change: SearchChange) async -> [SearchSource] {
+    public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
         []
+    }
+
+    public func aliases() async -> [AliasStanding] {
+        []
+    }
+
+    public func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange {
+        throw SpotError.failed(1, "Openspot cannot keep an alias here.")
+    }
+
+    public func remove(alias word: String) async throws -> Alias {
+        throw SpotError.failed(1, "Openspot has no alias `\(word)`.")
     }
 
     public func grant(_ id: String?, needs: [MacAccess]) async -> Bool {

@@ -47,7 +47,7 @@ public struct SettingRows: Equatable, Sendable {
 
     public func ownRows(of spot: String) -> [SettingRow] {
         let own: Set<SettingRow.Kind> = [.field, .text, .secret, .choice, .toggle, .files, .list, .form, .items]
-        return rows(of: spot).filter { row in own.contains(row.kind) && !SpotPlace.tiles.contains { $0.key == row.key } }
+        return rows(of: spot).filter { row in own.contains(row.kind) && row.key != ReservedSetting.alias && !SpotPlace.tiles.contains { $0.key == row.key } }
     }
 
     public func ownGroups(of spot: String) -> [[SettingRow]] {
@@ -62,6 +62,10 @@ public struct SettingRows: Equatable, Sendable {
 
     public func actionRows(of spot: String) -> [SettingRow] {
         rows(of: spot).filter(\.isChangeable)
+    }
+
+    public func aliasRow(of spot: String) -> SettingRow? {
+        row(SettingRow.item(ReservedSetting.alias, of: spot))
     }
 
     public func openRows(of spot: String, hasPanel: Bool) -> [SpotOpenRow] {

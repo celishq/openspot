@@ -119,6 +119,13 @@ public struct ConfigDocument: Equatable, Sendable {
         values[key] = value
     }
 
+    mutating func change(section name: String, _ work: (inout Table) -> Void) {
+        let place = sections.firstIndex { $0.name == name }
+        var table = place.map { sections.remove(at: $0) } ?? Table(name)
+        work(&table)
+        if !table.keys.isEmpty { sections.insert(table, at: place ?? sections.endIndex) }
+    }
+
     mutating func keep(_ value: Value?, as key: String, replacing isOwn: (Value) -> Bool) {
         if let value {
             if values[key] != value { set(key, to: value) }

@@ -147,6 +147,8 @@ extension SpotsModel {
             act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
         } else if case .group = action.kind {
             return
+        } else if action == .alias {
+            openAlias(of: target)
         } else if action == .hide {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind, let files = target.files {
@@ -247,7 +249,7 @@ extension SpotsModel {
     public func changeSetting(_ key: String, of id: String) -> Bool {
         guard let entry = entry(id), let run = runsByID[id] else { return false }
         if let act = GlobalKey.Act(setting: key) {
-            guard let page = runs.shortcutSheet, lastScan.offers(act, of: id) else { return false }
+            guard let page = runs.sheet(for: .shortcut), lastScan.offers(act, of: id) else { return false }
             return present(FlowSheet(spot: page, route: SettingRow.item(key, of: id), title: "Shortcut"))
         }
         if let field = entry.spot.settings.first(where: { $0.id == key && $0.isSecret }) {

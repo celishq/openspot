@@ -17,6 +17,7 @@ public enum SettingCall: NounCall {
     case registries([String])
     case stores([StoreAddress])
     case alertsServer(String?)
+    case alias(spot: String, word: String?)
 
     static let noun = CommandNoun("setting", verbs: [
         CommandVerb("get", "[--spot id] <key>") { words in
@@ -71,6 +72,7 @@ public enum SettingCall: NounCall {
     private static func removedKey(_ spot: String, _ key: String) -> SettingCall? {
         if spot == ReservedSetting.appSpot, AppSetting(rawValue: key)?.isKey == true { return .appKey(name: key, key: nil) }
         if key == ReservedSetting.panelShortcut { return .panelShortcut(spot: spot, key: nil) }
+        if key == ReservedSetting.alias { return .alias(spot: spot, word: nil) }
         return GlobalKey.Act(setting: key).map { .key(spot: spot, act: $0, key: nil) }
     }
 
@@ -135,6 +137,8 @@ public enum SettingCall: NounCall {
             return SettingCall.set(spot: spot, key: key, value: flag ? nil : ReservedSetting.hiddenAttachment)
         case ReservedSetting.panelShortcut:
             return changing(.panelShortcut(spot: spot, key: value), "sets a key of the panel")
+        case ReservedSetting.alias:
+            return changing(.alias(spot: spot, word: value), "changes an alias")
         case let key where GlobalKey.Act(setting: key) != nil:
             return changing(.key(spot: spot, act: GlobalKey.Act(setting: key) ?? .float, key: value), "sets a key of your Mac")
         default: return nil
@@ -152,6 +156,7 @@ public enum SettingCall: NounCall {
         case .place(_, let place, _): CallRule(use: .app, used: "changed \(place.change)")
         case .key, .panelShortcut, .appKey: CallRule(use: .app, used: "changed a key")
         case .turn(let toggle, _): CallRule(use: .app, used: toggle.used)
+        case .alias: CallRule(use: .app, used: "changed an alias")
         case .theme: CallRule(use: .app, used: "switched the theme")
         case .registries: CallRule(use: .app, used: "changed the handle registries")
         case .stores: CallRule(use: .app, used: "changed the stores")

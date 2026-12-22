@@ -354,6 +354,7 @@ public final class SpotsModel {
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
+    public internal(set) var aliasWords: [String: String] = [:]
     @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashIcon: Icon?
@@ -448,11 +449,11 @@ public final class SpotsModel {
 
     public func beginFirstLaunch() async {
         isFirstLaunch = true
-        if runs.firstLaunchSheet == nil { await reload() }
-        if let first = runs.firstLaunchSheet, isWarming {
+        if runs.sheet(for: .firstLaunch) == nil { await reload() }
+        if let first = runs.sheet(for: .firstLaunch), isWarming {
             pushFirst(first, moving: false) { [weak self] _ in self?.host.present() }
         } else {
-            if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
+            if let first = runs.sheet(for: .firstLaunch) { push(FlowSheet(spot: first)) }
             host.present()
         }
         do {

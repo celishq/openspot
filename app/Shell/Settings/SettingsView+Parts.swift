@@ -62,7 +62,7 @@ extension SettingsView {
     }
 
     @ViewBuilder
-    private func value(of row: SettingRow) -> some View {
+    func value(of row: SettingRow) -> some View {
         switch row.kind {
         case .key:
             keycaps(row)

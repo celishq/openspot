@@ -296,18 +296,18 @@ final class PanelSearchTests: PanelCase {
         model.panelWillShow()
         model.query = "ope"
         try await wait("the rows") { self.shown.contains("apps\napp") && self.shown.contains("openers") }
-        let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
-        let name = HiddenRow(spot: SpotsModel.spotNames.id, run: "openers", title: "Openers")
+        let row = SearchRow(spot: "apps", run: "app", title: "Openspot")
+        let name = SearchRow(spot: "openers", title: "Openers")
 
-        model.changeSearch(.hide(spot: row.spot, run: row.run))
-        model.changeSearch(.hide(spot: name.spot, run: name.run))
+        model.changeSearch(.hide(row))
+        model.changeSearch(.hide(name))
 
         try await wait("no hidden row") { !self.shown.contains("apps\napp") && !self.shown.contains("openers") }
         XCTAssertTrue(shown.contains("apps\nother"))
         XCTAssertEqual(model.runsByID["apps"]?.list.all.map(\.run), ["app", "other"])
         XCTAssertEqual(model.files.config.read().search.hidden, [row, name])
 
-        model.changeSearch(.unhide(spot: row.spot, run: row.run))
+        model.changeSearch(.unhide(row))
 
         try await wait("the row again") { self.shown.contains("apps\napp") }
         XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [name])
@@ -339,7 +339,7 @@ final class PanelSearchTests: PanelCase {
         XCTAssertTrue(model.handleKey(ActionKey(name: "k", isCommand: true)))
         model.pressMenu(row: try XCTUnwrap(model.menu?.shown.firstIndex { $0.title == CommandAction.hide.title }))
 
-        let row = HiddenRow(spot: "apps", run: "app", title: "Openspot")
+        let row = SearchRow(spot: "apps", run: "app", title: "Openspot")
         try await wait("no row") { !self.shown.contains("apps\napp") }
         XCTAssertEqual(model.hiddenSources.flatMap(\.hidden), [row])
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .unhide(row) })

@@ -3,8 +3,8 @@ import SwiftUI
 
 extension SettingsView {
     @ViewBuilder
-    func openItGroup(_ rows: [SpotOpenRow], _ item: HubListItem) -> some View {
-        if !rows.isEmpty {
+    func openItGroup(_ rows: [SpotOpenRow], alias: SettingRow?, _ item: HubListItem) -> some View {
+        if !rows.isEmpty || alias != nil {
             group("Open It") {
                 ForEach(rows) { row in
                     openLine(row, item)
@@ -14,8 +14,21 @@ extension SettingsView {
                             if isOver { model.pointPlace(place) } else { model.leavePlace(place) }
                         }))
                 }
+                if let alias {
+                    aliasLine(alias)
+                }
             }
         }
+    }
+
+    private func aliasLine(_ row: SettingRow) -> some View {
+        HStack(spacing: SpotTokens.pageValueGap) {
+            Text(row.title)
+            SettingsInfo(text: "A short word that puts this spot first when you type it in the search.")
+            Spacer(minLength: SpotTokens.pageTrailingGap)
+            value(of: row)
+        }
+        .settingsTarget(row.item, of: book)
     }
 
     private func openLine(_ row: SpotOpenRow, _ item: HubListItem) -> some View {

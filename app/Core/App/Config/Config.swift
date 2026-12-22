@@ -53,7 +53,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", Self.columnsKey, SearchChoices.orderKey, ActionOrder.section, Self.setupKey]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", Self.columnsKey, SearchChoices.orderKey, ActionOrder.section, Self.setupKey, Alias.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -186,13 +186,7 @@ public struct Config: Equatable, Sendable {
 
     mutating func order(actions ids: [String]?, for type: Thing.ContentType) {
         actionOrder.set(ids, for: type)
-        var table = kept.sections.first { $0.name == ActionOrder.section } ?? ConfigDocument.Table(ActionOrder.section)
-        table[type.rawValue] = ids.map(ConfigDocument.Value.strings)
-        if let index = kept.sections.firstIndex(where: { $0.name == ActionOrder.section }) {
-            kept.sections[index] = table
-        } else {
-            kept.sections.append(table)
-        }
+        kept.change(section: ActionOrder.section) { $0[type.rawValue] = ids.map(ConfigDocument.Value.strings) }
     }
 
     private static let setupKey = "setup"
@@ -252,8 +246,20 @@ public struct Config: Equatable, Sendable {
     }
 
     mutating func change(search work: (inout SearchChoices) -> Void) {
+        let before = search.aliases
         work(&search)
         if let order = search.order { kept.set(SearchChoices.orderKey, to: .strings(order)) }
+        if search.aliases != before { keep(search.aliases, over: before) }
+    }
+
+    private mutating func keep(_ aliases: [Alias], over before: [Alias]) {
+        let gone = Set(before.map(\.word)).subtracting(aliases.map(\.word))
+        kept.change(section: Alias.section) { table in
+            for key in table.keys where Alias.word(ofKey: key).map(gone.contains) == true { table[key] = nil }
+            for alias in aliases where !before.contains(alias) {
+                table[table.keys.first { Alias.word(ofKey: $0) == alias.word } ?? alias.key] = alias.value
+            }
+        }
     }
 
     public mutating func assign(_ trigger: Trigger?, to spot: String, act: GlobalKey.Act) {

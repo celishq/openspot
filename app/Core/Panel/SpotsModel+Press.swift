@@ -7,7 +7,7 @@ extension SpotsModel {
     }
 
     @discardableResult
-    func asOnePress<T>(_ work: () -> T) -> T {
+    func asOnePress<T>(_ work: () throws -> T) rethrows -> T {
         pressDepth += 1
         defer {
             if pressDepth == 1, frontAtEnd == .panel { bringFront() }
@@ -18,7 +18,7 @@ extension SpotsModel {
             pressDepth -= 1
             if pressDepth == 0 { pressChange = nil }
         }
-        return work()
+        return try work()
     }
 
     private func bringFront() {

@@ -83,6 +83,33 @@ offers = ["actions mine, search"]
 when = "isInStore"
 confirm = "Removing your spot from the Store."
 
+[scripts.aliases]
+main = "aliases.js"
+title = "Aliases"
+icon = "character.cursor.ibeam"
+detail = "Open things with a short word"
+keywords = ["alias", "nickname", "abbreviation", "short word", "rename"]
+starts = "alias"
+
+[scripts.aliases.uses]
+spots = "Lists your spots, to pick what an alias opens."
+
+[scripts.aliases.uses.app]
+"alias list" = "Shows your aliases."
+"alias add" = "Keeps the alias you type."
+"alias remove" = "Removes an alias."
+
+[scripts.aliases.on]
+"openspot.sheet.open" = true
+
+[scripts.aliases.actions.word]
+
+[scripts.aliases.actions.save]
+
+[scripts.aliases.actions.new]
+
+[scripts.aliases.actions.delete]
+
 [scripts.import]
 main = "import.sh"
 title = "Import"

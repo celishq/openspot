@@ -18,7 +18,10 @@ public struct SlashCommand: Equatable, Sendable {
     }
 
     private static func isCommand(_ word: Substring) -> Bool {
-        guard word.first == "/", let first = word.dropFirst().first, first.isLetter else { return false }
-        return word.dropFirst().allSatisfy { $0.isLetter || $0.isNumber || "-_.".contains($0) }
+        word.first == "/" && isWord(word.dropFirst())
+    }
+
+    static func isWord(_ word: Substring) -> Bool {
+        word.first?.isLetter == true && word.allSatisfy { $0.isLetter || $0.isNumber || "-_.".contains($0) }
     }
 }
