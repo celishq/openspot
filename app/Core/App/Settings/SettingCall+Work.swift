@@ -3,7 +3,7 @@ import Foundation
 extension SettingCall {
     private static func needed(by spot: String, in scripts: [Spot], config: Config) -> [Spot] {
         let byID = Dictionary(scripts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return [byID[spot]].compactMap { $0 }.reaching { $0.bindings.compactMap { byID[$0.spot] }.filter { !config.isOn($0) } }
+        return [byID[spot]].compactMap { $0 }.reaching { $0.bindings.compactMap { byID[$0.spot] }.filter { !config.setup.isOn($0) } }
     }
 
     func work(in context: CallContext) -> CommandAPI.Work? {

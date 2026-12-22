@@ -13,8 +13,8 @@ public struct SetupChange: Equatable, Sendable {
         self.changed = changed
     }
 
-    init(name: String, left: String, from now: Config, to next: Config, secrets: Set<String>, spots: [Spot]) {
-        let values = { (config: Config) in Set(config.settings.filter { !ReservedSetting.isReserved($0.key) }) }
+    init(name: String, left: String, from now: Setup, to next: Setup, secrets: Set<String>, spots: [Spot]) {
+        let values = { (setup: Setup) in Set(setup.settings.filter { !ReservedSetting.isReserved($0.key) }) }
         let stopped = Set(spots.filter { now.isOn($0) && !next.isOn($0) }.map(\.id))
         self.init(name: name, left: left, stopped: stopped, changed: Set(values(now).symmetricDifference(values(next)).map(\.spot)).union(secrets))
     }

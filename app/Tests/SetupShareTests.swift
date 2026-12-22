@@ -56,11 +56,11 @@ final class SetupShareTests: XCTestCase {
         XCTAssertEqual(read.name, "Work")
         XCTAssertEqual(read.parts.map(\.id), ["agenda", "rss"])
         XCTAssertEqual(try read.parts.map { try $0.package.get().checkedProof().last.handle }, ["alice", "alice"])
-        XCTAssertEqual(read.config.panel.columns, 8)
-        XCTAssertEqual(read.config.arrangement.isOnPanel(of: "agenda"), true)
-        XCTAssertEqual(read.config.keys.map(\.trigger.text), ["ctrl+option+a"])
-        XCTAssertEqual(read.config.settings, [KeptSetting(spot: "rss", key: "enabled", value: "false")])
-        XCTAssertEqual(read.config.theme, "Dusk")
+        XCTAssertEqual(read.setup.panel.columns, 8)
+        XCTAssertEqual(read.setup.arrangement.isOnPanel(of: "agenda"), true)
+        XCTAssertEqual(read.setup.keys.map(\.trigger.text), ["ctrl+option+a"])
+        XCTAssertEqual(read.setup.settings, [KeptSetting(spot: "rss", key: "enabled", value: "false")])
+        XCTAssertEqual(read.setup.theme, "Dusk")
         XCTAssertEqual(read.theme, "[dark]\nfill = 0.3\n")
         let asked = await app.asked
         XCTAssertEqual(asked, ["sign the spots of your setup"])
@@ -84,7 +84,7 @@ final class SetupShareTests: XCTestCase {
         let read = try SetupFile(contentsOf: file)
 
         XCTAssertEqual(read.parts.map(\.id), [])
-        XCTAssertFalse(read.config.text.contains("agenda"), read.config.text)
+        XCTAssertFalse(Config(read.setup).text.contains("agenda"), Config(read.setup).text)
     }
 
     func testWithNoAccountItSaysWhatToDo() async throws {

@@ -23,13 +23,13 @@ public struct SetupFile: Sendable {
     private static let spotsName = "spots"
 
     public let name: String
-    public let config: Config
+    public let setup: Setup
     public let theme: String?
     public let parts: [Part]
 
-    init(name: String, config: Config, theme: String?, packages: [SpotPackage]) throws {
+    init(name: String, setup: Setup, theme: String?, packages: [SpotPackage]) throws {
         self.name = name
-        self.config = config.sent
+        self.setup = setup.sent
         self.theme = theme
         parts = try packages.map { package in
             guard let root = package.roots.first else { throw SpotError.fault("This file holds no spot.") }
@@ -45,8 +45,8 @@ public struct SetupFile: Sendable {
         }
         guard let part = try text(Self.partName) else { throw unread }
         let config = Config(document: try ConfigDocument(text: part))
-        name = try SetupFolder.checked(config.setup ?? url.deletingPathExtension().lastPathComponent)
-        self.config = config.sent
+        name = try SetupFolder.checked(config.setupName ?? url.deletingPathExtension().lastPathComponent)
+        setup = config.setup.sent
         theme = try text(Self.themeName)
         parts = try zip.entries.filter { $0.path.hasPrefix(Self.spotsName + "/") && $0.path.hasSuffix("." + SpotPackage.fileExtension) }.map { entry in
             let root = URL(fileURLWithPath: entry.path).lastPathComponent
@@ -67,9 +67,7 @@ public struct SetupFile: Sendable {
     }
 
     func write(to url: URL) throws {
-        var config = config
-        config.set(setup: name)
-        let files = [SpotPackage.File(path: Self.partName, isExecutable: false, contents: Data(config.text.utf8))]
+        let files = [SpotPackage.File(path: Self.partName, isExecutable: false, contents: Data(Config(setup, named: name).text.utf8))]
             + (theme.map { [SpotPackage.File(path: Self.themeName, isExecutable: false, contents: Data($0.utf8))] } ?? [])
             + parts.map { SpotPackage.File(path: "\(Self.spotsName)/\($0.root)", isExecutable: false, contents: $0.contents) }
         let data = try ZipFile.data(of: files)

@@ -40,7 +40,7 @@ final class SetupsSpotTests: BuiltInCase {
         XCTAssertEqual(output.items.filter(\.isOn).map(\.run), ["Main"])
         try await setups.perform("next", timeout: 60)
 
-        XCTAssertEqual(file.read().setup, "Work")
+        XCTAssertEqual(file.read().setupName, "Work")
         XCTAssertEqual(effects(), ["route pop", "notify Work"])
     }
 
@@ -60,11 +60,11 @@ final class SetupsSpotTests: BuiltInCase {
         await app.run("Mic", as: "mic")
 
         _ = try await setups.answer("press", input: "input.openspot.item=Work\n", timeout: 60)
-        XCTAssertEqual(file.read().setup, "Off")
+        XCTAssertEqual(file.read().setupName, "Off")
         XCTAssertEqual(effects().last, "route push ask:Work --title Work")
         try await setups.perform("stop", page: "ask:Work", timeout: 60)
 
-        XCTAssertEqual(file.read().setup, "Work")
+        XCTAssertEqual(file.read().setupName, "Work")
     }
 
     func testATakenNameKeepsTheFormOpen() async throws {
@@ -73,7 +73,7 @@ final class SetupsSpotTests: BuiltInCase {
         let output = try await setups.answer("create", input: "input.openspot.route=new\ninput.name=work\n", timeout: 60)
 
         XCTAssertEqual(output.fields.map { $0.block.value("field") }, ["name", "empty"])
-        XCTAssertEqual(file.read().setup, "Work")
+        XCTAssertEqual(file.read().setupName, "Work")
     }
 
     func testAMissingSpotIsCountedAndCanLeaveTheSetup() async throws {

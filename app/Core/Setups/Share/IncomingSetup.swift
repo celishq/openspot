@@ -45,20 +45,20 @@ public struct IncomingSetup: Sendable {
         guard clash != nil || clashes.isEmpty else {
             throw SpotError.failed(1, "You have another spot named \(ListFormatter.localizedString(byJoining: clashes.map(\.name))). Add `--replace` to move yours to the Trash, or `--keep-both` to keep each.")
         }
-        var config = file.config
+        var setup = file.setup
         var added: [String] = []
         var faults = refused.map { "\($0.name): \($0.words)" }
         for spot in spots {
             do {
                 guard let landed = try await spot.install(clash, in: places) else { continue }
-                for (old, new) in landed where old != new { config.rename(spot: old, to: new) }
+                for (old, new) in landed where old != new { setup.rename(spot: old, to: new) }
                 added.append(spot.name)
             } catch {
                 faults.append("\(spot.name): \((error as? SpotError)?.reason ?? error.localizedDescription)")
             }
         }
-        if let theme = file.theme, let name = config.theme { config.set(theme: try themes.add(theme, as: name)) }
-        let name = try SetupFolder(places: places).add(file.name, config)
+        if let theme = file.theme, let name = setup.theme { setup.theme = try themes.add(theme, as: name) }
+        let name = try SetupFolder(places: places).add(file.name, setup)
         let spots = added.isEmpty ? "" : ", with \(ListFormatter.localizedString(byJoining: added))"
         return "Added the setup \(name)\(spots). To switch to it, run `openspot setup use '\(name)'`.\n" + faults.map { "Left out \($0)\n" }.joined()
     }

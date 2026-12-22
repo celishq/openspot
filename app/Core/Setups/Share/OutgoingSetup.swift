@@ -20,7 +20,7 @@ struct OutgoingSetup: Sendable {
     }
 
     let name: String
-    let config: Config
+    let setup: Setup
     let items: [Item]
     let places: AppPlaces
     let themes: ThemeFolder
@@ -30,7 +30,7 @@ struct OutgoingSetup: Sendable {
         let scan = setups.scan()
         let found = scan.find(name)
         let isInUse = found?.isInUse ?? (scan.items.isEmpty && name.caseInsensitiveCompare(SetupFolder.firstName) == .orderedSame)
-        let part = isInUse ? places.config.read().setupPart : try setups.read(name)
+        let part = isInUse ? places.config.read().setup : try setups.read(name)
         let own = try places.spots.scanOwn().files.filter { !$0.spots.isEmpty }.map { Item(id: $0.id, scripts: $0.spots) }
         for id in left where !own.contains(where: { $0.holds(id) }) {
             throw SpotError.failed(1, "The setup \(name) sends no spot \(id). Run `openspot setup share \(name) --dry-run` to see each one.")
@@ -42,10 +42,10 @@ struct OutgoingSetup: Sendable {
         sent += sent.reaching { item in offered.filter(item.calls) }
         items = sent.sorted { $0.spot.name.localizedStandardCompare($1.spot.name) == .orderedAscending }
         let unsent = Set(own.filter { !sent.contains($0) }.flatMap(\.scripts).map(\.id))
-        var config = part.sent
-        config.forget { unsent.contains($0) }
+        var setup = part.sent
+        setup.forget { unsent.contains($0) }
         self.name = found?.name ?? SetupFolder.firstName
-        self.config = config
+        self.setup = setup
         self.places = places
         self.themes = themes
     }
@@ -70,11 +70,11 @@ struct OutgoingSetup: Sendable {
                 throw SpotError.failed(1, "Openspot cannot send \(item.spot.name). \((error as? SpotError)?.reason ?? error.localizedDescription)\nTo leave it out, add `--without \(item.id)`.")
             }
         }
-        return try SetupFile(name: name, config: config, theme: try readTheme(), packages: packages)
+        return try SetupFile(name: name, setup: setup, theme: try readTheme(), packages: packages)
     }
 
     private func readTheme() throws -> String? {
-        guard let theme = config.theme, let found = themes.scan().find(theme), !found.isBuiltIn, let file = found.file else { return nil }
+        guard let theme = setup.theme, let found = themes.scan().find(theme), !found.isBuiltIn, let file = found.file else { return nil }
         return try String(contentsOf: file, encoding: .utf8)
     }
 }
