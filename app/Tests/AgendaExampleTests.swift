@@ -297,18 +297,35 @@ final class AgendaExampleTests: RepoSpotsCase {
             let face = output.face
             let joins = face.parts.filter { $0.id.hasPrefix("join:") }
             try await agenda.perform("join:event:Soon", timeout: 30)
-            try await agenda.perform("call-copy:event:On", timeout: 30)
 
             XCTAssertEqual(joins.map(\.id), ["join:event:On", "join:event:Soon"])
             XCTAssertEqual(face.node("join:event:On")?.parent, "row1")
             XCTAssertEqual(face.node("join:event:Soon")?.parent, "row3")
             XCTAssertEqual(face.faults, [])
             XCTAssertEqual(try self.read("opened", in: folder), "https://zoom.us/j/soon\n")
-            let calls = output.actions.filter { $0.id.hasPrefix("call-") }
-            XCTAssertEqual(calls.map(\.id), ["call-join:event:On", "call-copy:event:On"])
-            XCTAssertEqual(calls.map(\.title), ["Join call", "Copy Call Link"])
-            XCTAssertEqual(calls.map(\.scope), [.spot, .spot])
-            XCTAssertTrue(try self.calls(in: folder).contains("act|clipboard copy|https://meet.google.com/on"))
+        }
+    }
+
+    func testTheMenuOfARowOffersACallOnlyWhenTheRowHasOneAlsoWhileACallIsOn() async throws {
+        let agenda = try spot(named: "Agenda")
+        try await withPrivateHome { folder in
+            try self.fakeOpenspot(in: folder)
+            let event = { (id: String, start: TimeInterval, meeting: String?) in
+                "item=event:\(id)\ntitle=\(id)\nstart=\(self.iso(start))\nend=\(self.iso(start + 1800))\n" + (start < 0 ? "value=true\n" : "") + (meeting.map { "meeting=\($0)\n" } ?? "") + "\n"
+            }
+            try [event("On", -60, "https://meet.google.com/on"), event("Plain", 300, nil)]
+                .joined().write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
+
+            let output = try await agenda.items(timeout: 30)
+            let shown = agenda.taking(output)
+            let titles = { (run: String) in
+                let item = try XCTUnwrap(output.items.first { $0.run == run })
+                return try XCTUnwrap(ActionMenu(spot: shown, item: item)).rows.map(\.title)
+            }
+
+            XCTAssertEqual(try titles("event:On"), ["Open", "Join call", "Copy Call Link", "Choose calendars"])
+            XCTAssertEqual(try titles("event:Plain"), ["Open", "Choose calendars"])
+            XCTAssertEqual(try titles("reminder:R1"), ["Open", "Choose calendars"])
         }
     }
 
