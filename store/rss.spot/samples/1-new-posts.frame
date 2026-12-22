@@ -1,18 +1,29 @@
 frame=
-detail=A quieter way to plan your week
+class=gap-inner
+detail=3 unread
 
-item=add
-title=Add feed
-icon=plus.circle.fill
-pin=top
-action=route push new --title "New feed"
+box=list
+role=list
+recents=false
+new=new
+class=card:hidden
+
+button=new
+title=New feed
+shortcut=cmd+n
+scope=spot
+close=false
+placeholder=Feed link to add
 
 item=i1
+parent=list
 title=A quieter way to plan your week
 detail=Field Notes · 12m ago
 icon=dot.radiowaves.up.forward
 url=https://fieldnotes.example.com/plan-your-week
 data.link=https://fieldnotes.example.com/plan-your-week
+color=accent
+selected=true
 
 box=i1-peek
 role=peek
@@ -35,6 +46,7 @@ class=line-clamp-12
 value=Most plans fail on Wednesday. Here is a way to plan that leaves room for the day you did not see coming, with three lists and one rule.
 
 item=i2
+parent=list
 title=The bakery that runs on a spreadsheet
 detail=Small Shops Weekly · 1h ago
 icon=dot.radiowaves.up.forward
@@ -62,11 +74,13 @@ class=line-clamp-12
 value=Every loaf, every order and every oven slot lives in one shared sheet. The owner explains why she never moved to an app.
 
 item=i3
+parent=list
 title=Release 4.2: faster sync and dark icons
 detail=Tinker Blog · 3h ago
 icon=dot.radiowaves.up.forward
 url=https://tinker.example.com/release-4-2
 data.link=https://tinker.example.com/release-4-2
+color=accent
 
 box=i3-peek
 role=peek
@@ -89,6 +103,7 @@ class=line-clamp-12
 value=Sync now starts in half the time, icons follow the dark look, and the old export menu is gone.
 
 item=i4
+parent=list
 title=Why trains run late in the fall
 detail=Rail Desk · 1d ago
 icon=dot.radiowaves.up.forward
@@ -115,3 +130,36 @@ parent=i4-peek
 class=line-clamp-12
 value=Wet leaves on the rails cut the grip of a wheel. Crews spray the track with a sand gel each night from October.
 
+item=i5
+parent=list
+title=On keeping a small workshop
+detail=Long Essays
+icon=dot.radiowaves.up.forward
+url=https://essays.example.com/workshop
+data.link=https://essays.example.com/workshop
+color=accent
+
+box=i5-peek
+role=peek
+parent=i5
+class=flex-col gap-inner
+
+text=i5-head
+parent=i5-peek
+class=font-title
+value=On keeping a small workshop
+
+text=i5-head-meta
+parent=i5-peek
+class=font-detail text-secondary
+value=Long Essays
+
+box=foot
+class=card:hidden gap-inner pt-4
+
+button=read-all
+parent=foot
+title=Mark all 3 as read
+shortcut=cmd+return
+confirm=Marking all as read.
+close=false
