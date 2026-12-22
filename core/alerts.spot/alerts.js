@@ -412,14 +412,14 @@ function headLine(alert, parent, title) {
 
 /** The page of an alert on the card: its head line, then its question or title, with its detail under one of one line
  * when the page has room, or the sender's own view, then the buttons of an ask. The hint names the key that dismisses a tell. */
-function cardPage(alert, rows) {
+function cardPage(alert, rows, isOnly) {
   const id = alert.item
   const top = `${id}.top`
   const buttons = `${id}.buttons`
   const isAlone = !isAsk(alert) && rows === 1
   const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} ${isAlone ? "truncate" : "line-clamp-2"}`, value: alert.title }
   return [
-    { box: id, parent: "alerts", route: id, class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
+    { box: id, parent: "alerts", route: isOnly ? undefined : id, class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
     { box: top, parent: id, class: isAlone ? "gap-0.5" : "gap-1" },
     ...headLine(alert, top, title),
     ...(alert.view ? [...ownView(alert, id, false), ...(isAsk(alert) ? [] : answerButtons(alert, id, "card"))] : [
@@ -480,16 +480,21 @@ function alertsFrame(alerts) {
   const [only] = alerts
   const isOnly = alerts.length === 1
   return [
-    { frame: "", rows: String(rows), detail: isOnly ? [only.from, sheetTime(only)].filter(Boolean).join(" · ") : `${alerts.length} waiting`, class: "gap-inner" },
+    { ...(isOnly ? pageHead(only) : { frame: "", detail: `${alerts.length} waiting`, class: "gap-inner" }), rows: String(rows) },
     { box: "alerts", role: "stack", class: "grow gap-section sheet:hidden" },
-    ...alerts.flatMap((alert) => cardPage(alert, rows)),
+    ...alerts.flatMap((alert) => cardPage(alert, rows, isOnly)),
     ...(isOnly ? pageBlocks(only) : alertList(alerts)),
   ]
 }
 
-/** The page of one alert, under who sent it and its time. */
+/** The head of a sheet that shows one alert: who sent it and its time, under the name of the spot. */
+function pageHead(alert) {
+  return { frame: "", detail: [alert.from, sheetTime(alert)].filter(Boolean).join(" · "), class: "gap-inner" }
+}
+
+/** The page of one alert over the list. */
 function alertPage(alert) {
-  return [{ frame: "", title: alert.from, detail: sheetTime(alert), icon: alert.icon, class: "gap-inner" }, ...pageBlocks(alert)]
+  return [pageHead(alert), ...pageBlocks(alert)]
 }
 
 /** The blocks of an alert's page: its question or title and its detail, or its sender's own view, then its fields and its buttons. */
@@ -519,37 +524,34 @@ function guide() {
   const steps = [["ask", "checkmark.circle", "Approve a deploy with one press"], ["tell", "bell", "Hear when a long job is done"], ["anywhere", "cloud", "From this Mac, a server or a CI job"]]
   return [
     { frame: "", class: "gap-0" },
-    { box: "head", class: "gap-1.5 px-1.5 pt-2", children: [{ text: "title", class: "font-heading", value: "Let your programs ask you" }] },
-    { box: "steps", class: "gap-3 px-1.5 pt-4", children: steps.map(([id, icon, words]) => ({ box: id, class: "flex-row items-center gap-3", children: [
+    { box: "head", class: "card:hidden gap-1.5 px-1.5 pt-2", children: [{ text: "title", class: "font-heading", value: "Let your programs ask you" }] },
+    { box: "steps", class: "card:hidden gap-3 px-1.5 pt-4", children: steps.map(([id, icon, words]) => ({ box: id, class: "flex-row items-center gap-3", children: [
       { picture: `${id}-icon`, class: "size-4 shrink-0 text-accent", value: icon },
       { text: `${id}-words`, class: "grow", value: words },
     ] })) },
-    { box: "end", class: "gap-inner pt-4", children: [
+    { box: "end", class: "card:hidden gap-inner pt-4", children: [
       { button: "settings", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
       { button: "copy", title: "Copy a Command for This Mac", "data.command": macCommand, close: "false" },
     ] },
   ]
 }
 
-/** Shows what comes after an alert that was answered in the sheet: the next one in its place, or the only one left, or
- * the panel when none waits. A page whose alert is gone shows what the first sheet shows. */
+/** Shows what comes after an alert that was answered in the sheet: the next one in its place, or the only one left. With
+ * none left, the empty frame closes the sheet. */
 async function showNext(alert, place, input, env) {
   const left = await waiting(env, Date.now())
   if (left.some((one) => keyOf(one) === keyOf(alert))) return
-  if (!left.length) return env.route.close().catch(() => {})
-  if (!input["openspot.route"]) return
+  if (!left.length || !input["openspot.route"]) return
   if (left.length === 1) return env.route.back({ root: true }).catch(() => {})
   return env.route.push(keyOf(left[Math.min(place, left.length - 1)]), { replace: true }).catch(() => {})
 }
 
-/** Whether the spot's own sheet shows, so an empty list draws the page that says how to start. */
-async function sheetShows(input, env) {
-  if (input["openspot.event"] === "openspot.sheet.open") return true
-  return openspot.blocks(await env.panel.state())[0]?.sheet === "alerts"
-}
+/** Whether the sheet opened with no alert, so it shows how to start until one comes. */
+let opensEmpty = false
 
 /** The frame of the card and the sheet, after a read of the server at each open of the panel and each minute it's open. The
- * page of one alert, whose route is its card id, shows only that alert. */
+ * page of one alert, whose route is its card id, shows only that alert. With none, the frame is empty, which closes the
+ * sheet, unless the sheet opened with none. */
 async function frame(input, env, reads) {
   if (reads || openings.includes(input["openspot.event"])) await read(env)
   const now = Date.now()
@@ -558,8 +560,9 @@ async function frame(input, env, reads) {
   const alerts = (await waiting(env, now)).map((alert) => ({ ...shown(alert, now), draft: drafts[keyOf(alert)] || {} }))
   const routed = route ? alerts.find((alert) => alert.item === route) : undefined
   if (routed) return alertPage(routed)
-  if (!alerts.length || route) return route || (await sheetShows(input, env)) ? guide() : [{ frame: "" }]
-  return alertsFrame(alerts)
+  opensEmpty = !alerts.length && (opensEmpty || input["openspot.event"] === "openspot.sheet.open")
+  if (alerts.length) return alertsFrame(alerts)
+  return opensEmpty ? guide() : [{ frame: "" }]
 }
 
 // Channels

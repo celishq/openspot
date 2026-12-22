@@ -293,7 +293,8 @@ final class AlertsTests: PanelCase {
 
         XCTAssertTrue(key("return", isCommand: true))
         try await wait("the sheet of the alert") { self.model.openSheetID == "alerts" && self.sheetPart("local.note.field.note") != nil }
-        XCTAssertEqual(run?.sheetState.title, "CI")
+        XCTAssertEqual(run?.sheetState.title, "Alerts")
+        XCTAssertEqual(run?.sheetState.subtitle?.hasPrefix("CI · "), true)
         XCTAssertEqual(run?.panel?.tree.node("local.note.label.note")?.block.value("value"), "Note")
         XCTAssertEqual(sheetPart("local.note.page.approve")?.key, ActionKey(text: "cmd+return"))
         XCTAssertTrue(run?.panel?.tree.node("local.note.page.approve")?.block.value("class")?.contains("opacity-40") == true)
@@ -493,13 +494,42 @@ final class AlertsTests: PanelCase {
         XCTAssertTrue(key("return"))
 
         try await wait("the page") { self.model.openSheetID == "alerts" && self.pageShows(id) }
-        XCTAssertEqual(run?.sheetState.title, "CI")
+        XCTAssertEqual(run?.sheetState.title, "Alerts")
+        XCTAssertEqual(run?.sheetState.subtitle?.hasPrefix("CI · "), true)
         XCTAssertEqual(run?.panel?.tree.node("\(id).page.detail")?.block.value("value"), "412 tests")
         XCTAssertEqual(model.openParts?.parts.last?.title, "Dismiss")
         XCTAssertTrue(key("return", isCommand: true))
         try await wait("the sheet closes") { self.model.openSheetID == nil }
         let listed = try await alerts(["list"])
         XCTAssertNil(values(of: listed)["id"])
+    }
+
+    func testTheLastDismissKeepsItsPageWhileTheSheetClosesAndItsCardIsGone() async throws {
+        try await openPanel()
+        let id = "local.\(try await tell(fyi))"
+        try await selectAlerts(pages: 1)
+        XCTAssertTrue(key("return"))
+        try await wait("the page") { self.model.openSheetID == "alerts" && self.pageShows(id) }
+        XCTAssertNil(run?.route)
+        host.heldEnds = []
+
+        XCTAssertTrue(key("return", isCommand: true))
+
+        try await wait("the sheet closes") { self.model.openSheetID == nil }
+        XCTAssertNotNil(model.closingSheet?.page.panel?.tree.node("\(id).page"))
+        XCTAssertNil(placement())
+        let ends = host.heldEnds ?? []
+        host.heldEnds = nil
+        ends.forEach { $0() }
+    }
+
+    func testTheGuideTakesNoRoomOnThePanel() async throws {
+        try await openPanel()
+        model.press("alerts")
+
+        try await wait("the guide") { self.sheetPart("settings") != nil }
+
+        XCTAssertNil(placement())
     }
 
     func testAlertsFromTheSearchWithOneAlertIsItsPage() async throws {

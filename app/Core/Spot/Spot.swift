@@ -425,14 +425,14 @@ public struct Spot: Equatable, Sendable {
         newActionID.flatMap { id in frameActions.first { $0.id == id } ?? self.commands.first { $0.id == id }.map(CommandAction.command) }
     }
 
-    public func taking(_ output: Frame) -> Spot {
+    public func taking(_ output: Frame, shape: CardShape? = nil) -> Spot {
         var command = self
         command.frameActions = output.actions
         command.openTitle = output.openTitle
         command.pick = output.pick
         command.keepsRecent = output.keepsRecent
         command.newActionID = output.newActionID
-        command.shape = output.shape
+        command.shape = shape ?? output.shape
         if showsState { command.kind = output.kind }
         return command
     }

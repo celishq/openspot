@@ -3,6 +3,7 @@ import Foundation
 extension SpotsModel {
     func takeShape(of id: String) {
         let run = runsByID[id]
+        if run?.isEmptied == true { return leaveEmptied(id) }
         guard movesShape(of: id) else {
             if !leavingCards.contains(id) { run?.landState() }
             return
@@ -15,6 +16,15 @@ extension SpotsModel {
                 run?.landState()
             })
         }
+    }
+
+    private func leaveEmptied(_ id: String) {
+        guard let run = runsByID[id] else { return }
+        run.isEmptied = false
+        snap { updateVisible() }
+        leave(id)
+        run.landState()
+        run.forgetAnswer()
     }
 
     private func movesShape(of id: String) -> Bool {

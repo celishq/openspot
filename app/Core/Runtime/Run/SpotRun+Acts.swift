@@ -53,6 +53,14 @@ extension SpotRun {
     }
 
     public var shownState: SpotState {
+        showing(state)
+    }
+
+    public var shownCardState: SpotState {
+        showing(cardState)
+    }
+
+    private func showing(_ state: SpotState) -> SpotState {
         guard let call = acts.first else { return state }
         return state.showing(title: call.status?.title, detail: call.status?.detail)
     }
