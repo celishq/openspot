@@ -2317,7 +2317,7 @@ final class SpotsModelTests: PanelCase {
 
         model.runSelected()
 
-        XCTAssertEqual(model.runsByID["calc"]?.calls.contains(where: \.isAct), true)
+        XCTAssertEqual(model.runsByID["calc"]?.calls.contains { $0.kind == .work }, true)
     }
 
     func testAProgramIsAskedOnceTypingPausesWithTheNewestQuery() async throws {

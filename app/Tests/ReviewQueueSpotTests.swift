@@ -201,6 +201,22 @@ final class ReviewQueueSpotTests: PanelCase {
         XCTAssertNil(reopened.first { $0.value("item") == cups.id })
     }
 
+    func testTheSheetListsEachSpotOfTheStoreUnderTheReleases() async throws {
+        let cups = try await publish("cups")
+        let mugs = try await publish("mugs")
+        try await openPanel()
+        try await wait("the count") { self.count() == "2" }
+        try await queue("approve", ["openspot.item": cups.id])
+        let places = try places()
+        try await places.defaultStore(in: places.config.read()).copy.refresh(network: XCTUnwrap(places.network), now: Date(), within: 0)
+
+        let shown = try await rows()
+        let row = try XCTUnwrap(shown.first { $0.value("detail") == "In the Store" })
+        XCTAssertEqual(row.value("item"), "cups")
+        XCTAssertEqual(row.value("title"), "Cups")
+        XCTAssertTrue(shown.contains { $0.value("item") == mugs.id })
+    }
+
     func testRejectAndRemoveWithNoReasonAskForItAndSendNothing() async throws {
         let cups = try await publish("cups")
         try await openPanel()

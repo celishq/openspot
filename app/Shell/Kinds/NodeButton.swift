@@ -121,7 +121,7 @@ private struct ButtonDrawing: View {
                 .padding(.horizontal, SpotTokens.padding)
                 .padding(.vertical, SpotTokens.chipPaddingY)
                 .fixedSize()
-                .spotFill(isSolid: call != nil, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: Capsule())
+                .spotFill(isSolid: call != nil, strength: SpotTheme.selectedFill, in: Capsule())
                 .spotHover(isOnSolid: call != nil, in: Capsule())
                 .contentShape(Capsule())
         case .bare:
@@ -192,7 +192,7 @@ private struct ButtonDrawing: View {
         keyed(words(part.label, font: SpotType.body.weight(.medium)))
             .padding(.horizontal, SpotTokens.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .spotFill(isSolid: isActive, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
+            .spotFill(isSolid: isActive, strength: SpotTheme.selectedFill, in: shape)
             .spotHover(isOnSolid: isActive, in: shape)
             .contentShape(shape)
     }
@@ -214,6 +214,7 @@ private struct CardButtonFill: ViewModifier {
     let tone: MetricValue.Tone?
     let isSolid: Bool
     let shape: SpotRoundShape
+    @Environment(\.spotIsOnSolid) private var isOnSolid
 
     func body(content: Content) -> some View {
         if let tone {
@@ -224,8 +225,8 @@ private struct CardButtonFill: ViewModifier {
                 .contentShape(shape)
         } else {
             content
-                .spotFill(isSolid: isSolid, otherwise: SpotTheme.ink.opacity(SpotTheme.selectedFill), in: shape)
-                .spotHover(isOnSolid: isSolid, in: shape)
+                .spotFill(isSolid: isSolid, strength: SpotTheme.selectedFill, in: shape)
+                .spotHover(isOnSolid: isSolid != isOnSolid, in: shape)
                 .contentShape(shape)
         }
     }

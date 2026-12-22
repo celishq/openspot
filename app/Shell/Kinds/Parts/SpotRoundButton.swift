@@ -29,17 +29,17 @@ struct SpotRoundButton: View {
                         .frame(width: side, height: side)
                 }
             }
-                .spotFill(isSolid: act != nil || look == .strong, otherwise: fill, in: Circle())
+                .spotFill(isSolid: act != nil || look == .strong, strength: strength, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(act == nil ? label : "Stop")
     }
 
-    private var fill: SpotColor {
+    private var strength: Double {
         switch look {
-        case .plain: SpotTheme.ink.opacity(SpotTheme.control)
-        case .strong, .bare: .clear
+        case .plain: SpotTheme.control
+        case .strong, .bare: 0
         }
     }
 }

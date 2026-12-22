@@ -105,7 +105,7 @@ async function frame(env, { asks }) {
     { button: "reveal", parent: "items", title: "Show in Finder", shortcut: "cmd+shift+r" },
     { button: "remove", parent: "items", title: "Remove from Store" },
     ...rows.map((release) => ({ item: release.event, parent: "items", title: nameOf(release), detail: `${ageOf(release)} · ${originOf(release)}`, icon: "shippingbox", ...marks[release.verdict], hides: "remove" })),
-    ...store.filter((spot) => spot.store).map((spot) => ({ item: spot.item, parent: "items", title: spot.title, detail: "In the Store", icon: "bag", hides: ["approve", "reject", "reveal"] })),
+    ...store.filter((spot) => spot.store).map((spot) => ({ item: spot.id, parent: "items", title: spot.name, detail: "In the Store", icon: "bag", hides: ["approve", "reject", "reveal"] })),
   ]
 }
 

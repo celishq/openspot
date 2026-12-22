@@ -2,7 +2,7 @@
 . "$OPENSPOT_SH"
 
 # The setups, with the one in use checked, or a short guide while there is none. Return switches to a setup. The one in use
-# can't be deleted, so its row hides Move to Trash. When a spot that the switch would stop is running, a page asks first.
+# can't be deleted, so its row hides Move to Trash. When a spot that the switch would stop is running or waits for an answer, a page asks first.
 
 # Prints the button that opens the form of a new setup, in the box $1 when it is given.
 new_button() {

@@ -6,7 +6,7 @@ extension SpotRun {
 
     func track(_ call: ScriptCall) {
         calls.append(call)
-        guard call.isAct else { return }
+        guard call.kind != .read else { return }
         actCalls.append(call)
         Task { [weak self, sleep = runs.clock.sleep] in
             var left = Self.actPause
@@ -25,10 +25,15 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.clock.now()
-        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }
+        let shown = actCalls.filter { says($0) || $0.kind == .work && time.timeIntervalSince($0.started) >= Self.actPause }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
+    }
+
+    var openWork: OpenWork? {
+        if isOn || actCalls.contains(where: { $0.kind == .work || says($0) }) { return OpenWork(name: spot.name) }
+        return actCalls.isEmpty ? nil : OpenWork(name: spot.name, waits: true)
     }
 
     func says(_ call: ScriptCall) -> Bool {

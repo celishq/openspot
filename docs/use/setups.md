@@ -17,7 +17,7 @@ You're now in the new setup, and Setups shows it checked. What you had before is
 Search for the setup's name and press Return, or press Return on it in Setups. To go through your setups with a
 shortcut, open the Settings of Setups with `⌘,`, and give Next Setup a key. With no setups yet, it opens Setups.
 
-If a spot that the switch stops is running, such as a recording, Setups names it and asks first. To go on, press Switch
+If a spot that the switch stops is running, such as a recording, or waits for your answer, Setups names it and asks first. To go on, press Switch
 Anyway.
 
 ## What each setup keeps

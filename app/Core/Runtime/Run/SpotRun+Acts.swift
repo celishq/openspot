@@ -105,7 +105,7 @@ extension SpotRun {
     }
 
     func startWaitingFiles() {
-        guard !waitingFiles.isEmpty, !calls.contains(where: \.isAct) else { return }
+        guard !waitingFiles.isEmpty, !calls.contains(where: { $0.kind == .work }) else { return }
         let (message, pipe) = waitingFiles.removeFirst()
         act(message, key: Self.cardKey, as: Act(ended: pipe?.ended), pipe: pipe)
     }

@@ -85,7 +85,7 @@ final class SetupCallTests: PanelCase {
         let time = ISO8601DateFormatter().string(from: clock.time.addingTimeInterval(60))
         try await call("timer", "add", time, "wake", as: "clip")
         model.runs.byID["clip"]?.trigger(Message("wake"), key: "wake")
-        try await wait("Clip runs") { self.model.runs.runningNames["clip"] != nil }
+        try await wait("Clip runs") { self.model.runs.openWork["clip"] != nil }
 
         let held = try await call("setup", "use", "Main")
         XCTAssertTrue(held.errors.contains("Clip is running"), held.errors)
@@ -93,7 +93,7 @@ final class SetupCallTests: PanelCase {
         try await call("setup", "use", "Main", "--yes")
         XCTAssertNil(model.runsByID["clip"])
         XCTAssertEqual(model.toasts.front?.note.words, "1 timer waits in Work until you switch back.")
-        try await wait("Clip ends") { self.model.runs.runningNames["clip"] == nil }
+        try await wait("Clip ends") { self.model.runs.openWork["clip"] == nil }
     }
 
     func testASpotWhoseSettingsDifferStartsAgainWithNoCache() async throws {
@@ -111,11 +111,24 @@ final class SetupCallTests: PanelCase {
         XCTAssertTrue(model.runsByID["rss"] === rss)
     }
 
+    func testASpotThatWaitsForAnAnswerHoldsTheSwitchAndSaysSo() async throws {
+        try script("asks", toml: "title = 'Asks'\n\n[actions.ask]\ntimeout = '1h'", "cat >/dev/null; [ \"$1\" = ask ] && exec sleep 60; exit 0")
+        await model.reload()
+        model.runs.byID["asks"]?.trigger(Message("ask"), key: "ask")
+        try await wait("the ask") { self.model.runs.openWork["asks"]?.waits == true }
+
+        let held = try await call("setup", "new", "Home", "--empty")
+        XCTAssertTrue(held.errors.contains("Asks waits for your answer, and the switch stops it."), held.errors)
+
+        try await call("setup", "new", "Home", "--empty", "--yes")
+        try await wait("the ask ends") { self.model.runs.openWork["asks"] == nil }
+    }
+
     func testARunningSpotHoldsTheSwitchUntilThePersonSaysYes() async throws {
         try script("mic", toml: "title = 'Mic'\n\n[actions.record]\ntitle = 'Record'", "cat >/dev/null; [ \"$1\" = record ] && exec sleep 60; exit 0")
         await model.reload()
         model.runs.byID["mic"]?.trigger(Message("record"), key: "record")
-        try await wait("the recording") { self.model.runs.runningNames["mic"] != nil }
+        try await wait("the recording") { self.model.runs.openWork["mic"] != nil }
 
         let held = try await call("setup", "new", "Home", "--empty")
         XCTAssertEqual(held.code, 1)
@@ -125,7 +138,7 @@ final class SetupCallTests: PanelCase {
         let made = try await call("setup", "new", "Home", "--empty", "--yes")
         XCTAssertEqual(made.code, 0, made.errors)
         XCTAssertNil(model.runsByID["mic"])
-        try await wait("the recording ends") { self.model.runs.runningNames["mic"] == nil }
+        try await wait("the recording ends") { self.model.runs.openWork["mic"] == nil }
     }
 
     func testTheListNamesASpotOfThePanelThatIsGone() async throws {

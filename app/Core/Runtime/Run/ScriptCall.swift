@@ -10,6 +10,10 @@ public final class ScriptCall: Identifiable {
         case stopped
     }
 
+    public enum Kind: Sendable {
+        case read, work, wait
+    }
+
     public let id = UUID()
     public let handler: String
     public let started: Date
@@ -20,11 +24,11 @@ public final class ScriptCall: Identifiable {
     @ObservationIgnored var halt: () -> Void = {}
     @ObservationIgnored private(set) var heard = 0
 
-    public let isAct: Bool
+    public let kind: Kind
 
-    init(handler: String, isAct: Bool, isAsking: Bool, key: String, started: Date) {
+    init(handler: String, kind: Kind, isAsking: Bool, key: String, started: Date) {
         self.handler = handler
-        self.isAct = isAct
+        self.kind = kind
         self.isAsking = isAsking
         self.key = key
         self.started = started

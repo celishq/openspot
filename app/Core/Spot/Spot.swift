@@ -196,6 +196,10 @@ public struct Spot: Equatable, Sendable {
         self.actions.first { $0.id == handler }?.timeout
     }
 
+    func waits(on handler: String) -> Bool {
+        timeout(of: handler) != nil
+    }
+
     public func icon(of command: String) -> Icon {
         Icon(text: self.commands.first { $0.id == command }?.icon) ?? .symbol(self.symbol)
     }

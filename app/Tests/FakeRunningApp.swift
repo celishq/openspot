@@ -54,14 +54,14 @@ actor FakeRunningApp: RunningApp {
         running = nil
     }
 
-    private var runningNames: [String: String] = [:]
+    private var openWork: [String: OpenWork] = [:]
 
     func run(_ name: String, as id: String) {
-        runningNames[id] = name
+        openWork[id] = OpenWork(name: name)
     }
 
-    func prepareSwitch() -> [String: String] {
-        runningNames
+    func prepareSwitch() -> [String: OpenWork] {
+        openWork
     }
 
     func offer(_ needed: [Spot], of spot: String) {}
