@@ -29,7 +29,7 @@ struct OutgoingSetup: Sendable {
         let setups = SetupFolder(places: places)
         let scan = setups.scan()
         let found = scan.find(name)
-        let isInUse = found?.isInUse ?? (scan.items.isEmpty && name.caseInsensitiveCompare(SetupFolder.firstName) == .orderedSame)
+        let isInUse = found?.isInUse ?? (name.caseInsensitiveCompare(scan.nameNow) == .orderedSame)
         let part = isInUse ? places.config.read().setup : try setups.read(name)
         let own = try places.spots.scanOwn().files.filter { !$0.spots.isEmpty }.map { Item(id: $0.id, scripts: $0.spots) }
         for id in left where !own.contains(where: { $0.holds(id) }) {
@@ -44,7 +44,7 @@ struct OutgoingSetup: Sendable {
         let unsent = Set(own.filter { !sent.contains($0) }.flatMap(\.scripts).map(\.id))
         var setup = part.sent
         setup.forget { unsent.contains($0) }
-        self.name = found?.name ?? SetupFolder.firstName
+        self.name = found?.name ?? scan.nameNow
         self.setup = setup
         self.places = places
         self.themes = themes

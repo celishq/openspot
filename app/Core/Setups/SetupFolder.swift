@@ -2,7 +2,6 @@ import Foundation
 
 public struct SetupFolder: Sendable {
     static let folderName = "setups"
-    static let firstName = "Main"
     private static let fileExtension = "toml"
 
     public let url: URL
@@ -53,7 +52,7 @@ public struct SetupFolder: Sendable {
     func add(_ name: String, _ part: Setup) throws -> String {
         let base = try Self.checked(name)
         return try lock.hold {
-            if config.read().setupName == nil { try config.change { $0.set(setupName: firstName(in: scan())) } }
+            if config.read().setupName == nil { try config.change { $0.set(setupName: scan().nameNow) } }
             let scan = scan()
             let free = NameRule.free(base) { scan.find($0) != nil }
             try write(part, as: free)
@@ -87,7 +86,7 @@ public struct SetupFolder: Sendable {
             }
             try trash(file(of: found.name))
             try secrets.remove(setup: found.name)
-            try endAlone()
+            try returnToPlainConfig()
             return found.name
         }
     }
@@ -96,18 +95,14 @@ public struct SetupFolder: Sendable {
         guard config.read().setupName != nil else { return }
         try lock.hold {
             try settleTokens()
-            try endAlone()
+            try returnToPlainConfig()
         }
     }
 
-    private func endAlone() throws {
+    private func returnToPlainConfig() throws {
         guard scan().items.map(\.isInUse) == [true] else { return }
         try config.change { $0.set(setupName: nil) }
         try secrets.endSetups()
-    }
-
-    private func firstName(in scan: SetupScan) -> String {
-        NameRule.free(Self.firstName) { scan.find($0) != nil }
     }
 
     public func forget(where isGone: (String) -> Bool) throws {
@@ -150,11 +145,12 @@ public struct SetupFolder: Sendable {
             try settleTokens()
             var change = SetupChange(name: "", left: "", stopped: [], changed: [])
             var copies: Bool?
-            var left = Self.firstName
+            var left = ""
             try config.change { now in
-                left = now.setupName ?? firstName(in: scan(inUse: nil))
+                let scan = scan(inUse: now.setupName)
+                left = scan.nameNow
                 now.arrangement.name(installed.map(\.id))
-                guard var (name, part, copiesSecrets) = try next(now.setup, scan(inUse: now.setupName)) else {
+                guard var (name, part, copiesSecrets) = try next(now.setup, scan) else {
                     change = SetupChange(name: left, left: left, stopped: [], changed: [])
                     return
                 }
