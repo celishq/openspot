@@ -18,13 +18,25 @@ final class AlertsSettingsTests: PanelCase {
         try await super.setUp()
         try model.files.account.keep(try DemoAccount.alice.key())
         model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, api: api)
-        serve("/alerts", body: "")
+        let data = configFolder.appendingPathComponent("data/alerts", isDirectory: true)
+        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+        try Data("[{\"id\":\"c1\",\"name\":\"CI\",\"notify\":true},{\"id\":\"c2\",\"name\":\"Home server\",\"notify\":false}]".utf8).write(to: file)
         let used = Date().addingTimeInterval(-7200).formatted(.iso8601)
-        serve("/alerts/senders", body: "item=CI\nmade=2026-12-20T10:00:00Z\nused=\(used)\nnotify=true\n\nitem=Home server\nmade=2026-12-19T10:00:00Z\nnotify=false\n")
+        serve("/alerts/channels/c1", body: "frame=\nname=CI\nused=\(used)\n")
+        serve("/alerts/channels/c2", body: "frame=\nname=Home server\n")
         takeCalls(mac: Mac(clipboard: board))
         await model.reload()
         model.openSettings(at: .page(.spotOf("alerts")))
-        try await wait("the senders") { self.titles("senders") == ["CI", "Home server"] }
+        try await wait("the channels") { self.titles("channels") == ["CI", "Home server"] }
+    }
+
+    private var file: URL {
+        configFolder.appendingPathComponent("data/alerts/channels.json")
+    }
+
+    private func names() throws -> [String] {
+        let list = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]]
+        return list?.compactMap { $0["name"] as? String } ?? []
     }
 
     private var book: SettingsBook {
@@ -54,34 +66,35 @@ final class AlertsSettingsTests: PanelCase {
     }
 
     private func item(_ title: String) throws -> SpotItem {
-        try XCTUnwrap(book.settingItems["alerts/senders"]?.items.first { $0.title == title })
+        try XCTUnwrap(book.settingItems["alerts/channels"]?.items.first { $0.title == title })
     }
 
     private func row(_ setting: String) throws -> SettingRow {
         try XCTUnwrap(book.rows.row("alerts/\(setting)"))
     }
 
-    func testSettingsListTheSendersOfTheServerEachWithItsNotifySwitchAndSayHowThisMacReads() async throws {
+    func testSettingsListTheChannelsOfThisMacEachWithItsNotifySwitchAndSayHowThisMacReads() async throws {
         try await wait("this Mac") { self.titles("delivery") == ["This Mac"] }
-        let read = try XCTUnwrap(asked("/alerts/senders").first)
+        let read = try XCTUnwrap(asked("/alerts/channels/c1").first)
         XCTAssertTrue(read.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
 
         XCTAssertEqual(try item("CI").isOn, true)
         XCTAssertEqual(try item("Home server").isOn, false)
         XCTAssertEqual(try item("CI").subtitle, "Sent 2 h ago")
         XCTAssertEqual(try item("Home server").subtitle, "Never sent")
-        XCTAssertEqual(try row("senders").detail?.isEmpty, false)
+        XCTAssertEqual(try row("channels").detail?.isEmpty, false)
         XCTAssertEqual(book.settingItems["alerts/delivery"]?.items.first?.subtitle, "When you open the panel")
         XCTAssertNil(book.settingItems["alerts/delivery"]?.remove)
-        XCTAssertEqual(book.settingItems["alerts/senders"]?.remove?.id, "sender-remove")
-        XCTAssertNotNil(book.settingItems["alerts/senders"]?.new)
+        XCTAssertEqual(book.settingItems["alerts/channels"]?.remove?.id, "channel-remove")
+        XCTAssertNotNil(book.settingItems["alerts/channels"]?.new)
     }
 
     func testAddAsksForANameThenShowsTheTokenOnceAndCopiesACommandThatSendsAnAlert() async throws {
-        serve("/alerts/senders", body: "token=abc.def\n")
-        try await wait("the rows") { self.book.rows.row("alerts/senders") != nil }
+        serve("/alerts/channels", body: "id=c3\ntoken=abc.def\n")
+        serve("/alerts/channels/c3", body: "frame=\nname=Deploys\n")
+        try await wait("the rows") { self.book.rows.row("alerts/channels") != nil }
 
-        model.addItem(to: try row("senders"))
+        model.addItem(to: try row("channels"))
         try await wait("the name form") { self.model.settingsForm?.draft.form.fields.map(\.name) == ["name"] }
         XCTAssertEqual(model.settingsForm?.draft.form.save, "Add")
         model.setSettingsFormValue("Deploys", for: "name")
@@ -89,7 +102,7 @@ final class AlertsSettingsTests: PanelCase {
 
         try await wait("the token") { self.model.settingsForm?.draft.form.save == "Copy Command" }
         let draft = try XCTUnwrap(model.settingsForm?.draft)
-        XCTAssertEqual(draft.form.title, "Deploys can send alerts")
+        XCTAssertEqual(draft.form.title, "Deploys can take alerts")
         XCTAssertEqual(draft.form.fields.map(\.label), ["Copy it now: it shows only once."])
         XCTAssertEqual(draft.form.fields.map(\.name), ["command"])
         XCTAssertTrue(draft.form.isReadOnly)
@@ -100,28 +113,42 @@ final class AlertsSettingsTests: PanelCase {
         try await wait("the copy") { self.board.text().hasPrefix("curl ") }
         XCTAssertTrue(board.text().hasSuffix(" \(api)/alerts/abc.def"), board.text())
         try await wait("the form closes") { self.model.settingsForm == nil }
+        XCTAssertEqual(try names(), ["CI", "Home server", "Deploys"])
+        try await wait("the new row") { self.titles("channels") == ["CI", "Home server", "Deploys"] }
     }
 
-    func testRemoveRemovesTheSenderAfterItsToast() async throws {
-        serve("/alerts/senders/Home%20server")
-        try await wait("the rows") { self.book.rows.row("alerts/senders") != nil }
+    func testRemoveRemovesTheChannelAfterItsToast() async throws {
+        serve("/alerts/channels/c2")
+        try await wait("the rows") { self.book.rows.row("alerts/channels") != nil }
 
-        model.remove(try item("Home server"), from: try row("senders"))
+        model.remove(try item("Home server"), from: try row("channels"))
         let toast = try XCTUnwrap(model.toasts.queue.first { $0.note.fix == .wait })
-        XCTAssertEqual(toast.note.words, "Removing the sender.")
-        XCTAssertTrue(asked("/alerts/senders/Home%20server").isEmpty)
+        XCTAssertEqual(toast.note.words, "Removing the channel.")
+        XCTAssertTrue(asked("/alerts/channels/c2").allSatisfy { $0.httpMethod == "GET" })
         model.toasts.dismiss(toast.id)
 
-        try await wait("the delete") { self.asked("/alerts/senders/Home%20server").first?.httpMethod == "DELETE" }
+        try await wait("the delete") { self.asked("/alerts/channels/c2").contains { $0.httpMethod == "DELETE" } }
+        try await wait("the list") { (try? self.names()) == ["CI"] }
+        try await wait("the rows without it") { self.titles("channels") == ["CI"] }
     }
 
-    func testTheSwitchOfASenderTurnsItsNotify() async throws {
-        serve("/alerts/senders/Home%20server")
-        try await wait("the rows") { self.book.rows.row("alerts/senders") != nil }
+    func testTheSwitchOfAChannelTurnsItsNotifyOnThisMac() async throws {
+        serve("/alerts/channels/c2")
+        try await wait("the rows") { self.book.rows.row("alerts/channels") != nil }
 
-        model.flip(try item("Home server"), of: try row("senders"))
+        model.flip(try item("Home server"), of: try row("channels"))
 
-        try await wait("the switch") { self.asked("/alerts/senders/Home%20server").first?.httpMethod == "PATCH" }
-        XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/senders/Home%20server").first)), "notify=true\n")
+        try await wait("the switch") { (try? self.item("Home server").isOn) == true }
+        XCTAssertTrue(asked("/alerts/channels/c2").allSatisfy { $0.httpMethod == "GET" })
+    }
+
+    func testAChannelThatTheServerDoesNotHaveSaysSoAndStaysInTheList() async throws {
+        serve("/alerts/channels/c2", 404, body: "{\"error\":\"The channel is gone.\"}")
+
+        model.closeHub()
+        model.openSettings(at: .page(.spotOf("alerts")))
+
+        try await wait("the words") { (try? self.item("Home server").subtitle) == "Not on the server" }
+        XCTAssertEqual(try names(), ["CI", "Home server"])
     }
 }

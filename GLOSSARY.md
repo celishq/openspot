@@ -31,7 +31,7 @@ Openspot
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
 | alert       | What a program, such as a coding agent, asks or tells you on the Alerts card, until you answer or dismiss it. |
-| sender      | A name and a token of your account that sends you alerts from anywhere, such as a server or a CI job. You add and remove senders in the Settings of Alerts. |
+| channel     | A named place of yours that takes alerts from anywhere, such as from a server or a CI job, by its token. You add and remove channels in the Settings of Alerts, and each shows on the Mac that made it. |
 | toast       | A short message under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
 | Arrange     | The action that opens the Hub, where you choose which spots sit on the panel, and where.    |
