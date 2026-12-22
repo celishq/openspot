@@ -22,7 +22,7 @@ final class SetupsSpotTests: BuiltInCase {
     func testTheSheetIsAGuideWithNewSetupUntilThereIsOne() async throws {
         let output = try await setups.items(timeout: 60)
 
-        XCTAssertEqual(words("title", in: output), "A panel for each part of your day")
+        XCTAssertEqual(words("guide.title", in: output), "A panel for each part of your day")
         XCTAssertEqual(words("new", in: output), "New Setup")
         XCTAssertEqual(output.items.map(\.title), [])
     }
@@ -89,7 +89,7 @@ final class SetupsSpotTests: BuiltInCase {
         let output = try await setups.answer("delete", input: "input.openspot.item=Main\n", timeout: 60)
 
         XCTAssertEqual(output.items.map(\.title), [])
-        XCTAssertEqual(words("title", in: output), "A panel for each part of your day")
+        XCTAssertEqual(words("guide.title", in: output), "A panel for each part of your day")
         XCTAssertNil(file.read().setupName)
     }
 

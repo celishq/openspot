@@ -405,7 +405,7 @@ final class Timeline: Sendable {
     private func keep(_ peek: [TextBlock], of id: String, in place: URL) -> String {
         let old = peek.first?.value(BlockKind.peek.word)
         let new = "peek-\(id)"
-        let head = TextBlock(fields: [.init(key: BlockKind.peek.word, value: new), .init(key: BlockKind.roleKey, value: "peek"), .init(key: ViewNode.parentKey, value: id)] + (peek.first?.fields.dropFirst().filter { $0.key != ViewNode.parentKey && $0.key != BlockKind.roleKey } ?? []))
+        let head = BoxRole.peek.box(new, [(ViewNode.parentKey, id)] + (peek.first?.fields.dropFirst().filter { $0.key != ViewNode.parentKey && $0.key != BoxRole.key }.map { ($0.key, $0.value) } ?? []))
         let parts = peek.dropFirst().filter { $0.fields.first?.key != BlockKind.button.word || !$0.values(PeekAct.key).isEmpty || Self.holdsGroup($0, in: peek) }.map { block in
             TextBlock(fields: block.fields.map { field in
                 if field.key == ViewNode.parentKey, field.value == old { return .init(key: field.key, value: new) }

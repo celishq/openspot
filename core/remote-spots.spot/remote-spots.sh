@@ -28,25 +28,14 @@ move_kept() {
   rm -f "$moved"
 }
 
-# Prints one step of how remote spots work: its symbol, then its words.
-step() {
-  printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3\n' "$1"
-  printf '\npicture=%s-icon\nparent=%s\nclass=size-4 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-words\nparent=%s\nclass=grow\nvalue=%s\n' "$1" "$1" "$3"
-}
-
 # Prints the first page while you have no server: what a remote spot is, how you add one, then Add a server.
 guide_page() {
-  printf 'frame=\ndetail=\nclass=gap-0\n'
-  printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
-  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Bring a server’s spots to your panel\n'
-  printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
-  step server network 'Add a server by its address'
-  step pick square.grid.2x2 'Choose one of the spots it runs'
-  step name character.cursor.ibeam 'Name it, and it’s your remote spot'
-  step send paperplane 'What you type goes to that server'
-  printf '\nbox=end\nclass=gap-inner pt-4\n'
-  printf '\nbutton=add\nparent=end\ntitle=Add a server\nclass=bg-accent\nshortcut=return\nclose=false\n'
+  printf 'frame=\ndetail=\n\nbox=guide\nrole=guide\ntitle=Bring a server’s spots to your panel\n'
+  openspot_item server 'Add a server by its address' '' network parent=guide
+  openspot_item pick 'Choose one of the spots it runs' '' square.grid.2x2 parent=guide
+  openspot_item name 'Name it, and it’s your remote spot' '' character.cursor.ibeam parent=guide
+  openspot_item send 'What you type goes to that server' '' paperplane parent=guide
+  printf '\nbutton=add\nparent=guide\ntitle=Add a server\nclass=bg-accent\nshortcut=return\nclose=false\n'
 }
 
 # Prints the first page: a row for each server, with its count of spots or why it can't be read, then Add a server….

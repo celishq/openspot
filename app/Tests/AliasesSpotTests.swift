@@ -56,7 +56,7 @@ final class AliasesSpotTests: PanelCase {
         try chooseSetAlias()
 
         try await type("gh")
-        XCTAssertEqual(part("title")?.title, "GitHub")
+        XCTAssertEqual(part("guide.title")?.title, "GitHub")
         XCTAssertNil(part("taken"))
         XCTAssertTrue(model.handleKey(ActionKey(name: "return")))
 

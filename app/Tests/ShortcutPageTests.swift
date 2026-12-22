@@ -51,7 +51,7 @@ final class ShortcutPageTests: PanelCase {
         XCTAssertTrue(model.changeSetting("key.today", of: "notes"))
         try await wait("the recording") { self.model.openSheetID == Self.page && self.model.recording == "key" }
         XCTAssertEqual(model.flow.current?.route, "notes/key.today")
-        XCTAssertEqual(model.openParts?.parts.first { $0.id == "detail" }?.title, "They run Today from any app.")
+        XCTAssertEqual(model.openParts?.parts.first { $0.id == "guide.detail" }?.title, "They run Today from any app.")
 
         model.record(code: 17, modifiers: .option)
         try await wait("the keys") { self.keyField?.value == "option+t" && self.model.runsByID[Self.page]?.calls.isEmpty == true && self.model.openParts?.selectedPart?.id == "save" }

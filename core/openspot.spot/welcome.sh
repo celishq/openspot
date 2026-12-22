@@ -85,16 +85,13 @@ welcome() {
 # Prints the key page: the chosen key, or the key that opens Openspot, then Use this key and Record another key. With an argument, the field records at once.
 keys() {
   shown=$(chosen)
-  printf 'frame=key\nclass=gap-0\n'
-  heading 'Choose your key'
-  lead 'It opens Openspot from any app.'
-  printf '\nbox=body\nclass=pt-3\n'
+  printf 'frame=key\n\nbox=guide\nrole=guide\ntitle=Choose your key\ndetail=It opens Openspot from any app.\n'
+  printf '\nbox=body\nparent=guide\nclass=pt-3\n'
   printf '\nfield=key\nparent=body\nclass=h-32\ntype=shortcut\n'
   openspot_kv value "${shown:-$now}"
   if [ -n "${1-}" ]; then printf 'recording=true\n'; else printf 'recording=false\n'; fi
-  buttons
-  printf '\nbutton=use\nparent=end\ntitle=Use this key\nclass=bg-accent\nclose=false\n'
-  printf '\nbutton=record\nparent=end\ntitle=Record another key\nshortcut=backspace\nclose=false\n'
+  printf '\nbutton=use\nparent=guide\ntitle=Use this key\nclass=bg-accent\nclose=false\n'
+  printf '\nbutton=record\nparent=guide\ntitle=Record another key\nshortcut=backspace\nclose=false\n'
 }
 
 # Prints the last page: the two things to try, a spot of your own and a change by your agent, then Start using Openspot.

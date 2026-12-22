@@ -41,14 +41,11 @@ public struct SharedSpot: Equatable, Sendable {
 
     private var frame: String {
         let files = fileCount.map { $0 == 1 ? "1 file" : "\($0) files" }
-        var blocks = [
-            RootKey.block([.init(key: "class", value: "gap-0")]),
-            TextBlock("box", "head", [("class", "gap-2 px-1.5 pt-3")]),
-            TextBlock("text", "heading", [("parent", "head"), ("class", "font-heading"), ("value", isReady ? "Ready to share" : "Preparing to share")]),
-            TextBlock("text", "lead", [
-                ("parent", "head"), ("class", "font-subheading text-secondary"),
-                ("value", isReady ? "Drag the file, or paste it." : "Openspot is making the file. A spot with a view takes about half a minute the first time.")
-            ]),
+        let heading = SheetHeading(
+            title: isReady ? "Ready to share" : "Preparing to share",
+            lead: isReady ? "Drag the file, or paste it." : "Openspot is making the file. A spot with a view takes about half a minute the first time."
+        )
+        var blocks = heading.blocks + [
             TextBlock("box", "body", [("class", "pt-5")]),
             TextBlock("box", "pack", [("parent", "body"), ("class", "bg-inset rounded-card p-3 gap-2")]),
             TextBlock("box", "file-room", [("parent", "pack"), ("class", "py-1")]),
