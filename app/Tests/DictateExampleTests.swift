@@ -351,4 +351,38 @@ final class DictateExampleTests: RepoSpotsCase {
         XCTAssertEqual(middle, "left 0.5000 8 275 32 150 | top 0.6000 525 660 150 32\n")
         XCTAssertEqual(old, "bottom 0.5000 425 8 150 32 | bottom 0.5000 425 8 150 32\n")
     }
+
+    func testThePillStaysOnAClickAndFollowsAPullWithNoJump() async throws {
+        func pull(_ kept: String, _ points: Int...) async throws -> String {
+            try await helper(["pull", kept] + points.map(String.init))
+        }
+
+        let click = try await pull("bottom 0.5", 440, 20, 443, 22, 440, 20)
+        let slop = try await pull("bottom 0.5", 440, 20, 447, 20)
+        let slid = try await pull("bottom 0.5", 440, 20, 447, 20, 547, 20)
+        let back = try await pull("bottom 0.5", 440, 20, 547, 20, 440, 20)
+        let side = try await pull("bottom 0.5", 440, 20, 447, 20, 5, 300)
+
+        XCTAssertEqual(click, "click\n")
+        XCTAssertEqual(slop, "bottom 0.5000\n")
+        XCTAssertEqual(slid, "bottom 0.6000\n")
+        XCTAssertEqual(back, "bottom 0.3930\n")
+        XCTAssertEqual(side, "left 0.4343\n")
+    }
+
+    func testAButtonOfThePillTakesItsWholeEndUpToTheDots() async throws {
+        func end(_ width: Int, _ height: Int, _ x: Int, _ y: Int) async throws -> String {
+            try await helper(["end"] + [width, height, x, y].map(String.init))
+        }
+
+        let besideDiscard = try await end(134, 32, 33, 2)
+        let edge = try await end(134, 32, 1, 16)
+        let dots = try await end(134, 32, 67, 16)
+        let besidePaste = try await end(134, 32, 101, 30)
+        let top = try await end(32, 134, 16, 101)
+        let foot = try await end(32, 134, 16, 33)
+        let circle = try await end(32, 32, 4, 16)
+
+        XCTAssertEqual([besideDiscard, edge, dots, besidePaste, top, foot, circle], ["discard\n", "discard\n", "\n", "paste\n", "discard\n", "paste\n", "\n"])
+    }
 }
