@@ -9,12 +9,13 @@ struct SpotCardView: View, @MainActor Equatable {
     let takesDrag: Bool
     let isDropTarget: Bool
     let model: SpotsModel
+    var isInSearch = false
     var onTap: (() -> Void)?
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.entry == rhs.entry && lhs.size == rhs.size && lhs.index == rhs.index && lhs.isPressed == rhs.isPressed
             && lhs.takesDrag == rhs.takesDrag && lhs.isDropTarget == rhs.isDropTarget
-            && lhs.model === rhs.model
+            && lhs.isInSearch == rhs.isInSearch && lhs.model === rhs.model
     }
 
     private var shape: SpotRoundShape {
@@ -140,7 +141,7 @@ struct SpotCardView: View, @MainActor Equatable {
                 .font(SpotType.title)
                 .modifier(SpotInk())
                 .lineLimit(1)
-            SpotAliasWord(model: model, entry: entry.id)
+            SpotAliasWord(model: model, entry: entry.id, isInSearch: isInSearch)
         }
     }
 

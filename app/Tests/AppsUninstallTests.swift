@@ -67,10 +67,11 @@ final class AppsUninstallTests: RepoSpotsCase {
         }
     }
 
-    func testUninstallAppsShowsNowhereButTheMenuOfAnApp() throws {
+    func testUninstallAppsHasNoCardAndTheSearchFindsItByName() throws {
         let uninstall = try apps()
 
-        XCTAssertFalse(uninstall.offers(.search))
+        XCTAssertTrue(uninstall.offers(.search))
+        XCTAssertFalse(uninstall.offers(.searchItems))
         XCTAssertFalse(uninstall.offers(.panel))
     }
 

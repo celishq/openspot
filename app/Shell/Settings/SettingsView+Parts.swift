@@ -61,6 +61,17 @@ extension SettingsView {
         }
     }
 
+    func textField(_ row: SettingRow) -> some View {
+        TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
+            .labelsHidden()
+            .focused($field, equals: row.item)
+            .onSubmit {
+                submit(row, drafts[row.item] ?? row.value ?? "")
+                field = nil
+            }
+            .onKeyPress(.escape) { leave(row) }
+    }
+
     @ViewBuilder
     func value(of row: SettingRow) -> some View {
         switch row.kind {
@@ -69,16 +80,9 @@ extension SettingsView {
         case .toggle:
             switchToggle("", isOn: Binding(get: { book.value(of: row).isOn }, set: { isOn in act { await $0.set(row, on: isOn) } }))
         case .field, .text:
-            TextField("", text: draft(row), prompt: Text(row.default ?? SettingValue.unset.word))
-                .labelsHidden()
+            textField(row)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: SpotTokens.pageFieldWidth)
-                .focused($field, equals: row.item)
-                .onSubmit {
-                    submit(row, drafts[row.item] ?? row.value ?? "")
-                    field = nil
-                }
-                .onKeyPress(.escape) { leave(row) }
         case .choice where row.isSegmented:
             ViewThatFits(in: .horizontal) {
                 SpotSegments(row.title, selection: choice(row), choices: row.choices)

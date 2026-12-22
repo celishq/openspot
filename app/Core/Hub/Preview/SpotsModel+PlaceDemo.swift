@@ -2,9 +2,17 @@ import Foundation
 
 extension SpotsModel {
     public func previewPlace(_ place: SpotPlace?) {
+        preview(place.map(PointedPlace.Row.place))
+    }
+
+    public func previewAlias() {
+        preview(.alias)
+    }
+
+    private func preview(_ row: PointedPlace.Row?) {
         asOnePress {
             revealingPane {
-                let pointed = place.flatMap { place in hub.picked.map { PointedPlace(spot: $0, place: place) } }
+                let pointed = row.flatMap { row in hub.picked.map { PointedPlace(spot: $0, row: row) } }
                 if pointed != hub.session.pointedPlace { hub.session.pointedPlace = pointed }
                 takePanePreview()
             }
@@ -12,11 +20,27 @@ extension SpotsModel {
     }
 
     public func pointPlace(_ place: SpotPlace) {
-        hub.session.pointer.enter(place, previews: place.hasPreview, shown: hub.session.pointedPlace?.place) { [weak self] in self?.previewPlace($0) }
+        hub.session.pointer.enter(.place(place), previews: place.hasPreview, shown: hub.session.pointedPlace?.row) { [weak self] in self?.preview($0) }
     }
 
     public func leavePlace(_ place: SpotPlace) {
-        hub.session.pointer.leave(place, shown: hub.session.pointedPlace?.place) { [weak self] in self?.previewPlace($0) }
+        hub.session.pointer.leave(.place(place), shown: hub.session.pointedPlace?.row) { [weak self] in self?.preview($0) }
+    }
+
+    public func pointAlias() {
+        hub.session.pointer.enter(.alias, shown: hub.session.pointedPlace?.row) { [weak self] in self?.preview($0) }
+    }
+
+    public func leaveAlias() {
+        hub.session.pointer.leave(.alias, shown: hub.session.pointedPlace?.row) { [weak self] in self?.preview($0) }
+    }
+
+    func openedAlias(of id: String) -> String? {
+        found(SearchRow(spot: id, title: id)) != nil ? aliasWords[id] : nil
+    }
+
+    func aliasDemo(of word: String, for id: String) -> PlaceDemo? {
+        card(id: id).map { laidDemo(query: word, rows: [$0]) }
     }
 
     func showPlacePreview(_ preview: SpotPlace, of id: String) {

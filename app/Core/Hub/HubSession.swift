@@ -14,7 +14,7 @@ public final class HubSession {
     public internal(set) var pointedPlace: PointedPlace?
     @ObservationIgnored var pointedLook: ListedTheme?
     @ObservationIgnored let follow: Delay
-    @ObservationIgnored let pointer: HoverPointer<SpotPlace>
+    @ObservationIgnored let pointer: HoverPointer<PointedPlace.Row>
     @ObservationIgnored var menuRow: CGRect?
     @ObservationIgnored var menuPointer: CGPoint?
     @ObservationIgnored var hasListFocus = false

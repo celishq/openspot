@@ -194,6 +194,44 @@ final class PlacePreviewTests: PanelCase {
         try await wait("the preview to end") { self.model.hub.session.pointedPlace?.place == nil }
     }
 
+    func testTheAliasRowShowsTheWholeWordTypedAndTheSpotsRow() async throws {
+        try await openHub()
+        _ = try model.add(alias: "berry", to: "fruit", run: nil)
+
+        model.pointAlias()
+        try await wait("the preview after the pause") { self.model.placeDemo != nil }
+
+        XCTAssertEqual(model.placeDemo?.query, "berry")
+        XCTAssertEqual(model.placeDemo?.rows.map(\.id), ["fruit"])
+        XCTAssertNil(model.hub.session.pointedPlace?.place)
+        model.leaveAlias()
+        try await wait("the preview to end") { self.model.placeDemo == nil }
+    }
+
+    func testAPointedAliasRowFollowsTheWordAsItIsSetChangedAndRemoved() async throws {
+        try await openHub()
+
+        model.previewAlias()
+        XCTAssertNil(model.placeDemo)
+        _ = try model.add(alias: "berry", to: "fruit", run: nil)
+        XCTAssertEqual(model.placeDemo?.query, "berry")
+        _ = try model.add(alias: "pear", to: "fruit", run: nil)
+        XCTAssertEqual(model.placeDemo?.query, "pear")
+        _ = try model.remove(alias: "pear")
+        XCTAssertNil(model.placeDemo)
+    }
+
+    func testAnAliasOfASpotThatIsOutOfTheSearchShowsNoPreview() async throws {
+        try await openHub()
+        _ = try model.add(alias: "berry", to: "fruit", run: nil)
+        let config = try model.files.config.change { $0.arrangement.set(isInSearch: false, of: "fruit") }
+        model.configChanged(.spots(["fruit"]), to: config)
+
+        model.previewAlias()
+
+        XCTAssertNil(model.placeDemo)
+    }
+
     func testAPreviewEndsWhenThePickChangesOrTheHubCloses() async throws {
         try await openHub()
         model.previewPlace(.search)

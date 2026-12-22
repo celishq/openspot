@@ -812,9 +812,20 @@ final class SettingsBookTests: PanelCase {
         await read()
 
         let open = book.rows.openRows(of: "board", hasPanel: true)
-        XCTAssertEqual(open.map(\.place), [.panel, .float])
-        XCTAssertEqual(open.map(\.key?.key), ["open", "float"])
-        XCTAssertEqual(open[1].key?.title, "Float at the pointer")
+        XCTAssertEqual(open.map(\.place), [.panel, .search, .float])
+        XCTAssertEqual(open.map(\.key?.key), ["open", nil, "float"])
+        XCTAssertEqual(open[2].key?.title, "Float at the pointer")
+    }
+
+    func testASpotWithOnlyACardHasASwitchForTheSearchButNoneForItsItems() async throws {
+        try script("mug", toml: "title = 'Mug'\nplaces = ['card', 'menubar']", "")
+        await read()
+
+        let open = book.rows.openRows(of: "mug", hasPanel: true)
+
+        XCTAssertEqual(open.map(\.place).prefix(3), [.panel, .search, .menuBar])
+        XCTAssertEqual(try XCTUnwrap(open[1].toggle).value, "true")
+        XCTAssertNil(book.rows.row("mug/search-items"))
     }
 
     func testTheFactsSayWhatAPageShowsSoTheWindowOnlyDrawsIt() async throws {
@@ -824,7 +835,7 @@ final class SettingsBookTests: PanelCase {
         let cups = try XCTUnwrap(book.spots.standing("cups"))
 
         XCTAssertEqual(book.rows.ownRows(of: "cups").map(\.key), ["city", "keep"])
-        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["menubar"])
+        XCTAssertEqual(book.rows.openRows(of: "cups", hasPanel: true).compactMap(\.toggle?.key), ["search", "menubar"])
         XCTAssertEqual(cups.banner?.title, "Cups needs permission")
         XCTAssertEqual(cups.banner?.line, "Takes screenshots and screen recordings")
         XCTAssertEqual(cups.lack, "Needs Screen Recording")

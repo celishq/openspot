@@ -8,7 +8,10 @@ extension SpotsModel {
             spotListIsStale = true
         }
         let words = Dictionary(config.search.aliases.map { ($0.row.id, $0.word) }, uniquingKeysWith: { first, _ in first })
-        if words != aliasWords { aliasWords = words }
+        if words != aliasWords {
+            aliasWords = words
+            takePanePreview()
+        }
         answersBelow = Set(searchOrder.drop { $0 != Self.otherSources }.dropFirst())
         let hiding = next.filter { !$0.hidden.isEmpty }
         if hiding != hiddenSources { hiddenSources = hiding }
