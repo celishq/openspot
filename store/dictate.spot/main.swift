@@ -226,6 +226,25 @@ case "place":
     let dropped = PillPlace(pointer: CGPoint(x: x, y: y), in: area)
     func words(_ frame: CGRect) -> String { "\(Int(frame.minX)) \(Int(frame.minY)) \(Int(frame.width)) \(Int(frame.height))" }
     print("\(kept.text) \(words(kept.frame(long: 150, short: 32, in: area))) | \(dropped.text) \(words(dropped.frame(long: 150, short: 32, in: area)))")
+case "pull":
+    // A press at the first point, then a move to each next one: where the pill lands, or `click` when it stays.
+    let numbers = arguments.dropFirst(3).compactMap(Double.init)
+    let points = stride(from: 0, to: numbers.count - 1, by: 2).map { CGPoint(x: numbers[$0], y: numbers[$0 + 1]) }
+    guard arguments.count > 4, let start = points.first else { exit(2) }
+    let area = CGRect(x: 0, y: 0, width: 1000, height: 700)
+    let kept = PillPlace(text: arguments[2]) ?? .standard
+    let frame = kept.frame(long: 150, short: 32, in: area)
+    var press = PillPress(start: start)
+    var place: PillPlace?
+    for point in points.dropFirst() {
+        guard let grip = press.move(to: point, middle: CGPoint(x: frame.midX, y: frame.midY)) else { continue }
+        place = PillPlace(pointer: point, grip: grip, in: area)
+    }
+    print(place?.text ?? "click")
+case "end":
+    let numbers = arguments.dropFirst(2).compactMap(Double.init)
+    guard numbers.count == 4 else { exit(2) }
+    print(PillEnd(at: CGPoint(x: numbers[2], y: numbers[3]), in: CGSize(width: numbers[0], height: numbers[1]))?.rawValue ?? "")
 case "wave":
     let samples = arguments.dropFirst(2).compactMap(Float.init)
     FileHandle.standardOutput.write(Wave(samples: samples, rate: Recording.rate).data)

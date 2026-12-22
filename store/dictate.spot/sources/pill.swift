@@ -251,10 +251,14 @@ final class UndoLabel: NSView {
     }
 }
 
-/// A round button of the pill. It takes the first click, so the front app keeps its focus and its cursor.
+/// A round button of the pill. The pill's ground takes its clicks, on the whole end of the pill that it stands on.
 final class PillButton: NSView {
-    private let action: () -> Void
+    let action: () -> Void
     private let image: NSImageView
+
+    var isPressed = false {
+        didSet { layer?.backgroundColor = NSColor(white: 1, alpha: isPressed ? 0.3 : 0.14).cgColor }
+    }
 
     init(symbol: String, label: String, action: @escaping () -> Void) {
         self.action = action
@@ -272,26 +276,57 @@ final class PillButton: NSView {
     }
 
     required init?(coder: NSCoder) { nil }
+}
 
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+/// The end of the pill that a button takes, from the pill's edge up to the dots: ✕ at the left or the top, ✓ at the right or
+/// the foot. A pill drawn in to a circle has no ends.
+enum PillEnd: String {
+    case discard, paste
 
-    override func mouseDown(with event: NSEvent) {
-        layer?.backgroundColor = NSColor(white: 1, alpha: 0.3).cgColor
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        layer?.backgroundColor = NSColor(white: 1, alpha: 0.14).cgColor
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { action() }
+    init?(at point: CGPoint, in size: CGSize) {
+        let isColumn = size.height > size.width
+        let long = isColumn ? size.height : size.width
+        let along = isColumn ? size.height - point.y : point.x
+        let room = (long - Bars.length) / 2
+        if along < room { self = .discard } else if along > long - room { self = .paste } else { return nil }
     }
 }
 
-/// The blur of the pill. A drag on it, or on the dots, moves the pill along the edges of the screen.
+/// A press on the pill, which is a click until the pointer moves past the slop, and a drag from then on.
+struct PillPress {
+    /// How far a hand may slip during a click.
+    static let slop: CGFloat = 6
+
+    let start: CGPoint
+    /// Where the pointer holds the pill, from its middle, once the press is a drag.
+    private(set) var grip: CGVector?
+
+    init(start: CGPoint) {
+        self.start = start
+    }
+
+    /// The grip of a drag, or nothing while the press is still a click. The grip starts where the drag does, so the pill never
+    /// jumps to the pointer.
+    mutating func move(to pointer: CGPoint, middle: CGPoint) -> CGVector? {
+        if grip == nil, hypot(pointer.x - start.x, pointer.y - start.y) > Self.slop {
+            grip = CGVector(dx: pointer.x - middle.x, dy: pointer.y - middle.y)
+        }
+        return grip
+    }
+}
+
+/// The blur of the pill, which takes each press on it. A drag moves the pill along the edges of the screen, and a click
+/// presses the button at that end, or does what the pill offers. It takes the first click, so the front app keeps its focus
+/// and its cursor.
 final class Ground: NSVisualEffectView {
-    var drag: (CGPoint) -> Void = { _ in }
+    var drag: (_ pointer: CGPoint, _ grip: CGVector) -> Void = { _, _ in }
     var drop: () -> Void = {}
-    /// A click with no drag, such as on the undo of a discarded dictation.
+    /// A click on no button, such as on the undo of a discarded dictation.
     var click: () -> Void = {}
-    private var dragged = false
+    /// The button that shows at a point.
+    var button: (CGPoint) -> PillButton? = { _ in nil }
+    private var press: PillPress?
+    private var pressed: PillButton?
     /// Whether the pointer shows a hand over the pill, while a click on it does something.
     var pointsAt = false {
         didSet { window?.invalidateCursorRects(for: self) }
@@ -313,17 +348,32 @@ final class Ground: NSVisualEffectView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
     override func mouseDown(with event: NSEvent) {
-        dragged = false
+        press = PillPress(start: NSEvent.mouseLocation)
+        pressed = button(convert(event.locationInWindow, from: nil))
+        pressed?.isPressed = true
     }
 
     override func mouseDragged(with event: NSEvent) {
-        dragged = true
-        drag(NSEvent.mouseLocation)
+        guard let window else { return }
+        let pointer = NSEvent.mouseLocation
+        guard let grip = press?.move(to: pointer, middle: CGPoint(x: window.frame.midX, y: window.frame.midY)) else { return }
+        pressed?.isPressed = false
+        pressed = nil
+        drag(pointer, grip)
     }
 
     override func mouseUp(with event: NSEvent) {
-        dragged ? drop() : click()
+        let button = pressed
+        let isDrag = press?.grip != nil
+        button?.isPressed = false
+        pressed = nil
+        press = nil
+        if isDrag { drop() } else if let button { button.action() } else { click() }
     }
 }
 
@@ -352,14 +402,14 @@ struct PillPlace: Equatable {
         self.init(edge: edge, along: CGFloat(along))
     }
 
-    /// The place at the edge nearest the pointer, with the pill's middle under it.
-    init(pointer: CGPoint, in area: CGRect) {
+    /// The place at the edge nearest the pointer, which holds the pill by its grip, or by its middle.
+    init(pointer: CGPoint, grip: CGVector = .zero, in area: CGRect) {
         let distances: [(Edge, CGFloat)] = [
             (.bottom, pointer.y - area.minY), (.top, area.maxY - pointer.y),
             (.left, pointer.x - area.minX), (.right, area.maxX - pointer.x)
         ]
         let edge = distances.min { $0.1 < $1.1 }!.0
-        let along = edge.isUpright ? (pointer.y - area.minY) / max(area.height, 1) : (pointer.x - area.minX) / max(area.width, 1)
+        let along = edge.isUpright ? (pointer.y - grip.dy - area.minY) / max(area.height, 1) : (pointer.x - grip.dx - area.minX) / max(area.width, 1)
         self.init(edge: edge, along: along)
     }
 
@@ -455,8 +505,9 @@ final class Pill {
         undoLabel.isHidden = true
         for view in [bars, close, done, transcribing, note, undoLabel] { ground.addSubview(view) }
         panel.contentView = ground
-        ground.drag = { [weak self] pointer in self?.drag(to: pointer) }
+        ground.drag = { [weak self] pointer, grip in self?.drag(to: pointer, by: grip) }
         ground.drop = { [weak self] in self?.keep() }
+        ground.button = { [weak self] point in self?.button(at: point) }
         ground.click = { [weak self] in self?.onClick?() }
         panel.alphaValue = 0.001
         rest()
@@ -711,10 +762,17 @@ final class Pill {
         apply(frame, turn: place.edge.isUpright ? 1 : 0)
     }
 
+    /// The button whose end of the pill holds a point, while the button shows.
+    private func button(at point: CGPoint) -> PillButton? {
+        guard let end = PillEnd(at: point, in: ground.bounds.size) else { return nil }
+        let button = end == .discard ? close : done
+        return button.isHidden || button.alphaValue < 0.5 ? nil : button
+    }
+
     /// Slides the pill to the edge nearest the pointer. A change between a row and a column turns it in one motion.
-    private func drag(to pointer: CGPoint) {
+    private func drag(to pointer: CGPoint, by grip: CGVector) {
         let area = Self.area(at: pointer)
-        place = PillPlace(pointer: pointer, in: area)
+        place = PillPlace(pointer: pointer, grip: grip, in: area)
         let frame = place.frame(long: long, short: short, in: area)
         let next: CGFloat = place.edge.isUpright ? 1 : 0
         if motion == nil, next == turn {
