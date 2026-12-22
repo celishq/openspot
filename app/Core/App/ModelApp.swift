@@ -52,7 +52,7 @@ public struct ModelApp: RunningApp {
         }
     }
 
-    public func prepareSwitch() async -> [String: String] {
+    public func prepareSwitch() async -> [String: OpenWork] {
         await model.prepareSwitch()
     }
 

@@ -7,18 +7,15 @@ struct SpotFill<S: Shape>: ViewModifier {
     @Environment(\.spotIsOnSolid) private var isOnSolid
 
     func body(content: Content) -> some View {
-        words(content)
+        content
+            .foregroundStyle(ink)
             .background(fill, in: shape)
             .environment(\.spotIsOnSolid, isSolid != isOnSolid)
     }
 
-    @ViewBuilder
-    private func words(_ content: Content) -> some View {
-        if isSolid, isOnSolid {
-            content.foregroundStyle(SpotTheme.solid)
-        } else {
-            content.modifier(SpotInk())
-        }
+    private var ink: AnyShapeStyle {
+        guard isSolid != isOnSolid else { return isSolid ? AnyShapeStyle(SpotTheme.solid) : SpotTheme.glassInk }
+        return AnyShapeStyle(SpotTheme.onSolid)
     }
 
     private var fill: SpotColor {

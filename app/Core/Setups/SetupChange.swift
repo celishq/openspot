@@ -19,7 +19,14 @@ public struct SetupChange: Equatable, Sendable {
         self.init(name: name, left: left, stopped: stopped, changed: Set(values(now).symmetricDifference(values(next)).map(\.spot)).union(secrets))
     }
 
-    func names(in running: [String: String], but caller: String?) -> [String] {
-        running.filter { $0.key != caller && (stopped.contains($0.key) || changed.contains($0.key)) }.values.sorted()
+    func warning(of open: [String: OpenWork], but caller: String?) -> String? {
+        let held = open.filter { $0.key != caller && (stopped.contains($0.key) || changed.contains($0.key)) }.values
+        guard !held.isEmpty else { return nil }
+        let names = { (waits: Bool) in held.filter { $0.waits == waits }.map(\.name).sorted() }
+        let clause = { (names: [String], one: String, more: String) in
+            names.isEmpty ? nil : "\(ListFormatter.localizedString(byJoining: names)) \(names.count == 1 ? one : more)"
+        }
+        let clauses = [clause(names(false), "is running", "are running"), clause(names(true), "waits for your answer", "wait for your answer")].compactMap(\.self)
+        return "\(clauses.joined(separator: ", ")), and the switch stops \(held.count == 1 ? "it" : "them")."
     }
 }

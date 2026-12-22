@@ -384,7 +384,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         time += 0.9
         sheet.press(part)
 
-        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 1)
+        XCTAssertEqual(sheet.calls.filter { $0.kind == .work }.count, 1)
         try await wait("the end of the work") { self.exists("done") }
         try await wait("the read after the work") { self.log() == ["show", "go", "show"] }
     }
@@ -408,7 +408,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         sheet.run(action, item: nil)
         sheet.pick(item)
 
-        XCTAssertEqual(sheet.calls.filter(\.isAct).count, 2)
+        XCTAssertEqual(sheet.calls.filter { $0.kind == .work }.count, 2)
         try await wait("the end of the work") { self.exists("action") && self.exists("pick") }
     }
 
@@ -440,7 +440,7 @@ final class SpotRunsWorkTests: SpotRunsCase {
         let action = try XCTUnwrap(sheet.spot.frameActions.first)
 
         async let first = sheet.form(action, item: nil)
-        try await wait("the call") { sheet.calls.contains(where: \.isAct) }
+        try await wait("the call") { sheet.calls.contains { $0.kind == .work } }
         let second = try await sheet.form(action, item: nil)
 
         XCTAssertNil(second)

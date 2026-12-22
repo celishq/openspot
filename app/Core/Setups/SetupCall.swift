@@ -123,13 +123,11 @@ enum SetupCall: NounCall, Equatable {
 
     private static func switched(in context: CallContext, command: String?, _ change: ([Spot], [Spot], (SetupChange) throws -> Void) throws -> SetupChange) async throws -> String {
         let (places, app, caller) = (context.places, context.app, context.spot)
-        let running = await app?.prepareSwitch() ?? [:]
+        let open = await app?.prepareSwitch() ?? [:]
         let core = try places.spots.scan().scripts.filter(places.spots.isCore)
         let change = try change(places.spots.scanOwn().scripts, core) { change in
-            let names = change.names(in: running, but: caller)
-            guard let command, !names.isEmpty else { return }
-            let words = names.count == 1 ? ("is", "it") : ("are", "them")
-            throw SpotError.failed(1, "\(ListFormatter.localizedString(byJoining: names)) \(words.0) running, and the switch stops \(words.1). Run `openspot setup \(command) --yes` to switch anyway.")
+            guard let command, let warning = change.warning(of: open, but: caller) else { return }
+            throw SpotError.failed(1, "\(warning) Run `openspot setup \(command) --yes` to switch anyway.")
         }
         await app?.take(change, theme: ThemeFolder(config: places.config, builtIn: context.mac.theme).read())
         return change.name

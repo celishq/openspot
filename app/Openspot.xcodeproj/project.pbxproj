@@ -812,6 +812,7 @@
 		544E1F1B3D30AE038E9C31D4 /* SpotAttachmentCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D0182554A2848E1D547BFB /* SpotAttachmentCover.swift */; };
 		5451874BB9C4E3E0639814DC /* GitHubLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06CE9F6DE7562D461E1A56A3 /* GitHubLink.swift */; };
 		549DB7DA5F3CFA012C677BA4 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 906DB6D154A3163E39180C24 /* main.swift */; };
+		54B15B6E2E5804C039AA6B2C /* OpenWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395395CCC32E25658B8D0E30 /* OpenWork.swift */; };
 		54C40E9F51793B59CD160798 /* SlotOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E70CFC004AC3035A0AA68AF /* SlotOffer.swift */; };
 		54C997449C51D363A11AD8C2 /* SpotCornerButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DD18EAEDB36BA3E2FC41FD /* SpotCornerButton.swift */; };
 		54D17619E2204508581F8230 /* NodeBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BD2DC7EE2FC913C4536DDEE /* NodeBox.swift */; };
@@ -3127,6 +3128,7 @@
 		39079830F27B18E8F827EFAB /* NodeFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeFace.swift; sourceTree = "<group>"; };
 		394919E97BA9066B7916427C /* SpotChoicesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotChoicesTests.swift; sourceTree = "<group>"; };
 		3952D147A3F724DAC0B98EF4 /* Theme+Colours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme+Colours.swift"; sourceTree = "<group>"; };
+		395395CCC32E25658B8D0E30 /* OpenWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenWork.swift; sourceTree = "<group>"; };
 		397CEA709720AFBD838D24EA /* CommandAPITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandAPITests.swift; sourceTree = "<group>"; };
 		39877BB4F571F180CF52DB0F /* OpenCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenCall.swift; sourceTree = "<group>"; };
 		39A95D19000F5C1357154B1B /* SpotFaultTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFaultTests.swift; sourceTree = "<group>"; };
@@ -6185,6 +6187,7 @@
 			isa = PBXGroup;
 			children = (
 				F5612A76339E3E51BB429222 /* Config+Setup.swift */,
+				395395CCC32E25658B8D0E30 /* OpenWork.swift */,
 				09C2A183B13725ED82D2942A /* SecretStore+Setup.swift */,
 				74F59E859A17BC65F6F03D6F /* Setup.swift */,
 				4791BBAFE072C38C3E15321A /* SetupCall.swift */,
@@ -9480,6 +9483,7 @@
 				112F8A0857F5D32AC2D4DD3E /* OneCopy.swift in Sources */,
 				3A2A54836A361A890413BAC8 /* OpenCall.swift in Sources */,
 				6780060212DABEA8FC03D2A3 /* OpenWindows.swift in Sources */,
+				54B15B6E2E5804C039AA6B2C /* OpenWork.swift in Sources */,
 				59BC6F1A85BDD5447C6B17D6 /* OpenspotServers.swift in Sources */,
 				8BAF55180AA0F7DC424581C1 /* OrderedAction.swift in Sources */,
 				D1BD0EBB56D644AFC0F82000 /* OutgoingSetup.swift in Sources */,

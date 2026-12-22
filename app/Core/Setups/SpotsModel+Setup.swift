@@ -26,9 +26,9 @@ extension SpotsModel {
         }
     }
 
-    func prepareSwitch() -> [String: String] {
+    func prepareSwitch() -> [String: OpenWork] {
         toasts.settleAll()
-        return runs.runningNames
+        return runs.openWork
     }
 
     func take(_ change: SetupChange, theme: Theme) async {
