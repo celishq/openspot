@@ -133,10 +133,10 @@ extension SpotRun {
                 self.changeList {
                     $0.take(shape)
                     $0.take(prompt: lines.searchPrompt)
-                    $0.take(new: self.spot.newAction)
+                    $0.take(new: self.spot.newAction, takesText: self.spot.makingAction != nil)
                     if !query.isEmpty { $0.land(query) }
                     if let next { $0.replace(next) }
-                    if let kept, !$0.select(run: kept), self.selecting == nil { self.selecting = kept }
+                    if let kept, !$0.reveal(run: kept), self.selecting == nil { self.selecting = kept }
                 }
             }
             if lines.isBlank, hadRoom, isOpen, !isFloating {
@@ -179,10 +179,11 @@ extension SpotRun {
         takeValue(lines)
         let kept = selecting
         selecting = nil
-        if list.isLoading || kept != nil {
+        if list.isLoading || kept != nil || list.holdsEndedLeave {
             changeList {
                 $0.stopLoading()
-                if let kept, !$0.select(run: kept), self.selecting == nil { self.selecting = kept }
+                $0.settleLeaves()
+                if let kept, !$0.reveal(run: kept), self.selecting == nil { self.selecting = kept }
             }
         }
         if answers { answerArrived() }

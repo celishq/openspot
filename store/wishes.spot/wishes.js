@@ -236,7 +236,7 @@ async function list(env) {
     }
     box.children.push({
       item: wish.id, title: wish.title, detail: words, icon: picture, url: wish.link || undefined, "data.url": wish.link || undefined,
-      keywords: [shop(wish.link), type], children,
+      keywords: [shop(wish.link), type], selected: sections === 1 && !box.children.length, children,
     })
   }
   if (ownTypes(types).length) {
@@ -247,9 +247,9 @@ async function list(env) {
       item: "share", title: "Share list", detail: `Copies your wishes as text, ${group === "Price" ? "by price range" : "by type"}`,
       icon: "square.and.arrow.up", pin: "bottom", hides: ["edit", "remove"], children: [{ button: "press", title: "Copy List" }],
     },
-    { button: "new", title: "Add wish", icon: "plus.circle.fill", shortcut: "cmd+n", scope: "spot", close: "false", placeholder: "Paste a product link" },
-    { button: "edit", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" },
     { button: "remove", title: "Remove", icon: "trash", shortcut: "cmd+backspace", confirm: "Removing the wish.", close: "false" },
+    { button: "edit", title: "Edit", icon: "pencil", shortcut: "cmd+e", close: "false" },
+    { button: "new", title: "Add wish", icon: "plus.circle.fill", shortcut: "cmd+n", scope: "spot", close: "false", placeholder: "Paste a product link" },
   )
   blocks.push({ box: "items", role: "list", recents: "false", hotkeys: "true", new: "new", children: items })
   return blocks
@@ -468,6 +468,15 @@ async function retype(id, title, input, env) {
   return wishForm(title, { link: draft.link, title: draft.name, price, currency, type: added, picture: draft.picture, notes: draft.notes }, env)
 }
 
+/** Add wish on a search that finds nothing: the form filled from the page of the link, or with the words as its name.
+ * A link you have is selected in the list. */
+async function addFound(text, env) {
+  const link = untrack(linkIn(text))
+  const there = link && parse(await readBook(env)).wishes.find((wish) => wish.link === link)
+  if (there) return env.select(there.id)
+  await env.route.push(`add/${text}`, { title: "New wish" })
+}
+
 /** New wish: one field for a link or a name. */
 function linkForm() {
   const head = { form: "save", title: "New wish", wait: "Reading the page" }
@@ -571,6 +580,7 @@ export default {
     const route = String(input["openspot.route"] ?? "")
     if (route === "types") return typesPage(env)
     if (route === "add") return linkForm()
+    if (route.startsWith("add/")) return add({ text: route.slice(4) }, env)
     if (route.startsWith("edit/")) return edit(route.slice(5), {}, env)
     if (input.url && !parse(await readBook(env)).wishes.some((wish) => wish.link === untrack(linkIn(clean(input.url))))) return add(input, env)
     return list(env)
@@ -584,6 +594,8 @@ export default {
   },
 
   async new(input, env) {
+    const text = clean(input.link)
+    if (text) return addFound(text, env)
     await env.route.push("add", { title: "New wish" })
   },
 

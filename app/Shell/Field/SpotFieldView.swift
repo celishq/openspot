@@ -87,6 +87,15 @@ struct SpotFieldView: View {
                     .modifier(SpotAttachmentCover(model: model))
                     .offset(x: fieldTextLeft, y: top)
                     .allowsHitTesting(false)
+                SpotFieldLink(model: model, lines: lines, width: textWidth)
+                    .frame(width: textWidth, height: height, alignment: .leading)
+                    .transaction { $0.animation = nil }
+                    .modifier(SpotPileFade(model: model, isOn: !isInSheet, width: textWidth, pileLeft: Self.attachmentLeft - fieldTextLeft))
+                    .modifier(SpotAttachmentCover(model: model))
+                    .offset(x: fieldTextLeft, y: top)
+                    .modifier(SpotMenuDim(model: model, index: nil, aroundChip: true))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 ZStack(alignment: .topLeading) {
                     SpotAttachmentStack(model: model)
                         .frame(width: SpotTokens.attachmentStack(count: AttachmentStack.pile), height: SpotTokens.cell, alignment: .trailing)
@@ -170,7 +179,7 @@ struct SpotFieldView: View {
     }
 
     private var searchText: some View {
-            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: lines)
+            SpotSearchText(model: model, sheetWord: isOpen ? sheetWord : nil, lines: lines, width: textWidth)
                 .textFieldStyle(.plain)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in

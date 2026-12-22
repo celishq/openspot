@@ -41,6 +41,10 @@ struct SpotReads: MacReads {
         }
     }
 
+    func open(_ link: URL) async -> Bool {
+        await MainActor.run { NSWorkspace.shared.open(link) }
+    }
+
     func run(_ script: String) async -> [String]? {
         await Self.off { Self.run(script) }
     }

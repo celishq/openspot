@@ -33,5 +33,6 @@ inputs.title = "text"
 [actions.update]
 
 [actions.new]
+inputs.link = { type = "text", description = "A product link, or what it is" }
 
 [actions.remove]

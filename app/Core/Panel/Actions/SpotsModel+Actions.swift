@@ -125,7 +125,12 @@ extension SpotsModel {
         guard let words = action.confirm else { return start() }
         closeMenu()
         hidePanel(after: action.after)
-        wait(words, of: target.entry.id, start)
+        guard action.key == .remove, let row = target.item?.run, let run = runsByID[target.entry.id] else { return wait(words, of: target.entry.id, start) }
+        run.list.leave(run: row)
+        wait(words, of: target.entry.id, undo: { [weak self, weak run] in self?.asOnePress { run?.list.comeBack(run: row) } }) { [weak run] in
+            run?.list.endLeave(run: row)
+            start()
+        }
     }
 
     func start(_ action: CommandAction, on target: Target, in place: SheetPlace = .panel) {

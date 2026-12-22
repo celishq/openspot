@@ -58,10 +58,12 @@ struct ReadSources: Sendable {
     }
 
     func open(_ url: String, in bundleID: String?, browsers: [Browser], asks: Bool) async throws -> [TextBlock] {
-        if let bundleID {
-            let browser = try find(bundleID, in: browsers)
-            guard try await allows(browser.bundleID, named: name(of: browser), asks: asks) else { return [] }
+        guard let bundleID else {
+            guard let link = URL(string: url), await mac.open(link) else { throw SpotError.failed(1, "Openspot cannot open \(url). No app on this Mac opens it.") }
+            return []
         }
+        let browser = try find(bundleID, in: browsers)
+        guard try await allows(browser.bundleID, named: name(of: browser), asks: asks) else { return [] }
         _ = await mac.run(Browser.opening(url, in: bundleID))
         return []
     }

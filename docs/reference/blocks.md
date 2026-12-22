@@ -162,7 +162,7 @@ detail=postgres
 - `peek=true` opens the peek when the sheet opens. `⌘P` still closes it.
 - `new=<action>` names the action that makes a new item, such as `new=new`. While the search is empty, the list starts
   with an item titled by that action, selected, so Return runs it. When the search finds nothing and the action takes
-  text, Return runs it with the search as its first text input.
+  text, that action takes the place of the pinned items, and Return runs it with the search as its first text input.
 
 #### Rules of a stack
 

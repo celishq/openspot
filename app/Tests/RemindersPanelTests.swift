@@ -54,7 +54,7 @@ final class RemindersPanelTests: AttachmentCase {
     }
 
     private var opened: [String] {
-        reads.scripts.filter { $0.contains("open location") }
+        reads.opened
     }
 
     private var rows: [SpotItem] {

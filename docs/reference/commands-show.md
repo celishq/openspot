@@ -70,7 +70,7 @@ Takes each sheet of your spot off, back to the sheet that opened it or to the pa
 
 Needs no use. Works in a read. Any spot can run it.
 
-Selects an item of your sheet once your next frame shows.
+Selects an item of your sheet once your next frame shows. When the search hides the item, it clears the search.
 
 </details>
 

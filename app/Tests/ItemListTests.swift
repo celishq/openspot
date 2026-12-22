@@ -488,4 +488,69 @@ final class ItemListTests: XCTestCase {
         list.search("ap")
         XCTAssertTrue(list.hasFiles)
     }
+
+    func testARowThatLeavesHidesAtOnceSelectsTheRowInItsPlaceAndComesBackSelected() {
+        var list = ItemList(items: [SpotItem(title: "A", run: "a"), SpotItem(title: "B", run: "b"), SpotItem(title: "C", run: "c"), SpotItem(title: "Share", run: "share", pin: .bottom)])
+        list.select(run: "b")
+
+        list.leave(run: "b")
+        XCTAssertEqual(list.shown.map(\.run), ["a", "c", "share"])
+        XCTAssertEqual(list.selectedItem?.run, "c")
+        list.leave(run: "c")
+        XCTAssertEqual(list.selectedItem?.run, "a")
+        list.search("b")
+        XCTAssertFalse(list.shown.contains { $0.run == "b" })
+        list.search("")
+
+        list.comeBack(run: "b")
+        XCTAssertEqual(list.shown.map(\.run), ["a", "b", "share"])
+        XCTAssertEqual(list.selectedItem?.run, "b")
+    }
+
+    func testARowThatLeavesStaysHiddenInNewRowsUntilItsActionRuns() {
+        let items = [SpotItem(title: "A", run: "a"), SpotItem(title: "B", run: "b")]
+        var list = ItemList(items: items)
+        list.leave(run: "b")
+
+        list.replace(items + [SpotItem(title: "C", run: "c")])
+        XCTAssertEqual(list.shown.map(\.run), ["a", "c"])
+
+        list.endLeave(run: "b")
+        XCTAssertEqual(list.shown.map(\.run), ["a", "c"])
+        list.replace(list.shown + [items[1]])
+        XCTAssertEqual(list.shown.map(\.run), ["a", "c", "b"], "a row whose action failed is back")
+    }
+
+    func testASearchThatFindsNothingHidesThePinnedRowsOnlyWhenTheNewActionTakesItsText() {
+        let action = CommandAction(id: "new", title: "Add wish")
+        let items = [SpotItem(title: "Apple", run: "apple"), SpotItem(title: "Share list", run: "share", pin: .bottom)]
+        var makes = ItemList(items: items)
+        makes.take(new: action, takesText: true)
+        var opens = ItemList(items: items)
+        opens.take(new: action)
+
+        makes.search("https://shop.example/x")
+        opens.search("https://shop.example/x")
+
+        XCTAssertEqual(makes.shown.map(\.run), [])
+        XCTAssertTrue(makes.pinnedBottom.isEmpty)
+        XCTAssertEqual(opens.shown.map(\.run), ["share"])
+        makes.search("share")
+        XCTAssertEqual(makes.shown.map(\.run), ["share"])
+        makes.search("app")
+        XCTAssertEqual(makes.shown.map(\.run), ["apple", "share"])
+    }
+
+    func testAnItemThatTheSearchHidesIsRevealedByAClearedSearchAndOneInSightKeepsIt() {
+        var list = ItemList(items: [SpotItem(title: "Apple", run: "a"), SpotItem(title: "Banana", run: "b")])
+        list.search("app")
+
+        XCTAssertTrue(list.reveal(run: "a"))
+        XCTAssertEqual(list.query, "app")
+        XCTAssertFalse(list.reveal(run: "gone"))
+        XCTAssertEqual(list.query, "app")
+        XCTAssertTrue(list.reveal(run: "b"))
+        XCTAssertEqual(list.query, "")
+        XCTAssertEqual(list.selectedItem?.run, "b")
+    }
 }

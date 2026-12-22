@@ -18,13 +18,18 @@ extension SpotsModel {
         }
         if let slashHint { return HintWords([slashHint]) }
         if let mainHint { return HintWords(withCardKeys(mainHint)) }
-        let keys = withCardKeys(target.flatMap { target in
+        let keys = withCreateKey(withCardKeys(target.flatMap { target in
             actionMenu(on: target)?.groups(
                 stopping: { runsByID[target.entry.id]?.act(of: $0, item: target.item) != nil },
                 second: [peekRow.group, settingsRow.group].compactMap { $0 }
             )
-        } ?? escape)
+        } ?? escape))
         return HintWords([attachmentHint].compactMap { $0 } + (selectedGlyphTitle.map { HintWords($0).groups } ?? []) + keys)
+    }
+
+    private func withCreateKey(_ groups: [HintWords.Group]) -> [HintWords.Group] {
+        guard menu == nil, let action = createAction else { return groups }
+        return [HintWords.Group(key: "⏎", words: action.title)] + groups.filter { $0.words != action.title }
     }
 
     var arrangeHint: String {

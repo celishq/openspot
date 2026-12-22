@@ -334,7 +334,15 @@ final class ReadUseCallTests: XCTestCase {
 
         XCTAssertEqual([named.code, plain.code], [0, 0], named.errors + plain.errors)
         XCTAssertTrue(reads.scripts[0].contains(#"tell application id "com.google.Chrome""#) && reads.scripts[0].contains(#"open location "https://a.com/""#), reads.scripts[0])
-        XCTAssertEqual(reads.scripts[1], #"open location "https://b.com/""#)
+        XCTAssertEqual(reads.scripts.count, 1)
+        XCTAssertEqual(reads.opened, ["https://b.com/"])
+    }
+
+    func testOpenOfALinkThatNoAppTakesFailsAndNamesIt() async throws {
+        let refused = try await call(["browser", "open", "unknown://b"], from: spot(uses: [.browser]))
+
+        XCTAssertEqual(refused.code, 1)
+        XCTAssertEqual(refused.errors.trimmingCharacters(in: .newlines), "Openspot cannot open unknown://b. No app on this Mac opens it.")
     }
 
     func testOpenAndCloseNeedTheUseBrowserAndCannotRunInAShow() async throws {

@@ -6,6 +6,8 @@ public struct ActionKey: Hashable, Sendable {
     public let isShift: Bool
     public let isRepeat: Bool
 
+    static let remove = ActionKey(name: "backspace", isCommand: true)
+
     public init(name: String, isCommand: Bool = false, isShift: Bool = false, isRepeat: Bool = false) {
         self.name = name
         self.isCommand = isCommand

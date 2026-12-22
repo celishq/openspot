@@ -11,6 +11,7 @@ final class FakeReads: MacReads, @unchecked Sendable {
     private var answersValue: [String: [String]] = [:]
     private var selectedValue: String?
     private var scriptsValue: [String] = []
+    private var openedValue: [String] = []
     private var asksValue: [String] = []
     private var browserValue: String?
     private var canCopyValue = true
@@ -31,6 +32,7 @@ final class FakeReads: MacReads, @unchecked Sendable {
     }
 
     var scripts: [String] { lock.withLock { scriptsValue } }
+    var opened: [String] { lock.withLock { openedValue } }
     var asks: [String] { lock.withLock { asksValue } }
 
     func front() async -> FrontApp? { lock.withLock { frontValue } }
@@ -57,6 +59,11 @@ final class FakeReads: MacReads, @unchecked Sendable {
             scriptsValue.append(script)
             return answersValue.first { script.contains($0.key) }?.value
         }
+    }
+
+    func open(_ link: URL) async -> Bool {
+        lock.withLock { openedValue.append(link.absoluteString) }
+        return link.scheme != "unknown"
     }
 
     func accessibility(asks: Bool) -> AccessStatus {
