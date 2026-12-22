@@ -120,6 +120,30 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "dns open own")
     }
 
+    private func launching(uses: String = "") throws -> SpotRun {
+        try script(toml: "uses = { \(uses.isEmpty ? "" : "\(uses) = ''") }", """
+        r=
+        opened=$(osascript -l JavaScript -e "ObjC.import('CoreServices'); ObjC.bindFunction('LSOpenCFURLRef', ['int', ['id', 'void*']]); $.LSOpenCFURLRef($.NSURL.URLWithString('nothing-opens-this:x'), null)" 2>/dev/null)
+        [ "$opened" = -10814 ] && r="${r}asks "
+        [ "$opened" = -54 ] && r="${r}refused "
+        case "$(lsappinfo front 2>/dev/null)" in *ASN*) r="${r}clicks" ;; esac
+        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
+        """)
+        return try sheet()
+    }
+
+    func testMacOSRefusesALinkThatASpotOpensThroughAnAPIButItsWindowsStillHearTheMouse() async throws {
+        let result = try await result(of: launching())
+
+        XCTAssertEqual(result, "refused clicks")
+    }
+
+    func testASpotWithTheBrowserUseOpensLinksThroughAnAPI() async throws {
+        let result = try await result(of: launching(uses: "browser"))
+
+        XCTAssertEqual(result, "asks clicks")
+    }
+
     func testASpotWithTheBrowserUseOpensButLooksUpNoName() async throws {
         let result = try await result(of: doors(uses: "browser"))
 

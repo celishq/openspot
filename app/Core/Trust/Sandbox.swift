@@ -5,7 +5,7 @@ public struct Sandbox: Equatable, Sendable {
     static let home = "~"
     private static let bluetoothServices = ["com.apple.server.bluetooth.le.att.xpc", "com.apple.server.bluetooth.le.pipe.xpc"]
     private static let names = "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"
-    private static let launch = ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\") (global-name \"com.apple.coreservices.launchservicesd\"))"]
+    private static let launch = ["(deny lsopen)", "(deny process-exec (literal \"/usr/bin/open\"))", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\"))"]
     private static let pasteboard = "(deny mach-lookup (global-name \"com.apple.pasteboard.1\"))"
     static let vault = [
         "Library/Keychains", ".ssh", ".gnupg",
