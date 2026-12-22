@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SearchAlias: Hashable, Sendable {
+public struct Alias: Hashable, Sendable {
     public let word: String
     public let row: SearchRow
 
@@ -12,7 +12,7 @@ public struct SearchAlias: Hashable, Sendable {
     }
 }
 
-extension SearchAlias {
+extension Alias {
     init?(key: String, value: ConfigDocument.Value?) {
         guard let word = Self.word(ofKey: key), case .table(let fields)? = value, case .string(let spot)? = fields["spot"] else { return nil }
         let run: String? = if case .string(let run)? = fields["run"] { run } else { nil }

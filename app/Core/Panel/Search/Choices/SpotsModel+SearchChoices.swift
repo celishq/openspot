@@ -59,14 +59,14 @@ extension SpotsModel {
     public func changeSearch(_ change: SearchChange) {
         asOnePress {
             do {
-                try apply(change)
+                try saveChange(change)
             } catch {
                 toast(.failure(Self.reason(error)))
             }
         }
     }
 
-    func apply(_ change: SearchChange) throws {
+    func saveChange(_ change: SearchChange) throws {
         try saveSearch {
             switch change {
             case .order(let ids):

@@ -36,7 +36,7 @@ extension SpotsModel {
     }
 
     public func add(alias text: String, to spot: String, run: String?) throws -> AliasChange {
-        guard let word = SearchAlias.word(text) else {
+        guard let word = Alias.word(text) else {
             throw SpotError.failed(1, "Openspot cannot use `\(text)`. An alias is one word that starts with a letter and holds letters, digits, `-`, `_` or `.`.")
         }
         guard let name = entry(spot)?.spot.name ?? (spot == SettingsBook.searchSpot.id ? SettingsBook.searchSpot.name : nil) else {
@@ -46,15 +46,15 @@ extension SpotsModel {
         guard canOpen(row) else {
             throw SpotError.failed(1, "The search doesn't show \(run.map { "the item `\($0)` of \(name)" } ?? name), so an alias cannot open it.")
         }
-        let alias = SearchAlias(word: word, row: run == nil ? row : row.titled(title(of: row)))
+        let alias = Alias(word: word, row: run == nil ? row : row.titled(title(of: row)))
         let known = config.search.aliases
         let change = AliasChange(alias: alias, moved: known.first { $0.word == word && $0.row.id != row.id }, replaced: known.first { $0.word != word && $0.row.id == row.id })
         try saveSearch { try write(.search) { $0.change { $0.keep(alias) } } }
         return change
     }
 
-    public func remove(alias text: String) throws -> SearchAlias {
-        guard let alias = config.search.aliases.first(where: { $0.word == SearchAlias.word(text) }) else {
+    public func remove(alias text: String) throws -> Alias {
+        guard let alias = config.search.aliases.first(where: { $0.word == Alias.word(text) }) else {
             throw SpotError.failed(1, "Openspot has no alias `\(text)`. Run `openspot alias list` to see each one.")
         }
         try saveSearch { try write(.search) { $0.change { $0.remove(alias) } } }

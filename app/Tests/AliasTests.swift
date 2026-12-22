@@ -2,7 +2,7 @@ import XCTest
 @testable import OpenspotCore
 
 @MainActor
-final class SearchAliasTests: PanelCase {
+final class AliasTests: PanelCase {
     private static let links = "title = 'Links'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true"
 
     private var shown: [String] {
@@ -68,8 +68,8 @@ final class SearchAliasTests: PanelCase {
         try await open(config: "[aliases]\nGH = { spot = \"links\", run = \"hub\" }\n\"c.l\" = { spot = \"calendar\" }\nbad = 3\n")
 
         XCTAssertEqual(model.config.search.aliases, [
-            SearchAlias(word: "gh", row: SearchRow(spot: "links", run: "hub", title: "hub")),
-            SearchAlias(word: "c.l", row: SearchRow(spot: "calendar", title: "calendar"))
+            Alias(word: "gh", row: SearchRow(spot: "links", run: "hub", title: "hub")),
+            Alias(word: "c.l", row: SearchRow(spot: "calendar", title: "calendar"))
         ])
         XCTAssertEqual(model.config.faults, ["config.toml: the alias bad needs a word of its own and a spot, such as gh = { spot = \"links\" }."])
         model.query = "gh"

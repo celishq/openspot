@@ -3,7 +3,7 @@ import Foundation
 public struct SearchChoices: Equatable, Sendable {
     public private(set) var order: [String]?
     public private(set) var hidden: [SearchRow] = []
-    public private(set) var aliases: [SearchAlias] = []
+    public private(set) var aliases: [Alias] = []
 
     static let orderKey = "search-order"
     static let hiddenTable = "search-hidden"
@@ -25,9 +25,9 @@ public struct SearchChoices: Equatable, Sendable {
             let title: String = if case .string(let title)? = table["title"] { title } else { run }
             hidden.append(SearchRow(source: spot, item: run, title: title))
         }
-        for table in document.sections where table.name == SearchAlias.section {
+        for table in document.sections where table.name == Alias.section {
             for key in table.keys {
-                guard let alias = SearchAlias(key: key, value: table[key]), !aliases.contains(where: { $0.word == alias.word }) else {
+                guard let alias = Alias(key: key, value: table[key]), !aliases.contains(where: { $0.word == alias.word }) else {
                     faults.append("config.toml: the alias \(key) needs a word of its own and a spot, such as gh = { spot = \"links\" }.")
                     continue
                 }
@@ -53,21 +53,21 @@ public struct SearchChoices: Equatable, Sendable {
         hidden.removeAll { $0.id == row.id }
     }
 
-    mutating func keep(_ alias: SearchAlias) {
+    mutating func keep(_ alias: Alias) {
         let place = aliases.firstIndex { $0.word == alias.word || $0.row.id == alias.row.id } ?? aliases.endIndex
         aliases.removeAll { $0.word == alias.word || $0.row.id == alias.row.id }
         aliases.insert(alias, at: min(place, aliases.endIndex))
     }
 
-    mutating func remove(_ alias: SearchAlias) {
+    mutating func remove(_ alias: Alias) {
         aliases.removeAll { $0.word == alias.word }
     }
 
-    func alias(of spot: String) -> SearchAlias? {
+    func alias(of spot: String) -> Alias? {
         aliases.first { $0.row.id == spot }
     }
 
-    func alias(named query: SearchQuery) -> SearchAlias? {
+    func alias(named query: SearchQuery) -> Alias? {
         aliases.first { query.text.lowercased() == $0.word } ?? aliases.first { query.names($0.word) }
     }
 

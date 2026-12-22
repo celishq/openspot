@@ -26,7 +26,7 @@ public protocol RunningApp: Sendable {
     func changeSearch(_ change: SearchChange) async throws -> [SearchSource]
     func aliases() async -> [AliasStanding]
     func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange
-    func remove(alias word: String) async throws -> SearchAlias
+    func remove(alias word: String) async throws -> Alias
     func openStore(_ id: String?, search: String?) async -> Bool
     func openStore(source text: String) async -> Bool
     func openStore(proposal: StoreProposal) async -> Bool
@@ -106,7 +106,7 @@ extension RunningApp {
         throw SpotError.failed(1, "Openspot cannot keep an alias here.")
     }
 
-    public func remove(alias word: String) async throws -> SearchAlias {
+    public func remove(alias word: String) async throws -> Alias {
         throw SpotError.failed(1, "Openspot has no alias `\(word)`.")
     }
 

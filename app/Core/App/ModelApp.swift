@@ -119,7 +119,7 @@ public struct ModelApp: RunningApp {
     }
 
     public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
-        try await model.apply(change)
+        try await model.saveChange(change)
         return await model.searchSources
     }
 
@@ -131,7 +131,7 @@ public struct ModelApp: RunningApp {
         try await model.add(alias: word, to: spot, run: run)
     }
 
-    public func remove(alias word: String) async throws -> SearchAlias {
+    public func remove(alias word: String) async throws -> Alias {
         try await model.remove(alias: word)
     }
 

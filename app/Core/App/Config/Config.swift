@@ -56,7 +56,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, SearchAlias.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, Alias.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -247,12 +247,12 @@ public struct Config: Equatable, Sendable {
         if search.aliases != before { keep(search.aliases, over: before) }
     }
 
-    private mutating func keep(_ aliases: [SearchAlias], over before: [SearchAlias]) {
+    private mutating func keep(_ aliases: [Alias], over before: [Alias]) {
         let gone = Set(before.map(\.word)).subtracting(aliases.map(\.word))
-        kept.change(section: SearchAlias.section) { table in
-            for key in table.keys where SearchAlias.word(ofKey: key).map(gone.contains) == true { table[key] = nil }
+        kept.change(section: Alias.section) { table in
+            for key in table.keys where Alias.word(ofKey: key).map(gone.contains) == true { table[key] = nil }
             for alias in aliases where !before.contains(alias) {
-                table[table.keys.first { SearchAlias.word(ofKey: $0) == alias.word } ?? alias.key] = alias.value
+                table[table.keys.first { Alias.word(ofKey: $0) == alias.word } ?? alias.key] = alias.value
             }
         }
     }
