@@ -79,13 +79,13 @@ enum SetupCall: NounCall, Equatable {
         case .rename(let old, let new):
             CommandAnswer.work {
                 let said = "Renamed the setup \(old) to \(try setups.rename(old, to: new)).\n"
-                await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: places.config.readKept())
+                await app?.configChanged(.app, to: places.config.readKept())
                 return said
             }
         case .delete(let name):
             CommandAnswer.work { [trash = context.trash] in
                 let said = "Moved the setup \(try setups.delete(name, trash: trash)) to the Trash.\n"
-                await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: places.config.readKept())
+                await app?.configChanged(.app, to: places.config.readKept())
                 return said
             }
         case .clean(let name):

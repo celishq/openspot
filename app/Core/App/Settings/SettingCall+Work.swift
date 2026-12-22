@@ -128,27 +128,27 @@ extension SettingCall {
         case .theme(let name): ThemeCall.use(name).work(in: context)
         case .registries(let domains): CommandAnswer.work {
             let config = try places.config.change { $0.set(registries: domains) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            await app?.configChanged(.app, to: config)
             return ""
         }
         case .stores(let stores): CommandAnswer.work {
             let config = try places.config.change { $0.set(stores: stores) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            await app?.configChanged(.app, to: config)
             return ""
         }
         case .alertsServer(let address): CommandAnswer.work {
             let config = try places.config.change { $0.set(alertsServer: address) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            await app?.configChanged(.app, to: config)
             return ""
         }
         case .restore(let name): CommandAnswer.work {
             let config = try places.config.change { $0.set(restoreWithin: name) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            await app?.configChanged(.app, to: config)
             return ""
         }
         case .undo(let name): CommandAnswer.work {
             let config = try places.config.change { $0.set(undoWithin: name) }
-            await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: config)
+            await app?.configChanged(.app, to: config)
             return ""
         }
         }
