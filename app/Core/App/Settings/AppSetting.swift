@@ -47,7 +47,7 @@ enum AppSetting: String, CaseIterable {
         case .link: "The command line tool"
         case .registries: "Domains that confirm a handle, in order, after the default"
         case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
-        case .alertsServer: "Where your senders' alerts arrive"
+        case .alertsServer: "Where your channels take alerts"
         default: nil
         }
     }

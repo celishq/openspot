@@ -374,6 +374,8 @@ action of its name prints, such as `[actions.senders]` for `senders`. Openspot k
 - `new=<action>` on the `role=list` box adds a + button under the rows, which runs that action. It may show a
   [form](../act/forms.md) in Settings. A form of only text fields stacks each title above its field, and a `readonly`
   field shows its value as code that people can select.
+- A `button` of that action with `scope=spot` gives + its `title`. An action with a `title` in `spot.toml` is also a
+  command of the search, with a shortcut under Open It.
 - A `button` with `shortcut=cmd+backspace` and `scope=item` adds a − button. It, or `⌘⌫`, runs that action with the
   selected row, after a toast of its `confirm` that you can undo.
 - With neither, the rows show with no table.

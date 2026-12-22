@@ -10,8 +10,10 @@
  * ⌘ Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells, and Return opens the sheet. On an alert with a form,
  * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
  * the selected one show at the sheet's foot; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
- * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the senders of your account, which
- * send alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch. */
+ * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the channels this Mac made, which
+ * take alerts from anywhere: + names one and shows its command once, − or ⌘⌫ removes one, and each has a Notify switch.
+ * The spot keeps the list in its data folder, since no server knows which channels are yours. An answer names the version of the alert you saw, and one
+ * that the channel refuses says why: the alert changed, and shows again, or its sender removed it. */
 
 // Alert
 
@@ -60,9 +62,19 @@ async function keep(env, key, value) {
   await env.cache.set(key, JSON.stringify(value))
 }
 
+/** The last change of the channels or of the outbox, which the next one waits for, so that none is lost. */
+let lastChange = Promise.resolve()
+
+/** Runs a change after the ones before it. */
+function inTurn(change) {
+  const next = lastChange.then(change)
+  lastChange = next.catch(() => {})
+  return next
+}
+
 /** The alerts that wait, without each ask from this Mac whose call has ended. */
 async function keptAlerts(env) {
-  return (await kept(env, alertsKey, [])).filter((alert) => alert.remote || !isAsk(alert) || callers.has(alert.id))
+  return (await kept(env, alertsKey, [])).filter((alert) => alert.channel || !isAsk(alert) || callers.has(alert.id))
 }
 
 /** The seconds of a timeout, such as `90s`, `10m` or `2h`, up to a day. */
@@ -100,9 +112,9 @@ function shortcutOf(role, place) {
   return shortcuts[place][role]
 }
 
-/** The card's id of an alert. */
+/** The key of an alert, which is its card's id: its channel, or `local` for one from this Mac, and its own id. */
 function keyOf(alert) {
-  return alert.remote ? `remote.${alert.remote}` : `local.${alert.id}`
+  return `${alert.channel ?? "local"}.${alert.id}`
 }
 
 /** An alert as the card and the sheet show it: its buttons, its seconds left and its time. */
@@ -186,16 +198,21 @@ async function remember(alert, words, icon, env) {
   await env.timeline.add({ text: alert.title, title: alert.title, detail, icon, key: alert.id }).catch(() => {})
 }
 
-/** Ends an alert that still waits: it leaves the card, its answer goes to its waiting calls or to the server, the
- * spots that bind Alerts hear it, and the Timeline says how it ended. The server ends its own when the time runs out. */
+/** Ends an alert that still waits: it leaves the card, its answer goes to its waiting calls or through the outbox to its
+ * channel, the spots that bind Alerts hear it, and the Timeline says how it ended. A channel ends its own when the time
+ * runs out, and an answer that a channel refuses counts for nothing. */
 async function end(alert, answer, words, env) {
   const alerts = await keptAlerts(env)
   const left = alerts.filter((one) => keyOf(one) !== keyOf(alert))
   if (left.length === alerts.length) return
+  const isSent = alert.channel && answer.status !== "timeout"
+  if (isSent) await changeOutbox(env, (outbox) => ({ ...outbox, [keyOf(alert)]: { alert, answer: wire(answer) } }))
   await keep(env, alertsKey, left)
   await dropDraft(alert, env)
-  if (!alert.remote) settle(alert.id, answer)
-  else if (answer.status !== "timeout") await post(alert.remote, wire(answer), env)
+  if (!alert.channel) settle(alert.id, answer)
+  const refusal = isSent ? await send(keyOf(alert), env) : undefined
+  if (refusal === "changed") await read(env)
+  if (refusal) return
   await announce(alert, answer, env)
   await remember(alert, words, "bell", env)
 }
@@ -214,7 +231,7 @@ async function pressed(input, env) {
 
 /** The alert with the id, which a program on this Mac sent. */
 function byID(alerts, id) {
-  return alerts.find((alert) => !alert.remote && alert.id === id)
+  return alerts.find((alert) => !alert.channel && alert.id === id)
 }
 
 /** Whether the Alerts card is on the panel. */
@@ -489,11 +506,11 @@ function alertPage(alert) {
 /** The command that sends an alert from this Mac. */
 const macCommand = 'openspot spot run alerts add title="Done"'
 
-/** The action that opens the senders in Settings. */
-const openSenders = "app settings --at spot/alerts"
+/** The action that opens the channels in Settings. */
+const openChannels = "app settings --at spot/alerts"
 
 /** The sheet with no alert: an example alert, which no press reaches, the two ways to send one, Return on each of
- * which copies the command or opens the senders, and a button that opens the senders. */
+ * which copies the command or opens the channels, and a button that opens the channels. */
 function emptyFrame() {
   const example = { item: "example", title: "Deploy build 412?", from: "CI", detail: "an example", icon: "📦", approve: "Deploy", left: 540, time: "9 min" }
   return [
@@ -504,9 +521,9 @@ function emptyFrame() {
     ...section("send", "Send one"),
     { item: "mac", parent: "send", title: "From this Mac", detail: macCommand, icon: "terminal", action: "copy", "data.command": macCommand, close: "false" },
     { button: "press", parent: "mac", title: "Copy Command" },
-    { item: "anywhere", parent: "send", title: "From anywhere", detail: "Add a sender, then run its curl", icon: "cloud", action: openSenders, close: "false" },
+    { item: "anywhere", parent: "send", title: "From anywhere", detail: "Add a channel, then run its curl", icon: "cloud", action: openChannels, close: "false" },
     footBox("foot"),
-    { button: "settings", parent: "foot", class: "bg-accent", title: "Add a Sender…", shortcut: "cmd+return", action: openSenders, close: "false" },
+    { button: "settings", parent: "foot", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
   ]
 }
 
@@ -530,49 +547,69 @@ async function frame(input, env, reads) {
   return alertsFrame(alerts)
 }
 
-// Senders
+// Channels
 
-/** The words of the alert that a new sender's command sends. */
+/** The file of the spot's data folder that keeps the channels this Mac made. */
+const channelsFile = "channels.json"
+
+/** The words of the alert that a new channel's command sends. */
 const exampleTitle = "Hello from curl"
 
-/** How long ago a sender last sent, such as `Sent 2 h ago`, or `Never sent`. */
+/** The channels this Mac made, in order, each with its id, its name and whether it notifies. */
+async function channels(env) {
+  const text = await env.file.read(channelsFile).catch(() => "")
+  return text.trim() ? JSON.parse(text) : []
+}
+
+/** Keeps the channels as `change` gives them. */
+function changeChannels(env, change) {
+  return inTurn(async () => env.file.write(channelsFile, { stdin: JSON.stringify(change(await channels(env))) }))
+}
+
+/** How long ago a channel last took an alert, such as `Sent 2 h ago`, or `Never sent`. */
 function lastSent(used, now) {
   return used ? `Sent ${ago(now - Date.parse(used))}` : "Never sent"
 }
 
-/** The senders of your account as the rows of the Senders setting, each with when it last sent and its notify switch,
- * or none when the server can't be read. */
-async function senderRows(env) {
-  let listed = []
+/** What a row says of a channel: when it last took an alert, or that it is gone or can't be read. */
+async function channelDetail(channel, env, now) {
   try {
-    listed = openspot.blocks(await (await call("/senders", env)).text()).filter((block) => block.item)
-    await keepSenders(listed.length > 0, env)
-  } catch {}
+    const answer = await call(`/channels/${part(channel.id)}`, env)
+    return answer.ok ? lastSent(openspot.blocks(await answer.text())[0]?.used, now) : "Not on the server"
+  } catch {
+    return "Can't be read now"
+  }
+}
+
+/** The rows of the Channels setting, each with when it last took an alert and its notify switch. */
+async function channelRows(env) {
   const now = Date.now()
+  const rows = await Promise.all((await channels(env)).map(async (channel) => ({ channel, detail: await channelDetail(channel, env, now) })))
   return [
     { frame: "" },
-    { box: "list", role: "list", new: "sender-add" },
-    { button: "sender-remove", title: "Remove", shortcut: "cmd+backspace", scope: "item", confirm: "Removing the sender." },
-    ...listed.flatMap((sender) => [
-      { item: sender.item, parent: "list", title: sender.item, detail: lastSent(sender.used, now), "data.name": sender.item },
-      { field: "sender-notify", parent: sender.item, type: "bool", title: "Notify", value: sender.notify === "false" ? "false" : "true" },
+    { box: "list", role: "list", new: "channel-add" },
+    { button: "channel-add", title: "Add a Channel…", scope: "spot" },
+    { button: "channel-remove", title: "Remove", shortcut: "cmd+backspace", scope: "item", confirm: "Removing the channel." },
+    ...rows.flatMap(({ channel, detail }) => [
+      { item: channel.id, parent: "list", title: channel.name, detail, "data.channel": channel.id },
+      { field: "channel-notify", parent: channel.id, type: "bool", title: "Notify", value: String(channel.notify) },
     ]),
   ]
 }
 
-/** The form that asks for the name of a new sender. */
+/** The form that asks for the name of a new channel. */
 function nameForm() {
   return [
-    { form: "sender-add", title: "Add a Sender", wait: "Adding the sender" },
-    { field: "name", title: "Name", placeholder: "Such as CI or Home server", required: "true" },
-    { button: "sender-add", title: "Add" },
+    { form: "channel-add", title: "Add a Channel", wait: "Adding the channel" },
+    { field: "name", title: "Name", placeholder: "Such as Deploys or Home server", required: "true" },
+    { button: "channel-add", title: "Add" },
   ]
 }
 
-/** The form that shows a new sender's command once, with its token in it, and copies it. */
+/** The form that shows a new channel's command once, with its token in it, and copies it. */
 function tokenForm(name, url) {
   return [
-    { form: "copy", title: `${name} can send alerts` },
+    { form: "copy", title: `${name} can take alerts` },
     { field: "command", title: "Copy it now: it shows only once.", value: `curl -d 'title=${exampleTitle}' ${url}`, readonly: "true" },
     { button: "copy", title: "Copy Command", shortcut: "cmd+return" },
   ]
@@ -580,11 +617,8 @@ function tokenForm(name, url) {
 
 // Server
 
-/** The cache key of whether your account has a sender, so that Alerts reads the server. */
-const sendersKey = "senders"
-
-/** The cache key of each answer to an alert of the server that the server has not taken yet, by its key. */
-const unsentKey = "unsent"
+/** The cache key of the outbox: each answer that its channel has not taken yet, with its alert, by the alert's key. */
+const outboxKey = "outbox"
 
 /** The cache key of the timer of the next slow read, as its id and its time. */
 const readTimerKey = "read-timer"
@@ -592,7 +626,7 @@ const readTimerKey = "read-timer"
 /** The seconds between two reads of the server while the panel is closed and an alert of the server asks. */
 const slowRead = 900
 
-/** The address of Openspot's api, which keeps your senders and the alerts they send. */
+/** The address of Openspot's api, which keeps your channels and their alerts. */
 const api = "https://api.openspot.sh/alerts"
 
 /** The answer of an alert as the server takes it: the button and each field, or the status. */
@@ -613,69 +647,128 @@ function lines(values) {
   return Object.entries(values).map(([key, value]) => `${key}=${String(value).replace(/\n/g, "\\n")}\n`).join("")
 }
 
-/** A part of a path, such as the name of a sender. */
+/** A part of a path, such as the id of a channel. */
 function part(name) {
   return encodeURIComponent(name)
 }
 
-/** Sends the answer to an alert of the server, or keeps it to send again when the server can't be reached. */
-async function post(key, answer, env) {
-  const unsent = await kept(env, unsentKey, {})
+/** What a refused answer says, by the reason of the channel. An answer that came before counts as sent, and to close an
+ * alert that is already gone needs no words. */
+const refusals = {
+  changed: (alert) => `${alert.from} changed this alert, so your answer wasn't sent.`,
+  removed: (alert) => `${alert.from} removed this alert, so your answer wasn't sent.`,
+  timeout: () => "The time of this alert ran out, so your answer wasn't sent.",
+}
+
+/** Keeps the outbox as `change` gives it. */
+function changeOutbox(env, change) {
+  return inTurn(async () => keep(env, outboxKey, change(await kept(env, outboxKey, {}))))
+}
+
+/** The sends under way, by the key of their alert, so that two reads never send one answer twice. */
+const sending = new Map()
+
+/** Sends the answer in the outbox to the alert with the key, and gives the reason when its channel refused it. */
+function send(key, env) {
+  if (!sending.has(key)) sending.set(key, deliver(key, env).finally(() => sending.delete(key)))
+  return sending.get(key)
+}
+
+/** Posts an answer of the outbox, which leaves it once its channel took or refused it, and stays when the channel can't be reached. */
+async function deliver(key, env) {
+  const { alert, answer } = (await kept(env, outboxKey, {}))[key] ?? {}
+  if (!alert) return
+  const reply = await call(`/channels/${part(alert.channel)}/${part(alert.id)}/answer?version=${alert.version}`, env, "POST", lines(answer)).catch(() => null)
+  if (!reply) return
+  const refusal = await refusalOf(reply, answer)
+  await changeOutbox(env, ({ [key]: _, ...others }) => others)
+  if (refusal) await refuse(alert, refusal, env)
+  return refusal
+}
+
+/** Why a channel's reply refuses an answer, if it does. */
+async function refusalOf(reply, answer) {
+  if (reply.ok) return
+  const { reason } = await reply.json().catch(() => ({}))
+  const refusal = reply.status === 404 ? "removed" : reason
+  const counts = refusal === "answered" || (answer.status === "closed" && refusal !== "changed")
+  return counts || !refusals[refusal] ? undefined : refusal
+}
+
+/** Says why the answer to an alert wasn't sent. */
+async function refuse(alert, refusal, env) {
+  const words = refusals[refusal](alert)
+  await env.notify(words, { detail: alert.title }).catch(() => {})
+  await remember(alert, words, "bell", env)
+}
+
+/** An alert of a channel, from an item of its pending alerts. */
+function channelAlert(block, channel) {
+  const alert = Object.fromEntries(["title", "detail", "icon", "approve", "reject", "form", "view"].map((key) => [key, block[key] || undefined]))
+  return { ...alert, id: block.item, channel: channel.id, from: channel.name, version: block.version, notify: channel.notify, due: Date.parse(block.due), at: Date.now() }
+}
+
+/** The pending alerts of a channel, none when the server has no such channel, or null when it can't be read. */
+async function readChannel(channel, env) {
   try {
-    await call(`/${part(key)}/answer`, env, "POST", lines(answer))
-    if (!unsent[key]) return
-    delete unsent[key]
+    const answer = await call(`/channels/${part(channel.id)}`, env)
+    if (!answer.ok) return []
+    return openspot.blocks(await answer.text()).filter((block) => block.item && block.title && block.due).map((block) => channelAlert(block, channel))
   } catch {
-    unsent[key] = answer
+    return null
   }
-  await keep(env, unsentKey, unsent)
 }
 
-/** An alert of the server, from an item that `GET /alerts` gives. */
-function remoteAlert(block) {
-  const alert = Object.fromEntries(["id", "title", "detail", "icon", "from", "approve", "reject", "form", "view"].map((key) => [key, block[key] || undefined]))
-  return { ...alert, remote: block.item, notify: block.notify === "true", due: Date.parse(block.due) }
+/** Sends each answer of the outbox but those of the `unread` channels, and gives the keys of the alerts that have an answer. */
+async function sendOutbox(unread, env) {
+  const answered = new Set()
+  for (const [key, { alert }] of Object.entries(await kept(env, outboxKey, {}))) {
+    if (unread.has(alert.channel) || !(await send(key, env))) answered.add(key)
+  }
+  return answered
 }
 
-/** Reads the alerts of the server once your account has a sender: sends each answer it hasn't taken yet, then puts
- * each of its alerts on the card in place of the ones it no longer has, and keeps the timer of the next slow read. */
+/** The alerts on the card once the `listed` ones of the channels take the place of the ones they had, with the ones that
+ * arrived and the ones that are gone. An `unread` channel keeps its alerts. */
+function merged(alerts, listed, unread) {
+  const shownAlert = (alert) => alerts.find((one) => keyOf(one) === keyOf(alert))
+  const fresh = new Map(listed.map((alert) => [keyOf(alert), { ...alert, at: shownAlert(alert)?.at ?? alert.at }]))
+  const arrived = [...fresh.values()].filter((alert) => !shownAlert(alert))
+  const gone = alerts.filter((alert) => alert.channel && !unread.has(alert.channel) && !fresh.has(keyOf(alert)))
+  const stay = alerts.filter((alert) => !gone.includes(alert)).map((alert) => fresh.get(keyOf(alert)) ?? alert)
+  return { next: arrived.reduce((all, alert) => placed(all, alert), stay), arrived, gone }
+}
+
+/** Reads each channel at once, sends the outbox, and puts the alerts of the channels on the card. */
 async function read(env) {
-  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== "true") return
-  let listed
-  try {
-    listed = openspot.blocks(await (await call("", env)).text()).filter((block) => block.item && block.title && block.due).map(remoteAlert)
-  } catch {
-    return keepReading(env)
-  }
-  const keys = new Set(listed.map((alert) => alert.remote))
-  const unsent = await kept(env, unsentKey, {})
-  const answered = new Set(Object.keys(unsent))
-  for (const key of answered) if (keys.has(key)) await post(key, unsent[key], env)
-  const now = Date.now()
+  const all = await channels(env)
+  if (!all.length && !(await keptAlerts(env)).some((alert) => alert.channel)) return
+  const answers = await Promise.all(all.map((channel) => readChannel(channel, env)))
+  const unread = new Set(all.filter((_, place) => !answers[place]).map((channel) => channel.id))
+  const answered = await sendOutbox(unread, env)
+  const listed = answers.flatMap((alerts) => alerts ?? []).filter((alert) => alert.due > Date.now() && !answered.has(keyOf(alert)))
   const alerts = await keptAlerts(env)
-  const fresh = listed.filter((alert) => alert.due > now && !answered.has(alert.remote)).map((alert) => ({ ...alert, at: alerts.find((one) => one.remote === alert.remote)?.at ?? now }))
-  const gone = alerts.filter((alert) => alert.remote && !fresh.some((one) => one.remote === alert.remote))
-  const arrived = fresh.filter((alert) => !alerts.some((one) => one.remote === alert.remote))
-  let next = alerts.filter((alert) => !gone.includes(alert)).map((alert) => (alert.remote ? fresh.find((one) => one.remote === alert.remote) : alert))
-  for (const alert of arrived) next = placed(next, alert)
+  const { next, arrived, gone } = merged(alerts, listed, unread)
   if (JSON.stringify(next) !== JSON.stringify(alerts)) await keep(env, alertsKey, next)
   await keepReading(env)
-  const left = await kept(env, unsentKey, {})
-  const listedUnsent = Object.fromEntries(Object.entries(left).filter(([key]) => keys.has(key)))
-  if (Object.keys(listedUnsent).length !== Object.keys(left).length) await keep(env, unsentKey, listedUnsent)
+  await report(arrived, gone, env)
+}
+
+/** Adds the alerts that arrived and the ones that are gone to the Timeline, and notifies of one that arrived. */
+async function report(arrived, gone, env) {
   for (const alert of gone) {
     await dropDraft(alert, env)
-    await remember(alert, "Closed", "bell", env)
+    await remember(alert, "Removed", "bell", env)
   }
   for (const alert of arrived) await remember(alert, isAsk(alert) ? "Waiting" : null, "bell.badge", env)
-  const notified = arrived.filter((alert) => alert.notify)
-  if (notified.length && !(await panelOpen(env))) return tell(notified[0], env, true)
+  const notified = arrived.find((alert) => alert.notify)
+  if (notified && !(await panelOpen(env))) return tell(notified, env, true)
   if (arrived.length) await tell(arrived[0], env)
 }
 
 /** Keeps one timer that reads the server in `slowRead` seconds while an alert of the server asks, and none otherwise. */
 async function keepReading(env) {
-  const asks = (await keptAlerts(env)).some((alert) => alert.remote && isAsk(alert))
+  const asks = (await keptAlerts(env)).some((alert) => alert.channel && isAsk(alert))
   const timer = await kept(env, readTimerKey, null)
   if (asks && timer?.at > Date.now()) return
   if (timer) await env.timer.remove(timer.id).catch(() => "")
@@ -688,12 +781,6 @@ async function keepReading(env) {
 /** Whether the panel is open. */
 async function panelOpen(env) {
   return openspot.blocks(await env.panel.state().catch(() => ""))[0]?.open === "true"
-}
-
-/** Keeps whether your account has a sender, so that Alerts reads the server only then. */
-async function keepSenders(has, env) {
-  const value = has ? "true" : ""
-  if ((await env.cache.get(sendersKey).catch(() => null))?.value !== value) await env.cache.set(sendersKey, value)
 }
 
 /** The events of an open of the panel, at which Alerts reads the server. */
@@ -750,7 +837,7 @@ export default {
     if (alert && String(alert.due) === input.due) await end(alert, { status: "timeout", fields: {} }, "The time ran out", env)
   },
   async list(input, env) {
-    return { id: (await waiting(env, Date.now())).filter((alert) => !alert.remote).map((alert) => alert.id) }
+    return { id: (await waiting(env, Date.now())).filter((alert) => !alert.channel).map((alert) => alert.id) }
   },
   async choose(input, env) {
     const alert = await pressed(input, env)
@@ -777,8 +864,8 @@ export default {
     }
     if (changed) await keep(env, draftsKey, drafts)
   },
-  async senders(input, env) {
-    return senderRows(env)
+  async channels(input, env) {
+    return channelRows(env)
   },
   async delivery() {
     return [
@@ -787,22 +874,33 @@ export default {
       { item: "mac", parent: "list", title: "This Mac", detail: "When you open the panel", icon: "laptopcomputer" },
     ]
   },
-  async "sender-add"(input, env) {
+  async "channel-add"(input, env) {
     const name = (input.name || "").trim()
     if (!name) return nameForm()
-    const answer = await call("/senders", env, "POST", lines({ name }))
-    const token = openspot.blocks(await answer.text())[0]?.token
-    if (!token) throw new Error(`The server gave no token for ${name}.`)
-    await keepSenders(true, env)
-    return tokenForm(name, `${answer.url.replace(/\/senders$/, "")}/${token}`)
+    const answer = await call("/channels", env, "POST", lines({ name }))
+    const { id, token } = openspot.blocks(await answer.text())[0] ?? {}
+    if (!id || !token) throw new Error(`The server gave no token for ${name}.`)
+    try {
+      await changeChannels(env, (all) => [...all, { id, name, notify: true }])
+    } catch (error) {
+      await call(`/channels/${part(id)}`, env, "DELETE").catch(() => {})
+      throw error
+    }
+    return tokenForm(name, `${answer.url.replace(/\/channels$/, "")}/${token}`)
   },
   async copy(input, env) {
     await env.clipboard.copy(undefined, { stdin: input.command ?? input["openspot.item.data.command"] })
   },
-  async "sender-remove"(input, env) {
-    await call(`/senders/${part(input["openspot.item"])}`, env, "DELETE")
+  async "channel-remove"(input, env) {
+    const id = input["openspot.item"]
+    await call(`/channels/${part(id)}`, env, "DELETE")
+    await changeChannels(env, (all) => all.filter((channel) => channel.id !== id))
+    await changeOutbox(env, (outbox) => Object.fromEntries(Object.entries(outbox).filter(([, { alert }]) => alert.channel !== id)))
+    await read(env)
   },
-  async "sender-notify"(input, env) {
-    await call(`/senders/${part(input["openspot.item.data.name"])}`, env, "PATCH", lines({ notify: input["openspot.value"] === "true" }))
+  async "channel-notify"(input, env) {
+    const id = input["openspot.item.data.channel"]
+    const notify = input["openspot.value"] === "true"
+    await changeChannels(env, (all) => all.map((channel) => (channel.id === id ? { ...channel, notify } : channel)))
   },
 }

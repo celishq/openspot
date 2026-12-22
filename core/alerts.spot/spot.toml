@@ -10,10 +10,10 @@ places = ["card"]
 app = "Sees whether its card is on the open panel, and opens its Settings."
 timeline = "Keeps each alert and how it ended."
 clipboard = "Copies the command that sends an alert."
-timer = "Ends an alert when its time runs out, and reads the server while an alert of it asks."
+timer = "Ends an alert when its time runs out, and reads your channels while an alert of one asks."
 
 [uses.network]
-"api.openspot.sh" = { why = "Keeps your senders, and reads and answers the alerts they send.", authorize = true }
+"api.openspot.sh" = { why = "Keeps your channels, and reads and answers their alerts.", authorize = true }
 
 [on]
 "openspot.panel.open" = true
@@ -21,7 +21,7 @@ timer = "Ends an alert when its time runs out, and reads the server while an ale
 every = 60
 
 [settings]
-senders = { type = "[item]", title = "Senders", icon = "paperplane", description = "A sender lets a server, a CI job or any app send you alerts over the web. Add one, copy its command, and run it where your program runs." }
+channels = { type = "[item]", title = "Channels", icon = "paperplane", description = "A channel lets a server, a CI job or any app send you alerts over the web. Add one, copy its command, and run it where your program runs." }
 delivery = { type = "[item]", title = "Delivery" }
 
 [events.answered]
@@ -61,17 +61,14 @@ outputs.id = "[text]"
 
 [actions.draft]
 
-[actions.senders]
+[actions.channels]
 
 [actions.delivery]
 
-[actions.sender-add]
-title = "Add a Sender…"
+[actions.channel-add]
 
 [actions.copy]
-title = "Copy Command"
 
-[actions.sender-remove]
-title = "Remove"
+[actions.channel-remove]
 
-[actions.sender-notify]
+[actions.channel-notify]

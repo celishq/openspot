@@ -115,6 +115,10 @@ struct Account: Sendable {
         try store.key()
     }
 
+    func signature() throws -> RequestSignature? {
+        try store.record().map { RequestSignature($0, known: chains) }
+    }
+
     func choices(at places: [Int]) throws -> [[String]] {
         guard let key = try store.key(), key.words != nil else { throw SpotError.failed(1, Self.noWords) }
         return places.map { key.choices(at: $0) }

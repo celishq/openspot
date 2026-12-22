@@ -107,7 +107,7 @@ Settings › Developer names each server that Openspot reaches. Openspot's own s
 - **Handle registries** confirm a handle, in order, after the default. To add one, type its domain and click Add Registry.
 - **Stores** each show in their own section of the Store. To add one, type its relay and its Blossom server, and click
   Add Store.
-- **Alerts** is where your senders' alerts arrive. To use your own server, type its address and click Use. An address
+- **Alerts** is where your channels take alerts. A channel stays on the server it was made on. To use your own server, type its address and click Use. An address
   with no `https://` reads as https, and `localhost` with a port reads as http. To go back to Openspot's, click Reset.
 
 To remove a registry or a store, click its trash button. To replace the default store, add `default = true` to its
