@@ -3,7 +3,7 @@ import SwiftUI
 
 struct LookPictures: View {
     let model: SpotsModel
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
     let spot: String?
     @State private var stock: [URL] = []
     @State private var isImporting = false

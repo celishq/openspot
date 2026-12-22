@@ -4,16 +4,19 @@ import XCTest
 final class SkinFrameTests: XCTestCase {
     private func frame(_ lay: Skin.Lay = .cards) throws -> SkinFrame {
         let folder = try temporaryFolder()
-        try folder.appendingPathComponent("a.png").writePicture()
-        try "picture = \"a.png\"\nlay = \"\(lay.rawValue)\"\nzoom = 2\n".write(to: folder.appendingPathComponent("skin.toml"), atomically: true, encoding: .utf8)
-        return SkinFrame(skin: try Skin(folder: folder), box: CGSize(width: 200, height: 200), panel: CGSize(width: 289, height: 596), facts: SkinAtlas.Facts(aspect: 1, tile: 400, grain: 0))
+        var skin = Skin(in: folder)
+        skin.wear(folder.appendingPathComponent("a.png"), guess: nil)
+        skin.lay = lay
+        skin[.zoom] = 2
+        return SkinFrame(skin: skin, box: CGSize(width: 200, height: 200), panel: CGSize(width: 289, height: 596), facts: SkinAtlas.Facts(aspect: 1, tile: 400, grain: 0))
     }
 
     func testTheFrameOfEachCardHasTheShapeOfTheCardItStandsFor() throws {
         let folder = try temporaryFolder()
-        try folder.appendingPathComponent("a.png").writePicture()
-        try "picture = \"a.png\"\nlay = \"cards\"\n".write(to: folder.appendingPathComponent("skin.toml"), atomically: true, encoding: .utf8)
-        let wide = SkinFrame(skin: try Skin(folder: folder), box: CGSize(width: 200, height: 200), panel: CGSize(width: 289, height: 596), card: CGSize(width: 140, height: 56), facts: SkinAtlas.Facts(aspect: 1, tile: 400, grain: 0))
+        var skin = Skin(in: folder)
+        skin.wear(folder.appendingPathComponent("a.png"), guess: nil)
+        skin.lay = .cards
+        let wide = SkinFrame(skin: skin, box: CGSize(width: 200, height: 200), panel: CGSize(width: 289, height: 596), card: CGSize(width: 140, height: 56), facts: SkinAtlas.Facts(aspect: 1, tile: 400, grain: 0))
 
         XCTAssertEqual(wide.rect.width / wide.rect.height, 140.0 / 56, accuracy: 0.01)
         XCTAssertEqual(wide.rect.width, 200, accuracy: 0.5)

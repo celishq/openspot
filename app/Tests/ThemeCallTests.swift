@@ -44,8 +44,8 @@ final class ThemeCallTests: XCTestCase {
         XCTAssertEqual(deleted.output, "Moved the theme Theme 2 to the Trash, and switched to the theme Openspot.\n")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: config.appendingPathComponent("Trash").path), ["Theme 2.theme"])
         let themes = await app.themes
-        XCTAssertEqual(themes.count, 4)
-        XCTAssertEqual(themes.map(\.faults), [[], [], [], []])
+        XCTAssertEqual(themes.count, 5)
+        XCTAssertTrue(themes.allSatisfy(\.faults.isEmpty))
     }
 
     func testASetChangesOneValueOfTheThemeInUseAndABuiltInOneGetsACopyFirst() async throws {
@@ -172,7 +172,9 @@ final class ThemeCallTests: XCTestCase {
         XCTAssertEqual(parse(["reload"]), .reload)
         XCTAssertEqual(parse(["open"]), .open(nil))
         XCTAssertEqual(parse(["open", "Dusk"]), .open("Dusk"))
-        XCTAssertNil(parse(["edit"]))
+        XCTAssertEqual(parse(["edit"]), .edit(spot: nil, picture: nil))
+        XCTAssertEqual(parse(["edit", "--spot", "weather"]), .edit(spot: "weather", picture: nil))
+        XCTAssertNil(parse(["edit", "weather"]))
         XCTAssertEqual(parse(["list"]), .list(.frame))
         XCTAssertEqual(parse(["use", "Dusk"]), .use("Dusk"))
         XCTAssertEqual(parse(["new"]), .new)
@@ -184,5 +186,57 @@ final class ThemeCallTests: XCTestCase {
         XCTAssertEqual(parse(["set", "dark.ink", "#FFFFFF", "look.corner", "20"]), .set(["dark.ink", "#FFFFFF", "look.corner", "20"]))
         XCTAssertNil(parse(["set", "dark.ink"]))
         XCTAssertNil(CommandLineCall(arguments: ["app", "theme"], environment: [:])?.value as? AppCall)
+    }
+
+    func testEditOpensAppearanceAtASpotWithAPictureAndSaysWhatIsWrong() async throws {
+        let config = try temporaryFolder()
+        let app = FakeRunningApp()
+        let api = api(config, app: app)
+        try config.appendingPathComponent("fur.png").writePicture()
+        try Data("text".utf8).write(to: config.appendingPathComponent("notes.png"))
+
+        _ = try await answer(api, ["theme", "edit"])
+        _ = try await answer(api, ["theme", "edit", "--spot", "weather"])
+        _ = try await answer(api, ["theme", "edit", "--picture", config.appendingPathComponent("fur.png").path])
+        let gone = try await answer(api, ["theme", "edit", "--spot", "gone"])
+        let wrong = try await answer(api, ["theme", "edit", "--picture", config.appendingPathComponent("notes.png").path])
+
+        let opened = await app.opened
+        XCTAssertEqual(opened, ["theme", "theme weather", "theme fur.png", "theme gone"])
+        XCTAssertTrue(gone.errors.contains("Openspot has no spot gone on its panel."), gone.errors)
+        XCTAssertTrue(wrong.errors.contains("Openspot cannot read the picture notes.png."), wrong.errors)
+        XCTAssertEqual(CommandLineCall(arguments: ["theme", "edit"])?.rule.use, .app)
+        XCTAssertFalse(CommandNoun.all.map(\.name).contains("skin"))
+    }
+
+    func testARenameOfTheThemeInUseWearsItsPictureFromTheNewFolder() async throws {
+        let config = try temporaryFolder()
+        let app = FakeRunningApp()
+        let api = api(config, app: app)
+        _ = try await answer(api, ["theme", "new"])
+        let folder = config.appendingPathComponent("themes/Theme 2.theme")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("pictures"), withIntermediateDirectories: true)
+        try folder.appendingPathComponent("pictures/fur.png").writePicture()
+        try "[surface]\npicture = \"fur.png\"\n".write(to: folder.appendingPathComponent("theme.toml"), atomically: true, encoding: .utf8)
+
+        _ = try await answer(api, ["theme", "rename", "Theme 2", "Dusk"])
+
+        let skins = await app.skins
+        let picture = try XCTUnwrap(skins.last??.picture)
+        XCTAssertTrue(picture.path.hasSuffix("themes/Dusk.theme/pictures/fur.png"), picture.path)
+    }
+
+    func testTheWornLookHoldsTheSurfaceOfTheThemeInUse() async throws {
+        let config = try temporaryFolder()
+        let app = FakeRunningApp()
+        let api = api(config, app: app)
+        _ = try await answer(api, ["theme", "new"])
+        try "[surface]\nmaterial = \"soft\"\n".write(to: config.appendingPathComponent("themes/Theme 2.theme/theme.toml"), atomically: true, encoding: .utf8)
+
+        _ = try await answer(api, ["theme", "reload"])
+        _ = try await answer(api, ["theme", "use", "Openspot"])
+
+        let skins = await app.skins
+        XCTAssertEqual(skins.map { $0?.material }, [nil, .soft, nil])
     }
 }

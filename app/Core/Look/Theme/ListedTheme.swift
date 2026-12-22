@@ -5,7 +5,7 @@ public struct ListedTheme: Identifiable, Equatable, Sendable {
     public let isBuiltIn: Bool
     public let isUsed: Bool
     public let theme: Theme
-    public var isEdited = false
+    public var surfaces: ThemeSurfaces?
 
     public var colours: Theme.Colours {
         theme.colours
@@ -17,9 +17,5 @@ public struct ListedTheme: Identifiable, Equatable, Sendable {
 
     public var id: String {
         name
-    }
-
-    public func isWorn(by skin: Skin) -> Bool {
-        skin.theme.map { $0 == name } ?? (isUsed && !isBuiltIn)
     }
 }

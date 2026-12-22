@@ -156,24 +156,12 @@ public struct AppPlaces: Sendable {
         Self.themes(in: configFolder)
     }
 
-    public var skins: URL {
-        Self.skins(in: configFolder)
-    }
-
-    public var looks: URL {
-        Self.looks(in: configFolder)
+    public var library: PictureLibrary {
+        PictureLibrary(folder: configFolder.appendingPathComponent("library", isDirectory: true))
     }
 
     static func themes(in configFolder: URL) -> URL {
         configFolder.appendingPathComponent("themes", isDirectory: true)
-    }
-
-    static func skins(in configFolder: URL) -> URL {
-        configFolder.appendingPathComponent("skins", isDirectory: true)
-    }
-
-    static func looks(in configFolder: URL) -> URL {
-        configFolder.appendingPathComponent("looks", isDirectory: true)
     }
 
     public var playground: URL {

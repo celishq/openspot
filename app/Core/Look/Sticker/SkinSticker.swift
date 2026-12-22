@@ -176,15 +176,15 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
 
     init(table: ConfigDocument.Table, in folder: URL) throws {
         guard case .string(let file)? = table["picture"], !file.isEmpty, !file.contains("/"), !file.hasPrefix(".") else {
-            throw SpotError.fault("\(Skin.file): a sticker names a picture of its folder, such as picture = \"eyes.gif\".")
+            throw SpotError.fault("a sticker names a picture of the theme's pictures folder, such as picture = \"eyes.gif\".")
         }
         let part: Part
         switch table["part"] {
         case nil: part = .field
         case .string(let word)?:
-            guard let known = Part(rawValue: word) else { throw SpotError.fault("\(Skin.file): the part of a sticker is field, cards or panel.") }
+            guard let known = Part(rawValue: word) else { throw SpotError.fault("the part of a sticker is field, cards or panel.") }
             part = known
-        default: throw SpotError.fault("\(Skin.file): the part of a sticker is field, cards or panel.")
+        default: throw SpotError.fault("the part of a sticker is field, cards or panel.")
         }
         self.init(picture: folder.appendingPathComponent(file), part: part, x: Self.number(table["x"]) ?? 0.5, y: Self.number(table["y"]) ?? 0, size: Self.number(table["size"]) ?? 64, rotation: Self.number(table["rotation"]) ?? 0, opacity: Self.number(table["opacity"]) ?? 1, mirror: try Self.flag(table["mirror"], named: "mirror"), depth: try Self.depth(of: table), hidden: try Self.flag(table["hidden"], named: "hidden"))
         for frame in LookFrame.fitted {
@@ -193,7 +193,7 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
             case .table(let pairs)?:
                 let fit = Fit(x: Self.held(Self.number(pairs["x"]) ?? x, to: Self.across), y: Self.held(Self.number(pairs["y"]) ?? y, to: Self.down), size: Self.held(Self.number(pairs["size"]) ?? size, to: Self.sizes), hidden: try Self.flag(pairs["hidden"], named: "hidden"))
                 fits[frame.name] = fit
-            default: throw SpotError.fault("\(Skin.file): \(frame.name) of a sticker is a table of x, y, size and hidden, such as { x = 0.5, y = 0, size = 40 }.")
+            default: throw SpotError.fault("\(frame.name) of a sticker is a table of x, y, size and hidden, such as { x = 0.5, y = 0, size = 40 }.")
             }
         }
     }
@@ -224,10 +224,10 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
     private static func depth(of table: ConfigDocument.Table) throws -> Depth {
         switch table["depth"] {
         case .string(let word)?:
-            guard let depth = Depth(rawValue: word) else { throw SpotError.fault("\(Skin.file): the depth of a sticker is front, inside or behind.") }
+            guard let depth = Depth(rawValue: word) else { throw SpotError.fault("the depth of a sticker is front, inside or behind.") }
             return depth
         case nil: return try flag(table["behind"], named: "behind") ? .behind : .front
-        default: throw SpotError.fault("\(Skin.file): the depth of a sticker is front, inside or behind.")
+        default: throw SpotError.fault("the depth of a sticker is front, inside or behind.")
         }
     }
 
@@ -235,7 +235,7 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
         switch value {
         case nil: false
         case .boolean(let flag)?: flag
-        default: throw SpotError.fault("\(Skin.file): \(name) of a sticker is true or false.")
+        default: throw SpotError.fault("\(name) of a sticker is true or false.")
         }
     }
 

@@ -12,7 +12,7 @@ struct SpotSkinCard: ViewModifier {
         let worn = tried?.worn ?? SpotSkinCoat.shared.worn(of: id)
         let moves = worn.map { $0.hasSurface && $0.skin.material != .flat } ?? false
         content
-            .modifier(SpotSkinScheme(own: tried.map(\.own) ?? SpotSkinCoat.shared.own(of: id).map { $0?.lying(on: SpotSkinCoat.shared.worn) }))
+            .modifier(SpotSkinScheme(own: tried.map(\.own) ?? SpotSkinCoat.shared.own(of: id)?.lying(on: SpotSkinCoat.shared.worn)))
             .environment(\.spotSkinRole, .card)
             .environment(\.spotSkinSpot, id)
             .environment(\.spotSkinPart, .cards)

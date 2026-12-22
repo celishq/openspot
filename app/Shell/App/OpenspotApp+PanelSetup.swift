@@ -32,7 +32,7 @@ extension OpenspotApp: PanelSetup {
         }
     }
 
-    func wear(spots: [String: Skin?]) {
+    func wear(spots: [String: Skin]) {
         SpotSkinCoat.shared.wear(spots: spots)
     }
 }

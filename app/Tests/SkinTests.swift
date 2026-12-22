@@ -2,28 +2,39 @@ import XCTest
 @testable import OpenspotCore
 
 final class SkinTests: XCTestCase {
-    private func folder(_ text: String, picture: String? = "fur.png") throws -> URL {
-        let folder = try temporaryFolder().appendingPathComponent("Fur.skin")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try text.write(to: folder.appendingPathComponent("skin.toml"), atomically: true, encoding: .utf8)
-        if let picture { try Data("png".utf8).write(to: folder.appendingPathComponent(picture)) }
+    private func theme(_ text: String, picture: String? = "fur.png") throws -> URL {
+        let folder = try temporaryFolder().appendingPathComponent("Fur.theme")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("pictures"), withIntermediateDirectories: true)
+        try "[surface]\n\(text)".write(to: folder.appendingPathComponent("theme.toml"), atomically: true, encoding: .utf8)
+        if let picture { try Data("png".utf8).write(to: folder.appendingPathComponent("pictures/\(picture)")) }
         return folder
     }
 
+    private func read(_ folder: URL) throws -> Skin {
+        let surfaces = ThemeSurfaces(reading: folder)
+        XCTAssertEqual(surfaces.faults, [])
+        return try XCTUnwrap(surfaces.panel)
+    }
+
+    private func skin(_ text: String, picture: String? = "fur.png") throws -> Skin {
+        try read(theme(text, picture: picture))
+    }
+
+    private func keep(_ skin: Skin) throws {
+        var surfaces = ThemeSurfaces(reading: skin.folder)
+        surfaces.set(skin, of: .panel)
+        try surfaces.write(.panel)
+    }
+
     private func reason(_ text: String, picture: String? = "fur.png") throws -> String? {
-        do {
-            _ = try Skin(folder: folder(text, picture: picture))
-            return nil
-        } catch {
-            return (error as? SpotError)?.reason
-        }
+        ThemeSurfaces(reading: try theme(text, picture: picture)).faults.first
     }
 
     func testASkinNeedsOnlyItsPicture() throws {
-        let place = try folder("picture = \"fur.png\"")
-        let skin = try Skin(folder: place)
+        let place = try theme("picture = \"fur.png\"")
+        let skin = try read(place)
 
-        XCTAssertEqual(skin.picture?.path, place.appendingPathComponent("fur.png").path)
+        XCTAssertEqual(skin.picture?.path, place.appendingPathComponent("pictures/fur.png").path)
         XCTAssertEqual(skin.material, .flat)
         XCTAssertEqual(skin.lay, .panel)
         XCTAssertEqual(skin[.zoom], 1)
@@ -31,7 +42,7 @@ final class SkinTests: XCTestCase {
     }
 
     func testASkinTakesItsMaterialItsLayAndItsNumbers() throws {
-        let skin = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"soft\"\nlay = \"pieces\"\nshape = 0.4\ntouch = 1\n"))
+        let skin = try self.skin("picture = \"fur.png\"\nmaterial = \"soft\"\nlay = \"pieces\"\nshape = 0.4\ntouch = 1\n")
 
         XCTAssertEqual(skin.material, .soft)
         XCTAssertEqual(skin.lay, .pieces)
@@ -39,70 +50,40 @@ final class SkinTests: XCTestCase {
         XCTAssertEqual(skin[.touch], 1)
     }
 
-    func testASkinKeepsTheThemeItWearsWithIt() throws {
-        let place = try folder("picture = \"fur.png\"\ntheme = \"Dracula\"\n")
-        var skin = try Skin(folder: place)
-        XCTAssertEqual(skin.theme, "Dracula")
-
-        skin.theme = "Dusk"
-        try skin.write()
-
-        XCTAssertEqual(try Skin(folder: place).theme, "Dusk")
-        XCTAssertEqual(try reason("theme = 4\n"), "skin.toml: theme is the name of a theme, such as \"Dracula\".")
-    }
-
-    func testALookKeepsItsOwnColoursForLightAndDark() throws {
-        let place = try folder("picture = \"fur.png\"\n[light]\ntext = \"#202020\"\n[dark]\nselection = \"#FF66AA\"\n")
-        var skin = try Skin(folder: place)
-
-        XCTAssertEqual(skin.colours.colour(.text, isDark: false)?.text, "#202020")
-        XCTAssertNil(skin.colours.colour(.text, isDark: true))
-        XCTAssertEqual(skin.colours.colour(.selection, isDark: true)?.text, "#FF66AA")
-
-        skin.colours.set(.background, isDark: false, to: ThemeColor(text: "#FBF1C7"))
-        try skin.write()
-        XCTAssertEqual(try Skin(folder: place).colours, skin.colours)
-    }
-
-    func testALookRefusesAColourItDoesNotHave() throws {
-        XCTAssertEqual(try reason("[light]\nborder = \"#202020\"\n"), "skin.toml: border is not a colour of a look. A look has text, selection and background.")
-        XCTAssertEqual(try reason("[dark]\ntext = \"pink\"\n"), "skin.toml: dark.text is a colour, such as \"#1E66F5\".")
-    }
-
     func testOnlyALiquidFlowsAndItsFlowIsHeldToTwoOnAGentleCurve() throws {
-        let liquid = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"liquid\"\nflow = 5\n"))
-        let still = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"liquid\"\nflow = 0\n"))
-        let soft = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"soft\"\nflow = 1\n"))
+        let liquid = try skin("picture = \"fur.png\"\nmaterial = \"liquid\"\nflow = 5\n")
+        let still = try skin("picture = \"fur.png\"\nmaterial = \"liquid\"\nflow = 0\n")
+        let soft = try skin("picture = \"fur.png\"\nmaterial = \"soft\"\nflow = 1\n")
 
         XCTAssertEqual(liquid.flow, 2)
         XCTAssertEqual(still.flow, 0)
         XCTAssertEqual(soft.flow, 0)
-        XCTAssertEqual(try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"liquid\"\n")).flow, 0.5)
+        XCTAssertEqual(try skin("picture = \"fur.png\"\nmaterial = \"liquid\"\n").flow, 0.5)
     }
 
     func testASkinKeepsItsStickersWithTheirPartPlaceAndSize() throws {
-        let place = try folder("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\nx = 0.3\ny = -2\nsize = 90\n")
-        var skin = try Skin(folder: place)
+        let place = try theme("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\nx = 0.3\ny = -2\nsize = 90\n")
+        var skin = try read(place)
 
-        XCTAssertEqual(skin.stickers, [SkinSticker(picture: place.appendingPathComponent("eyes.gif"), part: .field, x: 0.3, y: -0.5, size: 90)])
+        XCTAssertEqual(skin.stickers, [SkinSticker(picture: place.appendingPathComponent("pictures/eyes.gif"), part: .field, x: 0.3, y: -0.5, size: 90)])
 
-        skin.stickers.append(SkinSticker(picture: place.appendingPathComponent("star.png"), part: .cards, x: 1, y: 1, size: 20))
-        try skin.write()
+        skin.stickers.append(SkinSticker(picture: place.appendingPathComponent("pictures/star.png"), part: .cards, x: 1, y: 1, size: 20))
+        try keep(skin)
 
-        XCTAssertEqual(try Skin(folder: place).stickers, skin.stickers)
+        XCTAssertEqual(try read(place).stickers, skin.stickers)
     }
 
     func testAHornStandsOutOfBothSidesBehindTheSkin() throws {
-        let place = try folder("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"horn.png\"\npart = \"cards\"\nx = -0.1\ny = -0.2\nsize = 40\nmirror = true\nbehind = true\n")
-        let skin = try Skin(folder: place)
+        let place = try theme("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"horn.png\"\npart = \"cards\"\nx = -0.1\ny = -0.2\nsize = 40\nmirror = true\nbehind = true\n")
+        let skin = try read(place)
         let horn = try XCTUnwrap(skin.stickers.first)
 
         XCTAssertTrue(horn.mirror)
         XCTAssertEqual(horn.depth, .behind)
         XCTAssertEqual(horn.places, [SkinSticker.Place(x: -0.1, isFlipped: false), SkinSticker.Place(x: 1.1, isFlipped: true)])
 
-        try skin.write()
-        XCTAssertEqual(try Skin(folder: place).stickers, skin.stickers)
+        try keep(skin)
+        XCTAssertEqual(try read(place).stickers, skin.stickers)
     }
 
     func testAStickerStaysWithinHalfItsSurfaceOutside() throws {
@@ -114,8 +95,8 @@ final class SkinTests: XCTestCase {
     }
 
     func testAStickerKeepsItsTurnItsOpacityAndWhetherItHides() throws {
-        let place = try folder("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\nrotation = 400\nopacity = 0.4\nhidden = true\n")
-        var skin = try Skin(folder: place)
+        let place = try theme("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\nrotation = 400\nopacity = 0.4\nhidden = true\n")
+        var skin = try read(place)
         let eyes = try XCTUnwrap(skin.stickers.first)
 
         XCTAssertEqual(eyes.rotation, 40)
@@ -123,12 +104,12 @@ final class SkinTests: XCTestCase {
         XCTAssertTrue(eyes.hidden)
 
         skin.stickers[0].rotation = -30
-        try skin.write()
-        XCTAssertEqual(try Skin(folder: place).stickers, skin.stickers)
+        try keep(skin)
+        XCTAssertEqual(try read(place).stickers, skin.stickers)
     }
 
     func testTheStackRunsBottomFirstWithThePictureAsTheOnlyLayerThatIsNoSticker() throws {
-        var skin = try Skin(folder: folder("picture = \"fur.png\""))
+        var skin = try self.skin("picture = \"fur.png\"")
         skin.stickers = [
             SkinSticker(picture: URL(fileURLWithPath: "/horn.png"), part: .cards, depth: .behind), SkinSticker(picture: URL(fileURLWithPath: "/eyes.gif"), part: .cards),
             SkinSticker(picture: URL(fileURLWithPath: "/moon.png"), part: .panel), SkinSticker(picture: URL(fileURLWithPath: "/fish.gif"), part: .cards, depth: .inside)
@@ -139,7 +120,7 @@ final class SkinTests: XCTestCase {
     }
 
     func testAStickerDraggedUnderThePictureLiesBehindAndOneBroughtOverItIsClipped() throws {
-        var skin = try Skin(folder: folder("picture = \"fur.png\""))
+        var skin = try self.skin("picture = \"fur.png\"")
         skin.stickers = [SkinSticker(picture: URL(fileURLWithPath: "/fish.gif"), part: .cards), SkinSticker(picture: URL(fileURLWithPath: "/bubbles.gif"), part: .cards)]
         let stack = { skin.stack(of: [.cards], hasSurface: true) }
         let depth = { (id: String) in skin.stickers.first { $0.id == id }?.depth }
@@ -158,59 +139,24 @@ final class SkinTests: XCTestCase {
         XCTAssertEqual(depth("fish.gif"), .behind)
     }
 
-    func testALookWhosePictureIsTakenOffStaysBareAndNeverBorrowsThePanelsPicture() throws {
-        let panel = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"liquid\"\n"))
-        var spot = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"hard\"\n"))
-
-        spot.wear(nil, guess: nil)
-        try spot.write()
-        let read = try Skin(folder: spot.folder)
-
-        XCTAssertNil(read.picture)
-        XCTAssertEqual(read.lying(on: panel), read)
-        var again = read
-        again.wear(panel.picture, guess: nil)
-        again.wear(nil, guess: nil)
-        again.stickers = []
-        XCTAssertNil(again.lying(on: panel).picture)
-        XCTAssertEqual(Skin(stickersIn: spot.folder).lying(on: panel).picture, panel.picture)
-    }
-
-    func testASpotOfStickersLiesOnTheSurfaceOfThePanelAndKeepsItsOwnStickers() throws {
-        let panel = try Skin(folder: folder("picture = \"fur.png\"\nmaterial = \"liquid\"\n\n[[sticker]]\npicture = \"moon.png\"\npart = \"panel\"\n"))
-        var spot = Skin(stickersIn: URL(fileURLWithPath: "/Fish.skin"))
-        spot.stickers = [SkinSticker(picture: URL(fileURLWithPath: "/Fish.skin/fish.gif"), part: .cards, depth: .inside)]
-
-        let worn = spot.lying(on: panel)
-
-        XCTAssertEqual(worn.picture, panel.picture)
-        XCTAssertEqual(worn.material, .liquid)
-        XCTAssertEqual(worn.folder, spot.folder)
-        XCTAssertEqual(worn.stickers, spot.stickers)
-        XCTAssertEqual(panel.lying(on: spot), panel)
-        XCTAssertFalse(LookTarget(LookTarget.everyCardID).isCard)
-        XCTAssertFalse(LookTarget(LookTarget.fieldID).isCard)
-        XCTAssertTrue(LookTarget("openspot/timeline").isCard)
-    }
-
     func testASkinOfStickersAloneHasNoPictureAndKeepsOpenspotsGlass() throws {
-        let place = try folder("[[sticker]]\npicture = \"fish.gif\"\n", picture: nil)
-        FileManager.default.createFile(atPath: place.appendingPathComponent("fish.gif").path, contents: Data())
+        let place = try theme("[[sticker]]\npicture = \"fish.gif\"\n", picture: nil)
+        FileManager.default.createFile(atPath: place.appendingPathComponent("pictures/fish.gif").path, contents: Data())
 
-        var skin = try Skin(folder: place)
+        var skin = try read(place)
 
         XCTAssertNil(skin.picture)
         XCTAssertNil(skin.atlas)
         XCTAssertEqual(skin.folder, place)
         XCTAssertEqual(skin.stickers.map(\.id), ["fish.gif"])
         skin.material = .soft
-        try skin.write()
-        XCTAssertEqual(try Skin(folder: place), skin)
-        XCTAssertFalse(try String(contentsOf: place.appendingPathComponent(Skin.file), encoding: .utf8).contains("picture = \"\""))
+        try keep(skin)
+        XCTAssertEqual(try read(place), skin)
+        XCTAssertFalse(try String(contentsOf: place.appendingPathComponent("theme.toml"), encoding: .utf8).contains("picture = \"\""))
     }
 
     func testAPictureAddedToStickersTakesItsGuessAndAChangedOneKeepsTheTuning() throws {
-        var skin = Skin(stickersIn: URL(fileURLWithPath: "/Fish.skin"))
+        var skin = Skin(in: URL(fileURLWithPath: "/Fish.skin"))
         let facts = SkinTexture.Facts(coherence: 0.5, spread: 0.5, tone: 0.05, detail: 0.5)
         let wet = SkinGuess(facts: facts, labels: ["water": 0.9]), woollen = SkinGuess(facts: facts, labels: ["wool": 0.9])
         XCTAssertNotEqual(wet.material, woollen.material)
@@ -228,7 +174,7 @@ final class SkinTests: XCTestCase {
     }
 
     func testALowFlowMovesTheLiquidGentlyAndTheMostKeepsItsPace() throws {
-        var skin = Skin(stickersIn: try temporaryFolder())
+        var skin = Skin(in: try temporaryFolder())
         skin.material = .liquid
         skin[.flow] = 0.16
         XCTAssertEqual(skin.flow, 0.0128, accuracy: 0.0001)
@@ -237,7 +183,7 @@ final class SkinTests: XCTestCase {
     }
 
     func testRipplesAnswerThePointerGentlyEvenAtTheMost() throws {
-        var skin = Skin(stickersIn: try temporaryFolder())
+        var skin = Skin(in: try temporaryFolder())
         skin.material = .liquid
         skin[.ripples] = 0.9
         XCTAssertEqual(skin.touchStrength, 0.318, accuracy: 0.001)
@@ -261,26 +207,16 @@ final class SkinTests: XCTestCase {
         XCTAssertEqual(StockPictures.read(in: nil), [])
     }
 
-    func testAWornCopyOfAStockPictureIsStockAndYourOwnIsNot() {
-        let stock = [URL(fileURLWithPath: "/app/Pictures/Openspot 1.jpeg")]
-        let folder = URL(fileURLWithPath: "/looks/a.skin")
-
-        XCTAssertTrue(StockPictures.isStock(folder.appendingPathComponent("Openspot 1.jpeg"), among: stock))
-        XCTAssertTrue(StockPictures.isStock(folder.appendingPathComponent("Openspot 1 2.jpeg"), among: stock))
-        XCTAssertFalse(StockPictures.isStock(folder.appendingPathComponent("Openspot 12.jpeg"), among: stock))
-        XCTAssertFalse(StockPictures.isStock(folder.appendingPathComponent("cat.png"), among: stock))
-    }
-
     func testAStickerOfThePanelKeepsItsPart() throws {
-        let place = try folder("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"moon.png\"\npart = \"panel\"\nx = 0.8\ny = 0.1\n")
-        let skin = try Skin(folder: place)
+        let place = try theme("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"moon.png\"\npart = \"panel\"\nx = 0.8\ny = 0.1\n")
+        let skin = try read(place)
 
         XCTAssertEqual(skin.stickers.first?.part, .panel)
         XCTAssertEqual(skin.sticker(at: CGPoint(x: 160, y: 20), on: .panel, in: CGSize(width: 200, height: 200))?.sticker.id, "moon.png")
     }
 
     func testAStickerIsPutBackInItsPlaceOrTakenOff() throws {
-        var skin = try Skin(folder: folder("picture = \"fur.png\""))
+        var skin = try self.skin("picture = \"fur.png\"")
         skin.stickers = [SkinSticker(picture: URL(fileURLWithPath: "/horn.png")), SkinSticker(picture: URL(fileURLWithPath: "/eyes.gif"))]
         var horn = skin.stickers[0]
         horn.size = 120
@@ -293,7 +229,7 @@ final class SkinTests: XCTestCase {
     }
 
     func testAnOldStickerStandsStraightWhole() throws {
-        let eyes = try XCTUnwrap(Skin(folder: folder("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n")).stickers.first)
+        let eyes = try XCTUnwrap(skin("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n").stickers.first)
 
         XCTAssertEqual(eyes.rotation, 0)
         XCTAssertEqual(eyes.opacity, 1)
@@ -306,7 +242,7 @@ final class SkinTests: XCTestCase {
         let eyes = SkinSticker(picture: URL(fileURLWithPath: "/eyes.gif"), part: .cards, x: 0.25, y: 0.5, size: 20)
         var hidden = SkinSticker(picture: URL(fileURLWithPath: "/star.png"), part: .cards, x: 0.25, y: 0.5, size: 20)
         hidden.hidden = true
-        var skin = try Skin(folder: folder("picture = \"fur.png\""))
+        var skin = try self.skin("picture = \"fur.png\"")
         skin.stickers = [horn, eyes, hidden]
 
         XCTAssertEqual(skin.sticker(at: CGPoint(x: 22, y: 50), on: .cards, in: room)?.sticker.id, "eyes.gif")
@@ -349,8 +285,8 @@ final class SkinTests: XCTestCase {
     }
 
     func testTwoStickersOfOnePictureAreAFault() throws {
-        XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n"), "skin.toml: two stickers name eyes.gif. Give each sticker a picture of its own.")
-        XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"../eyes.gif\"\n"), "skin.toml: a sticker names a picture of its folder, such as picture = \"eyes.gif\".")
+        XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n\n[[sticker]]\npicture = \"eyes.gif\"\n"), "theme.toml: two stickers name eyes.gif. Give each sticker a picture of its own.")
+        XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"../eyes.gif\"\n"), "theme.toml: a sticker names a picture of the theme's pictures folder, such as picture = \"eyes.gif\".")
     }
 
     func testAPinchSizesAndTurnsTheStickerFromWhereItStarted() {
@@ -362,52 +298,23 @@ final class SkinTests: XCTestCase {
     }
 
     func testAStickerOfAnUnknownPartIsAFault() throws {
-        XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\npart = \"sky\"\n"), "skin.toml: the part of a sticker is field, cards or panel.")
+        XCTAssertEqual(try reason("picture = \"fur.png\"\n\n[[sticker]]\npicture = \"eyes.gif\"\npart = \"sky\"\n"), "theme.toml: the part of a sticker is field, cards or panel.")
     }
 
     func testANumberOutsideItsRangeIsHeldToIt() throws {
-        let skin = try Skin(folder: folder("picture = \"fur.png\"\nzoom = 90\ndim = -1\n"))
+        let skin = try self.skin("picture = \"fur.png\"\nzoom = 90\ndim = -1\n")
 
         XCTAssertEqual(skin[.zoom], Skin.Number.zoom.range.upperBound)
         XCTAssertEqual(skin[.dim], 0)
     }
 
     func testASkinSaysWhatIsWrongWithIt() throws {
-        XCTAssertEqual(try reason("picture = \"../fur.png\""), "skin.toml: picture is the name of a file of its folder, such as \"fur.png\".")
-        XCTAssertEqual(try reason("picture = \"fur.png\"", picture: nil), "The folder Fur.skin has no fur.png.")
-        XCTAssertEqual(try reason("picture = \"fur.png\"\nmaterial = \"gas\""), "skin.toml: material is flat, soft, hard or liquid.")
-        XCTAssertEqual(try reason("picture = \"fur.png\"\nlay = \"mosaic\""), "skin.toml: lay is pieces, cards or panel.")
-        XCTAssertEqual(try reason("picture = \"fur.png\"\nshape = \"round\""), "skin.toml: shape is a number from 0 to 1.")
-        XCTAssertEqual(try reason("picture = \"fur.png\"\nglow = 1"), "skin.toml: glow is not a key of a skin.")
+        XCTAssertEqual(try reason("picture = \"../fur.png\""), "theme.toml: surface.picture is the name of a file of the theme's pictures folder, such as \"fur.png\".")
+        XCTAssertEqual(try reason("picture = \"fur.png\"", picture: nil), "theme.toml: the theme has no picture fur.png in its pictures folder.")
+        XCTAssertEqual(try reason("picture = \"fur.png\"\nmaterial = \"gas\""), "theme.toml: surface.material is flat, soft, hard or liquid.")
+        XCTAssertEqual(try reason("picture = \"fur.png\"\nlay = \"mosaic\""), "theme.toml: surface.lay is pieces, cards or panel.")
+        XCTAssertEqual(try reason("picture = \"fur.png\"\nshape = \"round\""), "theme.toml: surface.shape is a number from 0 to 1.")
+        XCTAssertEqual(try reason("picture = \"fur.png\"\nglow = 1"), "theme.toml: surface.glow is not a key of a theme.")
     }
 
-    func testAFolderWithNoSkinSaysSo() throws {
-        XCTAssertThrowsError(try Skin(folder: temporaryFolder().appendingPathComponent("gone"))) { error in
-            XCTAssertEqual((error as? SpotError)?.reason, "The folder gone has no skin.toml.")
-        }
-    }
-
-    func testAStickerKeepsAPlaceForEachCardSizeAndCanHideOnOne() throws {
-        let folder = try temporaryFolder().appendingPathComponent("Fur.look")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try folder.appendingPathComponent("horn.png").writePicture()
-        var look = Skin(stickersIn: folder)
-        let horn = SkinSticker(picture: folder.appendingPathComponent("horn.png"), part: .cards, x: 0.5, y: 0, size: 64)
-        look.stickers = [horn]
-        var moved = horn
-        moved.x = 0.1
-        moved.size = 30
-
-        look.fit(moved, on: .small)
-        look.put(look.stickers[0].showing(false, on: .large))
-        try look.write()
-        let read = try Skin(folder: folder)
-
-        XCTAssertEqual(read.on(.small).stickers.first?.x, 0.1)
-        XCTAssertEqual(read.on(.small).stickers.first?.size, 30)
-        XCTAssertEqual(read.on(.wide).stickers.first?.x, 0.5)
-        XCTAssertEqual(read.on(.large).stickers.first?.hidden, true)
-        XCTAssertEqual(read.on(.wide).stickers.first?.hidden, false)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("look.toml").path))
-    }
 }

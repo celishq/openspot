@@ -23,7 +23,7 @@ extension SpotsModel {
         host.wear(skin)
     }
 
-    public func wear(spots: [String: Skin?]) {
+    public func wear(spots: [String: Skin]) {
         host.wear(spots: spots)
     }
 

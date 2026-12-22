@@ -3,10 +3,13 @@ import SwiftUI
 
 struct LookActions: View {
     let model: SpotsModel
+    let rename: () -> Void
 
     var body: some View {
         if model.lookCard == nil, model.settingsBook.lookEdit != nil {
             Menu {
+                Button("Rename", systemImage: "character.cursor.ibeam", action: rename)
+                Divider()
                 Button(role: .destructive) { Self.trash(model: model) } label: {
                     Label { Text("Delete look").foregroundStyle(SpotTheme.settingsRemove) } icon: { SpotMenuSymbol.tinted("trash", SpotTheme.settingsRemove) }
                 }

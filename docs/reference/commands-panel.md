@@ -17,7 +17,6 @@ openspot app status
 | `state`   | Backs up, restores and forgets Openspot. |
 | `update`  | Checks for and installs updates.         |
 | `theme`   | Makes, changes and uses themes.          |
-| `skin`    | Dresses Openspot in a skin or a look.    |
 | `account` | Makes and shows your account.            |
 
 ## The panel
@@ -600,80 +599,16 @@ Sets keys of the theme in use, such as `dark.ink "#FFFFFF"` or `look.corner 20`,
 </details>
 
 <details>
-<summary><code>skin use</code> — Draws Openspot with a skin.</summary>
+<summary><code>theme edit</code> — Opens the theme in use in Appearance.</summary>
 
-### skin use
+### theme edit
 
-`openspot skin use <folder> [--spot <id>]`
-
-Needs `app`. Fails in a read. Any spot can run it.
-
-Draws Openspot with the [skin](../use/skins.md) of a folder, which holds a `skin.toml` and its picture. With `--spot` and a look of the looks folder, only the card of that spot wears the look.
-
-</details>
-
-<details>
-<summary><code>skin off</code> — Takes the skin off.</summary>
-
-### skin off
-
-`openspot skin off [--spot <id>]`
+`openspot theme edit [--spot <id>] [--picture <file>]`
 
 Needs `app`. Fails in a read. Any spot can run it.
 
-Takes the skin off, so Openspot draws its glass. With `--spot`, the card of that spot wears no look, only the skin.
-
-</details>
-
-<details>
-<summary><code>skin follow</code> — Gives a spot the look of all spots again.</summary>
-
-### skin follow
-
-`openspot skin follow <id>`
-
-Needs `app`. Fails in a read. Any spot can run it.
-
-Gives a spot the look of all spots again, after `use` or `off` with `--spot`.
-
-</details>
-
-<details>
-<summary><code>skin edit</code> — Opens the look of a spot.</summary>
-
-### skin edit
-
-`openspot skin edit <id>`
-
-Needs `app`. Fails in a read. Any spot can run it.
-
-Opens Settings › Appearance at the look of that spot.
-
-</details>
-
-<details>
-<summary><code>skin show</code> — Prints the folder of the skin in use.</summary>
-
-### skin show
-
-`openspot skin show`
-
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the folder of the skin in use, or nothing.
-
-</details>
-
-<details>
-<summary><code>skin open</code> — Opens Appearance.</summary>
-
-### skin open
-
-`openspot skin open [<picture>]`
-
-Needs `app`. Fails in a read. Any spot can run it.
-
-Opens Settings › Appearance, and makes a look of a picture.
+Opens Settings › Appearance at the theme in use. With `--spot`, it opens at the look of that spot. With `--picture`, it
+copies the theme and lays the picture on the copy, so your theme stays as it is.
 
 </details>
 

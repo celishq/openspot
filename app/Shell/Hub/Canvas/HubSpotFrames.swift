@@ -118,7 +118,7 @@ struct HubSpotFrames: View {
             .offset(x: -sheet.minX, y: -sheet.minY)
             .frame(width: sheet.width, height: sheet.height, alignment: .topLeading)
             .modifier(SpotCardColours(id: entry.id))
-            .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id).map { $0?.lying(on: SpotSkinCoat.shared.worn) }))
+            .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id)?.lying(on: SpotSkinCoat.shared.worn)))
             .environment(\.spotSkinSpot, entry.id)
         case .menu:
             if let menu = model.lookMenu, let frame = menuFrame {
@@ -135,7 +135,7 @@ struct HubSpotFrames: View {
                 .offset(x: -rect.minX, y: -rect.minY)
                 .frame(width: rect.width, height: rect.height, alignment: .topLeading)
                 .modifier(SpotCardColours(id: entry.id))
-            .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id).map { $0?.lying(on: SpotSkinCoat.shared.worn) }))
+            .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id)?.lying(on: SpotSkinCoat.shared.worn)))
                 .environment(\.spotSkinSpot, entry.id)
             }
         }

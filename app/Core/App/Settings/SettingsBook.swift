@@ -354,6 +354,12 @@ public final class SettingsBook {
         await run(ThemeCall.delete(name), as: "theme delete", says: true)
     }
 
+    public func rename(theme name: String, to words: String) async {
+        let new = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !new.isEmpty, new != name else { return }
+        await run(ThemeCall.rename(name, new), as: "theme rename")
+    }
+
     public func themePrompt(words: String) async -> String? {
         guard let api = model?.runs.api, let used = looks.first(where: \.isUsed) else { return nil }
         let answer = await api.answer(PromptCall.theme(used.name, words: words), as: "prompt theme")

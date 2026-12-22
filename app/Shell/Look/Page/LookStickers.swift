@@ -3,7 +3,7 @@ import SwiftUI
 
 struct LookStickers: View {
     let model: SpotsModel
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
     let spot: String?
     @State private var isImporting = false
 
@@ -32,14 +32,13 @@ struct LookStickers: View {
 
     private func add(_ url: URL) async {
         guard let spot else {
-            let shelf = await model.lookStudio.ensurePanel()
+            await model.lookStudio.aimAtPanel()
             let isAdded = await shelf.addSticker(url, part: .panel, x: SkinSticker.middle, y: SkinSticker.middle)
             await shelf.refresh()
             if isAdded { open(shelf, onCard: false) }
             return
         }
         await model.lookStudio.aim(at: LookTarget(spot))
-        if shelf.follows, LookTarget(spot).spot != spot { await shelf.newLook() }
         let isAdded = await shelf.addSticker(url, part: .cards, x: SkinSticker.middle, y: SkinSticker.middle, on: frame(of: spot))
         await shelf.refresh()
         if isAdded { open(shelf, onCard: true) }
@@ -54,7 +53,7 @@ struct LookStickers: View {
         return model.visible.first { $0.id == id }.map { .card($0.size) }
     }
 
-    private func open(_ shelf: SkinShelf, onCard: Bool) {
+    private func open(_ shelf: ThemeShelf, onCard: Bool) {
         guard let added = shelf.skin?.stickers.last else { return }
         model.pickSticker(added.id, onCard: onCard)
     }

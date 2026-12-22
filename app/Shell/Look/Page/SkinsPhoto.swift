@@ -3,7 +3,7 @@ import OpenspotCore
 import SwiftUI
 
 struct SkinsPhoto: View {
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
     let picture: SpotSkinPicture?
     let columns: Int
     let card: CGSize?

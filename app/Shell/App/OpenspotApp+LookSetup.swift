@@ -15,7 +15,7 @@ extension OpenspotApp: LookSetup {
         SpotSkinCoat.shared.show(skin, on: id)
     }
 
-    func warm(_ skin: Skin, cards: [String: Skin?]) async {
+    func warm(_ skin: Skin?, cards: [String: Skin]) async {
         await SpotSkinCoat.shared.warm(skin, spots: cards)
     }
 

@@ -9,17 +9,12 @@ public struct ThemeFolder: Sendable {
     public let builtIn: URL?
     public let config: ConfigFile
     public let macOS: Int
-    let skinsFolder: URL
-    let looksFolder: URL
 
     public init(url: URL, builtIn: URL?, config: ConfigFile, macOS: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion) {
         self.url = url
         self.builtIn = builtIn
         self.config = config
         self.macOS = macOS
-        let configFolder = url.deletingLastPathComponent()
-        skinsFolder = AppPlaces.skins(in: configFolder)
-        looksFolder = AppPlaces.looks(in: configFolder)
     }
 
     public init(config: ConfigFile, builtIn: URL? = builtInURL) {
@@ -83,7 +78,24 @@ public struct ThemeFolder: Sendable {
         guard let own = try? String(contentsOf: copy, encoding: .utf8) else {
             return Theme(unreadable: "theme.toml cannot be read at \(copy.path), so Openspot keeps the look of the app. Save it as text, or delete it.", over: theme)
         }
-        return Theme(text: own, over: theme)
+        let read = Theme(text: own, over: theme)
+        return ThemeSurfaces(reading: copy.deletingLastPathComponent()).faults.filter { !read.faults.contains($0) }.reduce(read) { Theme(unreadable: $1, over: $0) }
+    }
+
+    public func readSurfaces() -> ThemeSurfaces {
+        let scan = scan()
+        return surfaces(of: scan.find(readInUse(in: scan)) ?? scan.items[0])
+    }
+
+    func surfaces(of item: ThemeScan.Item) -> ThemeSurfaces {
+        guard let place = item.file?.deletingLastPathComponent(), place.pathExtension == "theme" else {
+            return ThemeSurfaces(folder: folder(of: item.name), isBuiltIn: item.isBuiltIn)
+        }
+        return ThemeSurfaces(reading: place, isBuiltIn: item.isBuiltIn)
+    }
+
+    public func readLook() -> Look {
+        Look(theme: read(), surfaces: readSurfaces())
     }
 
     @discardableResult
@@ -93,30 +105,15 @@ public struct ThemeFolder: Sendable {
         guard faults.isEmpty else {
             throw SpotError.failed(1, (["The theme \(found.name) has faults, so Openspot keeps the theme \(readInUse()). Fix each line below, then run `openspot theme use \(found.name)` again."] + faults).joined(separator: "\n"))
         }
-        try wear(found.name)
+        try config.change { $0.set(theme: found.name) }
         return found.name
-    }
-
-    private func wear(_ name: String) throws {
-        let scan = scan()
-        let old = readInUse(in: scan)
-        let isOwn = { (name: String) in scan.find(name).map { !$0.isBuiltIn } ?? false }
-        let skin = skins.worn(leaving: old, isOwn: isOwn(old), for: name, isOwn: isOwn(name), worn: config.read().skin)
-        try config.change { config in
-            config.set(theme: name)
-            if let skin { config.set(skin: skin) }
-        }
-    }
-
-    private var skins: ThemeSkin {
-        ThemeSkin(folder: skinsFolder, looks: looksFolder)
     }
 
     public func make() throws -> String {
         try make(named: "Theme", from: 2)
     }
 
-    public func make(named base: String, from first: Int? = nil, trash: (URL) throws -> Void = AppPlaces.systemTrash) throws -> String {
+    public func make(named base: String, from first: Int? = nil) throws -> String {
         let exact = Set(Theme.exactKinds.map(\.key))
         var section = ""
         let text = try readBuiltIn().components(separatedBy: "\n").map { line in
@@ -128,18 +125,15 @@ public struct ThemeFolder: Sendable {
         }.joined(separator: "\n")
         let name = free(base, from: first)
         try write(text, as: name)
-        skins.trash(name, trash: trash)
         return try use(name)
     }
 
     public func duplicate(_ name: String?, uses: Bool = true) throws -> String {
         let scan = scan()
         let source = try find(name ?? readInUse(), in: scan)
-        let text = try source.file.map { try String(contentsOf: $0, encoding: .utf8) } ?? readBuiltIn()
         let base = source.name.replacingOccurrences(of: #" copy( \d+)?$"#, with: "", options: .regularExpression)
         let copy = free("\(base) copy", from: nil)
-        try write(text, as: copy)
-        skins.copy(source.name, to: copy, worn: readInUse(in: scan) == source.name ? config.read().skin : nil)
+        try self.copy(source, as: copy)
         return uses ? try use(copy) : copy
     }
 
@@ -158,9 +152,7 @@ public struct ThemeFolder: Sendable {
             throw SpotError.failed(1, "A theme named \(new) is already there. Pick another name.")
         }
         let isInUse = readInUse(in: scan) == source
-        if source.caseInsensitiveCompare(new) != .orderedSame { skins.trash(new, trash: AppPlaces.systemTrash) }
         try FileManager.default.moveItem(at: folder(of: source), to: folder(of: new))
-        skins.rename(source, to: new)
         if isInUse { try config.change { $0.set(theme: new) } }
         return new
     }
@@ -171,9 +163,8 @@ public struct ThemeFolder: Sendable {
         let found = try find(name, in: scan)
         guard !found.isBuiltIn else { throw SpotError.failed(1, "The theme \(found.name) is built in, so it cannot be deleted.") }
         let isInUse = readInUse(in: scan) == found.name
-        if isInUse { try wear(Self.builtInName) }
+        if isInUse { try config.change { $0.set(theme: Self.builtInName) } }
         try trash(folder(of: found.name))
-        skins.trash(found.name, trash: trash)
         return isInUse
     }
 
@@ -189,20 +180,16 @@ public struct ThemeFolder: Sendable {
 
     public func set(_ values: [ThemeKey: ConfigDocument.Value]) throws -> (theme: String, isCopy: Bool) {
         let edited = try edit()
-        var document = try ConfigDocument(text: (try? String(contentsOf: edited.file, encoding: .utf8)) ?? "")
-        for (key, value) in values.sorted(by: { $0.key.name < $1.key.name }) {
-            if let index = document.sections.firstIndex(where: { $0.name == key.section }) {
-                document.sections[index][key.key] = value
-            } else {
-                document.sections.append(ConfigDocument.Table(key.section, [(key.key, value)]))
+        try ThemeFile(url: edited.file).change { document in
+            for (key, value) in values.sorted(by: { $0.key.name < $1.key.name }) {
+                if let index = document.sections.firstIndex(where: { $0.name == key.section }) {
+                    document.sections[index][key.key] = value
+                } else {
+                    document.sections.append(ConfigDocument.Table(key.section, [(key.key, value)]))
+                }
             }
         }
-        try document.text.write(to: edited.file, atomically: true, encoding: .utf8)
         return (edited.file.deletingLastPathComponent().deletingPathExtension().lastPathComponent, edited.isCopy)
-    }
-
-    public func stash(of name: String) -> LookStash {
-        LookStash(theme: folder(of: name), config: config, looks: looksFolder)
     }
 
     private func folder(of name: String) -> URL {
@@ -250,6 +237,18 @@ public struct ThemeFolder: Sendable {
     private func free(_ base: String, from first: Int?) -> String {
         let scan = scan()
         return FreeName(base, from: first).first { scan.find($0) != nil }
+    }
+
+    private func copy(_ source: ThemeScan.Item, as name: String) throws {
+        guard let file = source.file, file.deletingLastPathComponent().pathExtension == "theme" else {
+            return try write(source.file.map { try String(contentsOf: $0, encoding: .utf8) } ?? readBuiltIn(), as: name)
+        }
+        let files = FileManager.default, from = file.deletingLastPathComponent(), to = folder(of: name)
+        try files.createDirectory(at: to, withIntermediateDirectories: true)
+        for part in [ThemeSurfaces.file, ThemeSurfaces.spotsFolder, ThemeSurfaces.picturesFolder] {
+            let place = from.appendingPathComponent(part)
+            if files.fileExists(atPath: place.path) { try files.copyItem(at: place, to: to.appendingPathComponent(part)) }
+        }
     }
 
     private func write(_ text: String, as name: String) throws {

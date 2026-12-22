@@ -4,7 +4,7 @@ import SwiftUI
 struct LookStickerLayers: View {
     @State private var cutting: String?
     let model: SpotsModel
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
     let spot: String?
 
     var body: some View {
@@ -31,8 +31,7 @@ struct LookStickerLayers: View {
         guard let spot, let id = LookTarget(spot).spot else { return [] }
         guard model.lookCard == id else { return model.visible.first { $0.id == id }.map { [.card($0.size)] } ?? [] }
         if id != spot { return model.lookFrame.map { [$0] } ?? [] }
-        let looks = shelf.panel?.cardLooks ?? [:]
-        return model.lookFrames.filter { frame in LookTarget.card(id, on: frame).id.map { looks[$0] == nil } != false }
+        return model.lookFrames.filter { frame in LookTarget.card(id, on: frame).id.map { !shelf.own.contains($0) } != false }
     }
 
     private func row(_ placed: FramedSticker, of skin: Skin, frames: [LookFrame], isOpen: Bool) -> some View {
@@ -130,7 +129,7 @@ struct LookStickerLayers: View {
     }
 
     private func change(_ placed: FramedSticker, of skin: Skin, _ work: (inout SkinSticker) -> Void) {
-        guard var edited = shelf.skin, edited.folder == skin.folder else { return }
+        guard var edited = shelf.skin, edited.isSame(as: skin) else { return }
         var next = placed.sticker
         work(&next)
         edited.fit(next, on: placed.frame)

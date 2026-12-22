@@ -60,7 +60,7 @@ final class SkinAtlasTests: XCTestCase {
     }
 
     func testAMaterialWithNoPictureLiesOnTheCardColour() throws {
-        var skin = Skin(stickersIn: try temporaryFolder())
+        var skin = Skin(in: try temporaryFolder())
         let card = try XCTUnwrap(HexColor(text: "#FF2D92"))
         XCTAssertNil(skin.atlas(filling: card))
 

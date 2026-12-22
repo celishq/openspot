@@ -42,9 +42,13 @@ extension SettingsView {
                 .modifier(LookTileTaps(use: action, edit: edit))
             HStack(spacing: SpotTokens.pageRowGap) {
                 HStack(spacing: SpotTokens.pageRowGap) {
-                    Text(name)
-                        .fontWeight(isMarked ? .semibold : .regular)
-                        .lineLimit(1)
+                    if drafts[Self.draft(ofLook: name)] == nil {
+                        Text(name)
+                            .fontWeight(isMarked ? .semibold : .regular)
+                            .lineLimit(1)
+                    } else {
+                        nameField(ofLook: name)
+                    }
                     if let note {
                         Text(note)
                             .foregroundStyle(.secondary)
@@ -79,10 +83,10 @@ extension SettingsView {
             edit: look.isBuiltIn ? nil : { act { await $0.edit(look: look.id) } }
         ) {
             let colours = colorScheme == .dark ? look.colours.dark : look.colours.light
-            if let skin = model.lookStudio.shelf.list.themed[look.name], skin.material != .flat || skin.picture != nil {
-                LookThemedThumb(skin: skin, colours: colours, isDark: colorScheme == .dark)
-            } else if let coat = SpotSkinCoat.shared.worn, let picture = coat.picture, look.isWorn(by: coat.skin) {
+            if look.id == book.chosenLook, let coat = SpotSkinCoat.shared.worn, let picture = coat.picture {
                 LookSkinThumb(coat: coat, picture: picture, colours: colours)
+            } else if let skin = look.surfaces?.panel, skin.material != .flat || skin.picture != nil {
+                LookThemedThumb(skin: skin, colours: colours, isDark: colorScheme == .dark)
             } else {
                 LookThumb(look: look, isDark: colorScheme == .dark, showsPick: !look.isBuiltIn)
             }
@@ -93,6 +97,7 @@ extension SettingsView {
         .accessibilityActions {
             if !look.isBuiltIn {
                 Button("Edit") { act { await $0.edit(look: look.id) } }
+                Button("Rename") { startRename(of: look) }
             }
             Button("Duplicate") { act { await $0.copyLook(look.id) } }
             if !look.isBuiltIn {
@@ -102,6 +107,7 @@ extension SettingsView {
         .contextMenu {
             if !look.isBuiltIn {
                 Button("Edit") { act { await $0.edit(look: look.id) } }
+                Button("Rename") { startRename(of: look) }
             }
             Button("Duplicate") { act { await $0.copyLook(look.id) } }
             if !look.isBuiltIn {
@@ -109,6 +115,35 @@ extension SettingsView {
                 trash(look)
             }
         }
+    }
+
+    private static func draft(ofLook name: String) -> String {
+        "look:\(name)"
+    }
+
+    private func startRename(of look: ListedTheme) {
+        drafts[Self.draft(ofLook: look.id)] = look.id
+    }
+
+    private func nameField(ofLook name: String) -> some View {
+        let id = Self.draft(ofLook: name)
+        return TextField("Name", text: Binding(get: { drafts[id] ?? name }, set: { drafts[id] = $0 }))
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .focused($field, equals: id)
+            .task { field = id }
+            .onSubmit { field = nil }
+            .onKeyPress(.escape) {
+                drafts[id] = nil
+                field = nil
+                return .handled
+            }
+            .onChange(of: field == id) { _, isTyping in
+                guard !isTyping, let words = drafts[id] else { return }
+                drafts[id] = nil
+                act { await $0.rename(theme: name, to: words) }
+            }
+            .accessibilityLabel("Name of the look")
     }
 
     private func trash(_ look: ListedTheme) -> some View {
@@ -137,6 +172,7 @@ extension SettingsView {
     private func menu(of look: ListedTheme) -> some View {
         Menu {
             Button("Edit", systemImage: "pencil") { act { await $0.edit(look: look.id) } }
+            Button("Rename", systemImage: "character.cursor.ibeam") { startRename(of: look) }
             Button("Duplicate", systemImage: "plus.square.on.square") { act { await $0.copyLook(look.id) } }
             if !look.isBuiltIn {
                 Divider()

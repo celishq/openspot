@@ -3,26 +3,46 @@ import Observation
 
 @MainActor @Observable
 public final class LookStudio {
-    public let shelf: SkinShelf
+    public let shelf: ThemeShelf
     @ObservationIgnored private unowned let model: SpotsModel
 
     init(model: SpotsModel) {
         self.model = model
         let host = model.host
-        shelf = SkinShelf(
-            folder: model.files.skins, looks: model.files.looks, config: model.files.config,
+        shelf = ThemeShelf(
+            themes: { [weak model, config = model.files.config] in model?.settingsBook.themes ?? ThemeFolder(config: config) },
+            library: model.files.library,
             labels: host.pictureLabels,
             wear: { [weak model] in model?.wear($0) },
             wearSpots: { [weak model] in model?.wear(spots: $0) },
-            lift: host.pictureLift
+            lift: host.pictureLift, trash: model.files.trash
         )
+        shelf.tookCopy = { [weak model] name, source in await model?.settingsBook.opened(copy: name, of: source) }
         shelf.show = { [weak host] id, skin in host?.show(skin, on: id) }
     }
 
     public func open(picture: URL?) async -> Bool {
+        guard model.openSettings(at: .look) else { return false }
+        guard let picture else {
+            await editThemeInUse()
+            return true
+        }
+        model.endLookPick()
+        await aimAtPanel()
+        await shelf.save()
+        let book = model.settingsBook
+        await book.read()
+        await book.makeLook(from: book.lookInUse?.name)
         await shelf.read()
-        if let picture, await !shelf.take(picture) { return false }
-        return model.openSettings(at: .look)
+        return await shelf.wear(picture: picture)
+    }
+
+    private func editThemeInUse() async {
+        let book = model.settingsBook
+        await book.read()
+        guard let used = book.lookInUse, book.lookEdit?.name != used.name else { return }
+        await book.leaveLook()
+        await book.edit(look: used.name)
     }
 
     public func edit(spot: String) async -> Bool {
@@ -47,7 +67,6 @@ public final class LookStudio {
         let colours = hexes.compactMapValues { ThemeColor(text: $0) }
         guard !colours.isEmpty else { return }
         await aim(at: target)
-        if shelf.skin == nil || shelf.follows { await shelf.newLook() }
         guard var next = shelf.skin, shelf.target == target else { return }
         for (role, colour) in colours {
             next.colours.set(role, isDark: isDark, to: role.cardColour(colour))
@@ -57,7 +76,6 @@ public final class LookStudio {
 
     public func material(of target: LookTarget, to material: Skin.Material) async {
         await aim(at: target)
-        if shelf.skin == nil || shelf.follows { await shelf.newLook() }
         guard var next = shelf.skin, shelf.target == target else { return }
         next.material = material
         shelf.change(next)
@@ -65,7 +83,7 @@ public final class LookStudio {
 
     public private(set) var isAlone = false
     @ObservationIgnored private var focused: (spot: String, frame: LookFrame?)?
-    @ObservationIgnored private var tried: (spot: String, looks: [String: CardLookChoice])?
+    @ObservationIgnored private var tried: (spot: String, levels: [String: ThemeLevel])?
 
     public var isTrying: Bool {
         tried != nil
@@ -78,7 +96,7 @@ public final class LookStudio {
     }
 
     public func focus(_ spot: String, on frame: LookFrame?) {
-        let isOwn = frame.flatMap { LookTarget.card(spot, on: $0).id }.map { shelf.panel?.cardLooks[$0] != nil } ?? false
+        let isOwn = frame.flatMap { LookTarget.card(spot, on: $0).id }.map { shelf.own.contains($0) } ?? false
         let alone = focused?.spot == spot && frame != nil && (isOwn || isAlone)
         focused = (spot, frame)
         if isAlone != alone { isAlone = alone }
@@ -91,7 +109,7 @@ public final class LookStudio {
         await shelf.carryingTry {
             if alone {
                 await aim(at: .card(focused.spot, on: frame))
-                if shelf.follows { await shelf.newLook() }
+                if shelf.follows { await shelf.newLevel() }
             } else {
                 await shelf.aim(at: .card(focused.spot))
                 await shelf.dropSizes(of: focused.spot)
@@ -100,9 +118,9 @@ public final class LookStudio {
     }
 
     public var canReset: Bool {
-        guard let target, let id = target.id, let looks = shelf.panel?.cardLooks else { return false }
-        guard target.id == target.spot else { return looks[id] != nil }
-        return looks.keys.contains { LookTarget($0).spot == id }
+        guard let target, let id = target.id else { return false }
+        guard target.id == target.spot else { return shelf.own.contains(id) }
+        return shelf.own.contains { LookTarget($0).spot == id }
     }
 
     public func reset() async {
@@ -116,9 +134,9 @@ public final class LookStudio {
     }
 
     public func startTry(of spot: String) async {
-        tried = (spot, shelf.panel?.cardLooks.filter { LookTarget($0.key).spot == spot } ?? [:])
+        tried = (spot, shelf.levels(of: spot))
         if let target, shelf.target != target { await aim(at: target) }
-        if shelf.follows { await shelf.newLook() }
+        if shelf.follows { await shelf.newLevel() }
         await shelf.hold()
     }
 
@@ -126,7 +144,7 @@ public final class LookStudio {
         guard let tried else { return shelf.release(keeps: keeps) }
         self.tried = nil
         shelf.release(keeps: keeps)
-        if !keeps { await shelf.restore(looks: tried.looks, of: tried.spot) }
+        if !keeps { await shelf.restore(tried.levels, of: tried.spot) }
     }
 
     public func useAll(_ target: LookTarget) async {
@@ -136,28 +154,13 @@ public final class LookStudio {
     }
 
     public func warm(theme name: String) {
-        guard let skin = shelf.list.themed[name] else { return }
-        let (looks, host) = (model.files.looks, model.host)
-        Task {
-            let cards = await Task.detached { Skin.readCardLooks(of: skin, in: looks) }.value
-            await host.warm(skin, cards: cards)
-        }
-    }
-
-    @discardableResult
-    public func ensurePanel() async -> SkinShelf {
-        await aimAtPanel()
-        if shelf.panel == nil {
-            await shelf.newSkin()
-            if let theme = model.settingsBook.lookInUse?.name, var panel = shelf.panel {
-                panel.theme = theme
-                shelf.change(panel)
-            }
-        }
-        return shelf
+        guard let surfaces = model.settingsBook.looks.first(where: { $0.name == name })?.surfaces, let panel = surfaces.panel else { return }
+        let host = model.host
+        Task { await host.warm(panel, cards: surfaces.cards) }
     }
 
     public func wear(picture: URL) async {
-        _ = await ensurePanel().wear(picture: picture)
+        await aimAtPanel()
+        _ = await shelf.wear(picture: picture)
     }
 }

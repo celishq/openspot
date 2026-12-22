@@ -3,12 +3,12 @@ import SwiftUI
 
 struct LookOwnSpots: View {
     let model: SpotsModel
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
     @State private var query = ""
     @State private var found: [(entry: SpotsModel.Entry, name: String)] = []
 
     var body: some View {
-        let own = Set(shelf.panel?.cardLooks.keys.map { $0 } ?? [])
+        let own = Set(shelf.own.map { LookTarget($0).spot ?? $0 })
         VStack(alignment: .leading, spacing: SpotTokens.pageLookBlockGap) {
             LookSearchField(prompt: "Search Spots", text: $query)
             if found.isEmpty, !query.isEmpty {

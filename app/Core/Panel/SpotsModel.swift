@@ -400,7 +400,7 @@ public final class SpotsModel {
     @ObservationIgnored public private(set) lazy var lookStudio: LookStudio = {
         let studio = LookStudio(model: self)
         settingsBook.flushLook = { [weak self, weak studio] in
-            await studio?.shelf.save()
+            await studio?.shelf.leave()
             self?.host.keepWornPictures()
         }
         return studio

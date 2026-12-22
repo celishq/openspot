@@ -14,12 +14,10 @@ final class SpotSkinCoat {
         return SpotWornSkin(skin: skin, picture: picture)
     }
 
-    private(set) var spots: [String: SpotWornSkin?] = [:]
+    private(set) var spots: [String: SpotWornSkin] = [:]
 
-    func own(of spot: String) -> SpotWornSkin?? {
-        if let own = spots[spot] { return own }
-        if LookTarget(spot).isCard, let every = spots[LookTarget.everyCardID] { return every }
-        return nil
+    func own(of spot: String) -> SpotWornSkin? {
+        spots[spot]
     }
 
     func worn(of spot: String?) -> SpotWornSkin? {
@@ -29,7 +27,7 @@ final class SpotSkinCoat {
     func worn(of spot: String?, on frame: LookFrame?) -> SpotWornSkin? {
         guard let spot else { return worn }
         let sized = frame.flatMap { LookTarget.card(spot, on: $0).id }.flatMap { spots[$0] }
-        guard let own = sized ?? own(of: spot), let own else { return worn }
+        guard let own = sized ?? own(of: spot) else { return worn }
         return own.lying(on: worn)
     }
 
@@ -45,7 +43,7 @@ final class SpotSkinCoat {
 
     func repaint() {
         if let skin, skin.picture == nil, skin.atlas(filling: Self.fill(of: skin)) != picture?.key { wear(skin) { _ in } }
-        if worn?.hasSurface != true, sources.values.contains(where: { $0.map { $0.picture == nil && $0.material != .flat } ?? false }) { wear(spots: sources) }
+        if worn?.hasSurface != true, sources.values.contains(where: { $0.picture == nil && $0.material != .flat }) { wear(spots: sources) }
     }
 
     func show(_ skin: Skin, on spot: String) {
@@ -65,9 +63,9 @@ final class SpotSkinCoat {
         }
     }
 
-    func wear(spots next: [String: Skin?]) {
+    func wear(spots next: [String: Skin]) {
         sources = next
-        let fills = next.compactMapValues { $0.flatMap { cardFill(of: $0) } }
+        let fills = next.compactMapValues { cardFill(of: $0) }
         fresh = []
         spotLoad?.cancel()
         if let ready = held(spots: next, fills: fills) {
@@ -75,12 +73,9 @@ final class SpotSkinCoat {
             return
         }
         spotLoad = Task { [weak self] in
-            var ready: [String: SpotWornSkin?] = [:]
+            var ready: [String: SpotWornSkin] = [:]
             for (id, skin) in next {
-                guard let skin = skin?.onOneCard else {
-                    ready[id] = .some(nil)
-                    continue
-                }
+                let skin = skin.onOneCard
                 guard let atlas = skin.atlas(filling: fills[id]) else {
                     ready[id] = SpotWornSkin(skin: skin, picture: nil)
                     continue
@@ -94,27 +89,27 @@ final class SpotSkinCoat {
         }
     }
 
-    func gather(_ next: Skin?, spots: [String: Skin?]) async {
+    func gather(_ next: Skin?, spots: [String: Skin]) async {
         for key in Self.keys(of: next, spots: spots) where gathered[key] == nil {
             if let picture = await SpotSkinPictures.shared.picture(key) { gathered[key] = picture }
         }
         await Self.loadStickers(of: next, spots: spots)
     }
 
-    func warm(_ next: Skin?, spots: [String: Skin?]) async {
+    func warm(_ next: Skin?, spots: [String: Skin]) async {
         for key in Self.keys(of: next, spots: spots) { _ = await SpotSkinPictures.shared.picture(key) }
         await Self.loadStickers(of: next, spots: spots)
     }
 
-    private static func keys(of next: Skin?, spots: [String: Skin?]) -> [SkinAtlas.Key] {
+    private static func keys(of next: Skin?, spots: [String: Skin]) -> [SkinAtlas.Key] {
         let isBare = next?.picture == nil
         let panel = next.flatMap { $0.atlas(filling: fill(of: $0)) }
-        let cards = spots.values.compactMap { $0?.onOneCard }.compactMap { $0.atlas(filling: isBare ? fill(of: $0) : nil) }
+        let cards = spots.values.map(\.onOneCard).compactMap { $0.atlas(filling: isBare ? fill(of: $0) : nil) }
         return [panel].compactMap { $0 } + cards
     }
 
-    private static func loadStickers(of next: Skin?, spots: [String: Skin?]) async {
-        let stickers = ([next] + spots.values).compactMap { $0 }.flatMap(\.stickers).map(\.picture)
+    private static func loadStickers(of next: Skin?, spots: [String: Skin]) async {
+        let stickers = ([next].compactMap { $0 } + spots.values).flatMap(\.stickers).map(\.picture)
         for picture in Set(stickers) { await SpotSkinStickerFrames.shared.load(picture) }
     }
 
@@ -126,13 +121,10 @@ final class SpotSkinCoat {
         gathered[key] ?? SpotSkinPictures.shared.cached(key)
     }
 
-    private func held(spots next: [String: Skin?], fills: [String: HexColor]) -> [String: SpotWornSkin?]? {
-        var ready: [String: SpotWornSkin?] = [:]
+    private func held(spots next: [String: Skin], fills: [String: HexColor]) -> [String: SpotWornSkin]? {
+        var ready: [String: SpotWornSkin] = [:]
         for (id, skin) in next {
-            guard let skin = skin?.onOneCard else {
-                ready[id] = .some(nil)
-                continue
-            }
+            let skin = skin.onOneCard
             guard let atlas = skin.atlas(filling: fills[id]) else {
                 ready[id] = SpotWornSkin(skin: skin, picture: nil)
                 continue
@@ -144,7 +136,7 @@ final class SpotSkinCoat {
     }
 
     @ObservationIgnored private var gathered: [SkinAtlas.Key: SpotSkinPicture] = [:]
-    @ObservationIgnored private var sources: [String: Skin?] = [:]
+    @ObservationIgnored private var sources: [String: Skin] = [:]
     @ObservationIgnored private var fresh: Set<String> = []
     @ObservationIgnored private var load: Task<Void, Never>?
     @ObservationIgnored private var spotLoad: Task<Void, Never>?

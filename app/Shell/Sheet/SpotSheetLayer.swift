@@ -59,7 +59,7 @@ struct SpotSheetLayer: View {
             step: step
         ))
         .modifier(SpotCardColours(id: entry.id))
-        .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id).map { $0?.lying(on: SpotSkinCoat.shared.worn) }))
+        .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id)?.lying(on: SpotSkinCoat.shared.worn)))
         .environment(\.spotSkinSpot, entry.id)
         .modifier(SheetFadeMask(fade: fade, height: fadeHeight, isOpen: isOpen))
     }

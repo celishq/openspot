@@ -7,10 +7,10 @@ public protocol PanelSetup: AnyObject {
     func hold(_ keys: [GlobalKey])
     func paint(_ colours: Theme.Colours, corners: Theme.Radius)
     func wear(_ skin: Skin?)
-    func wear(spots: [String: Skin?])
+    func wear(spots: [String: Skin])
 }
 
 extension PanelSetup {
     public func wear(_ skin: Skin?) {}
-    public func wear(spots: [String: Skin?]) {}
+    public func wear(spots: [String: Skin]) {}
 }

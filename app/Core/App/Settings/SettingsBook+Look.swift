@@ -4,14 +4,14 @@ extension SettingsBook {
     public func edit(look name: String) async {
         guard let look = looks.first(where: { $0.name == name }), !look.isBuiltIn else { return }
         if !look.isUsed { await run(ThemeCall.use(name), as: "theme use") }
-        guard let used = looks.first(where: { $0.name == name && $0.isUsed }), let stash = stash(of: name) else { return }
-        let pending = await Task.detached { try? stash.keep() }.value
-        if look.isEdited { await run(ThemeCall.reload, as: "theme reload") }
-        var edit = LookEdit(name: name, theme: (looks.first { $0.name == name } ?? used).theme)
-        if let pending { edit.resume(pending) }
-        start(edit)
-        await keepLook()
-        _ = await Task.detached { try? stash.drop() }.value
+        guard let used = looks.first(where: { $0.name == name && $0.isUsed }) else { return }
+        start(LookEdit(name: name, theme: used.theme))
+    }
+
+    func opened(copy name: String, of before: String) async {
+        await run(ThemeCall.reload, as: "theme reload")
+        guard let made = looks.first(where: { $0.name == name }) else { return }
+        start(LookEdit(name: name, theme: made.theme, before: before))
     }
 
     public var lookInUse: ListedTheme? {
@@ -27,16 +27,11 @@ extension SettingsBook {
             await makeBare()
         }
         guard let made = looks.first(where: { !names.contains($0.name) }) else { return }
-        if let stash = stash(of: made.name) { _ = await Task.detached { try? stash.keep() }.value }
         start(LookEdit(name: made.name, theme: made.theme, before: before))
     }
 
-    private var themes: ThemeFolder? {
+    var themes: ThemeFolder? {
         model?.runs.api.map { ThemeFolder(config: $0.places.config, builtIn: $0.mac.theme) }
-    }
-
-    private func stash(of name: String) -> LookStash? {
-        themes?.stash(of: name)
     }
 
     private func makeBare() async {
@@ -79,7 +74,6 @@ extension SettingsBook {
     public func leaveLook() async {
         await keepLook()
         guard let edit = end() else { return }
-        if let stash = stash(of: edit.name) { _ = await Task.detached { try? stash.drop() }.value }
         let title = edit.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = !title.isEmpty && title != edit.name ? title : edit.name
         if name != edit.name { await run(ThemeCall.rename(edit.name, name), as: "theme rename") }

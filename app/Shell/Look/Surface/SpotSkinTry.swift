@@ -5,7 +5,7 @@ struct SpotSkinTry {
     let hand: SpotSkinHand
     let isOwn: Bool
 
-    var own: SpotWornSkin?? {
-        isOwn ? .some(worn) : nil
+    var own: SpotWornSkin? {
+        isOwn ? worn : nil
     }
 }

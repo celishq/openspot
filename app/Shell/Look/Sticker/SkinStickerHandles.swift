@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SkinStickerHandles: View {
     let model: SpotsModel
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
     let skin: Skin
     let part: SkinSticker.Part
     let frame: LookFrame?
@@ -35,7 +35,7 @@ struct SkinStickerHandles: View {
     }
 
     private func remove(_ sticker: SkinSticker) {
-        guard var edited = shelf.skin, edited.folder == skin.folder else { return }
+        guard var edited = shelf.skin, edited.isSame(as: skin) else { return }
         edited.remove(sticker: sticker.id, on: frame, of: model.lookFrames)
         model.pickSticker(nil, onCard: sticker.part == .cards)
         shelf.change(edited)
@@ -129,7 +129,7 @@ struct SkinStickerHandles: View {
     }
 
     private func fit(_ next: SkinSticker) {
-        guard var edited = shelf.skin, edited.folder == skin.folder else { return }
+        guard var edited = shelf.skin, edited.isSame(as: skin) else { return }
         edited.fit(next, on: frame)
         shelf.change(edited)
     }

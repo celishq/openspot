@@ -802,7 +802,6 @@ final class SettingsBookTests: PanelCase {
 
         let left = try XCTUnwrap(book.looks.first { $0.id == "Dracula copy" })
         XCTAssertEqual(left.colours.dark.accent, ThemeColor(text: "#FF0000"))
-        XCTAssertFalse(left.isEdited)
         await book.edit(look: "Dracula copy")
         XCTAssertEqual(book.lookEdit?.hasChanges, false)
     }
@@ -814,6 +813,20 @@ final class SettingsBookTests: PanelCase {
 
         XCTAssertEqual(book.looks.filter(\.isUsed).map(\.id), ["Dracula"])
         XCTAssertEqual(book.looks.filter { !$0.isBuiltIn }.map(\.id), ["Catppuccin copy"])
+    }
+
+    func testALookIsRenamedInTheListAndKeepsItsNameWhenTheNewOneIsEmptyOrTaken() async throws {
+        await read()
+        await book.use(theme: "Dracula")
+        await book.copyLook("Catppuccin")
+
+        await book.rename(theme: "Catppuccin copy", to: " Dusk ")
+        await book.rename(theme: "Dusk", to: "  ")
+        await book.rename(theme: "Dusk", to: "Dracula")
+
+        XCTAssertEqual(book.looks.filter { !$0.isBuiltIn }.map(\.id), ["Dusk"])
+        XCTAssertEqual(book.looks.filter(\.isUsed).map(\.id), ["Dracula"])
+        XCTAssertEqual(model.toasts.queue.last?.note.words, "Dracula is the name of a built-in theme. Pick another name.")
     }
 
     func testYourLooksListTheNewestFirstWhateverTheirNames() async throws {

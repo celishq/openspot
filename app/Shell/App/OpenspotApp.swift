@@ -96,19 +96,9 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         panel = SpotsPanel.make(model: model)
         AppPresence.panel = panel
         menuBar = SpotMenuBar(model: model, openspotItem: item)
-        if let folder = model.files.config.read().skin {
-            do {
-                model.wear(try Skin(worn: folder))
-            } catch {
-                _ = try? model.files.config.change { $0.set(skin: nil) }
-                model.toast(.failure(SpotsModel.reason(error)))
-            }
-        }
-        let (config, looks) = (model.files.config, model.files.looks)
-        Task { [model] in
-            let spots = await Task.detached { Skin.readCardLooks(of: Skin.worn(in: config.read()), in: looks) }.value
-            if !spots.isEmpty { model.wear(spots: spots) }
-        }
+        let surfaces = ThemeFolder(config: model.files.config).readSurfaces()
+        model.wear(surfaces.panel)
+        if !surfaces.own.isEmpty { model.wear(spots: surfaces.cards) }
         #if OPENSPOT_TOOLS
         if let probe = SpotMemoryProbe(model: model, panel: panel) {
             memoryProbe = probe

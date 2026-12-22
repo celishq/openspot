@@ -2,10 +2,9 @@ import OpenspotCore
 import SwiftUI
 
 struct LookMaterials: View {
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
     let model: SpotsModel
     let card: String?
-    let ensure: () async -> Void
     @Binding var isTouching: Bool
     @State private var sweep = 0
 
@@ -70,7 +69,7 @@ struct LookMaterials: View {
         return next
     }
 
-    private static let bare = Skin(stickersIn: FileManager.default.temporaryDirectory)
+    private static let bare = Skin(in: FileManager.default.temporaryDirectory)
 
     private var smallCard: (entry: SpotsModel.Entry, size: SpotSize)? {
         let placements = model.placements.filter { model.visible.indices.contains($0.index) && (card == nil || model.visible[$0.index].id == card.flatMap { LookTarget($0).spot }) }
@@ -83,7 +82,7 @@ struct LookMaterials: View {
         guard !shelf.isReading else { return }
         Task {
             guard let card else {
-                await ensure()
+                await model.lookStudio.aimAtPanel()
                 return change { $0.material = material }
             }
             await model.lookStudio.material(of: LookTarget(card), to: material)

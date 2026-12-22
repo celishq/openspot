@@ -9,6 +9,7 @@ enum ThemeCall: NounCall, Equatable {
     case rename(String, String)
     case delete(String)
     case open(String?)
+    case edit(spot: String?, picture: String?)
     case reload
     case set([String])
 
@@ -27,6 +28,10 @@ enum ThemeCall: NounCall, Equatable {
         CommandVerb("delete", "<name>", rule: CallRule(use: .app, used: "deleted a theme", inShow: changes)) { $0.one.map(Self.delete) },
         CommandVerb("open", "[name]", rule: CallRule(use: .app, used: "opened the theme", inShow: .changes("opens a window"))) { words in
             words.rest.count < 2 ? Self.open(words.rest.first) : nil
+        },
+        CommandVerb("edit", "[--spot <id>] [--picture <file>]", rule: CallRule(use: .app, used: "opened Settings", inShow: .changes("opens Settings"))) { words in
+            guard let fit = words.fit, fit.rest.isEmpty else { return nil }
+            return Self.edit(spot: fit.value("--spot"), picture: fit.value("--picture"))
         },
         CommandVerb("set", "<key> <value> [<key> <value>]...", rule: CallRule(use: .app, used: "changed the theme", inShow: changes)) { words in
             !words.rest.isEmpty && words.rest.count.isMultiple(of: 2) ? Self.set(words.rest) : nil
@@ -60,7 +65,7 @@ enum ThemeCall: NounCall, Equatable {
         let used = themes.readInUse()
         return themes.scan().items.map { item in
             let theme = ThemeFolder.read(builtIn: themes.builtIn, copy: item.file)
-            return ListedTheme(name: item.name, isBuiltIn: item.isBuiltIn, isUsed: item.name == used, theme: theme, isEdited: !item.isBuiltIn && themes.stash(of: item.name).readIsEdited())
+            return ListedTheme(name: item.name, isBuiltIn: item.isBuiltIn, isUsed: item.name == used, theme: theme, surfaces: themes.surfaces(of: item))
         }
     }
 
@@ -78,11 +83,10 @@ enum ThemeCall: NounCall, Equatable {
     func work(in context: CallContext) -> CommandAPI.Work? {
         let themes = ThemeFolder(config: context.places.config, builtIn: context.mac.theme)
         let app = context.app
-        let (config, looks) = (context.places.config, context.places.looks)
         let draw = { @Sendable (line: String) async throws -> String in
             let theme = themes.read()
             guard theme.faults.isEmpty else { throw SpotError.failed(1, ([line] + theme.faults).filter { !$0.isEmpty }.joined(separator: "\n")) }
-            await app?.wear(theme.readLook(config: config, looks: looks))
+            await app?.wear(Look(theme: theme, surfaces: themes.readSurfaces()))
             return line.isEmpty ? "" : line + "\n"
         }
         return switch self {
@@ -101,7 +105,11 @@ enum ThemeCall: NounCall, Equatable {
         case .duplicate(let name):
             CommandAnswer.work { try await draw("Made the theme \(try themes.duplicate(name)), and switched to it.") }
         case .rename(let old, let new):
-            CommandAnswer.work { "Renamed the theme \(old) to \(try themes.rename(old, to: new)).\n" }
+            CommandAnswer.work {
+                let name = try themes.rename(old, to: new)
+                if themes.readInUse() == name { _ = try? await draw("") }
+                return "Renamed the theme \(old) to \(name).\n"
+            }
         case .delete(let name):
             CommandAnswer.work { [trash = context.trash] in
                 let found = themes.scan().find(name)?.name ?? name
@@ -118,6 +126,8 @@ enum ThemeCall: NounCall, Equatable {
                 let line = set.isCopy ? "Made the theme \(set.theme), and set \(names)." : "Set \(names)."
                 return try await draw(line)
             }
+        case .edit(let spot, let picture):
+            Self.edit(spot, picture: picture.map { SpotPath($0, in: context).url }, in: app)
         case .open(let name):
             CommandAnswer.work { [openText = context.mac.openText] in
                 guard let openText else { throw SpotError.fault("This Mac has no text editor.") }
@@ -126,6 +136,17 @@ enum ThemeCall: NounCall, Equatable {
                 await openText(edited.file)
                 return ""
             }
+        }
+    }
+
+    private static func edit(_ spot: String?, picture: URL?, in app: (any RunningApp)?) -> CommandAPI.Work {
+        guard let app else { return CommandAnswer.notRunning("theme edit") }
+        return CommandAnswer.work {
+            if let picture, SkinAtlas.readPhoto(picture, pixels: 64) == nil { throw SpotError.failed(1, "Openspot cannot read the picture \(picture.lastPathComponent).") }
+            guard await app.editTheme(of: spot, picture: picture) else {
+                throw SpotError.failed(1, spot.map { "Openspot has no spot \($0) on its panel." } ?? "Openspot cannot open the theme.")
+            }
+            return ""
         }
     }
 }

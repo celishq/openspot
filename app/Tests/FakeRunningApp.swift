@@ -85,10 +85,6 @@ actor FakeRunningApp: RunningApp {
     private(set) var themes: [Theme] = []
     private(set) var skins: [Skin?] = []
 
-    func wear(_ skin: Skin?) {
-        skins.append(skin)
-    }
-
     func apply(_ theme: Theme) {
         themes.append(theme)
     }
@@ -186,13 +182,8 @@ actor FakeRunningApp: RunningApp {
         return id != "gone"
     }
 
-    func openSkins(_ picture: URL?) -> Bool {
-        opened.append(["skins", picture?.lastPathComponent].compactMap { $0 }.joined(separator: " "))
-        return picture?.lastPathComponent != "gone.png"
-    }
-
-    func editSkin(of spot: String) -> Bool {
-        opened.append("skin \(spot)")
+    func editTheme(of spot: String?, picture: URL?) -> Bool {
+        opened.append((["theme"] + [spot, picture?.lastPathComponent].compactMap { $0 }).joined(separator: " "))
         return spot != "gone"
     }
 

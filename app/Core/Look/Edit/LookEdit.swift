@@ -121,18 +121,6 @@ public struct LookEdit: Equatable, Sendable {
         Self.words(of: changed)
     }
 
-    public var pending: LookStash.Pending {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return LookStash.Pending(words: words, title: title.isEmpty || title == name ? nil : title)
-    }
-
-    public mutating func resume(_ pending: LookStash.Pending) {
-        if let values = try? ThemeCall.values(of: pending.words) {
-            for (key, value) in values { set(key, value) }
-        }
-        if let title = pending.title { self.title = title }
-    }
-
     public var hasChanges: Bool {
         theme != entry || title != name
     }

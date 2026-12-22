@@ -8,11 +8,8 @@ public protocol RunningApp: Sendable {
     func quit() async
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
-    func wear(_ skin: Skin?) async
-    func wear(spots: [String: Skin?]) async
     func wear(_ look: Look) async
-    func editSkin(of spot: String) async -> Bool
-    func openSkins(_ picture: URL?) async -> Bool
+    func editTheme(of spot: String?, picture: URL?) async -> Bool
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
     func leave(_ id: String) async -> Bool
@@ -143,10 +140,7 @@ extension RunningApp {
 extension RunningApp {
     public func wear(_ look: Look) async {
         await apply(look.theme)
-        await wear(look.skin)
-        await wear(spots: look.cards)
     }
 
-    public func wear(spots: [String: Skin?]) async {}
-    public func editSkin(of spot: String) async -> Bool { false }
+    public func editTheme(of spot: String?, picture: URL?) async -> Bool { false }
 }

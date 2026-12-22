@@ -10,12 +10,4 @@ public enum StockPictures {
             .filter { kinds.contains($0.pathExtension.lowercased()) }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
-
-    public static func isStock(_ picture: URL, among stock: [URL]) -> Bool {
-        let title = picture.deletingPathExtension().lastPathComponent
-        return stock.contains { item in
-            let name = item.deletingPathExtension().lastPathComponent
-            return title == name || title.hasPrefix("\(name) ")
-        }
-    }
 }

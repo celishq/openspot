@@ -77,7 +77,7 @@ public struct Theme: Equatable, Sendable {
         let exactKinds = Dictionary(uniqueKeysWithValues: Self.exactKinds.map { ($0.key, $0.kind) })
         var own = ThemeValues()
         var exact = ThemeValues()
-        for section in document.sections {
+        for section in document.sections where section.name != ThemeLevel.surfaceSection {
             for key in section.keys {
                 let id = ThemeKey(section: section.name, key: key)
                 guard let kind = choiceKinds[id] ?? exactKinds[id] else {

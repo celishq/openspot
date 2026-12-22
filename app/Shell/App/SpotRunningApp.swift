@@ -55,18 +55,6 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func wear(_ skin: Skin?) async {
-        await MainActor.run {
-            model.wear(skin)
-        }
-    }
-
-    func wear(spots: [String: Skin?]) async {
-        await MainActor.run {
-            model.wear(spots: spots)
-        }
-    }
-
     func wear(_ look: Look) async {
         await SpotSkinCoat.shared.gather(look.skin, spots: look.cards)
         await MainActor.run {
@@ -77,12 +65,10 @@ struct SpotRunningApp: RunningApp {
         }
     }
 
-    func editSkin(of spot: String) async -> Bool {
-        await model.lookStudio.edit(spot: spot)
-    }
-
-    func openSkins(_ picture: URL?) async -> Bool {
-        await model.lookStudio.open(picture: picture)
+    func editTheme(of spot: String?, picture: URL?) async -> Bool {
+        guard await model.lookStudio.open(picture: picture) else { return false }
+        guard let spot else { return true }
+        return await model.lookStudio.edit(spot: spot)
     }
 
     func open(_ page: FlowSheet) async -> Bool {

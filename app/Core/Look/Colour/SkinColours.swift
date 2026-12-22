@@ -20,10 +20,24 @@ public struct SkinColours: Equatable, Sendable {
         if isDark { dark[role] = colour } else { light[role] = colour }
     }
 
+    func over(_ base: SkinColours) -> SkinColours {
+        var next = base
+        next.light.merge(light) { $1 }
+        next.dark.merge(dark) { $1 }
+        return next
+    }
+
+    func differing(from base: SkinColours) -> SkinColours {
+        var next = self
+        next.light = light.filter { base.light[$0.key] != $0.value }
+        next.dark = dark.filter { base.dark[$0.key] != $0.value }
+        return next
+    }
+
     init(document: ConfigDocument) throws {
         for table in document.sections where Self.sections.contains(table.name) {
             for key in table.keys {
-                guard let role = LookColourRole(rawValue: key) else { throw SpotError.fault("\(key) is not a colour of a look. A look has text, selection and background.") }
+                guard let role = LookColourRole(rawValue: key) else { throw SpotError.fault("\(key) is not a colour of a spot in a theme. A spot has text, selection and background.") }
                 guard case .string(let text)? = table[key], let colour = ThemeColor(text: text) else { throw SpotError.fault("\(table.name).\(key) is a colour, such as \"#1E66F5\".") }
                 set(role, isDark: table.name == "dark", to: colour)
             }

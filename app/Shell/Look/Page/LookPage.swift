@@ -10,8 +10,9 @@ struct LookPage: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.pageHeight) private var pageHeight
     @State private var isResetting = false
+    @FocusState private var isNaming: Bool
 
-    private var shelf: SkinShelf {
+    private var shelf: ThemeShelf {
         model.lookStudio.shelf
     }
 
@@ -38,7 +39,6 @@ struct LookPage: View {
         let studio = model.lookStudio
         guard target != .panel else {
             await studio.aimAtPanel()
-            studio.shelf.markUnchanged()
             if let skin = studio.shelf.skin { await LookMaterialCard.warm(skin) }
             return
         }
@@ -88,7 +88,7 @@ struct LookPage: View {
                     }
                 }
                 Spacer(minLength: SpotTokens.pageTrailingGap)
-                LookActions(model: model)
+                LookActions(model: model) { isNaming = true }
             }
             .frame(minHeight: SpotTokens.pageLookBadge)
         }
@@ -114,6 +114,8 @@ struct LookPage: View {
                 .textFieldStyle(.plain)
                 .font(SpotType.pageHero)
                 .labelsHidden()
+                .focused($isNaming)
+                .onSubmit { isNaming = false }
                 .accessibilityLabel("Name of the look")
         }
     }

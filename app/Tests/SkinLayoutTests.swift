@@ -3,7 +3,8 @@ import XCTest
 
 final class SkinLayoutTests: XCTestCase {
     private func skin(_ lay: Skin.Lay, _ values: [String: String] = [:]) -> Skin {
-        var skin = Skin(picture: URL(fileURLWithPath: "/fur.png"), guess: SkinGuess(facts: SkinTexture.Facts(coherence: 0.5, spread: 0.5, tone: 0.05, detail: 0.5), labels: [:]))
+        var skin = Skin(in: URL(fileURLWithPath: "/"))
+        skin.wear(URL(fileURLWithPath: "/fur.png"), guess: SkinGuess(facts: SkinTexture.Facts(coherence: 0.5, spread: 0.5, tone: 0.05, detail: 0.5), labels: [:]))
         skin.lay = lay
         for (name, text) in values {
             if let number = Skin.Number(rawValue: name), let value = Double(text) { skin[number] = value }

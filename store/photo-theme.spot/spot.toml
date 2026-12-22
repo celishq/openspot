@@ -1,0 +1,17 @@
+main = "photo-theme.sh"
+title = "Photo Theme"
+icon = "paintbrush"
+detail = "Make a theme of a photo"
+keywords = ["theme", "look", "skin", "fur", "texture", "picture"]
+
+[uses]
+app = "Makes a theme of your photo."
+
+[actions.open]
+title = "Open Appearance"
+
+[actions.wear]
+title = "Make a Theme"
+takes = ["image"]
+offers = ["attachments"]
+inputs.photo = { type = "[file]", required = true }

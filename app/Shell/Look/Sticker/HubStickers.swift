@@ -3,7 +3,7 @@ import SwiftUI
 
 struct HubStickers: View {
     let model: SpotsModel
-    let shelf: SkinShelf
+    let shelf: ThemeShelf
 
     var body: some View {
         if model.lookCard == nil, shelf.target == .panel, let panel = shelf.panel {

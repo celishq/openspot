@@ -39,9 +39,10 @@ extension SpotsModel {
     }
 
     public func leaveLook() async {
-        await lookStudio.shelf.save()
+        await lookStudio.shelf.leave()
         endLookPick()
         await settingsBook.leaveLook()
+        settingsBook.refresh()
     }
 
     func stepBackInLook() -> Bool {

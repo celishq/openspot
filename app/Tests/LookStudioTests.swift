@@ -7,8 +7,15 @@ final class LookStudioTests: PanelCase {
         model.lookStudio
     }
 
-    private var worn: Skin? {
-        Skin.worn(in: model.files.config.read())
+    private var worn: ThemeSurfaces {
+        ThemeFolder(config: model.files.config).readSurfaces()
+    }
+
+    override func setUpFolder() throws {
+        let theme = configFolder.appendingPathComponent("themes/Mine.theme")
+        try FileManager.default.createDirectory(at: theme, withIntermediateDirectories: true)
+        try "".write(to: theme.appendingPathComponent("theme.toml"), atomically: true, encoding: .utf8)
+        _ = try places().config.change { $0.set(theme: "Mine") }
     }
 
     private func arrange() async throws {
@@ -37,22 +44,60 @@ final class LookStudioTests: PanelCase {
         XCTAssertTrue(model.isLookShown)
     }
 
-    func testThePanelIsMadeOnceAndWornAndTheSettingsBookFlushesItsEdits() async throws {
+    func testTheSettingsBookWritesWhatThePanelWears() async throws {
         try await arrange()
+        await studio.wear(picture: try sea())
 
-        let shelf = await studio.ensurePanel()
-        let made = try XCTUnwrap(shelf.panel)
-        await studio.ensurePanel()
         await model.settingsBook.flushLook?()
 
-        XCTAssertEqual(studio.shelf.panel?.folder, made.folder)
-        XCTAssertEqual(worn?.folder.standardizedFileURL, made.folder.standardizedFileURL)
+        XCTAssertEqual(worn.panel?.picture?.lastPathComponent, "Sea.png")
         XCTAssertEqual(studio.shelf.target, .panel)
+    }
+
+    func testOpenEditsTheThemeInUseAlsoWhenAnotherWasEdited() async throws {
+        try await arrange()
+        takeCalls(mac: Mac(theme: Repo.theme))
+        _ = await studio.open(picture: nil)
+        XCTAssertEqual(model.settingsBook.lookEdit?.name, "Mine")
+        _ = try ThemeFolder(config: model.files.config, builtIn: Repo.theme).duplicate("Mine")
+
+        _ = await studio.open(picture: nil)
+
+        XCTAssertEqual(model.settingsBook.lookEdit?.name, "Mine copy")
+    }
+
+    func testAPictureOpenedWhileASpotIsEditedDressesThePanelOfACopy() async throws {
+        try await arrange()
+        takeCalls(mac: Mac(theme: Repo.theme))
+        _ = await studio.edit(spot: "a")
+        await studio.aim(at: .card("a"))
+        await studio.shelf.newLevel()
+
+        let isOpen = await studio.open(picture: try sea())
+        await studio.shelf.save()
+
+        XCTAssertTrue(isOpen)
+        XCTAssertNil(model.lookCard)
+        XCTAssertEqual(model.files.config.read().theme, "Mine copy")
+        XCTAssertEqual(worn.panel?.picture?.lastPathComponent, "Sea.png")
+        XCTAssertNil(worn.levels["a"]?.picture)
+    }
+
+    func testAnEditOfABuiltInThemeGoesToACopyOfIt() async throws {
+        try await arrange()
+        takeCalls(mac: Mac(theme: Repo.theme))
+        _ = try model.files.config.change { $0.set(theme: "Openspot") }
+
+        await studio.material(of: .card("a"), to: .liquid)
+        await studio.shelf.save()
+
+        XCTAssertEqual(model.files.config.read().theme, "Openspot copy")
+        XCTAssertFalse(worn.isBuiltIn)
+        XCTAssertEqual(worn.skin(of: .card("a")).material, .liquid)
     }
 
     func testTheColoursOfACardMakeItsOwnLookAndTheCardTintsOnlyItsBackground() async throws {
         try await arrange()
-        await studio.ensurePanel()
         let red = try XCTUnwrap(ThemeColor(text: "#FF0000"))
 
         await studio.colours(of: .card("a"), isDark: true, to: [.background: "#FF0000", .text: "#FF0000"])
@@ -63,19 +108,18 @@ final class LookStudioTests: PanelCase {
         XCTAssertFalse(studio.shelf.follows)
         XCTAssertEqual(look.colours.colour(.background, isDark: true), red.with(alpha: SpotTokens.lookCardTint))
         XCTAssertEqual(look.colours.colour(.text, isDark: true), red)
-        XCTAssertEqual(worn?.cardLooks["a"], .worn(look.name))
+        XCTAssertEqual(worn.skin(of: .card("a")), look)
     }
 
     func testAllSpotsGivesACardThePanelsLookAgain() async throws {
         try await arrange()
-        await studio.ensurePanel()
         await studio.colours(of: .card("a"), isDark: false, to: [.selection: "#00FF00"])
 
         await studio.useAll(.card("a"))
         await studio.shelf.save()
 
         XCTAssertTrue(studio.shelf.follows)
-        XCTAssertNil(worn?.cardLooks["a"])
+        XCTAssertFalse(worn.own.contains("a"))
     }
 
     private func sea() throws -> URL {
@@ -93,7 +137,6 @@ final class LookStudioTests: PanelCase {
 
     func testAMaterialChosenForASizeThatFollowsTheThemeMakesThatSizesOwnLook() async throws {
         try await arrange()
-        await studio.ensurePanel()
         let wide = LookTarget.card("a", on: .card(.wide))
 
         await studio.material(of: wide, to: .liquid)
@@ -103,7 +146,8 @@ final class LookStudioTests: PanelCase {
         XCTAssertEqual(studio.shelf.target, wide)
         XCTAssertFalse(studio.shelf.follows)
         XCTAssertEqual(look.material, .liquid)
-        XCTAssertEqual(worn?.cardLooks[try XCTUnwrap(wide.id)], .worn(look.name))
+        XCTAssertEqual(worn.skin(of: wide), look)
+        XCTAssertEqual(worn.own, ["a@wide"])
     }
 
     func testASpotOpensOnAllSizesAndAFrameWithItsOwnLookOpensAloneWhenPicked() async throws {
@@ -138,38 +182,41 @@ final class LookStudioTests: PanelCase {
     func testApplyingToOneSizeWritesNothingUntilTheFirstChangeWhichStylesThatSizeAlone() async throws {
         try await arrange()
         await studio.colours(of: .card("a"), isDark: false, to: [.background: "#112233"])
-        let shared = try XCTUnwrap(studio.shelf.skin?.name)
+        await studio.shelf.save()
+        let shared = worn.skin(of: .card("a"))
         studio.focus("a", on: .card(.square))
 
         await studio.apply(alone: true)
         XCTAssertEqual(studio.target, .card("a", on: .card(.square)))
-        XCTAssertNil(worn?.cardLooks["a@square"])
+        XCTAssertFalse(worn.own.contains("a@square"))
 
         await studio.colours(of: try XCTUnwrap(studio.target), isDark: false, to: [.background: "#445566"])
+        await studio.shelf.save()
 
-        XCTAssertNotNil(worn?.cardLooks["a@square"])
-        XCTAssertEqual(worn?.cardLooks["a"], .worn(shared))
-        XCTAssertNil(worn?.cardLooks["a@wide"])
+        XCTAssertTrue(worn.own.contains("a@square"))
+        XCTAssertEqual(worn.skin(of: .card("a")), shared)
+        XCTAssertFalse(worn.own.contains("a@wide"))
     }
 
     func testAResetOfOneSizeDropsOnlyItsLookAndAResetOfAllSizesGivesTheSpotBackToTheTheme() async throws {
         try await arrange()
         await studio.colours(of: .card("a"), isDark: false, to: [.background: "#112233"])
-        let shared = try XCTUnwrap(studio.shelf.skin?.name)
+        await studio.shelf.save()
+        let shared = worn.skin(of: .card("a"))
         try await ownSize(.card(.wide), of: "a")
         try await ownSize(.card(.square), of: "a")
 
         XCTAssertTrue(studio.canReset)
         await studio.reset()
-        XCTAssertNil(worn?.cardLooks["a@square"])
-        XCTAssertNotNil(worn?.cardLooks["a@wide"])
-        XCTAssertEqual(worn?.cardLooks["a"], .worn(shared))
+        XCTAssertFalse(worn.own.contains("a@square"))
+        XCTAssertTrue(worn.own.contains("a@wide"))
+        XCTAssertEqual(worn.skin(of: .card("a")), shared)
 
         await studio.apply(alone: false)
         XCTAssertTrue(studio.canReset)
         await studio.reset()
 
-        XCTAssertEqual(worn?.cardLooks.keys.filter { LookTarget($0).spot == "a" }, [])
+        XCTAssertEqual(worn.own, [])
         XCTAssertFalse(studio.canReset)
     }
 
@@ -177,27 +224,26 @@ final class LookStudioTests: PanelCase {
         try await arrange()
         await studio.colours(of: .card("a"), isDark: false, to: [.background: "#112233"])
         await studio.shelf.save()
-        let before = worn?.cardLooks
-        let shared = try XCTUnwrap(studio.shelf.skin?.folder)
+        let before = worn
         studio.focus("a", on: .card(.square))
         await studio.apply(alone: true)
 
         await studio.startTry(of: "a")
         _ = await studio.shelf.wear(picture: try sea())
 
-        XCTAssertNotNil(worn?.cardLooks["a@square"])
+        XCTAssertTrue(worn.own.contains("a@square"))
         XCTAssertEqual(studio.shelf.skin?.picture?.lastPathComponent, "Sea.png")
-        XCTAssertNil(try Skin(folder: shared).picture)
+        XCTAssertNil(worn.skin(of: .card("a")).picture)
 
         await studio.endTry(keeps: false)
-        XCTAssertEqual(worn?.cardLooks, before)
+        XCTAssertEqual(worn, before)
     }
 
     func testATryMovesBetweenOneSizeAndAllSizesAndCancelLeavesTheLooksAsTheyWere() async throws {
         try await arrange()
         await studio.colours(of: .card("a"), isDark: false, to: [.background: "#112233"])
         await studio.shelf.save()
-        let before = worn?.cardLooks
+        let before = worn
         studio.focus("a", on: .card(.square))
 
         await studio.startTry(of: "a")
@@ -210,13 +256,13 @@ final class LookStudioTests: PanelCase {
         await studio.apply(alone: false)
         XCTAssertEqual(studio.shelf.target, .card("a"))
         XCTAssertEqual(studio.shelf.skin?.picture?.lastPathComponent, "Sea.png")
-        XCTAssertNil(worn?.cardLooks["a@square"])
+        XCTAssertFalse(worn.own.contains("a@square"))
 
         await studio.apply(alone: true)
         await studio.endTry(keeps: false)
 
         XCTAssertFalse(studio.shelf.isHeld)
-        XCTAssertEqual(worn?.cardLooks, before)
+        XCTAssertEqual(worn, before)
         await studio.aim(at: .card("a"))
         XCTAssertNil(studio.shelf.skin?.picture)
     }
@@ -225,16 +271,16 @@ final class LookStudioTests: PanelCase {
         try await arrange()
         await studio.colours(of: .card("a"), isDark: false, to: [.background: "#112233"])
         try await ownSize(.card(.wide), of: "a")
-        let before = try XCTUnwrap(worn?.cardLooks)
-        XCTAssertNotNil(before["a@wide"])
+        let before = worn
+        XCTAssertTrue(before.own.contains("a@wide"))
 
         studio.focus("a", on: .card(.wide))
         await studio.startTry(of: "a")
         _ = await studio.shelf.wear(picture: try sea())
         await studio.apply(alone: false)
-        XCTAssertNil(worn?.cardLooks["a@wide"])
+        XCTAssertFalse(worn.own.contains("a@wide"))
         await studio.endTry(keeps: false)
-        XCTAssertEqual(worn?.cardLooks, before)
+        XCTAssertEqual(worn, before)
 
         studio.focus("a", on: .card(.wide))
         await studio.apply(alone: true)
@@ -244,8 +290,8 @@ final class LookStudioTests: PanelCase {
         await studio.endTry(keeps: true)
         await studio.shelf.save()
 
-        XCTAssertNil(worn?.cardLooks["a@wide"])
-        XCTAssertEqual(worn?.cardLooks["a"], before["a"])
+        XCTAssertFalse(worn.own.contains("a@wide"))
+        XCTAssertEqual(worn.own, ["a"])
         XCTAssertEqual(studio.shelf.skin?.picture?.lastPathComponent, "Sea.png")
     }
 }
