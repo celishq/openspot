@@ -12,6 +12,7 @@ openspot app status
 | --------- | ---------------------------------------- |
 | `panel`   | Opens, drives and arranges the panel.    |
 | `search`  | Chooses what joins the search.           |
+| `alias`   | Keeps your words for what you open.      |
 | `session` | Moves between sessions.                  |
 | `app`     | Reads, quits and restarts the app.       |
 | `state`   | Backs up, restores and forgets Openspot. |
@@ -274,6 +275,49 @@ Puts an item hidden from the panel's search back in it.
 Needs no use. Works in a read. Any spot can run it.
 
 Prints each item hidden from the panel's search, with its spot and title.
+
+</details>
+
+<details>
+<summary><code>alias list</code> — Lists your aliases.</summary>
+
+### alias list
+
+`openspot alias list [--json]`
+
+Needs `app`. Works in a read. Any spot can run it.
+
+Prints each alias as `item`, with the `spot` and the `run` it opens and `found=false` when search doesn't show that.
+
+</details>
+
+<details>
+<summary><code>alias add</code> — Gives a spot or an item an alias.</summary>
+
+### alias add
+
+`openspot alias add <word> <id> [run]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Gives a spot, or with `run` one item of it, a word that puts it first in the panel's search.
+
+- The word starts with a letter and holds letters, digits, `-`, `_` or `.`. Capitals don't matter.
+- A word that opens something else moves, and the command prints what it opened before.
+- A spot or an item has one alias, so a new one takes the place of the old one.
+
+</details>
+
+<details>
+<summary><code>alias remove</code> — Removes an alias.</summary>
+
+### alias remove
+
+`openspot alias remove <word>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Removes an alias. What it opened stays.
 
 </details>
 

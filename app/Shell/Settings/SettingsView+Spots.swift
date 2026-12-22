@@ -27,7 +27,7 @@ extension SettingsView {
                 }
             }
         case .openIt:
-            openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), item)
+            openItGroup(book.rows.openRows(of: standing.id, hasPanel: item.panelAct != nil), alias: book.rows.aliasRow(of: standing.id), item)
             actionsGroup(of: standing)
         case .hidden:
             hiddenGroup(of: standing)

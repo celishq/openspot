@@ -245,7 +245,8 @@ public struct Spot: Equatable, Sendable {
             defaults: defaults,
             name: self.name,
             chosen: Set(self.actions.map(\.id)),
-            shipsOff: self.isBuiltIn ? nil : self.shipsOff
+            shipsOff: self.isBuiltIn ? nil : self.shipsOff,
+            takesAlias: self.isFound
         )
         return spot
     }

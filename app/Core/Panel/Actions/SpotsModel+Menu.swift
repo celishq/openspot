@@ -161,19 +161,20 @@ extension SpotsModel {
     }
 
     func extras(on target: Target) -> [CommandAction] {
+        let aliases: [CommandAction] = runs.aliasSheet == nil || aliasTarget(of: target) == nil ? [] : [.alias]
         if openSheetID != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
             let playback: [CommandAction] = if peekPane.isPeeking, case .video = peekPane.peek?.look { [.playback(isPlaying: !peekPane.isPaused)] } else { [] }
-            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings
+            return (peek(of: item) == nil ? [] : [.peek]) + playback + PeekAct.actions(of: item.peek) + takes(of: item, from: target.entry.spot.id) + settings + aliases
         }
         let hides: [CommandAction] = searchRow(of: selectedEntry) == nil ? [] : [.hide]
-        guard openSheetID == nil, target.item == nil else { return hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
+        guard openSheetID == nil, target.item == nil else { return aliases + hides + (target.item.map { takes(of: $0, from: target.entry.spot.id) } ?? []) }
         let spot = target.entry.spot
         let opens: [CommandAction] = spot.keepsHistory ? [.open] : []
         let bound = boundHistory(of: spot).flatMap { entry($0) }
         let history: [CommandAction] = bound.map { [.history(titled: $0.spot.name)] } ?? (runsByID[Self.timelineSpot] != nil && spot.id != Self.timelineSpot ? [.history] : [])
         let commands = spot.commands.filter { $0.id != spot.mainCommand }.map(CommandAction.command)
-        return opens + history + commands + hides
+        return opens + history + commands + aliases + hides
     }
 
     private func takes(of item: SpotItem, from id: String) -> [CommandAction] {

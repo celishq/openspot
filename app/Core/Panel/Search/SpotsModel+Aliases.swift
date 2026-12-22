@@ -1,6 +1,10 @@
 import Foundation
 
 extension SpotsModel {
+    var spotAliases: [String: String] {
+        Dictionary(config.search.aliases.filter { $0.run == nil }.map { ($0.spot, $0.word) }, uniquingKeysWith: { first, _ in first })
+    }
+
     var aliasStandings: [AliasStanding] {
         config.search.aliases.map { alias in
             let entry = entry(alias.spot)
@@ -28,6 +32,16 @@ extension SpotsModel {
         guard item.isNewRow != true, let list = runsByID[entry.spot.id]?.list ?? searchSources.first(where: { $0.id == entry.spot.id }).map(list(of:)),
               list.all.contains(where: { $0.run == item.run }) else { return nil }
         return isFound(alias) ? alias : nil
+    }
+
+    func openAlias(of target: Target) {
+        guard let page = runs.aliasSheet, let alias = aliasTarget(of: target) else { return }
+        let fields = ["spot": alias.spot, "title": alias.title, "name": target.entry.spot.name].merging(alias.run.map { ["run": $0] } ?? [:]) { first, _ in first }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(fields),
+              let words = String(decoding: data, as: UTF8.self).addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return }
+        present(FlowSheet(spot: page, route: "set:" + words, title: "Set Alias"))
     }
 
     public func add(alias text: String, to spot: String, run: String?) throws -> AliasChange {

@@ -38,7 +38,7 @@ extension SpotsModel {
         }
         indexSpots()
         let command = isArranging ? nil : SlashCommand(query)
-        if command != nil, slash == nil { commands = CommandIndex(cards) }
+        if command != nil, slash == nil { commands = CommandIndex(cards, aliases: spotAliases) }
         let rows = command.map(commandEntries) ?? []
         let next = rows.isEmpty ? nil : command
         if slash != next { slash = next }
@@ -82,7 +82,7 @@ extension SpotsModel {
         spotListIsStale = false
         spotListBuilds += 1
         spotList.replace(cards.filter(\.isFound).map(Self.foundItem))
-        commands = CommandIndex(cards)
+        commands = CommandIndex(cards, aliases: spotAliases)
     }
 
     private func placed(_ answers: [Entry], around found: [Entry]) -> [Entry] {

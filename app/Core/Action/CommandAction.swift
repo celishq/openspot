@@ -15,6 +15,7 @@ public struct CommandAction: Equatable, Sendable {
         case playback
         case open
         case hide
+        case alias
         case secret(String)
         case option(String)
         case take(spot: String, action: String)
@@ -50,6 +51,8 @@ public struct CommandAction: Equatable, Sendable {
     public static let open = CommandAction(kind: .open, title: "Open", scope: .spot, after: .stay)
 
     public static let hide = CommandAction(kind: .hide, title: "Hide from Search", scope: .item, after: .stay)
+
+    static let alias = CommandAction(kind: .alias, title: "Set Alias…", scope: .item, after: .stay)
 
     public static func command(_ offer: Manifest.Action) -> CommandAction {
         CommandAction(kind: .command(offer.id), title: offer.title ?? "", scope: .spot, of: offer)
@@ -135,7 +138,7 @@ public struct CommandAction: Equatable, Sendable {
 
     var section: MenuSection {
         switch kind {
-        case .settings: .change
+        case .settings, .alias: .change
         case .hide: .away
         default: .use
         }
@@ -159,6 +162,7 @@ public struct CommandAction: Equatable, Sendable {
         case .playback: "openspot.playback"
         case .open: "openspot.open"
         case .hide: "openspot.hide"
+        case .alias: "openspot.alias"
         case .secret(let key): "openspot.secret." + key
         case .option(let key): "openspot.option." + key
         case .take(let spot, let action): "openspot.take." + spot + "/" + action

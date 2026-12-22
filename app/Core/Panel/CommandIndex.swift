@@ -9,18 +9,23 @@ struct CommandIndex {
     private var takingActions: [(spot: String, action: TakingAction)] = []
     private var fitting: (value: Thing, actions: [(spot: String, action: TakingAction)])?
     private(set) var fits = 0
+    private var aliases: [String: String] = [:]
+    private var sheets: [String: String] = [:]
 
     init() {}
 
-    init(_ cards: [SpotsModel.Entry]) {
+    init(_ cards: [SpotsModel.Entry], aliases: [String: String] = [:]) {
+        self.aliases = aliases
         var rows: [SpotItem] = []
         for card in cards where card.isFound && card.spot.fault == nil {
+            let alias = aliases[card.id].map { [$0] } ?? []
+            let count = rows.count
             let commands = card.spot.host == nil ? card.spot.commands.map { (CommandAction.command($0), Icon(text: $0.icon), $0.detail) } : []
             let own = card.spot.frameActions.filter { $0.scope == .spot }.map { ($0, Icon?.none, String?.none) }
             for (action, icon, detail) in commands + own where action.placeholder != nil && action.confirm == nil {
                 let item = SpotItem(title: action.title, run: action.id, picture: icon)
                 let id = SpotsModel.Entry(spot: card.spot, item: item).id
-                rows.append(SpotItem(title: action.title, subtitle: detail ?? card.state.title, run: id, keywords: [action.callName, card.id]))
+                rows.append(SpotItem(title: action.title, subtitle: detail ?? card.state.title, run: id, keywords: [action.callName, card.id] + alias))
                 buttons[id] = action
                 items[id] = item
                 spots[id] = card.spot
@@ -29,8 +34,16 @@ struct CommandIndex {
                 let action = CommandAction.word(name, shown: word)
                 let item = SpotItem(title: action.title, run: action.id)
                 let id = SpotsModel.Entry(spot: card.spot, item: item).id
-                rows.append(SpotItem(title: action.title, subtitle: card.state.title, run: id, keywords: [word, card.id]))
+                rows.append(SpotItem(title: action.title, subtitle: card.state.title, run: id, keywords: [word, card.id] + alias))
                 buttons[id] = action
+                items[id] = item
+                spots[id] = card.spot
+            }
+            if rows.count == count, let word = alias.first, card.spot.host == nil, card.spot.mainAct == .sheet {
+                let item = SpotItem(title: card.spot.name, run: "openspot.sheet")
+                let id = SpotsModel.Entry(spot: card.spot, item: item).id
+                rows.append(SpotItem(title: item.title, subtitle: card.state.subtitle, run: id, keywords: [word, card.id]))
+                sheets[id] = word
                 items[id] = item
                 spots[id] = card.spot
             }
@@ -50,7 +63,11 @@ struct CommandIndex {
     }
 
     func entries(matching query: SearchQuery, text: String, limit: Int) -> [SpotsModel.Entry] {
-        query.matching(in: [list], limit: limit).compactMap { match in
+        let aliased = aliases.first { query.rank(ofAlias: $0.value) == SearchQuery.aliasRank }?.key
+        let matches = query.matching(in: [list], limit: aliased == nil ? limit : .max)
+        let first = matches.filter { spots[$0.item.run]?.id == aliased }
+        let rest = aliased == nil ? matches : matches.filter { spots[$0.item.run]?.id != aliased }
+        return (aliased == nil ? rest : Array((first + rest).prefix(limit))).compactMap { match in
             guard let spot = spots[match.item.run], let item = items[match.item.run] else { return nil }
             let detail = text.isEmpty ? buttons[match.item.run]?.placeholder : "With \"\(text)\""
             return SpotsModel.Entry(spot: spot, item: item, role: .command, detail: detail)
@@ -64,6 +81,6 @@ struct CommandIndex {
     func word(of entry: SpotsModel.Entry) -> String? {
         buttons[entry.id].map { action in
             if case .word = action.kind { action.title } else { action.callName }
-        }
+        } ?? sheets[entry.id]
     }
 }

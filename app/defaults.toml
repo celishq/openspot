@@ -38,6 +38,10 @@ id = "openspot/hub"
 panel = false
 
 [[spots]]
+id = "openspot/aliases"
+panel = false
+
+[[spots]]
 id = "openspot/feedback"
 panel = false
 

@@ -18,8 +18,7 @@ extension SpotsModel {
         }
         switch entry.spot.mainAct {
         case .sheet:
-            pushFirst(entry.id, moving: true)
-            runsByID[entry.id]?.type(text)
+            pushFirst(entry.id, moving: true, query: text)
         default:
             run(seen: entry)
         }

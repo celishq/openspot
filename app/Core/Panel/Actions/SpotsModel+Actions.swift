@@ -147,6 +147,8 @@ extension SpotsModel {
             act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
         } else if case .group = action.kind {
             return
+        } else if action == .alias {
+            openAlias(of: target)
         } else if action == .hide {
             hideSelectedRow()
         } else if case .take(let spot, let name) = action.kind, let files = target.files {

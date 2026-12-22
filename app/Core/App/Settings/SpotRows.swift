@@ -19,6 +19,7 @@ public struct SpotRows: Equatable, Sendable {
     let name: String
     var chosen: Set<String> = []
     var shipsOff: Bool?
+    var takesAlias = false
 
     private func kept(in config: Config) -> [KeptSetting] {
         config.settings.filter { value in
@@ -53,7 +54,8 @@ public struct SpotRows: Equatable, Sendable {
         let enabledRows = shipsOff.flatMap { $0 || chosenUse != nil ? $0 : nil }.map { shipsOff in
             [SettingRow(spot: spot, name: name, key: ReservedSetting.enabled, title: "Use \(name)", value: chosenUse ?? String(!shipsOff), kind: .toggle, section: nil, icon: "power", default: String(!shipsOff))]
         } ?? []
-        return enabledRows + fieldRows + keptRows + keyRows + panelRows + placeRows
+        let aliasRows = takesAlias ? [row(ReservedSetting.alias, "Alias", config.search.alias(of: spot)?.word, .field, "character.cursor.ibeam")] : []
+        return enabledRows + fieldRows + keptRows + keyRows + panelRows + placeRows + aliasRows
     }
 
     private func detail(of field: Manifest.Setting) -> String? {
