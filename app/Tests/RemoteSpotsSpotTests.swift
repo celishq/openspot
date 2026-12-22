@@ -226,7 +226,7 @@ final class RemoteSpotsSpotTests: RepoSpotsCase {
             let opened = try await Self.text(remoteSpots, "add", "")
 
             XCTAssertEqual(empty.parts.first { $0.id == "add" }?.label, "Add a server")
-            XCTAssertTrue(empty.parts.contains { $0.id == "title" })
+            XCTAssertTrue(empty.parts.contains { $0.id == "guide.title" })
             XCTAssertEqual(opened, "")
             XCTAssertEqual(try self.read("routes", in: folder), "route push add\n")
         }

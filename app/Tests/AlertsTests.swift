@@ -432,8 +432,8 @@ final class AlertsTests: PanelCase {
         model.press("alerts")
 
         try await wait("the guide") { self.sheetPart("settings") != nil }
-        XCTAssertEqual(run?.panel?.tree.node("title")?.block.value("value"), "Let your programs ask you")
-        XCTAssertEqual(run?.panel?.tree.node("steps")?.children.count, 3)
+        XCTAssertEqual(run?.panel?.tree.node("guide.title")?.block.value("value"), "Let your programs ask you")
+        XCTAssertEqual(run?.panel?.tree.node("guide.rows")?.children.count, 3)
         XCTAssertEqual(model.openItems?.shown.map(\.run) ?? [], [])
         XCTAssertEqual(sheetPart("settings")?.key, ActionKey(text: "cmd+return"))
         XCTAssertEqual(run?.panel?.tree.node("copy")?.block.value("data.command"), #"openspot spot run alerts add title="Done""#)

@@ -736,22 +736,16 @@ const openChannels = "app settings --at add/alerts/channels"
 /** Whether the sheet opened with no alert, so it shows how to start until one comes. */
 let opensEmpty = false
 
-/** The sheet with no alert, in the form of the empty page of Setups: a heading, what a program can do with an alert, a
+/** The sheet with no alert, a guide: a heading, what a program can do with an alert, a
  * button that opens the channels, and one that copies the command that sends an alert from this Mac. */
 function guide() {
-  const steps = [["ask", "checkmark.circle", "Approve a deploy with one press"], ["tell", "bell", "Hear when a long job is done"], ["anywhere", "cloud", "From this Mac, a server or a CI job"]]
-  return [
-    { frame: "", class: "gap-0" },
-    { box: "head", class: "card:hidden gap-1.5 px-1.5 pt-2", children: [{ text: "title", class: "font-heading", value: "Let your programs ask you" }] },
-    { box: "steps", class: "card:hidden gap-3 px-1.5 pt-4", children: steps.map(([id, icon, words]) => ({ box: id, class: "flex-row items-center gap-3", children: [
-      { picture: `${id}-icon`, class: "size-4 shrink-0 text-accent", value: icon },
-      { text: `${id}-words`, class: "grow", value: words },
-    ] })) },
-    { box: "end", class: "card:hidden gap-inner pt-4", children: [
-      { button: "settings", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
-      { button: "copy", title: "Copy a Command for This Mac", "data.command": macCommand },
-    ] },
-  ]
+  return [{ frame: "" }, { box: "guide", role: "guide", class: "card:hidden", title: "Let your programs ask you", children: [
+    { item: "ask", icon: "checkmark.circle", title: "Approve a deploy with one press" },
+    { item: "tell", icon: "bell", title: "Hear when a long job is done" },
+    { item: "anywhere", icon: "cloud", title: "From this Mac, a server or a CI job" },
+    { button: "settings", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
+    { button: "copy", title: "Copy a Command for This Mac", "data.command": macCommand },
+  ] }]
 }
 
 // Frame
