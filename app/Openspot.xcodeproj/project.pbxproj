@@ -953,6 +953,7 @@
 		624280961C4DC8789578F9B4 /* Spot+Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6B4A59638C62670BE17F5C /* Spot+Actions.swift */; };
 		625228E21418E0D07AB5974F /* SpotPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D552589CE9C38C26D7EE03 /* SpotPath.swift */; };
 		625230E31EEB350B8B6EB67F /* ChopFlip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22BE2CED84318C8EC4129E50 /* ChopFlip.swift */; };
+		627DCB549B92D98D6B69CE3E /* SpotFieldLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D493476B9CE164D9ECCB85B /* SpotFieldLink.swift */; };
 		62BE47082EB7604F3FFCE089 /* SpotTextWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2FFCFBB1DFC18C04D359225 /* SpotTextWidth.swift */; };
 		62D1A945819C4B956583987D /* MenuBarMarkItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39025806F17D5934770B562C /* MenuBarMarkItem.swift */; };
 		62EA7CE1E555FCB4ED589CD5 /* GitHubImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02BB42D0C32F555D7ACE18E8 /* GitHubImportTests.swift */; };
@@ -3319,6 +3320,7 @@
 		4D00605FE25D7230F43AE1AD /* RemoteSpotsSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSpotsSpotTests.swift; sourceTree = "<group>"; };
 		4D22410DF96EC5FF9465FEE4 /* SearchChoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchChoices.swift; sourceTree = "<group>"; };
 		4D2C497D48D5B61AE9209EED /* SpotPackageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotPackageTests.swift; sourceTree = "<group>"; };
+		4D493476B9CE164D9ECCB85B /* SpotFieldLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFieldLink.swift; sourceTree = "<group>"; };
 		4D92094FEFE2DE6DF031020E /* CommandStop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandStop.swift; sourceTree = "<group>"; };
 		4DA18669F2527198666078FB /* TerminalRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalRunTests.swift; sourceTree = "<group>"; };
 		4DA8ADE21B98E1C5D7952260 /* SpotLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotLinks.swift; sourceTree = "<group>"; };
@@ -7216,6 +7218,7 @@
 				DA0055869671071E03A6137B /* SpotFieldFocus.swift */,
 				8E94B7C3FDAD8E079DF411FA /* SpotFieldHandle.swift */,
 				4C050345EE2D9429FF72D1D8 /* SpotFieldLines.swift */,
+				4D493476B9CE164D9ECCB85B /* SpotFieldLink.swift */,
 				3AF9B1EA0E1D4D172FE7EADC /* SpotFieldLook.swift */,
 				441D60D3142BDD50E886B27D /* SpotFieldPrompt.swift */,
 				9051FED1F4E39B3FA592FB60 /* SpotFieldView.swift */,
@@ -10430,6 +10433,7 @@
 				5B5315E07B1B832A5BBB8126 /* SpotFieldFocus.swift in Sources */,
 				2772DC78D4FEF42204567363 /* SpotFieldHandle.swift in Sources */,
 				11225B76BF28B258390DD97B /* SpotFieldLines.swift in Sources */,
+				627DCB549B92D98D6B69CE3E /* SpotFieldLink.swift in Sources */,
 				4ABE839DACB0C821581E0825 /* SpotFieldLook.swift in Sources */,
 				E34E07F19D2607FF824F6CB2 /* SpotFieldPrompt.swift in Sources */,
 				0E9309F74DE066684EDAE4FF /* SpotFieldView.swift in Sources */,

@@ -165,6 +165,45 @@ final class WishesSpotTests: XCTestCase {
         XCTAssertEqual(page.compactMap { $0.value("field") }, ["link"])
     }
 
+    func testAPastedLinkOpensTheFormFilledFromItsPageAndOneYouHaveIsSelected() throws {
+        let link = "https://shop.example/p/6"
+        let context = try context(files: ["Wishes.md": book], pages: [link: #"<title>Desk lamp</title><meta property="product:price:amount" content="40"><meta property="product:price:currency" content="EUR">"#])
+
+        try call(context, "new", ["link": link])
+        let form = try call(context, "show", ["openspot.route": "add/" + link])
+        let unsent = value(context, "files['Wishes.md']")
+        try call(context, "save", ["openspot.route": "add/" + link, "link": link, "name": "Desk lamp", "price": "40 EUR", "type": hex("Home")])
+        let kept = value(context, "files['Wishes.md']")
+        let calls = value(context, "calls.join('|')")
+        try call(context, "new", ["link": link])
+
+        XCTAssertEqual(unsent, book)
+        XCTAssertEqual(form.first { $0.value("field") == "name" }?.value("value"), "Desk lamp")
+        XCTAssertEqual(form.first { $0.value("field") == "price" }?.value("value"), "40 EUR")
+        XCTAssertTrue(calls.contains("route push add/\(link)"), calls)
+        XCTAssertTrue(calls.contains("route back"), calls)
+        XCTAssertTrue(kept.contains("## Home\n\n- [Desk lamp](https://shop.example/p/6) — 40 EUR\n"), kept)
+        XCTAssertEqual(value(context, "files['Wishes.md']"), kept)
+        XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('select w')).length"), "2")
+        XCTAssertEqual(value(context, "calls.filter((one) => one.startsWith('route push')).length"), "1")
+    }
+
+    func testAPastedLinkWhoseShopHidesItsPageAndWordsOpenTheForm() throws {
+        let link = "https://shop.example/seneka-moralni-lysty"
+        let context = try context(files: ["Wishes.md": book], pages: [link: "<title>Just a moment...</title>"])
+
+        try call(context, "new", ["link": link])
+        try call(context, "new", ["link": "Red boots"])
+        let hidden = try call(context, "show", ["openspot.route": "add/" + link])
+        let words = try call(context, "show", ["openspot.route": "add/Red boots"])
+
+        XCTAssertEqual(value(context, "files['Wishes.md']"), book)
+        XCTAssertTrue(value(context, "calls.join('|')").contains("route push add/\(link)"))
+        XCTAssertEqual(hidden.first { $0.value("field") == "link" }?.value("value"), link)
+        XCTAssertEqual(hidden.first { $0.value("field") == "name" }?.value("value"), "Seneka moralni lysty")
+        XCTAssertEqual(words.first { $0.value("field") == "name" }?.value("value"), "Red boots")
+    }
+
     func testALinkHandedFromAChipShowsTheFilledFormAndItsActionSavesAndClosesTheSheet() throws {
         let link = "https://shop.example/p/6"
         let context = try context(files: ["Wishes.md": book], pages: [link: "<title>Desk lamp</title>"])

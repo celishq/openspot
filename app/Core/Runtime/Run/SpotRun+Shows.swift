@@ -157,7 +157,7 @@ extension SpotRun {
     private func selectKept() {
         guard let run = selecting else { return }
         selecting = nil
-        list.select(run: run)
+        list.reveal(run: run)
     }
 
     func showToEnd(event: ShowEvent? = nil) {

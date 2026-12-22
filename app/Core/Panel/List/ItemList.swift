@@ -37,6 +37,8 @@ public struct ItemList: Equatable, Sendable {
     private var beforeQuery: BeforeQuery?
     private var holdsBeforeQuery = false
     private var newRow: SpotItem?
+    private var makesFromSearch = false
+    private var leaving: [String: Leave] = [:]
     public private(set) var isScrolledToTop = true
     public private(set) var isScrolledToEnd = true
     public private(set) var nudge = SheetParts.Nudge.rest
@@ -44,6 +46,10 @@ public struct ItemList: Equatable, Sendable {
     private struct BeforeQuery: Equatable, Sendable {
         let items: [SpotItem]
         let index: SearchIndex
+    }
+
+    private enum Leave: Equatable, Sendable {
+        case waits, ends
     }
 
     fileprivate struct Narrowing: Equatable, Sendable {
@@ -67,7 +73,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func findsSameRows(as other: ItemList) -> Bool {
-        all == other.all && recent == other.recent && search == other.search && newRow == other.newRow
+        all == other.all && recent == other.recent && search == other.search && newRow == other.newRow && makesFromSearch == other.makesFromSearch && leaving == other.leaving
     }
 
     public var lineCount: Int {
@@ -187,7 +193,11 @@ public struct ItemList: Equatable, Sendable {
         if !isWaiting { landedSearches += 1 }
     }
 
-    public mutating func take(new action: CommandAction?) {
+    public mutating func take(new action: CommandAction?, takesText: Bool = false) {
+        if takesText != makesFromSearch {
+            makesFromSearch = takesText
+            if search == .local, !query.isEmpty { refresh() }
+        }
         let newRow = action.map { SpotItem(title: $0.title, run: SpotItem.newRun, picture: .symbol("plus"), shortcut: $0.key?.text) }
         guard newRow != self.newRow else { return }
         let rows = shown.filter { !$0.isNewRow }
@@ -286,8 +296,10 @@ public struct ItemList: Equatable, Sendable {
             if holdsBeforeQuery { beforeQuery = BeforeQuery(items: all, index: index) }
             pin()
             narrowings = []
-            refresh()
         }
+        let hasEnded = holdsEndedLeave
+        if hasEnded { leaving = leaving.filter { $0.value == .waits } }
+        if rows.index != nil || hasEnded { refresh() }
         guard !wasFirst else {
             selected = firstSelectable
             return
@@ -302,6 +314,46 @@ public struct ItemList: Equatable, Sendable {
         guard let row = shown.firstIndex(where: { $0.run == run && $0.isSelectable }) else { return false }
         selected = row
         return true
+    }
+
+    @discardableResult
+    public mutating func reveal(run: String) -> Bool {
+        if select(run: run) { return true }
+        guard search == .local, !query.isEmpty, all.contains(where: { $0.run == run && $0.isSelectable }) else { return false }
+        search("")
+        return select(run: run)
+    }
+
+    mutating func leave(run: String) {
+        guard leaving[run] == nil, let row = shown.firstIndex(where: { $0.run == run }) else { return }
+        let wasSelected = row == selected
+        let kept = selectedItem?.run
+        leaving[run] = .waits
+        refresh()
+        guard wasSelected else {
+            if let kept { select(run: kept) }
+            return
+        }
+        let next = shown.indices.contains(row) && shown[row].pin == nil ? row : row - 1
+        selected = selectable(from: next, by: -1) ?? firstSelectable
+    }
+
+    mutating func comeBack(run: String) {
+        guard leaving.removeValue(forKey: run) != nil else { return }
+        refresh()
+        select(run: run)
+    }
+
+    var holdsEndedLeave: Bool {
+        leaving.values.contains(.ends)
+    }
+
+    mutating func settleLeaves() {
+        if holdsEndedLeave { replace(all) }
+    }
+
+    mutating func endLeave(run: String) {
+        if leaving[run] != nil { leaving[run] = .ends }
     }
 
     public var setsApart: Bool {
@@ -483,9 +535,15 @@ public struct ItemList: Equatable, Sendable {
     }
 
     private func rows<Offsets: Collection<Int>>(of found: Offsets) -> Shown {
+        guard leaving.isEmpty else { return staying(of: found.filter { leaving[all[$0].run] == nil }) }
         if pinnedAbove.isEmpty, pinnedBelow.isEmpty, found.count == all.count, found.elementsEqual(all.indices) {
             return Shown(items: all, hasFiles: holdsFiles)
         }
+        return staying(of: found)
+    }
+
+    private func staying<Offsets: Collection<Int>>(of found: Offsets) -> Shown {
+        if makesFromSearch, search == .local, !query.isEmpty, found.isEmpty { return Shown(items: [], hasFiles: false) }
         var rows = pinnedAbove
         rows.reserveCapacity(pinnedAbove.count + found.count + pinnedBelow.count)
         for offset in found where all[offset].pin == nil { rows.append(all[offset]) }
@@ -512,8 +570,8 @@ public struct ItemList: Equatable, Sendable {
         if let newRow, query.isEmpty { shown.insert(newRow, at: min(pinnedAbove.count, shown.count)) }
         number(rows.items)
         sectionStarts = query.isEmpty ? Self.sectionStarts(of: rows.items) : [:]
-        topCount = pinnedAbove.count
-        bottomCount = pinnedBelow.count
+        topCount = rows.items.isEmpty ? 0 : pinnedAbove.count
+        bottomCount = rows.items.isEmpty ? 0 : pinnedBelow.count
         hasFiles = rows.hasFiles
     }
 }

@@ -437,6 +437,7 @@ input or an output of an action takes `pipe`.
 
 A press shows a toast of its words, such as `Deleting the link.`, and a ring that empties over the Time to undo people
 set, 5 seconds by default. Then the action runs. To undo the press, people click the toast or press `⌥⌘O`.
+When a list's action takes `cmd+backspace`, its row leaves the list at the press, and undo brings it back.
 
 A run by `openspot spot run` or by another spot doesn't wait. A quit during the wait drops the run.
 

@@ -23,6 +23,18 @@ final class PanelSearchTests: PanelCase {
         XCTAssertEqual(model.searchText, "hello\nworld\r\nagain")
     }
 
+    func testOnlyATextThatIsAWholeLinkIsTheLinkOfTheField() async throws {
+        try await showPanel()
+
+        model.search("https://shop.example/a-long-product-name/")
+        XCTAssertEqual(model.searchLink, "https://shop.example/a-long-product-name/")
+
+        model.search("a long search of words that go past the field")
+        XCTAssertNil(model.searchLink)
+        model.search("see https://shop.example/a")
+        XCTAssertNil(model.searchLink)
+    }
+
     func testANewlineRanksAsASpace() async throws {
         try await showPanel()
 

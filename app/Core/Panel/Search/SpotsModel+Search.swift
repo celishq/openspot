@@ -207,6 +207,10 @@ extension SpotsModel {
         form?.draft.choices?.query ?? openSheet?.query ?? query
     }
 
+    public var searchLink: String? {
+        Clipboard.link(in: searchText)
+    }
+
     public func search(_ text: String) {
         asOnePress {
             if form?.draft.choices != nil {

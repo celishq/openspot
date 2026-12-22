@@ -57,9 +57,8 @@ struct Browser: Equatable, Sendable {
         return (head + check + ["    close front_tab", "    return {\"true\"}", "end tell"]).joined(separator: "\n")
     }
 
-    static func opening(_ url: String, in app: String?) -> String {
-        guard let app else { return "open location \(quoted(url))" }
-        return """
+    static func opening(_ url: String, in app: String) -> String {
+        """
         tell application id "\(app)"
             activate
             open location \(quoted(url))
