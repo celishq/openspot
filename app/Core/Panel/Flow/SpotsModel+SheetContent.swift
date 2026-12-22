@@ -12,10 +12,7 @@ extension SpotsModel {
             form: form,
             recording: recording,
             keys: keys,
-            selection: { [weak self] in
-                guard let run = self?.runsByID[id] else { return 0 }
-                return run.panel?.selectedPart == nil ? run.selection : Int.max
-            },
+            selection: { [weak self] in self?.runsByID[id]?.shownSelection ?? 0 },
             selectedPart: { [weak self] in self?.runsByID[id]?.selectedPart?.id },
             nudge: { [weak self] in self?.runsByID[id]?.nudge ?? .rest },
             menuOpening: { [weak self] in self?.runsByID[id]?.menuOpening },

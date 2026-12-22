@@ -23,7 +23,7 @@ public struct SheetPage: Equatable, Sendable {
         state = run.sheetState
         list = run.list
         panel = run.panel
-        selection = run.panel?.selectedPart == nil ? run.selection : Int.max
+        selection = run.shownSelection
         selectedPart = run.selectedPart?.id
         fieldWord = SpotsModel.Entry(spot: run.spot, run: run).searchWord
         self.rect = rect
