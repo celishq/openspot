@@ -23,6 +23,8 @@ public struct IncomingSetup: Sendable {
 
     let file: SetupFile
     let items: [Item]
+    let mine: [String: Spot]
+    let defaults: SpotChoices
     let places: AppPlaces
     let themes: ThemeFolder
 
@@ -39,6 +41,8 @@ public struct IncomingSetup: Sendable {
         self.themes = themes
         let stores = places.foundStores(in: places.config.read())
         let me = try? places.account.record()?.account
+        mine = Dictionary(((try? places.spots.scan())?.spots ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        defaults = places.readDefaultConfig().arrangement
         items = file.parts.map { Self.item($0, me: me, stores: stores, places: places) }
     }
 

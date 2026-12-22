@@ -29,7 +29,7 @@ final class SetupsSpotTests: BuiltInCase {
         XCTAssertEqual(form.fields.map { $0.block.value("field") }, ["name", "empty"])
         XCTAssertEqual(output.items.map(\.title), ["Main", "Work", "New Setup…"])
         XCTAssertEqual(output.items.filter(\.isOn).map(\.run), ["Work"])
-        XCTAssertEqual(output.items.map { $0.hides ?? [] }, [[], ["delete"], ["rename", "delete"]])
+        XCTAssertEqual(output.items.map { $0.hides ?? [] }, [["get", "clean"], ["get", "clean", "delete"], ["rename", "share", "get", "clean", "delete"]])
         XCTAssertEqual(effects(), ["route pop"])
     }
 
@@ -74,5 +74,27 @@ final class SetupsSpotTests: BuiltInCase {
 
         XCTAssertEqual(output.fields.map { $0.block.value("field") }, ["name", "empty"])
         XCTAssertEqual(file.read().setup, "Work")
+    }
+
+    func testAMissingSpotIsCountedAndCanLeaveTheSetup() async throws {
+        try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
+        try file.change { $0.arrangement.set(isOnPanel: true, of: "gone") }
+
+        let output = try await setups.items(timeout: 60)
+        XCTAssertEqual(output.items.first { $0.run == "Work" }?.subtitle, "1 spot missing")
+        XCTAssertEqual(output.items.first { $0.run == "Work" }?.hides, ["delete"])
+        let cleaned = try await setups.answer("clean", input: "input.openspot.item=Work\n", timeout: 60)
+
+        XCTAssertEqual(cleaned.items.first { $0.run == "Work" }?.hides, ["get", "clean", "delete"])
+        XCTAssertFalse(file.read().arrangement.names("gone"))
+    }
+
+    func testThePageOfAShareListsEachSpotWithASwitch() async throws {
+        try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("tea.spot/tea.sh"), toml: "title = 'Tea'")
+        try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
+
+        let page = try await setups.items(page: "share:Work", timeout: 60)
+
+        XCTAssertTrue(page.fields.map { $0.block.value("field") }.contains("tea"))
     }
 }

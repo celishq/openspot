@@ -36,7 +36,28 @@ Openspot saves each change into the setup you're in, and the other setups don't 
 - What a spot keeps, such as your clipboard history, is the same in every setup, so a setup doesn't hide it.
 
 If a spot's folder is gone from your Mac, Setups shows how many spots are missing. The other cards keep their places, and
-the spot's card comes back when you install it again.
+the spot's card comes back when you install it again. In Setups, press `⌘K` and choose Get Missing Spots or Remove
+Missing Spots.
+
+## Share a setup
+
+1. In Setups, select the setup, press `⌘K` and choose Share.
+2. Turn off each spot you don't want to send.
+3. Press Choose Folder…, and pick where the file goes.
+
+The file, such as `Work.setup`, holds the layout, the theme, the shortcuts and each spot that didn't come with Openspot,
+signed by you. It leaves out your settings, secrets and what your spots keep. A secret written in the code of a spot you
+made goes with it, so check the code first.
+
+## Add a setup from a file
+
+Open the file. Openspot shows the panel, who signed each spot, where it comes from and what it can do. Then press Add
+Setup. The setup lands beside yours, and your panel stays as it is until you switch.
+
+- A spot that the Store has from the same author comes from the Store, and gets updates. Any other comes from the file,
+  and gets none.
+- If you have another spot with the same name, choose Keep Both or Replace Mine.
+- A spot that can't be checked is left out, and its place on the panel stays empty.
 
 ## Rename or delete a setup
 
@@ -49,6 +70,13 @@ setup you're in, so switch to another one first.
 openspot setup new Work
 openspot setup list
 openspot setup use Main
+```
+
+To share a setup and add one, run:
+
+```sh norun
+openspot setup share Work
+openspot spot add Work.setup --yes
 ```
 
 Each setup is a file in the `setups` folder of your config folder, except the one you're in, which is in `config.toml`.

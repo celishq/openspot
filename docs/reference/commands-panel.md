@@ -659,6 +659,37 @@ Moves a setup to the Trash. The one in use stays, so switch to another first.
 </details>
 
 <details>
+<summary><code>setup clean</code> — Removes the missing spots from a setup.</summary>
+
+### setup clean
+
+`openspot setup clean <name>`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Removes from a setup each spot that isn't on this Mac.
+
+</details>
+
+<details>
+<summary><code>setup share</code> — Writes a setup to a file you can send.</summary>
+
+### setup share
+
+`openspot setup share <name> [file] [--without <spot>]... [--dry-run]`
+
+Needs `app`. Fails in a read. Only you can run it.
+
+Writes a setup and its spots, signed by you, to a `.setup` file.
+
+- `file` is a path or a folder. With none, it writes `<name>.setup` in the current folder. It never replaces a file.
+- `--without` leaves a spot out, and `--dry-run` prints an `item=<id>` record for each spot that the file would hold.
+- The file leaves out setting values, secrets and what the spots keep.
+- [`spot add`](commands-spots.md#spot-add) adds the file on another Mac.
+
+</details>
+
+<details>
 <summary><code>account show</code> — Prints the public facts of the account.</summary>
 
 ### account show

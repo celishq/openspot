@@ -114,6 +114,21 @@ public struct SetupFolder: Sendable {
         }
     }
 
+    func clean(_ name: String, installed: Set<String>) throws -> [String] {
+        try lock.hold {
+            let found = try find(name, in: scan())
+            let gone = try read(found.name).missing(from: installed)
+            if found.isInUse {
+                try config.change { $0.forget(where: gone.contains) }
+            } else {
+                var part = try part(of: found.name)
+                part.forget(where: gone.contains)
+                try write(part, as: found.name)
+            }
+            return gone
+        }
+    }
+
     private func settleTokens() throws {
         try secrets.read()
         guard let setup = config.read().setup else { return }

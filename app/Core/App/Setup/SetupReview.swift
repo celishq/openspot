@@ -87,13 +87,12 @@ public final class SetupReview: Equatable, Sendable {
 
     private var preview: [TextBlock] {
         let config = setup.file.config
-        let defaults = setup.places.readDefaultConfig().arrangement
+        let defaults = setup.defaults
         let own = Dictionary(setup.items.flatMap(\.spots).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let mine = Dictionary(((try? setup.places.spots.scan())?.spots ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let ids = config.arrangement.choices.map(\.id) + defaults.choices.map(\.id).filter { !config.arrangement.names($0) }
         let shown = ids.filter { id in
             (config.arrangement.isOnPanel(of: id) ?? defaults.isOnPanel(of: id)) == true && config.setting(ReservedSetting.enabled, of: id) != "false"
-        }.compactMap { id in own[id] ?? mine[id] }
+        }.compactMap { id in own[id] ?? setup.mine[id] }
         let panel = config.panel
         let laid = panel.place(shown.map { spot in
             PanelSpot(size: config.arrangement.size(of: spot.id) ?? spot.size, cell: config.arrangement.cells(of: spot.id)?[panel.columns])
@@ -111,7 +110,7 @@ public final class SetupReview: Equatable, Sendable {
             for column in 0..<panel.columns {
                 if let place = laid.first(where: { $0.row == row && $0.column == column }) {
                     let id = "cell-\(row)-\(column)"
-                    blocks.append(TextBlock("box", id, [("parent", "panel"), ("class", "bg-tile rounded h-\(place.size.rows * 10) items-center justify-center col-span-\(place.size.columns) row-span-\(place.size.rows)")]))
+                    blocks.append(TextBlock("box", id, [("parent", "panel"), ("class", "bg-tile rounded-inner h-\(place.size.rows * 10) items-center justify-center col-span-\(place.size.columns) row-span-\(place.size.rows)")]))
                     blocks.append(TextBlock("picture", "\(id)-icon", [("parent", id), ("class", "size-4"), ("value", shown[place.index].symbol)]))
                 } else if !taken.contains(PanelCell(row: row, column: column)) {
                     blocks.append(TextBlock("box", "free-\(row)-\(column)", [("parent", "panel"), ("class", "h-10")]))

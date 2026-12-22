@@ -6,6 +6,7 @@ enum SetupCall: NounCall, Equatable {
     case new(String, isEmpty: Bool, isConfirmed: Bool)
     case rename(String, String)
     case delete(String)
+    case clean(String)
     case share(String, to: String?, without: [String], isDryRun: Bool)
 
     private static let changes = CallRule.InShow.changes("changes the setup")
@@ -24,6 +25,7 @@ enum SetupCall: NounCall, Equatable {
             words.rest.count == 2 ? Self.rename(words.rest[0], words.rest[1]) : nil
         },
         CommandVerb("delete", "<name>", rule: CallRule(use: .app, used: "deleted a setup", inShow: changes)) { $0.one.map(Self.delete) },
+        CommandVerb("clean", "<name>", rule: CallRule(use: .app, used: "cleaned a setup", inShow: changes)) { $0.one.map(Self.clean) },
         CommandVerb(
             "share", "<name> [file] [--without <spot>]... [--dry-run]",
             rule: CallRule(use: .app, used: "shared a setup", inShow: .changes("writes a file"), flags: .needsApp, onlyPerson: "cannot share a setup. Only you can, in Setups or with `openspot setup share` in Terminal.")
@@ -86,6 +88,12 @@ enum SetupCall: NounCall, Equatable {
             }
         case .delete(let name):
             CommandAnswer.work { [trash = context.trash] in "Moved the setup \(try setups.delete(name, trash: trash)) to the Trash.\n" }
+        case .clean(let name):
+            CommandAnswer.work {
+                let gone = try setups.clean(name, installed: Set(places.spots.scan().scripts.map(\.id)))
+                await app?.spotsChanged()
+                return gone.isEmpty ? "No spot of the setup \(name) is missing.\n" : "Removed \(ListFormatter.localizedString(byJoining: gone)) from the setup \(name).\n"
+            }
         case .share(let name, let path, let left, let isDryRun):
             if let account = context.account {
                 CommandAnswer.work { [folder = context.folder, themes = ThemeFolder(config: places.config, builtIn: context.mac.theme)] in
