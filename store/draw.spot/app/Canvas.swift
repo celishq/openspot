@@ -15,6 +15,9 @@ final class Canvas: NSView, NSTextViewDelegate {
     enum Drag {
         case none
         case pan(last: CGPoint)
+        /// A press inside the box of a selection of several figures, on none of them: a drag moves them all, and a click
+        /// picks what lies under it.
+        case hold(from: CGPoint)
         case move(from: CGPoint, before: Board)
         case marquee(from: CGPoint, to: CGPoint, before: Set<UUID>)
         case bundle(points: [CGPoint])
@@ -178,10 +181,9 @@ final class Canvas: NSView, NSTextViewDelegate {
                     context.stroke(view(studio.board.bounds(of: figure)).insetBy(dx: -4, dy: -4))
                 }
             }
-            if selected.count > 1 {
-                let all = selected.map { studio.board.bounds(of: $0) }.reduce(CGRect.null) { $0.union($1) }
+            if let box = selectionBox() {
                 context.setLineDash(phase: 0, lengths: [4, 4])
-                context.stroke(view(all).insetBy(dx: -8, dy: -8))
+                context.stroke(box)
                 context.setLineDash(phase: 0, lengths: [])
             }
             let landing = leads().first.flatMap { figure -> Figure? in
@@ -232,6 +234,13 @@ final class Canvas: NSView, NSTextViewDelegate {
             context.addPath(Painting.smooth(trail.map { view($0) }))
             context.strokePath()
         }
+    }
+
+    /// The dashed box around a selection of several figures, in view points.
+    private func selectionBox() -> CGRect? {
+        let selected = studio.selection.compactMap { studio.board[$0] }
+        guard selected.count > 1 else { return nil }
+        return view(selected.map { studio.board.bounds(of: $0) }.reduce(CGRect.null) { $0.union($1) }).insetBy(dx: -8, dy: -8)
     }
 
     /// The arrows whose leads show: from where each stops at a shape to the point it aims at, while it is selected alone
@@ -318,7 +327,13 @@ final class Canvas: NSView, NSTextViewDelegate {
                 drag = .grip(grip.0, id: id, from: at, original: figure, before: studio.board)
                 return
             }
-            if let figure = studio.board.figure(at: at, tolerance: 6 / zoom) {
+            let figure = studio.board.figure(at: at, tolerance: 6 / zoom)
+            let isOnSelected = figure.map { studio.selection.contains($0.id) } ?? false
+            if !isOnSelected, !event.modifierFlags.contains(.shift), let box = selectionBox(), box.contains(point) {
+                drag = .hold(from: at)
+                return
+            }
+            if let figure {
                 if event.modifierFlags.contains(.shift) {
                     if studio.selection.contains(figure.id) { studio.selection.remove(figure.id) } else { studio.selection.insert(figure.id) }
                 } else if !studio.selection.contains(figure.id) {
@@ -376,6 +391,10 @@ final class Canvas: NSView, NSTextViewDelegate {
             offset = offset + (point - last)
             drag = .pan(last: point)
             placeField()
+        case .hold(let from):
+            guard at.distance(to: from) * zoom >= 3 else { return }
+            drag = .move(from: from, before: studio.board)
+            mouseDragged(with: event)
         case .move(let from, let before):
             var board = before
             board.move(studio.selection, by: at - from)
@@ -404,6 +423,9 @@ final class Canvas: NSView, NSTextViewDelegate {
         switch drag {
         case .pan:
             NSCursor.openHand.set()
+        case .hold(let from):
+            studio.selection = studio.board.figure(at: from, tolerance: 6 / zoom).map { [$0.id] } ?? []
+            studio.pickUpStyle()
         case .move(_, let before), .pen(_, let before):
             studio.record(before)
         case .grip(_, _, _, _, let before):
