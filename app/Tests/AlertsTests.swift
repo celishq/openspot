@@ -117,6 +117,28 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(values(of: rejected), ["button": ["reject"]])
     }
 
+    func testTheCardOfAnAskThatASpotWaitsOnShowsNoWork() async throws {
+        try """
+        export default {
+          async go(input, env) {
+            env.alerts.add({ title: "Ship?", approve: "Ship", id: "ship" }).catch(() => {})
+            env.alerts.add({ title: "Tag?", approve: "Tag", id: "tag" }).catch(() => {})
+            return {}
+          },
+        }
+        """.writeInline(to: spots.spotFile("deploy", extension: "js"), toml: "title = 'Deploy'\n[bindings]\nalerts = { spot = \"alerts\" }\n[actions.go]\n")
+        try await openPanel()
+        _ = try await model.runs.answer(of: try XCTUnwrap(run(of: "deploy")?.spot), "go", limit: 60)
+        try await wait("both asks") { self.pages().count == 2 && self.run?.calls.filter(\.isAct).count == 2 }
+        clock.advance(by: 2)
+
+        _ = try await alerts(["remove", "id=tag"])
+        try await wait("only the first call") { self.run?.calls.filter(\.isAct).count == 1 }
+
+        XCTAssertEqual(model.visible.first { $0.id == "alerts" }?.isActive, false)
+        XCTAssertNil(model.runs.runningSummary)
+    }
+
     func testAnAnswerThatEmptiesTheCardKeepsItsAlertOnTheCardUntilTheCardHasLeft() async throws {
         try await openPanel()
         for (id, isCommand) in [("cancel", false), ("main", true)] {

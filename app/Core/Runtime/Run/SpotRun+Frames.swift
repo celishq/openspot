@@ -25,7 +25,7 @@ extension SpotRun {
 
     func showActs() {
         let time = runs.clock.now()
-        let shown = actCalls.filter { time.timeIntervalSince($0.started) >= Self.actPause || says($0) }
+        let shown = actCalls.filter { says($0) || spot.timeout(of: $0.handler) == nil && time.timeIntervalSince($0.started) >= Self.actPause }
         guard !shown.elementsEqual(acts, by: ===) else { return }
         acts = shown
         runs.showActs()
