@@ -27,13 +27,13 @@ final class SpotRunsReadTests: SpotRunsCase {
         let sheet = try sheet()
         try await wait("the first answer") { sheet.list.shown.count == 9001 && !self.runs.isShowing }
         let reads = log().count
-        let first = try XCTUnwrap(sheet.lastAnswer?.items.withUnsafeBufferPointer(\.baseAddress))
+        let first = try XCTUnwrap(sheet.shownAnswer?.frame.items.withUnsafeBufferPointer(\.baseAddress))
 
         _ = try self.sheet()
         sheet.show(need: .change)
         try await wait("the second answer") { self.log().count == reads + 1 && !self.runs.isShowing }
 
-        XCTAssertEqual(sheet.lastAnswer?.items.withUnsafeBufferPointer(\.baseAddress), first)
+        XCTAssertEqual(sheet.shownAnswer?.frame.items.withUnsafeBufferPointer(\.baseAddress), first)
         XCTAssertEqual(sheet.list.all.withUnsafeBufferPointer(\.baseAddress), first)
         XCTAssertEqual(sheet.list.shown.withUnsafeBufferPointer(\.baseAddress), first)
     }
@@ -57,14 +57,14 @@ final class SpotRunsReadTests: SpotRunsCase {
         let reads = { (try? String(contentsOfFile: self.path("runs"), encoding: .utf8)) ?? "" }
         try await wait("the read ahead") { sheet.list.shown.count == 1 && !self.runs.isShowing }
 
-        runs.showOfferedItems()
-        runs.showOfferedItems()
+        runs.showSearchRows()
+        runs.showSearchRows()
         XCTAssertFalse(runs.isShowing)
         XCTAssertEqual(reads(), "run\n")
 
         runs.panelOpened()
         try await wait("the read of the open") { reads() == "run\nrun\n" && !self.runs.isShowing }
-        XCTAssertTrue(runs.staleLists.isEmpty)
+        XCTAssertTrue(runs.staleSearchRows.isEmpty)
     }
 
     func testARowsReadThatACloseCutsIsReadAgainWhenThePanelOpens() async throws {
@@ -75,7 +75,7 @@ final class SpotRunsReadTests: SpotRunsCase {
         runs.panelOpened()
         FileManager.default.createFile(atPath: path("slow"), contents: nil)
         runs.panelClosed()
-        runs.showOfferedItems()
+        runs.showSearchRows()
         sheet.open {}
         try await wait("the read of the sheet") { reads() == "run\nrun\n" }
 

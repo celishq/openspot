@@ -17,7 +17,7 @@ extension SpotRun {
             if event.isEvent { eventAgain = event }
             return
         }
-        if need == .moment, !wantsSheetAnswer, !runs.hasStaleList(self), let answered, runs.clock.now().timeIntervalSince(answered) < Self.answerAge {
+        if need == .moment, !wantsSheetAnswer, !runs.hasStaleSearchRows(self), shownAnswer?.isFresh(at: runs.clock.now()) == true {
             selectKept()
             return
         }
@@ -33,12 +33,11 @@ extension SpotRun {
             key: Self.showKey,
             limit: runs.showLimit,
             event: event,
-            purpose: .ask(.show(generation: partsGeneration ?? SheetParts.firstGeneration, reports: need != .clock, query: query, tells: tells && event != .panel))
+            purpose: .ask(.show(generation: partsGeneration ?? SheetParts.firstGeneration, reports: need != .clock, query: query, tells: tells && event != .panel, input: runs.searchRowsInput(of: spot.id)))
         ))
         self.typed = nil
         if isSent {
             shownEvent = event
-            askedInput = runs.listInput(of: spot.id)
             if !list.holdsItems || list.hasFailed { list.beginLoading() }
         }
     }
@@ -56,7 +55,7 @@ extension SpotRun {
 
     public func take(query text: String) {
         guard list.search(text, narrows: false) else { return }
-        answered = nil
+        expireAnswer()
     }
 
     private func find(_ text: String) {
@@ -201,9 +200,9 @@ extension SpotRun {
         guard inputs != nil || subject != nil else { return }
         subject = inputs
         subjectPipe = nil
-        answered = nil
+        expireAnswer()
         shownEvent = nil
-        shownFrame = nil
+        shownAnswer?.mark = nil
     }
 
     func release() {

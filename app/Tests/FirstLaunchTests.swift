@@ -100,7 +100,7 @@ final class FirstLaunchTests: PanelCase {
         var answeredAtPresent = false
         host.atPresent = {
             openAtPresent = model.openSheetID
-            answeredAtPresent = model.runsByID["openspot/hello"]?.answered != nil
+            answeredAtPresent = model.runsByID["openspot/hello"]?.shownAnswer?.time != nil
         }
 
         await model.beginFirstLaunch()

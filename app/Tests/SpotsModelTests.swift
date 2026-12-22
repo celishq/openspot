@@ -2195,13 +2195,13 @@ final class SpotsModelTests: PanelCase {
         model.isShown = true
         model.panelWillShow()
         let run = try XCTUnwrap(model.runsByID["mood"])
-        try await wait("the read title") { run.state.title == "Stormy" && run.answered != nil }
+        try await wait("the read title") { run.state.title == "Stormy" && run.shownAnswer?.time != nil }
         model.search("s")
         let builds = model.spotListBuilds
-        let answered = run.answered
+        let answered = run.shownAnswer?.time
 
         run.show(need: .change)
-        try await wait("the next answer") { run.answered != answered && run.answered != nil }
+        try await wait("the next answer") { run.shownAnswer?.time != answered && run.shownAnswer?.time != nil }
         model.search("st")
 
         XCTAssertEqual(model.spotListBuilds, builds)
@@ -2213,12 +2213,12 @@ final class SpotsModelTests: PanelCase {
         try await model.reloadOnPanel()
         let run = try XCTUnwrap(model.runsByID["move"])
         run.show(need: .change)
-        try await wait("the keys") { run.answered != nil }
+        try await wait("the keys") { run.shownAnswer?.time != nil }
         let holds = host.held.count
-        let answered = run.answered
+        let answered = run.shownAnswer?.time
 
         run.show(need: .change)
-        try await wait("the next answer") { run.answered != answered && run.answered != nil }
+        try await wait("the next answer") { run.shownAnswer?.time != answered && run.shownAnswer?.time != nil }
 
         XCTAssertEqual(host.held.count, holds)
     }

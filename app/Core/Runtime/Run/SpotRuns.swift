@@ -94,7 +94,7 @@ public final class SpotRuns {
     @ObservationIgnored var turns: [String: Int] = [:]
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
-    @ObservationIgnored var listChange = 0
+    @ObservationIgnored var searchRowsChange = 0
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
     @ObservationIgnored public var api: CommandAPI? {
         didSet {
@@ -198,7 +198,7 @@ public final class SpotRuns {
         usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()
-        showOfferedItems()
+        showSearchRows()
         if isOffChanged { scheduleTimers() }
     }
 
@@ -404,7 +404,7 @@ public final class SpotRuns {
 
     func intake(_ frame: String, of spot: Spot?) async -> Frame {
         let id = spot?.id
-        let shown = id.flatMap { byID[$0] }.flatMap { $0.shownFrame?.marks(frame) == true ? $0.lastAnswer : nil }
+        let shown = id.flatMap { byID[$0] }.flatMap { $0.shownAnswer }.flatMap { $0.repeats(frame) ? $0.frame : nil }
         let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all) }
         if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
         guard let id, opening.moving == id else { return lines }

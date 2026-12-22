@@ -79,7 +79,7 @@ final class AlertsChannelTests: PanelCase {
     private func tick() async throws {
         clock.advance(by: 61)
         let time = clock.time
-        try await wait("the run of the clock") { self.run?.answered == time }
+        try await wait("the run of the clock") { self.run?.shownAnswer?.time == time }
     }
 
     private func pages() -> [String] {
@@ -90,7 +90,7 @@ final class AlertsChannelTests: PanelCase {
         clock.advance(by: 6)
         model.isShown = true
         model.panelWillShow()
-        try await wait("the alerts card") { self.run?.answered != nil }
+        try await wait("the alerts card") { self.run?.shownAnswer?.time != nil }
     }
 
     private func select() async throws {

@@ -199,7 +199,7 @@ extension SpotsModel {
             return presentSheet(of: id, landed: { [weak self] isOpen in self?.leaveAttachment(cuts: isOpen) })
         }
         leaveAttachment()
-        if isShown { host.dismiss() }
+        hidePanel()
         runsByID[id]?.run(offer, with: value, stream: stream)
     }
 

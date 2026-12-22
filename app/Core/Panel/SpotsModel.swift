@@ -595,7 +595,7 @@ public final class SpotsModel {
         if case .value(let spot, let caller) = change {
             if caller != spot, let run = runsByID[spot], run.isWanted { run.show(need: .change) }
         }
-        runs.showOfferedItems()
+        runs.showSearchRows()
     }
 
     func write(_ section: Config.Section, _ work: (inout Config) throws -> Void) throws {

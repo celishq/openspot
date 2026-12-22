@@ -7,23 +7,21 @@ extension SpotRun {
         acted()
         settle()
         list.selectFirst()
-        if panel?.holdsParts != true, answered != nil { panel = lastAnswer.flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
+        if panel?.holdsParts != true, hasAnswer { panel = (shownAnswer?.frame).flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
         let keepsState = scriptMode.keepsState
         let startsLaunch = spot.starts == .firstLaunch
-        if answered == nil, keepsState || startsLaunch || (waits && list.search == .local) {
+        if !hasAnswer, keepsState || startsLaunch || (waits && list.search == .local) {
             runs.opening.holdMotion(of: spot.id, limited: !keepsState && !startsLaunch, start: onReady)
         } else {
             onReady()
         }
         show(need: need)
-        if !isShowing, answered == nil { dropUnshownSheet() }
+        if !isShowing, !hasAnswer { dropUnshownSheet() }
         runs.updateClock()
     }
 
     public func forgetAnswer() {
-        answered = nil
-        lastAnswer = nil
-        shownFrame = nil
+        dropAnswer()
         panel = nil
         list = ItemList(recent: list.recent, search: list.search, prompt: list.prompt)
         list.beginLoading()
@@ -86,7 +84,7 @@ extension SpotRun {
     func floated() {
         settle()
         list.selectFirst()
-        if panel?.holdsParts != true, answered != nil { panel = lastAnswer.flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
+        if panel?.holdsParts != true, hasAnswer { panel = (shownAnswer?.frame).flatMap { SheetParts(output: $0, variants: runs.variants(of: spot.id)) } }
         show(event: spot.kind.opensSheet ? .sheet : .panel)
         link.settle()
         runs.updateClock()
@@ -102,7 +100,7 @@ extension SpotRun {
             if !isParked {
                 if keepsState || panel?.parts.contains(where: \.isEditable) == true {
                     panel = nil
-                    answered = nil
+                    expireAnswer()
                 }
                 if wasOpen { onReport(.closed) }
             }
@@ -116,7 +114,7 @@ extension SpotRun {
         isParked = false
         if scriptMode.keepsState || panel?.parts.contains(where: \.isEditable) == true {
             panel = nil
-            answered = nil
+            expireAnswer()
         }
     }
 

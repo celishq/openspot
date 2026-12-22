@@ -1,4 +1,4 @@
-struct ListInput: Equatable {
+struct SearchRowsInput: Equatable {
     let change: Int
     let stamp: FileStamp?
 }

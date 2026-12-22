@@ -19,7 +19,7 @@ extension SpotsModel {
                 if openEdit(of: entry) {
                     if !isShown { showWindow() }
                 } else {
-                    if isShown { host.dismiss() }
+                    hidePanel()
                     edit(entry)
                 }
             case .prompt: copyPrompt(changing: entry)

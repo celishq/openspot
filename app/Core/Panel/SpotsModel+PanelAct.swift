@@ -8,7 +8,7 @@ extension SpotsModel {
                 showWindow()
                 return true
             case .close:
-                if isShown { host.dismiss() }
+                hidePanel()
                 return true
             case .type(let text):
                 search(text)

@@ -58,7 +58,6 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private var appearanceWatch: NSKeyValueObservation?
     private var commandSocket: CommandSocket?
     let mac = SpotMac()
-    private static let launchSettles: TimeInterval = 10
     private var isLaunched = false
     private var showsAtLaunch = false
     private var openedAtLaunch: [URL] = []
@@ -141,16 +140,12 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         model.runs.launched()
         model.watchStore()
         Task { await model.claimHandle() }
-        let settle = { [weak self] in
-            self?.update?.start()
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchSettles) { malloc_zone_pressure_relief(nil, 0) }
-        }
         if isFirstLaunch {
             panel?.hold()
-            settle()
+            self.update?.start()
             Task { await model.beginFirstLaunch() }
         } else {
-            panel?.warm(then: settle)
+            panel?.warm { [weak self] in self?.update?.start() }
         }
         isLaunched = true
         if showsAtLaunch { showWindow() }

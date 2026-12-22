@@ -255,7 +255,7 @@ extension SpotsModel {
     }
 
     public func openFromMenuBar(_ id: String) {
-        if isShown { host.dismiss() }
+        hidePanel()
         float(id, isHung: true)
     }
 }
