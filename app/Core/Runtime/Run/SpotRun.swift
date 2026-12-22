@@ -275,12 +275,15 @@ public final class SpotRun {
         didSet { settle() }
     }
     @ObservationIgnored var lastAnswer: Frame?
+    @ObservationIgnored private var scanned: Spot
+    @ObservationIgnored var askedInput: ListInput?
+    @ObservationIgnored var shownInput: ListInput?
     @ObservationIgnored var isParked = false
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
     @ObservationIgnored var leavingState: SpotState?
     @ObservationIgnored var isEmptied = false
-    @ObservationIgnored var shownFrame: String?
+    @ObservationIgnored var shownFrame: FrameMark?
     @ObservationIgnored var shownEvent: ShowEvent?
     @ObservationIgnored var finishesShow = false
     @ObservationIgnored var isShowCut = false
@@ -306,6 +309,7 @@ public final class SpotRun {
 
     init(spot: Spot, runs: SpotRuns, recent: [String], prepare: @escaping ([SpotItem], [String]) async -> Void) {
         self.spot = spot
+        scanned = spot
         page = FlowSheet(spot: spot.id)
         self.runs = runs
         self.prepare = prepare
@@ -339,7 +343,8 @@ public final class SpotRun {
             old.end()
             endAsks()
         }
-        shownFrame = nil
+        if new != scanned { shownFrame = nil }
+        scanned = new
         spot = lastAnswer.map { new.taking($0, shape: cardShape(besides: $0)) } ?? new
         if reading.label != new.name || reading.headerSymbol != new.headerSymbol {
             reading = MetricReading(label: new.name, headerSymbol: new.headerSymbol)

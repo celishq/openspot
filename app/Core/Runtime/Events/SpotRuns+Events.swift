@@ -46,8 +46,30 @@ extension SpotRuns {
     }
 
     public func showOfferedItems() {
+        listChange += 1
         for run in byID.values where run.spot.showsOfferedItems {
+            guard isPanelOpen || run.isInView || run.lastAnswer == nil || run.shownInput?.stamp != stamps[run.spot.id] else { continue }
             run.showToEnd()
+        }
+    }
+
+    func listInput(of id: String) -> ListInput {
+        ListInput(change: listChange, stamp: stamps[id])
+    }
+
+    func hasStaleList(_ run: SpotRun) -> Bool {
+        run.spot.showsOfferedItems && run.shownInput != listInput(of: run.spot.id)
+    }
+
+    var staleLists: [SpotRun] {
+        byID.values.filter(hasStaleList)
+    }
+
+    private func showStaleLists() {
+        guard !staleLists.isEmpty else { return }
+        Task { [weak self] in
+            guard let self, isPanelOpen else { return }
+            staleLists.forEach { $0.showToEnd() }
         }
     }
 
@@ -195,6 +217,7 @@ extension SpotRuns {
                 run.show(need: .moment, event: .panel)
             }
         }
+        showStaleLists()
         byID.keys.filter(isOnPanel).forEach(want)
         byID.values.forEach { $0.settleScript() }
     }

@@ -17,7 +17,7 @@ extension SpotRun {
             if event.isEvent { eventAgain = event }
             return
         }
-        if need == .moment, !wantsSheetAnswer, let answered, runs.clock.now().timeIntervalSince(answered) < Self.answerAge {
+        if need == .moment, !wantsSheetAnswer, !runs.hasStaleList(self), let answered, runs.clock.now().timeIntervalSince(answered) < Self.answerAge {
             selectKept()
             return
         }
@@ -38,6 +38,7 @@ extension SpotRun {
         self.typed = nil
         if isSent {
             shownEvent = event
+            askedInput = runs.listInput(of: spot.id)
             if !list.holdsItems || list.hasFailed { list.beginLoading() }
         }
     }

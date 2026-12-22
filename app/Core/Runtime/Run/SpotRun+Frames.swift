@@ -114,10 +114,11 @@ extension SpotRun {
 
     func takeAnswer(_ lines: Frame, frame: String, to ask: Ask, keeping: String? = nil, answers: Bool = true) async {
         if case .answer(let query) = ask { return takeAnswers(lines.answers, to: query) }
-        if case .show = ask, !frame.isEmpty, frame == shownFrame, lines.parts.isEmpty, panel?.holdsParts != true, !list.hasFailed { return takeRepeat(lines, answers: answers) }
+        if case .show = ask, answers { shownInput = askedInput }
+        if case .show = ask, !frame.isEmpty, shownFrame?.marks(frame) == true, lines.parts.isEmpty, panel?.holdsParts != true, !list.hasFailed { return takeRepeat(lines, answers: answers) }
         let next: ItemList.Rows? = if case .show = ask { await newRows(lines.items, search: Self.search(of: lines, in: spot)) } else { nil }
         lastAnswer = lines
-        shownFrame = if case .show = ask, !frame.isEmpty, frame.utf8.count <= Self.shownFrameLimit { frame } else { nil }
+        shownFrame = if case .show = ask, !frame.isEmpty { FrameMark(frame) } else { nil }
         let hadRoom = !spot.shape.isEmpty
         spot = spot.taking(lines, shape: cardShape(besides: lines))
         switch ask {
@@ -171,8 +172,6 @@ extension SpotRun {
             onReport(.toast(.failure("\(spot.name) sent \(lines.errors.count) items Openspot cannot read.")))
         }
     }
-
-    private static let shownFrameLimit = 256 * 1024
 
     private func takeRepeat(_ lines: Frame, answers: Bool) {
         if answers { answered = runs.clock.now() }
