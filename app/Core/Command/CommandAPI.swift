@@ -50,7 +50,7 @@ public final class CommandAPI: @unchecked Sendable {
 
     public func admit(_ call: CommandLineCall, request: CommandRequest) -> CommandLineCall {
         guard !call.isFault, !call.rule.flags.contains(.reachesKey), let runs, let caller = caller(of: request) else { return call }
-        if let refusal = call.rule.onlyPerson, !caller.isBuiltIn {
+        if let refusal = call.rule.onlyPerson, !caller.isBuiltIn, !(call.rule.flags.contains(.openToCore) && places.spots.isCore(caller)) {
             return CommandLineCall(name: call.name, call: CallFault.refused("\(caller.name) \(refusal)"))
         }
         guard let needed = call.use else { return call }

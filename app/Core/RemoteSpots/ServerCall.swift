@@ -6,7 +6,7 @@ enum ServerCall: NounCall {
     case remove(String)
 
     private static let rule = CallRule(
-        use: .network, used: "changed your spot servers", inShow: .changes("changes your spot servers"),
+        use: .network, used: "changed your spot servers", inShow: .changes("changes your spot servers"), flags: .openToCore,
         onlyPerson: "cannot change your spot servers. Only you can, in Remote spots or with `openspot server` in Terminal."
     )
 

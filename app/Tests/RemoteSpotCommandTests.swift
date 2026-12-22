@@ -376,16 +376,25 @@ final class RemoteSpotCommandTests: XCTestCase {
         XCTAssertNil(try signer(of: "\(server)/spots"))
     }
 
-    func testOnlyYouOrOpenspotsOwnSpotsChangeYourServers() async throws {
-        var builtIn = try spot(authorizing: [])
-        builtIn.isBuiltIn = true
+    func testOnlyYouAndACoreSpotChangeYourServers() async throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let core = root.appendingPathComponent("core", isDirectory: true)
+        try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: repo.appendingPathComponent("core/remote-spots.spot"), to: core.appendingPathComponent("remote-spots.spot"))
+        let remoteSpots = try XCTUnwrap(try places.spots.scan().spots.first { $0.name == "Remote spots" })
 
         let refused = try await run(["server", "add", server, "--authorize"], from: try spot(authorizing: []))
-        let allowed = try await run(["server", "add", server, "--authorize"], from: builtIn)
+        let added = try await run(["server", "add", server, "--authorize"], from: remoteSpots)
+        let listed = try await run(["server", "list"])
+        let removed = try await run(["server", "remove", server], from: remoteSpots)
+        let allowed = try await run(["spot", "allow", "cities", "network"], from: remoteSpots)
 
         XCTAssertNotEqual(refused.code, 0)
         XCTAssertEqual(refused.errors, "Browsing cannot change your spot servers. Only you can, in Remote spots or with `openspot server` in Terminal.\n")
-        XCTAssertEqual(allowed.code, 0, allowed.errors)
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertEqual(listed.output, "item=\(host)\nauthorize=true\n")
+        XCTAssertEqual(removed.code, 0, removed.errors)
+        XCTAssertTrue(allowed.errors.contains("cannot allow a use"), allowed.errors)
     }
 
     func testRemoteSpotsAuthorizesToNoServerOfItsOwn() throws {
