@@ -4,6 +4,7 @@ import SwiftUI
 extension SpotTheme {
     static let mask = Color.black
     static let skinInk = Color.white
+    static let skinsClose = ThemeColor(text: "#6E6E73")!.color
     static let skinWordsShadow = Color.black.opacity(0.55)
     static let skinDetail = 0.85
     static let skinVeil = Color.black

@@ -293,6 +293,7 @@ extension SpotTokens {
     public static let skinsFrameCorner: CGFloat = 6
     public static let skinsFrameLine: CGFloat = 2
     public static let skinsCloseSide: CGFloat = 20
+    public static let skinsCloseRim: CGFloat = 1.5
     public static let skinsNudge: CGFloat = 1
     public static let skinsNudgeWait: TimeInterval = 0.15
     public static let skinsNudgeSpeed: CGFloat = 60

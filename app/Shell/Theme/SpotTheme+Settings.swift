@@ -15,7 +15,6 @@ extension SpotTheme {
     static let settingsBadge = Color.red
     static let settingsRemove = Color.red
     static let settingsToolCard = Color(nsColor: .controlBackgroundColor)
-    static let settingsToolIconFill = 0.12
     static let settingsChosenFill = 0.07
     static let settingsBadgeInk = Color.white
     static let settingsTileInk = Color.white

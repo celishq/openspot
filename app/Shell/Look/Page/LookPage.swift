@@ -51,7 +51,7 @@ struct LookPage: View {
     }
 
     private var frame: LookFrame? {
-        guard let spot = target.spot, model.lookCard == spot, let frame = model.lookFrame, model.lookFrames.filter({ $0 != .menu }).count > 1 else { return nil }
+        guard let spot = target.spot, model.lookCard == spot, let frame = model.lookFrame, model.hasLookSizes else { return nil }
         return frame
     }
 
@@ -83,21 +83,22 @@ struct LookPage: View {
                             .font(SpotType.pageHero)
                     }
                 } else {
-                    LookPath(steps: [.init(title: "Appearance") { LookActions.leave(model: model) }]) {
+                    LookPath(steps: steps) {
                         titled
                     }
                 }
                 Spacer(minLength: SpotTokens.pageTrailingGap)
+                if let last = steps.last { LookDone(step: last.title, back: last.go) }
                 LookActions(model: model) { isNaming = true }
             }
             .frame(minHeight: SpotTokens.pageLookBadge)
         }
     }
 
-    private var steps: [LookPath<Text>.Step] {
+    private var steps: [LookStep] {
         let model = model
-        let leave = LookPath<Text>.Step(title: "Appearance") { LookActions.leave(model: model) }
-        guard let theme = book.lookEdit?.title else { return [leave] }
+        let leave = LookStep(title: "Appearance") { LookActions.leave(model: model) }
+        guard target.spot != nil, let theme = book.lookEdit?.title else { return [leave] }
         return [leave, .init(title: theme) { model.endLookPick() }]
     }
 

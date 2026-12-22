@@ -56,6 +56,35 @@ public struct PictureLibrary: Sendable {
         return place
     }
 
+    func rename(sticker: URL, to title: String) {
+        guard let kept = twin(of: sticker, as: .stickers) else { return }
+        try? FileManager.default.moveItem(at: kept, to: Self.place(beside: kept, named: title))
+    }
+
+    static func title(from name: String) -> String {
+        name.replacing("/", with: "-").replacing(":", with: "-").trimmingCharacters(in: CharacterSet(charactersIn: ".").union(.whitespacesAndNewlines))
+    }
+
+    static func copy(_ picture: URL, named title: String) throws -> URL {
+        let place = place(beside: picture, named: title)
+        if isSameName(place, picture) {
+            try FileManager.default.moveItem(at: picture, to: place)
+        } else {
+            try FileManager.default.copyItem(at: picture, to: place)
+        }
+        return place
+    }
+
+    private static func place(beside picture: URL, named title: String) -> URL {
+        let folder = picture.deletingLastPathComponent(), kind = picture.pathExtension
+        let same = folder.appendingPathComponent("\(title).\(kind)")
+        return isSameName(same, picture) ? same : FreeName(title).first(in: folder, kind: kind)
+    }
+
+    private static func isSameName(_ one: URL, _ other: URL) -> Bool {
+        one.lastPathComponent.lowercased() == other.lastPathComponent.lowercased()
+    }
+
     private func place(_ kind: Kind) -> URL {
         folder.appendingPathComponent(kind.rawValue, isDirectory: true)
     }

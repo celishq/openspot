@@ -28,10 +28,26 @@ struct SkinStickerHandles: View {
                 ZStack {
                     LookDeleteKey { remove(picked) }
                     LookArrowKeys { [id = picked.id] step in nudge(id, by: step) }
+                    LookOutsideClick { [id = picked.id] point, shown in release(id, at: point, in: shown) }
+                        .offset(x: room.minX, y: room.minY)
                 }
                 .id(picked.id)
             }
         }
+    }
+
+    private func release(_ id: String, at point: CGPoint, in shown: CGRect) -> Bool {
+        guard model.hub.place.view.contains(point), let stickers = shelf.skin?.on(frame).stickers.filter({ $0.part == part && !$0.hidden }) else { return false }
+        let scale = shown.width / max(room.width, 1)
+        guard scale > 0 else { return false }
+        let inside = CGPoint(x: (point.x - shown.minX) / scale, y: (point.y - shown.minY) / scale)
+        let held = stickers.filter { sticker in
+            let corner = sticker.id == id ? SpotTokens.skinsCloseSide / 2 : 0
+            return sticker.places.contains { sticker.holds(inside, at: $0, in: room.size, corner: corner) }
+        }
+        guard !held.contains(where: { $0.id == id }) else { return false }
+        model.pickSticker(nil, onCard: part == .cards)
+        return part == .cards && held.isEmpty && shown.contains(point)
     }
 
     private func remove(_ sticker: SkinSticker) {
@@ -44,7 +60,7 @@ struct SkinStickerHandles: View {
     private func handle(_ sticker: SkinSticker, at place: SkinSticker.Place) -> some View {
         let isPicked = picked == sticker.id
         return SpotRoundShape(SurfaceEdge(radius: SpotTokens.skinsFrameCorner))
-            .stroke(isPicked ? SpotTheme.accent : .clear, lineWidth: SpotTokens.skinsFrameLine)
+            .strokeBorder(isPicked ? SpotTheme.accent : .clear, lineWidth: SpotTokens.skinsFrameLine)
             .mask { closeGap }
             .contentShape(Rectangle())
             .frame(width: sticker.size, height: sticker.size)
@@ -76,9 +92,11 @@ struct SkinStickerHandles: View {
         Button { remove(sticker) } label: {
             Image(systemName: "xmark.circle.fill")
                 .resizable()
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(SpotTheme.skinInk, SpotTheme.skinsClose)
                 .frame(width: SpotTokens.skinsCloseSide, height: SpotTokens.skinsCloseSide)
+                .overlay { Circle().strokeBorder(SpotTheme.skinInk, lineWidth: SpotTokens.skinsCloseRim) }
+                .shadow(color: SpotTheme.skinWordsShadow, radius: SpotTokens.skinsFrameShadow)
         }
         .buttonStyle(.plain)
         .rotationEffect(.degrees(-turn))

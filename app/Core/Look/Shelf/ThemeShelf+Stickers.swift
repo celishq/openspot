@@ -28,26 +28,21 @@ extension ThemeShelf {
         await trash(sticker) { $0.stickers.removeAll { $0 == sticker } }
     }
 
-    public func cutBackground(of id: String) async -> String? {
-        guard !isReading, let next = skin, let place = surfaces?.pictures, let sticker = next.stickers.first(where: { $0.id == id }) else { return nil }
+    public func rename(sticker id: String, to name: String) async -> String? {
+        let title = PictureLibrary.title(from: name)
+        guard !isReading, !isHeld, !title.isEmpty, let picture = skin?.stickers.first(where: { $0.id == id })?.picture,
+              title != picture.deletingPathExtension().lastPathComponent else { return nil }
         isReading = true
-        fault = nil
         defer { isReading = false }
-        let picture = sticker.picture, library = library, taken = Set(next.stickers.map(\.id))
-        guard let cut = await lifted(from: picture, as: Task.detached { Self.isMoving(picture) ? "gif" : "png" }.value) else {
-            _ = refuse("Openspot found no subject to cut out of \(picture.lastPathComponent).")
-            return nil
-        }
-        let copy = await Task.detached { () -> URL? in
-            defer { Self.drop(cut) }
-            guard let kept = try? library.add(cut, as: .stickers) else { return nil }
-            return try? PictureLibrary.copy(kept, into: place, avoiding: taken)
+        let library = library
+        let named = await Task.detached { () -> URL? in
+            library.rename(sticker: picture, to: title)
+            return try? PictureLibrary.copy(picture, named: title)
         }.value
-        guard let copy, var latest = skin, latest.isSame(as: next), let index = latest.stickers.firstIndex(where: { $0.id == id }) else { return nil }
-        latest.stickers[index] = latest.stickers[index].with(picture: copy)
-        change(latest)
+        guard let named else { return nil }
+        await changeSurfaces { $0.swapSticker(picture, for: named) }
         await readList()
-        return copy.lastPathComponent
+        return named.lastPathComponent
     }
 
     private func lifted(from picture: URL, as kind: String) async -> URL? {
@@ -63,11 +58,6 @@ extension ThemeShelf {
 
     private nonisolated static func drop(_ lifted: URL) {
         try? FileManager.default.removeItem(at: lifted.deletingLastPathComponent())
-    }
-
-    private nonisolated static func isMoving(_ picture: URL) -> Bool {
-        guard let source = CGImageSourceCreateWithURL(picture as CFURL, nil) else { return false }
-        return CGImageSourceGetCount(source) > 1
     }
 
     private nonisolated static func isPhoto(_ picture: URL) -> Bool {

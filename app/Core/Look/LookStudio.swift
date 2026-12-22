@@ -95,6 +95,12 @@ public final class LookStudio {
         return .card(focused.spot, on: frame)
     }
 
+    public func pick(_ spot: String, on frame: LookFrame?, hasSizes: Bool) {
+        focused = (spot, frame)
+        let alone = hasSizes && frame != nil
+        if isAlone != alone { isAlone = alone }
+    }
+
     public func focus(_ spot: String, on frame: LookFrame?) {
         let isOwn = frame.flatMap { LookTarget.card(spot, on: $0).id }.map { shelf.own.contains($0) } ?? false
         let alone = focused?.spot == spot && frame != nil && (isOwn || isAlone)

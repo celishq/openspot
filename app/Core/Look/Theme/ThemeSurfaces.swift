@@ -61,6 +61,16 @@ public struct ThemeSurfaces: Equatable, Sendable {
         levels.filter { LookTarget($0.key).spot == spot }
     }
 
+    mutating func swapSticker(_ old: URL, for new: URL) {
+        let swap = { (sticker: SkinSticker) in sticker.id == old.lastPathComponent ? sticker.with(picture: new) : sticker }
+        if let stickers = panel?.stickers { panel?.stickers = stickers.map(swap) }
+        levels = levels.mapValues { level in
+            var level = level
+            level.stickers = level.stickers?.map(swap)
+            return level
+        }
+    }
+
     func moved(to folder: URL) -> ThemeSurfaces {
         var next = ThemeSurfaces(folder: folder)
         let place = { (picture: URL) in next.pictures.appendingPathComponent(picture.lastPathComponent) }

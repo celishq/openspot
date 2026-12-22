@@ -9,11 +9,11 @@ extension ThemeShelf {
 
     public func follow() async {
         guard let id = target.id else { return }
-        await changeLevels { $0.set(nil, of: id) }
+        await changeSurfaces { $0.set(nil, of: id) }
     }
 
     public func dropSizes(of spot: String) async {
-        await changeLevels { surfaces in
+        await changeSurfaces { surfaces in
             for id in surfaces.levels(of: spot).keys where id != spot { surfaces.set(nil, of: id) }
         }
     }
@@ -23,13 +23,13 @@ extension ThemeShelf {
     }
 
     func restore(_ levels: [String: ThemeLevel], of spot: String) async {
-        await changeLevels { surfaces in
+        await changeSurfaces { surfaces in
             for id in surfaces.levels(of: spot).keys { surfaces.set(nil, of: id) }
             for (id, level) in levels { surfaces.set(level, of: id) }
         }
     }
 
-    private func changeLevels(_ work: (inout ThemeSurfaces) -> Void) async {
+    func changeSurfaces(_ work: (inout ThemeSurfaces) -> Void) async {
         await save()
         guard var next = surfaces else { return }
         let before = next
@@ -39,11 +39,14 @@ extension ThemeShelf {
         take(next)
         let (written, last) = (next, writes)
         let changed = before.own.union(next.own).filter { before.levels[$0] != next.levels[$0] }
+        let isPanelNew = before.panel != next.panel
         writes = Task.detached {
             await last?.value
+            if isPanelNew { try? written.write(.panel) }
             for id in changed { try? written.write(LookTarget(id)) }
         }
         await writes?.value
+        if isPanelNew { wear(next.panel) }
         wearSpots(next.cards)
     }
 }

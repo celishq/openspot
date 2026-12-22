@@ -129,11 +129,11 @@ public struct SkinSticker: Equatable, Sendable, Identifiable {
         place.isFlipped ? -rotation : rotation
     }
 
-    public func holds(_ point: CGPoint, at place: Place, in room: CGSize) -> Bool {
+    public func holds(_ point: CGPoint, at place: Place, in room: CGSize, corner: CGFloat = 0) -> Bool {
         let center = center(of: place, in: room), angle = -turn(of: place) * .pi / 180
         let dx = point.x - center.x, dy = point.y - center.y
         let across = dx * cos(angle) - dy * sin(angle), down = dx * sin(angle) + dy * cos(angle)
-        return abs(across) <= size / 2 && abs(down) <= size / 2
+        return abs(across) <= size / 2 && abs(down) <= size / 2 || hypot(across - size / 2, down + size / 2) <= corner
     }
 
     public func moved(by step: CGSize, from place: Place, in room: CGSize, reach: CGFloat? = nil) -> SkinSticker {

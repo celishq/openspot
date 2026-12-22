@@ -369,28 +369,48 @@ final class ThemeShelfTests: XCTestCase {
         XCTAssertEqual(shelf.skin?.material, .hard)
     }
 
-    func testAPhotoBecomesAStickerOfItsSubjectAndACutStickerKeepsItsPlace() async throws {
+    func testAPhotoBecomesAStickerOfItsSubject() async throws {
         let shelf = await shelf(lift: { (try? FileManager.default.copyItem(at: $0, to: $1)) != nil })
+
         _ = await shelf.addSticker(try picture("grinch.jpg", kind: .jpeg), part: .panel, x: 0.3, y: 0.6)
+
         XCTAssertEqual(shelf.skin?.stickers.map(\.id), ["grinch.png"])
-
-        let cut = await shelf.cutBackground(of: "grinch.png")
-
-        let sticker = try XCTUnwrap(shelf.skin?.stickers.first)
-        XCTAssertEqual(cut, sticker.id)
-        XCTAssertEqual([sticker.x, sticker.y], [0.3, 0.6])
-        XCTAssertTrue(FileManager.default.fileExists(atPath: sticker.picture.path))
     }
 
-    func testABackgroundThatCannotBeCutLeavesTheStickerAndSaysSo() async throws {
+    func testARenamedStickerKeepsItsPlaceOnEveryLevelAndIsFoundByItsNameInTheLibrary() async throws {
+        let shelf = await shelf()
+        _ = await shelf.addSticker(try picture("IMG 1.png"), part: .cards, x: 0.2, y: 0.3)
+        await shelf.aim(at: .card("weather"))
+        var own = try XCTUnwrap(shelf.skin)
+        own.stickers[0].x = 0.9
+        shelf.change(own)
+
+        let named = await shelf.rename(sticker: "IMG 1.png", to: " Pin/red ")
+
+        XCTAssertEqual(named, "Pin-red.png")
+        XCTAssertEqual(disk.panel?.stickers.map(\.id), ["Pin-red.png"])
+        XCTAssertEqual(disk.panel?.stickers.first?.x, 0.2)
+        XCTAssertEqual(disk.skin(of: .card("weather")).stickers.map(\.id), ["Pin-red.png"])
+        XCTAssertEqual(disk.skin(of: .card("weather")).stickers.first?.x, 0.9)
+        XCTAssertEqual(shelf.skin?.stickers.map(\.id), ["Pin-red.png"])
+        XCTAssertEqual(worn.last??.stickers.map(\.id), ["Pin-red.png"])
+        XCTAssertEqual(names(shelf.list.stickers), ["Pin-red.png"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: disk.pictures.appendingPathComponent("Pin-red.png").path))
+    }
+
+    func testAStickerRenamedToATakenNameGetsANumberAndAnEmptyNameChangesNothing() async throws {
         let shelf = await shelf()
         _ = await shelf.addSticker(try picture("fish.png"))
+        _ = await shelf.addSticker(try picture("horn.png"))
 
-        let cut = await shelf.cutBackground(of: "fish.png")
+        let empty = await shelf.rename(sticker: "horn.png", to: "  ")
+        let taken = await shelf.rename(sticker: "horn.png", to: "fish")
+        let cased = await shelf.rename(sticker: "fish.png", to: "Fish")
 
-        XCTAssertNil(cut)
-        XCTAssertEqual(shelf.skin?.stickers.map(\.id), ["fish.png"])
-        XCTAssertEqual(shelf.fault, "Openspot found no subject to cut out of fish.png.")
+        XCTAssertNil(empty)
+        XCTAssertEqual(taken, "fish 2.png")
+        XCTAssertEqual(cased, "Fish.png")
+        XCTAssertEqual(disk.panel?.stickers.map(\.id), ["Fish.png", "fish 2.png"])
     }
 
     func testAFileThatIsNoPictureLeavesNothing() async throws {

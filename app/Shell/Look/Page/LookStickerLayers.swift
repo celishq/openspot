@@ -2,7 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct LookStickerLayers: View {
-    @State private var cutting: String?
+    @State private var naming: String?
     let model: SpotsModel
     let shelf: ThemeShelf
     let spot: String?
@@ -38,33 +38,32 @@ struct LookStickerLayers: View {
         let sticker = placed.sticker
         let name = sticker.picture.deletingPathExtension().lastPathComponent
         return VStack(alignment: .leading, spacing: SpotTokens.pageLookWords) {
-            Button {
-                guard !isOpen else { return model.pickSticker(nil, onCard: sticker.part == .cards) }
-                if let frame = placed.frame, sticker.part == .cards { return model.pickSticker(sticker.id, on: frame) }
-                model.pickSticker(sticker.id, onCard: sticker.part == .cards)
-            } label: {
-                HStack(spacing: SpotTokens.pageRowGap) {
-                    SpotSkinStickerView(picture: sticker.picture)
-                        .scaledToFit()
-                        .frame(width: SpotTokens.pageLookPick, height: SpotTokens.pageLookPick)
-                    Text(name)
+            HStack(spacing: SpotTokens.pageRowGap) {
+                SpotSkinStickerView(picture: sticker.picture)
+                    .scaledToFit()
+                    .frame(width: SpotTokens.pageLookPick, height: SpotTokens.pageLookPick)
+                LookStickerName(name: name, isNaming: Binding(get: { naming == placed.id }, set: { naming = $0 ? placed.id : nil })) { rename(sticker, to: $0) }
+                if frames.count > 1, let frame = placed.frame {
+                    Text(frame.title)
                         .font(SpotType.pageLine)
-                        .lineLimit(1)
-                    if frames.count > 1, let frame = placed.frame {
-                        Text(frame.title)
-                            .font(SpotType.pageLine)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: SpotTokens.pageRowGap)
-                    Image(systemName: isOpen ? "chevron.down" : "chevron.right")
-                        .font(SpotType.pageChevron)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, minHeight: SpotTokens.skinsRow)
-                .contentShape(Rectangle())
+                Spacer(minLength: SpotTokens.pageRowGap)
+                Image(systemName: isOpen ? "chevron.down" : "chevron.right")
+                    .font(SpotType.pageChevron)
+                    .foregroundStyle(.tertiary)
             }
-            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, minHeight: SpotTokens.skinsRow)
+            .contentShape(Rectangle())
+            .onTapGesture { toggle(placed, isOpen: isOpen) }
+            .contextMenu {
+                Button("Rename", systemImage: "character.cursor.ibeam") { naming = placed.id }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(name)
             .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { toggle(placed, isOpen: isOpen) }
+            .accessibilityAction(named: "Rename") { naming = placed.id }
             if isOpen {
                 SkinsSlider(title: "Size", value: sticker.size, range: SkinSticker.sizes) { size in
                     change(placed, of: skin) { $0.size = size }
@@ -87,21 +86,21 @@ struct LookStickerLayers: View {
                     .fixedSize()
                 }
                 .frame(minHeight: SpotTokens.skinsRow)
-                Divider()
-                    .padding(.vertical, SpotTokens.pageLookWords)
-                Text("Sticker tools")
-                    .font(SpotType.pageLine)
-                    .foregroundStyle(.secondary)
-                LookTool(title: "Remove background", detail: "Make the area around the sticker transparent", symbol: "wand.and.stars", isWorking: cutting == sticker.id) {
-                    guard !shelf.isReading else { return }
-                    cutting = sticker.id
-                    Task {
-                        _ = await shelf.cutBackground(of: sticker.id)
-                        cutting = nil
-                    }
-                }
-                .help("Remove the background, and keep only the subject")
             }
+        }
+    }
+
+    private func toggle(_ placed: FramedSticker, isOpen: Bool) {
+        let sticker = placed.sticker
+        guard !isOpen else { return model.pickSticker(nil, onCard: sticker.part == .cards) }
+        if let frame = placed.frame, sticker.part == .cards { return model.pickSticker(sticker.id, on: frame) }
+        model.pickSticker(sticker.id, onCard: sticker.part == .cards)
+    }
+
+    private func rename(_ sticker: SkinSticker, to name: String) {
+        Task {
+            guard let named = await shelf.rename(sticker: sticker.id, to: name), model.lookSticker == sticker.id else { return }
+            model.pickSticker(named, onCard: sticker.part == .cards)
         }
     }
 

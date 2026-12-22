@@ -2,16 +2,7 @@ import OpenspotCore
 import SwiftUI
 
 struct LookPath<Current: View>: View {
-    struct Step: Identifiable {
-        let title: String
-        let go: () -> Void
-
-        var id: String {
-            title
-        }
-    }
-
-    let steps: [Step]
+    let steps: [LookStep]
     var font = SpotType.pageHero
     @ViewBuilder let current: () -> Current
     @State private var isOpen = false

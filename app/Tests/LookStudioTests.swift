@@ -179,6 +179,24 @@ final class LookStudioTests: PanelCase {
         XCTAssertFalse(studio.isAlone)
     }
 
+    func testAPickedSpotIsStyledAtItsSizeAloneEachTimeUnlessItHasOneSize() async throws {
+        try await arrange()
+
+        studio.pick("a", on: .card(.square), hasSizes: true)
+        XCTAssertEqual(studio.target, .card("a", on: .card(.square)))
+        XCTAssertEqual(worn.own, [])
+
+        await studio.apply(alone: false)
+        studio.focus("a", on: .card(.wide))
+        XCTAssertEqual(studio.target, .card("a"))
+
+        studio.pick("a", on: .card(.square), hasSizes: true)
+        XCTAssertTrue(studio.isAlone)
+
+        studio.pick("b", on: .card(.square), hasSizes: false)
+        XCTAssertEqual(studio.target, .card("b"))
+    }
+
     func testApplyingToOneSizeWritesNothingUntilTheFirstChangeWhichStylesThatSizeAlone() async throws {
         try await arrange()
         await studio.colours(of: .card("a"), isDark: false, to: [.background: "#112233"])

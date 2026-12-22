@@ -16,9 +16,9 @@ wears a copy of its own, so when you move a picture of the library to the Trash,
 
 ## Give one spot a look of its own
 
-Click its card in the preview, then change its colours, material, picture or stickers. To change only one size of its
-card, click that size first. A spot shows what the panel shows until you change it, and a size shows what its spot
-shows. To take a look away, reset it.
+Click its card in the preview, then change its colours, material, picture or stickers. You change the size
+of its card that you see on the panel. For another size, click that size, and for every size, choose All Sizes. A spot
+shows what the panel shows until you change it, and a size shows what its spot shows. To take a look away, reset it.
 
 ## Place a sticker
 
@@ -26,6 +26,8 @@ Click a sticker under Stickers, or add one from your Mac.
 
 - To move a sticker, drag it, or press the arrow keys. To change its size, pinch, and to turn it, rotate on the trackpad.
 - To delete a sticker, click it, then press ⌫ or click its cross.
+- To let a sticker go, click outside it.
+- To rename a sticker, click its name under On This Look, or right-click it and choose Rename.
 
 ## Write a theme
 

@@ -74,7 +74,13 @@ struct HubSpotFrames: View {
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: box.width * scale, height: box.height * scale, alignment: .topLeading)
                 .padding(2 * SpotTokens.pageLookRing)
-                .overlay { ring.strokeBorder(isPicked ? Color.accentColor : .clear, lineWidth: SpotTokens.pageLookRing) }
+                .background {
+                    if isPicked {
+                        ring.strokeBorder(Color.accentColor, lineWidth: SpotTokens.pageLookRing)
+                            .mask { CardStickerGap(model: model, id: entry.id, frame: frame, box: box, scale: scale) }
+                            .allowsHitTesting(false)
+                    }
+                }
                 .background {
                     Color.clear
                         .contentShape(ring)

@@ -90,7 +90,7 @@ extension SpotsModel {
         if lookMenu != menu { lookMenu = menu }
         let frame = entry.map { picked in LookFrame.card(visible.first { $0.id == picked.id }?.size ?? picked.size) }
         if lookFrame != frame { lookFrame = frame }
-        if let lookCard { lookStudio.focus(lookCard, on: frame) }
+        if let lookCard { lookStudio.pick(lookCard, on: frame, hasSizes: hasLookSizes) }
         takeLookSheet(sheet)
     }
 
@@ -114,6 +114,10 @@ extension SpotsModel {
             return false
         }
         return true
+    }
+
+    public var hasLookSizes: Bool {
+        lookFrames.count { $0 != .menu } > 1
     }
 
     public var isLookPinned: Bool {

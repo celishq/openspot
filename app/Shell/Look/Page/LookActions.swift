@@ -20,8 +20,8 @@ struct LookActions: View {
             .menuIndicator(.hidden)
             .buttonStyle(.borderless)
             .fixedSize()
-            .background(Color.primary.opacity(SpotTheme.settingsStepFill), in: Circle())
             .contentShape(Circle())
+            .modifier(LookHover())
             .help("More for this look")
             .accessibilityLabel("More for this look")
         }
