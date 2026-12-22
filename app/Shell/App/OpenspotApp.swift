@@ -121,6 +121,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     }
 
     private func launch(update: AppUpdate?, api: CommandAPI) async {
+        await model.settleSetup()
         await model.reload()
         let oldRates = model.files.home.appendingPathComponent("Library/Caches/openspot/calc-rates.json")
         Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: oldRates) }

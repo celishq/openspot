@@ -17,6 +17,7 @@ public struct Config: Equatable, Sendable {
     public var keys: [GlobalKey] = []
     public private(set) var settings: [KeptSetting] = []
     public internal(set) var actions: [KeptAction] = []
+    public private(set) var setup: String?
     public private(set) var theme: String?
     public private(set) var panel = PanelLayout()
     public private(set) var restoreWithin = Self.restoreTimes[1].name
@@ -56,7 +57,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, Self.setupKey]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -79,6 +80,11 @@ public struct Config: Equatable, Sendable {
         kept.tables += document.tables.filter { !known.contains($0.name) }
         panelKey = shortcut(document, .panelKey, or: .standard)
         fixKey = shortcut(document, .fixKey, or: .fix)
+        switch document.values[Self.setupKey] {
+        case .string(let name)?: setup = name
+        case nil: break
+        default: faults.append("config.toml: setup is the name of a setup, such as \"Work\".")
+        }
         switch document.values[AppSetting.theme.rawValue] {
         case .string(let name)?: theme = name
         case nil: break
@@ -191,6 +197,66 @@ public struct Config: Equatable, Sendable {
         } else {
             kept.sections.append(table)
         }
+    }
+
+    private static let setupKey = "setup"
+    private static let setupSpot = "openspot/setups"
+    private static let setupTables: Set<String> = ["spots", "keys", "settings", KeptAction.table]
+
+    public mutating func set(setup name: String) {
+        setup = name
+        kept.set(Self.setupKey, to: .string(name))
+    }
+
+    var setupPart: Config {
+        var part = Config()
+        part.takeSetup(of: self)
+        return part
+    }
+
+    mutating func forget(where isGone: (String) -> Bool) {
+        arrangement.forget(where: isGone)
+        keys.removeAll { isGone($0.spot) }
+        settings.removeAll { isGone($0.spot) }
+    }
+
+    mutating func rename(spot old: String, to new: String) {
+        arrangement.rename(old, to: new)
+        keys = keys.map { $0.spot == old ? GlobalKey(spot: new, act: $0.act, trigger: $0.trigger) : $0 }
+        settings = settings.map { $0.spot == old ? KeptSetting(spot: new, key: $0.key, value: $0.value) : $0 }
+    }
+
+    var sent: Config {
+        var sent = Config()
+        sent.arrangement = arrangement
+        sent.keys = keys
+        for setting in settings where setting.key == ReservedSetting.enabled { sent.set(setting: setting.key, of: setting.spot, to: setting.value) }
+        if let theme { sent.set(theme: theme) }
+        sent.set(columns: panel.columns)
+        return sent
+    }
+
+    func isOn(_ spot: Spot) -> Bool {
+        spot.isOn(by: setting(ReservedSetting.enabled, of: spot.id))
+    }
+
+    func missing(from installed: Set<String>) -> [String] {
+        arrangement.choices.filter { $0.isOnPanel == true && !installed.contains($0.id) && setting(ReservedSetting.enabled, of: $0.id) != "false" }.map(\.id)
+    }
+
+    mutating func takeSetup(of other: Config) {
+        arrangement = other.arrangement
+        let shared = keys.filter { $0.spot == Self.setupSpot }
+        let taken = Set(shared.map(\.trigger))
+        keys = shared + other.keys.filter { $0.spot != Self.setupSpot && !taken.contains($0.trigger) }
+        settings = other.settings
+        actions = other.actions
+        theme = other.theme
+        panel = other.panel
+        for key in [AppSetting.theme.rawValue, "columns"] {
+            if let value = other.kept.values[key] { kept.set(key, to: value) } else { kept.remove(key) }
+        }
+        kept.tables = kept.tables.filter { !Self.setupTables.contains($0.name) } + other.kept.tables.filter { Self.setupTables.contains($0.name) }
     }
 
     public mutating func set(theme: String) {

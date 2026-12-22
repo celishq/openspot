@@ -335,6 +335,21 @@ uses = { app = "Changes the theme.", clipboard = "Copies a theme." }
 [scripts.themes.on]
 "openspot.sheet.open" = true
 
+[scripts.setups]
+main = "setups.sh"
+title = "Setups"
+icon = "square.on.square"
+detail = "Switch your panel and spots"
+keywords = ["setup", "work", "personal", "profile", "workspace"]
+places = ["card", "search"]
+uses = { app = "Reads and switches your setups.", spots = "Gets the spots that a setup misses." }
+
+[scripts.setups.on]
+"openspot.sheet.open" = true
+
+[scripts.setups.actions.next]
+title = "Next Setup"
+
 [scripts.updates]
 main = "updates.sh"
 title = "Updates"
@@ -500,6 +515,22 @@ confirm = "Deleting the last 15 minutes."
 [scripts.new.actions.folder]
 
 [scripts.new.actions.guide]
+
+[scripts.setups.actions.clean]
+
+[scripts.setups.actions.create]
+
+[scripts.setups.actions.delete]
+
+[scripts.setups.actions.get]
+
+[scripts.setups.actions.rename]
+
+[scripts.setups.actions.send]
+
+[scripts.setups.actions.share]
+
+[scripts.setups.actions.stop]
 
 [scripts.themes.actions.delete]
 

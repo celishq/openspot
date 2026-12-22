@@ -94,6 +94,25 @@ public struct SpotChoices: Equatable, Sendable {
         return spots.map { places[$0.id] != nil ? listed.next()! : $0 }
     }
 
+    mutating func forget(where isGone: (String) -> Bool) {
+        choices.removeAll { isGone($0.id) }
+    }
+
+    mutating func rename(_ old: String, to new: String) {
+        choices = choices.map { choice in
+            guard choice.id == old else { return choice }
+            var renamed = Choice(id: new, size: choice.size, isOnPanel: choice.isOnPanel, isInSearch: choice.isInSearch, isInMenuBar: choice.isInMenuBar, key: choice.key)
+            renamed.areItemsInSearch = choice.areItemsInSearch
+            renamed.cells = choice.cells
+            renamed.commands = choice.commands
+            return renamed
+        }
+    }
+
+    mutating func name(_ ids: [String]) {
+        choices += ids.filter { places[$0] == nil }.map { Choice(id: $0) }
+    }
+
     public mutating func arrange(_ ids: [String]) {
         let listed = Set(ids)
         let kept = choices.filter { !listed.contains($0.id) }

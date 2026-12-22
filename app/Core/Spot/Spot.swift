@@ -300,8 +300,12 @@ public struct Spot: Equatable, Sendable {
         return spot
     }
 
+    func isOn(by setting: String?) -> Bool {
+        setting.flatMap(Bool.init) ?? !self.shipsOff
+    }
+
     func turning(_ setting: String?) -> Spot {
-        let isOff = !(setting.flatMap(Bool.init) ?? !self.shipsOff)
+        let isOff = !isOn(by: setting)
         guard self.host == nil, !self.isBuiltIn, isOff != self.isOff else { return self }
         var spot = self
         spot.isOff = isOff

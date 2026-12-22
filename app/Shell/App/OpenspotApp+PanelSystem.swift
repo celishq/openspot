@@ -1,7 +1,7 @@
 import AppKit
 import OpenspotCore
 
-extension OpenspotApp: PanelSetup {
+extension OpenspotApp: PanelSystem {
     func applyConfig(_ config: Config) {
         keys.apply(config)
     }

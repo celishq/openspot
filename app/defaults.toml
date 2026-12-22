@@ -132,6 +132,10 @@ id = "openspot/playground"
 panel = false
 
 [[spots]]
+id = "openspot/setups"
+panel = false
+
+[[spots]]
 id = "openspot/themes"
 panel = false
 
