@@ -28,7 +28,7 @@ The file has these parts:
 | [Proof records](#proof-records)        | The account records and the releases.         |
 | [The chop](#the-chop)                  | The signer's chop and its files.              |
 | [The check](#the-check)                | What Openspot checks before it trusts a file. |
-| [Who owns the spot](#who-owns-the-spot) | The owner and a fork.                        |
+| [Who owns the spot](#who-owns-the-spot) | The owner, its authors and a fork.           |
 | [What a share writes](#what-a-share-writes) | The release and the next version.        |
 
 ## The layout
@@ -84,6 +84,7 @@ calls an event.
 | `["handle", <handle>]`                             | The handle of the account when it signed, such as `tony@openspot.sh`. |
 | `["e", <id>, "", "parent"]`                        | The release before it. Every release but the first.                   |
 | `["chop", "sha256:<hex>"]`                         | The hash of the signer's `chop.json`.                                 |
+| `["author", <account id>]`                         | One for each account in [`[authors]`](spot-toml.md#authors).          |
 | `["file", <path>, "sha256:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.                      |
 
 The content is the spot's `readme.md`.
@@ -147,8 +148,16 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 
 ## Who owns the spot
 
-- The account of the last release owns the spot: a spot is its account and its spot id together.
-- When an earlier release is by another account, the spot is a fork of that release.
+- The account of the first release owns the spot: a spot is its owner's account and its spot id together.
+- The owner stays while the owner, or an author in the newest list the owner signed, signs the next release. So an
+  author's version is an update of the owner's spot.
+- A release by any other account is a fork, and that account owns the fork. The fork keeps the `[authors]` of its
+  `spot.toml`, so check them before you share it.
+- The list in an author's release doesn't count, so an author can't add or remove an author.
+- Only the owner can remove the spot from the Store.
+- The Store refuses an author's version that doesn't follow its newest approved version. That stops an author the owner
+  has removed.
+- The app's tests check these rules against `app/Tests/Vectors/authors.jsonl`.
 
 ## What a share writes
 

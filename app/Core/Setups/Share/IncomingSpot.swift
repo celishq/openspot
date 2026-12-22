@@ -49,7 +49,7 @@ struct IncomingSpot: Sendable {
             let mine = places.spots.url.appendingPathComponent(part.root, isDirectory: true)
             let isThere = FileManager.default.fileExists(atPath: mine.path)
             let source: Source = Self.offer(part.id, by: proof, in: stores) == nil ? .file : .store
-            let new = New(author: proof.author.name, source: source, isClash: isThere, scripts: scripts, review: review, contents: part.contents)
+            let new = New(author: proof.signer.name, source: source, isClash: isThere, scripts: scripts, review: review, contents: part.contents)
             let isMine = isThere && Self.isSame(mine, as: package, by: proof, me: me)
             self.init(id: part.id, name: review.name, symbol: review.symbol, standing: isMine ? .yours : .new(new))
         } catch {

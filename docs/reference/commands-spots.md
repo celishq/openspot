@@ -19,6 +19,7 @@ Each command says the [use](spot-toml.md#uses) a spot needs for it, whether it w
 | `spot`   | Adds, shares, publishes and removes spots.        |
 | `server` | Keeps the spot servers whose spots you add.       |
 | `store`  | Installs, updates and reviews spots of the Store. |
+| `author` | Keeps who else may publish your spot.             |
 
 ## Talk to another spot
 
@@ -391,6 +392,50 @@ folder, such as one that your friends import, in place of an older copy.
 </details>
 
 <details>
+<summary><code>author list</code> — Lists the authors of a spot.</summary>
+
+### author list
+
+`openspot author list <id | folder> [--json]`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Prints each author in the [`[authors]`](spot-toml.md#authors) of a spot: its account ID as `item`, its name as `title`,
+and `signed=false` while no release of the owner names it yet.
+
+</details>
+
+<details>
+<summary><code>author add</code> — Lets another account publish your spot.</summary>
+
+### author add
+
+`openspot author add <id | folder> <handle | account id> [--yes]`
+
+Needs `spots`. Fails in a read. Only you can run it.
+
+Adds an author to the `[authors]` of a spot, by a handle, such as `@alice`, or an account ID. It prints whose account
+that is, and adds it only with `--yes`.
+
+- The author can publish once you share or publish the next version, whose release names it.
+- Only the owner of the spot can change its authors.
+
+</details>
+
+<details>
+<summary><code>author remove</code> — Removes an author of your spot.</summary>
+
+### author remove
+
+`openspot author remove <id | folder> <name | account id>`
+
+Needs `spots`. Fails in a read. Only you can run it.
+
+Removes an author from the `[authors]` of a spot. The author can publish until you share or publish the next version.
+
+</details>
+
+<details>
 <summary><code>store list</code> — Lists each spot of the store.</summary>
 
 ### store list
@@ -543,7 +588,7 @@ version, author and `tests`, whether it has tests.
 
 Needs `spots`. Works in a read. Any spot can run it.
 
-Prints the newest release of each of your spots: its `spot`, `title`, `version`, `state` and `event`. `--json` prints
+Prints the newest release of each spot you own or are an author of: its `spot`, `title`, `version`, `state` and `event`. `--json` prints
 JSON.
 
 - `state` is `waiting`, `approved`, `rejected` or `removed`. A rejection adds `reason`, the admin's words, and so does

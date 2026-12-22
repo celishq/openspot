@@ -128,7 +128,7 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.app.launch`       | act  | Once when Openspot starts. |
 | `openspot.access.change`    | act  | When a macOS permission turns on or off, once Openspot has read it before. |
 | `openspot.spot.install`     | act  | Once after an install; see [After an install](#after-an-install). |
-| `openspot.store.verdict`    | act  | When an admin approves or rejects your release. |
+| `openspot.store.verdict`    | act  | When an admin approves or rejects a release of your spot. |
 | `openspot.store.update`     | act  | When the Store has an update of a spot you have. |
 | `openspot.store.proposal`   | act  | When someone proposes a release. Only an admin gets it. |
 | `openspot.screen.wake`      | act  | When the screen wakes. |

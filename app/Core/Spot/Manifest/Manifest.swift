@@ -5,10 +5,11 @@ public struct Manifest: Equatable, Sendable {
     public static let keys: Set<String> = [
         "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "float-at", "id", "files"
     ]
-    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey]
+    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey, authorsKey]
     static let usesKey = "uses"
+    static let authorsKey = "authors"
     static let authorizeKey = "authorize"
-    private static let typedTables: Set<String> = [Setting.table, Triggers.table, Binding.table, usesKey, authorizeKey]
+    private static let typedTables: Set<String> = [Setting.table, Triggers.table, Binding.table, usesKey, authorizeKey, authorsKey]
     private static let namedTables: Set<String> = [Action.table, Event.table]
     static let appKeys: Set<String> = ["edits", "starts"]
     static let limit = 65_536
@@ -36,6 +37,7 @@ public struct Manifest: Equatable, Sendable {
         var authorizedHosts: [AuthorizedHost: String] = [:]
         var listed: [SpotUse: [String: String]] = [:]
         var lists: Set<String> = []
+        var authors: [String: String] = [:]
 
         mutating func take(_ table: [(String, ConfigDocument.Value?)]) throws {
             for (name, value) in table {
@@ -46,6 +48,7 @@ public struct Manifest: Equatable, Sendable {
                     try takeUses(pairs.sorted { $0.key < $1.key })
                     continue
                 }
+                if key == Manifest.authorsKey { throw SpotError.fault(Manifest.authorsFault) }
                 if key == Manifest.floatAtKey, case .string(let place) = value, !Manifest.floatPlaces.contains(place) {
                     throw SpotError.fault("\(Manifest.fileName): float-at takes \"pointer\" or \"text-cursor\", such as float-at = \"text-cursor\".")
                 }
@@ -120,6 +123,8 @@ public struct Manifest: Equatable, Sendable {
 
     static let authorizeFault = "\(fileName): [authorize] moved into [uses.network]. Give the site { why = \"…\", authorize = true }, such as \"openspot.sh\" = { why = \"Reads your team's usage.\", authorize = true }."
 
+    static let authorsFault = "\(fileName): [authors] gives each author's account ID, such as alice = \"5e29…cd51\", 64 characters of 0–9 and a–f. `openspot author add` writes it."
+
     static let usesFault = "\(fileName): uses is a table of why your spot needs each use, such as [uses] with screen = \"Takes the picture you send.\""
 
     public let isWritten: Bool
@@ -149,6 +154,7 @@ public struct Manifest: Equatable, Sendable {
     public let reasons: [String: String]
     public let authorizedHosts: [AuthorizedHost: String]
     public let listed: [SpotUse: [String: String]]
+    public let authors: [String: String]
     public let main: String?
     public let remoteSpot: RemoteSpot?
     let localKeys: [String]
@@ -221,6 +227,7 @@ public struct Manifest: Equatable, Sendable {
         reasons = script.reasons
         authorizedHosts = script.authorizedHosts
         listed = script.listed
+        authors = script.authors
         main = text(Self.mainKey)
         protocolVersion = text(Self.protocolKey)
         written = script.written
@@ -313,6 +320,11 @@ public struct Manifest: Equatable, Sendable {
             } else if path.count == 2, path[0] == usesKey, let use = SpotUse(rawValue: path[1]), listedUses.contains(use) {
                 script.written.append(usesKey)
                 try script.takeListed(use, section.keys.map { ($0, section[$0]) })
+            } else if path == [authorsKey] {
+                for key in section.keys {
+                    guard case .string(let account)? = section[key], AccountChain.isID(account) else { throw SpotError.fault(authorsFault) }
+                    script.authors[Self.path(key).joined(separator: ".")] = account
+                }
             } else if path == [authorizeKey] {
                 throw SpotError.fault(authorizeFault)
             } else if path == [Binding.table] {

@@ -422,6 +422,88 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(author.mine["cups"]?.ownership, .yours)
     }
 
+    private func team() async throws -> (carol: String, first: StoreRelease) {
+        let carol = AccountRecord(key: try DemoAccount.carol.key(), isBackedUp: true, handle: "carol")
+        try places("carol").account.keep(carol)
+        let id = try XCTUnwrap(carol.account)
+        let added = try await call(["author", "add", "cups", id, "--yes"], on: "author")
+        XCTAssertEqual(added.code, 0, added.errors)
+        let first = try await approved()
+        for mac in ["carol", "reader"] { _ = try await call(["store", "get", "cups", "--yes"], on: mac) }
+        return (id, first)
+    }
+
+    private func edit(_ words: String, on mac: String) throws {
+        try Data("#!/bin/sh\necho 'title=\(words)'\n".utf8).write(to: spots(of: mac).appendingPathComponent("cups.spot/cups.sh"))
+    }
+
+    func testAnAuthorPublishesTheNextVersionOfTheOwnersSpotAndPeopleTakeItAsAnUpdate() async throws {
+        let (_, first) = try await team()
+        try edit("Carol's cups", on: "carol")
+
+        let update = try await approve(publish("cups", on: "carol"))
+        let listed = try await listed(on: "reader")
+        let taken = try await call(["store", "update"], on: "reader")
+
+        XCTAssertEqual(update.last.version, 2)
+        XCTAssertEqual(SpotListing(update), SpotListing(first))
+        XCTAssertEqual(listed, ["cups"])
+        XCTAssertEqual(taken.code, 0, taken.errors)
+        XCTAssertEqual(SpotProof(installedIn: spots(of: "reader").appendingPathComponent("cups.spot"))?.version, 2)
+        let owner = Store(places: places("carol"))
+        await owner.read()
+        XCTAssertEqual(owner.mine["cups"]?.ownership, .yours)
+    }
+
+    func testTheOwnerReadsAnAuthorsReleaseAmongItsOwnAndPublishesTheUnchangedSpotWithNoFault() async throws {
+        _ = try await team()
+        try edit("Carol's cups", on: "carol")
+        let update = try await publish("cups", on: "carol")
+        let places = places("author")
+        let own = OwnReleases(store: places.defaultStore(in: places.config.read()), network: try XCTUnwrap(places.network), account: Account(store: places.account, allows: { _ in false }))
+
+        let waiting = try await own.read().first
+        _ = try await approve(update)
+        _ = try await self.listed(on: "author")
+        try FileManager.default.removeItem(at: spots(of: "author").appendingPathComponent("cups.spot"))
+        _ = try await call(["store", "get", "cups", "--yes"], on: "author")
+        let again = try await call(["spot", "publish", "cups", "--store"], on: "author")
+
+        XCTAssertEqual(waiting?.version, 2)
+        XCTAssertEqual(waiting?.status, .waiting)
+        XCTAssertEqual(again.code, 0, again.errors)
+        XCTAssertEqual(again.output, "Cups Version 2 is already in relay.openspot.sh. Its event is \(update.id).\n")
+        XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 2)
+    }
+
+    func testAnAuthorCannotChangeTheListOfAuthors() async throws {
+        let (carol, _) = try await team()
+        let folder = spots(of: "carol").appendingPathComponent("cups.spot")
+
+        let refused = try await call(["author", "remove", "cups", carol], on: "carol")
+        try Manifest.remove(author: carol, in: folder)
+        let published = try await call(["spot", "publish", "cups", "--store"], on: "carol")
+
+        let alice = try XCTUnwrap(places("author").account.record()?.account)
+        XCTAssertEqual(refused.errors, "Only @alice·\(AccountChain.suffix(of: alice)), who owns Cups, changes its authors.\n")
+        XCTAssertEqual(published.code, 1)
+        XCTAssertTrue(published.errors.hasPrefix("Only @alice·\(AccountChain.suffix(of: alice)), who owns Cups, changes its authors."), published.errors)
+    }
+
+    func testASignedForkIsYoursToPublish() async throws {
+        _ = try await approved()
+        _ = try await call(["store", "get", "cups", "--yes"], on: "reader")
+        try places("reader").account.keep(AccountRecord(key: DemoAccount.carol.key(), isBackedUp: true, handle: "carol"))
+        try change("cups", to: "Carol's cups", on: "reader")
+        let folder = root.appendingPathComponent("signed", isDirectory: true)
+        let signed = try await call(["spot", "publish", "cups", folder.path], on: "reader")
+        XCTAssertEqual(signed.code, 0, signed.errors)
+
+        let fork = try await call(["spot", "publish", folder.appendingPathComponent("cups.spot").path, "--store"], on: "reader")
+
+        XCTAssertEqual(fork.code, 0, fork.errors)
+    }
+
     func testAnEditedSpotOfAnotherAccountPublishesAsAFork() async throws {
         _ = try await approved()
         _ = try await call(["store", "get", "cups", "--yes"], on: "reader")

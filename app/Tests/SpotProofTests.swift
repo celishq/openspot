@@ -14,9 +14,9 @@ final class SpotProofTests: XCTestCase {
         [Release.File(path: "cups.sh", contents: Data(text.utf8), isExecutable: true), Release.File(path: "spot.toml", contents: Data("title = \"Cups\"\n".utf8), isExecutable: false)]
     }
 
-    private func release(_ proof: SpotProof?, _ account: AccountChain, _ key: AccountKey, _ text: String, handle: String) throws -> SpotProof {
+    private func release(_ proof: SpotProof?, _ account: AccountChain, _ key: AccountKey, _ text: String, handle: String, authors: [String] = []) throws -> SpotProof {
         let version = (proof?.releases.count ?? 0) + 1
-        let release = try Release.sign(files(text), spot: "k3j9", version: version, account: account.id, handle: handle, parent: proof?.last.id, readme: "", by: key, at: Date(timeIntervalSince1970: 100))
+        let release = try Release.sign(files(text), spot: "k3j9", version: version, account: account.id, handle: handle, parent: proof?.last.id, readme: "", authors: authors, by: key, at: Date(timeIntervalSince1970: 100))
         return try proof?.adding(release, by: account) ?? SpotProof(accounts: [account], releases: [release])
     }
 
@@ -119,6 +119,48 @@ final class SpotProofTests: XCTestCase {
         XCTAssertEqual(update.owner.id, alice.id)
         XCTAssertEqual(update.version, 3)
         XCTAssertNil(update.fork)
+    }
+
+    func testAnAuthorThatTheOwnerNamedSignsTheNextVersionOfTheOwnersSpot() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+        let bob = try AccountChain.begin(with: key(bobWords))
+        let installed = try release(nil, alice, key(aliceWords), "1", handle: "alice", authors: [bob.id])
+
+        let update = try SpotProof(text: release(installed, bob, key(bobWords), "2", handle: "bob").text)
+
+        XCTAssertEqual(update.owner.id, alice.id)
+        XCTAssertNil(update.fork)
+        XCTAssertEqual(update.relation(to: installed.last.id, of: alice.id), .next)
+        XCTAssertEqual(update.lines.first, "Signed by @bob·\(bob.suffix), account \(bob.id)")
+        XCTAssertEqual(update.lines.last, "Owned by @alice·\(alice.suffix), account \(alice.id)")
+        XCTAssertEqual(update.authors().map(\.account), [alice.id, bob.id])
+        XCTAssertTrue(update.accepts(alice.id))
+        XCTAssertTrue(update.accepts(bob.id))
+        XCTAssertFalse(update.accepts(nil))
+    }
+
+    func testAnAuthorNamesNoOtherAuthorAndForksTheSpotOnceTheOwnerDropsIt() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+        let bob = try AccountChain.begin(with: key(bobWords))
+        let carol = try AccountChain.begin(with: DemoAccount.carol.key())
+        let second = try release(release(nil, alice, key(aliceWords), "1", handle: "alice", authors: [bob.id]), bob, key(bobWords), "2", handle: "bob", authors: [bob.id, carol.id])
+        let third = try release(second, alice, key(aliceWords), "3", handle: "alice")
+
+        XCTAssertEqual(second.named, [bob.id])
+        XCTAssertEqual(try release(second, carol, DemoAccount.carol.key(), "3", handle: "carol").owner.id, carol.id)
+        let fork = try release(third, bob, key(bobWords), "4", handle: "bob")
+        XCTAssertEqual(fork.owner.id, bob.id)
+        XCTAssertEqual(fork.fork?.version, 3)
+        XCTAssertTrue(third.follows(second))
+        XCTAssertFalse(fork.follows(third))
+    }
+
+    func testAReleaseThatNamesAnAuthorByAnythingButAnAccountIDIsRefused() throws {
+        let alice = try AccountChain.begin(with: key(aliceWords))
+
+        XCTAssertThrowsError(try release(nil, alice, key(aliceWords), "1", handle: "alice", authors: ["bob"])) {
+            XCTAssertEqual(($0 as? SpotError)?.reason, "A release names an author that is not an account ID.")
+        }
     }
 
     func testAReleaseOfAReplacedKeyCountsOnlyWhenALaterReleaseVouchesForIt() throws {

@@ -74,16 +74,16 @@ final class FakeRelay: Relay {
         let isAdmin = key.map(admins.contains) ?? false
         let all = kept.withLock { $0 }
         let labels = StoreLabels(all.filter { $0.kind == StoreLabel.kind })
-        let author = { (release: String) in all.first { $0.id == release }?.publicKey }
+        let isOwn = { (release: NostrEvent) in release.publicKey == key || (try? StoreRelease(event: release))?.proof.owner.current == key }
         return all.filter { event in
             guard filter.matches(event), !isAdmin else { return isAdmin && filter.matches(event) }
             switch event.kind {
             case StoreRelease.kind:
-                return event.publicKey == key || (try? StoreRelease(event: event)).map { labels.status(of: $0) == .approved } == true
+                return isOwn(event) || (try? StoreRelease(event: event)).map { labels.status(of: $0) == .approved } == true
             default:
                 switch StoreLabel(event) {
                 case .removal(let listing, _)?: return Self.newest(listing, in: all)?.proof.owner.current == key
-                case .verdict(.rejected, let release)?: return author(release) == key
+                case .verdict(.rejected, let release)?: return all.first { $0.id == release }.map(isOwn) ?? false
                 default: return true
                 }
             }

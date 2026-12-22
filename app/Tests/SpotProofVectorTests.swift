@@ -28,6 +28,22 @@ final class SpotProofVectorTests: XCTestCase {
         XCTAssertEqual(files("3").map(\.hash), [FileHash.name(of: Data("#!/bin/sh\necho 3 cups\n".utf8)), FileHash.name(of: Data("id = \"k3j9q2m8x7\"\ntitle = \"Cups\"\nshare = [\"cups.sh\"]\n".utf8))])
     }
 
+    func testEachVectorOfAuthorsNamesTheOwnerAndTheAuthorsThatItSays() throws {
+        struct Vector: Decodable {
+            let name, proof, owner: String
+            let named: [String]
+        }
+        let lines = try String(contentsOf: vectors.appendingPathComponent("authors.jsonl"), encoding: .utf8).split(separator: "\n")
+        let found = try lines.map { try JSONDecoder().decode(Vector.self, from: Data($0.utf8)) }
+
+        XCTAssertEqual(found.count, 7)
+        for vector in found {
+            let proof = try SpotProof(text: vector.proof)
+            XCTAssertEqual(proof.owner.id, vector.owner, vector.name)
+            XCTAssertEqual(proof.named, vector.named, vector.name)
+        }
+    }
+
     func testEachLineOfTheVectorProofChangedByOneCharacterFails() throws {
         let lines = try String(contentsOf: vectors.appendingPathComponent("proof.jsonl"), encoding: .utf8).split(separator: "\n").map(String.init)
         for index in lines.indices {

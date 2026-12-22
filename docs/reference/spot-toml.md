@@ -36,6 +36,7 @@ The file has these parts:
 | [`[bindings]`](#bindings)         | The other spots it calls or hears.        |
 | [`[events.<name>]`](#eventsname)  | The events it sends.                      |
 | [`[on]`](#on)                     | When it runs on its own.                  |
+| [`[authors]`](#authors)           | Who else may publish it.                  |
 
 [`openspot schema`](commands-build.md#schema) prints its JSON Schema for your editor. Openspot skips a key it doesn't
 know; see [Versions](protocol.md#versions).
@@ -204,7 +205,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | Use           | Lets your spot | Calls it opens | macOS asks for | Also |
 | ------------- | -------------- | -------------- | -------------- | ---- |
 | `app`         | Quit or update Openspot, and change its theme, setup, keys or menu bar. | `app quit`, `app restart`, `state backup`, `state restore`, `update check`, `update install`, `theme new`, `theme duplicate`, `theme rename`, `theme delete`, `theme open`, `theme reload`, `theme use`, `setup list`, `setup use`, `setup new`, `setup rename`, `setup delete`, `setup clean`, `setup share`, `panel open`, `panel close`, `panel reset`, `panel type`, `panel key`, `panel press`, `alias list`, `alias add`, `alias remove`, and `setting set` of `menubar`, `open`, `float`, `alias`, `key.<action>` or of the spot `openspot` | Nothing | |
-| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, `action add`, `remove` or `list` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
+| `spots`       | Add, remove, change and run other spots, and read their logs, timelines and settings. | `spot add`, `spot remove`, `spot allow`, `spot edit`, `spot prompt`, `spot share`, `spot delete`, `spot new`, `spot build`, `spot test`, `spot run`, `spot stop`, `spot log`, `spot publish`, `author add`, `author remove`, `access grant`, `store list`, `store get`, `store update`, `store revert`, `store add`, `store proposed`, `store releases`, `store approve`, `store reject`, `store remove`, `setting list`, `setting remove`, `setting get`, `set` or `change` of another spot, `action add`, `remove` or `list` of another spot, and `timeline list` of another spot or of every spot | Nothing | |
 | `screen`      | Take a screenshot. | `screen sources`, `screen shot` | Screen Recording for `screen shot` | |
 | `record`      | Record the screen. | `screen record start`, `screen record stop`, `screen record status` | Screen Recording; Camera, Microphone or Input Monitoring when a recording takes the camera, the microphone or the keys and clicks | |
 | `windows`     | Read and move the windows of other apps. | `window frame`, `window move`, `window list` | Accessibility | Your spot may list `openspot.window.open` and `openspot.window.close` in `[on]`. |
@@ -562,6 +563,21 @@ Some events take a value in place of `true`:
 - `"openspot.cache.<name>"` takes an age, a number with `s`, `m`, `h` or `d`, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md).
 - `"openspot.calendar.change"` and `"openspot.reminders.change"` take `{ days = 30 }`, how many days ahead your spot
   reads, where day 1 is today. `true` means 14 days. Openspot watches the most days that any spot names.
+
+## [authors]
+
+`[authors]` names the accounts that may publish the next version of your spot, beside you:
+
+```toml
+[authors]
+alice = "5e297f06b331235ea62f9854d099835e0725e09a0e12fae0c9135b7ea62ccd51"
+```
+
+- Each value is an account ID. A handle can move to another account, and an account ID can't. The key is only a name for
+  people who read the file.
+- [`openspot author add`](commands-spots.md#author-add) finds the ID of a handle and writes the line.
+- The list counts once you sign a release with it. [Who owns the spot](spot-file.md#who-owns-the-spot) says what an author
+  can do.
 
 ## Words Openspot calls
 
