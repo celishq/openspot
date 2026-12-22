@@ -37,16 +37,6 @@ icon=video
 title=Join
 class=hidden wide:flex square:flex shrink-0
 
-button=call-join:event:e1
-parent=items
-scope=spot
-title=Join call
-
-button=call-copy:event:e1
-parent=items
-scope=spot
-title=Copy Call Link
-
 box=list
 class=hidden strip:flex square:flex large:flex gap-0.5 grow
 
