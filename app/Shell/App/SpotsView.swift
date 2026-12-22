@@ -7,6 +7,7 @@ struct SpotsView: View {
     var drawsMenu = true
     var isLibrary = false
     @Environment(\.spotMoves) private var moves
+    @Environment(\.lookIncoming) private var incoming
     @State private var fade = SpotScrollFade()
     @State private var scroll = ScrollPosition()
     @State private var dropTarget: String?
@@ -82,7 +83,7 @@ struct SpotsView: View {
                     .onTapGesture { model.leaveMenu() }
             }
         }
-        .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model))
+        .onDrop(of: [.fileURL], delegate: SpotAddDrop(model: model, incoming: incoming))
         .contentShape(Rectangle().inset(by: model.isHubOpen ? SpotTokens.halo - SpotTokens.cornerMark : 0))
         .coordinateSpace(.spotWindow)
         .allowsHitTesting(!model.transition.isMoving)

@@ -5,6 +5,7 @@ struct HubSpotFrames: View {
     let model: SpotsModel
     let entry: SpotsModel.Entry
     let width: CGFloat
+    let incoming: LookIncoming
 
     var body: some View {
         let room = max(width - 2 * SpotTokens.hubMargin, SpotTokens.width(columns: 1))
@@ -73,6 +74,7 @@ struct HubSpotFrames: View {
                 .overlay(alignment: .topLeading) { CardStickerTaps(model: model, id: entry.id, frame: frame, room: CGRect(origin: .zero, size: box)) }
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: box.width * scale, height: box.height * scale, alignment: .topLeading)
+                .overlay { LookDropMark(model: model, incoming: incoming, frame: frame, radius: radius * scale) }
                 .padding(2 * SpotTokens.pageLookRing)
                 .background {
                     if isPicked {

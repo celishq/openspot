@@ -25,6 +25,70 @@ final class LookStudioTests: PanelCase {
         model.openHub(at: .settings)
     }
 
+    func testAStickerDroppedOnThePanelLiesWhereItWasDropped() async throws {
+        try await arrange()
+        XCTAssertTrue(model.openSettings(at: .look))
+
+        await studio.drop(try sea(), as: .stickers, at: CGPoint(x: 125, y: 250), in: [nil: CGRect(x: 100, y: 200, width: 100, height: 100)])
+
+        let sticker = try XCTUnwrap(worn.panel?.stickers.last)
+        XCTAssertEqual([sticker.x, sticker.y], [0.25, 0.5])
+        XCTAssertEqual(sticker.part, .panel)
+        XCTAssertEqual(model.lookSticker, sticker.id)
+    }
+
+    func testAStickerDroppedWithOneSizePickedLiesOnThatSizeAlone() async throws {
+        try await arrange()
+        _ = await studio.edit(spot: "a")
+        let frame = try XCTUnwrap(model.lookFrame)
+        await studio.apply(alone: true)
+
+        await studio.drop(try sea(), as: .stickers, at: CGPoint(x: 10, y: 80), in: [frame: CGRect(x: 0, y: 0, width: 100, height: 100)])
+
+        let sticker = try XCTUnwrap(worn.levels["a@\(frame.name)"]?.stickers?.last)
+        XCTAssertEqual([sticker.on(frame).x, sticker.on(frame).y], [0.1, 0.8])
+        XCTAssertFalse(sticker.on(frame).hidden)
+        XCTAssertTrue(LookFrame.fitted.filter { $0 != frame }.allSatisfy { sticker.on($0).hidden })
+        XCTAssertNil(worn.levels["a"])
+        XCTAssertEqual(worn.panel?.stickers ?? [], [])
+    }
+
+    func testAStickerDroppedWithAllSizesPickedLiesOnEverySize() async throws {
+        try await arrange()
+        _ = await studio.edit(spot: "a")
+        await studio.apply(alone: false)
+
+        await studio.drop(try sea(), as: .stickers, at: .zero, in: [:])
+
+        let sticker = try XCTUnwrap(worn.levels["a"]?.stickers?.last)
+        XCTAssertTrue(LookFrame.fitted.allSatisfy { !sticker.on($0).hidden })
+    }
+
+    func testAPictureDroppedOnAPickedSpotDressesThatSpotAlone() async throws {
+        try await arrange()
+        _ = await studio.edit(spot: "a")
+        await studio.apply(alone: false)
+
+        await studio.drop(try sea(), as: .pictures, at: .zero, in: [:])
+
+        XCTAssertEqual(worn.skin(of: .card("a")).picture?.lastPathComponent, "Sea.png")
+        XCTAssertNil(worn.panel?.picture)
+        XCTAssertNotEqual(worn.skin(of: .card("b")).picture?.lastPathComponent, "Sea.png")
+    }
+
+    func testAPictureDroppedWithOneSizePickedDressesThatSizeAlone() async throws {
+        try await arrange()
+        _ = await studio.edit(spot: "a")
+        let frame = try XCTUnwrap(model.lookFrame)
+        await studio.apply(alone: true)
+
+        await studio.drop(try sea(), as: .pictures, at: .zero, in: [:])
+
+        XCTAssertEqual(worn.skin(of: .card("a", on: frame)).picture?.lastPathComponent, "Sea.png")
+        XCTAssertNil(worn.levels["a"])
+        XCTAssertNil(worn.panel?.picture)
+    }
+
     func testASwitchOfSetupWearsTheSkinOfItsTheme() async throws {
         try await arrange()
         var skin = Skin(in: try temporaryFolder())

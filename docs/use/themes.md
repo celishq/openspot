@@ -22,7 +22,9 @@ shows what the panel shows until you change it, and a size shows what its spot s
 
 ## Place a sticker
 
-Click a sticker under Stickers, or add one from your Mac.
+Click a sticker under Stickers, or add one from your Mac. You can also drag a file onto the
+preview: a photo becomes the picture, and a cut-out picture or a GIF becomes a sticker where you drop it. It goes to what
+you edit: the panel, a spot, or one size of it. While Stickers is open, each file becomes a sticker.
 
 - To move a sticker, drag it, or press the arrow keys. To change its size, pinch, and to turn it, rotate on the trackpad.
 - To delete a sticker, click it, then press ⌫ or click its cross.

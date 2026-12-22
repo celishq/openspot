@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HubCanvasView: View {
     let model: SpotsModel
+    @State private var incoming = LookIncoming()
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -19,11 +20,15 @@ struct HubCanvasView: View {
                     ZStack(alignment: .topLeading) {
                         SpotsView(model: model, drawsMenu: false, isLibrary: true)
                             .environment(\.spotWearsSkin, true)
+                            .environment(\.lookIncoming, incoming)
                             .animation(nil) { $0.spotShown(!model.isPanelOverHub) }
                             .disabled(model.isPanelOverHub)
                             .id(SpotLoadedTheme.shared.layout)
                         if model.isLookShown, !model.isPanelOverHub {
                             HubStickers(model: model, shelf: model.lookStudio.shelf)
+                            LookDropMark(model: model, incoming: incoming, frame: nil, radius: SpotTokens.cardRadius)
+                                .frame(width: SpotSkinPanel.size.width, height: SpotSkinPanel.size.height)
+                                .offset(x: SpotTokens.halo, y: SpotTokens.halo)
                         }
                     }
                     .environment(\.colorScheme, model.isLookShown ? LookScheme.shared.colorScheme(over: colorScheme) : colorScheme)
@@ -43,12 +48,13 @@ struct HubCanvasView: View {
         .allowsHitTesting(framed == nil)
         .overlay {
             if let framed {
-                HubSpotFrames(model: model, entry: framed, width: canvas.pane.width)
+                HubSpotFrames(model: model, entry: framed, width: canvas.pane.width, incoming: incoming)
                     .environment(\.spotWearsSkin, true)
                     .environment(\.colorScheme, LookScheme.shared.colorScheme(over: colorScheme))
             }
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] in model.keepCanvas(pane: $0) }
+        .onDrop(of: [.fileURL], delegate: LookCanvasDrop(model: model, incoming: incoming))
         .gesture(MagnifyGesture().onEnded { [model] in
             guard abs($0.magnification - 1) > SpotTokens.hubPinchStep else { return }
             model.zoomCanvas(closer: $0.magnification > 1)

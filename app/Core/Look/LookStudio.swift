@@ -4,7 +4,7 @@ import Observation
 @MainActor @Observable
 public final class LookStudio {
     public let shelf: ThemeShelf
-    @ObservationIgnored private unowned let model: SpotsModel
+    @ObservationIgnored unowned let model: SpotsModel
 
     init(model: SpotsModel) {
         self.model = model

@@ -32,7 +32,7 @@ struct LookFileDrop: ViewModifier {
             }
     }
 
-    private static func isPicture(_ url: URL) -> Bool {
+    static func isPicture(_ url: URL) -> Bool {
         url.isFileURL && UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
     }
 }

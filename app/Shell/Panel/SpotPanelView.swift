@@ -8,6 +8,7 @@ struct SpotPanelView: View {
     let openID: String?
     let push: SheetPush?
     @Binding var dropTarget: String?
+    @Environment(\.lookIncoming) private var incoming
 
     struct Card: Identifiable {
         let id: String
@@ -86,7 +87,7 @@ struct SpotPanelView: View {
         .frame(width: frame.width, height: height, alignment: .topLeading)
         .contentShape(Rectangle())
         .modifier(SpotPointerMove(at: { model.point(at: .panel($0)) }, hover: { SpotSkinHands.shared.move(to: $0, in: model) }))
-        .onDrop(of: [.fileURL], delegate: SpotPanelDrop(model: model, target: $dropTarget))
+        .onDrop(of: [.fileURL], delegate: SpotPanelDrop(model: model, incoming: incoming, target: $dropTarget))
     }
 
     private func motion(of placement: SpotPlacement, at place: CGRect, id: String) -> SpotPushedCard {

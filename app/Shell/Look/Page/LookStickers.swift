@@ -31,30 +31,6 @@ struct LookStickers: View {
     }
 
     private func add(_ url: URL) async {
-        guard let spot else {
-            await model.lookStudio.aimAtPanel()
-            let isAdded = await shelf.addSticker(url, part: .panel, x: SkinSticker.middle, y: SkinSticker.middle)
-            await shelf.refresh()
-            if isAdded { open(shelf, onCard: false) }
-            return
-        }
-        await model.lookStudio.aim(at: LookTarget(spot))
-        let isAdded = await shelf.addSticker(url, part: .cards, x: SkinSticker.middle, y: SkinSticker.middle, on: frame(of: spot))
-        await shelf.refresh()
-        if isAdded { open(shelf, onCard: true) }
-    }
-
-    private func frame(of spot: String) -> LookFrame? {
-        let id = LookTarget(spot).spot ?? spot
-        if model.lookCard == id {
-            guard model.lookStudio.isAlone, let frame = model.lookFrame, frame != .menu else { return nil }
-            return frame
-        }
-        return model.visible.first { $0.id == id }.map { .card($0.size) }
-    }
-
-    private func open(_ shelf: ThemeShelf, onCard: Bool) {
-        guard let added = shelf.skin?.stickers.last else { return }
-        model.pickSticker(added.id, onCard: onCard)
+        await model.lookStudio.add(sticker: url, to: LookTarget(spot))
     }
 }
