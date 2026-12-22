@@ -60,8 +60,8 @@ final class AlertsTests: PanelCase {
         model.visible.firstIndex { $0.id == "alerts" }.flatMap { index in model.placements.first { $0.index == index } }
     }
 
-    private func openPanel() async throws {
-        takeCalls()
+    private func openPanel(mac: Mac = Mac()) async throws {
+        takeCalls(mac: mac)
         await model.reload()
         model.isShown = true
         model.panelWillShow()
@@ -437,6 +437,17 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(model.openItems?.shown.map(\.run) ?? [], [])
         XCTAssertEqual(sheetPart("settings")?.key, ActionKey(text: "cmd+return"))
         XCTAssertEqual(run?.panel?.tree.node("copy")?.block.value("data.command"), #"openspot spot run alerts add title="Done""#)
+    }
+
+    func testCopyClosesThePanelAndSaysCopied() async throws {
+        try await openPanel(mac: Mac(clipboard: FakeClipboard()))
+        model.press("alerts")
+        try await wait("the guide") { self.sheetPart("copy") != nil }
+
+        model.pressPart(try XCTUnwrap(sheetPart("copy")))
+
+        try await wait("the toast") { self.model.toasts.queue.contains { $0.note.words == "Copied." } }
+        try await wait("the panel closes") { self.host.dismissals == 1 }
     }
 
     func testTheSheetListsTheAsksThenTheTellsEachWithItsTime() async throws {

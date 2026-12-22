@@ -166,7 +166,7 @@ public final class SettingsBook {
 
     private func lacks(_ place: SettingsPlace) -> Bool {
         switch place {
-        case .row(let item): rows.row(item) == nil
+        case .row(let item), .adding(let item): rows.row(item) == nil
         case .page(.spotOf(let id)): spots.standing(id) == nil
         case .search, .page: false
         }

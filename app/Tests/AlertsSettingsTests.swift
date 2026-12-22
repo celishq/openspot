@@ -34,6 +34,17 @@ final class AlertsSettingsTests: PanelCase {
         configFolder.appendingPathComponent("data/alerts/channels.json")
     }
 
+    func testTheAddPlaceOpensSettingsOnTheNameOfANewChannel() async throws {
+        model.closeHub()
+        model.settingsBook.settingItems = [:]
+
+        model.openSettings(at: try XCTUnwrap(SettingsPlace(place: "add/alerts/channels")))
+
+        try await wait("the name form") { self.model.settingsForm != nil }
+        XCTAssertEqual(model.settingsForm?.draft.form.fields.map(\.name), ["name"])
+        XCTAssertEqual(model.settingsForm?.entry.id, "alerts")
+    }
+
     private func names() throws -> [String] {
         let list = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]]
         return list?.compactMap { $0["name"] as? String } ?? []

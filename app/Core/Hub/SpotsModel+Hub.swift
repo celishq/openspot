@@ -317,6 +317,9 @@ extension SpotsModel {
                 hub.open(picking: tab == .spots ? row.spot : Self.item(of: row.spot == ReservedSetting.appSpot ? row.section ?? .general : .general), in: tab)
                 takePick()
                 settingsBook.point(at: row)
+            case .adding(let item):
+                showSettings(at: .row(item))
+                if let row = settingsBook.rows.row(item) { openNewItem(of: row) }
             case .search(let words):
                 hub.show(tab)
                 searchHub(words)
@@ -327,7 +330,7 @@ extension SpotsModel {
     func hubTab(of place: SettingsPlace) -> HubTab {
         switch place {
         case .page(.top(.attention)), .page(.spotOf): .spots
-        case .row(let item):
+        case .row(let item), .adding(let item):
             settingsBook.rows.row(item).map { $0.spot != ReservedSetting.appSpot && settingsBook.spots.standing($0.spot) != nil } == true ? .spots : .settings
         case .page, .search: .settings
         }

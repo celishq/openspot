@@ -515,8 +515,8 @@ function pageBlocks(alert) {
 /** The command that sends an alert from this Mac. */
 const macCommand = 'openspot spot run alerts add title="Done"'
 
-/** The action that opens the channels in Settings. */
-const openChannels = "app settings --at spot/alerts"
+/** The action that opens Settings on the name of a new channel. */
+const openChannels = "app settings --at add/alerts/channels"
 
 /** The sheet with no alert, in the form of the empty page of Setups: a heading, what a program can do with an alert, a
  * button that opens the channels, and one that copies the command that sends an alert from this Mac. */
@@ -531,7 +531,7 @@ function guide() {
     ] })) },
     { box: "end", class: "card:hidden gap-inner pt-4", children: [
       { button: "settings", class: "bg-accent", title: "Add a Channel…", shortcut: "cmd+return", action: openChannels, close: "false" },
-      { button: "copy", title: "Copy a Command for This Mac", "data.command": macCommand, close: "false" },
+      { button: "copy", title: "Copy a Command for This Mac", "data.command": macCommand },
     ] },
   ]
 }
@@ -913,6 +913,7 @@ export default {
   },
   async copy(input, env) {
     await env.clipboard.copy(undefined, { stdin: input.command ?? input["openspot.item.data.command"] })
+    await env.notify("Copied.")
   },
   async "channel-remove"(input, env) {
     const id = input["openspot.item"]

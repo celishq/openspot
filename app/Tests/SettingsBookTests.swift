@@ -316,7 +316,7 @@ final class SettingsBookTests: PanelCase {
     }
 
     func testEachPlaceReadsBackFromItsWords() {
-        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .page(.top(.keyboard)), .row("openspot/panel-key"), .search("screen rec")]
+        let places: [SettingsPlace] = [.access, .accessOf(.screen), .spotOf("tools/a"), .look, .account, .general, .page(.top(.keyboard)), .row("openspot/panel-key"), .adding("alerts/channels"), .search("screen rec")]
 
         XCTAssertEqual(places.map { SettingsPlace(place: $0.place) }, places)
         XCTAssertNil(SettingsPlace(place: "access/nothing"))
