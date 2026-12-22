@@ -83,6 +83,7 @@ The frames the Store draws for the spot, with made-up data, such as `samples/1-s
 - It holds 2 to 4 samples.
 - The number orders them, and the words after it are the caption.
 - The Store shows the first as the card.
+- A `value` or an `icon` of a sample can name an image of your spot's folder, such as `value=looks/Sticker.jpg`.
 - Openspot draws a sample and runs none of the spot's code.
 
 ## Keys
@@ -360,6 +361,7 @@ A setting's table takes these keys:
 | `icon`        | The icon of its row.                                        |
 | `default`     | Its value until people choose one. Not for a list.          |
 | `options`     | The values of a `choice`. A `choice` needs one at least.    |
+| `pictures`    | For a `choice`: a folder of your spot with a picture of each option, named by the option, such as `looks/Sticker.jpg`, with `-` for a `/`. Settings then shows the pictures in place of a menu. |
 | `takes`       | The kinds of file that a `file` or `[file]` setting takes, as [`takes`](#actionsid) of an action does. `["app"]` picks apps, starting in Applications. |
 
 A setting with neither a value nor a `default` sends no line.

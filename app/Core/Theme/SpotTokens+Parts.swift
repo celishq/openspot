@@ -444,6 +444,13 @@ extension SpotTokens {
     public static let pageLookRing: CGFloat = 2
     public static let pageLookColumns = 4
     public static let pageLookDash: [CGFloat] = [5, 4]
+    public static let pagePictureWidth: CGFloat = 128
+    public static let pagePictureHeight: CGFloat = 144
+    public static let pageStagePictureHeight: CGFloat = 300
+    public static let pagePictureCorner: CGFloat = 10
+    public static let pagePictureGap: CGFloat = 12
+    public static let pagePictureName: CGFloat = 6
+    public static let pagePictureRingGap: CGFloat = 3
     public static let pageWishLines = 3
     public static let filePreviewSize = CGSize(width: 640, height: 760)
     public static let pageSheetWidth: CGFloat = 460

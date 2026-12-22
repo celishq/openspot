@@ -132,6 +132,17 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertEqual(findings.map(\.fault), ["Song has [on] music.track, which names no binding music. Add it to [bindings], such as music = { spot = \"<id>\" }"])
     }
 
+    func testAnOptionWithNoPictureIsAFaultThatNamesTheFile() async throws {
+        try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("notes"), toml: "[settings]\nlook = { type = 'choice', options = ['Paper', 'Ink'], pictures = 'looks' }")
+        let looks = folder.spotFile("notes").deletingLastPathComponent().appendingPathComponent("looks", isDirectory: true)
+        try FileManager.default.createDirectory(at: looks, withIntermediateDirectories: true)
+        try Data([1]).write(to: looks.appendingPathComponent("Paper.jpg"))
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings, [SpotCheck.Finding(spot: "notes", file: looks.appendingPathComponent("Ink.jpg").path, fault: "Notes has no picture of Ink, an option of its setting look. Add looks/Ink.jpg")])
+    }
+
     func testNoFaultIsAnEmptyList() async throws {
         try "#!/bin/sh\necho\n".writeScript(to: folder.spotFile("hello"))
 

@@ -37,7 +37,8 @@ choose one under City. [`[settings]`](../reference/spot-toml.md#settings) lists 
 Each setting is a row on your spot's page in Settings, above its keys. The row shows its `icon`, its `title` and its
 value, or Not set. The type of a setting decides how the row looks, which is why City shows as a menu:
 
-- A `choice` draws a menu of its `options`, and a `bool` draws a switch.
+- A `choice` draws a menu of its `options`, and a `bool` draws a switch. With `pictures`, a `choice` draws a picture of
+  each option, which suits a look, and the picked one stands at the top of your spot's page.
 - A `[file]` draws a list of folders, with a remove button on each and Add Folder….
 - Any other list, such as `[url]`, draws a text field that adds a value and a button that removes the selected one.
   Your spot gets one line for each value.

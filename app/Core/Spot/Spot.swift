@@ -250,7 +250,8 @@ public struct Spot: Equatable, Sendable {
             name: self.name,
             chosen: Set(self.actions.map(\.id)),
             shipsOff: self.isBuiltIn ? nil : self.shipsOff,
-            takesAlias: self.isFound
+            takesAlias: self.isFound,
+            folder: self.folder
         )
         return spot
     }

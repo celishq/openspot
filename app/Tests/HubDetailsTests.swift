@@ -78,6 +78,20 @@ final class HubDetailsTests: PanelCase {
         XCTAssertEqual(HubListItem(id: "clock", kind: .store(answers), title: "Clock", line: "").stage, .card)
     }
 
+    func testAPictureTakesTheStageWhereverTheSpotLivesAndChangesNothingElse() {
+        let picture = URL(fileURLWithPath: "/looks/Paper.jpg")
+        for panel in [PanelMembership.on, .off, .none] {
+            var item = HubListItem(id: "sum", kind: .spot(Spot(id: "sum", name: "Sum", url: folder)), title: "Sum", line: "")
+            item.panel = panel
+            let plain = item
+            item.picture = picture
+
+            XCTAssertEqual(item.stage(isPaneShown: true), .picture(picture))
+            XCTAssertEqual(item.stage, plain.stage)
+            XCTAssertEqual(item.note, plain.note)
+        }
+    }
+
     func testASpotWithNoPlaceAndNoTitledActionWorksInTheBackground() {
         var quiet = Spot(id: "last", name: "Last", url: folder)
         quiet.places = []

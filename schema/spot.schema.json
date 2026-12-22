@@ -321,6 +321,9 @@
           },
           "type" : "array"
         },
+        "pictures" : {
+          "type" : "string"
+        },
         "takes" : {
           "items" : {
             "type" : "string"

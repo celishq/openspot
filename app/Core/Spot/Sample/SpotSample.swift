@@ -22,8 +22,18 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
 
     public static func read(in folder: URL, kinds: [BlockKind] = BlockKind.all, count: Int = .max) -> [SpotSample] {
         files(in: folder).prefix(count).compactMap { url in
-            (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(id: url.lastPathComponent, title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: $0, kinds: kinds)) }
+            (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(id: url.lastPathComponent, title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: placing($0, in: folder), kinds: kinds)) }
         }
+    }
+
+    private static func placing(_ text: String, in folder: URL) -> String {
+        text.components(separatedBy: "\n").map { line in
+            guard let key = ["value=", "icon="].first(where: line.hasPrefix) else { return line }
+            let path = line.dropFirst(key.count)
+            guard path.contains("/"), SpotPackage.isSafe(entry: String(path)) else { return line }
+            let file = folder.appendingPathComponent(String(path))
+            return FileManager.default.fileExists(atPath: file.path) ? key + file.path : line
+        }.joined(separator: "\n")
     }
 
     public static func named(_ name: String, of spot: Spot) -> SpotSample? {

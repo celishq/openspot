@@ -16,6 +16,14 @@ extension SettingsView {
                         SettingsValueTable(row: row, book: book)
                     }
                 }
+            } else if row.kind == .choice, row.pictures != nil {
+                VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
+                    HStack(spacing: SpotTokens.pageValueGap) {
+                        rowTile(row)
+                        titled(row.title, row.detail ?? "")
+                    }
+                    SettingsPictureChoice(row: row, chosen: choice(row))
+                }
             } else {
                 valueLine(row)
             }

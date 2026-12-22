@@ -20,6 +20,17 @@ final class SpotSampleTests: XCTestCase {
         try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
+    func testASampleShowsAPictureOfTheFolderOfItsSpot() throws {
+        let looks = folder.appendingPathComponent("notes.spot/looks", isDirectory: true)
+        try FileManager.default.createDirectory(at: looks, withIntermediateDirectories: true)
+        try Data([1]).write(to: looks.appendingPathComponent("Paper.jpg"))
+        try write("picture=a\nvalue=looks/Paper.jpg\n\npicture=b\nvalue=looks/None.jpg\n\npicture=c\nvalue=../notes.spot/looks/Paper.jpg\n", to: "1-paper.frame", of: "notes")
+
+        let sample = try XCTUnwrap(SpotSample.read(in: folder.appendingPathComponent("notes.spot")).first)
+
+        XCTAssertEqual(sample.frame, Frame(text: "picture=a\nvalue=\(looks.path)/Paper.jpg\n\npicture=b\nvalue=looks/None.jpg\n\npicture=c\nvalue=../notes.spot/looks/Paper.jpg\n", kinds: BlockKind.all))
+    }
+
     func testTheSamplesOfASpotAreItsSavedFramesInTheOrderOfTheirNames() throws {
         let timer = try spot()
         try write("item=b\ntitle=Second\n", to: "2-almost-done.frame")

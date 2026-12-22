@@ -200,4 +200,20 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(SpotUseCall(arguments: ["setting", "list", "--spot", "openspot"], of: "notes")?.use, .spots)
         XCTAssertEqual(SpotUseCall(arguments: ["setting", "list"], of: "openspot/settings")?.use, .spots)
     }
+
+    func testAChoiceWithPicturesGivesTheFileOfEachOption() throws {
+        let manifest = try Manifest(text: "[settings]\nlook = { type = 'choice', options = ['Paper', 'Ink/Wash'], default = 'Paper', pictures = 'looks' }", folder: "/spots")
+        var settings = SpotRows(spot: "notes", fields: manifest.settings, tiles: [], keys: [], defaults: SpotChoices(), name: "")
+        settings.folder = URL(fileURLWithPath: "/spots/notes.spot", isDirectory: true)
+        let row = try XCTUnwrap(settings.rows(in: Config(), secrets: [:]).first { $0.key == "look" })
+
+        XCTAssertEqual(row.picture(of: "Paper")?.path, "/spots/notes.spot/looks/Paper.jpg")
+        XCTAssertEqual(row.picture(of: "Ink/Wash")?.path, "/spots/notes.spot/looks/Ink-Wash.jpg")
+    }
+
+    func testPicturesTakeAFolderOfTheSpotAndOnlyOnAChoice() {
+        for setting in ["{ type = 'text', pictures = 'looks' }", "{ type = 'choice', options = ['A'], pictures = '../looks' }", "{ type = 'choice', options = ['A'], pictures = '/looks' }"] {
+            XCTAssertThrowsError(try Manifest.test("[settings]\nlook = \(setting)", main: "notes.sh"), setting)
+        }
+    }
 }

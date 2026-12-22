@@ -83,6 +83,24 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(book.account?.signedIn, false)
     }
 
+    func testTheStageOfASpotIsThePictureOfTheOptionItsPersonPicked() async throws {
+        try script("notes", toml: "title = 'Notes'\n[settings]\nlook = { type = 'choice', options = ['Paper', 'Ink'], default = 'Paper', pictures = 'looks' }", "echo")
+        try script("plain", toml: "title = 'Plain'\n[settings]\nlook = { type = 'choice', options = ['Paper', 'Ink'], default = 'Paper' }", "echo")
+
+        model.openHub()
+        await read()
+        XCTAssertEqual(shownPicture(of: "notes"), "Paper.jpg")
+        XCTAssertNil(shownPicture(of: "plain"))
+
+        await book.set(try row("notes/look"), to: "Ink")
+        XCTAssertEqual(shownPicture(of: "notes"), "Ink.jpg")
+    }
+
+    private func shownPicture(of spot: String) -> String? {
+        guard case .picture(let url)? = model.hub.groups.flatMap(\.items).first(where: { $0.id == spot })?.stage(isPaneShown: true) else { return nil }
+        return url.lastPathComponent
+    }
+
     func testAnOpenShowsTheSpotsAndRowsOfTheLoadedSpotsWhileTheSystemReadsWait() async throws {
         try script("cups", toml: "title = 'Cups'\nuses = { screen = '' }\n[actions.fill]\ntitle = 'Fill'", "openspot screen shot")
         accesses.hold(.screen)
