@@ -421,11 +421,13 @@ extension SpotTokens {
     public static let pageLineGap: CGFloat = 1
     public static let pageTrailingGap: CGFloat = 8
     public static let pageValueGap: CGFloat = 12
-    public static let pageRecordHeight: CGFloat = 22
+    public static let pageRecordHeight: CGFloat = 24
     public static let pageRecordWidth: CGFloat = 132
     public static let pageRecordRing: CGFloat = 1
     public static let pageRecordClear: CGFloat = 5
     public static let pageRecordCorner: CGFloat = 5
+    public static let pageSwitchWidth: CGFloat = 44
+    public static let pageOpenFieldWidth = pageRecordWidth + pageValueGap + pageSwitchWidth
     public static let pageFieldWidth: CGFloat = 220
     public static let pageFieldHeight: CGFloat = 24
     public static let pageSecretInset: CGFloat = 4

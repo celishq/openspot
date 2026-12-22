@@ -90,9 +90,7 @@ extension SettingsView {
         let caps = book.value(of: row).caps
         let clash = book.rows.clash(of: row.item) != nil
         let isRecording = book.recording == row.item
-        let field = SpotRoundShape(radius: SpotTokens.pageRecordCorner)
         let ink: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : caps.isEmpty ? .secondary : .primary
-        let rim: Color = isRecording ? .accentColor : clash ? SpotTheme.settingsClash : Color.primary.opacity(SpotTheme.settingsCapRim)
         return ZStack(alignment: .trailing) {
             Button {
                 book.startRecording(row)
@@ -102,9 +100,7 @@ extension SettingsView {
                     .foregroundStyle(ink)
                     .lineLimit(1)
                     .frame(maxWidth: SpotTokens.pageRecordWidth, minHeight: SpotTokens.pageRecordHeight, maxHeight: SpotTokens.pageRecordHeight)
-                    .background(Color.primary.opacity(SpotTheme.settingsQuietFill), in: field)
-                    .overlay(field.strokeBorder(rim, lineWidth: isRecording ? SpotTokens.pageRecordRing : SpotTokens.pageRim))
-                    .contentShape(field)
+                    .modifier(SettingsControlBox(isActive: isRecording, isClash: clash))
             }
             .buttonStyle(.plain)
             .modifier(SpotShake(count: { [book] in book.clashes(of: row.item) }))

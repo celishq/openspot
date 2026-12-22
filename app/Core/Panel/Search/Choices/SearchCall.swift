@@ -94,9 +94,10 @@ enum SearchCall: NounCall {
                     let sources = try await app.changeSearch(change)
                     return "The search shows \(sources.map(\.name).joined(separator: ", ")) in this order.\n"
                 case .turn(let id, _, let isOn):
-                    let source = try named(id)
+                    let found = try before.contains { $0.id == id } ? nil : context.places.spots.scan().scripts.first { $0.id == id && $0.offers(.search) }
+                    let name = try found?.name ?? named(id).name
                     _ = try await app.changeSearch(change)
-                    return "\(source.name) is \(isOn ? "in" : "out of") the search.\n"
+                    return "\(name) is \(isOn ? "in" : "out of") the search.\n"
                 case .hide(let row):
                     let source = try named(row.source)
                     let sources = try await app.changeSearch(change)

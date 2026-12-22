@@ -243,6 +243,43 @@ final class PanelSearchTests: PanelCase {
         try await wait("no row by the setting") { !self.shown.contains { $0.hasPrefix("apps\n") } }
     }
 
+    func testASpotSwitchedOutOfTheSearchWhileThePanelRunsIsNoLongerFoundByItsName() async throws {
+        try await showPanel()
+        model.search("alp")
+        XCTAssertEqual(shown, ["alpha"])
+
+        for isOn in [false, true] {
+            let config = try model.files.config.change { $0.arrangement.set(isInSearch: isOn, of: "alpha") }
+            model.configChanged(.spots(["alpha"]), to: config)
+            XCTAssertEqual(shown, isOn ? ["alpha"] : [])
+        }
+    }
+
+    func testTheSearchCommandTakesASpotWithOnlyACardOutOfTheSearchAndBack() async throws {
+        try await showPanel()
+        takeCalls()
+        let turn = { (word: String) async throws -> CommandAnswer in
+            let work = try XCTUnwrap(self.model.runs.api?.work(for: .test(["search", word, "alpha"])))
+            return await work()
+        }
+        model.search("alp")
+
+        let off = try await turn("off")
+        XCTAssertEqual(off.output, "Alpha is out of the search.\n", off.errors)
+        XCTAssertEqual(shown, [])
+        let on = try await turn("on")
+        XCTAssertEqual(on.output, "Alpha is in the search.\n", on.errors)
+        XCTAssertEqual(shown, ["alpha"])
+    }
+
+    func testAnEntryWithANewWordForACommandDiffersFromTheOneBefore() {
+        let spot = Spot(id: "notes", name: "Notes", url: URL(fileURLWithPath: "/tmp"))
+        var choice = SpotChoices.Choice(id: "notes")
+        choice.commands = ["add": "jot"]
+
+        XCTAssertNotEqual(SpotsModel.Entry(spot: spot, run: nil), SpotsModel.Entry(spot: spot, run: nil, choice: SpotChoices(choices: [choice])))
+    }
+
     func testASpotWithItsItemsOutOfTheSearchIsFoundByItsNameButShowsNoItem() async throws {
         try script("apps", toml: "title = 'Apps'\nplaces = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "printf 'item=app\\ntitle=Openspot\\n'")
         await model.reload()

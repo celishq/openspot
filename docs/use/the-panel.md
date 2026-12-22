@@ -91,8 +91,8 @@ work. To choose, open the spot's page in Settings and turn on the place under Op
 holds its switch and its shortcut on one row.
 
 To see a place before you turn it on, point at its row. Menu Bar shows the spot's icon in the menu bar, and Float
-outlines where the float opens; click Try to open it. Search, Items in Search, Search Field and Context Menu show that
-moment on the panel beside the page. Pointing changes nothing.
+outlines where the float opens; click Try to open it. Search, Alias, Items in Search, Search Field and Context Menu show
+that moment on the panel beside the page. Alias does so once you set one. Pointing changes nothing.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
   in other apps. To pick a row fast, hold the shortcut's modifier keys: each press of its last key moves down one row,
@@ -109,7 +109,7 @@ Links and Snippets start at the top, Spots among the rest, and Openspot's own Se
 spots by name. A spot that shows only in search, such as System Settings, shows its items but not itself.
 
 - To set the order, run `openspot search order <id>...`.
-- To keep a spot and its items out of search, turn off Spot in Search under Open It in its Settings.
+- To keep a spot and any items it has out of search, turn off Spot in Search under Open It in its Settings.
   `openspot search off <id>` does the same.
 - To keep only a spot's items out, turn off Items in Search. Search still finds the spot by name. Emojis & Symbols
   starts this way.
@@ -133,7 +133,8 @@ every other match. For example, `gh` can open your GitHub link.
   that opens something else says so first, then moves.
 - To see or change your aliases, search for Aliases. Press Return to change the selected one, `⌘N` to add one, or
   `⌘⌫` to remove it.
-- To give a spot an alias in Settings, type it in Alias under Open It on the spot's page.
+- To give a spot an alias in Settings, type it in Alias, below Spot in Search under Open It on the spot's page. An
+  alias works only while Spot in Search is on.
 - To hand text to a spot by its alias, type `/` before it, such as `/cal lunch`.
 
 When what an alias names is gone or hidden from search, Aliases shows Not found. The alias works again when it's back.

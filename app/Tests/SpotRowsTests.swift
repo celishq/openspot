@@ -34,7 +34,7 @@ final class SpotRowsTests: XCTestCase {
         XCTAssertEqual(move.kind, .list)
         XCTAssertTrue(move.opensToKeys)
         XCTAssertEqual(move.mainCommand, "left")
-        XCTAssertEqual(try rows(of: "move").map(\.key), ["open", "key.left", "alias"])
+        XCTAssertEqual(try rows(of: "move").map(\.key), ["open", "key.left", "search", "alias"])
         let press = try await SpotRuns().answer(of: move, "left", limit: 60)
         XCTAssertEqual(press, "toast=Left\n")
     }
@@ -70,7 +70,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "move")
 
-        XCTAssertEqual(rows.map(\.key), ["place", "open", "float", "alias"])
+        XCTAssertEqual(rows.map(\.key), ["place", "open", "float", "search", "alias"])
         XCTAssertEqual(rows.first { $0.key == "place" }?.value, "far\n\ntext=other\nvalue=Other")
     }
 
@@ -79,7 +79,7 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "list")
 
-        XCTAssertEqual(rows.map(\.key), ["folder", "token", "group", "open", "float", "alias"])
+        XCTAssertEqual(rows.map(\.key), ["folder", "token", "group", "open", "float", "search", "alias"])
         XCTAssertEqual(rows.map(\.icon).prefix(3), ["folder", "key", "slider.horizontal.3"])
     }
 
@@ -118,10 +118,10 @@ final class SpotRowsTests: XCTestCase {
 
         let rows = try rows(of: "shelf")
 
-        XCTAssertEqual(rows.map(\.key), ["folder", "editor", "theme", "open", "key.left", "key.right", "float", "menubar", "alias"])
-        XCTAssertEqual(rows.map(\.title), ["Folder", "Default app", "Theme", "Open", "Left side", "Right side", "Float at the pointer", "Show in the menu bar", "Alias"])
-        XCTAssertEqual(rows.map(\.value), ["~/Code", nil, "dark", nil, nil, nil, nil, "false", nil])
-        XCTAssertEqual(rows.map(\.icon), ["slider.horizontal.3", "app.badge", "slider.horizontal.3", "tray.full", "tray.full", "tray.full", "rectangle.on.rectangle", "menubar.rectangle", "character.cursor.ibeam"])
+        XCTAssertEqual(rows.map(\.key), ["folder", "editor", "theme", "open", "key.left", "key.right", "float", "search", "menubar", "alias"])
+        XCTAssertEqual(rows.map(\.title), ["Folder", "Default app", "Theme", "Open", "Left side", "Right side", "Float at the pointer", "Show in the search", "Show in the menu bar", "Alias"])
+        XCTAssertEqual(rows.map(\.value), ["~/Code", nil, "dark", nil, nil, nil, nil, "true", "false", nil])
+        XCTAssertEqual(rows.map(\.icon), ["slider.horizontal.3", "app.badge", "slider.horizontal.3", "tray.full", "tray.full", "tray.full", "rectangle.on.rectangle", "magnifyingglass", "menubar.rectangle", "character.cursor.ibeam"])
     }
 
     func testASourceOfAttachmentsHasAShowAsAttachmentRowThatReadsItsKey() throws {
