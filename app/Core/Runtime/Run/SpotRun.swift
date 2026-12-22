@@ -144,6 +144,10 @@ public final class SpotRun {
         return rows.selected
     }
 
+    var shownSelection: Int {
+        selectedPart == nil ? selection : Int.max
+    }
+
     public var selectedItem: SpotItem? {
         access(keyPath: \.list)
         access(keyPath: \.selection)

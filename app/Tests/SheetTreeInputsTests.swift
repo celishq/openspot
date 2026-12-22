@@ -225,6 +225,21 @@ final class SheetTreeInputsTests: PanelCase {
         XCTAssertTrue(tree.follows([.pressed], at: save) == false && tree.follows([.selected], at: save))
     }
 
+    func testTheRowsAreToldWhenTheFocusLeavesThemAndWhenItComesBack() async throws {
+        _ = try await open(rows)
+        try await wait("the items") { self.titles == ["Apple"] }
+        let selection = model.sheetContent(of: try XCTUnwrap(model.card(id: "tree"))).selection
+        nonisolated(unsafe) var told: [String] = []
+
+        for (key, shown) in [("down", Int.max), ("up", 0)] {
+            withObservationTracking { _ = selection() } onChange: { told.append(key) }
+            XCTAssertTrue(model.handleKey(ActionKey(name: key)))
+            XCTAssertEqual(selection(), shown)
+        }
+
+        XCTAssertEqual(told, ["down", "up"])
+    }
+
     func testTheItemsHoldTheFocusUntilItLeavesThemForAPartBelow() async throws {
         _ = try await open(rows)
         try await wait("the items") { self.titles == ["Apple"] }
