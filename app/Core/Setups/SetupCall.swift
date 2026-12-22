@@ -55,6 +55,13 @@ enum SetupCall: NounCall, Equatable {
         }
     }
 
+    func rule(_ rule: CallRule, spot: String?) -> CallRule {
+        guard case .share(_, _, _, true) = self else { return rule }
+        var rule = rule
+        rule.inShow = .free
+        return rule
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         let (places, app) = (context.places, context.app)
         let setups = SetupFolder(places: places)
@@ -83,7 +90,11 @@ enum SetupCall: NounCall, Equatable {
                 return said
             }
         case .delete(let name):
-            CommandAnswer.work { [trash = context.trash] in "Moved the setup \(try setups.delete(name, trash: trash)) to the Trash.\n" }
+            CommandAnswer.work { [trash = context.trash] in
+                let said = "Moved the setup \(try setups.delete(name, trash: trash)) to the Trash.\n"
+                await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: places.config.readKept())
+                return said
+            }
         case .clean(let name):
             CommandAnswer.work {
                 let gone = try setups.clean(name, installed: Set(places.spots.scan().scripts.map(\.id)))

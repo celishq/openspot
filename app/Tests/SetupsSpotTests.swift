@@ -71,12 +71,26 @@ final class SetupsSpotTests: BuiltInCase {
         XCTAssertEqual(output.items.map(\.title), ["Home", "Work"])
     }
 
-    func testMoveToTrash() async throws {
+    func testReturnOpensTheSheetAndNextSetupKeepsThePanelOpen() throws {
+        XCTAssertEqual(try setups.mainAct, .sheet)
+        XCTAssertEqual(try setups.actions.first { $0.id == "next" }?.after, .stay)
+    }
+
+    func testMoveToTrashLeavesTheOthersInTheList() async throws {
+        for name in ["Work", "Home"] { try await setups.perform("create", input: "input.name=\(name)\n", page: "new", timeout: 60) }
+        let output = try await setups.answer("delete", input: "input.openspot.item=Main\n", timeout: 60)
+
+        XCTAssertEqual(output.items.map(\.title), ["Home", "Work"])
+        XCTAssertEqual(effects().last, "notify Moved the setup Main to the Trash.")
+    }
+
+    func testMoveToTrashOfTheSecondLastSetupGoesBackToTheGuide() async throws {
         try await setups.perform("create", input: "input.name=Work\n", page: "new", timeout: 60)
         let output = try await setups.answer("delete", input: "input.openspot.item=Main\n", timeout: 60)
 
-        XCTAssertEqual(output.items.map(\.title), ["Work"])
-        XCTAssertEqual(effects().last, "notify Moved the setup Main to the Trash.")
+        XCTAssertEqual(output.items.map(\.title), [])
+        XCTAssertEqual(words("title", in: output), "A panel for each part of your day")
+        XCTAssertNil(file.read().setupName)
     }
 
     func testEachFormKeepsThePanelOpen() throws {

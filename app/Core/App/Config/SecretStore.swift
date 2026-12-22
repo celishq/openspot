@@ -93,6 +93,11 @@ public final class SecretStore: Equatable, Sendable {
         }
     }
 
+    func endSetups() throws {
+        guard try read()[Self.setupPlace] != nil else { return }
+        try change { $0[Self.setupPlace] = nil }
+    }
+
     func values(of spot: String, in setup: String) -> [String: String] {
         kept.withLock { $0?[Self.prefix(of: setup) + spot] ?? [:] }
     }

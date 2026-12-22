@@ -192,9 +192,9 @@ public struct Config: Equatable, Sendable {
     private static let setupKey = "setup"
     private static let columnsKey = "columns"
 
-    public mutating func set(setupName name: String) {
+    public mutating func set(setupName name: String?) {
         setupName = name
-        kept.set(Self.setupKey, to: .string(name))
+        if let name { kept.set(Self.setupKey, to: .string(name)) } else { kept.remove(Self.setupKey) }
     }
 
     public static let restoreTimes: [(name: String, seconds: TimeInterval)] = [("30 seconds", 30), ("90 seconds", Park.restoreTime), ("5 minutes", 300), ("1 hour", 3600)]
