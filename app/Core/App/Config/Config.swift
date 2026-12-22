@@ -56,7 +56,7 @@ public struct Config: Equatable, Sendable {
         Self.gone.forEach { kept.remove($0) }
         let known = ["spots", "keys", "settings", KeptAction.table, KeptSpotServer.table, "stores", SearchChoices.hiddenTable]
         let names = Array(document.values.keys) + Set(document.tables.map(\.name)) + document.sections.map(\.name)
-        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section]
+        let values = AppSetting.allCases.filter(\.isInConfig).map(\.rawValue) + ["careful", "browsers", "columns", SearchChoices.orderKey, ActionOrder.section, SearchAlias.section]
         for key in names.sorted() where !(values + Self.gone + known).contains(key) {
             faults.append("config.toml: \(key) is not a setting.")
         }
@@ -247,8 +247,22 @@ public struct Config: Equatable, Sendable {
     }
 
     mutating func change(search work: (inout SearchChoices) -> Void) {
+        let before = search.aliases
         work(&search)
         if let order = search.order { kept.set(SearchChoices.orderKey, to: .strings(order)) }
+        if search.aliases != before { keep(search.aliases, over: before) }
+    }
+
+    private mutating func keep(_ aliases: [SearchAlias], over before: [SearchAlias]) {
+        var table = kept.sections.first { $0.name == SearchAlias.section } ?? ConfigDocument.Table(SearchAlias.section)
+        let gone = Set(before.map(\.word)).subtracting(aliases.map(\.word))
+        for key in table.keys where SearchAlias.word(ofKey: key).map(gone.contains) == true { table[key] = nil }
+        for alias in aliases where !before.contains(alias) {
+            table[table.keys.first { SearchAlias.word(ofKey: $0) == alias.word } ?? alias.key] = alias.value
+        }
+        let place = kept.sections.firstIndex { $0.name == SearchAlias.section }
+        if let place { kept.sections.remove(at: place) }
+        if !table.keys.isEmpty { kept.sections.insert(table, at: place ?? kept.sections.endIndex) }
     }
 
     public mutating func set(columns: Int) {

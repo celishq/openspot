@@ -353,6 +353,7 @@ public final class SpotsModel {
     @ObservationIgnored private(set) var defaultSearchOrder: [String] = []
     @ObservationIgnored private(set) var defaultActionOrder = ActionOrder()
     public internal(set) var searchSources: [SearchSource] = []
+    public internal(set) var aliasWords: [String: String] = [:]
     @ObservationIgnored var answersBelow: Set<String> = []
     public internal(set) var hiddenSources: [SearchSource] = []
     public internal(set) var flashIcon: Icon?

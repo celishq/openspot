@@ -3,7 +3,12 @@ import Foundation
 extension SpotsModel {
     func takeSearchSources() {
         let next = orderedSearchSources()
-        if next != searchSources { searchSources = next }
+        if next != searchSources {
+            searchSources = next
+            spotListIsStale = true
+        }
+        let words = Dictionary(config.search.aliases.map { ($0.entry, $0.word) }, uniquingKeysWith: { first, _ in first })
+        if words != aliasWords { aliasWords = words }
         answersBelow = Set(searchOrder.drop { $0 != Self.otherSources }.dropFirst())
         let hiding = next.filter { !$0.hidden.isEmpty }
         if hiding != hiddenSources { hiddenSources = hiding }
@@ -15,8 +20,13 @@ extension SpotsModel {
         let spots = [loaded(Self.spotNames)] + entries.filter { $0.item == nil && $0.spot.joinsSearch }.map(\.spot) + [loaded(SettingsBook.searchSpot)]
         let byID = Dictionary(spots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Self.ordered(spots.map(\.id), by: searchOrder).compactMap { byID[$0] }.map {
-            SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id), hidden: config.search.hidden(of: $0.id))
+            SearchSource(id: $0.id, name: $0.name, spot: $0, isOn: isInSearch($0.id), hidden: config.search.hidden(of: $0.id), aliases: aliases(in: $0.id))
         }
+    }
+
+    private func aliases(in source: String) -> [String: String] {
+        let kept = config.search.aliases.filter { source == Self.spotNames.id ? $0.run == nil : $0.run != nil && $0.spot == source }
+        return Dictionary(kept.map { ($0.run ?? $0.spot, $0.word) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func loaded(_ builtIn: Spot) -> Spot {
@@ -31,7 +41,7 @@ extension SpotsModel {
         }
     }
 
-    private func showsItems(of source: SearchSource) -> Bool {
+    func showsItems(of source: SearchSource) -> Bool {
         source.spot.showsRowsInSearch && arrangement.isOn(.searchItems, of: source.id, over: defaultArrangement) == true
     }
 
@@ -74,7 +84,7 @@ extension SpotsModel {
         }
     }
 
-    private func title(ofRow run: String, in spot: String) -> String {
+    func title(ofRow run: String, in spot: String) -> String {
         if spot == Self.spotNames.id { return entry(run)?.state.title ?? run }
         return searchSources.first { $0.id == spot }.flatMap { list(of: $0).all.first { $0.run == run }?.title } ?? run
     }

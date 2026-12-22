@@ -123,6 +123,18 @@ public struct ModelApp: RunningApp {
         return await model.searchSources
     }
 
+    public func aliases() async -> [AliasStanding] {
+        await model.aliasStandings
+    }
+
+    public func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange {
+        try await model.add(alias: word, to: spot, run: run)
+    }
+
+    public func remove(alias word: String) async throws -> SearchAlias {
+        try await model.remove(alias: word)
+    }
+
     public func openStore(_ id: String?, search: String?) async -> Bool {
         await model.showStore(id, search: search)
     }

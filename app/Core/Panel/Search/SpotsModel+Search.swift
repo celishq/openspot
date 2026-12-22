@@ -9,16 +9,17 @@ extension SpotsModel {
 
     struct SearchAsk {
         let query: SearchQuery
-        let sources: [(spot: Spot?, list: ItemList, hidden: Set<String>)]
+        let sources: [(spot: Spot?, list: ItemList, hidden: Set<String>, aliases: [String: String])]
         let search: PanelSearch
         let limit: Int
         let answers: [Entry]
         let isWhole: Bool
+        let aliased: String?
 
         func found() -> (matches: [(list: Int, item: SpotItem)], search: PanelSearch) {
             SearchRanks.meter?.add()
             var search = search
-            return (search.matching(query, in: sources.map(\.list), hiding: sources.map(\.hidden), unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
+            return (search.matching(query, in: sources.map(\.list), hiding: sources.map(\.hidden), aliases: sources.map(\.aliases), unpickedLimit: SpotsModel.unpickedRows, limit: limit), search)
         }
     }
 
@@ -51,13 +52,16 @@ extension SpotsModel {
         }
         let answering = answering(text) { isInSearch($0.id) }
         let answers = answers(of: answering).prefix(Self.searchLimit)
+        let search = runs.search(of: text)
+        let aliased = config.search.aliases.first { search.rank(ofAlias: $0.word) == SearchQuery.aliasRank }?.entry
         let ask = SearchAsk(
-            query: runs.search(of: text),
-            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: $0.hiddenRuns) },
+            query: search,
+            sources: searchSources.filter(\.isOn).map { (spot: $0.id == Self.spotNames.id ? nil : $0.spot, list: list(of: $0), hidden: $0.hiddenRuns, aliases: $0.aliases) },
             search: panelSearch,
-            limit: Self.searchLimit - answers.count,
+            limit: max(Self.searchLimit - answers.count, aliased == nil ? 0 : 1),
             answers: Array(answers),
-            isWhole: !answering.contains { runsByID[$0.id]?.isAnswering == true }
+            isWhole: !answering.contains { runsByID[$0.id]?.isAnswering == true },
+            aliased: aliased
         )
         takeFound(ask)
     }
@@ -95,7 +99,8 @@ extension SpotsModel {
         }
         let named = Set(foundSpots.filter { $0.item == nil }.map(\.spot.id))
         let answers = ask.answers.filter { !answersBelow.contains($0.spot.id) || !named.contains($0.spot.id) }
-        let next = placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
+        let rows = placed(answers, around: foundSpots.filter { !ids.contains($0.id) })
+        let next = rows.filter { $0.id == ask.aliased } + rows.filter { $0.id != ask.aliased }
         if next.isEmpty, !ask.isWhole, !visible.isEmpty {
             holdsRows = true
             return

@@ -87,7 +87,17 @@ public struct SearchQuery: Equatable, Sendable {
     }
 
     static func tier(of rank: Int) -> Int {
-        rank / 2 <= titleStartRank ? 0 : rank / 2 < keywordRank ? 1 : 2
+        rank == aliasRank ? -1 : rank / 2 <= titleStartRank ? 0 : rank / 2 < keywordRank ? 1 : 2
+    }
+
+    static let aliasRank = -1
+
+    func rank(ofAlias word: String) -> Int? {
+        guard !typed.letters.isEmpty else { return nil }
+        let letters = word.map(FoldedText.code)
+        if ([typed] + converted).contains(where: { $0.letters == letters }) { return Self.aliasRank }
+        if letters.starts(with: typed.letters) { return Self.keywordRank * 2 }
+        return converted.contains { letters.starts(with: $0.letters) } ? Self.keywordRank * 2 + 1 : nil
     }
 
     private static let titleStartRank = 1
