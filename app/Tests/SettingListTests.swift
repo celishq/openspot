@@ -176,6 +176,17 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(places.config.read().arrangement.menuBar, [])
     }
 
+    func testATextThatIsTheSavedOneIsNoDraft() {
+        func row(_ value: String?) -> SettingRow {
+            SettingRow(spot: "notes", name: "Notes", key: "alias", title: "Alias", value: value, kind: .field, section: nil, icon: "gear")
+        }
+
+        XCTAssertNil(row(nil).draft(""))
+        XCTAssertNil(row("n").draft("n"))
+        XCTAssertEqual(row("n").draft(""), "")
+        XCTAssertEqual(row(nil).draft("n"), "n")
+    }
+
     func testAnUnknownSpotFails() async throws {
         let answer = try await answer(["setting", "list", "--spot", "gone"])
 
