@@ -115,8 +115,8 @@ struct Account: Sendable {
         try store.key()
     }
 
-    func signature() throws -> RequestAuthorization? {
-        try store.record().map { RequestAuthorization($0, known: chains) }
+    func signature() throws -> RequestSignature? {
+        try store.record().map { RequestSignature($0, known: chains) }
     }
 
     func choices(at places: [Int]) throws -> [[String]] {

@@ -10,13 +10,13 @@ struct Authorization: Sendable {
 
     let reach: Reach
     let isLocal: @Sendable () -> Bool
-    let signature: @Sendable () async throws -> RequestAuthorization?
+    let signature: @Sendable () async throws -> RequestSignature?
 
-    init(reach: Reach, local: Bool, signature: @escaping @Sendable () async throws -> RequestAuthorization?) {
+    init(reach: Reach, local: Bool, signature: @escaping @Sendable () async throws -> RequestSignature?) {
         self.init(reach: reach, isLocal: { local }, signature: signature)
     }
 
-    private init(reach: Reach, isLocal: @escaping @Sendable () -> Bool, signature: @escaping @Sendable () async throws -> RequestAuthorization?) {
+    private init(reach: Reach, isLocal: @escaping @Sendable () -> Bool, signature: @escaping @Sendable () async throws -> RequestSignature?) {
         self.reach = reach
         self.isLocal = isLocal
         self.signature = signature
@@ -28,7 +28,7 @@ struct Authorization: Sendable {
     }
 
     static func reading(_ hosts: Set<AuthorizedHost>, as account: AccountStore?) -> Authorization {
-        Authorization(reach: .hosts(hosts, spot: "Openspot"), local: true) { try account?.record().map { RequestAuthorization($0) } }
+        Authorization(reach: .hosts(hosts, spot: "Openspot"), local: true) { try account?.record().map { RequestSignature($0) } }
     }
 
     func covers(_ host: AuthorizedHost) -> Bool {
