@@ -15,23 +15,12 @@ picture() {
   printf '</svg>\n'
 }
 
-# Prints one step of how to start: its symbol, then its words.
-step() {
-  printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3\n' "$1"
-  printf '\npicture=%s-icon\nparent=%s\nclass=size-4 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-words\nparent=%s\nclass=grow\nvalue=%s\n' "$1" "$1" "$3"
-}
-
 # Prints the page while no spot is chosen: what Icon does and how to start it from a card.
 guide() {
-  printf 'frame=\nclass=gap-0\n'
-  printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
-  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=Draw an icon for any spot\n'
-  printf '\ntext=detail\nparent=head\nclass=font-subheading text-secondary\nvalue=%s\n' "Give a card a look of its own, square by square."
-  printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
-  step menu command 'Select a card and press ⌘K'
-  step change paintbrush 'Choose Change Icon › Draw…'
-  step save square.grid.3x3 'Fill the squares, then press Save'
+  printf 'frame=\n\nbox=guide\nrole=guide\ntitle=Draw an icon for any spot\ndetail=Give a card a look of its own, square by square.\n'
+  openspot_item menu 'Select a card and press ⌘K' '' command parent=guide
+  openspot_item change 'Choose Change Icon › Draw…' '' paintbrush parent=guide
+  openspot_item save 'Fill the squares, then press Save' '' square.grid.3x3 parent=guide
 }
 
 # Takes the spot's own icon back.

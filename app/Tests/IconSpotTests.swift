@@ -29,7 +29,7 @@ final class IconSpotTests: BuiltInCase {
         let output = try await icon.items(timeout: 60)
 
         XCTAssertEqual(output.items, [])
-        XCTAssertEqual(output.tree.node("title")?.block.value("value"), "Draw an icon for any spot")
+        XCTAssertEqual(output.tree.node("guide.title")?.block.value("value"), "Draw an icon for any spot")
         XCTAssertNotNil(output.tree.node("menu"))
     }
 

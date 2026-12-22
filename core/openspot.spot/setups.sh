@@ -10,23 +10,12 @@ new_button() {
   [ -z "${1-}" ] || openspot_kv parent "$1"
 }
 
-# Prints one act of the guide: its id, its symbol and its words.
-step() {
-  printf '\nbox=%s\nparent=steps\nclass=flex-row items-center gap-3\n' "$1"
-  printf '\npicture=%s-icon\nparent=%s\nclass=size-4 shrink-0 text-accent\nvalue=%s\n' "$1" "$1" "$2"
-  printf '\ntext=%s-words\nparent=%s\nclass=grow\nvalue=%s\n' "$1" "$1" "$3"
-}
-
 guide() {
-  printf 'frame=\nclass=gap-0\n'
-  printf '\nbox=head\nclass=gap-1.5 px-1.5 pt-2\n'
-  printf '\ntext=title\nparent=head\nclass=font-heading\nvalue=A panel for each part of your day\n'
-  printf '\nbox=steps\nclass=gap-3 px-1.5 pt-4\n'
-  step make square.on.square 'Make one for Work, one for home'
-  step switch arrow.left.arrow.right 'Switch spots and settings at once'
-  step share square.and.arrow.up 'Share a setup as a file'
-  printf '\nbox=end\nclass=gap-inner pt-4\n'
-  new_button end
+  printf 'frame=\n\nbox=guide\nrole=guide\ntitle=A panel for each part of your day\n'
+  openspot_item make 'Make one for Work, one for home' '' square.on.square parent=guide
+  openspot_item switch 'Switch spots and settings at once' '' arrow.left.arrow.right parent=guide
+  openspot_item share 'Share a setup as a file' '' square.and.arrow.up parent=guide
+  new_button guide
 }
 
 list() {

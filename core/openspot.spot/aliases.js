@@ -40,16 +40,12 @@ function page(at, known, word) {
 
 /** The first page with no alias yet. */
 function guide() {
-  const steps = [["pick", "cursorarrow.rays", "Select an item and press ⌘K"], ["name", "character.cursor.ibeam", "Choose Set Alias… and type it"], ["use", "magnifyingglass", "Search for it, and it comes first"]]
-  return [
-    { frame: "", class: "gap-0" },
-    { box: "head", class: "gap-1.5 px-1.5 pt-2", children: [{ text: "title", class: "font-heading", value: "Open things by a short word" }] },
-    { box: "steps", class: "gap-3 px-1.5 pt-4", children: steps.map(([id, icon, words]) => ({ box: id, class: "flex-row items-center gap-3", children: [
-      { picture: `${id}-icon`, class: "size-4 shrink-0 text-accent", value: icon },
-      { text: `${id}-words`, class: "grow", value: words },
-    ] })) },
-    { box: "end", class: "gap-inner pt-4", children: [{ button: "new", title: "New alias", class: "bg-accent", shortcut: "return", close: false }] },
-  ]
+  return [{ frame: "" }, { box: "guide", role: "guide", title: "Open things by a short word", children: [
+    { item: "pick", icon: "cursorarrow.rays", title: "Select an item and press ⌘K" },
+    { item: "name", icon: "character.cursor.ibeam", title: "Choose Set Alias… and type it" },
+    { item: "use", icon: "magnifyingglass", title: "Search for it, and it comes first" },
+    { button: "new", title: "New alias", class: "bg-accent", shortcut: "return", close: false },
+  ] }]
 }
 
 /** The list of the aliases, each with what it opens. */
