@@ -161,7 +161,7 @@ extension SpotsModel {
     }
 
     func extras(on target: Target) -> [CommandAction] {
-        let aliases: [CommandAction] = runs.aliasSheet == nil || aliasTarget(of: target) == nil ? [] : [.alias]
+        let aliases: [CommandAction] = runs.sheet(for: .alias) == nil || aliasTarget(of: target) == nil ? [] : [.alias]
         if openSheetID != nil, let item = target.item {
             let settings: [CommandAction] = hasSettings(target.entry) ? [.settings] : []
             let playback: [CommandAction] = if peekPane.isPeeking, case .video = peekPane.peek?.look { [.playback(isPlaying: !peekPane.isPaused)] } else { [] }

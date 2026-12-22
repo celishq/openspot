@@ -35,7 +35,7 @@ extension SpotsModel {
     }
 
     func openAlias(of target: Target) {
-        guard let page = runs.aliasSheet, let alias = aliasTarget(of: target) else { return }
+        guard let page = runs.sheet(for: .alias), let alias = aliasTarget(of: target) else { return }
         let fields = ["spot": alias.spot, "title": alias.title, "name": target.entry.spot.name].merging(alias.run.map { ["run": $0] } ?? [:]) { first, _ in first }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -58,7 +58,7 @@ extension SpotsModel {
         }
         let known = config.search.aliases
         let change = AliasChange(alias: alias, moved: known.first { $0.word == word && $0.entry != alias.entry }, replaced: known.first { $0.word != word && $0.entry == alias.entry })
-        try keepAliases { $0.keep(alias) }
+        try saveSearch { try write(.search) { $0.change { $0.keep(alias) } } }
         return change
     }
 
@@ -66,17 +66,7 @@ extension SpotsModel {
         guard let alias = config.search.aliases.first(where: { $0.word == SearchAlias.word(text) }) else {
             throw SpotError.failed(1, "Openspot has no alias `\(text)`. Run `openspot alias list` to see each one.")
         }
-        try keepAliases { $0.remove(alias) }
+        try saveSearch { try write(.search) { $0.change { $0.remove(alias) } } }
         return alias
-    }
-
-    private func keepAliases(_ work: (inout SearchChoices) -> Void) throws {
-        let written = asOnePress {
-            Result {
-                try write(.search) { $0.change(search: work) }
-                searchRowsChanged()
-            }
-        }
-        try written.get()
     }
 }

@@ -17,11 +17,35 @@ enum AliasCall: NounCall {
         CommandVerb("remove", "<word>", rule: change) { $0.one.map(Self.remove) }
     ])
 
+    private struct Listed: PrintedRecord {
+        let item: String
+        let title: String
+        let spot: String
+        let run: String?
+        let name: String
+        let icon: String?
+        let found: Bool
+
+        init(_ standing: AliasStanding) {
+            item = standing.alias.word
+            title = standing.alias.title
+            spot = standing.alias.spot
+            run = standing.alias.run
+            name = standing.name
+            icon = standing.icon
+            found = standing.isFound
+        }
+
+        var blocks: [[(String, String?)]] {
+            [[("item", item), ("title", title), ("spot", spot), ("run", run), ("name", name), ("icon", icon), ("found", String(found))]]
+        }
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         switch self {
         case .list(let form):
             guard let app = context.app else { return CommandAnswer.notRunning("alias list") }
-            return CommandAnswer.work { try form.text(of: await app.aliases()) }
+            return CommandAnswer.work { try form.text(of: await app.aliases().map(Listed.init)) }
         case .add(let word, let spot, let run):
             guard let app = context.app else { return CommandAnswer.notRunning("alias add") }
             return CommandAnswer.work {

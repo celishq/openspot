@@ -58,7 +58,7 @@ extension SettingCall {
                     throw SpotError.failed(1, "\(spot) \(cause), so it cannot \(place.title.prefix(1).lowercased() + place.title.dropFirst()).")
                 }
                 if [.search, .searchItems].contains(place), let app {
-                    _ = await app.changeSearch(.turn(spot, place: place, isOn: isOn))
+                    _ = try await app.changeSearch(.turn(spot, place: place, isOn: isOn))
                     return ""
                 }
                 let config = try places.config.change { $0.arrangement.set(place, isOn: isOn, of: spot) }

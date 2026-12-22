@@ -132,14 +132,14 @@ extension SpotsModel {
     func present(_ id: String, moving: Bool, landed: @escaping @MainActor (Bool) -> Void = { _ in }) {
         if let shown = openSheetID, shown != id { stopRecording() }
         runsByID[id]?.open(waits: moving) { [weak self] in
-            guard let self, !isHubOpen || id != runs.accessSheet else { return landed(false) }
+            guard let self, !isHubOpen || id != runs.sheet(for: .access) else { return landed(false) }
             showSheet(id, moving: moving, landed: landed)
         }
     }
 
     public func closeSheet(moving: Bool) {
         asOnePress {
-            if openSheetID != nil, openSheetID == runs.accessSheet { endGrant() }
+            if openSheetID != nil, openSheetID == runs.sheet(for: .access) { endGrant() }
             let closing = moving ? openSheetID.flatMap { id in
                 runsByID[id].map { ClosingSheet(id: id, page: SheetPage(run: $0, rect: $0.sheetRect, query: searchText), entry: sheetEntry(id)) }
             } : nil

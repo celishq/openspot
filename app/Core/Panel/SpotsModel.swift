@@ -448,11 +448,11 @@ public final class SpotsModel {
 
     public func beginFirstLaunch() async {
         isFirstLaunch = true
-        if runs.firstLaunchSheet == nil { await reload() }
-        if let first = runs.firstLaunchSheet, isWarming {
+        if runs.sheet(for: .firstLaunch) == nil { await reload() }
+        if let first = runs.sheet(for: .firstLaunch), isWarming {
             pushFirst(first, moving: false) { [weak self] _ in self?.host.present() }
         } else {
-            if let first = runs.firstLaunchSheet { push(FlowSheet(spot: first)) }
+            if let first = runs.sheet(for: .firstLaunch) { push(FlowSheet(spot: first)) }
             host.present()
         }
         do {

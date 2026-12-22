@@ -42,7 +42,7 @@ extension SpotsModel {
     }
 
     func showsItems(of source: SearchSource) -> Bool {
-        source.spot.showsRowsInSearch && arrangement.isOn(.searchItems, of: source.id, over: defaultArrangement) == true
+        source.id == SettingsBook.searchSpot.id || source.spot.showsRowsInSearch && arrangement.isOn(.searchItems, of: source.id, over: defaultArrangement) == true
     }
 
     var searchOrder: [String] {
@@ -64,20 +64,36 @@ extension SpotsModel {
     public func changeSearch(_ change: SearchChange) {
         asOnePress {
             do {
-                switch change {
-                case .order(let ids):
-                    try write(.search) { $0.change { $0.order(ids) } }
-                case .turn(let id, let place, let isOn):
-                    try write(.spots) { $0.arrangement.set(place, isOn: isOn, of: id) }
-                    rebuildEntries()
-                case .hide(let spot, let run):
-                    let row = HiddenRow(spot: spot, run: run, title: title(ofRow: run, in: spot))
-                    try write(.search) { $0.change { $0.hide(row) } }
-                case .unhide(let spot, let run):
-                    try write(.search) { $0.change { $0.unhide(HiddenRow(spot: spot, run: run, title: run)) } }
-                }
+                try apply(change)
             } catch {
-                return toast(.failure("Openspot could not save the search. \(Self.reason(error))"))
+                toast(.failure(Self.reason(error)))
+            }
+        }
+    }
+
+    func apply(_ change: SearchChange) throws {
+        try saveSearch {
+            switch change {
+            case .order(let ids):
+                try write(.search) { $0.change { $0.order(ids) } }
+            case .turn(let id, let place, let isOn):
+                try write(.spots) { $0.arrangement.set(place, isOn: isOn, of: id) }
+                rebuildEntries()
+            case .hide(let spot, let run):
+                let row = HiddenRow(spot: spot, run: run, title: title(ofRow: run, in: spot))
+                try write(.search) { $0.change { $0.hide(row) } }
+            case .unhide(let spot, let run):
+                try write(.search) { $0.change { $0.unhide(HiddenRow(spot: spot, run: run, title: run)) } }
+            }
+        }
+    }
+
+    func saveSearch(_ work: () throws -> Void) throws {
+        try asOnePress {
+            do {
+                try work()
+            } catch {
+                throw SpotError.failed(1, "Openspot could not save the search. \(Self.reason(error))")
             }
             takeSearchSources()
             searchRowsChanged()

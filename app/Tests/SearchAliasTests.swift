@@ -125,4 +125,35 @@ final class SearchAliasTests: PanelCase {
         XCTAssertEqual(item.errors, "The search doesn't show the item `gone` of Links, so an alias cannot open it.\n")
         XCTAssertEqual(alias.errors, "Openspot has no alias `gh`. Run `openspot alias list` to see each one.\n")
     }
+
+    func testARowOfSettingsTakesAnAlias() async throws {
+        try await open()
+        let run = "openspot/undo-within"
+        try await wait("the rows of Settings") { self.model.settingsBook.searchRows.all.contains { $0.run == run } }
+
+        let added = try await call("alias", "add", "undo", "openspot/settings", run)
+        model.query = "undo"
+
+        XCTAssertEqual(added.code, 0, added.errors)
+        XCTAssertEqual(shown.first, "openspot/settings\n\(run)")
+        let list = try await call("alias", "list")
+        XCTAssertTrue(list.output.contains("found=true"), list.output)
+    }
+
+    func testASaveOfTheSearchThatFailsIsAFailureOfItsCommand() async throws {
+        try await open()
+        try FileManager.default.createDirectory(at: configFolder, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: configFolder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: self.configFolder.path) }
+
+        let hide = try await call("search", "hide", "links", "hub")
+        let off = try await call("search", "off", "links")
+        let add = try await call("alias", "add", "gh", "links", "hub")
+
+        for answer in [hide, off, add] {
+            XCTAssertEqual(answer.code, 1, answer.output)
+            XCTAssertTrue(answer.errors.hasPrefix("Openspot could not save the search."), answer.errors)
+        }
+        XCTAssertEqual(model.config.search.hidden.count, 0)
+    }
 }

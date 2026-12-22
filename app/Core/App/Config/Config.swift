@@ -184,13 +184,7 @@ public struct Config: Equatable, Sendable {
 
     mutating func order(actions ids: [String]?, for type: Thing.ContentType) {
         actionOrder.set(ids, for: type)
-        var table = kept.sections.first { $0.name == ActionOrder.section } ?? ConfigDocument.Table(ActionOrder.section)
-        table[type.rawValue] = ids.map(ConfigDocument.Value.strings)
-        if let index = kept.sections.firstIndex(where: { $0.name == ActionOrder.section }) {
-            kept.sections[index] = table
-        } else {
-            kept.sections.append(table)
-        }
+        kept.change(section: ActionOrder.section) { $0[type.rawValue] = ids.map(ConfigDocument.Value.strings) }
     }
 
     public mutating func set(theme: String) {
@@ -254,15 +248,13 @@ public struct Config: Equatable, Sendable {
     }
 
     private mutating func keep(_ aliases: [SearchAlias], over before: [SearchAlias]) {
-        var table = kept.sections.first { $0.name == SearchAlias.section } ?? ConfigDocument.Table(SearchAlias.section)
         let gone = Set(before.map(\.word)).subtracting(aliases.map(\.word))
-        for key in table.keys where SearchAlias.word(ofKey: key).map(gone.contains) == true { table[key] = nil }
-        for alias in aliases where !before.contains(alias) {
-            table[table.keys.first { SearchAlias.word(ofKey: $0) == alias.word } ?? alias.key] = alias.value
+        kept.change(section: SearchAlias.section) { table in
+            for key in table.keys where SearchAlias.word(ofKey: key).map(gone.contains) == true { table[key] = nil }
+            for alias in aliases where !before.contains(alias) {
+                table[table.keys.first { SearchAlias.word(ofKey: $0) == alias.word } ?? alias.key] = alias.value
+            }
         }
-        let place = kept.sections.firstIndex { $0.name == SearchAlias.section }
-        if let place { kept.sections.remove(at: place) }
-        if !table.keys.isEmpty { kept.sections.insert(table, at: place ?? kept.sections.endIndex) }
     }
 
     public mutating func set(columns: Int) {

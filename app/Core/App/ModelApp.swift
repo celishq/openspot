@@ -118,8 +118,8 @@ public struct ModelApp: RunningApp {
         await model.searchSources
     }
 
-    public func changeSearch(_ change: SearchChange) async -> [SearchSource] {
-        await model.changeSearch(change)
+    public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
+        try await model.apply(change)
         return await model.searchSources
     }
 

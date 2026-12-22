@@ -1,16 +1,6 @@
-/** The rows that a command printed, one object of its keys for each block. */
-function rows(text) {
-  return text.split("\n\n").filter(Boolean).map((block) => Object.fromEntries(block.split("\n").map((line) => [line.slice(0, line.indexOf("=")), openspotText(line.slice(line.indexOf("=") + 1))])))
-}
-
-/** A printed value with its new lines and backslashes back. */
-function openspotText(value) {
-  return value.replace(/\\(n|\\)/g, (_, kind) => (kind === "n" ? "\n" : "\\"))
-}
-
 /** Each alias, with its target. */
 async function aliases(env) {
-  return rows(await env.alias.list()).filter((row) => row.item)
+  return JSON.parse(await env.alias.list({ json: true }))
 }
 
 /** The route of the page that sets the alias of `target`: its spot, its run when it is an item, its title and its spot's name. */
@@ -72,7 +62,7 @@ function list(known) {
     ...known.map((one) => ({
       item: one.item,
       title: one.item,
-      detail: [one.title, ...(one.run === undefined ? [] : [one.name]), ...(one.found === "false" ? ["Not found"] : [])].join(" · "),
+      detail: [one.title, ...(one.run === undefined ? [] : [one.name]), ...(!one.found ? ["Not found"] : [])].join(" · "),
       icon: one.icon ?? "questionmark.square.dashed",
       action: `route push ${route(one)}`,
     })),
@@ -81,10 +71,10 @@ function list(known) {
 
 /** The spots an alias can open, for a new one. */
 async function spots(env) {
-  const found = rows(await env.spot.list()).filter((one) => one.item && ["panel", "search"].some((place) => (one.places ?? "").split(",").includes(place)))
+  const found = JSON.parse(await env.spot.list({ json: true })).filter((one) => ["panel", "search"].some((place) => one.places.includes(place)))
   return [
     { box: "list", role: "list", recents: false },
-    ...found.map((one) => ({ item: one.item, title: one.title, detail: one.detail, icon: one.icon, action: `route push --replace ${route({ spot: one.item, title: one.title, name: one.title })}` })),
+    ...found.map((one) => ({ item: one.id, title: one.name, detail: one.detail, icon: one.icon, action: `route push --replace ${route({ spot: one.id, title: one.name, name: one.name })}` })),
   ]
 }
 

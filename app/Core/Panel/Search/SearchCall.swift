@@ -91,15 +91,15 @@ enum SearchCall: NounCall {
                 switch change {
                 case .order(let ids):
                     _ = try ids.map(named)
-                    let sources = await app.changeSearch(change)
+                    let sources = try await app.changeSearch(change)
                     return "The search shows \(sources.map(\.name).joined(separator: ", ")) in this order.\n"
                 case .turn(let id, _, let isOn):
                     let source = try named(id)
-                    _ = await app.changeSearch(change)
+                    _ = try await app.changeSearch(change)
                     return "\(source.name) is \(isOn ? "in" : "out of") the search.\n"
                 case .hide(let spot, let run):
                     let source = try named(spot)
-                    let sources = await app.changeSearch(change)
+                    let sources = try await app.changeSearch(change)
                     let title = sources.first { $0.id == spot }?.hidden.first { $0.run == run }?.title ?? run
                     return "\(title) of \(source.name) is out of the search.\n"
                 case .unhide(let spot, let run):
@@ -107,7 +107,7 @@ enum SearchCall: NounCall {
                     guard let row = source.hidden.first(where: { $0.run == run }) else {
                         throw SpotError.failed(1, "No item `\(run)` of `\(spot)` is hidden from the search. Run `openspot search hidden` to see each one.")
                     }
-                    _ = await app.changeSearch(change)
+                    _ = try await app.changeSearch(change)
                     return "\(row.title) of \(source.name) is in the search again.\n"
                 }
             }

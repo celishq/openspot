@@ -274,20 +274,8 @@ public final class SpotRuns {
         byID.values.forEach { $0.dropParked() }
     }
 
-    public var firstLaunchSheet: String? {
-        byID.values.lazy.map(\.spot).first { $0.starts == .firstLaunch && $0.isBuiltIn }?.id
-    }
-
-    public var shortcutSheet: String? {
-        byID.values.lazy.map(\.spot).first { $0.starts == .shortcut && $0.isBuiltIn }?.id
-    }
-
-    var aliasSheet: String? {
-        byID.values.lazy.map(\.spot).first { $0.starts == .alias && $0.isBuiltIn }?.id
-    }
-
-    public var accessSheet: String? {
-        byID.values.lazy.map(\.spot).first { $0.starts == .access && $0.isBuiltIn }?.id
+    func sheet(for start: SpotStart) -> String? {
+        byID.values.lazy.map(\.spot).first { $0.starts == start && $0.isBuiltIn }?.id
     }
 
     public var isShowing: Bool {

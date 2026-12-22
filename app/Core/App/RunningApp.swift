@@ -23,7 +23,7 @@ public protocol RunningApp: Sendable {
     func top(_ id: String, selects: Bool) async -> PanelPlace
     func takeOff(_ id: String) async -> Bool
     func searchSources() async -> [SearchSource]
-    func changeSearch(_ change: SearchChange) async -> [SearchSource]
+    func changeSearch(_ change: SearchChange) async throws -> [SearchSource]
     func aliases() async -> [AliasStanding]
     func add(alias word: String, to spot: String, run: String?) async throws -> AliasChange
     func remove(alias word: String) async throws -> SearchAlias
@@ -94,7 +94,7 @@ extension RunningApp {
         []
     }
 
-    public func changeSearch(_ change: SearchChange) async -> [SearchSource] {
+    public func changeSearch(_ change: SearchChange) async throws -> [SearchSource] {
         []
     }
 
