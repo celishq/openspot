@@ -41,9 +41,9 @@ public final class SetupReview: Equatable, Sendable {
     }
 
     var frame: String {
-        let config = setup.file.config
+        let sent = setup.file.setup
         let count = setup.spots.count
-        let facts = [count == 1 ? "1 spot" : "\(count) spots", config.theme.map { "\($0) theme" }, "\(config.panel.columns) columns"].compactMap { $0 }
+        let facts = [count == 1 ? "1 spot" : "\(count) spots", sent.theme.map { "\($0) theme" }, "\(sent.panel.columns) columns"].compactMap { $0 }
         var blocks = [
             RootKey.block([.init(key: "class", value: "gap-section")]),
             TextBlock("box", "head", [("class", "gap-1 px-1.5 pt-3")]),
@@ -86,16 +86,16 @@ public final class SetupReview: Equatable, Sendable {
     }
 
     private var preview: [TextBlock] {
-        let config = setup.file.config
+        let sent = setup.file.setup
         let defaults = setup.defaults
         let own = Dictionary(setup.spots.flatMap { $0.new?.scripts ?? [] }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let ids = config.arrangement.choices.map(\.id) + defaults.choices.map(\.id).filter { !config.arrangement.names($0) }
+        let ids = sent.arrangement.choices.map(\.id) + defaults.choices.map(\.id).filter { !sent.arrangement.names($0) }
         let shown = ids.filter { id in
-            (config.arrangement.isOnPanel(of: id) ?? defaults.isOnPanel(of: id)) == true
-        }.compactMap { id in own[id] ?? setup.mine[id] }.filter(config.isOn)
-        let panel = config.panel
+            (sent.arrangement.isOnPanel(of: id) ?? defaults.isOnPanel(of: id)) == true
+        }.compactMap { id in own[id] ?? setup.mine[id] }.filter(sent.isOn)
+        let panel = sent.panel
         let laid = panel.place(shown.map { spot in
-            PanelSpot(size: config.arrangement.size(of: spot.id) ?? spot.size, cell: config.arrangement.cells(of: spot.id)?[panel.columns])
+            PanelSpot(size: sent.arrangement.size(of: spot.id) ?? spot.size, cell: sent.arrangement.cells(of: spot.id)?[panel.columns])
         })
         guard !laid.isEmpty else { return [] }
         var blocks = [TextBlock("box", "panel", [("class", "bg-inset rounded-card p-3 grid grid-cols-\(panel.columns) gap-1")])]

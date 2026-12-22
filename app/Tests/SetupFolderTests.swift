@@ -61,7 +61,7 @@ final class SetupFolderTests: XCTestCase {
 
     func testAConfigWithNoSetupListsNone() {
         XCTAssertEqual(names(), [])
-        XCTAssertNil(config.read().setup)
+        XCTAssertNil(config.read().setupName)
     }
 
     func testTheFirstNewSetupCopiesTheConfigAndKeepsItAsMain() throws {
@@ -240,13 +240,29 @@ final class SetupFolderTests: XCTestCase {
         try secrets.keep("main-token", key: "token", of: "agenda")
         try setups.make("Work")
         try secrets.keep("work-token", key: "token", of: "agenda")
-        try config.read().setupPart.text.write(to: setups.url.appendingPathComponent("Work.toml"), atomically: true, encoding: .utf8)
-        try config.change { $0.set(setup: "Main") }
+        try Config(config.read().setup).text.write(to: setups.url.appendingPathComponent("Work.toml"), atomically: true, encoding: .utf8)
+        try config.change { $0.set(setupName: "Main") }
 
         try setups.settle()
 
         XCTAssertEqual(secrets.values(of: "agenda"), ["token": "main-token"])
         XCTAssertEqual(secrets.values(of: "agenda", in: "Work"), ["token": "work-token"])
+    }
+
+    func testALineThatOpenspotCannotReadStaysWithItsSetup() throws {
+        let text = Self.work.replacingOccurrences(of: "columns = 6", with: "columns = 6 # wide") + "\n[[settings]]\nspot = \"agenda\"\nkey = \"broken\"\nvalue = 3\n"
+        try text.write(to: config.url, atomically: true, encoding: .utf8)
+
+        try config.change { $0.set(setting: "calendar", of: "agenda", to: "home") }
+        XCTAssertTrue(config.read().text.contains("columns = 6 # wide"))
+        XCTAssertTrue(config.read().text.contains("key = \"broken\"\nvalue = 3"))
+
+        try setups.make("Empty", isEmpty: true)
+        XCTAssertFalse(config.read().text.contains("broken"))
+        XCTAssertFalse(config.read().text.contains("columns"))
+        try setups.use("Main")
+        XCTAssertTrue(config.read().text.contains("key = \"broken\"\nvalue = 3"))
+        XCTAssertEqual(config.read().panel.columns, 6)
     }
 
     func testARefusedSwapChangesNothing() throws {

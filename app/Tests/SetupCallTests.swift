@@ -120,7 +120,7 @@ final class SetupCallTests: PanelCase {
         let held = try await call("setup", "new", "Home", "--empty")
         XCTAssertEqual(held.code, 1)
         XCTAssertTrue(held.errors.contains("Mic is running"), held.errors)
-        XCTAssertNil(model.files.config.read().setup)
+        XCTAssertNil(model.files.config.read().setupName)
 
         let made = try await call("setup", "new", "Home", "--empty", "--yes")
         XCTAssertEqual(made.code, 0, made.errors)

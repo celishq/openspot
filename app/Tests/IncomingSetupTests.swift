@@ -68,7 +68,7 @@ final class IncomingSetupTests: PanelCase {
         XCTAssertEqual(answer.code, 0, answer.errors)
         XCTAssertEqual(installed, ["agenda.spot", "rss.spot"])
         let now = model.files.config.read()
-        XCTAssertEqual(now.setup, "Main")
+        XCTAssertEqual(now.setupName, "Main")
         XCTAssertEqual(now.theme, before.theme)
         XCTAssertEqual(now.setting("enabled", of: "agenda"), "false")
         let setups = SetupFolder(places: model.files)
