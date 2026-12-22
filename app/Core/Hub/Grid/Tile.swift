@@ -30,10 +30,13 @@ public struct Tile: Identifiable, Equatable, Sendable {
     }
 
     public var hint: String? {
-        switch mark {
-        case .needsYou, .update, .changed, .running, .off: mark?.title
-        case .get, .installed, nil: note
+        let words = switch mark {
+        case .needsYou, .update, .changed, .running, .off: [mark?.title]
+        case .installed: [mark?.title, note]
+        case .get, nil: [note]
         }
+        let lines = ([level?.title] + words).compactMap(\.self)
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
     public var spot: Spot? {

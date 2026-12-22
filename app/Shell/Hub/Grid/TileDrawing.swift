@@ -73,7 +73,7 @@ struct TileDrawing: @MainActor Equatable {
     private func drawMark() -> CGFloat {
         let edge = drawStateMark()
         guard let level = tile.level else { return edge }
-        return draw(note: level.title, before: edge < room.maxX ? edge : room.maxX) - SpotTokens.pageGroupGap
+        return draw(symbol: level.symbol, before: edge) - SpotTokens.pageGroupGap
     }
 
     private func drawStateMark() -> CGFloat {
@@ -85,9 +85,9 @@ struct TileDrawing: @MainActor Equatable {
         }
         var edge = room.maxX
         switch tile.mark {
-        case .installed, .off: edge = draw(note: tile.mark?.title ?? "", before: edge)
+        case .off: edge = draw(note: tile.mark?.title ?? "", before: edge)
         case .needsYou: edge = drawBadge()
-        case .update, .changed: edge = draw(symbol: tile.mark?.symbol ?? "")
+        case .installed, .update, .changed: edge = draw(symbol: tile.mark?.symbol ?? "", before: edge)
         case .running:
             let dot = markRect(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
             NSColor(SpotTheme.settingsDone).setFill()
@@ -119,10 +119,10 @@ struct TileDrawing: @MainActor Equatable {
         return badge.minX
     }
 
-    private func draw(symbol name: String) -> CGFloat {
+    private func draw(symbol name: String, before edge: CGFloat) -> CGFloat {
         let look = NSImage.SymbolConfiguration(pointSize: SpotType.scaleCaption, weight: .medium).applying(.init(hierarchicalColor: .secondaryLabelColor))
-        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look) else { return room.maxX }
-        let rect = markRect(width: symbol.size.width, height: symbol.size.height)
+        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look) else { return edge }
+        let rect = markRect(width: symbol.size.width, height: symbol.size.height).offsetBy(dx: edge - room.maxX, dy: 0)
         symbol.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         return rect.minX
     }
@@ -146,6 +146,7 @@ struct TileDrawing: @MainActor Equatable {
     }
 
     private func draw(_ words: NSAttributedString, in rect: CGRect) {
+        guard rect.width > 0 else { return }
         words.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
