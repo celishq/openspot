@@ -104,6 +104,40 @@ final class CardStackTests: PanelCase {
         XCTAssertFalse(log("log").contains("approve"))
     }
 
+    func testReturnOpensTheRouteOfTheShownPageOverTheFirstSheet() async throws {
+        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
+        XCTAssertTrue(key("right"))
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the sheet of the page") { self.model.openSheetID == "alerts" && self.run?.route == "disk" }
+        XCTAssertTrue(model.popPage())
+        XCTAssertNil(run?.route)
+        XCTAssertEqual(model.openSheetID, "alerts")
+    }
+
+    func testAButtonThatPushesARouteFromTheCardPutsTheFirstSheetBehindIt() async throws {
+        takeCalls()
+        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "title=Clean", with: "title=Clean\\naction=route push disk\\nclose=false"))
+        XCTAssertTrue(key("right"))
+
+        XCTAssertTrue(key("return", isCommand: true))
+
+        try await wait("the sheet of the page") { self.model.openSheetID == "alerts" && self.run?.route == "disk" }
+        XCTAssertTrue(model.popPage())
+        XCTAssertNil(run?.route)
+        XCTAssertEqual(model.openSheetID, "alerts")
+    }
+
+    func testTheRouteOfAnOnlyPageOpensWithNoSheetBehindIt() async throws {
+        try await openPanel(pages: disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
+
+        XCTAssertTrue(key("return"))
+
+        try await wait("the sheet of the page") { self.model.openSheetID == "alerts" && self.run?.route == "disk" }
+        XCTAssertFalse(model.popPage())
+    }
+
     func testAHeldKeyPressesNothing() async throws {
         try await openPanel()
 
@@ -140,6 +174,17 @@ final class CardStackTests: PanelCase {
 
         XCTAssertTrue(key("right"))
         XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Clean"), model.hint.text)
+    }
+
+    func testAButtonThatShowsOnlyInTheHintTakesItsKey() async throws {
+        try await openPanel(pages: "box=note\\nparent=pages\\n\\ntext=words\\nparent=note\\nvalue=Done\\n\\nbutton=dismiss\\nparent=note\\nclass=hidden hint:flex\\ntitle=Dismiss\\nshortcut=backspace\\n\\n")
+
+        XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(.strip), page: 0).contains("dismiss"), false)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
+        XCTAssertEqual(model.hintLead, [])
+        XCTAssertTrue(key("backspace"))
+
+        try await wait("the press") { self.log("log").contains("dismiss") }
     }
 
     func testAButtonTakesReturnOrBackspaceWithNoModifier() {

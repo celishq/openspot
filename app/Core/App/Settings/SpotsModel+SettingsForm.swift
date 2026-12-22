@@ -32,6 +32,14 @@ extension SpotsModel {
         }
     }
 
+    func openNewItem(of row: SettingRow) {
+        Task {
+            await settingsBook.readItems(of: row.key, in: row.spot)
+            guard settingsBook.isOpen else { return }
+            addItem(to: row)
+        }
+    }
+
     public func remove(_ item: SpotItem, from row: SettingRow) {
         asOnePress {
             guard let run = runsByID[row.spot], let remove = settingsBook.settingItems[row.item]?.remove else { return }

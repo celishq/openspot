@@ -160,6 +160,7 @@ A prefix applies a class only in a place or a state, such as `card:hidden` or `h
 - With no block of `menubar:flex`, the menu bar shows the spot's icon. There, a ring shows as a small ring, a
   `variant=series` as its last 8 bars, and an item as its title after a dot of its `color`.
 - With `class=hidden hint:flex`, a `text` or an `item` gives its words to the hint, before the keys. Openspot lays out
-  the hint.
+  the hint. A `button` with the class and a [card key](blocks.md#buttons), such as `shortcut=backspace`, works by that key,
+  and shows only in the hint.
 - A class with more prefixes wins over one with fewer.
 

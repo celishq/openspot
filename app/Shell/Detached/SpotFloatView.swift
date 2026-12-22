@@ -63,7 +63,7 @@ struct SpotFloatView: View {
         HStack(spacing: SpotTokens.wordsGap) {
             SpotGlyph(entry: entry)
                 .modifier(SpotFileDragSource(items: run.list.shown, hasFiles: run.list.hasFiles, onDrop: { model.dragOut($0, of: id) }))
-            SpotSheetTitle(title: entry.shownState.title, subtitle: entry.shownState.subtitle)
+            SpotSheetTitle(title: run.shownState.title, subtitle: run.shownState.subtitle)
             Spacer(minLength: 0)
             if !isHung { SpotRoundButton(icon: .symbol("xmark"), label: "Close") { model.land(id) } }
         }

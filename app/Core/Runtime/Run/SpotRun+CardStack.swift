@@ -5,6 +5,10 @@ extension SpotRun {
         state.face.stack?.index(of: turnedPage) ?? 0
     }
 
+    var stackPageMove: FlowMove? {
+        state.face.stack?.shown(at: stackPage).flatMap { state.face.node($0.page) }.flatMap { FlowMove(item: $0.block) }
+    }
+
     @discardableResult
     func turnPage(by steps: Int) -> Bool {
         guard steps != 0, let shown = state.face.stack?.shown(at: stackPage + steps) else { return false }

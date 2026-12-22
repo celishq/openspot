@@ -110,7 +110,7 @@ extension SpotsModel {
         }
 
         @MainActor public var state: SpotState {
-            run?.state ?? fixedState
+            run?.cardState ?? fixedState
         }
 
         @MainActor public var isOn: Bool {
@@ -122,11 +122,11 @@ extension SpotsModel {
         }
 
         @MainActor public var searchWord: String {
-            run?.list.prompt ?? SearchPrompt.word(for: state.title)
+            run?.list.prompt ?? SearchPrompt.word(for: (run?.state ?? fixedState).title)
         }
 
         @MainActor public var shownState: SpotState {
-            run?.shownState ?? fixedState
+            run?.shownCardState ?? fixedState
         }
 
         @MainActor public var act: ScriptCall? {

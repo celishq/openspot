@@ -85,8 +85,8 @@ class=hidden square:flex large:flex
 ## Show the card only when it has something
 
 A card can wait out of sight until it has news, such as a build that needs you. A frame whose head holds no `title`,
-`detail` or `icon`, with no block after it, takes no room on the panel, and the cards after it close up. Arrange shows
-it as a dashed outline, so that people can still move it.
+`detail` or `icon`, with no block after it, takes no room on the panel, and the cards after it close up. An open sheet of
+the spot closes. Arrange shows the card as a dashed outline, so that people can still move it.
 
 `build.spot/spot.toml`:
 

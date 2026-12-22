@@ -78,9 +78,9 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 - With `class`, the frame has a layout.
 - With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
 - `rows` keeps the width of the card's [size](spot-toml.md#size). The card grows or shrinks when a frame changes it.
-- A `frame=` with no `title`, `detail` or `icon`, and no block after it, takes no room on the panel. Arrange shows the
-  card as a dashed outline. [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something)
-  shows one.
+- A `frame=` with no `title`, `detail` or `icon` takes no room on the panel when no block follows it, or when each block
+  that follows has the class `card:hidden`. Arrange shows the card as a dashed outline. [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something)
+  shows one. When a frame turns empty, with no block at all, while its sheet is open, the sheet closes.
 - When several blocks show on the card or in the menu bar, the first one leads.
 
 ## Selected blocks
@@ -110,6 +110,7 @@ A `box` lays out its children in the order you print them.
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
 | `new`        | an action id     | none    | On a list, the action that makes a new item.      |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
+| `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
 
 ```ini
 frame=
@@ -171,6 +172,8 @@ detail=postgres
 - A page keeps its place when your spot prints the frame again, as long as its `box` keeps its id.
 - A button, a key and a [`hint:`](classes.md#prefixes) block of a page work only while the page shows. A press of a
   button of the card sends the shown page's id as `input.openspot.item`, then the button's `data.<key>`.
+- With `action=route push <route>` on a page, Return opens that sheet while the page shows. A sheet that a page or its
+  button pushes has your first sheet behind it when the stack has more than one page.
 - On the sheet, a stack lays out its pages as a `box` does.
 
 ## Items

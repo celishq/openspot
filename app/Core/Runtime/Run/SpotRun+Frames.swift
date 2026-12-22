@@ -114,7 +114,7 @@ extension SpotRun {
         lastAnswer = lines
         shownFrame = if case .show = ask, !frame.isEmpty, frame.utf8.count <= Self.shownFrameLimit { frame } else { nil }
         let hadRoom = !spot.shape.isEmpty
-        spot = spot.taking(lines)
+        spot = spot.taking(lines, shape: cardShape(besides: lines))
         switch ask {
         case .show(let generation, _, let query, _):
             if answers { answered = runs.clock.now() }
@@ -134,7 +134,9 @@ extension SpotRun {
                     if let kept, !$0.select(run: kept), self.selecting == nil { self.selecting = kept }
                 }
             }
-            if showsSheet || panel?.holdsParts == true {
+            if lines.isBlank, hadRoom, isOpen, !isFloating {
+                isEmptied = true
+            } else if showsSheet || panel?.holdsParts == true {
                 takePanel(lines, generation: generation, keeping: keeping, rows: takeRows)
             } else {
                 takeRows()

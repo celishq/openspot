@@ -144,4 +144,69 @@ final class CardShapeTests: PanelCase {
     private func placement(of id: String) -> SpotPlacement? {
         model.visible.firstIndex { $0.id == id }.flatMap { index in model.placements.first { $0.index == index } }
     }
+
+    private var paged: SpotRun? {
+        model.runsByID["paged"]
+    }
+
+    private var isOnPanel: Bool {
+        model.visible.contains { $0.id == "paged" }
+    }
+
+    private func openPaged() async throws {
+        try script("paged", toml: "title = 'Paged'\ndetail = 'Its own words'\nsize = 'strip'\n[on]\n\"openspot.panel.open\" = true\n\"openspot.sheet.open\" = true", """
+        given=$(cat)
+        if [ -f '\(path("gone"))' ]; then printf 'frame=\\n'; exit; fi
+        case "$given" in
+          *openspot.route=one*) printf 'frame=\\ntitle=One\\nclass=gap-inner\\n\\ntext=page\\nvalue=Page\\n' ;;
+          *) printf 'frame=\\nrows=2\\nclass=gap-inner\\n\\ntext=face\\nvalue=Face\\n' ;;
+        esac
+        """)
+        try script("after", toml: "title = 'After'\nsize = 'strip'", "true")
+        try await model.reloadOnPanel()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the card's face") { self.paged?.state.face.node("face") != nil }
+    }
+
+    func testTheCardKeepsItsFaceAndItsRowsWhileAPageOfItsSheetLoadsAndShows() async throws {
+        try await openPaged()
+        let card = try XCTUnwrap(model.card(id: "paged"))
+
+        model.push(FlowSheet(spot: "paged", route: "one", title: "One"))
+
+        XCTAssertNotNil(card.state.face.node("face"))
+        XCTAssertEqual(card.shownState.title, "Paged")
+        try await wait("the page") { self.paged?.panel?.tree.node("page") != nil }
+        XCTAssertNotNil(card.state.face.node("face"))
+        XCTAssertEqual(model.card(id: "paged")?.size.rows, 2)
+        XCTAssertEqual(paged?.sheetState.title, "One")
+    }
+
+    func testAnEmptyFrameClosesTheOpenSheetOnItsLastWordsAndTheCardIsGoneFirst() async throws {
+        for route in [nil, "one"] {
+            try await openPaged()
+            model.push(FlowSheet(spot: "paged", route: route))
+            let shown = route == nil ? "face" : "page"
+            try await wait("the sheet") { self.model.openSheetID == "paged" && self.paged?.panel?.tree.node(shown) != nil }
+            host.heldEnds = []
+            try "".write(toFile: path("gone"), atomically: true, encoding: .utf8)
+
+            paged?.show(need: .change)
+
+            try await wait("the sheet closes") { self.model.openSheetID == nil }
+            XCTAssertFalse(isOnPanel)
+            XCTAssertNotNil(model.closingSheet?.page.panel?.tree.node(shown))
+            let ends = host.heldEnds ?? []
+            host.heldEnds = nil
+            ends.forEach { $0() }
+            try FileManager.default.removeItem(atPath: path("gone"))
+        }
+    }
+
+    func testAFrameWhoseEveryBlockIsHiddenOnTheCardTakesNoRoom() {
+        XCTAssertTrue(Frame(text: "frame=\nclass=gap-0\n\nbox=a\nclass=card:hidden\n\ntext=t\nparent=a\nvalue=Hi\n").shape.isEmpty)
+        XCTAssertFalse(Frame(text: "frame=\ntitle=A\n\nbox=a\nclass=card:hidden\n").shape.isEmpty)
+        XCTAssertFalse(Frame(text: "frame=\n\nbox=a\nclass=card:hidden\n\ntext=t\nvalue=Hi\n").shape.isEmpty)
+    }
 }

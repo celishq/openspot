@@ -279,6 +279,7 @@ public final class SpotRun {
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
     @ObservationIgnored var leavingState: SpotState?
+    @ObservationIgnored var isEmptied = false
     @ObservationIgnored var shownFrame: String?
     @ObservationIgnored var shownEvent: ShowEvent?
     @ObservationIgnored var finishesShow = false
@@ -339,7 +340,7 @@ public final class SpotRun {
             endAsks()
         }
         shownFrame = nil
-        spot = lastAnswer.map(new.taking) ?? new
+        spot = lastAnswer.map { new.taking($0, shape: cardShape(besides: $0)) } ?? new
         if reading.label != new.name || reading.headerSymbol != new.headerSymbol {
             reading = MetricReading(label: new.name, headerSymbol: new.headerSymbol)
         }

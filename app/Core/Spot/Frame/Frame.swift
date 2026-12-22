@@ -40,6 +40,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var shape = CardShape()
     public let isPicture: Bool
     public let isMark: Bool
+    let isBlank: Bool
 
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
     private static let itemsBlock = TextBlock(fields: [.init(key: BlockKind.items.word, value: "items"), .init(key: BlockKind.roleKey, value: "list")])
@@ -106,7 +107,9 @@ public struct Frame: Equatable, Sendable {
         isMark = frame.isMark
         let head = frame.block
         let isBare = head?.fields.first?.key == RootKey.frame.rawValue && head?.fields.allSatisfy { CardShape.keys.contains($0.key) } == true
-        shape = CardShape(rows: CardShape.rows(in: head), isEmpty: isBare && blocks.indices.allSatisfy { $0 == frame.index || RootKey.isMark(blocks[$0]) })
+        let content = blocks.indices.filter { $0 != frame.index && !RootKey.isMark(blocks[$0]) }.map { blocks[$0] }
+        isBlank = isBare && content.isEmpty
+        shape = CardShape(rows: CardShape.rows(in: head), isEmpty: isBare && content.allSatisfy(CardShape.isOffCard))
         tree = ViewTree(blocks: blocks, root: head, kinds: kinds)
         let list = blocks.first(where: BlockKind.items.holds)
         let repeated = list?.fields.first?.value

@@ -17,6 +17,15 @@ extension SpotsModel {
         (selectedCardRun?.state.face.stack?.pages.count ?? 0) > 1
     }
 
+    func openStackPage(of entry: Entry) -> Bool {
+        guard let run = selectedCardRun, run.spot.id == entry.id, let move = run.stackPageMove, opensSheet(entry.id) else { return false }
+        asOnePress {
+            use(entry.id)
+            self.move(move, in: entry.id)
+        }
+        return true
+    }
+
     var selectedCardRun: SpotRun? {
         guard openSheetID == nil, !isArranging, !attachments.isOn, let entry = selectedEntry, entry.item == nil else { return nil }
         return runsByID[entry.id]
