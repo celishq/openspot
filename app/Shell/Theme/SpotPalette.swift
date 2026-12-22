@@ -34,12 +34,12 @@ final class SpotPalette: Sendable {
         dark = colours.dark
         light = colours.light
         let color = { (part: KeyPath<Theme.Appearance, ThemeColor>) in Self.color(part, dark: colours.dark, light: colours.light) }
-        ink = color(\.ink)
+        ink = color(\.ink).playing(.text)
         solid = color(\.solid)
         onSolid = color(\.onSolid)
         glyphOnSolid = color(\.glyphOnSolid)
         glass = color(\.glass)
-        glassTint = color(\.glassTint)
+        glassTint = color(\.glassTint).playing(.background)
         cornerFill = color(\.cornerFill)
         window = color(\.window)
         confirm = color(\.confirm)
@@ -51,7 +51,7 @@ final class SpotPalette: Sendable {
         attachmentTileBottom = color(\.attachmentTileBottom)
         attachmentTileInk = color(\.attachmentTileInk)
         highlight = color(\.highlight)
-        accent = color(\.accent)
+        accent = color(\.accent).playing(.selection)
         good = color(\.good)
         warn = color(\.warn)
         bad = color(\.bad)

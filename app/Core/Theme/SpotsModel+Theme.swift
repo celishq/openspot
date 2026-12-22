@@ -4,14 +4,37 @@ extension SpotsModel {
     static let openAgain = "Close and open Openspot to see the whole theme."
 
     public func take(_ theme: Theme) {
-        host.paint(theme.colours, corners: SpotTokens.layout.radius)
         defer { takenTheme = theme }
-        guard isPanelHidden else {
+        if lookBase != nil {
+            lookBase = LookBase(laid: theme.layout.with(columns: panel.columns), held: nil)
+            return
+        }
+        guard isPanelHidden || isHubOpen else {
+            host.paint(theme.colours, corners: SpotTokens.layout.radius)
             if theme != takenTheme { toast(ToastNote(words: Self.openAgain)) }
             heldLayout = theme.layout
             return
         }
         lay(theme.layout)
+        host.paint(theme.colours, corners: SpotTokens.layout.radius)
+    }
+
+    public func wear(_ skin: Skin?) {
+        host.wear(skin)
+    }
+
+    public func wear(spots: [String: Skin]) {
+        host.wear(spots: spots)
+    }
+
+    func gather(_ look: Look) async {
+        await host.gather(look)
+    }
+
+    func wearGathered(_ look: Look) {
+        wear(look.skin)
+        wear(spots: look.cards)
+        host.dropGathered()
     }
 
     func widen() {

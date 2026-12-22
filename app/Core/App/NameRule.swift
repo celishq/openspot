@@ -12,9 +12,4 @@ struct NameRule: Sendable {
         guard !name.hasPrefix(".") else { throw refused("start with `.`") }
         guard name.rangeOfCharacter(from: .newlines) == nil else { throw refused("hold a new line") }
     }
-
-    static func free(_ base: String, from first: Int? = nil, isTaken: (String) -> Bool) -> String {
-        if first == nil, !isTaken(base) { return base }
-        return ((first ?? 2)...).lazy.map { "\(base) \($0)" }.first { !isTaken($0) } ?? base
-    }
 }

@@ -9,8 +9,10 @@ struct HubDetailsToolbar: ToolbarContent {
             HubHistoryButtons(model: model)
         }
         ToolbarSpacer(.flexible)
-        ToolbarItem {
-            HubPickedActions(model: model)
+        if !model.isLookShown, model.hub.pickedItem?.isYours == true {
+            ToolbarItem {
+                HubPickedActions(model: model)
+            }
         }
     }
 }

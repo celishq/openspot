@@ -6,4 +6,11 @@ public protocol PanelSystem: AnyObject {
     func setEntryKey(on isOn: Bool)
     func hold(_ keys: [GlobalKey])
     func paint(_ colours: Theme.Colours, corners: Theme.Radius)
+    func wear(_ skin: Skin?)
+    func wear(spots: [String: Skin])
+}
+
+extension PanelSystem {
+    public func wear(_ skin: Skin?) {}
+    public func wear(spots: [String: Skin]) {}
 }

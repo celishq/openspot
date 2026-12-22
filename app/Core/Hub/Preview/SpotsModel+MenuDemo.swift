@@ -2,6 +2,7 @@ import Foundation
 
 extension SpotsModel {
     private var demoOrder: ContextMenuOrder? {
+        if isPlayingLook { return contextMenuOrders.first }
         switch panePreview {
         case .menu(let type)?:
             return contextMenuOrders.first { $0.type == type } ?? contextMenuOrders.first
@@ -27,6 +28,7 @@ extension SpotsModel {
     private func growDemo() {
         guard menuDemo?.isGrown == false else { return }
         change(.grow(isOpen: true)) { menuDemo?.isGrown = true }
+        if isPlayingLook { lookMotion.after(.seconds(MotionTokens.grow + MotionTokens.lookHold)) { [weak self] in self?.closeLookMotion() } }
     }
 
     private func demoMenu(of order: ContextMenuOrder) -> ActionMenu {

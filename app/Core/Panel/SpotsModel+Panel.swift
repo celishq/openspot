@@ -95,7 +95,9 @@ extension SpotsModel {
     public func tap(_ id: String) {
         asOnePress {
             guard !menuOwnsPointer, let position = visible.firstIndex(where: { $0.id == id }) else { return }
+            if shownPage == .look, isLookPinned { return }
             selection = .card(position)
+            if shownPage == .look, visible[position].item == nil { return change(.fade) { pickLookCard(id) } }
             if isHubOpen, visible[position].item == nil { return openPage(ofSpot: id) }
             guard !isArranging else { return }
             guard openSheetID == nil else { return runSelectedItem() }

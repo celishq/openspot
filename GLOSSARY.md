@@ -43,7 +43,10 @@ Openspot
 | Settings    | Every setting of Openspot and of each spot. The Settings tab of the Hub holds Openspot's own. |
 | backup      | A copy of your settings, your spots and what they keep, which you can restore on another Mac. |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
-| theme       | The colours, glass, sizes, type and motion of Openspot.                                     |
+| theme       | How Openspot looks: its colours, sizes, type, motion, picture, material and stickers, in one folder. A theme can give a spot, or one size of its card, a look of its own. |
+| look        | What a theme gives the panel, a spot or one size of a card. You edit it in Appearance. |
+| sticker     | A picture or a GIF that lies on the panel or on a card.                                     |
+| library     | Every picture and sticker you added, kept for each theme you make.                          |
 | setup       | Your panel and your spots, arranged for one part of your life, such as Work. You switch between setups, and share one as a `.setup` file. |
 | menu bar, float | Other places a spot can show: in the menu bar, or in a small window at the pointer. |
 

@@ -13,14 +13,14 @@ struct SpotEditControls: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .topLeading) {
-                if takesOffPanel {
+                if takesOffPanel, !model.isLookShown {
                     SpotCornerButton(symbol: "minus", label: "Take off the panel", corner: .leading, edge: SurfaceEdge(card: size), onHover: tip(.leadingCorner, text: "Take off the panel")) {
                         model.takeOffPanel(id)
                     }
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if sizes.count > 1 {
+                if sizes.count > 1, !model.isLookShown {
                     PointedHandle(model: model, id: id, size: size, sizes: sizes, isResizing: isResizing, isDragging: isDragging)
                 }
             }

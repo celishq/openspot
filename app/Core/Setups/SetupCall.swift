@@ -129,7 +129,7 @@ enum SetupCall: NounCall, Equatable {
             guard let command, let warning = change.warning(of: open, but: caller) else { return }
             throw SpotError.failed(1, "\(warning) Run `openspot setup \(command) --yes` to switch anyway.")
         }
-        await app?.take(change, theme: ThemeFolder(config: places.config, builtIn: context.mac.theme).read())
+        await app?.take(change, look: ThemeFolder(config: places.config, builtIn: context.mac.theme).readLook())
         return change.name
     }
 }

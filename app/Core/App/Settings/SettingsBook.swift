@@ -8,6 +8,14 @@ public final class SettingsBook {
     public private(set) var spots = SpotStandings()
     public private(set) var rows = SettingRows()
     public private(set) var looks: [ListedTheme] = []
+    public private(set) var chosen: String?
+
+    public var chosenLook: String? {
+        chosen ?? looks.first(where: \.isUsed)?.id
+    }
+    public internal(set) var lookEdit: LookEdit?
+    @ObservationIgnored public var flushLook: (@MainActor () async -> Void)?
+    @ObservationIgnored var lookWrite: Task<Void, Never>?
     public private(set) var account: AccountStatus?
     public internal(set) var settingItems: [String: SettingItems] = [:]
     private(set) var listDefaults: [String: [SettingsListEntry]] = [:]
@@ -66,6 +74,12 @@ public final class SettingsBook {
 
     public func closed() {
         isOpen = false
+        if lookEdit != nil {
+            Task { [self] in
+                await flushLook?()
+                await leaveLook()
+            }
+        }
         if !shown.isEmpty { shown = [:] }
         recording = nil
         keyboard.end()
@@ -172,6 +186,12 @@ public final class SettingsBook {
         }
     }
 
+    private func take(looks next: [ListedTheme]) {
+        let isMoving = !looks.isEmpty && Set(next.map(\.id)) != Set(looks.map(\.id))
+        guard isMoving, let model else { return looks = next }
+        model.change(.move) { looks = next }
+    }
+
     private func take(_ read: Author, since edition: Int) {
         var next = read
         if let author, author.account == read.account, !chop.isSettled(since: edition) { next = read.with(author.chop, isConfirmed: read.isConfirmed) }
@@ -187,7 +207,7 @@ public final class SettingsBook {
         }
         if next.rows != rows { rows = next.rows }
         hideChangedSecrets()
-        if next.looks != looks { looks = next.looks }
+        if next.looks != looks { take(looks: next.looks) }
         if next.account != account {
             account = next.account
             model?.storeWatch?.wake()
@@ -322,7 +342,9 @@ public final class SettingsBook {
 
     public func use(theme name: String) async {
         rememberTheme()
+        chosen = name
         await run(ThemeCall.use(name), as: "theme use")
+        if chosen == name { chosen = nil }
     }
 
     public func duplicate(theme name: String) async {
@@ -330,7 +352,14 @@ public final class SettingsBook {
     }
 
     public func delete(theme name: String) async {
+        take(looks: looks.filter { $0.name != name })
         await run(ThemeCall.delete(name), as: "theme delete", says: true)
+    }
+
+    public func rename(theme name: String, to words: String) async {
+        let new = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !new.isEmpty, new != name else { return }
+        await run(ThemeCall.rename(name, new), as: "theme rename")
     }
 
     public func themePrompt(words: String) async -> String? {

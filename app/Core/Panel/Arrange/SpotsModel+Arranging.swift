@@ -90,6 +90,7 @@ extension SpotsModel {
             gesture = nil
             landing = nil
             carry = nil
+            dropLookCard()
             pointerMove = nil
             selection = .card(0)
             forgetArrangements()

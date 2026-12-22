@@ -7,6 +7,7 @@ struct SpotSteadyField: View {
     let text: String
     let isSettled: Bool
     let onSearch: @MainActor @Sendable (String) -> Void
+    @Environment(\.spotWearsSkin) private var wearsSkin
     @FocusState private var isFocused: Bool
 
     private static let textFieldRise: CGFloat = 1
@@ -22,7 +23,7 @@ struct SpotSteadyField: View {
             SpotSearchField(prompt: prompt, text: text, onSearch: onSearch, isFocused: $isFocused)
                 .animation(nil) { $0.spotShown(isSettled) }
         }
-        .background(SpotTheme.highlight.opacity(SpotTheme.fill), in: SpotRoundShape(surface.inner()))
+        .background(SpotTheme.highlight.opacity(wearsSkin && SpotSkinCoat.shared.worn?.hasSurface == true ? 0 : SpotTheme.fill), in: SpotRoundShape(surface.inner()))
         .onAppear {
             DispatchQueue.main.async { isFocused = true }
         }

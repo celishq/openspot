@@ -54,7 +54,7 @@ public struct SetupFolder: Sendable {
         return try lock.hold {
             if config.read().setupName == nil { try config.change { $0.set(setupName: scan().nameNow) } }
             let scan = scan()
-            let free = NameRule.free(base) { scan.find($0) != nil }
+            let free = FreeName(base).first { scan.find($0) != nil }
             try write(part, as: free)
             return free
         }

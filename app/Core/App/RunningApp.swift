@@ -9,8 +9,10 @@ public protocol RunningApp: Sendable {
     func quit() async
     func end(with change: StateChange) async -> Bool
     func apply(_ theme: Theme) async
+    func wear(_ look: Look) async
+    func editTheme(of spot: String?, picture: URL?) async -> Bool
     func prepareSwitch() async -> [String: OpenWork]
-    func take(_ change: SetupChange, theme: Theme) async
+    func take(_ change: SetupChange, look: Look) async
     func open(_ page: FlowSheet) async -> Bool
     func ask(_ id: String, from caller: String?, title: String?) async -> Bool
     func leave(_ id: String) async -> Bool
@@ -55,9 +57,9 @@ extension RunningApp {
         [:]
     }
 
-    public func take(_ change: SetupChange, theme: Theme) async {
+    public func take(_ change: SetupChange, look: Look) async {
         await spotsChanged()
-        await apply(theme)
+        await wear(look)
     }
 
     public func ask(_ id: String, from caller: String?, title: String?) async -> Bool {
@@ -155,4 +157,12 @@ extension RunningApp {
     public func holdingFocus<Value: Sendable>(_ work: @escaping @MainActor @Sendable () async -> Value) async -> Value {
         await work()
     }
+}
+
+extension RunningApp {
+    public func wear(_ look: Look) async {
+        await apply(look.theme)
+    }
+
+    public func editTheme(of spot: String?, picture: URL?) async -> Bool { false }
 }

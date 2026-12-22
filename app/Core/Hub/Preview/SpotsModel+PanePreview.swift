@@ -28,14 +28,32 @@ extension SpotsModel {
         showPane(true)
     }
 
+    public var isPaneLive: Bool {
+        isHubOpen && hub.isPaneShown
+    }
+
+    public var isLookShown: Bool {
+        shownPage == .look
+    }
+
     var shownPage: SettingsPage.Section? {
         guard isHubOpen, case .page(let section)? = hub.pickedItem?.kind else { return nil }
         return section
     }
 
     func takePanePreview() {
+        takeCardsPlay()
         if let pointed = hub.session.pointedPlace, pointed.spot != hub.picked { hub.session.pointedPlace = nil }
-        if shownPage != .look { hub.session.pointedLook = nil }
+        let isOnLook = shownPage == .look
+        if wasOnLook != isOnLook {
+            wasOnLook = isOnLook
+            if !isOnLook { host.keepWornPictures() }
+        }
+        if !isOnLook {
+            if isPlayingLook { endLookMotion() }
+            hub.session.pointedLook = nil
+            dropLookCard()
+        }
         let next = isHubOpen ? PanePreview(of: hub.pickedItem, pointed: hub.session.pointedPlace?.row, alias: hub.picked.flatMap(openedAlias), demo: demoType, look: hub.session.pointedLook) : nil
         let last = panePreview
         guard next != last else { return takeDemoMenu() }
@@ -49,8 +67,15 @@ extension SpotsModel {
     }
 
     private func paint(_ look: ListedTheme?) {
-        let corners = look?.layout.radius ?? (laidOut ?? Theme.Layout()).radius
-        SpotTokens.take(SpotTokens.layout.with(radius: corners))
-        host.paint(look?.colours ?? takenTheme.colours, corners: corners)
+        if let look {
+            if lookBase == nil { lookBase = LookBase(laid: laidOut ?? Theme.Layout(), held: heldLayout) }
+            lay(look.layout)
+            host.paint(look.colours, corners: look.layout.radius)
+        } else if let base = lookBase {
+            lookBase = nil
+            lay(base.laid)
+            heldLayout = base.held
+            host.paint(takenTheme.colours, corners: base.laid.radius)
+        }
     }
 }

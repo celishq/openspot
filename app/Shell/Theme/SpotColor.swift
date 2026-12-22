@@ -1,4 +1,5 @@
 import AppKit
+import OpenspotCore
 import SwiftUI
 
 nonisolated struct SpotColor: ShapeStyle, View, Hashable {
@@ -7,6 +8,7 @@ nonisolated struct SpotColor: ShapeStyle, View, Hashable {
     private let dark: Color.Resolved
     private let light: Color.Resolved
     private let system: Color?
+    private var role: LookColourRole?
 
     init(dark: NSColor, light: NSColor) {
         if let dark = Self.resolved(dark), let light = Self.resolved(light) {
@@ -27,8 +29,24 @@ nonisolated struct SpotColor: ShapeStyle, View, Hashable {
     }
 
     func resolve(in environment: EnvironmentValues) -> Color.Resolved {
-        if let system { return system.resolve(in: environment) }
-        return environment.colorScheme == .dark ? dark : light
+        let isDark = environment.colorScheme == .dark
+        let base = system?.resolve(in: environment) ?? (isDark ? dark : light)
+        guard let role, let own = environment.spotOwnColours?.colour(role, isDark: isDark), var mine = Self.resolved(own.nsColor) else { return base }
+        if role != .background { mine.opacity = base.opacity }
+        return mine
+    }
+
+    func playing(_ role: LookColourRole) -> SpotColor {
+        var next = self
+        next.role = role
+        return next
+    }
+
+    func color(in scheme: ColorScheme, own: SkinColours?) -> Color {
+        let isDark = scheme == .dark
+        guard let role, let colour = own?.colour(role, isDark: isDark), var mine = Self.resolved(colour.nsColor) else { return color(in: scheme) }
+        if system == nil, role != .background { mine.opacity = (isDark ? dark : light).opacity }
+        return Color(mine)
     }
 
     var body: some View {
@@ -41,7 +59,9 @@ nonisolated struct SpotColor: ShapeStyle, View, Hashable {
         var light = light
         dark.opacity *= Float(amount)
         light.opacity *= Float(amount)
-        return SpotColor(dark: dark, light: light, system: nil)
+        var next = SpotColor(dark: dark, light: light, system: nil)
+        next.role = role
+        return next
     }
 
     func color(in scheme: ColorScheme) -> Color {

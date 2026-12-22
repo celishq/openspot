@@ -5,6 +5,7 @@ import Foundation
 final class FakeHost: SpotsHost {
     var restarts = 0
     var dismissals = 0
+    var keptWornPictures = 0
     var rowsAtDismissal: [[String]] = []
     var edgeChanges: [(motion: PanelMotion?, edges: FlowEdges, rows: [String])] = []
     var shows = 0
@@ -31,6 +32,10 @@ final class FakeHost: SpotsHost {
 
     nonisolated deinit {}
 
+
+    func keepWornPictures() {
+        keptWornPictures += 1
+    }
 
     func dismiss() {
         dismissals += 1
@@ -124,6 +129,12 @@ final class FakeHost: SpotsHost {
     func paint(_ look: Theme.Colours, corners radius: Theme.Radius) {
         paints.append(look)
         corners.append(radius)
+    }
+
+    var skins: [Skin?] = []
+
+    func wear(_ skin: Skin?) {
+        skins.append(skin)
     }
 
     func layOut(_ layout: Theme.Layout) {

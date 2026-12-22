@@ -1,6 +1,6 @@
 import Foundation
 
-public struct HexColor: Equatable, Sendable {
+public struct HexColor: Hashable, Sendable {
     public let text: String
     public let red: Double
     public let green: Double

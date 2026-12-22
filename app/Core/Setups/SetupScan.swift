@@ -12,7 +12,7 @@ public struct SetupScan: Equatable, Sendable {
     let nameNow: String
 
     init(inUse: String?, others: [String]) {
-        nameNow = inUse ?? NameRule.free(Self.firstName) { name in others.contains { $0.caseInsensitiveCompare(name) == .orderedSame } }
+        nameNow = inUse ?? FreeName(Self.firstName).first { name in others.contains { $0.caseInsensitiveCompare(name) == .orderedSame } }
         let rest = others.filter { $0.caseInsensitiveCompare(inUse ?? "") != .orderedSame }.map { Item(name: $0, isInUse: false) }
         items = ((inUse.map { [Item(name: $0, isInUse: true)] } ?? []) + rest).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

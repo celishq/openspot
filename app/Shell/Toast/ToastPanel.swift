@@ -87,7 +87,7 @@ final class ToastPanel: NSPanel, ToastWindow, ClickWindow {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.toasts = toasts
         toasts.window = panel
-        panel.take(clear: ToastsView(toasts: toasts), level: .statusBar)
+        panel.take(clear: ToastsView(toasts: toasts).environment(\.spotWearsSkin, true), level: .statusBar)
         return panel
     }
 }

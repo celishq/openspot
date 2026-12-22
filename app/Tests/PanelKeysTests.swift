@@ -77,7 +77,10 @@ final class PanelKeysTests: PanelCase {
         XCTAssertTrue(model.cardsPlay)
 
         model.openHub()
+        XCTAssertTrue(model.cardsPlay)
+        model.showPane(false)
         XCTAssertFalse(model.cardsPlay)
+        model.showPane(true)
         model.closeHub(givesPanel: true)
         XCTAssertTrue(model.cardsPlay)
 

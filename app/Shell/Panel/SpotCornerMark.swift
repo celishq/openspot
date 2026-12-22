@@ -9,6 +9,7 @@ struct SpotCornerMark: View {
 
     let label: Label
     let size: SpotSize
+    var isLeading = false
 
     var body: some View {
         let inset = SurfaceEdge(card: size).rim - SpotTokens.cornerMark / 2
@@ -18,7 +19,7 @@ struct SpotCornerMark: View {
             .frame(minWidth: SpotTokens.cornerMark, minHeight: SpotTokens.cornerMark, maxHeight: SpotTokens.cornerMark)
             .background(SpotTheme.cornerFill, in: cap)
             .overlay(cap.strokeBorder(SpotTheme.ink.opacity(SpotTheme.track)))
-            .offset(x: -inset, y: inset)
+            .offset(x: isLeading ? inset : -inset, y: inset)
     }
 
     @ViewBuilder

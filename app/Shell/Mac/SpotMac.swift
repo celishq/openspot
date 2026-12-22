@@ -35,7 +35,8 @@ final class SpotMac: MacEvents {
             quitApp: { try SpotDockApp.quit($0) },
             openText: { SpotTextEditor.open($0) },
             openFiles: { $0.forEach { NSWorkspace.shared.open($0) } },
-            revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) }
+            revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) },
+            pictureLabels: { await SpotPictureLabels.read($0) }
         )
     }
 

@@ -86,12 +86,12 @@ final class ThemeFolderTests: XCTestCase {
         XCTAssertEqual(theme.faults, ["config.toml: the theme Gone is not there, so Openspot uses the theme Openspot. Run `openspot theme list` to see each one."])
     }
 
-    func testNewMakesTheNextFreeNameThatSetsNothingAndShowsEachKeyToChange() throws {
+    func testNewMakesTheNextFreeNameWithTheValuesOfTheBuiltInOneAndShowsEachChoiceToChange() throws {
         XCTAssertEqual(try themes.make(), "Theme 2")
         XCTAssertEqual(try themes.make(), "Theme 3")
 
         XCTAssertEqual(themes.readInUse(), "Theme 3")
-        XCTAssertEqual(try text(of: "Theme 2"), "[dark]\n# ink = \"#FFFFFF\"\n# fill = 0.1\n\n[look]\n# corner = 20\n")
+        XCTAssertEqual(try text(of: "Theme 2"), "[dark]\n# ink = \"#FFFFFF\"\nfill = 0.1\n\n[look]\n# corner = 20\n")
         let theme = themes.read()
         XCTAssertEqual(theme.faults, [])
         XCTAssertEqual(theme.colours, ThemeFolder.read(builtIn: themes.builtIn).colours)
@@ -109,6 +109,7 @@ final class ThemeFolderTests: XCTestCase {
         XCTAssertEqual(try text(of: "Night copy"), "[dark]\nfill = 0.3\n")
         XCTAssertEqual(themes.readInUse(), "Night copy")
         XCTAssertEqual(themes.read().colours.dark.fill, 0.3)
+        XCTAssertEqual(try themes.duplicate("Night copy"), "Night copy 2")
     }
 
     func testRenameMovesTheFolderAndKeepsItInUse() throws {
@@ -238,5 +239,84 @@ final class ThemeFolderTests: XCTestCase {
         XCTAssertEqual(themes.scan().names, ["Openspot", "dusk"])
         XCTAssertEqual(themes.readInUse(), "dusk")
         XCTAssertEqual(themes.read().colours.dark.fill, 0.3)
+    }
+
+    private func dress(_ name: String) throws {
+        try write(name, "[dark]\nfill = 0.3\n\n[surface]\npicture = \"fur.png\"\nmaterial = \"soft\"\n")
+        let place = folder.appendingPathComponent("themes/\(name).theme")
+        for part in ["pictures", "spots/openspot"] { try FileManager.default.createDirectory(at: place.appendingPathComponent(part), withIntermediateDirectories: true) }
+        try place.appendingPathComponent("pictures/fur.png").writePicture()
+        try "[surface]\nmaterial = \"hard\"\n".write(to: place.appendingPathComponent("spots/openspot/store.toml"), atomically: true, encoding: .utf8)
+    }
+
+    func testTheSurfaceBelongsToItsThemeAloneAndComesBackWithIt() throws {
+        try dress("Water")
+        try themes.use("Water")
+        XCTAssertEqual(themes.readLook().skin?.material, .soft)
+
+        try themes.use("Openspot")
+        XCTAssertNil(themes.readLook().skin)
+        XCTAssertEqual(themes.readLook().cards, [:])
+
+        try themes.use("Water")
+        XCTAssertEqual(themes.readLook().skin?.material, .soft)
+    }
+
+    func testDeleteTakesTheOneFolderOfTheThemeToTheTrash() throws {
+        try dress("Water")
+        var trashed: [String] = []
+
+        try themes.delete("Water") { trashed.append($0.lastPathComponent) }
+
+        XCTAssertEqual(trashed, ["Water.theme"])
+    }
+
+    func testANewThemeStartsWithNoPicture() throws {
+        try dress("Water")
+        try themes.use("Water")
+
+        XCTAssertEqual(try themes.make(named: "New Look"), "New Look")
+
+        XCTAssertNil(themes.readLook().skin)
+    }
+
+    func testADuplicateHoldsItsOwnPictureAndTheLookOfEachSpot() throws {
+        try dress("Water")
+
+        XCTAssertEqual(try themes.duplicate("Water"), "Water copy")
+
+        let look = themes.readLook()
+        let place = folder.appendingPathComponent("themes/Water copy.theme/pictures/fur.png")
+        XCTAssertEqual(look.skin?.picture?.standardizedFileURL, place.standardizedFileURL)
+        XCTAssertEqual(look.cards["openspot/store"]?.material, .hard)
+        XCTAssertEqual(look.cards["openspot/store"]?.picture?.standardizedFileURL, place.standardizedFileURL)
+        XCTAssertEqual(look.theme.colours.dark.fill, 0.3)
+    }
+
+    func testARenameKeepsThePicture() throws {
+        try dress("Water")
+        try themes.use("Water")
+
+        try themes.rename("Water", to: "Sea")
+
+        XCTAssertEqual(themes.readInUse(), "Sea")
+        XCTAssertEqual(themes.readLook().skin?.picture?.lastPathComponent, "fur.png")
+    }
+
+    func testASetOfAColourKeepsTheSurfaceAndItsStickers() throws {
+        try write("Water", "[surface]\nmaterial = \"liquid\"\n\n[[sticker]]\npicture = \"eyes.gif\"\npart = \"panel\"\n")
+        try themes.use("Water")
+
+        _ = try themes.set(ThemeKey(section: "dark", key: "ink"), to: "#FF0000")
+
+        XCTAssertEqual(themes.readLook().skin?.material, .liquid)
+        XCTAssertEqual(themes.readLook().skin?.stickers.map(\.id), ["eyes.gif"])
+        XCTAssertEqual(themes.read().colours.dark.ink, ThemeColor(text: "#FF0000"))
+    }
+
+    func testAThemeWhosePictureIsGoneIsAFaultAndIsNotUsed() throws {
+        try write("Water", "[surface]\npicture = \"gone.png\"\n")
+
+        XCTAssertEqual(refusal { try themes.use("Water") }, "The theme Water has faults, so Openspot keeps the theme Openspot. Fix each line below, then run `openspot theme use Water` again.\ntheme.toml: the theme has no picture gone.png in its pictures folder.")
     }
 }

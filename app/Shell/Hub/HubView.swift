@@ -4,6 +4,7 @@ import SwiftUI
 
 struct HubView: View {
     let model: SpotsModel
+    @State private var heldLayout: Int?
     @Environment(\.spotMaterial) private var material
 
     var body: some View {
@@ -18,19 +19,19 @@ struct HubView: View {
                 .navigationSplitViewColumnWidth(min: HubColumns.listWidths.lowerBound, ideal: split.list, max: HubColumns.listWidths.upperBound)
         } detail: {
             HubDetails(model: model)
-                .navigationSplitViewColumnWidth(min: HubColumns.detailsWidths.lowerBound, ideal: split.details, max: HubColumns.detailsWidths.upperBound)
                 .toolbar { HubDetailsToolbar(model: model) }
                 .environment(\.spotMaterial, material)
-        }
-        .inspector(isPresented: Binding(get: { hub.isPaneShown }, set: { [model] in model.showPane($0) })) {
-            VStack(spacing: 0) {
-                HubCanvasView(model: model)
-                HubPaneBar(model: model)
-            }
-                .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
-                .toolbar { HubPaneToolbar(model: model) }
-                .environment(\.spotMaterial, material)
-                .inspectorColumnWidth(min: HubColumns.paneWidths.lowerBound, ideal: split.pane, max: HubColumns.paneWidths.upperBound)
+                .inspector(isPresented: Binding(get: { hub.isPaneShown }, set: { [model] in model.showPane($0) })) {
+                    VStack(spacing: 0) {
+                        HubCanvasView(model: model)
+                        HubPaneBar(model: model)
+                    }
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { [model] in model.keepColumns(pane: $0) }
+                    .toolbar { HubPaneToolbar(model: model) }
+                    .environment(\.spotMaterial, material)
+                    .inspectorColumnWidth(min: HubColumns.paneWidths.lowerBound, ideal: split.pane, max: HubColumns.paneWidths.upperBound)
+                }
+                .navigationSplitViewColumnWidth(min: HubColumns.detailsWidths.lowerBound + hub.shownColumns.shownPane, ideal: split.details + hub.shownColumns.shownPane, max: HubColumns.detailsWidths.upperBound + HubColumns.paneWidths.upperBound)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { [model] rect in
             model.hub.keep(bounds: rect)
@@ -50,6 +51,9 @@ struct HubView: View {
         }
         .onDrop(of: [.fileURL], delegate: HubSpotDrop(model: model))
         .overlay(alignment: .topLeading) { HubLayers(model: model) }
-        .id(SpotLoadedTheme.shared.layout)
+        .id(heldLayout ?? SpotLoadedTheme.shared.layout)
+        .onChange(of: model.isLookShown, initial: true) { _, isShown in
+            heldLayout = isShown ? SpotLoadedTheme.shared.layout : nil
+        }
     }
 }

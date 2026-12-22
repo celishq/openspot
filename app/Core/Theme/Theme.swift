@@ -2,6 +2,7 @@ import Foundation
 
 public struct Theme: Equatable, Sendable {
     private var choices = ThemeValues()
+    private var exact = ThemeValues()
     public private(set) var colours = Colours()
     public private(set) var layout = Layout()
     public private(set) var faults: [String] = []
@@ -27,6 +28,34 @@ public struct Theme: Equatable, Sendable {
 
     public init() {}
 
+    public func choice(_ key: ThemeKey) -> ConfigDocument.Value? {
+        choices[key] ?? exact[key]
+    }
+
+    public static func kind(of key: ThemeKey) -> ThemeKind? {
+        (choiceKinds + exactKinds).first { $0.key == key }?.kind
+    }
+
+    public static func value(of text: String, for key: ThemeKey) throws -> ConfigDocument.Value {
+        guard let kind = kind(of: key) else {
+            throw SpotError.failed(1, "\(key.section).\(key.key) is not a key of a theme. Run `openspot help theme` to see each one.")
+        }
+        let value: ConfigDocument.Value = switch kind {
+        case .colour, .words: .string(text)
+        default: Int(text).map { .integer($0) } ?? Double(text).map { .number($0) } ?? .string(text)
+        }
+        guard kind.accepts(value) else { throw SpotError.failed(1, "\(key.section).\(key.key) is \(kind.meaning).") }
+        return value
+    }
+
+    public func setting(_ key: ThemeKey, to value: ConfigDocument.Value) -> Theme {
+        var next = self
+        if Self.exactKinds.contains(where: { $0.key == key }) { next.exact[key] = value } else { next.choices[key] = value }
+        next.colours = Colours(choices: next.choices, exact: next.exact)
+        next.layout = Layout(choices: next.choices, exact: next.exact)
+        return next
+    }
+
     public init(unreadable fault: String, over base: Theme = Theme()) {
         self = base
         faults.append(fault)
@@ -48,7 +77,7 @@ public struct Theme: Equatable, Sendable {
         let exactKinds = Dictionary(uniqueKeysWithValues: Self.exactKinds.map { ($0.key, $0.kind) })
         var own = ThemeValues()
         var exact = ThemeValues()
-        for section in document.sections {
+        for section in document.sections where section.name != ThemeLevel.surfaceSection {
             for key in section.keys {
                 let id = ThemeKey(section: section.name, key: key)
                 guard let kind = choiceKinds[id] ?? exactKinds[id] else {
@@ -63,6 +92,7 @@ public struct Theme: Equatable, Sendable {
             }
         }
         choices = choices.merging(own)
+        self.exact = exact
         colours = Colours(choices: choices, exact: exact)
         layout = Layout(choices: choices, exact: exact)
     }

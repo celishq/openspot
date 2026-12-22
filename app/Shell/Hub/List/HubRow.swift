@@ -25,7 +25,7 @@ struct HubRow: View {
             }
         }
         .frame(height: isAccount ? SpotTokens.hubAccountRow : SpotTokens.hubListRow)
-        .modifier(HubItemDrag(model: model, id: item.id))
+        .modifier(HubItemDrag(model: model, id: item.id, isOn: item.isSpot))
         .modifier(HubRowNote(note: item.note))
         .accessibilityLabel(item.title)
     }

@@ -64,6 +64,10 @@ enum SpotCommandLine {
             SpotRecording.serve()
         case HelperCall.capability(SpotBluetooth.capability.name) as HelperCall:
             SpotBluetooth.serve()
+        case HelperCall.labels(let path) as HelperCall:
+            SpotPictureLabels.serve(path)
+        case HelperCall.lift(let path, let place) as HelperCall:
+            SpotPictureLift.serve(path, to: place)
         case HelperCall.capability(SpotBluetoothAccess.name) as HelperCall:
             SpotBluetoothAccess.print()
         case HelperCall.glyphs(let side, let fontSize, let path) as HelperCall:

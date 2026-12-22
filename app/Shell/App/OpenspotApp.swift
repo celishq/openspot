@@ -71,8 +71,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         model.take(theme)
         appearanceWatch = NSApp.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] app, _ in
             MainActor.assumeIsolated {
-                let appearance: Style.Variant = SpotTheme.isDark(app.effectiveAppearance) ? .dark : .light
-                self?.model.runs.take(appearance: appearance)
+                self?.takeAppearance()
             }
         }
         if !theme.faults.isEmpty { model.toast(.failure(theme.faults.joined(separator: "\n"))) }
@@ -97,6 +96,9 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         panel = SpotsPanel.make(model: model)
         AppPresence.panel = panel
         menuBar = SpotMenuBar(model: model, openspotItem: item)
+        let surfaces = ThemeFolder(config: model.files.config).readSurfaces()
+        model.wear(surfaces.panel)
+        if !surfaces.own.isEmpty { model.wear(spots: surfaces.cards) }
         #if OPENSPOT_TOOLS
         if let probe = SpotMemoryProbe(model: model, panel: panel) {
             memoryProbe = probe

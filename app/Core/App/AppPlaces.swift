@@ -150,6 +150,18 @@ public struct AppPlaces: Sendable {
         configFolder.appendingPathComponent("Clipboard", isDirectory: true)
     }
 
+    public var themes: URL {
+        Self.themes(in: configFolder)
+    }
+
+    public var library: PictureLibrary {
+        PictureLibrary(folder: configFolder.appendingPathComponent("library", isDirectory: true))
+    }
+
+    static func themes(in configFolder: URL) -> URL {
+        configFolder.appendingPathComponent("themes", isDirectory: true)
+    }
+
     public var playground: URL {
         configFolder.appendingPathComponent("playground", isDirectory: true)
     }

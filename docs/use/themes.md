@@ -1,13 +1,39 @@
 # Change the look of Openspot
 
-A theme sets the colours, glass, sizes, type and motion of Openspot.
+A theme sets how Openspot looks: its colours, glass, sizes, type and motion, the picture under your spots, its material
+and your stickers. It can also give one spot, or one size of its card, a look of its own.
 
-To use a theme, open Themes in the panel and press Return on one, or click one in Settings › Appearance. Openspot comes
-with built-in themes, such as `Openspot`, `Openspot Liquid` and `Dracula`.
+To use a theme, click one in Settings › Appearance. Openspot comes with built-in themes, such as `Openspot`,
+`Openspot Liquid` and `Dracula`.
 
-## Make your own theme
+## Dress it in a photo
 
-A theme is a file that holds only the values you want to change.
+In Settings › Appearance, click Add Picture… under Surface. Openspot guesses its material, such as soft fur or liquid
+water, and wears it. Then change the part of the photo that shows, its material and its sliders.
+
+Openspot keeps each picture and sticker you add in your library, so you find them again in every theme you make. A theme
+wears a copy of its own, so when you move a picture of the library to the Trash, the themes that wear it stay as they are.
+
+## Give one spot a look of its own
+
+Click its card in the preview, then change its colours, material, picture or stickers. You change the size
+of its card that you see on the panel. For another size, click that size, and for every size, choose All Sizes. A spot
+shows what the panel shows until you change it, and a size shows what its spot shows. To take a look away, reset it.
+
+## Place a sticker
+
+Click a sticker under Stickers, or add one from your Mac. You can also drag a file onto the
+preview: a photo becomes the picture, and a cut-out picture or a GIF becomes a sticker where you drop it. It goes to what
+you edit: the panel, a spot, or one size of it. While Stickers is open, each file becomes a sticker.
+
+- To move a sticker, drag it, or press the arrow keys. To change its size, pinch, and to turn it, rotate on the trackpad.
+- To delete a sticker, click it, then press ⌫ or click its cross.
+- To let a sticker go, click outside it.
+- To rename a sticker, click its name under On This Look, or right-click it and choose Rename.
+
+## Write a theme
+
+A theme is a folder whose `theme.toml` holds only the values you want to change.
 
 1. To open the file of the theme you use, run `openspot theme open`. The first time, it opens a copy of `Openspot`.
 2. Change the values you want. This file gives Openspot the look of Dracula:
@@ -60,10 +86,64 @@ appearance of the Mac, and `[look]` holds the choices for both:
 - A colour is `#RRGGBB`, `#RRGGBBAA`, or a colour of the Mac: `accent`, `green`, `orange` or `red`.
 - If `openspot theme reload` can't read a value, it prints a line about it and keeps the look as it was.
 
+## The picture and the stickers of a theme
+
+`[surface]` holds the picture under your spots and its material, and each `[[sticker]]` is one sticker. Both name a file
+of the theme's `pictures` folder:
+
+```toml
+[surface]
+picture = "snow.png"
+material = "soft"
+fluffiness = 0.6
+
+[[sticker]]
+picture = "eyes.gif"
+part = "cards"
+x = 0.5
+y = 0
+size = 64
+small = { x = 0.5, y = 0.2, size = 40 }
+large = { hidden = true }
+```
+
+| Key                                         | Section       | Is                                                             |
+| ------------------------------------------- | ------------- | -------------------------------------------------------------- |
+| `picture`                                   | `[surface]`   | The picture under the spots.                                   |
+| `material`                                  | `[surface]`   | `flat`, the picture alone, which is the default, `soft`, `hard` or `liquid`. |
+| `lay`                                       | `[surface]`   | `panel`, once over the panel, which is the default, `cards`, over each card, or `pieces`, a piece on each. |
+| `x`, `y`, `zoom`, `colour`, `dim`           | `[surface]`   | The part of the picture that shows, its colour from `0` to `2`, and the shade under the words from `0` to `1`. Each material adds its own numbers, such as `fluffiness` of `soft`. |
+| `picture`, `part`, `x`, `y`, `size`         | `[[sticker]]` | Its file, where it lies, `field`, `cards` or `panel`, its place across and down from `-0.5` to `1.5`, and its size in points from `8` to `400`. |
+| `rotation`, `opacity`, `mirror`, `depth`, `hidden` | `[[sticker]]` | How it is drawn. `depth` is `front`, `inside` or `behind`. |
+| `small`, `wide`, `square`, `strip`, `large` | `[[sticker]]` | Its `x`, `y`, `size` and `hidden` on a card of that size.      |
+
+## The look of one spot
+
+A file of the theme's `spots` folder holds what differs on one spot, and one with a size holds what differs on that size:
+
+```text
+Winter.theme/
+  theme.toml               the whole panel
+  spots/weather.toml       only Weather
+  spots/weather@strip.toml only the strip card of Weather
+  pictures/                the pictures and stickers of the theme
+```
+
+Each key a file leaves out comes from the level above: a size takes it from its spot, a spot from the panel, and the
+panel from `Openspot`. The file takes the keys of `[surface]`, except `lay`, its own `[[sticker]]` list, and these:
+
+| Key                               | Section             | Is                                                         |
+| --------------------------------- | ------------------- | ---------------------------------------------------------- |
+| `text`, `selection`, `background` | `[dark]`, `[light]` | The colours of the card.                                   |
+| `bare`                            | `[surface]`         | `true` to show no picture, also when the panel has one.    |
+| `stickers`                        | the top of the file | `false` to show no sticker, also when the panel has some.  |
+
+A spot with a picture of its own takes nothing else of the panel's `[surface]`.
+
 ## Keep more than one theme
 
 Each theme is a folder, `themes/<name>.theme`, in your
-config folder, with its `theme.toml` inside. To list your themes, make a new one, or switch to another, run:
+config folder. Your library is in `library` beside it. To list your themes, make a new one, or switch to another, run:
 
 ```sh
 openspot theme list
@@ -79,6 +159,8 @@ openspot theme use "Openspot copy"
 | `openspot theme rename <name> <new name>` | Renames a theme.                                                       |
 | `openspot theme delete <name>`            | Moves a theme to the Trash.                                            |
 | `openspot theme open [name]`              | Opens the file of the theme in use, or the named one.                  |
+| `openspot theme edit`                      | Opens the theme in use in Settings › Appearance.                      |
+| `openspot theme set <key> <value>`        | Sets one key of the theme in use, such as `dark.ink "#FFFFFF"`.        |
 
 You can't change a built-in theme. To change one, duplicate it.
 

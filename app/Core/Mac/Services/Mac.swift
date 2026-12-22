@@ -26,6 +26,7 @@ public struct Mac: Sendable {
     public var openText: (@MainActor @Sendable (URL) async -> Void)?
     public var openFiles: (@MainActor @Sendable ([URL]) async -> Void)?
     public var revealFiles: (@MainActor @Sendable ([URL]) async -> Void)?
+    public var pictureLabels: (@Sendable (URL) async -> [String: Double])?
     public var locale: @Sendable () -> Locale
 
     public init(
@@ -54,9 +55,11 @@ public struct Mac: Sendable {
         openText: (@MainActor @Sendable (URL) async -> Void)? = nil,
         openFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
         revealFiles: (@MainActor @Sendable ([URL]) async -> Void)? = nil,
+        pictureLabels: (@Sendable (URL) async -> [String: Double])? = nil,
         locale: @escaping @Sendable () -> Locale = { .autoupdatingCurrent }
     ) {
         self.locale = locale
+        self.pictureLabels = pictureLabels
         self.calendar = calendar
         self.reminders = reminders
         self.clipboard = clipboard

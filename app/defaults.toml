@@ -140,10 +140,6 @@ id = "openspot/setups"
 panel = false
 
 [[spots]]
-id = "openspot/themes"
-panel = false
-
-[[spots]]
 id = "openspot/icon"
 panel = false
 search = false

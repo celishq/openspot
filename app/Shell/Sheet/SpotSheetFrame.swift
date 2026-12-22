@@ -38,6 +38,8 @@ struct SpotSheetFrame: ViewModifier {
             .frame(width: width, height: SpotTokens.windowHeight, alignment: .topLeading)
             .modifier(PageFit(rect: step.fit ?? sheetRect, natural: sheetRect, isFitting: step.fit != nil, width: width))
             .clipShape(shape)
+            SpotSkinFront(rect: rect)
+                .allowsHitTesting(false)
             if let leaving = step.leaving {
                 leaving.look
                     .frame(width: width, height: SpotTokens.windowHeight, alignment: .topLeading)

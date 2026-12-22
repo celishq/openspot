@@ -31,8 +31,13 @@ extension SpotsModel {
 
     public func goBack() {
         asOnePress {
+            if stepBackInLook() { return }
             revealingPane { hub.goBack() }
         }
+    }
+
+    public var canGoBack: Bool {
+        hub.canGoBack || lookCard != nil || settingsBook.lookEdit != nil
     }
 
     public func goForward() {
@@ -263,6 +268,7 @@ extension SpotsModel {
             change(.move, {
                 motion = hub.showPane(isShown)
             }, completion: { [hub] in hub.settlePane(motion) })
+            takeCardsPlay()
             if !isShown, tip != nil { tip = nil }
         }
     }

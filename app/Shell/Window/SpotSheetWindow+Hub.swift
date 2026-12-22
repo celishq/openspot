@@ -14,6 +14,7 @@ extension SpotSheetWindow {
             content: content
         )
         window.contentMaxSize = NSSize(width: HubColumns.windowWidths.upperBound, height: .greatestFiniteMagnitude)
+        window.leastWidth = SpotTokens.hubWindowMinSize.width
         window.book = model.settingsBook
         window.moved = { [weak window, weak model] in
             guard let window else { return }

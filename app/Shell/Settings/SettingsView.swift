@@ -51,7 +51,7 @@ struct SettingsView: PageView {
     }
 
     private var window: some View {
-        PageForm(scroll: scroll, page: isStorePage ? inspected.id : book.page.place, visit: 0, target: isStorePage ? nil : book.target) {
+        PageForm(scroll: scroll, page: isStorePage ? inspected.id : book.page.place, visit: 0, target: isStorePage ? nil : book.target, width: book.lookEdit != nil || model.lookCard != nil ? SpotTokens.pageLookFormWidth : SpotTokens.pageFormWidth) {
             if isStorePage {
                 HubStorePage(model: model, item: inspected)
             } else {

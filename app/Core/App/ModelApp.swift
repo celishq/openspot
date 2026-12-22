@@ -56,8 +56,24 @@ public struct ModelApp: RunningApp {
         await model.prepareSwitch()
     }
 
-    public func take(_ change: SetupChange, theme: Theme) async {
-        await model.take(change, theme: theme)
+    public func take(_ change: SetupChange, look: Look) async {
+        await model.gather(look)
+        await model.take(change, theme: look.theme)
+        await model.wearGathered(look)
+    }
+
+    public func wear(_ look: Look) async {
+        await model.gather(look)
+        await MainActor.run {
+            model.take(look.theme)
+            model.wearGathered(look)
+        }
+    }
+
+    public func editTheme(of spot: String?, picture: URL?) async -> Bool {
+        guard await model.lookStudio.open(picture: picture) else { return false }
+        guard let spot else { return true }
+        return await model.lookStudio.edit(spot: spot)
     }
 
     public func open(_ page: FlowSheet) async -> Bool {

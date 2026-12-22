@@ -58,6 +58,9 @@ struct SpotSheetLayer: View {
             arrowBox: frame?.size ?? .zero,
             step: step
         ))
+        .modifier(SpotCardColours(id: entry.id))
+        .modifier(SpotSkinScheme(own: SpotSkinCoat.shared.own(of: entry.id)?.lying(on: SpotSkinCoat.shared.worn)))
+        .environment(\.spotSkinSpot, entry.id)
         .modifier(SheetFadeMask(fade: fade, height: fadeHeight, isOpen: isOpen))
     }
 

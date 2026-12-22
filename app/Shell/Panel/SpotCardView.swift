@@ -49,6 +49,7 @@ struct SpotCardView: View, @MainActor Equatable {
             .modifier(CardPress(shape: shape, isSolid: isSolid, showsPress: showsPress))
             .overlay(Color.clear.modifier(CardRing(model: model, index: index, shape: shape)).allowsHitTesting(false))
             .modifier(SpotGlass(shape: shape, isSolid: isSolid))
+            .modifier(SpotSkinCard(id: entry.id, size: size, isPressed: showsPress))
             .overlay { SpotCardMark(model: model, entry: entry, size: size) }
             .overlay(alignment: .bottom) {
                 if let count = pageCount {
@@ -60,6 +61,7 @@ struct SpotCardView: View, @MainActor Equatable {
             .animation(SpotMotion.fade(isShown: isSolid), value: isSolid)
             .scaleEffect(showsPress ? MotionTokens.pressedScale : 1)
             .animation(SpotMotion.press, value: showsPress)
+            .modifier(SpotCardColours(id: entry.id))
             .modifier(SpotShake(count: { [model, entry] in model.refusals(of: entry.item?.run, in: entry.spot.id) }))
     }
 

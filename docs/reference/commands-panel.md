@@ -630,6 +630,35 @@ Reads the theme in use again from its file, and draws with it.
 </details>
 
 <details>
+<summary><code>theme set</code> — Sets keys of the theme in use.</summary>
+
+### theme set
+
+`openspot theme set <key> <value> [<key> <value>]...`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Sets keys of the theme in use, such as `dark.ink "#FFFFFF"` or `look.corner 20`, and draws with them.
+
+- A built-in theme can't change, so it sets a copy, which it uses.
+
+</details>
+
+<details>
+<summary><code>theme edit</code> — Opens the theme in use in Appearance.</summary>
+
+### theme edit
+
+`openspot theme edit [--spot <id>] [--picture <file>]`
+
+Needs `app`. Fails in a read. Any spot can run it.
+
+Opens Settings › Appearance at the theme in use. With `--spot`, it opens at the look of that spot. With `--picture`, it
+copies the theme and lays the picture on the copy, so your theme stays as it is.
+
+</details>
+
+<details>
 <summary><code>setup list</code> — Lists each setup.</summary>
 
 ### setup list
