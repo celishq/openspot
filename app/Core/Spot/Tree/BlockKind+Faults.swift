@@ -2,12 +2,11 @@ import Foundation
 
 extension BlockKind {
     static let selectableKey = "selectable"
-    static let routeKey = "route"
     static let recordingKey = "recording"
     static let shakeKey = "shake"
     static let sharedKeys: Set<String> = [ViewNode.parentKey, ViewNode.classKey]
     private static let selectedKeys: Set<String> = [PeekAct.key, "wait", "close"]
-    static let boxKeys: Set<String> = [roleKey, recentsKey, hotkeysKey, opensPeekKey, newKey, selectableKey, routeKey]
+    static let boxKeys: Set<String> = [roleKey, recentsKey, hotkeysKey, opensPeekKey, newKey, selectableKey, PeekAct.key]
     static let itemKeys: Set<String> = [
         "title", "detail", "icon", "color", "badge", "checked", "keywords", "pin", "hides", "file", "url", "text", "text.file", "app",
         PeekAct.key, "wait", "close", selectableKey, selectedKey

@@ -110,7 +110,7 @@ A `box` lays out its children in the order you print them.
 | `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
 | `new`        | an action id     | none    | On a list, the action that makes a new item.      |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
-| `route`      | a route          | none    | On a page of a stack, the sheet that Return opens. |
+| `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
 
 ```ini
 frame=
@@ -172,8 +172,8 @@ detail=postgres
 - A page keeps its place when your spot prints the frame again, as long as its `box` keeps its id.
 - A button, a key and a [`hint:`](classes.md#prefixes) block of a page work only while the page shows. A press of a
   button of the card sends the shown page's id as `input.openspot.item`, then the button's `data.<key>`.
-- With `route=<route>` on a page, Return opens that sheet while the page shows, and your handler reads it as
-  `input.openspot.route`. With more than one page, Back goes to your first sheet.
+- With `action=route push <route>` on a page, Return opens that sheet while the page shows. A sheet that a page or its
+  button pushes has your first sheet behind it when the stack has more than one page.
 - On the sheet, a stack lays out its pages as a `box` does.
 
 ## Items

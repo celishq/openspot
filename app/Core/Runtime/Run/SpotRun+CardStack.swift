@@ -5,8 +5,8 @@ extension SpotRun {
         state.face.stack?.index(of: turnedPage) ?? 0
     }
 
-    var stackPageRoute: String? {
-        state.face.stack?.shown(at: stackPage).flatMap { state.face.node($0.page)?.block.value(BlockKind.routeKey) }
+    var stackPageMove: FlowMove? {
+        state.face.stack?.shown(at: stackPage).flatMap { state.face.node($0.page) }.flatMap { FlowMove(item: $0.block) }
     }
 
     @discardableResult

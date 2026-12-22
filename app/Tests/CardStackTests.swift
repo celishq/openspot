@@ -105,7 +105,7 @@ final class CardStackTests: PanelCase {
     }
 
     func testReturnOpensTheRouteOfTheShownPageOverTheFirstSheet() async throws {
-        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\nroute=disk"))
+        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
         XCTAssertTrue(key("right"))
 
         XCTAssertTrue(key("return"))
@@ -116,8 +116,21 @@ final class CardStackTests: PanelCase {
         XCTAssertEqual(model.openSheetID, "alerts")
     }
 
+    func testAButtonThatPushesARouteFromTheCardPutsTheFirstSheetBehindIt() async throws {
+        takeCalls()
+        try await openPanel(pages: deploy + disk.replacingOccurrences(of: "title=Clean", with: "title=Clean\\naction=route push disk\\nclose=false"))
+        XCTAssertTrue(key("right"))
+
+        XCTAssertTrue(key("return", isCommand: true))
+
+        try await wait("the sheet of the page") { self.model.openSheetID == "alerts" && self.run?.route == "disk" }
+        XCTAssertTrue(model.popPage())
+        XCTAssertNil(run?.route)
+        XCTAssertEqual(model.openSheetID, "alerts")
+    }
+
     func testTheRouteOfAnOnlyPageOpensWithNoSheetBehindIt() async throws {
-        try await openPanel(pages: disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\nroute=disk"))
+        try await openPanel(pages: disk.replacingOccurrences(of: "parent=pages", with: "parent=pages\\naction=route push disk"))
 
         XCTAssertTrue(key("return"))
 

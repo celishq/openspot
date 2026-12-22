@@ -419,7 +419,7 @@ function cardPage(alert, rows, isOnly) {
   const isAlone = !isAsk(alert) && rows === 1
   const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} ${isAlone ? "truncate" : "line-clamp-2"}`, value: alert.title }
   return [
-    { box: id, parent: "alerts", route: isOnly ? undefined : id, class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
+    { box: id, parent: "alerts", action: isOnly ? undefined : `route push ${id}`, class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
     { box: top, parent: id, class: isAlone ? "gap-0.5" : "gap-1" },
     ...headLine(alert, top, title),
     ...(alert.view ? [...ownView(alert, id, false), ...(isAsk(alert) ? [] : answerButtons(alert, id, "card"))] : [

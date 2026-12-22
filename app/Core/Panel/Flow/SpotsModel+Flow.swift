@@ -40,7 +40,10 @@ extension SpotsModel {
             pushFirst(sheet.spot, moving: moves, title: sheet.title, source: sheet.source, query: sheet.query)
             return true
         }
-        if openSheetID == nil { endFlow() }
+        if openSheetID == nil {
+            endFlow()
+            if hasPages, selectedCardRun?.spot.id == sheet.spot { flow.push(FlowSheet(spot: sheet.spot)) }
+        }
         let next = FlowSheet(spot: sheet.spot, route: route, title: sheet.title ?? runsByID[sheet.spot]?.list.all.first { $0.run == route }?.title, query: sheet.query)
         if replace, flow.current != nil { flow.replaceCurrent(with: next.kept) } else { flow.push(next.kept) }
         show(next, moving: moves)
