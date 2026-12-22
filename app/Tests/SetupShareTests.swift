@@ -75,6 +75,13 @@ final class SetupShareTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 
+    func testADryRunWorksInAShowAndAShareDoesNot() {
+        let read = ["OPENSPOT_ID": "openspot/setups"]
+
+        XCTAssertEqual(CommandLineCall(arguments: ["setup", "share", "Work", "--dry-run"], environment: read, reason: "sheet")?.value as? SetupCall, .share("Work", to: nil, without: [], isDryRun: true))
+        XCTAssertEqual(CommandLineCall(arguments: ["setup", "share", "Work"], environment: read, reason: "sheet")?.value as? CallFault, .refused("`openspot setup share` writes a file, so it cannot run in a show. Run it from a pick or an action."))
+    }
+
     func testASpotLeftOutLeavesNoTrace() async throws {
         try signIn()
         try await makeWork()

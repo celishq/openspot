@@ -1,6 +1,8 @@
 import Foundation
 
 public struct CommandForm: Sendable {
+    static let dryRunWord = "--dry-run"
+
     public struct Words: Equatable, Sendable {
         public let rest: [String]
         let options: [String: [String]]
@@ -19,6 +21,10 @@ public struct CommandForm: Sendable {
 
         var days: Int? {
             value("--days").map { Int($0).flatMap { $0 > 0 ? $0 : nil } } ?? 1
+        }
+
+        var isDryRun: Bool {
+            has(CommandForm.dryRunWord)
         }
 
         var form: PrintForm {

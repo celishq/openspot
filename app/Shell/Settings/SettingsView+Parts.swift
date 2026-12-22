@@ -110,7 +110,7 @@ extension SettingsView {
     }
 
     private func draft(_ row: SettingRow) -> Binding<String> {
-        Binding(get: { drafts[row.item] ?? row.value ?? "" }, set: { drafts[row.item] = $0 })
+        Binding(get: { drafts[row.item] ?? row.value ?? "" }, set: { drafts[row.item] = row.draft($0) })
     }
 
     private func submit(_ row: SettingRow, _ value: String) {

@@ -376,6 +376,7 @@ uses = { app = "Reads and switches your setups.", spots = "Gets the spots that a
 
 [scripts.setups.actions.next]
 title = "Next Setup"
+close = false
 
 [scripts.updates]
 main = "updates.sh"

@@ -7,6 +7,7 @@ public struct ListLines: Equatable, Sendable {
     public let sections: Int
 
     public static let none = ListLines()
+    private static let roundingSlack: CGFloat = 0.5
 
     public init(rows: Int = 0, perLine: Int = 1, setsApart: Bool = false, sections: Int = 0) {
         self.rows = rows
@@ -26,6 +27,6 @@ public struct ListLines: Equatable, Sendable {
     }
 
     public func fits(in room: CGFloat = SpotTokens.listRoom) -> Bool {
-        rowsHeight < room
+        rowsHeight <= room + Self.roundingSlack
     }
 }

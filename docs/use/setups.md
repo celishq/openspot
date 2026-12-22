@@ -15,7 +15,7 @@ You're now in the new setup, and Setups shows it checked. What you had before is
 ## Switch to a setup
 
 Search for the setup's name and press Return, or press Return on it in Setups. To go through your setups with a
-shortcut, open the Settings of Setups with `⌘,`, and give Next Setup a key. With only one setup, it opens Setups.
+shortcut, open the Settings of Setups with `⌘,`, and give Next Setup a key. With no setups yet, it opens Setups.
 
 If a spot that the switch stops is running, such as a recording, Setups names it and asks first. To go on, press Switch
 Anyway.
@@ -64,6 +64,8 @@ Setup. The setup lands beside yours, and your panel stays as it is until you swi
 
 In Setups, select the setup, press `⌘K` and choose Rename or Move to Trash. Move to Trash waits behind a toast that you can undo. You can't delete the
 setup you're in, so switch to another one first.
+
+When you delete all but one setup, that one becomes your plain panel again. It keeps its spots and settings, and loses its name.
 
 ## Use setups from Terminal
 

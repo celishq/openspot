@@ -24,7 +24,9 @@ public struct CommandVerb: Sendable {
     }
 
     func rule(of values: [String]) -> CallRule {
-        values.isEmpty ? rule : valued ?? rule
+        var rule = values.isEmpty ? rule : valued ?? rule
+        if shape.fit(values)?.isDryRun == true { rule.inShow = .free }
+        return rule
     }
 
     func matches(_ rest: [String]) -> Bool {

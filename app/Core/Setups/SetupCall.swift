@@ -31,7 +31,7 @@ enum SetupCall: NounCall, Equatable {
             rule: CallRule(use: .app, used: "shared a setup", inShow: .changes("writes a file"), flags: .needsApp, onlyPerson: "cannot share a setup. Only you can, in Setups or with `openspot setup share` in Terminal.")
         ) { words in
             guard let fit = words.fit, (1...2).contains(fit.rest.count) else { return nil }
-            return Self.share(fit.rest[0], to: fit.rest.dropFirst().first, without: fit.values("--without"), isDryRun: fit.has("--dry-run"))
+            return Self.share(fit.rest[0], to: fit.rest.dropFirst().first, without: fit.values("--without"), isDryRun: fit.isDryRun)
         },
     ])
 
@@ -79,11 +79,15 @@ enum SetupCall: NounCall, Equatable {
         case .rename(let old, let new):
             CommandAnswer.work {
                 let said = "Renamed the setup \(old) to \(try setups.rename(old, to: new)).\n"
-                await app?.configChanged(.value(spot: ReservedSetting.appSpot, caller: nil), to: places.config.readKept())
+                await app?.configChanged(.app, to: places.config.readKept())
                 return said
             }
         case .delete(let name):
-            CommandAnswer.work { [trash = context.trash] in "Moved the setup \(try setups.delete(name, trash: trash)) to the Trash.\n" }
+            CommandAnswer.work { [trash = context.trash] in
+                let said = "Moved the setup \(try setups.delete(name, trash: trash)) to the Trash.\n"
+                await app?.configChanged(.app, to: places.config.readKept())
+                return said
+            }
         case .clean(let name):
             CommandAnswer.work {
                 let gone = try setups.clean(name, installed: Set(places.spots.scan().scripts.map(\.id)))

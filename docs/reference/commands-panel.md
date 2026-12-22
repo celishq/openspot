@@ -700,6 +700,8 @@ Needs `app`. Fails in a read. Any spot can run it.
 
 Moves a setup to the Trash. The one in use stays, so switch to another first.
 
+- With only the one in use left, there are no setups again. Your panel stays as it is.
+
 </details>
 
 <details>
@@ -727,7 +729,7 @@ Needs `app`. Fails in a read. Only you can run it.
 Writes a setup and its spots, signed by you, to a `.setup` file.
 
 - `file` is a path or a folder. With none, it writes `<name>.setup` in the current folder. It never replaces a file.
-- `--without` leaves a spot out, and `--dry-run` prints an `item=<id>` record for each spot that the file would hold.
+- `--without` leaves a spot out, and `--dry-run` prints an `item=<id>` record for each spot that the file would hold. A dry run works in a read.
 - The file leaves out setting values, secrets and what the spots keep.
 - [`spot add`](commands-spots.md#spot-add) adds the file on another Mac.
 

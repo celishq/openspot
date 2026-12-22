@@ -59,6 +59,10 @@ public struct SettingRow: PrintedRecord, Equatable, Identifiable, Sendable {
         "\(spot)/\(key)"
     }
 
+    public func draft(_ typed: String) -> String? {
+        typed == value ?? "" ? nil : typed
+    }
+
     public var id: String {
         item
     }

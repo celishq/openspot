@@ -177,7 +177,43 @@ final class SetupFolderTests: XCTestCase {
         XCTAssertEqual(try setups.delete("main", trash: trash), "Main")
 
         XCTAssertEqual(trashed, ["Main.toml"])
-        XCTAssertEqual(names(), ["Work*"])
+    }
+
+    func testTheLastSetupBecomesThePlainConfigAgain() throws {
+        try secrets.keep("main-token", key: "token", of: "agenda")
+        try setups.make("Work")
+        try secrets.keep("work-token", key: "token", of: "agenda")
+        try config.change { $0.set(theme: "Gruvbox") }
+
+        try setups.delete("Main") { try FileManager.default.removeItem(at: $0) }
+
+        XCTAssertEqual(names(), [])
+        XCTAssertNil(config.read().setupName)
+        XCTAssertFalse(config.read().text.contains("setup ="), config.read().text)
+        XCTAssertEqual(config.read().theme, "Gruvbox")
+        XCTAssertEqual(try secrets.read(), ["agenda": ["token": "work-token"]])
+        try setups.make("Home")
+        XCTAssertEqual(names(), ["Home*", "Main"])
+    }
+
+    func testASettleEndsASetupThatIsAlone() throws {
+        try config.change { $0.set(setupName: "Work") }
+
+        try setups.settle()
+
+        XCTAssertEqual(names(), [])
+        XCTAssertNil(config.read().setupName)
+    }
+
+    func testAPlainConfigNeverTakesTheFileOfAnotherMain() throws {
+        try FileManager.default.createDirectory(at: setups.url, withIntermediateDirectories: true)
+        try "theme = \"Old\"\n".write(to: setups.url.appendingPathComponent("Main.toml"), atomically: true, encoding: .utf8)
+
+        try setups.make("Work")
+
+        XCTAssertEqual(names(), ["Main", "Main 2", "Work*"])
+        XCTAssertEqual(try setups.read("Main").theme, "Old")
+        XCTAssertEqual(try setups.read("Main 2").theme, "Dracula")
     }
 
     func testANameThatIsTakenOrNoFileNameIsRefused() throws {
