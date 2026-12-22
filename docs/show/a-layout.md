@@ -128,6 +128,7 @@ printf '\nbutton=add\nparent=guide\ntitle=Add a Plant\nclass=bg-accent\n'
 
 - A `detail` on the guide is a line under the heading. A `detail` on an item is its second line.
 - In JavaScript, the rows and the buttons are the `children` of `{ box: "guide", role: "guide", title }`.
+- Any other block in the guide, such as a `field`, goes between the rows and the buttons.
 - `class=card:hidden` on the guide keeps it off the panel, so a spot such as Alerts takes no room there while it's empty.
 
 [Boxes](../reference/blocks.md#boxes) lists the rules of a guide.

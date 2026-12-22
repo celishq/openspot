@@ -180,9 +180,10 @@ detail=postgres
 
 #### Rules of a guide
 
-- `role=guide` makes the box a page that says how to start: a large heading, a row for each `item` in it, then its
-  buttons. [Show people how to start](../show/a-layout.md#show-people-how-to-start) builds one.
-- Openspot sets the sizes, the gaps and the colours. A `class` on the guide or on an item adds to them.
+- `role=guide` makes the box a page that says how to start: a large heading, a row for each `item` in it, any other
+  blocks in it, then its buttons. [Show people how to start](../show/a-layout.md#show-people-how-to-start) builds one.
+- Openspot sets the sizes, the gaps and the colours of the heading, the rows and the buttons. A `class`
+  on the guide or on an item adds to them.
 - An item shows its `icon`, its `title` and its `detail`. People can't select it or find it, and its other keys do
   nothing.
 - A `frame=` with a guide needs no `class`.

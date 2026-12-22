@@ -1,7 +1,7 @@
 import XCTest
 @testable import OpenspotCore
 
-final class GuidePageTests: XCTestCase {
+final class GuideBoxTests: XCTestCase {
     private let guide = """
     frame=
 
@@ -62,6 +62,21 @@ final class GuidePageTests: XCTestCase {
 
         XCTAssertEqual(tree.node("guide")?.children, ["guide.head"])
         XCTAssertEqual(tree.node("guide.head")?.children, ["guide.title"])
+    }
+
+    func testAFieldLiesBetweenTheHeadingAndTheButtonsOfAGuide() {
+        let text = "frame=\n\nbox=guide\nrole=guide\ntitle=Press its keys\n\nbox=body\nparent=guide\nclass=pt-3\n\nfield=key\nparent=body\ntype=shortcut\n\nbutton=save\nparent=guide\ntitle=Save\n"
+        let tree = Frame(text: text).tree
+
+        XCTAssertEqual(tree.node("guide")?.children, ["guide.head", "body", "guide.buttons"])
+        XCTAssertEqual(tree.node("body")?.children, ["key"])
+        XCTAssertEqual(FrameCheck(text: text).sheetFaults, [])
+    }
+
+    func testTheButtonsOfAGuideComeLastWhereverTheyArePrinted() {
+        let text = "frame=\n\nbox=guide\nrole=guide\ntitle=Hi\n\nbutton=go\nparent=guide\ntitle=Go\n\ntext=note\nparent=guide\nvalue=Note\n\nitem=row\nparent=guide\ntitle=Row\n"
+
+        XCTAssertEqual(Frame(text: text).tree.node("guide")?.children, ["guide.head", "guide.rows", "note", "guide.buttons"])
     }
 
     func testAGuideHiddenOnTheCardTakesNoRoomOnThePanel() {
