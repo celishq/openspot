@@ -64,6 +64,8 @@ actor FakeRunningApp: RunningApp {
         runningNames
     }
 
+    func offer(_ needed: [Spot], of spot: String) {}
+
     func spotsChanged() {
         spotChanges += 1
     }

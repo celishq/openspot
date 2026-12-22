@@ -1,6 +1,20 @@
 import Foundation
 
 extension SettingCall {
+    private static func needed(by spot: String, in scripts: [Spot], config: Config) -> [Spot] {
+        let byID = Dictionary(scripts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var found: [Spot] = []
+        var next = [spot]
+        while let id = next.popLast() {
+            for binding in byID[id]?.bindings ?? [] where binding.spot != spot && !found.contains(where: { $0.id == binding.spot }) {
+                guard let other = byID[binding.spot], !(config.setting(ReservedSetting.enabled, of: other.id).flatMap(Bool.init) ?? !other.shipsOff) else { continue }
+                found.append(other)
+                next.append(other.id)
+            }
+        }
+        return found
+    }
+
     func work(in context: CallContext) -> CommandAPI.Work? {
         let (places, app, secrets, caller) = (context.places, context.app, context.secrets, context.spot)
         return switch self {
@@ -22,7 +36,8 @@ extension SettingCall {
                 if caller != nil, Self.isWrites(key, of: spot, in: places) {
                     throw SpotError.failed(1, "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row.")
                 }
-                let suggested = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts.first { $0.id == spot }?.floatKey : nil
+                let scripts = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts : []
+                let suggested = scripts.first { $0.id == spot }?.floatKey
                 let config = try places.config.change { config in
                     config.set(setting: key, of: spot, to: value)
                     if let suggested, !config.keys.contains(where: { $0.trigger == suggested || ($0.spot == spot && $0.act == .float) }) {
@@ -30,6 +45,8 @@ extension SettingCall {
                     }
                 }
                 await app?.configChanged([ReservedSetting.icon, ReservedSetting.enabled, SpotPlace.attachment.key, SpotPlace.menu.key].contains(key) ? .spots([spot]) : .value(spot: spot, caller: caller), to: config)
+                let needed = Self.needed(by: spot, in: scripts, config: places.config.read())
+                if !needed.isEmpty { await app?.offer(needed, of: spot) }
                 return ""
             }
         case .remove(let spot, let key):

@@ -9,6 +9,10 @@ public struct ModelApp: RunningApp {
         self.update = update
     }
 
+    public func offer(_ needed: [Spot], of spot: String) async {
+        await model.offer(needed, of: spot)
+    }
+
     public func configChanged(_ change: ConfigChange, to config: KeptConfig) async {
         await model.configChanged(change, to: config)
     }

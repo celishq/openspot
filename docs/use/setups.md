@@ -30,7 +30,7 @@ Openspot saves each change into the setup you're in, and the other setups don't 
 | The columns and the theme                          | Your account, stores, servers and permissions     |
 
 - A spot you install is on in the setup you're in, and off in the others. To turn it on in another one, switch to it
-  and turn on Use in the spot's Settings.
+  and turn on Use in the spot's Settings. If it needs another spot that's off, Openspot offers to turn that on too.
 - A spot that's off has no card, no shortcut and does no work. Its timers wait until you switch back.
 - When you move a spot to the Trash, it leaves every setup.
 - What a spot keeps, such as your clipboard history, is the same in every setup, so a setup doesn't hide it.

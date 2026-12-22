@@ -3,6 +3,7 @@ import Foundation
 public protocol RunningApp: Sendable {
     func configChanged(_ change: ConfigChange, to config: KeptConfig) async
     func spotsChanged() async
+    func offer(_ needed: [Spot], of spot: String) async
     func status() async -> (calls: Int, isFirstLaunch: Bool)
     var update: AppUpdate? { get async }
     func quit() async
