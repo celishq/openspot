@@ -30,7 +30,7 @@ final class SetupsSpotTests: BuiltInCase {
         XCTAssertEqual(output.items.map(\.title), ["Main", "Work", "New Setup…"])
         XCTAssertEqual(output.items.filter(\.isOn).map(\.run), ["Work"])
         XCTAssertEqual(output.items.map { $0.hides ?? [] }, [["get", "clean"], ["get", "clean", "delete"], ["rename", "share", "get", "clean", "delete"]])
-        XCTAssertEqual(effects(), ["route pop"])
+        XCTAssertEqual(effects(), ["route back"])
     }
 
     func testReturnSwitchesAndNextGoesRound() async throws {
@@ -41,7 +41,7 @@ final class SetupsSpotTests: BuiltInCase {
         try await setups.perform("next", timeout: 60)
 
         XCTAssertEqual(file.read().setupName, "Work")
-        XCTAssertEqual(effects(), ["route pop", "notify Work"])
+        XCTAssertEqual(effects(), ["route back", "notify Work"])
     }
 
     func testRenameAndMoveToTrash() async throws {
@@ -50,7 +50,7 @@ final class SetupsSpotTests: BuiltInCase {
         let output = try await setups.answer("delete", input: "input.openspot.item=Home\n", timeout: 60)
 
         XCTAssertEqual(output.items.map(\.title), ["Work", "New Setup…"])
-        XCTAssertEqual(effects(), ["route pop", "select Home", "notify Moved the setup Home to the Trash."])
+        XCTAssertEqual(effects(), ["route back", "select Home", "notify Moved the setup Home to the Trash."])
     }
 
     func testARunningSpotAsksBeforeTheSwitch() async throws {

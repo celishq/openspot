@@ -66,7 +66,7 @@ case "$1" in
   press) use "$setup" && list ;;
   stop)
     openspot setup use "${route#ask:}" --yes >/dev/null || exit 1
-    openspot route pop
+    openspot route back
     ;;
   next)
     next=$(openspot setup list | awk '/^item=/ { names[++n] = substr($0, 6) } /^used=true/ { used = n } END { if (n > 1) print names[used % n + 1] }')
@@ -81,7 +81,7 @@ case "$1" in
     name=$(value input.name)
     if [ "$(value input.empty)" = true ]; then set -- --empty; else set --; fi
     if said=$(openspot setup new "$name" "$@" 2>&1); then
-      openspot route pop
+      openspot route back
     else
       new
       printf '\n'
@@ -110,7 +110,7 @@ case "$1" in
     [ -n "$folder" ] || exit 0
     openspot setup share "$name" "$folder" "$@" >/dev/null || exit 1
     openspot notify "Shared $name. Its file is in $(basename "$folder")."
-    openspot route pop
+    openspot route back
     ;;
   get)
     said=$(openspot spot add 2>&1)
