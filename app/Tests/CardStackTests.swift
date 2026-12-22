@@ -142,6 +142,17 @@ final class CardStackTests: PanelCase {
         XCTAssertTrue(model.hint.text.hasPrefix("⌘⏎ Clean"), model.hint.text)
     }
 
+    func testAButtonThatShowsOnlyInTheHintTakesItsKey() async throws {
+        try await openPanel(pages: "box=note\\nparent=pages\\n\\ntext=words\\nparent=note\\nvalue=Done\\n\\nbutton=dismiss\\nparent=note\\nclass=hidden hint:flex\\ntitle=Dismiss\\nshortcut=backspace\\n\\n")
+
+        XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(.strip), page: 0).contains("dismiss"), false)
+        XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)
+        XCTAssertEqual(model.hintLead, [])
+        XCTAssertTrue(key("backspace"))
+
+        try await wait("the press") { self.log("log").contains("dismiss") }
+    }
+
     func testAButtonTakesReturnOrBackspaceWithNoModifier() {
         XCTAssertEqual(ActionKey(text: "return"), ActionKey(name: "return"))
         XCTAssertEqual(ActionKey(text: "backspace")?.label, "⌫")

@@ -5,9 +5,9 @@
  * and emits `answered`. An add with the id of an alert that waits changes it in place, and waits for the same answer. The card shows a page for each alert, an ask before a
  * tell, and takes no room when none waits. A page that asks is a head line of its sender, after its icon when it sends
  * one, and its time in a pill, then its question and its buttons, or the sender's own view under the head line. An
- * alert that names no sender shows its question or title on the head line, beside its time. A tell alone is its head
- * line and its title, with a ✕.
- * ⌘ Return presses the main button and ⌫ the other one, or the ✕ of an alert that only tells, and Return opens the sheet. On an alert with a form,
+ * alert that names no sender shows its question or title on the head line, beside its time. A tell is its head
+ * line and its title, with no button.
+ * ⌘ Return presses the main button and ⌫ the other one, or dismisses an alert that only tells, and Return opens the sheet. On an alert with a form,
  * ⌘ Return opens the alert's own page, whose fields keep what you type and whose main button answers with them. The sheet lists the asks, then the tells, each with its time; Return on one opens its page, and the buttons of
  * the selected one show at the sheet's foot; with none, it shows an example and the ways to send one. An alert that arrives while the card is off the panel shows a notification, whose click opens
  * the sheet, and the Timeline keeps each alert and how it ended. Its Settings list the channels this Mac made, which
@@ -337,13 +337,13 @@ function waitsForPage(alert, button, onPage) {
 
 /** The buttons that answer an alert, by its place: on the card in a row, the main one last; at the sheet's foot while
  * its row is selected, the same; and on its page the main one first. Off the card, only the main one has a key, `⌘`
- * Return. An alert with a form shows Answer… off its page, which opens it, and an alert that only tells Dismiss, or on
- * the card a round ✕ unless the page is large. */
-function answerButtons(alert, parent, place, large = false) {
+ * Return. An alert with a form shows Answer… off its page, which opens it, and an alert that only tells Dismiss, which
+ * on the card shows only in the hint. */
+function answerButtons(alert, parent, place) {
   const onPage = place === "page"
   const id = place === "row" ? `${alert.item}.entry` : alert.item
   if (!isAsk(alert)) {
-    const look = onPage ? {} : place === "row" || large ? { class: "grow" } : { class: "rounded-full sr-only shrink-0", icon: "xmark" }
+    const look = { page: {}, row: { class: "grow" }, card: { class: "hidden hint:flex" } }[place]
     return [{ button: `${id}.dismiss`, parent, ...look, title: dismissTitle, shortcut: shortcutOf("dismiss", place), ...buttonData(alert, {}, false) }]
   }
   const blocks = alert.buttons.filter((button) => !waitsForPage(alert, button, onPage)).map((button) => {
@@ -408,33 +408,22 @@ function headLine(alert, parent, title) {
   ].filter(Boolean)
 }
 
-/** The page of an alert on the card. A tell alone is its head line and its title with its ✕ beside them. Any other
- * page is its head line, then its question, with its detail under a question of one line, or the sender's own view,
- * then its buttons. */
+/** The page of an alert on the card: its head line, then its question or title, with its detail under one of one line
+ * when the page has room, or the sender's own view, then the buttons of an ask. The hint names the key that dismisses a tell. */
 function cardPage(alert, rows) {
   const id = alert.item
-  if (!isAsk(alert) && rows === 1) {
-    const line = `${id}.line`
-    const words = `${id}.words`
-    return [
-      { box: id, parent: "alerts", class: "grow justify-center" },
-      { box: line, parent: id, class: "flex-row items-center gap-inner" },
-      { box: words, parent: line, class: "grow gap-0.5" },
-      ...headLine(alert, words, { text: `${id}.title`, parent: words, class: `${titleClass} truncate`, value: alert.title }),
-      ...answerButtons(alert, line, "card"),
-    ]
-  }
   const top = `${id}.top`
   const buttons = `${id}.buttons`
-  const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} line-clamp-2`, value: alert.title }
+  const isAlone = !isAsk(alert) && rows === 1
+  const title = alert.view ? null : { text: `${id}.title`, parent: top, class: `${titleClass} ${isAlone ? "truncate" : "line-clamp-2"}`, value: alert.title }
   return [
-    { box: id, parent: "alerts", class: "grow gap-inner justify-between" },
-    { box: top, parent: id, class: "gap-1" },
+    { box: id, parent: "alerts", class: `grow gap-inner ${isAlone ? "justify-center" : "justify-between"}` },
+    { box: top, parent: id, class: isAlone ? "gap-0.5" : "gap-1" },
     ...headLine(alert, top, title),
-    ...(alert.view ? ownView(alert, id, false) : [
-      alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
-      { box: buttons, parent: id, class: "flex-row gap-inner" },
-      ...answerButtons(alert, buttons, "card", true),
+    ...(alert.view ? [...ownView(alert, id, false), ...(isAsk(alert) ? [] : answerButtons(alert, id, "card"))] : [
+      !isAlone && alert.detail && alert.title.length <= oneLine ? { text: `${id}.detail`, parent: top, class: "font-detail text-secondary truncate", value: alert.detail } : null,
+      isAsk(alert) ? { box: buttons, parent: id, class: "flex-row gap-inner" } : null,
+      ...answerButtons(alert, isAsk(alert) ? buttons : id, "card"),
     ]),
   ].filter(Boolean)
 }

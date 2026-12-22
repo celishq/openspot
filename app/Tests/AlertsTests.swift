@@ -225,7 +225,7 @@ final class AlertsTests: PanelCase {
         asked.cancel()
     }
 
-    func testATellBesideAnAskTakesTheLargeFormWithDismissAtItsFoot() async throws {
+    func testATellBesideAnAskShowsNoButtonOfItsOwn() async throws {
         try await openPanel()
         let id = try await tell(fyi + ["from=CI"])
         let asked = try await ask(push, id: "push")
@@ -234,18 +234,17 @@ final class AlertsTests: PanelCase {
         XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 2))
         XCTAssertEqual(value("local.\(id).title"), "Build passed")
         XCTAssertEqual(value("local.\(id).head.time"), "just now")
-        XCTAssertNotEqual(run?.state.face.node("local.\(id).dismiss")?.part?.press, .round(Icon(text: "xmark")!))
-        XCTAssertNil(run?.state.face.node("local.\(id).row"))
+        XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(SpotSize(columns: 4, rows: 2)), page: 1).contains("local.\(id).dismiss"), false)
         asked.cancel()
     }
 
-    func testAnAlertThatOnlyTellsIsOneRowWithARoundDismissThatBackspacePresses() async throws {
+    func testAnAlertThatOnlyTellsIsOneRowOfItsWordsThatBackspaceDismisses() async throws {
         try await openPanel()
         let id = try await tell(fyi)
         try await selectAlerts(pages: 1)
 
         XCTAssertEqual(placement()?.size, SpotSize(columns: 4, rows: 1))
-        XCTAssertEqual(run?.state.face.node("local.\(id).dismiss")?.part?.press, .round(Icon(text: "xmark")!))
+        XCTAssertEqual(run?.state.face.shown(in: Style.Variant.card(SpotSize(columns: 4, rows: 1)), page: 0).contains("local.\(id).dismiss"), false)
         XCTAssertEqual(value("local.\(id).head.time"), "just now")
         XCTAssertEqual(value("local.\(id).title"), "Build passed")
         XCTAssertTrue(model.hint.text.hasPrefix("⌫ Dismiss"), model.hint.text)

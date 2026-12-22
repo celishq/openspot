@@ -24,7 +24,7 @@ extension SpotsModel {
     private func cardButtons(of run: SpotRun) -> [(part: SpotPart, showsKey: Bool)] {
         let face = run.state.face
         guard let size = placements.first(where: { $0.index == selection.card })?.size, face.draws(on: size) else { return [] }
-        let variants = Style.Variant.card(size)
+        let variants = Style.Variant.card(size).union([.hint])
         let buttons = face.shown(in: variants, page: run.stackPage).compactMap { id -> (part: SpotPart, showsKey: Bool)? in
             guard let node = face.node(id), node.kind == .button, let part = node.part else { return nil }
             return (part, node.isFilled(in: variants))
