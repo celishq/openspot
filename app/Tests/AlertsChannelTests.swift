@@ -49,7 +49,7 @@ final class AlertsChannelTests: PanelCase {
     }
 
     private func deploy(_ key: String = "k1", version: Int = 1, title: String = "Promote build 412?", in seconds: TimeInterval = 600) -> String {
-        "\nitem=\(key)\nid=deploy\nversion=\(version)\ntitle=\(title)\ndetail=14 commits\napprove=Promote\nreject=Cancel\ndue=\(due(in: seconds))\n"
+        "\nitem=\(key)\nversion=\(version)\ntitle=\(title)\ndetail=14 commits\napprove=Promote\nreject=Cancel\ndue=\(due(in: seconds))\n"
     }
 
     private func haveChannels(_ channels: [(id: String, name: String)] = [("c1", "CI")]) throws {
@@ -114,11 +114,11 @@ final class AlertsChannelTests: PanelCase {
 
         try await openPanel()
 
-        try await wait("the alert of the server") { self.pages() == ["remote.k1"] }
+        try await wait("the alert of the server") { self.pages() == ["c1.k1"] }
         let read = try XCTUnwrap(asked("/alerts/channels/c1").first)
         XCTAssertTrue(read.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
-        XCTAssertEqual(run?.state.face.node("remote.k1.head.from")?.block.value("value"), "CI")
-        XCTAssertEqual(run?.state.face.node("remote.k1.detail")?.block.value("value"), "14 commits")
+        XCTAssertEqual(run?.state.face.node("c1.k1.head.from")?.block.value("value"), "CI")
+        XCTAssertEqual(run?.state.face.node("c1.k1.detail")?.block.value("value"), "14 commits")
     }
 
     func testTheClockReadsTheServerOnlyWhileThePanelIsOpenAndNothingWaitsForATimer() async throws {
@@ -178,7 +178,7 @@ final class AlertsChannelTests: PanelCase {
 
     func testADismissOfAServerAlertIsPostedAsClosed() async throws {
         try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n\nitem=k2\nid=k2\nversion=1\ntitle=Build passed\ndue=\(due(in: 600))\n")
+        serve("/alerts/channels/c1", body: "frame=\n\nitem=k2\nversion=1\ntitle=Build passed\ndue=\(due(in: 600))\n")
         serve("/alerts/channels/c1/k2/answer?version=1")
         try await openPanel()
         try await select()
@@ -235,7 +235,7 @@ final class AlertsChannelTests: PanelCase {
         try haveChannels()
         serve("/alerts/channels/c1", body: "frame=\n" + deploy() + deploy("k2", in: -60))
         try await openPanel()
-        try await wait("the alert of the server") { self.pages() == ["remote.k1"] }
+        try await wait("the alert of the server") { self.pages() == ["c1.k1"] }
 
         serve("/alerts/channels/c1", body: "frame=\n")
         try await wait("the end of each call") { self.run?.calls.isEmpty == true }
@@ -278,7 +278,7 @@ final class AlertsChannelTests: PanelCase {
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
 
         try await wait("the words") { self.toasts.contains("CI changed this alert, so your answer wasn't sent.") }
-        try await wait("the new question") { self.run?.state.face.node("remote.k1.title")?.block.value("value") == "Promote build 413?" }
+        try await wait("the new question") { self.run?.state.face.node("c1.k1.title")?.block.value("value") == "Promote build 413?" }
         try await wait("the end of each call") { self.run?.calls.isEmpty == true }
         try await select()
         XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
@@ -289,13 +289,14 @@ final class AlertsChannelTests: PanelCase {
         try haveChannels()
         serve("/alerts/channels/c1", body: "frame=\n" + deploy())
         try await openPanel()
-        try await wait("the alert") { self.pages() == ["remote.k1"] }
+        try await wait("the alert") { self.pages() == ["c1.k1"] }
+        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
 
         serve("/alerts/channels/c1", body: "frame=\n" + deploy(version: 2, title: "Promote build 413?"))
         try await tick()
 
-        try await wait("the new question") { self.run?.state.face.node("remote.k1.title")?.block.value("value") == "Promote build 413?" }
-        XCTAssertEqual(pages(), ["remote.k1"])
+        try await wait("the new question") { self.run?.state.face.node("c1.k1.title")?.block.value("value") == "Promote build 413?" }
+        XCTAssertEqual(pages(), ["c1.k1"])
     }
 
     func testAChannelThatCannotBeReadKeepsItsAlertsWhileAnotherIsRead() async throws {
@@ -303,12 +304,33 @@ final class AlertsChannelTests: PanelCase {
         serve("/alerts/channels/c1", body: "frame=\n" + deploy())
         serve("/alerts/channels/c2", body: "frame=\n" + deploy("k9"))
         try await openPanel()
-        try await wait("both alerts") { Set(self.pages()) == ["remote.k1", "remote.k9"] }
+        try await wait("both alerts") { Set(self.pages()) == ["c1.k1", "c2.k9"] }
+        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
 
         serve("/alerts/channels/c1", 503, body: "{\"error\":\"busy\"}")
         serve("/alerts/channels/c2", body: "frame=\n")
         try await tick()
 
-        try await wait("the one that stays") { self.pages() == ["remote.k1"] }
+        try await wait("the one that stays") { self.pages() == ["c1.k1"] }
+    }
+
+    func testTwoChannelsWithTheSameIdShowAnAlertEach() async throws {
+        try haveChannels([("c1", "CI"), ("c2", "Home")])
+        serve("/alerts/channels/c1", body: "frame=\n" + deploy("deploy"))
+        serve("/alerts/channels/c2", body: "frame=\n" + deploy("deploy", title: "Restart the server?"))
+
+        try await openPanel()
+
+        try await wait("both alerts") { Set(self.pages()) == ["c1.deploy", "c2.deploy"] }
+    }
+
+    func testAnAnswerIsKeptBeforeTheChannelTakesIt() async throws {
+        try haveChannels()
+        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
+
+        try await press()
+
+        try await wait("the call that gets no reply") { self.asked("/alerts/channels/c1/k1/answer?version=1").count == 1 }
+        XCTAssertTrue(try XCTUnwrap(model.runs.cache.read("outbox", of: "alerts")).value.contains("approve"))
     }
 }
