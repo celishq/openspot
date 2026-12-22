@@ -92,7 +92,8 @@ final class AccountCallsTests: XCTestCase {
 
         let event = try event(of: signed.output)
         XCTAssertEqual(event.publicKey, key.publicKey)
-        XCTAssertEqual(event.tags, [["u", "https://usage.test/analytics/sql"], ["method", "POST"], ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"]])
+        XCTAssertEqual(event.tags, [["u", "https://usage.test/analytics/sql"], ["method", "POST"], ["payload", "e004ebd5b5532a4b85984a62f8ad48a81aa3460c1ca07701f386135d72cdecf5"],
+                                    ["account"] + (try AccountRecord(key: key).chain().events.map(\.line))])
         XCTAssertTrue(event.isAuthentic)
         XCTAssertEqual(other.code, 1)
         XCTAssertEqual(other.errors, "Account doesn't sign to other.test. Give it \"other.test\" = { why = \"…\", authorize = true } in its [uses.network].\n")
