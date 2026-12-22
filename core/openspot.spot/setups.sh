@@ -79,10 +79,17 @@ switch() {
 
 new() {
   printf 'form=create\ntitle=New Setup\n\nfield=name\ntitle=Name\nplaceholder=Work\nrequired=true\n'
-  openspot_kv value "$(value input.name)"
-  printf '\nfield=empty\ntype=bool\ntitle=Start empty\n'
-  [ "$(value input.empty)" = true ] && printf 'value=true\n'
+  printf '\nfield=start\ntype=choice\ntitle=Start with\nvalue=copy\n'
+  printf '\noption=copy\nparent=start\ntitle=A copy of this setup\n\noption=empty\nparent=start\ntitle=None of the spots you added\n'
   printf '\nbutton=create\ntitle=Create\n'
+}
+
+# Prints the form that renames setup $1.
+renamed() {
+  printf 'form=rename\n'
+  openspot_kv title "Rename $1"
+  printf '\nfield=name\ntitle=Name\nrequired=true\n'
+  openspot_kv value "$1"
 }
 
 # The spots that go into the file of setup $1, each with a switch that leaves it out.
@@ -114,6 +121,7 @@ case "$1" in
   show)
     case "$route" in
       new) new ;;
+      rename:*) renamed "${route#rename:}" ;;
       share:*) sent "${route#share:}" ;;
       ask:*) asked "${route#ask:*:*:}" ;;
       *) list ;;
@@ -148,7 +156,7 @@ case "$1" in
     ;;
   create)
     name=$(value input.name)
-    if [ "$(value input.empty)" = true ]; then way=empty; else way=copy; fi
+    if [ "$(value input.start)" = empty ]; then way=empty; else way=copy; fi
     set -- new "$name"
     [ "$way" = copy ] || set -- "$@" --empty
     if switch "$way" "$name" --replace "$@"; then
@@ -161,13 +169,16 @@ case "$1" in
   rename)
     name=$(value input.name)
     if [ -z "$name" ]; then
-      printf 'form=rename\nclass=gap-inner\ntitle=Rename %s\n\nfield=name\ntitle=Name\n' "$setup"
-      openspot_kv value "$setup"
-      exit 0
+      openspot route push "rename:$setup" --title "Rename $setup"
+      exit
     fi
-    openspot setup rename "$setup" "$name" >/dev/null || exit 1
-    openspot select "$name"
-    list
+    if said=$(openspot setup rename "${route#rename:}" "$name" 2>&1); then
+      name=${said#"Renamed the setup ${route#rename:} to "}
+      openspot route back
+      openspot select "${name%.}"
+    else
+      openspot_kv error "$said"
+    fi
     ;;
   keep) sent "${route#share:}" ;;
   share) openspot route push "share:$setup" --title "$setup" ;;
