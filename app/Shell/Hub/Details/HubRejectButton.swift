@@ -22,7 +22,7 @@ struct HubRejectButton: View {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(item.isOfferRunning)
-        .accessibilityLabel(isRunning ? "Rejecting" : "Reject…")
+        .accessibilityLabel(isRunning ? StoreVerdict.rejected.actingTitle : "Reject…")
         .fixedSize()
         .alert("Reject this release?", isPresented: $isAsking) {
             TextField("Reason", text: $reason)

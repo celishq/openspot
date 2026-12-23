@@ -26,48 +26,50 @@ struct StoreModeration: Sendable {
     let account: Account
     let known: KnownReleases
 
+    init(in places: AppPlaces, by account: Account) throws {
+        guard let network = places.network else { throw ServerFault.noNetwork }
+        store = places.defaultStore(in: places.config.read())
+        self.network = network
+        self.account = account
+        known = places.knownReleases
+    }
+
     func proposed(_ form: PrintForm) async throws -> String {
-        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
+        let signIn = try signIn()
         let proposed = try await StoreLedger.read(from: network.relay(store.relay), signedIn: signIn).proposed
         known.add(proposed)
         guard form == .json || !proposed.isEmpty else { return "\(store.name) shows no proposed release to your key \(signIn.key.publicKey). Only an admin of the Store sees them.\n" }
         return try form.text(of: proposed.map(Proposal.init))
     }
 
-    static func file(of event: String, in folder: URL) -> URL {
-        folder.appendingPathComponent("\(event).spot")
-    }
-
-    func fetch(_ event: String, into folder: URL) async throws -> URL {
-        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
+    @concurrent
+    func fetch(_ event: String, into folder: URL) async throws -> StoreSource {
+        let signIn = try signIn()
         let release = try await release(event, signedIn: signIn)
         let package = try await RelayCopy.package(of: release.proof, named: SpotID(release.last.spot).folderName, title: release.title, from: network.blobs(store.blossom))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = Self.file(of: event, in: folder)
+        let file = folder.appendingPathComponent("\(event).spot")
         try? FileManager.default.removeItem(at: file)
         try package.zip(to: file)
-        return file
+        return try StoreSource(file: file)
     }
 
     func judge(_ event: String, _ verdict: StoreVerdict, reason: String = "") async throws -> String {
-        let act = verdict == .approved ? "approve a release of the Store" : "reject a release of the Store"
-        guard let key = try await account.signing(to: act) else { throw Self.noAccount }
+        guard let key = try await account.signing(to: verdict.reasonToSign) else { throw Self.noAccount }
         let relay = network.relay(store.relay)
         let signIn = RelaySignIn(key: key)
         let release = try await release(event, signedIn: signIn)
-        do {
+        try await sending {
             try await relay.publish(signedIn: signIn, after: RelayFilter(kinds: [StoreLabel.kind])) { labels in
                 let after = StoreLabels(labels).newestVerdict(of: release.id).map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt + 1)) } ?? .distantPast
                 return try StoreLabel.sign(verdict, on: release, reason: reason, by: key, at: max(Date(), after))
             }
-        } catch let fault as ServerFault {
-            throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }
-        return "\(verdict == .approved ? "Approved" : "Rejected") \(release.title) Version \(release.last.version) in \(store.name).\n"
+        return "\(verdict.title) \(release.titleAndVersion) in \(store.name).\n"
     }
 
     func remove(_ spot: String, reason: String) async throws -> String {
-        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
+        let signIn = try signIn()
         let relay = network.relay(store.relay)
         let found = try await relay.events(RelayFilter(kinds: [StoreRelease.kind], tags: ["i": [spot]]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
         let listings = SpotListing.newest(found.filter { $0.last.spot == spot })
@@ -80,12 +82,21 @@ struct StoreModeration: Sendable {
             throw SpotError.failed(1, "\(release.title) isn't your spot, so give the reason its author reads: `openspot store remove \(spot) <reason>`.")
         }
         guard let key = try await account.signing(to: "remove a spot from the Store") else { throw Self.noAccount }
+        try await sending { try await relay.publish(StoreLabel.removal(of: release, reason: reason, by: key, at: Date())) }
+        return "Removed \(release.title) from \(store.name).\n"
+    }
+
+    private func signIn() throws -> RelaySignIn {
+        guard let key = try account.signInKey() else { throw Self.noAccount }
+        return RelaySignIn(key: key)
+    }
+
+    private func sending(_ send: () async throws -> Void) async throws {
         do {
-            try await relay.publish(StoreLabel.removal(of: release, reason: reason, by: key, at: Date()))
+            try await send()
         } catch let fault as ServerFault {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }
-        return "Removed \(release.title) from \(store.name).\n"
     }
 
     private func release(_ event: String, signedIn signIn: RelaySignIn) async throws -> StoreRelease {

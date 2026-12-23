@@ -191,21 +191,22 @@ extension SpotsModel {
         return openFresh(id, wasOpen: wasOpen)
     }
 
-    public func showStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> URL) async throws -> Bool {
+    public func showStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> StoreSource) async throws -> StoreSource? {
         let wasOpen = isHubOpen
         asOnePress {
             openHub(at: .store)
             hub.opening = HubOpening(event: event, title: title ?? "Release")
         }
-        guard hubStore != nil else { return false }
+        guard hubStore != nil else { return nil }
         do {
-            let file = try await fetch()
-            guard hub.opening?.event == event, let store = hubStore else { return true }
-            guard await store.show(proposal: StoreProposal(event: event, file: file)), let id = store.page?.id else {
+            let source = try await fetch()
+            guard hub.opening?.event == event, let store = hubStore else { return source }
+            guard await store.show(proposal: event, in: source), let id = store.page?.id else {
                 failOpening(event, "Openspot can't open this release.")
-                return false
+                return nil
             }
-            return hub.opening?.event != event || openFresh(id, wasOpen: wasOpen)
+            guard hub.opening?.event == event else { return source }
+            return openFresh(id, wasOpen: wasOpen) ? source : nil
         } catch {
             failOpening(event, Self.reason(error))
             throw error

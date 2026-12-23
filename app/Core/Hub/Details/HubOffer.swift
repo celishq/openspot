@@ -16,7 +16,7 @@ public enum HubOffer: Equatable, Sendable {
         case .update: "Update"
         case .allow(let title): title
         case .approve: "Approve"
-        case .judged(let verdict): verdict == .approved ? "Approved" : "Rejected"
+        case .judged(let verdict): verdict.title
         case .publish(let version): version.map { "Publish Version \($0)" } ?? "Publish"
         }
     }

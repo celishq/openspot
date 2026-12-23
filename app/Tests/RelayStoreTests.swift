@@ -362,7 +362,7 @@ final class RelayStoreTests: XCTestCase {
         let store = Store(places: places("admin"))
         await store.read()
 
-        let shown = await store.show(proposal: StoreProposal(event: release.id, file: file))
+        let shown = try await store.show(proposal: release.id, in: StoreSource(file: file))
         let item = store.proposal?.item
         let said = await store.judge(.approved, reason: "", by: Account(store: places("admin").account, allows: { _ in true }))
         let listedNow = try await listed(on: "reader")
@@ -381,7 +381,7 @@ final class RelayStoreTests: XCTestCase {
         let file = try await proposalFile(release)
         let store = Store(places: places("admin"))
         await store.read()
-        _ = await store.show(proposal: StoreProposal(event: release.id, file: file))
+        _ = try await store.show(proposal: release.id, in: StoreSource(file: file))
 
         let said = await store.judge(.rejected, reason: "No.", by: Account(store: places("admin").account, allows: { _ in false }))
 

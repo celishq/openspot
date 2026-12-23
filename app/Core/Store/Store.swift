@@ -142,26 +142,20 @@ public final class Store {
         }
     }
 
-    public func show(proposal next: StoreProposal) async -> Bool {
-        switch await Self.run({ try StoreSource(file: next.file) }) {
-        case .failure(let error):
-            toast(.failure("Openspot cannot open the release. \(SpotsModel.reason(error))"))
-            return false
-        case .success(let source):
-            guard await show(opened: source), let id = page?.id else { return false }
-            proposal = StoreProposalPage(event: next.event, item: id, source: source)
-            listed()
-            return true
-        }
+    func show(proposal event: String, in source: StoreSource) async -> Bool {
+        guard await show(opened: source), let id = page?.id else { return false }
+        proposal = StoreProposalPage(event: event, item: id, source: source)
+        listed()
+        return true
     }
 
     func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
-        guard let shown = proposal, shown.verdict == nil, !running.contains(shown.item), let network = places.network else { return nil }
-        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account, known: places.knownReleases)
+        guard let shown = proposal, shown.verdict == nil, !running.contains(shown.item) else { return nil }
+        let places = places
         running.insert(shown.item)
         proposal?.verdict = verdict
         listed()
-        let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }
+        let result = await Self.run { try await StoreModeration(in: places, by: account).judge(shown.event, verdict, reason: reason) }
         running.remove(shown.item)
         switch result {
         case .success(let said):

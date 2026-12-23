@@ -156,7 +156,7 @@ public struct ModelApp: RunningApp {
         await model.showStore(source: text)
     }
 
-    public func openStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> URL) async throws -> Bool {
+    public func openStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> StoreSource) async throws -> StoreSource? {
         try await model.showStore(proposal: event, title: title, fetch)
     }
 

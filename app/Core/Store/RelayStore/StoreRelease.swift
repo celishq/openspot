@@ -55,4 +55,8 @@ public struct StoreRelease: Equatable, Sendable {
     public var title: String {
         manifest.title ?? last.spot
     }
+
+    var titleAndVersion: String {
+        "\(title) Version \(last.version)"
+    }
 }

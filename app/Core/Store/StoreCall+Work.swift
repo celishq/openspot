@@ -63,8 +63,7 @@ extension StoreCall {
     private func moderate(in context: CallContext, as call: String, _ act: @escaping @Sendable (StoreModeration) async throws -> String) -> CommandAPI.Work {
         guard let account = context.account else { return CommandAnswer.notRunning(call) }
         return CommandAnswer.work { [places = context.places] in
-            guard let network = places.network else { throw ServerFault.noNetwork }
-            return try await act(StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account, known: places.knownReleases))
+            try await act(StoreModeration(in: places, by: account))
         }
     }
 
@@ -75,14 +74,12 @@ extension StoreCall {
 
     private func open(_ id: String?, search: String?, file: String?, in context: CallContext) -> CommandAPI.Work {
         guard let app = context.app else { return CommandAnswer.notRunning(["store open", id].compactMap { $0 }.joined(separator: " ")) }
-        if let id, StoreProposal.isEvent(id), let account = context.account {
+        if let id, StoreProposalPage.isEvent(id), let account = context.account {
             return CommandAnswer.work { [places = context.places] in
-                guard let network = places.network else { throw ServerFault.noNetwork }
-                let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account, known: places.knownReleases)
-                let title = places.knownReleases[id].map { "\($0.title) Version \($0.last.version)" }
-                let isOpen = try await app.openStore(proposal: id, title: title) { try await moderation.fetch(id, into: places.proposals) }
-                guard isOpen else { throw SpotError.failed(1, "Openspot did not open the Store.") }
-                return try StoreSource(file: StoreModeration.file(of: id, in: places.proposals)).folder.path + "\n"
+                let moderation = try StoreModeration(in: places, by: account)
+                let opened = try await app.openStore(proposal: id, title: places.knownReleases[id]?.titleAndVersion) { try await moderation.fetch(id, into: places.proposals) }
+                guard let opened else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                return opened.folder.path + "\n"
             }
         }
         return CommandAnswer.work { [places = context.places] in
