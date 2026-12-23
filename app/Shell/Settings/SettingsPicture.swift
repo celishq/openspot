@@ -7,6 +7,7 @@ struct SettingsPicture: View {
     let fit: ContentMode
     @State private var picture: CGImage?
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
@@ -14,9 +15,9 @@ struct SettingsPicture: View {
                 Image(decorative: picture, scale: displayScale).resizable().aspectRatio(contentMode: fit)
             }
         }
-        .task(id: url) {
-            let pixels = Int(side * displayScale)
-            picture = await Task.detached(priority: .userInitiated) { [url] in PictureFile(path: url.path).image(shortSide: pixels) }.value
+        .task(id: [url.path, String(colorScheme == .dark)]) {
+            let pixels = Int(side * displayScale), isDark = colorScheme == .dark
+            picture = await Task.detached(priority: .userInitiated) { [url] in PictureFile(path: url.path).find(isDark: isDark).image(shortSide: pixels) }.value
         }
     }
 }

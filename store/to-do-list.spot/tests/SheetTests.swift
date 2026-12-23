@@ -421,12 +421,23 @@ final class SheetTests: XCTestCase {
     }
 
     /// Settings hands a look over by its name, and shows its picture by the same one.
+    func testThePicturesOfTheLooksAreDrawnFromTheCodeAsItIsNow() throws {
+        let check = Process()
+        check.executableURL = URL(fileURLWithPath: "/bin/sh")
+        check.arguments = [URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("pictures.sh").path, "check"]
+        try check.run()
+        check.waitUntilExit()
+        XCTAssertEqual(check.terminationStatus, 0, "The pictures of the looks are old. Run make spots-install S=to-do-list.")
+    }
+
     func testSettingsOffersEachLookByItsNameAndPicture() throws {
         let spot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let settings = try String(contentsOf: spot.appendingPathComponent("spot.toml"), encoding: .utf8)
         let options = try XCTUnwrap(settings.firstMatch(of: #/look = .*options = \[(.*?)\]/#)).1.split(separator: ", ").map { $0.trimmingCharacters(in: ["\""]) }
         XCTAssertEqual(options, Look.allCases.map(\.rawValue))
-        for look in options { XCTAssertTrue(FileManager.default.fileExists(atPath: spot.appendingPathComponent("pictures/\(look).jpg").path), look) }
+        for look in options {
+            for file in ["\(look).jpg", "\(look).dark.jpg"] { XCTAssertTrue(FileManager.default.fileExists(atPath: spot.appendingPathComponent("pictures/\(file)").path), file) }
+        }
     }
 
     func testASheetKeepsItsColorAcrossTheLooksThatComeInIt() {

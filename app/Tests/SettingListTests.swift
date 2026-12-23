@@ -211,6 +211,16 @@ final class SettingListTests: XCTestCase {
         XCTAssertEqual(row.picture(of: "Ink/Wash")?.path, "/spots/notes.spot/looks/Ink-Wash.jpg")
     }
 
+    func testAPictureInTheDarkIsItsDarkOneWhenThereIsOne() throws {
+        let folder = try temporaryFolder()
+        let paper = PictureFile(path: folder.appendingPathComponent("Paper.jpg").path), ink = PictureFile(path: folder.appendingPathComponent("Ink.jpg").path)
+        for name in ["Paper.jpg", "Paper.dark.jpg", "Ink.jpg"] { try Data([1]).write(to: folder.appendingPathComponent(name)) }
+
+        XCTAssertEqual(paper.find(isDark: true).path, folder.appendingPathComponent("Paper.dark.jpg").path)
+        XCTAssertEqual(paper.find(isDark: false).path, paper.path)
+        XCTAssertEqual(ink.find(isDark: true).path, ink.path)
+    }
+
     func testPicturesTakeAFolderOfTheSpotAndOnlyOnAChoice() {
         for setting in ["{ type = 'text', pictures = 'looks' }", "{ type = 'choice', options = ['A'], pictures = '../looks' }", "{ type = 'choice', options = ['A'], pictures = '/looks' }"] {
             XCTAssertThrowsError(try Manifest.test("[settings]\nlook = \(setting)", main: "notes.sh"), setting)

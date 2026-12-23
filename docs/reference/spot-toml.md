@@ -380,7 +380,7 @@ A setting's table takes these keys:
 | `icon`        | The icon of its row.                                        |
 | `default`     | Its value until people choose one. Not for a list.          |
 | `options`     | The values of a `choice`. A `choice` needs one at least.    |
-| `pictures`    | For a `choice`: a folder of your spot with a picture of each option, named by the option, such as `looks/Sticker.jpg`, with `-` for a `/`. Settings then shows the pictures in place of a menu. |
+| `pictures`    | For a `choice`: a folder of your spot with a picture of each option, named by the option, such as `looks/Sticker.jpg`, with `-` for a `/`. Settings then shows the pictures in place of a menu. A picture beside it named `.dark`, such as `looks/Sticker.dark.jpg`, shows while the Mac is dark. |
 | `takes`       | The kinds of file that a `file` or `[file]` setting takes, as [`takes`](#actionsid) of an action does. `["app"]` picks apps, starting in Applications. |
 
 A setting with neither a value nor a `default` sends no line.
