@@ -13,7 +13,6 @@ final class MailCodesSpotTests: XCTestCase {
           cache: { get: async (name) => name in store ? { value: store[name] } : null, set: async (name, value) => { store[name] = value } },
           timer: { add: async (at, action) => { calls.push("timer " + action) } },
           clipboard: { copy: async (file, { stdin, secret }) => { calls.push("copy " + stdin + (secret ? " secret" : "")) } },
-          browser: { open: async (link) => { calls.push("open " + link) } },
           notify: async (words, { action, item } = {}) => { calls.push(["notify", words, action, item].filter(Boolean).join(" ")) },
         }
         """)
@@ -127,22 +126,20 @@ final class MailCodesSpotTests: XCTestCase {
         XCTAssertEqual(frame(in: context).filter { $0["item"] != nil }.count, 1)
     }
 
-    func testAForwardOfGmailOpensOnlyItsOwnPage() throws {
-        let link = "https://mail-settings.google.com/mail/vf-%5BANGjdJ8%5D-abc"
-        let text = "someone@gmail.com has requested to automatically forward mail to your email address.\nConfirmation code: 482913\n\n\(link)\n"
+    func testAForwardToConfirmShowsItsCodeAsAnyOtherCode() throws {
         let context = try context()
-        try bring(text, from: "forwarding-noreply@google.com", in: context)
-        XCTAssertEqual(calls(in: context).last, "notify Gmail asks to confirm a forward confirm m1")
-        try run("confirm", ["openspot.item": "m1"], in: context)
-        XCTAssertEqual(calls(in: context).last, "open \(link)")
-        XCTAssertNil(frame(in: context).first { $0["item"] != nil })
+        let text = "someone@gmail.com has requested to automatically forward mail to your email address.\nConfirmation code: 482913756\n\nTo allow it, please click the link below to confirm the request:\n\nhttps://mail-settings.google.com/mail/vf-%5BANGjdJ8%5D-abc\n"
 
-        try bring("https://mail-settings.google.com.example.com/mail/vf-1", from: "forwarding-noreply@google.com", id: "m2", in: context)
-        XCTAssertNil(frame(in: context).first { $0["item"] != nil })
+        try bring(text, subject: "(#482913756) Gmail Forwarding Confirmation - Receive Mail from someone@gmail.com", from: "forwarding-noreply@google.com", in: context)
 
-        try bring("https://mail.google.com/mail/vf-x/../?view=cm&fs=1&to=evil@example.com", from: "forwarding-noreply@google.com", id: "m3", in: context)
-        try run("confirm", ["openspot.item": "m3"], in: context)
-        XCTAssertEqual(calls(in: context).last, "open https://mail.google.com/mail/vf-x")
+        XCTAssertEqual(calls(in: context).last, "notify 482 913 756 copy m1")
+        try run("copy", ["openspot.item": "m1"], in: context)
+        XCTAssertEqual(calls(in: context).suffix(2), ["copy 482913756 secret", "notify Copied."])
+    }
+
+    func testItStaysOnYourMac() throws {
+        let spot = try XCTUnwrap(StoreSource(url: Repo.root.appendingPathComponent("store")).spots().first { $0.id == "mail-codes" }?.spots.first)
+        XCTAssertEqual(SpotReach(spot: spot).level, .staysOnYourMac)
     }
 
     func testAHostileEmailIsReadInAMoment() throws {
@@ -151,7 +148,6 @@ final class MailCodesSpotTests: XCTestCase {
         for part in ["@", "a@", "a", "code 482 ", "reset ", "password x ", "482913\n", "www.", " "] {
             let text = String(repeating: part, count: 262_144 / part.utf8.count)
             try bring(text, subject: text, from: "x@example.com", id: part, in: context)
-            try bring(text, from: "forwarding-noreply@google.com", id: "g" + part, in: context)
         }
         XCTAssertLessThan((context.evaluateScript("Date.now()")?.toDouble() ?? 0) - start, 20_000)
     }

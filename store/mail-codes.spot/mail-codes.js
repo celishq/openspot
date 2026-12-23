@@ -3,9 +3,8 @@
 
 const codesKey = "codes"
 
-/** How long a code stays, and how long a forward of Gmail waits for you, in seconds. */
+/** How long a code stays, in seconds. */
 const codeTime = 600
-const confirmTime = 86_400
 
 /** The most codes that wait at once. */
 const limit = 10
@@ -23,7 +22,7 @@ const codeWords = /(?<![\p{L}\p{N}])(?:one[- ]?time|otp|pin|pass ?code|pass ?wor
 const otherWords = /(?:promo\p{L}*|discount|coupon|voucher|referral|gift|zip|postal|post|area|country|error|status|source|qr|bar|order|invoice|booking|ticket|case|ref(?:erence)?|account|card|customer|member|tracking|flight|промо\p{L}*|скидк\p{L}*|заказ\p{L}*|сч[её]т\p{L}*|накладн\p{L}*|bestell\p{L}*|rechnung\p{L}*|pedido|commande|facture)[\s\p{L}-]{0,12}[:#№]?\s*(?:is\s+)?[#№]?\s*$/iu
 
 /** A value that can be a code: digits, in one group or in two of three or four, or capitals with digits. */
-const values = /(?<![\p{L}\p{N}$€£¥₽₴#№@&=_+/\\]|[\p{N}][.,:/-]|\p{N}{3}[ \u00a0])(?:\d{4}[ \u00a0-]\d{4}|\d{3}[ \u00a0-]\d{3}|\d{4,8}|(?=[A-Z-]*\d)[A-Z0-9]{4,8}|(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,4}-[A-Z0-9]{3,4})(?![\p{L}\p{N}%$€£¥₽₴@_/\\]|[ \u00a0]?(?:€|£|₽|₴|USD|EUR|UAH|RUB|руб|грн)|[.,:/-]\p{N}|-\p{L}|[ \u00a0-]\d{3})/gu
+const values = /(?<![\p{L}\p{N}$€£¥₽₴#№@&=_+/\\]|[\p{N}][.,:/-]|\p{N}{3}[ \u00a0])(?:\d{4}[ \u00a0-]\d{4}|\d{3}[ \u00a0-]\d{3}|\d{4,9}|(?=[A-Z-]*\d)[A-Z0-9]{4,8}|(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,4}-[A-Z0-9]{3,4})(?![\p{L}\p{N}%$€£¥₽₴@_/\\]|[ \u00a0]?(?:€|£|₽|₴|USD|EUR|UAH|RUB|руб|грн)|[.,:/-]\p{N}|-\p{L}|[ \u00a0-]\d{3})/gu
 
 /** The most characters between a code and the word that names it. */
 const reach = 160
@@ -72,10 +71,6 @@ function isReset(subject, text, code) {
   return resetWords.test(subject) || resetWords.test(text.slice(Math.max(0, code.start - 2 * reach), code.end) + rest)
 }
 
-/** The page where Gmail asks to confirm a forward, in the email that it sends to the new address. */
-const confirmLink = /https:\/\/mail(?:-settings)?\.google\.com\/mail\/vf-[\w%-]+/
-const confirmSender = "forwarding-noreply@google.com"
-
 /** The site of an address, such as `cloudflare.com` of `noreply@notify.cloudflare.com`. */
 function siteOf(address) {
   const parts = address.split("@").pop().toLowerCase().split(".")
@@ -83,17 +78,13 @@ function siteOf(address) {
   return parts.slice(isShort ? -3 : -2).join(".")
 }
 
-/** What a message brings: a code, a forward to confirm, or nothing. */
+/** The code of a message and its sender, or nothing. */
 function found(input) {
   const text = (input["openspot.value"] || "").slice(0, readLength)
   const subject = (input["openspot.subject"] || "").slice(0, subjectLength)
   const from = input["openspot.from"] || ""
-  if (from.toLowerCase() === confirmSender) {
-    const link = text.match(confirmLink)?.[0]
-    return link && { link, from: text.match(/[^\s@]{1,64}@[^\s@]{1,255}\.\w+/)?.[0] || "Gmail", lasts: confirmTime }
-  }
   const code = codeOf(subject, text)
-  return code && { code, from: from ? siteOf(from) : input["openspot.channel"], lasts: codeTime }
+  return code && { code, from: from ? siteOf(from) : input["openspot.channel"] }
 }
 
 // Kept codes
@@ -120,9 +111,9 @@ async function named(input, env) {
 
 // Frame
 
-/** A code with a gap in its middle, which is easier to read, such as `482 913`. */
+/** A code of six or nine digits in groups of three, which is easier to read, such as `482 913`. */
 function spaced(code) {
-  return /^\d{6}$/.test(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code
+  return /^(?:\d{3}){2,3}$/.test(code) ? code.match(/\d{3}/g).join(" ") : code
 }
 
 /** How long ago a code came. */
@@ -131,21 +122,20 @@ function ago(ms) {
   return minutes < 1 ? "just now" : `${minutes} min ago`
 }
 
-/** The row of a code, or of a forward to confirm. */
+/** The row of a code. */
 function row(one, now) {
-  if (one.link) return { item: one.id, icon: "envelope", title: "Confirm in Gmail", detail: one.from, action: "confirm" }
   return { item: one.id, icon: "key", title: spaced(one.code), detail: `${one.from} · ${ago(now - one.at)}`, action: "copy" }
 }
 
-/** The newest code on the card, with the button that copies it, or the forward to confirm. */
+/** The newest code on the card, with the button that copies it. */
 function face(one, now) {
   const { title, detail, action } = row(one, now)
   return { box: "newest", class: "sheet:hidden flex-row items-center justify-between gap-2", children: [
     { box: "words", class: "grow", children: [
-      { text: "title", class: `${one.link ? "font-title font-semibold" : "font-heading font-semibold tabular-nums"} truncate`, value: title },
+      { text: "title", class: "font-heading font-semibold tabular-nums truncate", value: title },
       { text: "detail", class: "font-detail text-secondary truncate", value: detail },
     ] },
-    { button: `${one.id}.press`, class: "bg-accent shrink-0", title: one.link ? "Open" : "Copy", shortcut: "cmd+return", action },
+    { button: `${one.id}.press`, class: "bg-accent shrink-0", title: "Copy", shortcut: "cmd+return", action },
   ] }
 }
 
@@ -153,6 +143,7 @@ function face(one, now) {
 function guide(hasChannel) {
   return [{ frame: "", title: hasChannel ? undefined : "Get codes from email", detail: hasChannel ? undefined : "Add a channel to start" }, { box: "guide", role: "guide", class: "card:hidden", title: "Codes come to you", children: [
     { item: "forward", icon: "envelope", title: hasChannel ? "Forward sign-in emails to your channel's address" : "Add a channel, then forward sign-in emails to it" },
+    { item: "confirm", icon: "checkmark.circle", title: "If your mail service asks for a code, it comes here too" },
     { item: "copy", icon: "doc.on.doc", title: "Click the notification to copy the code" },
     { item: "erase", icon: "clock", title: "Each code goes after 10 minutes" },
     { button: "settings", class: "bg-accent", title: hasChannel ? "Copy the Address…" : "Add a Channel…", shortcut: "cmd+return", action: `app settings --at ${hasChannel ? "channels" : "spot/mail-codes"}`, close: "false" },
@@ -173,14 +164,13 @@ export default {
   async "openspot.channel.message"(input, env) {
     const one = found(input)
     const at = Date.parse(input["openspot.sent"]) || Date.now()
-    if (!one || at + one.lasts * 1000 <= Date.now()) return
+    const due = at + codeTime * 1000
+    if (!one || due <= Date.now()) return
     const id = input["openspot.message"]
-    const due = at + one.lasts * 1000
     const isNew = !(await waiting(env)).some((other) => other.id === id)
     await changeCodes(env, (codes) => [{ ...one, id, at, due }, ...codes.filter((other) => other.id !== id)].slice(0, limit))
     await env.timer.add(new Date(Math.ceil(due / 1000) * 1000).toISOString().replace(".000Z", "Z"), "erase")
     if (!isNew) return
-    if (one.link) return env.notify("Gmail asks to confirm a forward", { detail: `${one.from}. Click to open the page.`, action: "confirm", item: id, id, timeout: "1m" })
     await env.notify(spaced(one.code), { detail: `${one.from}. Click to copy.`, action: "copy", item: id, id, timeout: "1m" })
   },
   /** Drops the code of an email that its sender took back. */
@@ -189,15 +179,9 @@ export default {
   },
   async copy(input, env) {
     const one = await named(input, env)
-    if (!one?.code) return env.notify("The code is over 10 minutes old, so it's gone.")
+    if (!one) return env.notify("The code is over 10 minutes old, so it's gone.")
     await env.clipboard.copy(undefined, { secret: true, stdin: /^[\d \u00a0]+$/.test(one.code) ? one.code.replace(/\D/g, "") : one.code })
     await env.notify("Copied.", { id: one.id })
-  },
-  async confirm(input, env) {
-    const one = await named(input, env)
-    if (!one?.link) return env.notify("The request of Gmail is gone. Add the address in Gmail again.")
-    await env.browser.open(one.link)
-    await changeCodes(env, (codes) => codes.filter((other) => other.id !== one.id))
   },
   /** Erases each code whose time ran out. */
   async erase(_, env) {

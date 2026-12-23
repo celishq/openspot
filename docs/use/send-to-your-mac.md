@@ -18,9 +18,19 @@ from the Store:
 
 1. In the Settings of Mail Codes, click Add a Channel.
 2. In Settings › Channels, select the channel, and click Copy Address beside Email to it.
-3. In Gmail, choose Settings › Forwarding and POP/IMAP, and add the address. Confirm the request that shows on the card of Mail
-   Codes.
-4. In Gmail, make a filter that forwards only sign-in emails, such as those with the words "code" or "verification".
+3. In your mail service, make a rule that forwards only sign-in emails to the address, such as those with the words "code" or
+   "verification".
+4. If your mail service sends a code to confirm the address, copy it from the card of Mail Codes.
+
+Where the rule is depends on your mail service:
+
+- **Gmail.** Choose Settings › See all settings › Forwarding and POP/IMAP, and add the address. After you confirm it, make a
+  filter with Forward it to.
+- **iCloud Mail.** At icloud.com/mail, choose Settings › Rules, and add a rule. It can take 15 minutes to start.
+- **Outlook.com.** Choose Settings › Mail › Rules, and add a rule. Choose to redirect rather than forward, so that each code
+  shows who sent it.
+
+If your mail service confirms only by a link or a button in the email, Mail Codes can't show it.
 
 > **Important**
 > The sender that an email names can be false. Trust a code only when you asked for it.
