@@ -5,7 +5,7 @@ Puts a sheet of paper on your desktop, named by its date, where you write what t
 - **Rename a sheet.** Click its date and type. A Calendar sheet keeps its date.
 - **Add a sheet.** Press `⌘N`, or click +.
 - **Change the look.** Press `⌘,` on the card for every sheet, or `⌘L` on a sheet for that one.
-- **Color a sticker.** Press `⌘1` to `⌘5`.
+- **Color a sheet.** Right-click it, or press `⌘1` to `⌘6`.
 - **Throw a sheet away.** Click its trash. Click the notification to bring it back.
 
 It keeps your sheets on your Mac until you throw them away, and sends nothing over the network.

@@ -14,14 +14,14 @@ struct SheetMenu: View {
             ForEach(Look.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
         }
         .pickerStyle(.menu)
-        if state.look == .sticker { colors }
+        if !state.look.colors.isEmpty { colors }
         Divider()
         Button("Throw Away", systemImage: "trash", role: .destructive) { state.tell(.throwAway) }
     }
 
     private var colors: some View {
         Menu("Color") {
-            ForEach(Array(StickerColor.allCases.enumerated()), id: \.element) { index, color in
+            ForEach(Array(state.look.colors.enumerated()), id: \.element) { index, color in
                 Toggle(color.name, isOn: Binding(get: { state.color == color }, set: { _ in state.paint(color) }))
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
             }

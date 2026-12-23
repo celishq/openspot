@@ -65,8 +65,8 @@ final class SheetState {
     func tidy() { change { $0.tidy() } }
 
     var look: Look { sheet.look ?? common }
-    var color: StickerColor { sheet.color ?? .yellow }
-    func style(dark: Bool) -> Style { look.style(dark: dark, color: color) }
+    var color: SheetColor? { look.color(for: sheet.color) }
+    func style(dark: Bool) -> Style { look.style(dark: dark, color: sheet.color) }
 
     /// Puts a look on this sheet alone, or for nil the one from Settings again.
     func wear(_ look: Look?) {
@@ -77,7 +77,7 @@ final class SheetState {
         tell(.dressed)
     }
 
-    func paint(_ color: StickerColor) { change { $0.color = color } }
+    func paint(_ color: SheetColor) { change { $0.color = color } }
 
     func write(_ text: String, in id: UUID) {
         var next: UUID?

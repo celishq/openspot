@@ -384,15 +384,23 @@ final class NoteTests: XCTestCase {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
             return done
         }
-        XCTAssertFalse(try command(21), "only a sticker takes a color")
         for look in [Look.sticker, .openspot, .macos, .calendar, .sticker] {
             XCTAssertTrue(try command(37))
             XCTAssertEqual(window.state.look, look)
+            XCTAssertEqual(try command(21), look != .openspot, "only Openspot takes no color")
+            XCTAssertEqual(window.state.color, look == .openspot ? nil : .pink)
             XCTAssertEqual(window.state.focus, .todo(window.state.sheet.todos[0].id), "the caret stays, \(look)")
         }
-        XCTAssertTrue(try command(21))
-        XCTAssertEqual(window.state.color, .pink)
         window.close()
+    }
+
+    func testASheetKeepsItsColorAcrossTheLooksThatComeInIt() {
+        XCTAssertEqual(Look.allCases.map { $0.color(for: .red) }, [.yellow, nil, .orange, .red])
+        XCTAssertEqual(Look.allCases.map { $0.color(for: nil) }, [.yellow, nil, .orange, .red])
+        for color in SheetColor.allCases {
+            let keys = Set(Look.allCases.compactMap { $0.colors.dropFirst().firstIndex(of: color) })
+            XCTAssertLessThanOrEqual(keys.count, 1, "\(color) has one key in each look")
+        }
     }
 
     @MainActor func testASheetInANewLookTakesItsSizeAndStaysOnTheScreen() throws {

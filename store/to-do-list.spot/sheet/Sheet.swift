@@ -12,8 +12,8 @@ struct Sheet: Codable, Identifiable, Equatable {
     var place: CGPoint?
     /// Its own look, or nil while it wears the one of Settings.
     var look: Look?
-    /// The color of its paper as a sticker, yellow until the person picks one.
-    var color: StickerColor?
+    /// The color the person gave it, or nil while it has the one of its look.
+    var color: SheetColor?
 
     /// The names in the file, which sheets kept before still use.
     private enum CodingKeys: String, CodingKey { case id, title, made, todos = "lines", place, look, color }
