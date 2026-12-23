@@ -237,8 +237,8 @@ final class AlertsChannelTests: PanelCase {
 
         try await wait("the timer") { self.model.runs.timers(of: "alerts").contains { $0.action == "send" } }
         XCTAssertTrue(try outbox().contains("approve"))
+        try await wait("the empty card") { self.pages().isEmpty }
         XCTAssertEqual(toasts.filter { $0.hasPrefix("Your answer") }, [])
-        XCTAssertEqual(pages(), [])
     }
 
     func testAnAnswerThatWaitsNeverGoesToTheNewWordsOfItsMessage() async throws {
