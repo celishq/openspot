@@ -18,12 +18,8 @@ public struct ItemList: Equatable, Sendable {
     public private(set) var opensPeek = false
     private var numbers: [String: Int] = [:]
     public static let hotkeyCount = 9
-    public private(set) var isWaiting = false
     public private(set) var isWhole = false
-    private var narrowsWhileWaiting = true
     public private(set) var landedSearches = 0
-    private var awaitsLanding = false
-    public private(set) var isFinding = false
     public private(set) var isLoading = false
     public private(set) var loadingWords: String?
     public private(set) var hasFailed = false
@@ -75,6 +71,18 @@ public struct ItemList: Equatable, Sendable {
         typed.text
     }
 
+    public var isFinding: Bool {
+        typed.isFinding
+    }
+
+    public var isWaiting: Bool {
+        if case .answer = typed.wait { true } else { false }
+    }
+
+    public var isSearching: Bool {
+        typed.wait == .answer(narrows: true)
+    }
+
     public var holdsItems: Bool {
         !all.isEmpty
     }
@@ -124,22 +132,20 @@ public struct ItemList: Equatable, Sendable {
     @discardableResult
     public mutating func search(_ text: String, narrows: Bool = true) -> Bool {
         guard text != query, search != .off else { return false }
-        narrowsWhileWaiting = narrows
-        begin(text)
+        begin(text, narrows: narrows)
         return true
     }
 
     @discardableResult
     public mutating func beginFinding(_ text: String) -> Bool {
         guard text != query, search == .local else { return false }
-        typed = typed.holding(text)
-        isFinding = true
+        typed = .local(text, isFinding: true)
         return true
     }
 
     public mutating func landFinding() {
         guard isFinding else { return }
-        isFinding = false
+        typed = .local(query)
         refresh()
         selected = firstSelectable
         landedSearches += 1
@@ -153,8 +159,8 @@ public struct ItemList: Equatable, Sendable {
 
     public mutating func take(_ found: Found) {
         guard isFinding, found.query == query else { return }
-        isFinding = false
-        if found.base == all, found.recent == recent, search == .local {
+        typed = .local(query)
+        if found.base == all, found.recent == recent {
             narrowings = found.narrowings
             show(found.rows)
         } else {
@@ -173,10 +179,10 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public func differsOnlyInText(from other: ItemList) -> Bool {
+        guard typed.differsOnlyInText(from: other.typed) else { return false }
         var same = self
-        same.typed = same.typed.holding(other.query)
+        same.typed = other.typed
         same.selected = other.selected
-        same.isFinding = other.isFinding
         return same == other
     }
 
@@ -184,19 +190,16 @@ public struct ItemList: Equatable, Sendable {
         selected = firstSelectable
     }
 
-    private mutating func begin(_ text: String) {
+    private mutating func begin(_ text: String, narrows: Bool) {
         if search == .script, !holdsBeforeQuery, let beforeQuery, !beforeQuery.items.isEmpty {
             all = beforeQuery.items
             searchIndex = beforeQuery.index
             holdsBeforeQuery = true
             pin()
         }
-        typed = typed.holding(text)
-        isFinding = false
-        isWaiting = search == .script
+        typed = typed.typing(text, narrows: narrows)
         refresh()
         selected = firstSelectable
-        awaitsLanding = isWaiting
         if !isWaiting { landedSearches += 1 }
     }
 
@@ -219,12 +222,7 @@ public struct ItemList: Equatable, Sendable {
     public mutating func take(search: SearchMode) {
         guard search != self.search else { return }
         typed = ListSearch(search, text: query)
-        if search == .off {
-            isFinding = false
-            awaitsLanding = false
-        }
         reindex()
-        isWaiting = search == .script && !query.isEmpty
         refresh()
     }
 
@@ -235,18 +233,13 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public mutating func land(_ text: String) {
-        guard text == query else { return }
-        isWaiting = false
-        if awaitsLanding { landedSearches += 1 }
-        awaitsLanding = false
-    }
-
-    public var isSearching: Bool {
-        isWaiting && narrowsWhileWaiting
+        guard text == query, typed.wait != .over else { return }
+        typed = typed.waiting(.over)
+        landedSearches += 1
     }
 
     public mutating func stopWaiting(for text: String) {
-        if text == query { isWaiting = false }
+        if text == query, isWaiting { typed = typed.waiting(.failed) }
     }
 
     public mutating func beginLoading(saying words: String? = nil) {
@@ -527,8 +520,8 @@ public struct ItemList: Equatable, Sendable {
     }
 
     private func onHand() -> [Int]? {
-        guard search == .script, isWaiting, !query.isEmpty else { return Array(all.indices) }
-        guard narrowsWhileWaiting else { return nil }
+        guard isWaiting, !query.isEmpty else { return Array(all.indices) }
+        guard isSearching else { return nil }
         let matches = SearchQuery(text: query).ranking(searchIndex, among: Array(all.indices)) { weights.weight(of: all[$0].run) }.sorted()
         return matches.isEmpty && !shown.isEmpty ? nil : matches
     }
