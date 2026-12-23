@@ -704,6 +704,22 @@ final class RelayStoreTests: XCTestCase {
         let whole = await read()
         XCTAssertEqual(whole?.isCard, false)
     }
+    func testACardOfAJavaScriptSpotIsListedAlsoWhereACopyLacksItsProgram() async throws {
+        let folder = spots(of: "author").appendingPathComponent("mugs.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("title = 'Mugs'\nmain = 'mugs.js'\n".utf8).write(to: folder.appendingPathComponent("spot.toml"))
+        try Data("export default { show: () => [{ frame: \"\", title: \"Mugs\" }] }\n".utf8).write(to: folder.appendingPathComponent("mugs.js"))
+        _ = try await approve(publish("mugs"))
+
+        let first = try await listed(on: "reader")
+        XCTAssertEqual(first, ["mugs"])
+        let store = try places("reader").defaultStore(in: Config())
+        try FileManager.default.removeItem(at: store.folder.appendingPathComponent("mugs.spot/mugs.js"))
+
+        let healed = try await listed(on: "reader")
+        XCTAssertEqual(healed, ["mugs"])
+    }
+
     func testOpeningTheStorePageOfACardFetchesItsFilesBehindALoader() async throws {
         _ = try await approved()
         _ = try await listed(on: "reader")

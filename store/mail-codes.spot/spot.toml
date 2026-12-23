@@ -11,10 +11,6 @@ places = ["card"]
 clipboard = "Copies a code, and keeps it out of your clipboard history."
 timer = "Erases each code after 10 minutes."
 
-[uses.browser]
-"mail.google.com" = "Opens the page where you confirm a forward from Gmail."
-"mail-settings.google.com" = "Opens the page where you confirm a forward from Gmail."
-
 [on]
 "openspot.panel.open" = true
 "openspot.sheet.open" = true
@@ -27,8 +23,6 @@ channels = { type = "[channel]", title = "Channels", icon = "paperplane", descri
 [actions.copy]
 title = "Copy Code"
 icon = "doc.on.doc"
-
-[actions.confirm]
 
 [actions.erase]
 
