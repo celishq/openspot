@@ -14,12 +14,16 @@ public struct NostrRelay: Relay {
     }
 
     public func publish(_ event: NostrEvent) async throws {
-        let answer = try await talk(RelayFrame.post(event), into: RelayFrame?.none) { kept, frame in
+        try await publish(event, signedIn: nil)
+    }
+
+    func publish(_ event: NostrEvent, signedIn: RelaySignIn?) async throws {
+        let answer = try await talk(RelayFrame.post(event), signedIn: signedIn, into: RelayFrame?.none) { kept, frame in
             guard case .answer(event.id, _, _) = frame else { return false }
             kept = frame
             return true
         }
-        if case .answer(_, false, let message) = answer { throw StoreFault.rejected(host: host, message: message) }
+        if case .answer(_, false, let message) = answer { throw ServerFault.rejected(host: host, message: message) }
     }
 
     public func events(_ filter: RelayFilter, signedIn: RelaySignIn?) async throws -> [NostrEvent] {
@@ -33,7 +37,7 @@ public struct NostrRelay: Relay {
             case .end(subscription):
                 return true
             case .closed(subscription, let message):
-                throw StoreFault.refused("\(host) closed the request: \(message)")
+                throw ServerFault.refused("\(host) closed the request: \(message)")
             default:
                 return false
             }
@@ -60,10 +64,10 @@ public struct NostrRelay: Relay {
                 group.addTask {
                     try await Task.sleep(for: .seconds(wait))
                     socket.close()
-                    throw StoreFault.unreachable("\(host) did not answer in \(Int(wait)) seconds.")
+                    throw ServerFault.unreachable("\(host) did not answer in \(Int(wait)) seconds.")
                 }
                 defer { group.cancelAll() }
-                guard let value = try await group.next() else { throw StoreFault.unreachable("\(host) gave no answer.") }
+                guard let value = try await group.next() else { throw ServerFault.unreachable("\(host) gave no answer.") }
                 return value
             }
         }
@@ -74,10 +78,10 @@ public struct NostrRelay: Relay {
             return try await work()
         } catch let error as SpotError {
             throw error
-        } catch let error as StoreFault {
+        } catch let error as ServerFault {
             throw error
         } catch {
-            throw StoreFault.unreachable("\(host) cannot be reached: \(error.localizedDescription)")
+            throw ServerFault.unreachable("\(host) cannot be reached: \(error.localizedDescription)")
         }
     }
 }

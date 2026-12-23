@@ -24,7 +24,7 @@ public struct OpenspotServers: Equatable, Sendable {
         return OpenspotServers(
             store: StoreAddress(relay: ServerVariable.relay.given(in: environment) ?? store.relay, blossom: ServerVariable.blossom.given(in: environment) ?? store.blossom),
             registry: ServerVariable.registries.given(in: environment) ?? registry,
-            api: config.alertsServer ?? api
+            api: config.channelsServer ?? api
         )
     }
 }

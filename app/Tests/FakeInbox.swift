@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Synchronization
 @testable import OpenspotCore
 
@@ -6,9 +7,14 @@ final class FakeInbox: Sendable {
     private let gifts = Mutex<[NostrEvent]>([])
     private let refusal = Mutex<String?>(nil)
     private let relay = Mutex<LocalRelay?>(nil)
+    private let earlier = Mutex<[String]>([])
 
     init() throws {
-        let made = try LocalRelay(greeting: ["[\"AUTH\",\"challenge\"]"]) { [weak self] in self?.answers(to: $0) ?? [] }
+        try listen(on: .any)
+    }
+
+    private func listen(on port: NWEndpoint.Port) throws {
+        let made = try LocalRelay(greeting: ["[\"AUTH\",\"challenge\"]"], port: port) { [weak self] in self?.answers(to: $0) ?? [] }
         relay.withLock { $0 = made }
     }
 
@@ -18,6 +24,12 @@ final class FakeInbox: Sendable {
 
     func stop() {
         relay.withLock { $0?.stop() }
+    }
+
+    func start() throws {
+        guard let old = relay.withLock({ $0 }), let port = old.url?.port.flatMap({ NWEndpoint.Port(rawValue: UInt16($0)) }) else { return }
+        earlier.withLock { $0 += old.heard }
+        try listen(on: port)
     }
 
     func refuse(_ words: String) {
@@ -31,7 +43,7 @@ final class FakeInbox: Sendable {
     }
 
     func heard(kind: Int) -> [NostrEvent] {
-        (relay.withLock { $0?.heard } ?? []).filter { $0.hasPrefix("[\"EVENT\",") }.compactMap { try? NostrEvent(line: String($0.dropFirst(9).dropLast())) }.filter { $0.kind == kind }
+        (earlier.withLock { $0 } + (relay.withLock { $0?.heard } ?? [])).filter { $0.hasPrefix("[\"EVENT\",") }.compactMap { try? NostrEvent(line: String($0.dropFirst(9).dropLast())) }.filter { $0.kind == kind }
     }
 
     private func answers(to text: String) -> [String] {

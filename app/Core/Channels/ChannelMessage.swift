@@ -7,19 +7,17 @@ public struct ChannelMessage: Equatable, Sendable {
     public let channelName: String
     public let text: String
     public let sent: Date
-    public let expires: Date?
     public let waitsUntil: Date?
     public let isTakenBack: Bool
     let tags: [[String]]
 
-    init(_ message: GiftMessage, version: String, in channel: String, named channelName: String, expires: Date?) {
+    init(_ message: GiftMessage, version: String, in channel: String, named channelName: String) {
         id = message.sender
         self.version = version
         self.channel = channel
         self.channelName = channelName
         text = message.content
         sent = Date(timeIntervalSince1970: TimeInterval(message.createdAt))
-        self.expires = expires
         waitsUntil = message.value(of: "wait").flatMap(TimeInterval.init).map(Date.init(timeIntervalSince1970:))
         isTakenBack = message.isTakenBack
         tags = message.tags

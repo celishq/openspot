@@ -107,13 +107,13 @@ public struct InstalledSpots: Sendable {
             }
             do {
                 said += try await take(entry, named: name, isConfirmed: isConfirmed, command: "")
-            } catch let fault as StoreFault {
+            } catch let fault as ServerFault {
                 faults += "Openspot did not update \(name). \(fault.errorDescription ?? "")\n"
             } catch {
                 said += "\(name) waits for your yes. Run `openspot store update \(id)` to see what it adds.\n"
             }
         }
-        if !faults.isEmpty { throw StoreFault.other((said + faults).trimmingCharacters(in: .newlines)) }
+        if !faults.isEmpty { throw ServerFault.other((said + faults).trimmingCharacters(in: .newlines)) }
         return said.isEmpty ? "Each spot is up to date.\n" : said
     }
 

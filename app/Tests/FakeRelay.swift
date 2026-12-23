@@ -28,18 +28,18 @@ final class FakeRelay: Relay {
         try kept.withLock { events in
             switch event.kind {
             case StoreRelease.kind:
-                guard (try? StoreRelease(event: event)) != nil else { throw StoreFault.rejected(host: "relay.test", message: "invalid: the proof does not hold") }
+                guard (try? StoreRelease(event: event)) != nil else { throw ServerFault.rejected(host: "relay.test", message: "invalid: the proof does not hold") }
             case StoreLabel.kind:
                 try admit(label: event, over: events)
             default:
-                throw StoreFault.rejected(host: "relay.test", message: "restricted: this relay takes kinds 1063 and 1985 only")
+                throw ServerFault.rejected(host: "relay.test", message: "restricted: this relay takes kinds 1063 and 1985 only")
             }
             if !events.contains(where: { $0.id == event.id }) { events.append(event) }
         }
     }
 
     private func admit(label event: NostrEvent, over events: [NostrEvent]) throws {
-        let refuse = { (message: String) in StoreFault.rejected(host: "relay.test", message: message) }
+        let refuse = { (message: String) in ServerFault.rejected(host: "relay.test", message: message) }
         let hasReason = !event.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         switch StoreLabel(event) {
         case .removal(let listing, let version)?:
@@ -64,11 +64,11 @@ final class FakeRelay: Relay {
 
     func events(_ filter: RelayFilter, signedIn: RelaySignIn?) async throws -> [NostrEvent] {
         asked.withLock { $0 += 1 }
-        if isDown.withLock({ $0 }) { throw StoreFault.unreachable("Openspot can't reach relay.test.") }
+        if isDown.withLock({ $0 }) { throw ServerFault.unreachable("Openspot can't reach relay.test.") }
         var key: String?
         if let signedIn {
             let event = try signedIn.event(answering: "challenge", of: URL(fileURLWithPath: "/"))
-            guard event.isAuthentic, event.value(of: "challenge") == "challenge" else { throw StoreFault.refused("relay.test refused your sign-in: invalid") }
+            guard event.isAuthentic, event.value(of: "challenge") == "challenge" else { throw ServerFault.refused("relay.test refused your sign-in: invalid") }
             key = event.publicKey
         }
         let isAdmin = key.map(admins.contains) ?? false

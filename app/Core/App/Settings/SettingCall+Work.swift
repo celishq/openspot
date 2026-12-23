@@ -133,8 +133,8 @@ extension SettingCall {
             await app?.configChanged(.app, to: config)
             return ""
         }
-        case .alertsServer(let address): CommandAnswer.work {
-            let config = try places.config.change { $0.set(alertsServer: address) }
+        case .channelsServer(let address): CommandAnswer.work {
+            let config = try places.config.change { $0.set(channelsServer: address) }
             await app?.configChanged(.app, to: config)
             return ""
         }

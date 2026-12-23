@@ -29,12 +29,12 @@ extension StoreCall {
                 let said: String
                 do {
                     said = try await InstalledSpots(places: places).update(id, isConfirmed: isConfirmed)
-                } catch let fault as StoreFault {
+                } catch let fault as ServerFault {
                     await app?.spotsChanged()
-                    throw StoreFault.other([fault.errorDescription, unchecked].compactMap { $0 }.joined(separator: "\n"))
+                    throw ServerFault.other([fault.errorDescription, unchecked].compactMap { $0 }.joined(separator: "\n"))
                 }
                 await app?.spotsChanged()
-                if let unchecked { throw StoreFault.other(said + unchecked) }
+                if let unchecked { throw ServerFault.other(said + unchecked) }
                 return said
             }
         case .revert(let id, let isConfirmed):
@@ -63,7 +63,7 @@ extension StoreCall {
     private func moderate(in context: CallContext, as call: String, _ act: @escaping @Sendable (StoreModeration) async throws -> String) -> CommandAPI.Work {
         guard let account = context.account else { return CommandAnswer.notRunning(call) }
         return CommandAnswer.work { [places = context.places] in
-            guard let network = places.network else { throw StoreFault.noNetwork }
+            guard let network = places.network else { throw ServerFault.noNetwork }
             return try await act(StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account))
         }
     }
@@ -77,7 +77,7 @@ extension StoreCall {
         guard let app = context.app else { return CommandAnswer.notRunning(["store open", id].compactMap { $0 }.joined(separator: " ")) }
         if let id, StoreProposal.isEvent(id), let account = context.account {
             return CommandAnswer.work { [places = context.places] in
-                guard let network = places.network else { throw StoreFault.noNetwork }
+                guard let network = places.network else { throw ServerFault.noNetwork }
                 let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
                 let file = try await moderation.fetch(id, into: places.proposals)
                 let source = try StoreSource(file: file)

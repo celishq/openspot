@@ -37,9 +37,9 @@ extension SettingsBook {
             await self?.doing { try self?.model?.channels.bring(back: channel) }
             for (row, items) in befores { await self?.set(row, to: items.joined(separator: "\n")) }
         }) { book in
-            { [weak book] in await book?.doing { try await book?.model?.drop(channel: channel.id) } }
+            { [weak book] in await book?.doing { try await book?.model?.remove(channel: channel.id) } }
         }
-        await doing { try await model?.drop(channel: channel.id) }
+        await doing { try await model?.remove(channel: channel.id) }
         note = SettingsNote(words: "Removed \(channel.name)")
         await read()
     }

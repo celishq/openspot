@@ -44,7 +44,7 @@ final class AlertsChannelTests: PanelCase {
 
     private func send(_ text: String, from key: AccountKey? = nil, waits: TimeInterval? = 600, kind: Int = 14, sent: Date = Date()) throws {
         let wait = waits.map { [["wait", String(Int(sent.addingTimeInterval($0).timeIntervalSince1970))]] } ?? []
-        let message = ChannelMessage(GiftMessage(id: UUID().uuidString, kind: kind, sender: (key ?? sender).publicKey, createdAt: Int(sent.timeIntervalSince1970), tags: wait, content: text), version: version, in: channel.id, named: channel.name, expires: nil)
+        let message = ChannelMessage(GiftMessage(id: UUID().uuidString, kind: kind, sender: (key ?? sender).publicKey, createdAt: Int(sent.timeIntervalSince1970), tags: wait, content: text), version: version, in: channel.id, named: channel.name)
         XCTAssertNotNil(model.runs.deliver(message))
     }
 
@@ -83,8 +83,8 @@ final class AlertsChannelTests: PanelCase {
         model.toasts.queue.map(\.note.words)
     }
 
-    private func outbox() throws -> String {
-        try model.runs.cache.read("outbox", of: "alerts")?.value ?? "{}"
+    private func waitingAnswers() -> Int {
+        ((try? String(contentsOf: model.files.openMessages, encoding: .utf8)) ?? "").components(separatedBy: "\"answer\"").count - 1
     }
 
     private let deploy = "title=Promote build 412?\ndetail=14 commits\napprove=Promote\nreject=Cancel"
@@ -100,7 +100,7 @@ final class AlertsChannelTests: PanelCase {
 
         try await wait("the answer") { self.answers() == ["button=approve\n"] }
         try await wait("the empty card") { self.pages().isEmpty }
-        try await wait("the empty outbox") { (try? self.outbox()) == "{}" }
+        XCTAssertEqual(waitingAnswers(), 0)
     }
 
     func testAPlainTextTellsWithItsFirstLineAsTheTitle() async throws {
@@ -225,7 +225,7 @@ final class AlertsChannelTests: PanelCase {
         try await press("return", isCommand: true)
 
         try await wait("the words") { self.toasts.contains("Your answer to CI wasn't sent.") }
-        XCTAssertEqual(try outbox(), "{}")
+        XCTAssertEqual(waitingAnswers(), 0)
     }
 
     func testAnAnswerThatCannotReachTheServerWaitsAndGoesAgain() async throws {
@@ -235,8 +235,7 @@ final class AlertsChannelTests: PanelCase {
 
         try await press("return", isCommand: true)
 
-        try await wait("the timer") { self.model.runs.timers(of: "alerts").contains { $0.action == "send" } }
-        XCTAssertTrue(try outbox().contains("approve"))
+        try await wait("the answer that waits") { self.waitingAnswers() == 1 }
         try await wait("the empty card") { self.pages().isEmpty }
         XCTAssertEqual(toasts.filter { $0.hasPrefix("Your answer") }, [])
     }
@@ -246,13 +245,13 @@ final class AlertsChannelTests: PanelCase {
         try await wait("the alert") { self.pages() == [self.id()] }
         inbox.stop()
         try await press("return", isCommand: true)
-        try await wait("the outbox") { (try? self.outbox().contains("approve")) == true }
+        try await wait("the answer that waits") { self.waitingAnswers() == 1 }
 
-        try send("title=Promote build 413?\napprove=Promote")
+        try inbox.start()
+        try bring("title=Promote build 413?\napprove=Promote")
 
         try await wait("the new words") { self.value("title") == "Promote build 413?" }
-        XCTAssertEqual(try outbox(), "{}")
-        XCTAssertTrue(toasts.contains("Your answer to CI wasn't sent."))
+        try await wait("the empty outbox") { self.waitingAnswers() == 0 }
     }
 
     func testAnAlertWhoseTimeRanOutBeforeItCameNeverShows() async throws {

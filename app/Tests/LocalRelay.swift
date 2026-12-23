@@ -12,10 +12,11 @@ final class LocalRelay: Sendable {
     private let state = Mutex(State())
     private let answers: @Sendable (String) -> [String]
 
-    init(greeting: [String] = [], answers: @escaping @Sendable (String) -> [String]) throws {
+    init(greeting: [String] = [], port: NWEndpoint.Port = .any, answers: @escaping @Sendable (String) -> [String]) throws {
         self.answers = answers
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
+        parameters.allowLocalEndpointReuse = true
         parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
         listener = try NWListener(using: parameters)
         listener.newConnectionHandler = { [weak self] in self?.take($0, greeting: greeting) }

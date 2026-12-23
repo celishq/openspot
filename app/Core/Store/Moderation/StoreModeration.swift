@@ -65,7 +65,7 @@ struct StoreModeration: Sendable {
         let after = labels.newestVerdict(of: release.id).map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt + 1)) } ?? .distantPast
         do {
             try await relay.publish(StoreLabel.sign(verdict, on: release, reason: reason, by: key, at: max(Date(), after)))
-        } catch let fault as StoreFault {
+        } catch let fault as ServerFault {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }
         return "\(verdict == .approved ? "Approved" : "Rejected") \(release.title) Version \(release.last.version) in \(store.name).\n"
@@ -87,7 +87,7 @@ struct StoreModeration: Sendable {
         guard let key = try await account.signing(to: "remove a spot from the Store") else { throw Self.noAccount }
         do {
             try await relay.publish(StoreLabel.removal(of: release, reason: reason, by: key, at: Date()))
-        } catch let fault as StoreFault {
+        } catch let fault as ServerFault {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }
         return "Removed \(release.title) from \(store.name).\n"

@@ -598,7 +598,7 @@ final class RelayStoreTests: XCTestCase {
             try await places("reader", isOnline: false).getStoreSpot("cups")
             XCTFail("Get took the spot with no network.")
         } catch {
-            XCTAssertEqual(error as? StoreFault, .noNetwork)
+            XCTAssertEqual(error as? ServerFault, .noNetwork)
         }
     }
     func testAPlainOpenOfTheStoreShowsTheRelayStore() async throws {

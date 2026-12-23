@@ -7,7 +7,7 @@ public struct Channel: Equatable, Identifiable, Sendable {
     private static let cardKind = 30078
     private static let cardName = "openspot.channel"
     private static let vanishKind = 62
-    private static let dropKind = 5
+    private static let takenKind = 5
 
     let key: AccountKey
     public let name: String
@@ -59,8 +59,8 @@ public struct Channel: Equatable, Identifiable, Sendable {
         try NostrEvent.sign(kind: Self.cardKind, tags: [["d", Self.cardName], ["keep", String(keep)]], content: "", by: key, at: date)
     }
 
-    func drop(_ gift: String, at date: Date = Date()) throws -> NostrEvent {
-        try NostrEvent.sign(kind: Self.dropKind, tags: [["e", gift]], content: "", by: key, at: date)
+    func taken(_ version: String, at date: Date = Date()) throws -> NostrEvent {
+        try NostrEvent.sign(kind: Self.takenKind, tags: [["e", version]], content: "", by: key, at: date)
     }
 
     func vanish(at date: Date = Date()) throws -> NostrEvent {

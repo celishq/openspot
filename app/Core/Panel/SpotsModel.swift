@@ -375,7 +375,7 @@ public final class SpotsModel {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
-            if kept.config.alertsServer != oldValue.config.alertsServer { files.fetch.choice.take(api: files.chosen(in: kept.config).api) }
+            if kept.config.channelsServer != oldValue.config.channelsServer { files.fetch.choice.take(api: files.chosen(in: kept.config).api) }
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
@@ -417,6 +417,7 @@ public final class SpotsModel {
         self.runs.fetch = runs.fetch.sharing(files.fetch.choice)
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
         channels.deliver = { [weak runs] in runs?.deliver($0) }
+        channels.onLostAnswer = { [weak self] channel, why in self?.toast(ToastNote(words: "Your answer to \(channel) wasn't sent. \(why)")) }
         self.runs.onChannelChange = { [weak channels] in channels?.take($0) }
         self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in

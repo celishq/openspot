@@ -10,7 +10,7 @@ places = ["card"]
 app = "Sees whether its card is on the open panel, and opens its Settings."
 timeline = "Keeps each alert and how it ended."
 clipboard = "Copies the command that sends an alert."
-timer = "Ends an alert when its time runs out, and sends an answer again that couldn't go out."
+timer = "Ends an alert when its time runs out."
 
 [on]
 "openspot.panel.open" = true
@@ -50,9 +50,6 @@ inputs.id = { type = "text", required = true }
 [actions.expire]
 inputs.alert = "text"
 inputs.due = "text"
-
-[actions.send]
-inputs.message = "text"
 
 [actions.list]
 outputs.id = "[text]"

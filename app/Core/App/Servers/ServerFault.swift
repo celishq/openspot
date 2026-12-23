@@ -1,15 +1,15 @@
 import Foundation
 
-public enum StoreFault: LocalizedError, Equatable, Sendable {
+public enum ServerFault: LocalizedError, Equatable, Sendable {
     case unreachable(String)
     case refused(String)
     case rejected(host: String, message: String)
     case other(String)
 
-    static let noNetwork = StoreFault.unreachable("Openspot has no network here, so it can't reach the store.")
+    static let noNetwork = ServerFault.unreachable("Openspot has no network here, so it can't reach the store.")
 
     public init(_ error: Error) {
-        self = error as? StoreFault ?? .other((error as? SpotError)?.reason ?? error.localizedDescription)
+        self = error as? ServerFault ?? .other((error as? SpotError)?.reason ?? error.localizedDescription)
     }
 
     public var errorDescription: String? {

@@ -19,7 +19,7 @@ final class ChannelSpotsTests: PanelCase {
     }
 
     private func message(_ text: String, kind: Int = 14) -> ChannelMessage {
-        ChannelMessage(GiftMessage(id: "1", kind: kind, sender: "s1", createdAt: 1_800_000_000, tags: [], content: text), version: "v1", in: address, named: "Codes", expires: nil)
+        ChannelMessage(GiftMessage(id: "1", kind: kind, sender: "s1", createdAt: 1_800_000_000, tags: [], content: text), version: "v1", in: address, named: "Codes")
     }
 
     private func review(_ names: String...) {
