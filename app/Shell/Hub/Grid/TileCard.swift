@@ -6,8 +6,7 @@ struct TileCard: Equatable {
     let spot: Spot
     let size: SpotSize
     let state: SpotState?
-    let isOffPanel: Bool
-    let isOff: Bool
+    let standing: CardStanding?
     let times: [String: Double]
     private let libraries: [String: URL]
 
@@ -16,8 +15,7 @@ struct TileCard: Equatable {
         spot = entry?.spot ?? tile.spot
         size = entry?.size ?? tile.size
         state = tile.isInStore ? tile.card?.state : entry?.state ?? model.storeCard(of: tile.spot, id: tile.id).state
-        isOffPanel = tile.isOffPanel
-        isOff = tile.mark == .off
+        standing = tile.standing
         times = Self.pictures(of: state).reduce(into: [:]) { $0[$1] = sources.times[$1] }
         libraries = Self.views(of: state).reduce(into: [:]) { $0[$1] = SpotViews.shared.libraries[$1] }
     }

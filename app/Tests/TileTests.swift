@@ -48,7 +48,7 @@ final class TileTests: PanelCase {
 
         XCTAssertNil(tile.caption)
         XCTAssertFalse(tile.hasFoot)
-        XCTAssertTrue(tile.isOffPanel)
+        XCTAssertEqual(tile.standing, .offPanel)
         XCTAssertEqual(tile.hint, "Counts the days\nNeeds permission\nOff panel")
         XCTAssertEqual(tile.spoken, "Counts the days, Needs permission, Off panel")
     }
@@ -113,6 +113,19 @@ final class TileTests: PanelCase {
         let clock = try XCTUnwrap(model.hub.tiles.flatMap(\.tiles).first)
         XCTAssertEqual(clock.mark, .installed)
         XCTAssertEqual(clock.hint?.components(separatedBy: "\n").first, HubMark.installed.title)
+    }
+
+    func testTheCardOfATileStandsOnThePanelOffItOrNowhere() throws {
+        let spot = Spot(id: "plain", name: "Plain", url: try temporaryFolder().appendingPathComponent("plain.sh"))
+        var item = HubListItem(id: "plain", kind: .spot(spot), title: "Plain", line: "")
+        XCTAssertEqual(item.cardStanding, .noCard)
+        item.panel = .on
+        XCTAssertEqual(item.cardStanding, .onPanel)
+        item.panel = .off
+        XCTAssertEqual(item.cardStanding, .offPanel)
+        item.isOff = true
+        XCTAssertEqual(item.cardStanding, .off)
+        XCTAssertNil(HubListItem(id: "plain", kind: .store(spot), title: "Plain", line: "").cardStanding)
     }
 
     func testAPageOfSettingsHasNoTile() {

@@ -1,8 +1,6 @@
 import Foundation
 
 public struct Tile: Identifiable, Equatable, Sendable {
-    private static let offPanel = "Off panel"
-
     public let id: String
     public let spot: Spot
     public let isInStore: Bool
@@ -10,7 +8,7 @@ public struct Tile: Identifiable, Equatable, Sendable {
     public let line: String
     public let note: String?
     public let mark: HubMark?
-    public let isOffPanel: Bool
+    public let standing: CardStanding?
     public let size: SpotSize
     public let card: SampleCard?
     public let level: SpotLevel?
@@ -24,7 +22,7 @@ public struct Tile: Identifiable, Equatable, Sendable {
         line = item.line
         note = item.note
         mark = item.mark
-        isOffPanel = item.isYours && item.panel == .off
+        standing = item.cardStanding
         size = item.cardSize(with: card) ?? spot.size
         self.card = card
         let level = isInStore ? SpotReach(spot: spot).level : nil
@@ -40,7 +38,7 @@ public struct Tile: Identifiable, Equatable, Sendable {
     }
 
     public var spoken: String {
-        ([line, mark?.title ?? "", level?.title ?? ""] + (isOffPanel ? [Self.offPanel] : [])).filter { !$0.isEmpty }.joined(separator: ", ")
+        [line, mark?.title, level?.title, standing?.title].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     public var hint: String? {
@@ -50,7 +48,7 @@ public struct Tile: Identifiable, Equatable, Sendable {
         case .get, nil: [note]
         }
         let told = isInStore ? [] : [line.isEmpty ? nil : line]
-        let lines = (told + [level?.title] + words + [isOffPanel ? Self.offPanel : nil]).compactMap(\.self)
+        let lines = (told + [level?.title] + words + [standing?.title]).compactMap(\.self)
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 }

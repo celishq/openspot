@@ -9,13 +9,24 @@ struct TileStage: View {
         let fit = CardFit(size: card.size, onStage: size)
         ZStack {
             if let state = card.state {
-                CardPreview(spot: card.spot, face: state.face, size: fit.size, scale: fit.scale, state: state, pictureTimes: card.times, isBare: card.isOffPanel)
-                    .background {
-                        if card.isOffPanel { SpotTheme.slotDash.dashedRing(of: SpotRoundShape(radius: fit.corner), width: SpotTokens.hubSlotRing, dash: SpotTokens.hubSlotDash) }
-                    }
-                    .opacity(card.isOff ? SpotTheme.hubOffCard : 1)
+                switch card.standing {
+                case .onPanel, nil:
+                    preview(of: state, at: fit)
+                case .offPanel:
+                    preview(of: state, at: fit, isBare: true)
+                        .background { SpotTheme.slotDash.dashedRing(of: SpotRoundShape(radius: fit.corner), width: SpotTokens.hubSlotRing, dash: SpotTokens.hubSlotDash) }
+                case .noCard:
+                    preview(of: state, at: fit, isBare: true)
+                case .off:
+                    preview(of: state, at: fit)
+                        .opacity(SpotTheme.hubOffCard)
+                }
             }
         }
         .frame(width: size.width, height: size.height)
+    }
+
+    private func preview(of state: SpotState, at fit: CardFit, isBare: Bool = false) -> CardPreview {
+        CardPreview(spot: card.spot, face: state.face, size: fit.size, scale: fit.scale, state: state, pictureTimes: card.times, isBare: isBare)
     }
 }

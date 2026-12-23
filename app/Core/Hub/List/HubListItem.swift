@@ -85,6 +85,16 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         }
     }
 
+    public var cardStanding: CardStanding? {
+        guard isYours else { return nil }
+        if isOff { return .off }
+        return switch panel {
+        case .on: .onPanel
+        case .off: .offPanel
+        case .none: .noCard
+        }
+    }
+
     public var needsYou: Bool {
         need != nil
     }
