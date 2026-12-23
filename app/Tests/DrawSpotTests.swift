@@ -236,6 +236,42 @@ final class DrawSpotTests: XCTestCase {
         XCTAssertEqual(try figures(of: boards.appendingPathComponent("flows.json")), 1)
     }
 
+    func testAPickOfABoardClosesThePanelWhileTheWindowStaysOpen() async throws {
+        let spot = try draw()
+        try write("Flows", id: "flows", age: 120)
+        try write("Plan", id: "plan", age: 60)
+        let sheet = try await opened(spot)
+        var closes = 0
+        sheet.onReport = { report in
+            if case .done = report { closes += 1 }
+        }
+
+        sheet.pick(try row("flows", in: sheet), closes: true) { _ in }
+        try await wait("the close of the first pick") { closes == 1 }
+        try await wait("the rows of the next turn") { sheet.list.shown.first?.run == "1:new" }
+        XCTAssertEqual(sheet.calls.count, 1)
+
+        sheet.pick(try row("plan", in: sheet), closes: true) { _ in }
+        try await wait("the close of the second pick") { closes == 2 }
+        XCTAssertEqual(sheet.calls.count, 1)
+    }
+
+    func testADeleteTakesEachImageOfTheBoardToTheTrash() async throws {
+        let spot = try draw()
+        try write("Flows", id: "flows")
+        let images = boards.appendingPathComponent("flows.assets")
+        try FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
+        try Data().write(to: images.appendingPathComponent("cat.png"))
+        let sheet = try await opened(spot)
+
+        sheet.run(try XCTUnwrap(sheet.spot.frameActions.first { $0.id == "delete" }), item: try row("flows", in: sheet))
+
+        try await wait("the toast") { !self.toasts.isEmpty }
+        XCTAssertEqual(toasts, ["Moved Flows to the Trash."])
+        XCTAssertEqual(try shownFiles(), [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(".Trash").path).sorted(), ["cat.png", "flows.json"])
+    }
+
     func testAQuitOfOpenspotLeavesNoProcessOfDraw() async throws {
         let spot = try draw()
         try write("Flows", id: "flows")

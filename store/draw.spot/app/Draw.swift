@@ -92,7 +92,8 @@ final class Draw: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Shows a board, or a new one, in the window. The first call to do so waits for the window to close.
+    /// Shows a board, or a new one, in the window. The first call to do so waits for the window to close. Its answer
+    /// starts with a frame of no rows, which closes the panel, since a list would keep the panel open over the window.
     private func open(_ name: String?, call: Int) {
         let file: URL
         if let name {
@@ -102,7 +103,7 @@ final class Draw: NSObject, NSApplicationDelegate {
             guard let made = try? shelf.make(in: nil) else { return end(call, saying: "Draw cannot make a board in \(shelf.folder.path).") }
             file = made
         }
-        let desk = desk ?? Desk(folder: shelf.folder, shows: shows)
+        let desk = desk ?? Desk(folder: shelf.folder, shows: shows, host: host)
         if self.desk == nil {
             desk.closed = { [weak self] in self?.end() }
             self.desk = desk
@@ -113,10 +114,21 @@ final class Draw: NSObject, NSApplicationDelegate {
             return end(call, saying: Desk.unreadable)
         }
         desk.listChanged()
+        defer { if shows { comeForward() } }
         guard held == nil else { return host.send("end=\(call)") }
         held = call
         turn += 1
-        host.send(sheet.frame(head: ["call=\(call)"]))
+        host.send("frame=\ncall=\(call)")
+        host.send(sheet.frame())
+    }
+
+    /// Brings the window forward once the panel has closed, since a panel that closes gives the keys back to the app that
+    /// had them.
+    private func comeForward() {
+        DispatchQueue.global(qos: .userInteractive).async { [weak self, host] in
+            host.call(["panel", "wait", "open=false", "--within", "1s"])
+            DispatchQueue.main.async { self?.desk?.comeForward() }
+        }
     }
 
     /// Asks for the new name of a board, or gives it the name that the person typed.
@@ -143,12 +155,9 @@ final class Draw: NSObject, NSApplicationDelegate {
         let title = Titles.shared.title(of: file)
         desk?.close(boardsAt: [file])
         do {
-            try shelf.discard(file) { part in
-                host.call(["file", "remove", part.path])
-                if FileManager.default.fileExists(atPath: part.path) { throw CocoaError(.fileWriteNoPermission) }
-            }
+            try shelf.discard(file, trash: host.trash)
         } catch {
-            host.call(["notify", "--failure", "Draw cannot move \(title) to the Trash, so it stays."])
+            host.refused(title)
             return host.send(sheet.frame(head: ["end=\(call)"]))
         }
         desk?.listChanged()

@@ -280,6 +280,42 @@ final class DrawStudioTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 
+    func testABoardDeletedInTheWindowGoesThroughOpenspotAndLeavesTheListAtOnce() throws {
+        let file = try board("flows")
+        let kept = try board("plan", title: "Plan")
+        let gate = DispatchSemaphore(value: 0)
+        let desk = Desk(folder: folder, shows: false, host: Host { words in
+            gate.wait()
+            if words.prefix(2) == ["file", "remove"] { try? FileManager.default.removeItem(atPath: words[2]) }
+        })
+        try desk.open(file)
+
+        desk.trash(file)
+
+        XCTAssertTrue(desk.tabs.studios.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(desk.drawer.shown(Shelf(folder: folder)).entries.map(\.title), ["Plan"])
+        gate.signal()
+        desk.finish()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path))
+    }
+
+    func testABoardThatCannotGoToTheTrashComesBackToTheListAndSaysSo() async throws {
+        let file = try board("flows")
+        let said = expectation(description: "the toast")
+        let desk = Desk(folder: folder, shows: false, host: Host { words in
+            if words == ["notify", "--failure", "Draw cannot move Flows to the Trash, so it stays."] { said.fulfill() }
+        })
+
+        desk.trash(file)
+        XCTAssertTrue(desk.drawer.shown(Shelf(folder: folder)).entries.isEmpty)
+
+        await fulfillment(of: [said], timeout: 10)
+        while !desk.drawer.leaving.isEmpty { await Task.yield() }
+        XCTAssertEqual(desk.drawer.shown(Shelf(folder: folder)).entries.map(\.title), ["Flows"])
+    }
+
     func testAtTheEndEachBoardIsWrittenBeforeAnyPictureIsDrawn() throws {
         let files = [try board("one"), try board("two")]
         let desk = Desk(folder: folder, shows: false)

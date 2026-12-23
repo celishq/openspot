@@ -10,9 +10,12 @@ final class Desk: NSObject, NSWindowDelegate {
     let folder: URL
     /// Whether the desk has a window. Without one it still opens, changes and saves boards.
     private let shows: Bool
+    private let host: Host
+    /// Moves files to the Trash, one deletion after another.
+    private let bin = DispatchQueue(label: "draw.bin", qos: .userInitiated)
     /// What to do when the person closes the window.
     var closed: (() -> Void)?
-    private let drawer = Drawer()
+    let drawer = Drawer()
     private var side: NSView?
     private var stripLeading: NSLayoutConstraint?
     private var latchConstraint: NSLayoutConstraint?
@@ -34,9 +37,10 @@ final class Desk: NSObject, NSWindowDelegate {
     /// The board that shows, or nil on a New Tab.
     var studio: Studio? { tabs.studio }
 
-    init(folder: URL, shows: Bool = true) {
+    init(folder: URL, shows: Bool = true, host: Host = Host()) {
         self.folder = folder
         self.shows = shows
+        self.host = host
     }
 
     /// Makes the window, and makes Draw an app in the Dock.
@@ -153,7 +157,7 @@ final class Desk: NSObject, NSWindowDelegate {
         studio?.save()
     }
 
-    /// Shows a board in its tab, or in the New Tab that shows, or in a new tab, and brings the window to the front.
+    /// Shows a board in its tab, or in the New Tab that shows, or in a new tab.
     /// A board that fails to load opens nothing, and its file stays as it is.
     func open(_ file: URL) throws {
         if !tabs.shows(file) {
@@ -164,7 +168,13 @@ final class Desk: NSObject, NSWindowDelegate {
         guard shows else { return }
         let window = window ?? raise()
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+    }
+
+    /// Brings the window over the windows of all other apps, and gives it the keys. It ignores the other apps, since macOS
+    /// refuses a plain `activate` while another app is in front.
+    func comeForward() {
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     /// Shows a board that the person picked in the window, or says that Draw cannot read it.
@@ -343,15 +353,23 @@ final class Desk: NSObject, NSWindowDelegate {
         Saves.shared.wait()
     }
 
-    /// Moves boards and folders to the Trash and closes their tabs.
+    /// Closes the tabs of boards and folders and takes them off the lists at once, then moves their files to the Trash.
+    /// What cannot go comes back to the lists, with a toast.
     private func discard(_ files: [URL]) {
         close(boardsAt: files)
-        let shelf = Shelf(folder: folder)
-        for file in files {
-            try? shelf.discard(file) { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
-        }
+        let paths = Set(files.map(\.standardizedFileURL.path))
+        let titles = files.map { Shelf.isFolder($0) ? $0.lastPathComponent : Titles.shared.title(of: $0) }
+        drawer.leaving.formUnion(paths)
         drawer.picking.clear()
         drawer.changes += 1
+        bin.async { [self, host, shelf = Shelf(folder: folder)] in
+            let stayed = zip(files, titles).filter { file, _ in (try? shelf.discard(file, trash: host.trash)) == nil }
+            DispatchQueue.main.async { [self] in
+                drawer.leaving.subtract(paths)
+                drawer.changes += 1
+            }
+            for (_, title) in stayed { host.refused(title) }
+        }
     }
 
     func trash(_ file: URL) {
@@ -417,8 +435,9 @@ final class Desk: NSObject, NSWindowDelegate {
 
     /// Ends the edit of words that is under way, and saves each board that changed. It writes every board first and
     /// draws the pictures after, so a Draw that is killed while it draws them has lost no drawing. It returns when
-    /// they are on the disk.
+    /// they are on the disk, and what the person deleted is in the Trash.
     func finish() {
+        bin.sync {}
         canvas?.endEditing()
         let changed = tabs.studios.filter { FileManager.default.fileExists(atPath: $0.file.path) && $0.saveBoard() }
         Saves.shared.wait()
