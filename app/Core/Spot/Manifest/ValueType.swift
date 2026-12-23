@@ -10,6 +10,9 @@ public struct ValueType: Equatable, Sendable {
     public static let names = Kind.allCases.filter { ![.item, .channel].contains($0) }.map(\.rawValue).joined(separator: ", ")
     static let settingNames = (Kind.allCases.filter { ![.attachment, .pipe, .item, .channel].contains($0) }.map(\.rawValue) + [items.name, channels.name]).joined(separator: ", ")
 
+    static let ofInputs = Kind.allCases.filter { ![.item, .channel].contains($0) }.flatMap { $0 == .pipe ? [ValueType($0)] : [ValueType($0), ValueType($0, isList: true)] }
+    static let ofSettings = Kind.allCases.filter { ![.attachment, .pipe].contains($0) }.flatMap { [.item, .channel].contains($0) ? [ValueType($0, isList: true)] : [ValueType($0), ValueType($0, isList: true)] }
+
     public let kind: Kind
     public let isList: Bool
 

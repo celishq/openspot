@@ -139,7 +139,11 @@ extension SpotRun {
     func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: Data = Data()) {
         call.made.endAsk()
         var end = end
-        if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
+        switch end {
+        case .ended: end = call.refusal.map { .failed($0) } ?? end
+        case .failed(let error as SpotError): end = .failed(error.taking(call.refusal))
+        default: break
+        }
         let silent = Self.silentFailure(of: call, end, errors: errors)
         let failed = silent.map { ScriptCall.End.failed($0) } ?? end
         if OwnedSheet.owner(of: spot.id) == nil {

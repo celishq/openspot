@@ -188,9 +188,9 @@ It copies the file as Finder does, the words of `--text`, or stdin.
 
 `openspot clipboard paste [file] [--text <words>]`
 
-It pastes into the app in front, or the one that was in front when Openspot showed, and never into Openspot. A file or
-`--text` is pasted in place of the clipboard: no clipboard history keeps it, and the clipboard then takes back what it
-held.
+It pastes into the app in front, or the one that was in front when Openspot showed, and never into Openspot. A file,
+`--text` or the text on stdin, as `-`, is pasted in place of the clipboard: no clipboard history keeps it, and the
+clipboard then takes back what it held.
 
 </details>
 

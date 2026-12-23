@@ -24,6 +24,11 @@ public enum SpotError: Error, Equatable, Sendable {
         }
     }
 
+    func taking(_ printed: SpotError?) -> SpotError {
+        guard case .failed(let code, _, let given) = self, case .failed(_, let message, let fix)? = printed else { return self }
+        return .failed(code, message, fix: fix ?? given)
+    }
+
     public static func line(of error: Error, by name: String) -> String {
         switch error as? SpotError {
         case .failed(_, let message, _) where !message.isEmpty: message

@@ -563,15 +563,25 @@ final class ShellHelperTests: XCTestCase {
     }
 
     func testAPasteHandsItsTextToTheAppAndCopiesNothing() async throws {
-        for (text, code) in [("a snippet\nof two lines", 0), ("back\\slash %s", 0), ("--secret", 1), ("", 0)] {
+        for (text, code) in [("a snippet\nof two lines\n", 0), ("back\\slash %s", 0), ("--secret", 1), ("", 0)] {
             let tools = folder.appendingPathComponent("tools-\(UUID().uuidString)")
-            try "#!/bin/sh\nprintf '<%s>' \"$@\"\nexit \(code)\n".writeScript(to: tools.appendingPathComponent("openspot"))
-            let url = try script("PATH='\(tools.path)':$PATH\nopenspot_paste \"$1\"\nprintf 'code=%s' \"$?\"")
+            try "#!/bin/sh\nprintf '<%s>' \"$@\"\n/bin/cat\nexit \(code)\n".writeScript(to: tools.appendingPathComponent("openspot"))
+            let url = try script("PATH='\(tools.path)':$PATH\nopenspot_paste \"$1\"\nprintf '|code=%s' \"$?\"")
 
             let output = try await ScriptProcess.output(url: url, arguments: [text], limit: 10)
 
-            XCTAssertEqual(output, "<clipboard><paste><--text><\(text)>code=\(code)")
+            XCTAssertEqual(output, "<clipboard><paste><->\(text)|code=\(code)")
         }
+    }
+
+    func testAPasteTakesATextLongerThanTheArgumentsOfAProgram() async throws {
+        let tools = folder.appendingPathComponent("tools")
+        try "#!/bin/sh\n/usr/bin/wc -c | /usr/bin/tr -d ' '\n".writeScript(to: tools.appendingPathComponent("openspot"))
+        let url = try script("PATH='\(tools.path)':$PATH\nopenspot_paste \"$(/usr/bin/head -c 2000000 /dev/zero | /usr/bin/tr '\\0' a)\"")
+
+        let output = try await ScriptProcess.output(url: url, limit: 30)
+
+        XCTAssertEqual(output.trimmingCharacters(in: .whitespacesAndNewlines), "2000000")
     }
 
     func testEachSpotRunsWithAUTF8LocaleAndTheSystemPaths() async throws {

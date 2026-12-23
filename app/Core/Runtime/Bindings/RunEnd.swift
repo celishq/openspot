@@ -3,7 +3,7 @@ import Foundation
 enum RunEnd: Equatable, Sendable {
     case values([TextBlock.Field])
     case piped([TextBlock.Field])
-    case failed(String)
+    case failed(SpotError)
     case refused(String)
     case unanswered(String)
     case cancelled

@@ -28,13 +28,11 @@ final class ManifestSchemaTests: XCTestCase {
         XCTAssertEqual(copy, ManifestSchema.text, "Run `openspot schema > \(ManifestSchema.repoPath)` with a Debug build")
     }
 
-    func testTheSchemaNamesEachKeyAndEachTypeThatTheParserTakes() throws {
+    func testTheSchemaNamesEachKeyThatTheParserTakes() throws {
         let schema = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(ManifestSchema.text.utf8)) as? [String: Any])
         let properties = try XCTUnwrap(schema["properties"] as? [String: Any])
-        let types = try XCTUnwrap(((schema["$defs"] as? [String: Any])?["type"] as? [String: Any])?["enum"] as? [String])
 
         XCTAssertEqual(Set(properties.keys), Manifest.keys.union(Manifest.tables).union(["scripts"]))
-        XCTAssertEqual(Set(types), Set(ValueType.Kind.allCases.flatMap { $0 == .pipe ? [$0.rawValue] : $0 == .item ? ["[item]"] : [$0.rawValue, "[\($0.rawValue)]"] }))
         XCTAssertEqual(schema["additionalProperties"] as? Bool, false)
     }
 
@@ -78,11 +76,53 @@ final class ManifestSchemaTests: XCTestCase {
             ("[on]\n\"openspot.cache.rates\" = \"1d\"", true),
             ("[on]\n\"openspot.cache.rates\" = true", false),
             ("[on]\n\"picker.done\" = true", true),
-            ("[on]\nevery = 0", false)
+            ("[on]\n\"openspot.cache.rates\" = \"banana\"", false),
+            ("[on]\nevery = 0", false),
+            ("[actions.a]\nuses = { paste = \"Types.\" }", true),
+            ("[actions.a]\nuses.network = \"Reads.\"", true),
+            ("[actions.a]\nuses.network = { \"a.com\" = \"Reads.\" }", false),
+            ("[actions.a]\ntimeout = \"10m\"", true),
+            ("[actions.a]\ntimeout = \"soon\"", false),
+            ("[actions.a]\ntakes = \"image\"\ninputs.f = \"[file]\"", true),
+            ("[actions.a]\ntakes = []", false),
+            ("[actions.a]\ninputs.f = \"[item]\"", false),
+            ("[actions.a]\ninputs.f = \"channel\"", false),
+            ("[actions.a]\ninputs.f = \"pipe\"", true),
+            ("[actions.a]\ninputs.f = \"[pipe]\"", false),
+            ("[actions.a]\ninputs.f = \"choice\"", false),
+            ("[actions.a]\ninputs.f = { type = \"choice\" }", false),
+            ("[actions.a]\ninputs.f = { type = \"choice\", options = [\"a\"] }", true),
+            ("[actions.a]\ninputs.f = { required = true }", false),
+            ("[events.done]\nx = \"text\"", true),
+            ("[events.done]\nx = \"pipe\"", false),
+            ("[settings]\nzone = { title = \"Zone\" }", false),
+            ("[settings]\nzone = { type = \"text\", title = \"Zone\" }", true),
+            ("[settings]\nzone = \"pipe\"", false),
+            ("[settings]\nzone = \"[attachment]\"", false),
+            ("[settings]\nzone = \"channel\"", false),
+            ("[settings]\nzone = \"[channel]\"", true),
+            ("[settings]\nzone = \"[item]\"", true),
+            ("[settings]\nfloat = { default = \"option+cmd+v\" }", true),
+            ("[settings]\nfloat = \"text\"", false),
+            ("files = \"~/Library/Caches\"", true),
+            ("files = [\"/tmp\"]", true),
+            ("files = [\"Library\"]", false)
         ]
         for (toml, isTaken) in cases {
             XCTAssertEqual(Manifest(text: toml, folder: "a").fault == nil, isTaken, "the parser: \(toml)")
             XCTAssertEqual(try schema.faults(in: toml).isEmpty, isTaken, "the schema: \(toml)")
+        }
+    }
+
+    func testTheSchemaTakesEachTypeWhereTheParserTakesIt() throws {
+        let schema = try SchemaRead(ManifestSchema.text)
+        for name in ValueType.Kind.allCases.flatMap({ [$0.rawValue, "[\($0.rawValue)]"] }) + ["hotkey"] {
+            for place in ["[settings]\nx", "[actions.a]\ninputs.x", "[actions.a]\noutputs.x", "[events.a]\nx"] {
+                for value in ["\"\(name)\"", "{ type = \"\(name)\" }", "{ type = \"\(name)\", options = [\"a\"] }"] {
+                    let toml = "\(place) = \(value)"
+                    XCTAssertEqual(try schema.faults(in: toml).isEmpty, Manifest(text: toml, folder: "a").fault == nil, toml)
+                }
+            }
         }
     }
 

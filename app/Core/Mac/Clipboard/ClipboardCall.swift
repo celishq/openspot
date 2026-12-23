@@ -16,7 +16,7 @@ public enum ClipboardCall: NounCall {
         CommandVerb("paste", "[file] [--text <words>]", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
             guard let fit = words.fit else { return nil }
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.paste(.text(text)) : nil }
-            return fit.rest.count <= 1 ? Self.paste(fit.rest.first.map(ClipboardGiven.file)) : nil
+            return fit.rest.count <= 1 ? Self.paste(fit.rest.first.map { $0 == "-" ? .input : .file($0) }) : nil
         },
         CommandVerb(
             "read", "[--within <age>] [--blocks]",
@@ -37,9 +37,13 @@ public enum ClipboardCall: NounCall {
     }
 
     func rule(_ rule: CallRule, spot: String?) -> CallRule {
-        guard case .copy(.input, _) = self else { return rule }
-        var rule = rule
-        rule.flags.insert(.readsInput)
-        return rule
+        switch self {
+        case .copy(.input, _), .paste(.input):
+            var rule = rule
+            rule.flags.insert(.readsInput)
+            return rule
+        default:
+            return rule
+        }
     }
 }

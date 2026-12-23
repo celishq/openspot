@@ -350,5 +350,5 @@ openspot_foot() {
 # Pastes a text into the front app. Openspot then puts back what the clipboard held, of any kind, also when the paste
 # fails. It returns the code of the paste, and prints what the paste prints. It needs `uses=paste`.
 openspot_paste() {
-  openspot clipboard paste --text "${1-}" </dev/null
+  printf %s "${1-}" | openspot clipboard paste -
 }
