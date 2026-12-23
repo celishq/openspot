@@ -14,7 +14,7 @@ openspot app status
 | `search`  | Chooses what joins the search.           |
 | `alias`   | Keeps your words for what you open.      |
 | `session` | Moves between sessions.                  |
-| `app`     | Lists the open apps, and runs Openspot.  |
+| `app`     | Quits, restarts and shows Openspot.      |
 | `state`   | Backs up, restores and forgets Openspot. |
 | `update`  | Checks for and installs updates.         |
 | `theme`   | Makes, changes and uses themes.          |
@@ -397,22 +397,6 @@ Opens the Hub at General under Installed, or at a place when one is given.
 </details>
 
 <details>
-<summary><code>app list</code> — Prints the open apps.</summary>
-
-### app list
-
-`openspot app list [--json] [app]`
-
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each open app that has an icon in the Dock, or the one you name, as a block: `item=` its bundle ID, `title=`,
-`pid=` and `path=`.
-
-- It leaves out Openspot, and prints nothing when the app you name isn't open.
-
-</details>
-
-<details>
 <summary><code>app quit</code> — Ends Openspot, or asks another app to quit.</summary>
 
 ### app quit
@@ -423,9 +407,7 @@ Needs `app`. Fails in a read. Any spot can run it.
 
 Ends Openspot.
 
-- With another app, it asks that app to quit instead, and needs `apps`, not `app`. The app can still ask
-  people to save, or stay open.
-- It doesn't wait for the app to end, and does nothing when the app isn't open.
+- With another app, it does what [`apps quit`](commands-mac.md#apps-quit) does, and needs `apps`, not `app`.
 
 </details>
 

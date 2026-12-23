@@ -12,7 +12,7 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whi
 - A spot can't open a link or an app unless it names `network` or `browser`, since a link sends what it holds. It opens a
   file, an app or a pane of System Settings with [`openspot file open`](commands-keep.md#file-open).
 - A spot can't register with macOS as an app unless it names `overlay`. Without it, a window that the spot draws gets no
-  focus. Any spot can ask Openspot which apps are open, with [`openspot app list`](commands-panel.md#app-list).
+  focus. Any spot can ask Openspot which apps are open, with [`openspot apps list`](commands-mac.md#apps-list).
 - No spot reaches the clipboard by itself, such as with `pbcopy`. It copies and reads it with
   [`openspot clipboard copy`](commands-work.md#clipboard-copy) and [`clipboard read`](commands-work.md#clipboard-read),
   which needs the use `clipboard`.

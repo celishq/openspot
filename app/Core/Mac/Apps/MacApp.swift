@@ -1,6 +1,6 @@
 import Foundation
 
-public struct OpenApp: Equatable, Sendable, PrintedRecord {
+public struct MacApp: Equatable, Sendable, PrintedRecord {
     private enum CodingKeys: String, CodingKey {
         case id, name, pid, path
     }
@@ -11,9 +11,9 @@ public struct OpenApp: Equatable, Sendable, PrintedRecord {
     public let path: String?
     public let isHidden: Bool
 
-    public init(id: String, name: String, pid: pid_t, path: String? = nil, isHidden: Bool = false) {
+    public init(id: String, name: String? = nil, pid: pid_t, path: String? = nil, isHidden: Bool = false) {
         self.id = id
-        self.name = name
+        self.name = name ?? path.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension } ?? id.split(separator: ".").last.map(String.init) ?? id
         self.pid = pid
         self.path = path
         self.isHidden = isHidden

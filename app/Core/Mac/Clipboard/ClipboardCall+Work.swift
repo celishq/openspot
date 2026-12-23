@@ -63,7 +63,7 @@ extension ClipboardCall {
             if let limit, let runs, await !runs.copyWatch.isSeen(within: limit) { return "" }
             guard let mac else { return "" }
             let app = await runs?.copyWatch.copyApp()
-            let source = [app.map { TextBlock.Field(key: "app", value: $0.bundleID) }, app?.path.map { TextBlock.Field(key: "icon", value: $0) }].compactMap { $0 }
+            let source = [app.map { TextBlock.Field(key: "app", value: $0.id) }, app?.path.map { TextBlock.Field(key: "icon", value: $0) }].compactMap { $0 }
             switch ClipboardContents(of: mac) {
             case .none:
                 return ""

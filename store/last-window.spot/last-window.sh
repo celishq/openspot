@@ -5,7 +5,7 @@
 # An app that Openspot cannot name stays open too.
 stays() {
   [ "$1" = com.apple.finder ] && return 0
-  facts=$(openspot app list "$1") || return 0
+  facts=$(openspot apps list "$1") || return 0
   {
     echo "$1"
     printf '%s\n' "$facts" | sed -n -e 's/^title=//p' -e '/^path=/ { s///p; s|.*/\(.*\)\.app$|\1|p; }'
@@ -17,7 +17,7 @@ stays() {
 quit_when_empty() {
   sleep 2
   windows=$(openspot window list "$1" 2>/dev/null) || return 0
-  [ -n "$windows" ] || openspot app quit "$1"
+  [ -n "$windows" ] || openspot apps quit "$1"
 }
 
 case "$1" in

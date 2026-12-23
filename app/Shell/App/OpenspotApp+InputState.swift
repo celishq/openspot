@@ -26,7 +26,7 @@ extension OpenspotApp: InputState {
         SpotPanelDrop.paths(on: .general)
     }
 
-    var frontApp: FrontApp? {
-        mac.front.outside.flatMap(FrontApp.init)
+    var frontApp: MacApp? {
+        mac.front.outside.flatMap(MacApp.front)
     }
 }

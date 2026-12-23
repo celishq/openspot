@@ -396,7 +396,7 @@ places() {
 
 # Prints a line `app<tab>id<tab>name<tab>bundle` for each app that runs with a place in the Dock, other than Openspot.
 docked() {
-  openspot app list 2>/dev/null | awk '
+  openspot apps list 2>/dev/null | awk '
     { cut = index($0, "="); field[substr($0, 1, cut - 1)] = substr($0, cut + 1) }
     /^$/ { printf "app\t%s\t%s\t%s\n", field["pid"], field["title"], field["path"]; delete field }'
 }

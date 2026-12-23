@@ -33,7 +33,7 @@ plist_value() {
 # Asks an app to quit by its bundle ID, as its own Quit does, so that it can save its work.
 quit() {
   id=$(plist_value "$item/Contents/Info.plist" CFBundleIdentifier)
-  openspot app quit "${id:-$(basename "$item" .app)}"
+  openspot apps quit "${id:-$(basename "$item" .app)}"
 }
 
 apps() {

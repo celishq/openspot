@@ -15,7 +15,7 @@ final class SourceSpotTests: AttachmentCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        takeCalls(mac: Mac(clipboard: board, reads: reads))
+        takeCalls(mac: Mac(clipboard: board, apps: reads, reads: reads))
         model.runs.listen(to: board)
         try taker(takes: "'url', 'text', '*'")
     }
@@ -34,7 +34,7 @@ final class SourceSpotTests: AttachmentCase {
 
     private func pick(over app: String) async throws {
         try copy("active-app")
-        host.frontApp = FrontApp(bundleID: app)
+        host.frontApp = MacApp(id: app, pid: 1)
         await open()
         XCTAssertEqual(state(of: "active-app"), .unread)
         XCTAssertEqual([reads.scripts, reads.asks], [[], []])

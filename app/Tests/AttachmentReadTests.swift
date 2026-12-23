@@ -22,7 +22,7 @@ final class AttachmentReadTests: AttachmentCase {
 
     private func refuseSafari() throws {
         try FileManager.default.createDirectory(at: core, withIntermediateDirectories: true)
-        takeCalls(mac: Mac(reads: reads))
+        takeCalls(mac: Mac(apps: reads, reads: reads))
         reads.set(front: "com.apple.Safari", access: ["com.apple.Safari": .denied])
         try taker(takes: "'url'")
         try pickSource(runs: "\(cli) browser tab com.apple.Safari || exit")
@@ -52,7 +52,7 @@ final class AttachmentReadTests: AttachmentCase {
     func testAnAttachSourceOverAnotherAppShowsNoChip() async throws {
         try taker(takes: "'url'")
         try pickSource(runs: "\(cli) attachment add \(add)")
-        host.frontApp = FrontApp(bundleID: "com.apple.finder")
+        host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
 
         await open()
 

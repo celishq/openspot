@@ -11,7 +11,7 @@ final class LastWindowSpotTests: XCTestCase {
         let f = folder.path
         try fake("openspot", """
             case "$1 $2" in
-              'app list') [ -f '\(f)/unlisted' ] && exit 1; printf 'item=%s\\ntitle=Musik\\npid=7\\npath=/System/Applications/Music.app\\n\\n' "$3" ;;
+              'apps list') [ -f '\(f)/unlisted' ] && exit 1; printf 'item=%s\\ntitle=Musik\\npid=7\\npath=/System/Applications/Music.app\\n\\n' "$3" ;;
               'window list') echo "list $3" >> '\(f)/calls'; [ -f '\(f)/locked' ] && exit 1; cat '\(f)/windows' 2>/dev/null ;;
               *) printf '%s\\n' "$*" >> '\(f)/calls' ;;
             esac
@@ -48,7 +48,7 @@ final class LastWindowSpotTests: XCTestCase {
     func testAnAppWithNoWindowLeftQuitsAfterAPause() async throws {
         let calls = try await close("com.apple.Music")
 
-        XCTAssertEqual(calls, ["sleep 2", "list com.apple.Music", "app quit com.apple.Music"])
+        XCTAssertEqual(calls, ["sleep 2", "list com.apple.Music", "apps quit com.apple.Music"])
     }
 
     func testAnAppWithAWindowLeftStaysOpen() async throws {
@@ -92,7 +92,7 @@ final class LastWindowSpotTests: XCTestCase {
     func testAPartOfANameKeepsNothingOpen() async throws {
         let calls = try await close("com.apple.Music", keeping: "Mus")
 
-        XCTAssertEqual(calls.last, "app quit com.apple.Music")
+        XCTAssertEqual(calls.last, "apps quit com.apple.Music")
     }
 
     func testAnInstallStartsTheListWithTheAppsThatWorkWithNoWindow() async throws {

@@ -18,7 +18,7 @@ final class SpotMac: MacEvents {
             calendar: SpotCalendarApp(),
             reminders: SpotRemindersApp(),
             clipboard: SpotClipboard(front: front),
-            apps: SpotApps(),
+            apps: SpotApps(frontApp: { nil }),
             windows: windows,
             screen: SpotScreen(),
             translation: SpotTranslation(),
@@ -43,8 +43,8 @@ final class SpotMac: MacEvents {
         SpotClipboard().count()
     }
 
-    var frontApp: FrontApp? {
-        NSWorkspace.shared.frontmostApplication.flatMap(FrontApp.init)
+    var frontApp: MacApp? {
+        NSWorkspace.shared.frontmostApplication.flatMap(MacApp.front)
     }
 
     var idleSeconds: TimeInterval {

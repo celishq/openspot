@@ -218,7 +218,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `power`       | Keep the Mac awake with its lid closed, and run before the Mac sleeps. | `power lid-closed` | Keep-awake helper | Your spot may list `openspot.mac.sleep` in `[on]`, which holds the sleep for 6 seconds at most. |
 | `bluetooth`   | Find Bluetooth LE devices, and read and write their values, such as a lamp's. | `bluetooth devices`, `bluetooth read`, `bluetooth write` | Bluetooth | Only a spot with it reaches Bluetooth from its own process. |
 | `display`     | List the displays, and turn one off and on. | `display list`, `display off`, `display on` | Nothing | |
-| `apps`        | Ask another app to quit. | `app quit` with a bundle ID | Nothing | |
+| `apps`        | Ask another app to quit. | `apps quit`, `app quit` with a bundle ID | Nothing | |
 | `overlay`     | Show its own window, which takes clicks and keys, over the screen or as a window of an app. | None | Nothing | macOS registers only a spot with it as an app, so without it a window gets no focus. |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, and `timeline pause`, `timeline resume`, `timeline delete`, `timeline lock`, `timeline unlock` and `timeline open`, which only people make | Nothing | |

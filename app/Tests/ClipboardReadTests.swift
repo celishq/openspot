@@ -52,14 +52,14 @@ final class ClipboardReadTests: XCTestCase {
     }
 
     func testBlocksNameTheAppInFrontAtTheCopyAndNoneForACopyWhileThePanelIsOpen() async throws {
-        board.front = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
+        board.front = MacApp(id: "com.apple.Safari", pid: 1, path: "/Applications/Safari.app")
         board.copy("hi")
         let copied = try await call(["--blocks"])
         runs.panelOpened()
         board.copy("again")
         let fromPanel = try await call(["--blocks"])
         runs.panelClosed()
-        board.front = FrontApp(bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier))
+        board.front = MacApp(id: try XCTUnwrap(Bundle.main.bundleIdentifier), pid: 1)
         board.copy("from a row")
         let fromOpenspot = try await call(["--blocks"])
 

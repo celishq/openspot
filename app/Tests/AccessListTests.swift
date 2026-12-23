@@ -27,7 +27,7 @@ final class AccessListTests: XCTestCase {
     }
 
     private func api(runs: SpotRuns? = nil) -> CommandAPI {
-        CommandAPI(mac: Mac(reads: reads, accesses: accesses), places: .test(environment), runs: runs)
+        CommandAPI(mac: Mac(apps: reads, reads: reads, accesses: accesses), places: .test(environment), runs: runs)
     }
 
     private func call(_ arguments: [String], api: CommandAPI, from spot: Spot? = nil, runs: SpotRuns? = nil) async throws -> CommandAnswer {

@@ -2,8 +2,22 @@ import AppKit
 import OpenspotCore
 
 struct SpotApps: MacApps {
-    func list() -> [OpenApp] {
-        OpenApp.running()
+    let frontApp: @MainActor @Sendable () -> MacApp?
+
+    func list() -> [MacApp] {
+        MacApp.running()
+    }
+
+    func front() async -> MacApp? {
+        await MainActor.run { frontApp() }
+    }
+
+    func name(of id: String) -> String? {
+        place(of: id).map { (FileManager.default.displayName(atPath: $0) as NSString).deletingPathExtension }
+    }
+
+    func place(of id: String) -> String? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.path
     }
 
     func quit(_ id: String) throws {

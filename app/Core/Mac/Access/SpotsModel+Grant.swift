@@ -184,8 +184,7 @@ extension SpotsModel {
         if grantPlace == .panel, !isPanelHidden { host.dismiss() }
         Task.detached { [weak self] in
             var asked = true
-            if step == .automation, let reads = mac.reads {
-                let source = ReadSources(mac: reads)
+            if step == .automation, let source = mac.sources {
                 var refused = false
                 for app in source.automated(browsers: browsers) {
                     let found = await source.access(of: app, browsers: browsers, asks: true)

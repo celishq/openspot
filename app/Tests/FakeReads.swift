@@ -1,9 +1,9 @@
 import Foundation
 @testable import OpenspotCore
 
-final class FakeReads: MacReads, @unchecked Sendable {
+final class FakeReads: MacReads, MacApps, @unchecked Sendable {
     private let lock = NSLock()
-    private var frontValue: FrontApp?
+    private var frontValue: MacApp?
     private var installedValue: Set<String> = []
     private var accessValue: [String: AccessStatus] = [:]
     private var grantValue: AccessStatus = .allowed
@@ -21,7 +21,7 @@ final class FakeReads: MacReads, @unchecked Sendable {
         lock.withLock {
             canCopyValue = canCopy
             browserValue = browser
-            frontValue = front.map { FrontApp(bundleID: $0, path: "/Applications/\($0.split(separator: ".").last ?? "").app") }
+            frontValue = front.map { MacApp(id: $0, pid: 1, path: "/Applications/\($0.split(separator: ".").last ?? "").app") }
             installedValue = installed
             accessValue = access
             grantValue = grant
@@ -35,15 +35,17 @@ final class FakeReads: MacReads, @unchecked Sendable {
     var opened: [String] { lock.withLock { openedValue } }
     var asks: [String] { lock.withLock { asksValue } }
 
-    func front() async -> FrontApp? { lock.withLock { frontValue } }
-    func name(of bundleID: String) -> String? {
-        lock.withLock { installedValue.contains(bundleID) ? bundleID.split(separator: ".").last?.capitalized : nil }
+    func list() async throws -> [MacApp] { [] }
+    func quit(_ id: String) async throws {}
+    func front() async -> MacApp? { lock.withLock { frontValue } }
+    func name(of id: String) -> String? {
+        lock.withLock { installedValue.contains(id) ? id.split(separator: ".").last?.capitalized : nil }
     }
 
     func defaultBrowser() -> String? { lock.withLock { browserValue } }
 
-    func place(of bundleID: String) -> String? {
-        lock.withLock { installedValue.contains(bundleID) || bundleID == "com.apple.finder" ? "/Applications/\(bundleID.split(separator: ".").last?.capitalized ?? bundleID).app" : nil }
+    func place(of id: String) -> String? {
+        lock.withLock { installedValue.contains(id) || id == "com.apple.finder" ? "/Applications/\(id.split(separator: ".").last?.capitalized ?? id).app" : nil }
     }
 
     func access(to bundleID: String, asks: Bool) async -> AccessStatus {
@@ -73,6 +75,6 @@ final class FakeReads: MacReads, @unchecked Sendable {
         }
     }
 
-    func selectedText(of bundleID: String) async -> String? { lock.withLock { bundleID == frontValue?.bundleID ? selectedValue : nil } }
+    func selectedText(of bundleID: String) async -> String? { lock.withLock { bundleID == frontValue?.id ? selectedValue : nil } }
     func canCopy(in bundleID: String) async -> Bool { lock.withLock { canCopyValue } }
 }
