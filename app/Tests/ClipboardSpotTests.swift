@@ -86,9 +86,9 @@ final class ClipboardSpotTests: BuiltInCase {
         TextBlock.blocks(in: (try? String(contentsOf: root.appendingPathComponent("added"), encoding: .utf8)) ?? "")
     }
 
-    private func copy(_ blocks: String, keep: String = "30 days", pictures: String = "None") async throws {
+    private func copy(_ blocks: String, keep: String = "30 days", pictures: String? = nil) async throws {
         try blocks.write(to: root.appendingPathComponent("copied"), atomically: true, encoding: .utf8)
-        _ = try await spot.answer("openspot.clipboard.change", input: "setting.keep=\(keep)\nsetting.pictures=\(pictures)\n", timeout: 60)
+        _ = try await spot.answer("openspot.clipboard.change", input: "setting.keep=\(keep)\n" + (pictures.map { "setting.pictures=\($0)\n" } ?? ""), timeout: 60)
     }
 
     func testKeepHistoryNeverKeepsNoCopy() async throws {
@@ -104,13 +104,13 @@ final class ClipboardSpotTests: BuiltInCase {
         XCTAssertEqual(effects, ["attachment add clipboard --within 2m"])
     }
 
-    func testACopyKeepsAPictureOfTheWindowOrTheScreenOnlyWhenChosen() async throws {
+    func testACopyNeverCapturesTheScreenAlsoWithAPictureChoiceKeptFromBefore() async throws {
         try await copy("text=a\n")
         try await copy("text=b\n", pictures: "The window")
         try await copy("text=c\n", pictures: "The whole screen")
 
-        XCTAssertEqual(effects, ["screen shot window:front -", "timeline picture e1 --add|PNG", "screen shot area:0,0,1,1 -", "timeline picture e1 --add|PNG"])
-        XCTAssertTrue(try spot.uses.contains(.screen))
+        XCTAssertEqual(effects, [])
+        XCTAssertFalse(try spot.uses.contains(.screen))
     }
 
     func testACopyGoesToTheTimelineWithItsKeyAndKeepInTheValueAndItsPeekAfterIt() async throws {
@@ -160,11 +160,11 @@ final class ClipboardSpotTests: BuiltInCase {
         XCTAssertTrue(on.items.allSatisfy { $0.title.hasPrefix("tea") && $0.subtitle?.hasPrefix("Clipboard · ") == true })
     }
 
-    func testItNeedsScreenRecordingAndPasteAndMayAskForNoCamera() throws {
+    func testItNeedsOnlyAccessibilityToPaste() throws {
         let spot = try XCTUnwrap(try SpotsFolder(url: temporaryFolder().appendingPathComponent("none"), core: repoSpots).scan().spots.first { $0.id == "clipboard" })
 
         let standing = SpotStanding(spot, statuses: [:], last: [:], refused: [:])
 
-        XCTAssertEqual(standing.accesses, [.accessibility, .screen])
+        XCTAssertEqual(standing.accesses, [.accessibility])
     }
 }

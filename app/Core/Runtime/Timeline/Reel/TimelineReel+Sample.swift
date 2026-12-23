@@ -10,7 +10,7 @@ extension TimelineReel {
         ("https://www.figma.com/file/timeline", "Safari", 22), ("Quarterly plan, draft 3", "Notes", 27), ("#F25C3A", "Figma", 30),
         ("swift test --filter TimelineReel", "Terminal", 49), ("Lisbon flight AP 1234", "Mail", 52), ("The record list stays flat", "Notes", 75),
         ("https://news.ycombinator.com", "Safari", 98), ("let lanes = byApp.keys.sorted()", "Xcode", 120), ("Invoice 2026-114", "Mail", 140),
-        ("The Timeline keeps each copy with the app it came from and, when you allow it, a picture of the window you copied from. Copies stay on this Mac, encrypted with a key in your Keychain, and the Timeline locks after a quiet spell, so it asks for Touch ID before it shows them again. A secret, such as a key or a card number, is masked, left out of search and deleted after an hour.", "Notes", 5.5)
+        ("The Timeline keeps each copy with the app it came from. Copies stay on this Mac, encrypted with a key in your Keychain, and the Timeline locks after a quiet spell, so it asks for Touch ID before it shows them again. A secret, such as a key or a card number, is masked, left out of search and deleted after an hour.", "Notes", 5.5)
     ]
 
     private static let sampleIcons = [
