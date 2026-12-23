@@ -3,7 +3,7 @@ enum ListSearch: Equatable, Sendable {
     case local(String)
     case script(String)
 
-    init(_ mode: ItemSearch, text: String = "") {
+    init(_ mode: SearchMode, text: String = "") {
         self = switch mode {
         case .off: .off
         case .local: .local(text)
@@ -11,7 +11,7 @@ enum ListSearch: Equatable, Sendable {
         }
     }
 
-    var mode: ItemSearch {
+    var mode: SearchMode {
         switch self {
         case .off: .off
         case .local: .local

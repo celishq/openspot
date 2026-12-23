@@ -56,7 +56,7 @@ public struct ItemList: Equatable, Sendable {
         let matches: [Int]
     }
 
-    public init(items: [SpotItem] = [], recent: [String] = [], search: ItemSearch = .local, prompt: String? = nil) {
+    public init(items: [SpotItem] = [], recent: [String] = [], search: SearchMode = .local, prompt: String? = nil) {
         typed = ListSearch(search)
         self.prompt = prompt
         all = items
@@ -67,7 +67,7 @@ public struct ItemList: Equatable, Sendable {
         selected = firstSelectable
     }
 
-    public var search: ItemSearch {
+    public var search: SearchMode {
         typed.mode
     }
 
@@ -216,7 +216,7 @@ public struct ItemList: Equatable, Sendable {
         if prompt != self.prompt { self.prompt = prompt }
     }
 
-    public mutating func take(search: ItemSearch) {
+    public mutating func take(search: SearchMode) {
         guard search != self.search else { return }
         typed = ListSearch(search, text: query)
         if search == .off {
@@ -269,13 +269,13 @@ public struct ItemList: Equatable, Sendable {
     public struct Rows: Sendable {
         fileprivate let items: [SpotItem]
         fileprivate let base: [SpotItem]
-        fileprivate let search: ItemSearch
+        fileprivate let search: SearchMode
         let index: SearchIndex?
     }
 
-    public func ready(_ items: [SpotItem], search: ItemSearch) -> Rows {
+    public func ready(_ items: [SpotItem], search: SearchMode) -> Rows {
         guard items != all else { return Rows(items: all, base: all, search: search, index: nil) }
-        return Rows(items: items, base: all, search: search, index: search == .off ? SearchIndex() : SearchIndex(items.map(\.searchText)))
+        return Rows(items: items, base: all, search: search, index: Self.index(of: items, search: search))
     }
 
     public mutating func append(_ items: [SpotItem]) {
@@ -501,8 +501,12 @@ public struct ItemList: Equatable, Sendable {
         refresh()
     }
 
+    private static func index(of items: [SpotItem], search: SearchMode) -> SearchIndex {
+        search == .off ? SearchIndex() : SearchIndex(items.map(\.searchText))
+    }
+
     private mutating func reindex() {
-        searchIndex = search == .off ? SearchIndex() : SearchIndex(all.map(\.searchText))
+        searchIndex = Self.index(of: all, search: search)
         pin()
     }
 

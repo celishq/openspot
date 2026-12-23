@@ -53,6 +53,42 @@ final class ItemListTests: XCTestCase {
         XCTAssertTrue(list.isWaiting)
     }
 
+    func testAnAnswerThatComesAfterItsSearchFailedStillLands() {
+        var list = ItemList(items: [SpotItem(title: "Apple", run: "a")], search: .script)
+        list.search("ap")
+        let landed = list.landedSearches
+
+        list.stopWaiting(for: "ap")
+        XCTAssertFalse(list.isWaiting)
+        XCTAssertEqual(list.landedSearches, landed)
+
+        list.answer([SpotItem(title: "Apricot", run: "b")], to: "ap")
+        XCTAssertEqual(list.landedSearches, landed + 1)
+        list.answer([SpotItem(title: "Apex", run: "c")], to: "ap")
+        XCTAssertEqual(list.landedSearches, landed + 1)
+    }
+
+    func testAListWhoseSearchTurnsOffWhileItWaitsNoLongerWaits() {
+        var list = ItemList(items: [SpotItem(title: "Apple", run: "a")], search: .script)
+        list.search("ap")
+        XCTAssertTrue(list.isSearching)
+
+        list.take(search: .off)
+
+        XCTAssertFalse(list.isWaiting)
+        XCTAssertFalse(list.isSearching)
+    }
+
+    func testTextOfTheOpenerWaitsWithoutNarrowingTheRows() {
+        var list = ItemList(items: [SpotItem(title: "Apple", run: "a"), SpotItem(title: "Banana", run: "b")], search: .script)
+
+        list.search("ap", narrows: false)
+
+        XCTAssertTrue(list.isWaiting)
+        XCTAssertFalse(list.isSearching)
+        XCTAssertEqual(list.shown.map(\.run), ["a", "b"])
+    }
+
     func testRowsFoundForOlderTextAreDroppedWhileNewerTextIsFound() {
         var list = ItemList(items: [SpotItem(title: "Apple", run: "a"), SpotItem(title: "Banana", run: "b")])
         let landed = list.landedSearches
