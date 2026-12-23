@@ -55,10 +55,11 @@ struct StoreModeration: Sendable {
         let relay = network.relay(store.relay)
         let signIn = RelaySignIn(key: key)
         let release = try await release(event, signedIn: signIn)
-        let labels = StoreLabels(try await relay.events(RelayFilter(kinds: [StoreLabel.kind]), signedIn: signIn))
-        let after = labels.newestVerdict(of: release.id).map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt + 1)) } ?? .distantPast
         do {
-            try await relay.publish(StoreLabel.sign(verdict, on: release, reason: reason, by: key, at: max(Date(), after)))
+            try await relay.publish(signedIn: signIn, after: RelayFilter(kinds: [StoreLabel.kind])) { labels in
+                let after = StoreLabels(labels).newestVerdict(of: release.id).map { Date(timeIntervalSince1970: TimeInterval($0.event.createdAt + 1)) } ?? .distantPast
+                return try StoreLabel.sign(verdict, on: release, reason: reason, by: key, at: max(Date(), after))
+            }
         } catch let fault as ServerFault {
             throw SpotError.failed(1, fault.errorDescription ?? "\(store.name) refused it.")
         }

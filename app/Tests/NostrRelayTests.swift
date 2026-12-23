@@ -61,6 +61,24 @@ final class NostrRelayTests: XCTestCase {
         XCTAssertTrue(relay?.heard.first?.contains("riddle") == true)
     }
 
+    func testAnEventMadeFromWhatTheRelayHoldsIsReadSignedInAndPublishedOnOneConnection() async throws {
+        let held = try NostrEvent.sign(kind: 7, tags: [], content: "held", by: key())
+        let key = try key()
+        let url = try await url(greeting: ["[\"AUTH\",\"riddle\"]"]) { text in
+            let parts = Self.parts(text)
+            guard parts[0] as? String == "REQ" else { return ["[\"OK\",\"\((parts[1] as? [String: Any])?["id"] ?? "")\",true,\"\"]"] }
+            return ["[\"EVENT\",\"\(parts[1])\",\(held.line)]", "[\"EOSE\",\"\(parts[1])\"]"]
+        }
+
+        try await NostrRelay(url: url).publish(signedIn: RelaySignIn(key: key), after: RelayFilter(kinds: [7])) { events in
+            try NostrEvent.sign(kind: 7, tags: [], content: "after \(events.map(\.content))", by: key)
+        }
+
+        XCTAssertEqual(relay?.heard.compactMap { Self.parts($0).first as? String }, ["AUTH", "REQ", "EVENT"])
+        XCTAssertTrue(relay?.heard.last?.contains("held") == true)
+        XCTAssertEqual(relay?.opened, 1)
+    }
+
     func testAPublishedEventThatTheRelayRefusesFailsWithItsWords() async throws {
         let event = try NostrEvent.sign(kind: 7, tags: [], content: "", by: key())
         let url = try await url { _ in ["[\"OK\",\"\(event.id)\",false,\"invalid: no\"]"] }

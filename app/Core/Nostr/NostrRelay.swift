@@ -18,35 +18,50 @@ public struct NostrRelay: Relay {
     }
 
     func publish(_ event: NostrEvent, signedIn: RelaySignIn?) async throws {
-        let answer = try await talk(RelayFrame.post(event), signedIn: signedIn, into: RelayFrame?.none) { kept, frame in
-            guard case .answer(event.id, _, _) = frame else { return false }
-            kept = frame
-            return true
-        }
-        if case .answer(_, false, let message) = answer { throw ServerFault.rejected(host: host, message: message) }
+        let host = host
+        try await talk(signedIn: signedIn) { try await Self.post(event, on: $0, of: host) }
     }
 
     public func events(_ filter: RelayFilter, signedIn: RelaySignIn?) async throws -> [NostrEvent] {
-        let subscription = String(UUID().uuidString.prefix(8))
         let host = host
-        return try await talk(RelayFrame.ask(subscription, filter), signedIn: signedIn, into: [NostrEvent]()) { events, frame in
-            switch frame {
+        return try await talk(signedIn: signedIn) { try await Self.ask(filter, on: $0, of: host) }
+    }
+
+    public func publish(signedIn: RelaySignIn, after filter: RelayFilter, _ event: @escaping @Sendable ([NostrEvent]) throws -> NostrEvent) async throws {
+        let host = host
+        try await talk(signedIn: signedIn) { socket in
+            try await Self.post(event(Self.ask(filter, on: socket, of: host)), on: socket, of: host)
+        }
+    }
+
+    private static func post(_ event: NostrEvent, on socket: RelaySocket, of host: String) async throws {
+        try await socket.send(RelayFrame.post(event))
+        while true {
+            guard case .answer(event.id, let isAccepted, let message) = try await socket.next() else { continue }
+            guard isAccepted else { throw ServerFault.rejected(host: host, message: message) }
+            return
+        }
+    }
+
+    private static func ask(_ filter: RelayFilter, on socket: RelaySocket, of host: String) async throws -> [NostrEvent] {
+        let subscription = String(UUID().uuidString.prefix(8))
+        try await socket.send(RelayFrame.ask(subscription, filter))
+        var events: [NostrEvent] = []
+        while true {
+            switch try await socket.next() {
             case .event(subscription, let event):
                 if event.isAuthentic, filter.matches(event) { events.append(event) }
-                return false
             case .end(subscription):
-                return true
+                return events
             case .closed(subscription, let message):
                 throw ServerFault.refused("\(host) closed the request: \(message)")
             default:
-                return false
+                continue
             }
         }
     }
 
-    private func talk<Value: Sendable>(
-        _ text: String, signedIn: RelaySignIn? = nil, into start: Value, until take: @escaping @Sendable (inout Value, RelayFrame) throws -> Bool
-    ) async throws -> Value {
+    private func talk<Value: Sendable>(signedIn: RelaySignIn?, _ work: @escaping @Sendable (RelaySocket) async throws -> Value) async throws -> Value {
         let socket = RelaySocket(url: url)
         defer { socket.close() }
         let (wait, host) = (wait, host)
@@ -55,11 +70,7 @@ public struct NostrRelay: Relay {
                 group.addTask {
                     try await socket.open()
                     if let signedIn { try await socket.signIn(signedIn) }
-                    try await socket.send(text)
-                    var value = start
-                    while true {
-                        if try take(&value, try await socket.next()) { return value }
-                    }
+                    return try await work(socket)
                 }
                 group.addTask {
                     try await Task.sleep(for: .seconds(wait))
