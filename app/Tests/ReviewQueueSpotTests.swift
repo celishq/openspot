@@ -261,6 +261,21 @@ final class ReviewQueueSpotTests: PanelCase {
         XCTAssertEqual(approved?.items.first { $0.run == cups.id }?.picture, .symbol("checkmark.circle"))
     }
 
+    func testAnApprovalReadsTheRelayOnceForItsLabelsAndNeverTheWholeQueue() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+        try await wait("the count") { self.count() == "1" }
+        try await wait("the end of the reads") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+        let asks = relay.asks
+
+        try await queue("approve", ["openspot.item": cups.id])
+        let shown = try await rows()
+
+        XCTAssertEqual(relay.asks - asks, 1)
+        XCTAssertEqual(shown.first { $0.value("number") == "count" }?.value("value"), "0")
+        XCTAssertEqual(verdicts().count, 1)
+    }
+
     func testTheSheetListsEachSpotOfTheStoreUnderTheReleases() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")

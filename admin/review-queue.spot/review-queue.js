@@ -9,6 +9,9 @@ const askTime = "24h"
 /** The cache key of the releases this spot judged, so each row keeps its place with a mark until the next open. */
 const judgedKey = "judged"
 
+/** The cache key of the releases the relay gave at the last open or proposal, so a press waits on no read. */
+const waitingKey = "waiting"
+
 /** The cache key of the ids of the releases you put off since Openspot started. */
 const laterKey = "later"
 
@@ -31,9 +34,15 @@ async function kept(key, env) {
   return listOf((await env.cache.get(key))?.value)
 }
 
-/** The proposed releases, as the Store's relay gives them. */
-async function proposed(env) {
-  return listOf(await env.store.proposed({ json: true }))
+/** The releases that wait: read from the Store's relay when `isFresh` or none are kept, else the kept ones without each you judged. */
+async function proposed(env, isFresh) {
+  let text = isFresh ? "" : (await env.cache.get(waitingKey))?.value
+  if (!text) {
+    text = JSON.stringify(listOf(await env.store.proposed({ json: true })))
+    await env.cache.set(waitingKey, text)
+  }
+  const judged = await kept(judgedKey, env)
+  return listOf(text).filter((release) => !judged.some((one) => one.event === release.event))
 }
 
 /** Whether an alert is an ask of this spot, whose id is the id of its release. */
@@ -74,12 +83,12 @@ async function syncAsks(releases, env) {
 
 /** Signs the verdict on a release, takes its ask away and gives the list with its row marked. */
 async function judge(event, verdict, env, reason) {
-  const release = (await proposed(env)).find((one) => one.event === event)
+  const release = [...(await proposed(env)), ...(await kept(judgedKey, env))].find((one) => one.event === event)
   if (verdict === "approved") await env.store.approve(event)
   else await env.store.reject(event, reason)
-  if (release) await env.cache.set(judgedKey, JSON.stringify([...(await kept(judgedKey, env)), { ...release, verdict }]))
+  if (release) await env.cache.set(judgedKey, JSON.stringify([...(await kept(judgedKey, env)).filter((one) => one.event !== event), { ...release, verdict }]))
   await env.alerts.remove({ id: event }).catch(() => {})
-  return frame(env, { asks: false })
+  return frame(env, { asks: false, isFresh: false })
 }
 
 /** The form that asks for the reason of an action, and what it says while the action runs. */
@@ -91,12 +100,11 @@ function reasonForm(action, title, wait) {
 }
 
 /** The count on the card and in the menu bar, and the list of the releases and the spots of the Store. */
-async function frame(env, { asks }) {
-  const releases = await proposed(env)
+async function frame(env, { asks, isFresh }) {
+  const releases = await proposed(env, isFresh)
   if (asks) await syncAsks(releases, env).catch(() => {})
   const store = await env.store.list({ json: true }).then(listOf).catch(() => [])
-  const marked = (await kept(judgedKey, env)).filter((one) => !releases.some((release) => release.event === one.event))
-  const rows = [...releases, ...marked].sort((a, b) => b.created - a.created)
+  const rows = [...releases, ...(await kept(judgedKey, env))].sort((a, b) => b.created - a.created)
   return [
     { frame: "", detail: releases.length ? `${releases.length} waiting` : "Nothing waiting", class: "gap-inner" },
     { number: "count", value: String(releases.length), title: "Waiting", class: "menubar:flex" },
@@ -114,13 +122,14 @@ export default {
   async show(input, env) {
     const event = input["openspot.event"]
     if (openings.includes(event) && (await kept(judgedKey, env)).length) await env.cache.set(judgedKey, "")
-    return frame(env, { asks: event === "openspot.panel.open" })
+    return frame(env, { asks: event === "openspot.panel.open", isFresh: openings.includes(event) })
   },
   async "openspot.app.launch"(input, env) {
+    await env.cache.set(waitingKey, "")
     await env.cache.set(laterKey, "")
   },
   async "openspot.store.proposal"(input, env) {
-    return frame(env, { asks: true })
+    return frame(env, { asks: true, isFresh: true })
   },
   async "alerts.answered"({ id, button }, env) {
     if (!isRelease(id)) return
