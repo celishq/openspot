@@ -7,13 +7,14 @@ public final class SecretStore: Equatable, Sendable {
 
     static let shortest = 8
     private static let service = "dev.openspot.secrets"
-    private static let account = "values"
     private static let fileName = "secrets.json"
     let file: URL?
+    private let account: String
     private let kept = Mutex<Values?>(nil)
 
-    init(file: URL?) {
+    init(file: URL?, account: String = "values") {
         self.file = file
+        self.account = account
     }
 
     public static func == (left: SecretStore, right: SecretStore) -> Bool {
@@ -125,7 +126,7 @@ public final class SecretStore: Equatable, Sendable {
     }
 
     private func query(adding more: [CFString: Any] = [:]) -> [CFString: Any] {
-        var query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecAttrAccount: Self.account]
+        var query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecAttrAccount: account]
         if AccountStore.keychain == .synced { query[kSecUseDataProtectionKeychain] = true }
         return query.merging(more) { _, new in new }
     }

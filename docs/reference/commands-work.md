@@ -16,6 +16,7 @@ openspot clipboard read --within 2m
 | `attachment` | Puts a value in the field.              |
 | `clipboard`  | Copies, pastes and reads the clipboard. |
 | `date`       | Reads a date from words.                |
+| `channel`    | Lists your channels, and answers a message. |
 
 <details>
 <summary><code>front app</code> — Prints the app in front of Openspot.</summary>
@@ -235,6 +236,63 @@ Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the 
   `--weekend` (saturday) the day the weekend starts.
 - With no words, it reads each line of stdin and prints a block for each, with `words=`.
 - It prints nothing when the words are more than a date.
+
+</details>
+
+<details>
+<summary><code>channel list</code> — Lists your channels.</summary>
+
+## channel list
+
+`openspot channel list`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Prints an `item` for each channel, whose id is its address, with `title`, `web`, the address to send to, and `keep`, how many
+seconds a message waits. A spot sees only the channels that people picked for it.
+
+</details>
+
+<details>
+<summary><code>channel add</code> — Adds a channel.</summary>
+
+## channel add
+
+`openspot channel add <name> [--keep <age>]`
+
+Needs no use. Fails in a read. Only you can run it.
+
+Makes the channel on the server and prints it as `channel list` does. `--keep` takes 1 minute to 7 days, such as `10m`. Without
+it, a message waits for a day.
+
+</details>
+
+<details>
+<summary><code>channel remove</code> — Removes a channel.</summary>
+
+## channel remove
+
+`openspot channel remove <channel>`
+
+Needs no use. Fails in a read. Only you can run it.
+
+Its address stops, what waits there goes, and each spot that took it loses it.
+
+</details>
+
+<details>
+<summary><code>channel answer</code> — Answers a message.</summary>
+
+## channel answer
+
+`openspot channel answer <message> [--version <version>] [--text <words>] [--quiet]`
+
+Needs no use. Fails in a read. Any spot can run it.
+
+Gives the sender the text, or stdin without `--text`. A spot answers only a message of a channel that people picked for it. `--version` is
+the `input.openspot.version` of the words you answer, so an answer to earlier words fails. It ends with code 1 and says why when the message has an answer, changed
+or is gone. Otherwise Openspot keeps the answer and sends it until it arrives, also after a restart. When it comes too late, a
+notification says so, except with `--quiet`. See [Answer a message](../connect/channels.md#answer-a-message).
 
 </details>
 

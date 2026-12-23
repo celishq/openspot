@@ -5,7 +5,7 @@ extension RelayCopy {
         do {
             try await fetch(name, network: network, reuse: reuse)
         } catch {
-            throw StoreFault(error)
+            throw ServerFault(error)
         }
     }
 

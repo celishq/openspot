@@ -101,7 +101,7 @@ export default {
 When Openspot starts again, the spot adds each ask that still matters, such as at `"openspot.panel.open"`. The same `id`
 never shows twice.
 
-The event gives these values:
+The event tells only of alerts from this Mac, not of one from a channel. It gives these values:
 
 - `id`: the alert's id.
 - `button`: the button you pressed, if any.
@@ -110,51 +110,49 @@ The event gives these values:
 
 ## Get alerts from anywhere
 
-A server, a CI job or any app can send you alerts through a channel. A channel needs an account; see
-[Manage your account](account.md).
+A server, a CI job or any app can send you alerts through a [channel](channels.md):
 
-1. Open the Settings of Alerts, and click + under Channels.
-2. Type a name, such as Deploys, and click Add.
-3. Click Copy Command, or press `⌘` Return. The command holds the channel's token and shows only once.
-4. Run the command where your program runs.
+1. Open the Settings of Alerts, and click Add a Channel. Or choose one of yours under Add.
+2. Choose Settings › Channels, select it, and click Copy Command.
+3. Run the command where your program runs.
 
-A channel takes the same inputs as `add`, one per line, such as `title=`, `approve=` and `timeout=`. Its name shows as
-who sends each alert.
+Any text becomes an alert. Its first line is the title, and the rest is the detail:
 
-- Your Mac reads new alerts when you open the panel, and each minute while it's open. While an alert of a channel waits
-  for your answer, it also reads every 15 minutes with the panel closed.
-- A channel and its alerts show only on the Mac that made it. It stays yours when you replace your key.
-- To hear a channel's alerts while the panel is closed, keep its Notify on.
-- To remove a channel, select it and click −, or press `⌘⌫`. Its alerts leave, and its token stops working.
-- The server can read an alert's words until its program reads your answer. End-to-end encryption comes later.
-- Alerts arrive at `api.openspot.sh`. To use a server of your own, see [Choose the servers of Openspot](change-settings.md#choose-the-servers-of-openspot).
+```sh norun
+curl -d 'Backup done' "$OPENSPOT_CHANNEL"
+```
 
-A program waits for a channel's answer in the same way:
+To ask, or to say more, send the inputs of `add`, one per line, such as `title=`, `approve=` and `timeout=`. Leave out
+`from`, since the channel's name shows as who sends it. A JSON object with the same keys works too.
+
+- An alert comes at once, also while the panel is closed. To see no notification then, turn off Notify in the Settings of
+  Alerts.
+- When your Mac is off, the alert waits on the server, locked so that only your Mac can read it.
+- When your answer can't reach the server, Openspot sends it again later. If it comes too late, Openspot tells you.
+
+To wait for the answer, add `?wait` and a time to the address:
 
 - The server holds the request for up to 55 seconds. It answers `200` with your answer, such as `button=approve`.
-- Still waiting, it answers `202` with `id=<id>` and `status=pending`.
-- Then send the same request again, with that `id`, to wait on. An answer that came in between comes back at once.
-- A closed alert answers `status=closed`, and one whose time ran out `status=timeout`. Sending the same
-  request again doesn't move that time.
-- With the header `Accept: application/json`, the answer is JSON, such as
-  `{ "button": "approve", "status": "answered", "fields": { "note": "Ship it" } }`. A `202` is
-  `{ "id": "<id>", "status": "pending" }`.
+- Still waiting, it answers `202` with `receipt=<receipt>` and `status=pending`. Then `GET` the address with
+  `/<receipt>` after it, to wait on. An answer that came in between comes back at once.
+- A closed alert answers `status=closed`, one whose time ran out `status=timeout`, and one that can't show `error=` and why.
+- With the header `Accept: application/json`, the answer is JSON, such as `{ "button": "approve", "note": "Ship it" }`.
 
 ## Change or remove an alert you sent
 
-An alert that no longer holds, such as a deploy that a newer build replaced, can change or leave. Give it an `id`:
+Each message you send answers with its receipt, such as `receipt=k7x…`. Keep it to change or remove the alert:
 
 ```sh norun
-curl -d 'title=Deploy build 412?
-approve=Deploy
-id=deploy' "$OPENSPOT_ALERTS"
+curl -X PUT -d 'title=Deploy build 413?
+approve=Deploy' "$OPENSPOT_CHANNEL/$receipt"
+curl -X DELETE "$OPENSPOT_CHANNEL/$receipt"
 ```
 
-- To change it, send another with the same `id`. It changes in place. It keeps the time it has left, unless you give a new `timeout`.
-- To remove it, run `curl -X DELETE "$OPENSPOT_ALERTS/deploy"`. A program that waits for it gets `status=closed`.
-- You answer only the words you saw. If an alert changed or left before your answer arrived, Openspot tells you that the
-  answer wasn't sent, and shows the new words.
-- An alert that you already answered can't be removed. The channel answers `409`, and the program still gets your answer.
+- An alert changes in place, and a press on its old words counts for nothing. It keeps the time it has left, unless you give a new `timeout`.
+- Without the receipt, give each alert an `id`. A new one with the same `id` takes the place of the one that waits. When both say the
+  same, your answer goes to both senders. Otherwise the older one ends with `status=closed`.
+- A program that waits for an alert you remove gets `status=closed`.
+- An alert that you already answered can't change or leave. The channel answers `409`, and the program still gets your answer.
 
 ## Ask before an agent runs a risky command
 
@@ -169,17 +167,16 @@ The agent waits until you answer. Skip, a close or no answer leaves `dist` as it
 
 ## Approve a deploy from CI
 
-Keep the channel's address as a secret of your CI, such as `OPENSPOT_ALERTS`. Then ask before the deploy:
+Keep the channel's address as a secret of your CI, such as `OPENSPOT_CHANNEL`. Then ask before the deploy:
 
 ```sh norun
 ask="title=Deploy build $BUILD to production?
 approve=Deploy
-reject=Cancel
-id=deploy-$BUILD
-timeout=30m"
-answer=status=pending
+reject=Cancel"
+answer=$(curl -s -d "$ask" "$OPENSPOT_CHANNEL?wait=30m")
 while echo "$answer" | grep -q status=pending; do
-  answer=$(curl -s -d "$ask" "$OPENSPOT_ALERTS")
+  receipt=$(echo "$answer" | sed -n 's/^receipt=//p')
+  answer=$(curl -s "$OPENSPOT_CHANNEL/$receipt")
 done
 [ "$answer" = "button=approve" ] || exit 1
 ```
@@ -202,5 +199,5 @@ Add a channel for the server, then send an alert from a check it runs every hour
 
 ```sh norun
 used=$(df --output=pcent / | tail -1 | tr -dc 0-9)
-[ "$used" -gt 90 ] && curl -s -d "title=The disk is $used% full" "$OPENSPOT_ALERTS"
+[ "$used" -gt 90 ] && curl -s -d "title=The disk is $used% full" "$OPENSPOT_CHANNEL"
 ```

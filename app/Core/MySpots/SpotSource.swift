@@ -189,7 +189,7 @@ public enum SpotSource: Equatable, Sendable {
             }
         case .folder, .github, .relay:
             if case .relay(let event, _) = self, let relay, let listing = relay.copy.listing(event: event) {
-                guard let network else { throw StoreFault.noNetwork }
+                guard let network else { throw ServerFault.noNetwork }
                 try await relay.copy.get(listing.folder, network: network)
             }
             guard let url = local(in: relay) else { return (nil, []) }

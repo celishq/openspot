@@ -2,12 +2,13 @@ import Foundation
 
 public struct ValueType: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case text, number, bool, date, duration, url, file, secret, choice, attachment, pipe, item
+        case text, number, bool, date, duration, url, file, secret, choice, attachment, pipe, item, channel
     }
 
     static let items = ValueType(.item, isList: true)
-    public static let names = Kind.allCases.filter { $0 != .item }.map(\.rawValue).joined(separator: ", ")
-    static let settingNames = (Kind.allCases.filter { ![.attachment, .pipe, .item].contains($0) }.map(\.rawValue) + [items.name]).joined(separator: ", ")
+    static let channels = ValueType(.channel, isList: true)
+    public static let names = Kind.allCases.filter { ![.item, .channel].contains($0) }.map(\.rawValue).joined(separator: ", ")
+    static let settingNames = (Kind.allCases.filter { ![.attachment, .pipe, .item, .channel].contains($0) }.map(\.rawValue) + [items.name, channels.name]).joined(separator: ", ")
 
     public let kind: Kind
     public let isList: Bool
@@ -37,6 +38,7 @@ public struct ValueType: Equatable, Sendable {
         case .url: URL(string: value)?.scheme?.isEmpty == false
         case .file: value.hasPrefix("/")
         case .choice: options.contains(value)
+        case .channel: Channel.isAddress(value)
         case .pipe, .item: false
         }
     }
@@ -55,12 +57,13 @@ public struct ValueType: Equatable, Sendable {
         case .attachment: "a link, a text or files"
         case .pipe: "a stream of bytes"
         case .item: "an item that the spot prints"
+        case .channel: "the address of a channel"
         }
     }
 
     func schema(options: [String]) -> [String: Any] {
         switch kind {
-        case .text, .secret, .attachment, .item: ["type": "string"]
+        case .text, .secret, .attachment, .item, .channel: ["type": "string"]
         case .number: ["type": "number"]
         case .bool: ["type": "boolean"]
         case .date: ["type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}"]

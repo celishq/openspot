@@ -24,12 +24,18 @@ struct RelaySocket: Sendable {
     private let url: URL
     private let connection: NWConnection
 
-    init(url: URL) {
+    init(url: URL, staysOpen: Bool = false) {
         self.url = url
         let options = NWProtocolWebSocket.Options()
         options.autoReplyPing = true
         options.maximumMessageSize = Self.mostBytes
         let parameters: NWParameters = url.scheme == "ws" ? .tcp : .tls
+        if staysOpen, let tcp = parameters.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options {
+            tcp.enableKeepalive = true
+            tcp.keepaliveIdle = 60
+            tcp.keepaliveInterval = 15
+            tcp.keepaliveCount = 3
+        }
         parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
         connection = NWConnection(to: .url(url), using: parameters)
     }
@@ -74,7 +80,7 @@ struct RelaySocket: Sendable {
             try await send(RelayFrame.signIn(event))
             while true {
                 guard case .answer(event.id, let isAccepted, let message) = try await next() else { continue }
-                guard isAccepted else { throw StoreFault.refused("\(url.host() ?? url.absoluteString) refused your sign-in: \(message)") }
+                guard isAccepted else { throw ServerFault.refused("\(url.host() ?? url.absoluteString) refused your sign-in: \(message)") }
                 return
             }
         }

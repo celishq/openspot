@@ -1,7 +1,7 @@
 import Foundation
 
 enum ZBase32 {
-    private static let alphabet = Array("ybndrfg8ejkmcpqxot1uwisza345h769")
+    static let alphabet = Array("ybndrfg8ejkmcpqxot1uwisza345h769")
 
     static func encode(_ data: Data) -> String {
         var text = ""

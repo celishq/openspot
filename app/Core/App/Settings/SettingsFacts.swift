@@ -21,7 +21,7 @@ public struct SettingsFacts: Sendable {
         let listDefaults = [
             AppSetting.registries.rawValue: places.registries(in: config).defaults.map { SettingsListEntry(text: $0, isDefault: true, setBy: ServerVariable.line(of: [.registries], in: environment)) },
             AppSetting.stores.rawValue: places.stores(in: config).defaults.map { SettingsListEntry(text: $0.text, isDefault: true, setBy: ServerVariable.line(of: [.relay, .blossom], in: environment)) },
-            AppSetting.alertsServer.rawValue: [SettingsListEntry(text: places.servers.api, isDefault: true)]
+            AppSetting.channelsServer.rawValue: [SettingsListEntry(text: places.servers.api, isDefault: true)]
         ]
         self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, system: api.places.systemKeys.read(), spots: Set(SpotStandings(loaded: loaded).all.map(\.id))), looks: system.looks, account: system.account, listDefaults: listDefaults)
     }

@@ -341,6 +341,9 @@ has no list.
 Only a setting takes `[item]`: a list whose rows your spot gives, as the items that the action of the setting's name
 prints. See [Keep a list of your own](../remember/settings.md#keep-a-list-of-your-own).
 
+Only a setting takes `[channel]`: the addresses of the channels that people pick. Your spot can't set it. See
+[Take text from anywhere](../connect/channels.md).
+
 ## [settings]
 
 Each setting is one choice people make in your spot's Settings. Write it as a type alone or as a table:
@@ -612,6 +615,8 @@ Openspot sends these events. [The words](protocol.md#the-words) says when each w
 | `openspot.reminders.change` |
 | `openspot.window.open`      |
 | `openspot.window.close`     |
+| `openspot.channel.message`  |
+| `openspot.channel.remove`   |
 | `openspot.mac.sleep`        |
 | `openspot.mac.wake`         |
 | `openspot.display.sleep`    |

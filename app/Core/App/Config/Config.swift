@@ -22,7 +22,7 @@ public struct Config: Equatable, Sendable {
     public private(set) var spotServers: [KeptSpotServer] = []
     public private(set) var defaultStore: StoreAddress?
     public private(set) var stores: [StoreAddress] = []
-    public private(set) var alertsServer: String?
+    public private(set) var channelsServer: String?
     public private(set) var search = SearchChoices()
     public private(set) var actionOrder = ActionOrder()
     private(set) var browsers = Browser.builtIn
@@ -116,10 +116,10 @@ public struct Config: Equatable, Sendable {
         case nil: break
         default: fault(.registries, "is a list of domains, such as [\"openspot.sh\"].")
         }
-        switch document.values[AppSetting.alertsServer.rawValue] {
-        case .string(let address)? where ServerAddress.api(address) != nil: alertsServer = ServerAddress.api(address)
+        switch document.values[AppSetting.channelsServer.rawValue] {
+        case .string(let address)? where ServerAddress.api(address) != nil: channelsServer = ServerAddress.api(address)
         case nil: break
-        default: fault(.alertsServer, "is an https address, or an http address on localhost, such as \"https://api.example.com\".")
+        default: fault(.channelsServer, "is an https address, or an http address on localhost, such as \"https://api.example.com\".")
         }
         switch document.values[Self.columnsKey] {
         case .integer(let count)? where PanelLayout.widths.contains(count): setup.columns = count
@@ -223,9 +223,9 @@ public struct Config: Equatable, Sendable {
         self.stores = stores
     }
 
-    public mutating func set(alertsServer address: String?) {
-        alertsServer = address
-        if let address { kept.set(AppSetting.alertsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.alertsServer.rawValue) }
+    public mutating func set(channelsServer address: String?) {
+        channelsServer = address
+        if let address { kept.set(AppSetting.channelsServer.rawValue, to: .string(address)) } else { kept.remove(AppSetting.channelsServer.rawValue) }
     }
 
     var authorizedSpotServers: Set<AuthorizedHost> {

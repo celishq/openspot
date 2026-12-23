@@ -8,14 +8,16 @@ public struct AppState: Sendable {
     nonisolated(unsafe) let defaults: UserDefaults
     let account: AccountStore
     let secrets: SecretStore
+    let channels: ChannelStore
     let trash: @Sendable (URL) throws -> Void
 
-    init(folder: URL, folders: [URL], defaults: UserDefaults, account: AccountStore, secrets: SecretStore, trash: @escaping @Sendable (URL) throws -> Void) {
+    init(folder: URL, folders: [URL], defaults: UserDefaults, account: AccountStore, secrets: SecretStore, channels: ChannelStore, trash: @escaping @Sendable (URL) throws -> Void) {
         self.folder = folder
         self.folders = folders
         self.defaults = defaults
         self.account = account
         self.secrets = secrets
+        self.channels = channels
         self.trash = trash
     }
 
@@ -31,7 +33,7 @@ public struct AppState: Sendable {
             let parts = folder.resolvingSymlinksInPath().pathComponents
             return !kept.contains { $0.starts(with: parts) } && !found[..<index].contains { folder.pathComponents.starts(with: $0.pathComponents) }
         }.map(\.element)
-        self.init(folder: places.configFolder, folders: folders, defaults: places.defaults, account: places.account, secrets: places.secrets, trash: places.trash)
+        self.init(folder: places.configFolder, folders: folders, defaults: places.defaults, account: places.account, secrets: places.secrets, channels: places.channels, trash: places.trash)
     }
 
     public func forget() throws {
@@ -39,6 +41,7 @@ public struct AppState: Sendable {
         for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
         try account.remove()
         try secrets.forget()
+        try channels.forget()
     }
 
     public func backup(into target: URL, facts: BackupFacts) throws -> Backup {

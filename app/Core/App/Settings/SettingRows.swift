@@ -46,7 +46,7 @@ public struct SettingRows: Equatable, Sendable {
     public static let appName = AppSetting.name
 
     public func ownRows(of spot: String) -> [SettingRow] {
-        let own: Set<SettingRow.Kind> = [.field, .text, .secret, .choice, .toggle, .files, .list, .form, .items]
+        let own: Set<SettingRow.Kind> = [.field, .text, .secret, .choice, .toggle, .files, .list, .form, .items, .channels]
         return rows(of: spot).filter { row in own.contains(row.kind) && row.key != ReservedSetting.alias && !SpotPlace.tiles.contains { $0.key == row.key } }
     }
 

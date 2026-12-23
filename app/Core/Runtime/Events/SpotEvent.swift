@@ -41,6 +41,8 @@ public struct SpotEvent: Equatable, Sendable {
         SpotEvent(name: EventName.remindersChange, takesValue: false, words: "when a reminder changes", days: 14),
         SpotEvent(name: EventName.windowOpen, takesValue: true, words: "when a window of an app opens", runsAlone: true, needs: .windows),
         SpotEvent(name: EventName.windowClose, takesValue: true, words: "when a window of an app closes", runsAlone: true, needs: .windows),
+        SpotEvent(name: EventName.channelMessage, takesValue: true, words: "when a message comes to a channel you picked", runsAlone: true),
+        SpotEvent(name: EventName.channelRemove, takesValue: false, words: "when a sender takes a message back", runsAlone: true),
         SpotEvent(name: EventName.macSleep, takesValue: false, words: "before the Mac sleeps", runsAlone: true, needs: .power),
         SpotEvent(name: EventName.macWake, takesValue: false, words: "when the Mac wakes", runsAlone: true),
         SpotEvent(name: EventName.displaySleep, takesValue: true, words: "when a display goes dark", runsAlone: true),

@@ -37,7 +37,7 @@ public struct Blossom: BlobServer {
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: return true
         case 404: return false
-        default: throw StoreFault.unreachable("\(host) did not say whether it has \(sha256): \(Self.reason(of: response, data))")
+        default: throw ServerFault.unreachable("\(host) did not say whether it has \(sha256): \(Self.reason(of: response, data))")
         }
     }
 
@@ -47,7 +47,7 @@ public struct Blossom: BlobServer {
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: return data
         case 404: return nil
-        default: throw StoreFault.unreachable("\(host) did not give the file \(sha256): \(Self.reason(of: response, data))")
+        default: throw ServerFault.unreachable("\(host) did not give the file \(sha256): \(Self.reason(of: response, data))")
         }
     }
 
@@ -61,10 +61,10 @@ public struct Blossom: BlobServer {
             request.httpBody = data
             let (answer, response) = try await load(request)
             guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
-                throw StoreFault.rejected(host: host, message: Self.reason(of: response, answer))
+                throw ServerFault.rejected(host: host, message: Self.reason(of: response, answer))
             }
             let kept = (try? JSONSerialization.jsonObject(with: answer) as? [String: Any])?["sha256"] as? String
-            guard kept == FileHash.hex(of: data) else { throw StoreFault.other("\(host) kept another file than the one Openspot sent.") }
+            guard kept == FileHash.hex(of: data) else { throw ServerFault.other("\(host) kept another file than the one Openspot sent.") }
         }
     }
 
@@ -79,7 +79,7 @@ public struct Blossom: BlobServer {
         do {
             return try await URLSessionConfiguration.ephemeral.withSession { try await $0.data(for: request) }
         } catch {
-            throw StoreFault.unreachable("\(host) cannot be reached: \(error.localizedDescription)")
+            throw ServerFault.unreachable("\(host) cannot be reached: \(error.localizedDescription)")
         }
     }
 }

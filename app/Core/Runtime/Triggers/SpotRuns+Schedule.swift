@@ -49,6 +49,7 @@ extension SpotRuns {
         schedule.allow(id, at: clock.now())
         schedule.write()
         runSchedule()
+        onChannelChange(.takers)
     }
 
     private static func earlier(_ one: Date?, _ two: Date?) -> Date? {

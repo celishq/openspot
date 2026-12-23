@@ -44,6 +44,7 @@ extension Manifest {
 
         func refusal(settingIn spot: String, by context: CallContext) -> String? {
             if isSecret { return Self.secretRefusal(id, of: spot) }
+            if parameter.type == ValueType.channels, context.spot != nil { return "Only you pick the channels of \(spot). Open the Settings of \(spot), and add a channel under its row." }
             return writes && context.spot != nil ? "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row." : nil
         }
 

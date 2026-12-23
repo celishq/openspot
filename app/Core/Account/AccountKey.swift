@@ -40,6 +40,10 @@ public struct AccountKey: Equatable, Sendable {
         try self.init(words: nil, index: 0, secret: secret)
     }
 
+    static func random() throws -> AccountKey {
+        try AccountKey(words: nil, index: 0, secret: SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) })
+    }
+
     private init(words: [String]?, index: Int, secret: Data) throws {
         publicKey = Data(try P256K.Schnorr.PrivateKey(dataRepresentation: secret).xonly.bytes).hex
         self.words = words
@@ -71,6 +75,10 @@ public struct AccountKey: Equatable, Sendable {
         var random = [UInt8](repeating: 0, count: 32)
         if !isRepeatable { _ = SecRandomCopyBytes(kSecRandomDefault, 32, &random) }
         return try P256K.Schnorr.PrivateKey(dataRepresentation: secret).signature(message: &message, auxiliaryRand: &random, strict: true).dataRepresentation
+    }
+
+    func conversation(with publicKey: String) throws -> Conversation {
+        try Conversation(secret: secret, publicKey: publicKey)
     }
 
     public static func isValid(_ signature: Data, of digest: Data, by publicKey: String) -> Bool {

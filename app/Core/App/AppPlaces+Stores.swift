@@ -23,14 +23,14 @@ extension AppPlaces {
 
     @concurrent
     @discardableResult
-    public func refreshStores(now: Date, within limit: TimeInterval = RelayCopy.checkEvery) async -> StoreFault? {
+    public func refreshStores(now: Date, within limit: TimeInterval = RelayCopy.checkEvery) async -> ServerFault? {
         let found = foundStores(in: config.read())
-        var failure: StoreFault?
+        var failure: ServerFault?
         for store in found.compactMap(\.relay) {
             do {
                 try await relayCopies.refresh(store.copy, network: network, now: now, within: limit)
             } catch {
-                failure = StoreFault(error)
+                failure = ServerFault(error)
             }
         }
         return failure
@@ -50,7 +50,7 @@ extension AppPlaces {
             throw SpotError.failed(1, "\(name) is in \(holding.count) stores, \(holding.map(\.name).joined(separator: " and ")), so Openspot installed nothing. To get it, open it in the Store.")
         }
         guard let store = holding.first, let folder = StoreSource.relay(store).find(id) else { return }
-        guard let network else { throw StoreFault.noNetwork }
+        guard let network else { throw ServerFault.noNetwork }
         let proofs = proofs
         try await store.copy.get(folder.lastPathComponent, network: network) { proofs.readBlob($0) }
     }
