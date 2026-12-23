@@ -1,26 +1,27 @@
 import AppKit
 
-/// The sheets on the desktop: one window for each, and the file that keeps them.
+/// The sheets on the desktop: one window for each.
 @MainActor
 final class Desk {
-    private let file: URL
+    private let file: SheetsFile
     private var look = Look.sticker
     private(set) var windows: [SheetWindow] = []
     private var isLaid = false
     private var deleted: Sheet?
-    private var saving: DispatchWorkItem?
     private var watch: NSObjectProtocol?
 
     init(file: URL) {
-        self.file = file
-        let sheets = Sheets.read(file)
-        windows = sheets.all.map(window(of:))
+        self.file = SheetsFile(file)
+        windows = self.file.read().map(window(of:))
         watch = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.keepOnScreen() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.windows.forEach(self.keepOnScreen)
+            }
         }
     }
 
-    var sheets: Sheets { Sheets(all: windows.map(\.state.sheet)) }
+    private var sheets: [Sheet] { windows.map(\.state.sheet) }
 
     /// Dresses every sheet in the look of Settings, but the ones with a look of their own.
     func wear(_ look: Look) {
@@ -41,21 +42,26 @@ final class Desk {
 
     /// Brings each sheet in front, with one for today, and lets the person write in it.
     func open(now: Date = Date()) {
-        if !sheets.holdsSheet(of: now) { return add(now: now) }
+        guard let today = windows.last(where: { Calendar.current.isDate($0.state.sheet.made, inSameDayAs: now) }) else { return add(now: now) }
         for window in windows {
             window.level = .floating
             window.orderFrontRegardless()
         }
-        if let today = windows.last(where: { Calendar.current.isDate($0.state.sheet.made, inSameDayAs: now) }) { write(in: today) }
+        write(in: today)
     }
 
     /// Makes a sheet for today.
     func add(now: Date = Date()) {
-        let window = window(of: Sheet(made: now))
+        write(in: add(Sheet(made: now)))
+    }
+
+    /// Lays one more sheet on the desktop.
+    private func add(_ sheet: Sheet) -> SheetWindow {
+        let window = window(of: sheet)
         windows.append(window)
         show(window)
-        write(in: window)
         changed()
+        return window
     }
 
     /// Takes a sheet off the desktop, and offers it back when it held something.
@@ -89,22 +95,11 @@ final class Desk {
     func restore() {
         guard let sheet = deleted else { return }
         deleted = nil
-        let window = window(of: sheet)
-        windows.append(window)
-        show(window)
-        window.write()
-        changed()
+        add(sheet).write()
     }
 
-    func save() {
-        saving?.cancel()
-        saving = nil
-        do {
-            try sheets.save(to: file)
-        } catch {
-            FileHandle.standardError.write(Data("To-Do List cannot save your sheets: \(error.localizedDescription)\n".utf8))
-        }
-    }
+    func save() { file.save(sheets) }
+    private func changed() { file.saveSoon(sheets) }
 
     private func window(of sheet: Sheet) -> SheetWindow {
         let state = SheetState(sheet: sheet, look: look)
@@ -131,28 +126,6 @@ final class Desk {
         }
     }
 
-    private var screens: [CGRect] { NSScreen.screens.map(\.visibleFrame) }
-
-    private func show(_ window: SheetWindow) {
-        let size = window.paper.size
-        let taken = windows.filter { $0 !== window && $0.isPlaced }.map(\.paper)
-        let screen = NSScreen.main?.visibleFrame ?? screens.first ?? .zero
-        let corner = window.state.sheet.place.map { Spread.kept($0, size: size, on: screens) } ?? Spread.place(for: size, on: screen, beside: taken)
-        window.put(at: corner)
-        fit(window)
-        window.isPlaced = true
-        window.keepPlace()
-        window.orderFrontRegardless()
-        // The Mac puts the caret in the first field of a window that comes up.
-        window.makeFirstResponder(nil)
-    }
-
-    /// Lets a sheet grow as tall as the screen it lies on.
-    private func fit(_ window: SheetWindow) {
-        guard let room = window.screen?.visibleFrame else { return }
-        window.state.tallest = room.height - 16
-    }
-
     private func write(in window: SheetWindow) {
         window.write()
         DispatchQueue.main.async { window.state.writeAtEnd() }
@@ -164,22 +137,5 @@ final class Desk {
             guard !windows.contains(where: \.isKeyWindow) else { return }
             windows.forEach { $0.level = SheetWindow.desktop }
         }
-    }
-
-    private func keepOnScreen() {
-        windows.forEach(keepOnScreen)
-    }
-
-    private func keepOnScreen(_ window: SheetWindow) {
-        window.put(at: Spread.kept(window.corner, size: window.paper.size, on: screens))
-        window.keepPlace()
-    }
-
-    /// Saves half a second after the last change.
-    private func changed() {
-        saving?.cancel()
-        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.save() } }
-        saving = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
     }
 }

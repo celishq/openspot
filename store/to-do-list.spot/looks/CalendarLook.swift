@@ -2,50 +2,51 @@ import SwiftUI
 
 extension Style {
     /// A tear-off calendar, open on the day the sheet was made.
-    @MainActor static func calendar(_ color: SheetColor) -> Style {
+    @MainActor static func calendar(_ shade: CalendarShade) -> Style {
         let ink = Color(red: 0.12, green: 0.12, blue: 0.13)
-        return Style(material: AnyView(CalendarPaper().drawn()), isPaper: true, width: 256, minHeight: 340, insets: EdgeInsets(top: 0, leading: 22, bottom: 26, trailing: 22), titleFont: .custom("Georgia", size: 14), font: NSFont(name: "Georgia", size: 14) ?? .systemFont(ofSize: 14), ink: ink, faint: ink.opacity(0.42), tick: color.print, gap: 12, row: 24, pad: 3.5, chrome: 200, top: { AnyView(CalendarHead(day: $0, color: color)) }, toolInk: .white, confetti: color.confetti)
+        return Style(material: AnyView(CalendarPaper().drawn()), isPaper: true, width: 256, minHeight: 340, insets: EdgeInsets(top: 0, leading: 22, bottom: 26, trailing: 22), titleFont: .custom("Georgia", size: 14), font: NSFont(name: "Georgia", size: 14) ?? .systemFont(ofSize: 14), ink: ink, faint: ink.opacity(0.42), tick: shade.print, gap: 12, row: 24, pad: 3.5, chrome: 200, head: .page(shade), toolInk: .white, confetti: Scraps(colors: shade.confetti, finish: .paper))
     }
 }
 
-/// The inks that calendars are printed in.
-private extension SheetColor {
-    /// The ink of the day and the ticks.
-    var print: Color {
-        switch self {
-        case .blue: Color(red: 0.14, green: 0.34, blue: 0.62)
-        case .green: Color(red: 0.16, green: 0.45, blue: 0.3)
-        case .pink: Color(red: 0.83, green: 0.3, blue: 0.47)
-        case .purple: Color(red: 0.41, green: 0.27, blue: 0.62)
-        case .graphite: Color(red: 0.2, green: 0.21, blue: 0.23)
-        default: Color(red: 0.8, green: 0.16, blue: 0.13)
-        }
-    }
+/// One color of the calendar, as calendars are printed: the ink of the day and the ticks, the band of the month, lit from
+/// above, and its confetti, from across the wheel with a warm piece or two.
+struct CalendarShade {
+    let print: Color
+    let band: [Color]
+    let confetti: [Int]
 
-    /// The band of the month, lit from above.
-    var band: [Color] {
-        switch self {
-        case .blue: [Color(red: 0.17, green: 0.39, blue: 0.69), Color(red: 0.11, green: 0.3, blue: 0.57)]
-        case .green: [Color(red: 0.2, green: 0.5, blue: 0.34), Color(red: 0.13, green: 0.41, blue: 0.27)]
-        case .pink: [Color(red: 0.89, green: 0.37, blue: 0.53), Color(red: 0.79, green: 0.27, blue: 0.44)]
-        case .purple: [Color(red: 0.46, green: 0.32, blue: 0.68), Color(red: 0.36, green: 0.23, blue: 0.57)]
-        case .graphite: [Color(red: 0.27, green: 0.28, blue: 0.3), Color(red: 0.17, green: 0.18, blue: 0.2)]
-        default: [Color(red: 0.86, green: 0.2, blue: 0.16), Color(red: 0.76, green: 0.13, blue: 0.11)]
-        }
-    }
-
-    /// Paper from across the wheel, with a warm piece or two.
-    var confetti: Scraps {
-        let colors = switch self {
-        case .blue: [0xD9603B, 0xE8B04A, 0xF4CDBE, 0x9C3B4A, 0x8DB596]
-        case .green: [0xB8433F, 0xE8B04A, 0xF4CDBE, 0x2F4B7C, 0x7A4E8C]
-        case .pink: [0x1F6F78, 0x2F4B7C, 0x8DB596, 0xE8B04A, 0xF7EBD8]
-        case .purple: [0xE8B04A, 0x8DB596, 0xD9775B, 0x1F6F78, 0xF7EBD8]
-        case .graphite: [0xB8433F, 0xE8B04A, 0x1F6F78, 0x8DB596, 0xF4CDBE]
-        default: [0x1F6F78, 0x2F4B7C, 0x8DB596, 0xE8B04A, 0xF4CDBE]
-        }
-        return Scraps(colors: colors, finish: .paper)
-    }
+    static let all = Shades<CalendarShade>(all: [
+        .red: CalendarShade(
+            print: Color(red: 0.8, green: 0.16, blue: 0.13),
+            band: [Color(red: 0.86, green: 0.2, blue: 0.16), Color(red: 0.76, green: 0.13, blue: 0.11)],
+            confetti: [0x1F6F78, 0x2F4B7C, 0x8DB596, 0xE8B04A, 0xF4CDBE]
+        ),
+        .blue: CalendarShade(
+            print: Color(red: 0.14, green: 0.34, blue: 0.62),
+            band: [Color(red: 0.17, green: 0.39, blue: 0.69), Color(red: 0.11, green: 0.3, blue: 0.57)],
+            confetti: [0xD9603B, 0xE8B04A, 0xF4CDBE, 0x9C3B4A, 0x8DB596]
+        ),
+        .green: CalendarShade(
+            print: Color(red: 0.16, green: 0.45, blue: 0.3),
+            band: [Color(red: 0.2, green: 0.5, blue: 0.34), Color(red: 0.13, green: 0.41, blue: 0.27)],
+            confetti: [0xB8433F, 0xE8B04A, 0xF4CDBE, 0x2F4B7C, 0x7A4E8C]
+        ),
+        .pink: CalendarShade(
+            print: Color(red: 0.83, green: 0.3, blue: 0.47),
+            band: [Color(red: 0.89, green: 0.37, blue: 0.53), Color(red: 0.79, green: 0.27, blue: 0.44)],
+            confetti: [0x1F6F78, 0x2F4B7C, 0x8DB596, 0xE8B04A, 0xF7EBD8]
+        ),
+        .purple: CalendarShade(
+            print: Color(red: 0.41, green: 0.27, blue: 0.62),
+            band: [Color(red: 0.46, green: 0.32, blue: 0.68), Color(red: 0.36, green: 0.23, blue: 0.57)],
+            confetti: [0xE8B04A, 0x8DB596, 0xD9775B, 0x1F6F78, 0xF7EBD8]
+        ),
+        .graphite: CalendarShade(
+            print: Color(red: 0.2, green: 0.21, blue: 0.23),
+            band: [Color(red: 0.27, green: 0.28, blue: 0.3), Color(red: 0.17, green: 0.18, blue: 0.2)],
+            confetti: [0xB8433F, 0xE8B04A, 0x1F6F78, 0x8DB596, 0xF4CDBE]
+        )
+    ])
 }
 
 private struct CalendarPaper: View {
@@ -64,9 +65,9 @@ private struct CalendarPaper: View {
 }
 
 /// The head of a tear-off calendar, over the number of the day.
-private struct CalendarHead: View {
+struct CalendarHead: View {
     let day: Date
-    let color: SheetColor
+    let shade: CalendarShade
 
     private func words(_ format: Date.FormatStyle) -> String { day.formatted(format) }
 
@@ -81,9 +82,9 @@ private struct CalendarHead: View {
             }
             .padding(.horizontal, 60)
             .frame(height: 38)
-            .background(LinearGradient(colors: color.band, startPoint: .top, endPoint: .bottom))
+            .background(LinearGradient(colors: shade.band, startPoint: .top, endPoint: .bottom))
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5))
-            Text(words(Date.FormatStyle(locale: Sheet.locale).day())).font(.system(size: 70, weight: .bold, design: .serif)).foregroundStyle(color.print).padding(.vertical, -6)
+            Text(words(Date.FormatStyle(locale: Sheet.locale).day())).font(.system(size: 70, weight: .bold, design: .serif)).foregroundStyle(shade.print).padding(.vertical, -6)
         }
         .allowsHitTesting(false)
     }

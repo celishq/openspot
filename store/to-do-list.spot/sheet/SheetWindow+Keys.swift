@@ -1,7 +1,7 @@
 import AppKit
 
 extension SheetWindow {
-    /// Takes the keys that move between the lines, clear one or leave the sheet.
+    /// Takes the keys that move between the to-dos, clear one or leave the sheet.
     func takes(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return false }
         if (firstResponder as? NSTextView)?.hasMarkedText() == true { return false }
@@ -21,7 +21,7 @@ extension SheetWindow {
 
     /// Gives the keys back to the front app, and lies down on the desktop.
     private func leave() {
-        state.focus = nil
+        state.caret.focus = nil
         makeFirstResponder(nil)
         orderOut(nil)
         orderFrontRegardless()
@@ -35,26 +35,18 @@ extension SheetWindow {
         return abs(caret.midY - edge.midY) < 4
     }
 
-    /// The keys of the Edit menu, since a program with no menu bar has none.
+    /// The keys of the sheet and of the Edit menu, since a program with no menu bar has none.
     func edits(_ event: NSEvent) -> Bool {
         let keys = event.modifierFlags.intersection([.command, .option, .control, .shift])
-        let acts: [String: Selector] = [
+        let acts: [Character: Selector] = [
             "x": #selector(NSText.cut(_:)), "c": #selector(NSText.copy(_:)), "v": #selector(NSText.paste(_:)),
             "a": #selector(NSText.selectAll(_:)), "z": Selector(("undo:"))
         ]
         guard let key = Self.letter(of: event) else { return false }
         if keys == [.command, .shift], key == "z" { return NSApp.sendAction(Selector(("redo:")), to: nil, from: self) }
         guard keys == .command else { return false }
-        if key == "n" {
-            state.tell(.add)
-            return true
-        }
-        if key == "l" {
-            state.wear(state.look.next)
-            return true
-        }
-        if let number = Int(key), state.look.colors.indices.contains(number - 1) {
-            state.paint(state.look.colors[number - 1])
+        if let command = SheetCommand.all(in: state.look).first(where: { $0.key(in: state.look) == key }) {
+            command.run(on: state)
             return true
         }
         if let act = acts[key] { return NSApp.sendAction(act, to: nil, from: self) }
@@ -62,7 +54,7 @@ extension SheetWindow {
     }
 
     /// The Latin letter or the number of a key, whatever alphabet the person types in.
-    private static func letter(of event: NSEvent) -> String? {
+    private static func letter(of event: NSEvent) -> Character? {
         [6: "z", 7: "x", 8: "c", 9: "v", 0: "a", 45: "n", 37: "l", 18: "1", 19: "2", 20: "3", 21: "4", 23: "5", 22: "6"][event.keyCode]
     }
 }

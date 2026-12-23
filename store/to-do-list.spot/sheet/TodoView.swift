@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// One line: its box, its words and, under the pointer, the cross that takes it away.
+/// One to-do: its box, its words and, under the pointer, the cross that takes it away.
 struct TodoView: View {
     let todo: Todo
     let style: Style
     let state: SheetState
-    var focus: FocusState<SheetState.Focus?>.Binding
+    var focus: FocusState<Caret.Focus?>.Binding
     @State private var hovers = false
 
-    /// How far the box and the cross reach past the line.
+    /// How far the box and the cross reach past the to-do.
     private static let reach: CGFloat = 16
 
     var body: some View {
@@ -38,7 +38,7 @@ struct TodoView: View {
         .padding(.horizontal, -Self.reach)
     }
 
-    /// The button of the box: all the room beside the words, as high as the line, since the box alone is hard to hit.
+    /// The button of the box: all the room beside the words, as high as the to-do, since the box alone is hard to hit.
     private var tick: some View {
         Button { state.tick(todo.id) } label: { Color.clear.contentShape(Rectangle()) }
             .buttonStyle(.plain)

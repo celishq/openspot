@@ -1,6 +1,6 @@
 import AppKit
 
-/// The confetti of one look: its colours, and whether it is cut from paper or from polished foil, as in the spot Confetti.
+/// The confetti of one look: its colors, and whether it is cut from paper or from polished foil, as in the spot Confetti.
 struct Scraps {
     let colors: [Int]
     let finish: Finish
@@ -11,7 +11,7 @@ struct Scraps {
     private static let sizes = [CGSize](repeating: CGSize(width: 16, height: 9), count: 5) + [CGSize](repeating: CGSize(width: 11, height: 11), count: 3) + [CGSize(width: 22, height: 5)]
     private static let steps = 12
 
-    /// The pictures of each shape in each colour, one for each step of a full turn.
+    /// The pictures of each shape in each color, one for each step of a full turn.
     func turns(scale: CGFloat) -> [[CGImage]] {
         colors.flatMap { hex in
             let color = NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
@@ -40,7 +40,7 @@ struct Scraps {
         }
     }
 
-    /// The colour mixed toward white, or toward a deeper tone of itself below 0.
+    /// The color mixed toward white, or toward a deeper tone of itself below 0.
     private static func shade(_ color: NSColor, _ light: CGFloat) -> CGColor {
         guard light < 0 else { return (color.blended(withFraction: light, of: .white) ?? color).cgColor }
         return NSColor(hue: color.hueComponent, saturation: min(1, color.saturationComponent * (1 - 0.25 * light)), brightness: color.brightnessComponent * (1 + 0.8 * light), alpha: 1).cgColor

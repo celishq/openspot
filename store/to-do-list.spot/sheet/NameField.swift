@@ -5,24 +5,23 @@ import SwiftUI
 struct NameField: View {
     let state: SheetState
     let style: Style
-    var focus: FocusState<SheetState.Focus?>.Binding
+    var focus: FocusState<Caret.Focus?>.Binding
     /// What the field holds, which goes back to the name when the sheet refuses a letter.
     @State private var draft: String
 
-    init(state: SheetState, style: Style, focus: FocusState<SheetState.Focus?>.Binding) {
+    init(state: SheetState, style: Style, focus: FocusState<Caret.Focus?>.Binding) {
         self.state = state
         self.style = style
         self.focus = focus
         _draft = State(initialValue: state.sheet.title)
     }
 
-    private var ink: Color { style.titleInk ?? style.ink }
     private var isWritten: Bool { focus.wrappedValue == .title }
 
     var body: some View {
         TextField("Name", text: $draft, prompt: Text(" "))
             .textFieldStyle(.plain)
-            .foregroundStyle(isWritten ? ink : .clear)
+            .foregroundStyle(isWritten ? style.ink : .clear)
             .focused(focus, equals: .title)
             .onChange(of: draft) {
                 state.rename(draft)
@@ -30,7 +29,7 @@ struct NameField: View {
             }
             .background(alignment: .leading) {
                 Text(state.sheet.title.isEmpty ? state.sheet.date() : state.sheet.title)
-                    .foregroundStyle(ink)
+                    .foregroundStyle(style.ink)
                     .opacity(!isWritten ? 1 : state.sheet.title.isEmpty ? 0.35 : 0)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)

@@ -2,9 +2,6 @@
 enum Look: String, CaseIterable, Codable {
     case sticker = "Sticker", openspot = "Openspot", macos = "macOS", calendar = "Calendar"
 
-    /// Whether a sheet is the page of its day, which prints its weekday and so takes no name of the person's.
-    var isPage: Bool { self == .calendar }
-
     /// The look after this one, round and round.
     var next: Look {
         let all = Look.allCases
@@ -15,9 +12,9 @@ enum Look: String, CaseIterable, Codable {
     /// the same key there. Openspot and macOS come in none.
     var colors: [SheetColor] {
         switch self {
-        case .sticker: [.yellow, .blue, .green, .pink, .purple]
+        case .sticker: StickerShade.all.colors
         case .openspot, .macos: []
-        case .calendar: [.red, .blue, .green, .pink, .purple, .graphite]
+        case .calendar: CalendarShade.all.colors
         }
     }
 
@@ -25,12 +22,11 @@ enum Look: String, CaseIterable, Codable {
     func color(for given: SheetColor?) -> SheetColor? { given.flatMap { colors.contains($0) ? $0 : nil } ?? colors.first }
 
     @MainActor func style(dark: Bool, color given: SheetColor? = nil) -> Style {
-        let color = color(for: given) ?? .graphite
-        return switch self {
-        case .sticker: .sticker(color)
+        switch self {
+        case .sticker: .sticker(StickerShade.all[given])
         case .openspot: .openspot(dark: dark)
         case .macos: .macos(dark: dark)
-        case .calendar: .calendar(color)
+        case .calendar: .calendar(CalendarShade.all[given])
         }
     }
 }

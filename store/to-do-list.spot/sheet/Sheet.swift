@@ -1,6 +1,6 @@
 import Foundation
 
-/// One sheet on the desktop: its name, the day it was made, its lines and where it lies. Its last line is always blank,
+/// One sheet on the desktop: its name, the day it was made, its to-dos and where it lies. Its last to-do is always blank,
 /// so there is always a place to write.
 struct Sheet: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -50,7 +50,7 @@ struct Sheet: Codable, Identifiable, Equatable {
         }
     }
 
-    /// Changes the text of a line. Pasted text of many lines becomes as many lines. Gives the line to write in next when
+    /// Changes the text of a to-do. Pasted text of many lines becomes as many to-dos. Gives the one to write in next when
     /// it is another one.
     mutating func write(_ text: String, in id: UUID) -> UUID? {
         guard let index = todos.firstIndex(where: { $0.id == id }) else { return nil }
@@ -67,7 +67,7 @@ struct Sheet: Codable, Identifiable, Equatable {
         return more.last?.id
     }
 
-    /// Return in a line: gives the line to write in next, which is new unless a blank one already follows.
+    /// Return in a to-do: gives the to-do to write in next, which is new unless a blank one already follows.
     mutating func next(after id: UUID) -> UUID? {
         guard let index = todos.firstIndex(where: { $0.id == id }), !todos[index].isBlank else { return nil }
         if index + 1 < todos.count, todos[index + 1].isBlank { return todos[index + 1].id }
@@ -76,7 +76,7 @@ struct Sheet: Codable, Identifiable, Equatable {
         return todo.id
     }
 
-    /// Takes a line away, and gives the one to write in next: the line before it, or else the one after it.
+    /// Takes a to-do away, and gives the one to write in next: the to-do before it, or else the one after it.
     mutating func remove(_ id: UUID) -> UUID? {
         guard let index = todos.firstIndex(where: { $0.id == id }) else { return nil }
         todos.remove(at: index)
@@ -84,7 +84,7 @@ struct Sheet: Codable, Identifiable, Equatable {
         return (todos[..<index].last ?? todos[index...].first)?.id
     }
 
-    /// Ticks a line or takes its tick back, and says whether that tick finished the list.
+    /// Ticks a to-do or takes its tick back, and says whether that tick finished the list.
     @discardableResult
     mutating func tick(_ id: UUID) -> Bool {
         guard let index = todos.firstIndex(where: { $0.id == id }), !todos[index].isBlank else { return false }
@@ -92,7 +92,7 @@ struct Sheet: Codable, Identifiable, Equatable {
         return todos[index].done && written.allSatisfy(\.done)
     }
 
-    /// Drops the blank lines in the middle, once the person has left the sheet.
+    /// Drops the blank to-dos in the middle, once the person has left the sheet.
     mutating func tidy() {
         todos = todos.enumerated().filter { !$1.isBlank || $0 == todos.count - 1 }.map(\.element)
         closeWithBlank()

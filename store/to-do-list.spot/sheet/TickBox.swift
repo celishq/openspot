@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The mark before a line, in the hand of its look.
+/// The mark before a to-do, in the hand of its look.
 struct TickBox: View {
     let done: Bool
     let box: Style.Box
@@ -35,7 +35,7 @@ struct TickBox: View {
 }
 
 private extension UUID {
-    /// The same number for the same line at each start.
+    /// The same number for the same to-do at each start.
     var hashed: UInt64 { UInt64(uuid.0) << 16 | UInt64(uuid.5) << 8 | UInt64(uuid.11) }
 }
 

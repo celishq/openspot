@@ -108,7 +108,7 @@ final class SheetWindow: NSPanel {
     override func resignKey() {
         super.resignKey()
         takesKeys = false
-        state.focus = nil
+        state.caret.focus = nil
         state.tidy()
         state.tell(.left)
     }

@@ -5,17 +5,7 @@ import SwiftUI
 @MainActor @Observable
 final class SheetState {
     private(set) var sheet: Sheet
-    /// The line or the name that the person writes in.
-    var focus: Focus? {
-        didSet {
-            guard focus != oldValue else { return }
-            isLanded = focus == nil
-            tries = 0
-        }
-    }
-    /// Whether the caret has reached the focus.
-    @ObservationIgnored private var isLanded = true
-    @ObservationIgnored private var tries = 0
+    let caret = Caret()
     /// The look from Settings, of each sheet with none of its own.
     var common: Look
     /// The tallest its paper may get, which is the height of its screen.
@@ -23,33 +13,15 @@ final class SheetState {
     /// Tells the desk what the person did.
     @ObservationIgnored var tell: (SheetAct) -> Void = { _ in }
 
-    enum Focus: Hashable { case title, todo(UUID) }
-
     init(sheet: Sheet, look: Look) {
         self.sheet = sheet
         common = look
     }
 
-    /// The lines to show: the blank one at the end only while the person writes in it, or while the sheet holds nothing.
+    /// The to-dos to show: the blank one at the end only while the person writes in it, or while the sheet holds nothing.
     var shown: [Todo] {
-        guard let last = sheet.todos.last, last.isBlank, !sheet.written.isEmpty, focus != .todo(last.id) else { return sheet.todos }
+        guard let last = sheet.todos.last, last.isBlank, !sheet.written.isEmpty, caret.focus != .todo(last.id) else { return sheet.todos }
         return sheet.todos.dropLast()
-    }
-
-    /// Hears where the caret went. SwiftUI drops the caret, or gives it to the name, when lines come or go as it moves. Says
-    /// whether to send it to the focus again.
-    func hear(_ caret: Focus?) -> Bool {
-        if caret == focus {
-            isLanded = true
-            return false
-        }
-        if isLanded, caret != nil {
-            focus = caret
-            isLanded = true
-            return false
-        }
-        tries += 1
-        return tries <= 5
     }
 
     private func change(_ act: (inout Sheet) -> Void) {
@@ -66,6 +38,7 @@ final class SheetState {
 
     var look: Look { sheet.look ?? common }
     var color: SheetColor? { look.color(for: sheet.color) }
+    private var takesName: Bool { style(dark: false).head.takesName }
     func style(dark: Bool) -> Style { look.style(dark: dark, color: sheet.color) }
 
     /// Puts a look on this sheet alone, or for nil the one from Settings again.
@@ -73,7 +46,7 @@ final class SheetState {
         let was = self.look
         change { $0.look = look }
         guard self.look != was else { return }
-        if self.look.isPage, focus == .title { focus = nil }
+        if !takesName, caret.focus == .title { caret.focus = nil }
         tell(.dressed)
     }
 
@@ -82,34 +55,34 @@ final class SheetState {
     func write(_ text: String, in id: UUID) {
         var next: UUID?
         change { next = $0.write(text, in: id) }
-        if let next { focus = .todo(next) }
+        if let next { caret.focus = .todo(next) }
     }
 
-    /// Return: goes to the next line to write in, which is new unless a blank one follows. A field that ends by Return
+    /// Return: goes to the next to-do to write in, which is new unless a blank one follows. A field that ends by Return
     /// itself selects its words, which shows as a flash.
     func enter() {
-        if case .todo(let id) = focus { enter(after: id) } else { writeAtEnd() }
+        if case .todo(let id) = caret.focus { enter(after: id) } else { writeAtEnd() }
     }
 
     func enter(after id: UUID) {
         var next: UUID?
         withAnimation(.snappy(duration: 0.2)) { change { next = $0.next(after: id) } }
-        focus = .todo(next ?? id)
+        caret.focus = .todo(next ?? id)
     }
 
-    /// Takes a line away. A caret in it goes to the line before it.
+    /// Takes a to-do away. A caret in it goes to the to-do before it.
     func remove(_ id: UUID) {
-        let following = focus == .todo(id)
+        let following = caret.focus == .todo(id)
         var next: UUID?
         withAnimation(.smooth(duration: 0.25)) { change { next = $0.remove(id) } }
-        if following, let next { focus = .todo(next) }
+        if following, let next { caret.focus = .todo(next) }
     }
 
-    /// A tick draws itself, and leaves at once when the person takes it back. It ends the writing. A blank line takes the
+    /// A tick draws itself, and leaves at once when the person takes it back. It ends the writing. A blank to-do takes the
     /// caret instead.
     func tick(_ id: UUID) {
-        if sheet.todos.first(where: { $0.id == id })?.isBlank == true { return focus = .todo(id) }
-        focus = nil
+        if sheet.todos.first(where: { $0.id == id })?.isBlank == true { return caret.focus = .todo(id) }
+        caret.focus = nil
         var isFinished = false
         let isDone = sheet.todos.first { $0.id == id }?.done == true
         withAnimation(isDone ? nil : .smooth(duration: 0.3)) { change {
@@ -119,23 +92,23 @@ final class SheetState {
         if isFinished { tell(.finished) }
     }
 
-    func writeAtEnd() { focus = sheet.todos.last.map { .todo($0.id) } }
+    func writeAtEnd() { caret.focus = sheet.todos.last.map { .todo($0.id) } }
 
-    /// Moves to the line above or below the one in focus, and says whether there was one.
+    /// Moves to the to-do above or below the one the caret is in, and says whether there was one.
     func step(_ way: Int) -> Bool {
-        let stops: [Focus] = (look.isPage ? [] : [.title]) + shown.map { .todo($0.id) }
-        guard let focus, let index = stops.firstIndex(of: focus), stops.indices.contains(index + way) else { return false }
-        self.focus = stops[index + way]
+        let stops: [Caret.Focus] = (takesName ? [.title] : []) + shown.map { .todo($0.id) }
+        guard let focus = caret.focus, let index = stops.firstIndex(of: focus), stops.indices.contains(index + way) else { return false }
+        caret.focus = stops[index + way]
         return true
     }
 
-    /// Backspace: takes the line in focus away when it is blank, and goes to the end of the one before it.
+    /// Backspace: takes the to-do the caret is in away when it is blank, and goes to the end of the one before it.
     func backspace() -> Bool {
-        guard case .todo(let id) = focus, let todo = sheet.todos.first(where: { $0.id == id }), todo.text.isEmpty else { return false }
+        guard case .todo(let id) = caret.focus, let todo = sheet.todos.first(where: { $0.id == id }), todo.text.isEmpty else { return false }
         if todo != sheet.todos.last {
             remove(id)
         } else if let before = sheet.todos.dropLast().last {
-            focus = .todo(before.id)
+            caret.focus = .todo(before.id)
         }
         return true
     }

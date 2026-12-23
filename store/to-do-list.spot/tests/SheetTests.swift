@@ -1,7 +1,7 @@
 import SwiftUI
 import XCTest
 
-final class NoteTests: XCTestCase {
+final class SheetTests: XCTestCase {
     private func sheet(_ words: String...) -> Sheet {
         Sheet(made: Date(timeIntervalSince1970: 1_798_000_000), todos: words.map { Todo(text: $0) } + [Todo()])
     }
@@ -12,32 +12,32 @@ final class NoteTests: XCTestCase {
         XCTAssertEqual(sheet().date(in: Locale(identifier: "uk")).first?.isUppercase, true)
     }
 
-    func testASheetKeepsTheDateItWasMadeOnAfterItIsSavedAndRead() throws {
+    @MainActor func testASheetKeepsTheDateItWasMadeOnAfterItIsSavedAndRead() throws {
         let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
         let file = folder.appendingPathComponent("sheets.json")
         let old = Sheet(made: Date(timeIntervalSinceNow: -40 * 86400), todos: [Todo(text: "Milk")])
-        try Sheets(all: [old]).save(to: file)
+        SheetsFile(file).save([old])
 
-        let read = try XCTUnwrap(Sheets.read(file).all.first)
+        let read = try XCTUnwrap(SheetsFile(file).read().first)
 
         XCTAssertEqual(read.date(), old.date())
         XCTAssertNotEqual(read.date(), Sheet(made: Date()).date())
     }
 
-    func testWritingOnTheLastLineLeavesABlankOneAfterIt() {
+    func testWritingInTheLastTodoLeavesABlankOneAfterIt() {
         var sheet = sheet()
         XCTAssertNil(sheet.write("Milk", in: sheet.todos[0].id))
         XCTAssertEqual(sheet.todos.map(\.text), ["Milk", ""])
     }
 
-    func testPastedLinesBecomeLinesAndTheLastTakesTheCaret() {
+    func testPastedLinesBecomeTodosAndTheLastTakesTheCaret() {
         var sheet = sheet("Milk")
         let next = sheet.write("Milk\n\n  Bread\nTea", in: sheet.todos[0].id)
         XCTAssertEqual(sheet.todos.map(\.text), ["Milk", "Bread", "Tea", ""])
         XCTAssertEqual(next, sheet.todos[2].id)
     }
 
-    func testReturnOpensOneBlankLineAndNoSecondOne() {
+    func testReturnOpensOneBlankTodoAndNoSecondOne() {
         var sheet = sheet("Milk", "Bread")
         let next = sheet.next(after: sheet.todos[0].id)
         XCTAssertEqual(sheet.todos.map(\.text), ["Milk", "", "Bread", ""])
@@ -46,14 +46,14 @@ final class NoteTests: XCTestCase {
         XCTAssertNil(sheet.next(after: sheet.todos[1].id))
     }
 
-    func testRemovingALineGivesTheOneBeforeIt() {
+    func testRemovingATodoGivesTheOneBeforeIt() {
         var sheet = sheet("Milk", "Bread", "Tea")
         sheet.tick(sheet.todos[1].id)
         XCTAssertEqual(sheet.remove(sheet.todos[2].id), sheet.todos[1].id)
         XCTAssertEqual(sheet.todos.map(\.text), ["Milk", "Bread", ""])
     }
 
-    func testADoneLineStaysDoneAsThePersonRewritesItAndTheLineAfterItIsOpen() {
+    func testADoneTodoStaysDoneAsThePersonRewritesItAndTheOneAfterItIsOpen() {
         var sheet = sheet("Milk")
         sheet.tick(sheet.todos[0].id)
         _ = sheet.write("Milk and bread", in: sheet.todos[0].id)
@@ -65,7 +65,7 @@ final class NoteTests: XCTestCase {
         XCTAssertEqual(sheet.todos.map(\.done), [false])
     }
 
-    func testABlankLineTakesNoTickAndLeavesWhenThePersonDoes() {
+    func testABlankTodoTakesNoTickAndLeavesWhenThePersonDoes() {
         var sheet = sheet("Milk", " ", "Bread")
         sheet.tick(sheet.todos[1].id)
         XCTAssertEqual(sheet.doneCount, 0)
@@ -73,15 +73,15 @@ final class NoteTests: XCTestCase {
         XCTAssertEqual(sheet.todos.map(\.text), ["Milk", "Bread", ""])
     }
 
-    func testAPileReadsAsItWasSavedAndAnUnreadableOneIsKeptAside() throws {
+    @MainActor func testSheetsReadAsTheyWereSavedAndAnUnreadableFileIsKeptAside() throws {
         let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
         let file = folder.appendingPathComponent("sheets.json")
-        XCTAssertEqual(Sheets.read(file), Sheets())
-        let sheets = Sheets(all: [sheet("Milk")])
-        try sheets.save(to: file)
-        XCTAssertEqual(Sheets.read(file), sheets)
+        XCTAssertEqual(SheetsFile(file).read(), [])
+        let sheets = [sheet("Milk")]
+        SheetsFile(file).save(sheets)
+        XCTAssertEqual(SheetsFile(file).read(), sheets)
         try Data("{".utf8).write(to: file)
-        XCTAssertEqual(Sheets.read(file), Sheets())
+        XCTAssertEqual(SheetsFile(file).read(), [])
         XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("sheets.unread.json"), encoding: .utf8), "{")
     }
 
@@ -122,7 +122,7 @@ final class NoteTests: XCTestCase {
         XCTAssertFalse(sheet.tick(sheet.todos[1].id))
     }
 
-    func testALongListTakesANewColumnAndNoLineLiesPastTheHeight() {
+    func testALongListTakesANewColumnAndNoTodoLiesPastTheHeight() {
         let places = Columns.places(of: Array(repeating: 24, count: 50), width: 200, gap: 20, tallest: 500)
         XCTAssertEqual(places.size, CGSize(width: 640, height: 480))
         XCTAssertEqual(places.corners[20], CGPoint(x: 220, y: 0))
@@ -136,16 +136,21 @@ final class NoteTests: XCTestCase {
         XCTAssertEqual(Spread.grown(old.offsetBy(dx: 0, dy: -80), from: old, in: screen).minY, -30)
     }
 
-    func testSheetsKeptByTheFirstVersionStillRead() throws {
+    @MainActor func testSheetsKeptByTheFirstVersionStillRead() throws {
         let kept = #"{"notes":[{"id":"7F793C09-09F2-46B7-BB70-59A628B6894A","title":"","made":803000000,"place":[1440,1060],"lines":[{"id":"E0ED305A-BD5E-4E28-9A7D-AF1A48277494","text":"Milk","done":true}]}]}"#
-        let sheet = try XCTUnwrap(JSONDecoder().decode(Sheets.self, from: Data(kept.utf8)).all.first)
+        let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("sheets.json")
+        try Data(kept.utf8).write(to: file)
+        let sheet = try XCTUnwrap(SheetsFile(file).read().first)
         XCTAssertEqual(sheet.todos.map(\.text), ["Milk"])
         XCTAssertEqual(sheet.place, CGPoint(x: 1440, y: 1060))
-        XCTAssertEqual(try JSONSerialization.jsonObject(with: JSONEncoder().encode(Sheets(all: [sheet]))) as? NSDictionary, try JSONSerialization.jsonObject(with: Data(kept.utf8)) as? NSDictionary)
+        SheetsFile(file).save([sheet])
+        XCTAssertEqual(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? NSDictionary, try JSONSerialization.jsonObject(with: Data(kept.utf8)) as? NSDictionary)
     }
 
     /// A field measures its words narrower than it draws them, so words that just fit once took the height of two lines.
-    @MainActor func testAnItemIsAsTallAsItsWordsOnEachLook() {
+    @MainActor func testATodoIsAsTallAsItsWordsOnEachLook() {
         for look in Look.allCases {
             for length in 20...60 {
                 let words = String("Think about job and money strategy, then call the bank again".prefix(length))
@@ -163,7 +168,7 @@ final class NoteTests: XCTestCase {
     @MainActor func testAPageOfACalendarTakesNoNameAndTheOtherLooksDo() {
         for look in Look.allCases {
             let state = SheetState(sheet: sheet("Milk"), look: look)
-            state.focus = .todo(state.sheet.todos[0].id)
+            state.caret.focus = .todo(state.sheet.todos[0].id)
             XCTAssertEqual(state.step(-1), look != .calendar, look.rawValue)
         }
     }
@@ -171,17 +176,17 @@ final class NoteTests: XCTestCase {
     /// The Mac gives a window that comes up its first field to write in, which would pale the date.
     @MainActor func testASheetLaidOnTheDesktopHoldsNoCaretUntilThePersonWrites() throws {
         let file = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent("\(UUID().uuidString)/sheets.json")
-        try Sheets(all: [sheet("Milk")]).save(to: file)
+        SheetsFile(file).save([sheet("Milk")])
         let desk = Desk(file: file)
         desk.lay()
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
         let window = try XCTUnwrap(desk.windows.first)
-        XCTAssertNil(window.state.focus)
+        XCTAssertNil(window.state.caret.focus)
         XCTAssertFalse(window.firstResponder is NSTextView)
         window.close()
     }
 
-    @MainActor func testABlankLineShowsOnlyOnAnEmptySheetOrWhileThePersonWritesInIt() {
+    @MainActor func testABlankTodoShowsOnlyOnAnEmptySheetOrWhileThePersonWritesInIt() {
         let empty = SheetState(sheet: sheet(), look: .macos)
         XCTAssertEqual(empty.shown.count, 1)
 
@@ -192,7 +197,7 @@ final class NoteTests: XCTestCase {
         state.write("Bread", in: state.sheet.todos[1].id)
         XCTAssertEqual(state.shown.map(\.text), ["Milk", "Bread"])
         XCTAssertFalse(state.step(1))
-        state.focus = nil
+        state.caret.focus = nil
         XCTAssertEqual(state.shown.map(\.text), ["Milk", "Bread"])
     }
 
@@ -202,7 +207,7 @@ final class NoteTests: XCTestCase {
         window.orderFrontRegardless()
         window.write()
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
-        window.state.focus = .title
+        window.state.caret.focus = .title
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
         let field = try XCTUnwrap(window.firstResponder as? NSTextView)
         for letter in "My very long name of a list that never ends" {
@@ -215,7 +220,7 @@ final class NoteTests: XCTestCase {
     }
 
     /// A field selects its words when a key ends it or moves to it, which shows as a flash.
-    @MainActor func testNoKeySelectsTheWordsOfALine() throws {
+    @MainActor func testNoKeySelectsTheWordsOfATodo() throws {
         var kept = sheet("Milk", "Bread")
         kept.tick(kept.todos[1].id)
         let window = SheetWindow(state: SheetState(sheet: kept, look: .calendar))
@@ -235,16 +240,16 @@ final class NoteTests: XCTestCase {
             wait()
         }
         wait()
-        window.state.focus = .todo(kept.todos[1].id)
+        window.state.caret.focus = .todo(kept.todos[1].id)
         wait()
         isWatching = true
-        XCTAssertEqual((window.firstResponder as? NSTextView)?.string, "Bread", "a done line takes the caret")
+        XCTAssertEqual((window.firstResponder as? NSTextView)?.string, "Bread", "a done to-do takes the caret")
         try press(36, "\r")
-        XCTAssertEqual(window.state.focus, .todo(try XCTUnwrap(window.state.sheet.todos.last).id))
+        XCTAssertEqual(window.state.caret.focus, .todo(try XCTUnwrap(window.state.sheet.todos.last).id))
         try press(126, "\u{F700}")
-        XCTAssertEqual(window.state.focus, .todo(kept.todos[1].id))
+        XCTAssertEqual(window.state.caret.focus, .todo(kept.todos[1].id))
         try press(126, "\u{F700}")
-        XCTAssertEqual(window.state.focus, .todo(kept.todos[0].id))
+        XCTAssertEqual(window.state.caret.focus, .todo(kept.todos[0].id))
         XCTAssertEqual(selected, [])
         window.close()
     }
@@ -264,23 +269,23 @@ final class NoteTests: XCTestCase {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
     }
 
-    @MainActor private func written(_ sheet: Sheet, _ look: Look, in line: Int) -> SheetWindow {
+    @MainActor private func written(_ sheet: Sheet, _ look: Look, in index: Int) -> SheetWindow {
         let window = SheetWindow(state: SheetState(sheet: sheet, look: look))
         window.orderFrontRegardless()
         window.write()
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
-        window.state.focus = .todo(sheet.todos[line].id)
+        window.state.caret.focus = .todo(sheet.todos[index].id)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
         return window
     }
 
-    @MainActor func testReturnOnTheLastItemAddsABlankOneThatTakesTheNextLetter() throws {
+    @MainActor func testReturnOnTheLastTodoAddsABlankOneThatTakesTheNextLetter() throws {
         for look in Look.allCases {
             let window = written(sheet("Milk", "Bread"), look, in: 1)
             for (letter, count) in [("a", 3), ("b", 4)] {
                 try press(36, "\r", in: window)
                 XCTAssertEqual(window.state.shown.last?.text, "", "\(look)")
-                XCTAssertEqual(window.state.focus, .todo(try XCTUnwrap(window.state.sheet.todos.last).id), "\(look)")
+                XCTAssertEqual(window.state.caret.focus, .todo(try XCTUnwrap(window.state.sheet.todos.last).id), "\(look)")
                 try press(0, letter, in: window)
                 XCTAssertEqual(window.state.sheet.written.count, count, "\(look)")
                 XCTAssertEqual(window.state.sheet.written.last?.text, letter, "\(look)")
@@ -290,13 +295,13 @@ final class NoteTests: XCTestCase {
         }
     }
 
-    @MainActor func testErasingAnItemPutsTheCaretAtTheEndOfTheOneBefore() throws {
+    @MainActor func testErasingATodoPutsTheCaretAtTheEndOfTheOneBefore() throws {
         for look in Look.allCases {
-            for line in [1, 2] {
-                let window = written(sheet("Milk", "a", "b"), look, in: line), before = window.state.sheet.todos[line - 1]
+            for index in [1, 2] {
+                let window = written(sheet("Milk", "a", "b"), look, in: index), before = window.state.sheet.todos[index - 1]
                 try press(51, "\u{7f}", in: window)
                 try press(51, "\u{7f}", in: window)
-                XCTAssertEqual(window.state.focus, .todo(before.id), "\(look)")
+                XCTAssertEqual(window.state.caret.focus, .todo(before.id), "\(look)")
                 let text = try XCTUnwrap(window.firstResponder as? NSTextView, "\(look)")
                 XCTAssertEqual(text.string, before.text, "\(look)")
                 XCTAssertEqual(text.selectedRange().location, before.text.count, "\(look)")
@@ -305,29 +310,29 @@ final class NoteTests: XCTestCase {
         }
     }
 
-    /// SwiftUI loses the caret at times when lines come and go under it.
-    @MainActor func testACaretThatIsLostOrAstrayGoesBackToItsLine() {
-        let state = SheetState(sheet: sheet("Milk"), look: .sticker), line = SheetState.Focus.todo(state.sheet.todos[0].id)
-        state.focus = line
-        XCTAssertTrue(state.hear(.title), "it went astray on its way")
-        XCTAssertFalse(state.hear(line))
-        XCTAssertTrue(state.hear(nil), "it was lost")
-        XCTAssertEqual(state.focus, line)
-        XCTAssertFalse(state.hear(line))
-        XCTAssertFalse(state.hear(.title), "the person clicked the name")
-        XCTAssertEqual(state.focus, .title)
+    /// SwiftUI loses the caret at times when to-dos come and go under it.
+    @MainActor func testACaretThatIsLostOrAstrayGoesBackToItsTodo() {
+        let state = SheetState(sheet: sheet("Milk"), look: .sticker), todo = Caret.Focus.todo(state.sheet.todos[0].id)
+        state.caret.focus = todo
+        XCTAssertTrue(state.caret.hear(.title), "it went astray on its way")
+        XCTAssertFalse(state.caret.hear(todo))
+        XCTAssertTrue(state.caret.hear(nil), "it was lost")
+        XCTAssertEqual(state.caret.focus, todo)
+        XCTAssertFalse(state.caret.hear(todo))
+        XCTAssertFalse(state.caret.hear(.title), "the person clicked the name")
+        XCTAssertEqual(state.caret.focus, .title)
     }
 
     @MainActor func testReturnWithNoCaretWritesAtTheEnd() {
         let state = SheetState(sheet: sheet("Milk"), look: .sticker)
         state.enter()
-        XCTAssertEqual(state.focus, .todo(state.sheet.todos[1].id))
+        XCTAssertEqual(state.caret.focus, .todo(state.sheet.todos[1].id))
     }
 
     @MainActor func testSheetsInFrontStayThereWhenOneIsDeletedUntilThePersonTurnsElsewhere() throws {
         let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
         let file = folder.appendingPathComponent("sheets.json")
-        try Sheets(all: [Sheet(made: Date()), Sheet(made: Date()), Sheet(made: Date())]).save(to: file)
+        SheetsFile(file).save([Sheet(made: Date()), Sheet(made: Date()), Sheet(made: Date())])
         func wait() { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.4)) }
         let desk = Desk(file: file)
         defer { desk.windows.forEach { $0.close() } }
@@ -342,7 +347,7 @@ final class NoteTests: XCTestCase {
 
         XCTAssertEqual(desk.windows.map(\.level), [.floating, .floating])
         XCTAssertEqual(desk.windows.filter(\.isKeyWindow).count, 1)
-        XCTAssertEqual(desk.windows.compactMap(\.state.focus), [], "no sheet takes the caret by itself")
+        XCTAssertEqual(desk.windows.compactMap(\.state.caret.focus), [], "no sheet takes the caret by itself")
 
         let elsewhere = NSPanel(contentRect: CGRect(x: -3000, y: 0, width: 50, height: 50), styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false)
         elsewhere.isReleasedWhenClosed = false
@@ -365,7 +370,7 @@ final class NoteTests: XCTestCase {
     @MainActor func testSettingsChangeOnlyTheSheetsWithNoLookOfTheirOwn() throws {
         let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
         let file = folder.appendingPathComponent("sheets.json")
-        try Sheets(all: [sheet("Milk"), sheet("Bread")]).save(to: file)
+        SheetsFile(file).save([sheet("Milk"), sheet("Bread")])
         let desk = Desk(file: file)
         desk.wear(.openspot)
         desk.windows[0].state.wear(.calendar)
@@ -389,9 +394,39 @@ final class NoteTests: XCTestCase {
             XCTAssertEqual(window.state.look, look)
             XCTAssertEqual(try command(21), look == .sticker || look == .calendar, "\(look)")
             XCTAssertEqual(window.state.color, look == .sticker || look == .calendar ? .pink : nil)
-            XCTAssertEqual(window.state.focus, .todo(window.state.sheet.todos[0].id), "the caret stays, \(look)")
+            XCTAssertEqual(window.state.caret.focus, .todo(window.state.sheet.todos[0].id), "the caret stays, \(look)")
         }
         window.close()
+    }
+
+    /// The menu shows a key for each command, so the window must answer the same one.
+    @MainActor func testEachCommandOfASheetAnswersItsKeyAndNoTwoShareOne() throws {
+        let codes: [Character: UInt16] = ["n": 45, "l": 37, "1": 18, "2": 19, "3": 20, "4": 21, "5": 23, "6": 22]
+        for look in Look.allCases {
+            let commands = SheetCommand.all(in: look)
+            XCTAssertEqual(Set(commands.map { $0.key(in: look) }).count, commands.count, "\(look)")
+            for command in commands {
+                let pressed = SheetWindow(state: SheetState(sheet: sheet("Milk"), look: look)), chosen = SheetState(sheet: pressed.state.sheet, look: look)
+                var acts: [[SheetAct]] = [[], []]
+                pressed.state.tell = { acts[0].append($0) }
+                chosen.tell = { acts[1].append($0) }
+                let code = try XCTUnwrap(codes[command.key(in: look)], "\(command)")
+                XCTAssertTrue(pressed.edits(try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code))), "\(command)")
+                command.run(on: chosen)
+                XCTAssertFalse(acts[1].isEmpty, "\(command)")
+                XCTAssertEqual(acts[0], acts[1], "\(command)")
+                XCTAssertEqual(pressed.state.sheet, chosen.sheet, "\(command) on \(look)")
+            }
+        }
+    }
+
+    /// Settings hands a look over by its name, and shows its picture by the same one.
+    func testSettingsOffersEachLookByItsNameAndPicture() throws {
+        let spot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let settings = try String(contentsOf: spot.appendingPathComponent("spot.toml"), encoding: .utf8)
+        let options = try XCTUnwrap(settings.firstMatch(of: #/look = .*options = \[(.*?)\]/#)).1.split(separator: ", ").map { $0.trimmingCharacters(in: ["\""]) }
+        XCTAssertEqual(options, Look.allCases.map(\.rawValue))
+        for look in options { XCTAssertTrue(FileManager.default.fileExists(atPath: spot.appendingPathComponent("pictures/\(look).jpg").path), look) }
     }
 
     func testASheetKeepsItsColorAcrossTheLooksThatComeInIt() {
@@ -408,7 +443,7 @@ final class NoteTests: XCTestCase {
         let file = folder.appendingPathComponent("sheets.json"), room = try XCTUnwrap(NSScreen.main).visibleFrame
         var low = sheet("Milk")
         low.place = CGPoint(x: room.maxX - 100, y: room.minY + 100)
-        try Sheets(all: [low]).save(to: file)
+        SheetsFile(file).save([low])
         let desk = Desk(file: file), window = desk.windows[0]
         defer { window.close() }
         desk.lay()
@@ -425,11 +460,11 @@ final class NoteTests: XCTestCase {
             let window = written(sheet("Milk", "Bread"), look, in: 1)
             let row = try XCTUnwrap(firstBox(in: window), "\(look)")
             for isDone in [true, false] {
-                window.state.focus = .todo(window.state.sheet.todos[1].id)
+                window.state.caret.focus = .todo(window.state.sheet.todos[1].id)
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
                 try click(row.x, row.y, in: window)
                 XCTAssertEqual(window.state.sheet.todos[0].done, isDone, "\(look)")
-                XCTAssertNil(window.state.focus, "\(look)")
+                XCTAssertNil(window.state.caret.focus, "\(look)")
                 XCTAssertFalse(window.firstResponder is NSTextView, "\(look)")
             }
             window.close()
@@ -448,7 +483,7 @@ final class NoteTests: XCTestCase {
         window.close()
     }
 
-    /// From near the edge of the paper to just before the words, and as high as the line.
+    /// From near the edge of the paper to just before the words, and as high as the to-do.
     @MainActor func testABoxAnswersAClickInAllTheRoomBesideItsWords() throws {
         for look in Look.allCases {
             let window = written(sheet("Milk", "Bread"), look, in: 1)
@@ -463,7 +498,7 @@ final class NoteTests: XCTestCase {
         }
     }
 
-    /// The middle of the first line at its box, found by the field beside it.
+    /// The middle of the first to-do at its box, found by the field beside it.
     @MainActor private func firstBox(in window: SheetWindow) -> CGPoint? {
         func fields(_ view: NSView) -> [NSTextField] { ((view as? NSTextField).map { [$0] } ?? []) + view.subviews.flatMap(fields) }
         guard let content = window.contentView, let field = fields(content).first(where: { $0.stringValue == "Milk" }) else { return nil }
