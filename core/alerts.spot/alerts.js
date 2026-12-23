@@ -515,19 +515,34 @@ function answerButtons(alert, parent, place) {
   return alert.form ? [...blocks, answerBlock(alert, parent, place)] : blocks
 }
 
-/** The kinds of block that the view of an alert takes, since `openspot.blocks` keeps no order of keys. */
-const viewKinds = ["button", "picture", "number", "text", "box"]
+/** The blocks that the view of an alert takes, each with the keys that change only its look, so a sender's block runs nothing. */
+const viewKeys = {
+  button: ["title", "icon", "confirm"],
+  picture: ["value"],
+  number: ["title", "detail", "value", "max", "unit", "display", "variant", "add", "keep", "color"],
+  text: ["title", "detail", "icon", "value", "color"],
+  box: ["role"],
+}
+
+/** The keys of a field and of an option that the form of an alert takes. */
+const fieldKeys = ["title", "value", "type", "variant", "min", "max", "placeholder", "required", "readonly", "class"]
+const optionKeys = ["title", "value", "icon", "color"]
+
+/** The keys of a sender's block that Alerts takes. */
+function taken(block, keys) {
+  return Object.fromEntries(Object.entries(block).filter(([key]) => keys.includes(key)))
+}
 
 /** The sender's own view of an alert, its ids made its own, with each of its buttons answering by its key. */
 function ownView(alert, parent, place) {
   const id = idAt(place, alert)
   const buttons = Object.fromEntries(alert.buttons.map((button) => [button.id, button]))
   const blocks = openspot.blocks(alert.view).flatMap((block) => {
-    const kind = viewKinds.find((word) => block[word] !== undefined)
-    const { [kind]: name, parent: inner, ...rest } = block
-    const own = { [kind]: `${id}.${name}`, parent: inner ? `${id}.${inner}` : parent, ...rest }
+    const kind = Object.keys(viewKeys).find((word) => block[word] !== undefined)
+    if (!kind) return []
+    const own = { [kind]: `${id}.${block[kind]}`, parent: block.parent ? `${id}.${block.parent}` : parent, ...taken(block, ["class", ...viewKeys[kind]]) }
     if (kind !== "button") return [own]
-    const button = buttons[name]
+    const button = buttons[block.button]
     if (waitsForPage(alert, button, place)) return []
     return [{ ...own, shortcut: place.keys[button.role], ...buttonData(alert, button, place) }]
   })
@@ -626,13 +641,15 @@ function fieldBlocks(alert) {
   const id = alert.key
   return openspot.blocks(alert.form).flatMap((block) => {
     if (block.field !== undefined) {
-      const { field, parent: _, ...rest } = block
+      const field = block.field
+      const rest = taken(block, fieldKeys)
       const value = alert.draft[field] ?? rest.value
       const label = rest.type === "bool" ? [] : [{ text: `${id}.label.${field}`, class: "font-detail text-secondary", value: rest.title || field }]
       return [...label, { field: `${id}.field.${field}`, ...rest, value, action: "draft" }]
     }
     if (block.option !== undefined && block.parent !== undefined) {
-      const { option, parent: field, ...rest } = block
+      const { option, parent: field } = block
+      const rest = taken(block, optionKeys)
       return [{ option: `${id}.option.${field}.${option}`, parent: `${id}.field.${field}`, ...rest, value: rest.value ?? option }]
     }
     return []
