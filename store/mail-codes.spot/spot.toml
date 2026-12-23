@@ -10,7 +10,10 @@ places = ["card"]
 [uses]
 clipboard = "Copies a code, and keeps it out of your clipboard history."
 timer = "Erases each code after 10 minutes."
-browser = "Opens the page where you confirm a forward from Gmail."
+
+[uses.browser]
+"mail.google.com" = "Opens the page where you confirm a forward from Gmail."
+"mail-settings.google.com" = "Opens the page where you confirm a forward from Gmail."
 
 [on]
 "openspot.panel.open" = true

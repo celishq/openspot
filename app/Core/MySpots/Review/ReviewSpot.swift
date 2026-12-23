@@ -49,12 +49,13 @@ public struct ReviewSpot: Equatable, Sendable {
         let isUnchecked = lacksTools && !spot.needsCompile
         let reach = SpotReach(joining: scan.scripts.map { SpotReach(spot: $0, drawsUnchecked: isUnchecked) })
         level = reach.level
-        let listed = scan.scripts.compactMap { $0.listed[.network] }
-        let sites = listed.isEmpty ? nil : listed.reduce(into: [String: String]()) { all, own in all.merge(own) { kept, _ in kept } }
+        let sites = Self.listed(.network, in: scan.scripts)
+        let pages = Self.listed(.browser, in: scan.scripts)
         let installedSites = Set(manifests.flatMap { ($0.1.listed[.network] ?? [:]).keys })
+        let installedPages = Set(manifests.flatMap { ($0.1.listed[.browser] ?? [:]).keys })
         let installedRemoteHosts = Set(manifests.compactMap { $0.1.remoteSpot?.host })
         let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
-        let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
+        let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + (pages ?? [:]).keys.sorted().filter { !installedPages.contains($0) }.map { "opens pages of \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
         let found = CodeFind.finds(in: spot, uses: Set(uses), id: primary.id)
         let canAlso = found.map { $0.line.replacingOccurrences(of: "`", with: "") }
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
@@ -69,7 +70,7 @@ public struct ReviewSpot: Equatable, Sendable {
             ReviewLine(section: .runsOn, words: remoteSpots.map(\.host)),
             ReviewLine(section: .uses, words: uses.isEmpty ? [] : [uses.map(\.rawValue).joined(separator: ", ")]),
             ReviewLine(section: .permissions, words: asks),
-            ReviewLine(section: .sendsTo, words: (sites ?? [:]).keys.sorted()),
+            ReviewLine(section: .sendsTo, words: Set((sites ?? [:]).keys).union((pages ?? [:]).keys).sorted()),
             ReviewLine(section: .authorizes, words: hosts.map(\.text)),
             ReviewLine(section: .draws, words: drawing),
             ReviewLine(section: .binds, words: bindings.map(\.shown)),
@@ -83,11 +84,14 @@ public struct ReviewSpot: Equatable, Sendable {
         warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
         let isFull = uses.contains(.fullAccess) || reach.isFull
         let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+            + (reach.readsChannels ? [CanDoFact("channels", symbol: "paperplane", words: "Messages of the channels you pick", row: .reads)] : [])
         let reached = isFull ? [] : remoteSpots.map { CanDoFact("remote.\($0.host)", symbol: "server.rack", words: $0.host, detail: "Runs this spot, and gets what you give it.", row: .sends) }
             + uses.filter { $0.row == .sends }.flatMap { use in
-                use == .network && sites != nil
-                    ? (sites ?? [:]).sorted { $0.key < $1.key }.map { CanDoFact("site.\($0.key)", symbol: "network", words: $0.key, detail: $0.value.isEmpty ? nil : $0.value, row: .sends) }
-                    : [CanDoFact(use: use, reason: reasons[use])]
+                switch use {
+                case .network where sites != nil: Self.sites(sites, as: "site", symbol: "network")
+                case .browser where pages != nil: Self.sites(pages, as: "page", symbol: use.symbol)
+                default: [CanDoFact(use: use, reason: reasons[use])]
+                }
             }
             + hosts.map { CanDoFact("signed-in.\($0.text)", symbol: "person.badge.key", words: "\($0.text), signed in as you", detail: authorizedHosts[$0].flatMap { $0.isEmpty ? nil : $0 }, row: .sends) }
         let everything = isFull ? [
@@ -96,6 +100,7 @@ public struct ReviewSpot: Equatable, Sendable {
         ] : []
         let running = ran.map { CanDoFact($0.subject, symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
         let also = uses.filter { $0.row == .also && $0 != .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+            + (reach.readsChannels && !isFull ? [CanDoFact("channels.answer", symbol: "arrowshape.turn.up.left", words: "Answers the messages of those channels")] : [])
             + (needs.isEmpty ? [] : [CanDoFact("needs-tools", symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (drawing.isEmpty || !isUnchecked || isFull ? [] : [CanDoFact("draws-unchecked", symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])
             + bindings.map { CanDoFact("binds.\($0.binding.spot)", symbol: "link", words: "Calls the spot \($0.binding.spot)" + ($0.isMissing ? Self.missing : "")) }
@@ -186,6 +191,15 @@ public struct ReviewSpot: Equatable, Sendable {
             let isMissing = folder != nil && !own.contains(binding.spot) && ![folder, core].compactMap { $0 }.contains { SpotID(binding.spot).file(in: $0) != nil }
             return (binding, binding.line + (isMissing ? missing : ""), isMissing)
         }
+    }
+
+    private static func listed(_ use: SpotUse, in scripts: [Spot]) -> [String: String]? {
+        let listed = scripts.compactMap { $0.listed[use] }
+        return listed.isEmpty ? nil : listed.reduce(into: [:]) { all, own in all.merge(own) { kept, _ in kept } }
+    }
+
+    private static func sites(_ sites: [String: String]?, as subject: String, symbol: String) -> [CanDoFact] {
+        (sites ?? [:]).sorted { $0.key < $1.key }.map { CanDoFact("\(subject).\($0.key)", symbol: symbol, words: $0.key, detail: $0.value.isEmpty ? nil : $0.value, row: .sends) }
     }
 
     private static func folders(_ folders: [String]) -> [CanDoFact] {
