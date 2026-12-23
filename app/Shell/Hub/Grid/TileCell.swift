@@ -12,8 +12,8 @@ final class TileCell: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
-        layer?.addSublayer(words)
         layer?.addSublayer(card)
+        layer?.addSublayer(words)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
     }
@@ -26,7 +26,7 @@ final class TileCell: NSView {
         true
     }
 
-    func show(_ next: TilePicture<TileDrawing>, at frame: CGRect) {
+    func show(_ next: TilePicture<TileLabel>, at frame: CGRect) {
         let drawn = next.subject
         if drawn.tile != tile {
             tile = drawn.tile
@@ -46,11 +46,11 @@ final class TileCell: NSView {
         words.contents = next.image
     }
 
-    func show(_ image: TilePicture<TileCard>?, stage: CGSize) {
+    func show(_ image: TilePicture<TileCard>?, area: CGSize) {
         card.contents = image?.image
         guard let image else { return }
         let grown = CGSize(width: image.size.width.rounded(.up), height: image.size.height.rounded(.up))
-        card.frame = CGRect(x: 0, y: 0, width: grown.width * stage.width / image.size.width, height: grown.height * stage.height / image.size.height)
+        card.frame = CGRect(x: 0, y: 0, width: grown.width * area.width / image.size.width, height: grown.height * area.height / image.size.height)
     }
 
     override func accessibilityPerformPress() -> Bool {

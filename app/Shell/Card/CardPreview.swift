@@ -8,14 +8,16 @@ struct CardPreview: View {
     var scale: CGFloat?
     var state: SpotState?
     let pictureTimes: [String: Double]
+    let isBare: Bool
 
-    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil, pictureTimes: [String: Double] = [:]) {
+    init(spot: Spot, face: ViewTree, size: SpotSize, scale: CGFloat? = nil, state: SpotState? = nil, pictureTimes: [String: Double] = [:], isBare: Bool = false) {
         self.spot = spot
         self.face = face
         self.size = size
         self.scale = scale
         self.state = state
         self.pictureTimes = pictureTimes
+        self.isBare = isBare
     }
 
     init(spot: Spot, card: SampleCard, scale: CGFloat?) {
@@ -30,9 +32,9 @@ struct CardPreview: View {
             .environment(\.spotIsOnSolid, isSolid)
             .padding(isDrawn ? 0 : SpotTokens.padding)
             .frame(width: frame.width, height: frame.height)
-            .background(SpotTheme.ink.opacity(isSolid ? 0 : SpotTheme.fill), in: shape)
+            .background(SpotTheme.ink.opacity(isSolid || isBare ? 0 : SpotTheme.fill), in: shape)
             .background { if isSolid { shape.fill(SpotTheme.solid) } }
-            .spotGlass(!isSolid, in: shape)
+            .spotGlass(!isSolid && !isBare, in: shape)
             .environment(\.spotIsShown, true)
             .scaleEffect(scale(of: frame))
             .frame(width: frame.width * scale(of: frame), height: frame.height * scale(of: frame))
@@ -40,7 +42,7 @@ struct CardPreview: View {
     }
 
     private var isSolid: Bool {
-        state?.isActive == true
+        state?.isActive == true && !isBare
     }
 
     private func scale(of frame: CGSize) -> CGFloat {
