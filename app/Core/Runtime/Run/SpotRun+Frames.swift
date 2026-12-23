@@ -97,7 +97,7 @@ extension SpotRun {
     }
 
     func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: Data) -> Bool {
-        let lines = Frame(text: text, kinds: spot.kinds)
+        let lines = Frame(text: text, kinds: spot.kinds, pictures: spot.pictureReach)
         guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true
         if query == list.query {

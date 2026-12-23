@@ -96,7 +96,9 @@ enum AttachmentCall: NounCall {
     private static let notes = ["title", "app", "icon"]
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 
-    private static func add(_ fields: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
+    private static func add(_ given: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
+        let reach = caller.spot.pictureReach
+        let fields = reach.admitted(given)
         let title = fields.last { $0.key == "title" }?.value
         let app = fields.last { $0.key == "app" }?.value
         let icon = Icon(text: fields.last { $0.key == "icon" }?.value)
@@ -109,7 +111,7 @@ enum AttachmentCall: NounCall {
             case .text: .text(values[0])
             case .file: .files(FileKinds.Disk().read(values))
             }
-            let value = Thing(payload, title: title, app: app, icon: icon, details: details)
+            let value = Thing(payload, title: title, app: app, icon: icon, details: reach.admitted(details))
             _ = await runs.take(SpotEffect.attachment(value, key: id ?? value.key, lasts: lasts), from: caller)
             return CommandAnswer()
         }

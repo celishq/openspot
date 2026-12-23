@@ -89,13 +89,13 @@ public struct Frame: Equatable, Sendable {
         tree.isWritten ? Set(tree.nodes.keys).subtracting(tree.listed) : []
     }
 
-    public init(text: String, kinds: [BlockKind] = BlockKind.all) {
+    public init(text: String, kinds: [BlockKind] = BlockKind.all, pictures: PictureReach = .anySite) {
         FrameParses.meter?.add()
-        self.init(grouped: Self.grouping(TextBlock.blocks(in: text)), kinds: kinds)
+        self.init(grouped: Self.grouping(pictures.admitted(TextBlock.blocks(in: text))), kinds: kinds)
     }
 
-    @concurrent static func reading(_ text: String, kinds: [BlockKind] = BlockKind.all) async -> Frame {
-        Frame(text: text, kinds: kinds)
+    @concurrent static func reading(_ text: String, kinds: [BlockKind] = BlockKind.all, pictures: PictureReach = .anySite) async -> Frame {
+        Frame(text: text, kinds: kinds, pictures: pictures)
     }
 
     init(grouped written: [TextBlock], kinds: [BlockKind]) {

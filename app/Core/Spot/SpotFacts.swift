@@ -43,6 +43,7 @@ public struct SpotFacts: Equatable, Sendable {
     public internal(set) var events: [Manifest.Event] = []
     public let settings: [Manifest.Setting]
     public internal(set) var isBuiltIn = false
+    public internal(set) var isCore = false
     public internal(set) var manifestNotes: [String] = []
     public internal(set) var unknownKeys: [String] = []
     public internal(set) var localKeys: [String] = []
