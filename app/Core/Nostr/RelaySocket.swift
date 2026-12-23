@@ -80,7 +80,7 @@ struct RelaySocket: Sendable {
             try await send(RelayFrame.signIn(event))
             while true {
                 guard case .answer(event.id, let isAccepted, let message) = try await next() else { continue }
-                guard isAccepted else { throw StoreFault.refused("\(url.host() ?? url.absoluteString) refused your sign-in: \(message)") }
+                guard isAccepted else { throw ServerFault.refused("\(url.host() ?? url.absoluteString) refused your sign-in: \(message)") }
                 return
             }
         }

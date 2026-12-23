@@ -5,7 +5,7 @@ extension SpotsModel {
         runsByID.values.map(\.spot).filter { $0.channels(in: runs.settings).contains(channel) }.sorted { $0.name < $1.name }
     }
 
-    func drop(channel id: String) async throws {
+    func remove(channel id: String) async throws {
         try channels.remove(id)
         try await swap(channel: id, for: nil)
     }

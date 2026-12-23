@@ -49,7 +49,7 @@ struct SettingCalls {
             .fixKey: (config.fixKey ?? .fix).text,
             .restore: config.restoreWithin,
             .undo: config.undoWithin,
-            .alertsServer: config.alertsServer ?? ""
+            .channelsServer: config.channelsServer ?? ""
         ]) { flag, _ in flag })
     }
 }

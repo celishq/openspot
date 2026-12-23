@@ -41,7 +41,7 @@ final class Publication: Equatable, Sendable {
         guard let key = try await account.signing(), try isSigner(key) || proof.accepts(places.account.record()?.account) else {
             throw SpotError.failed(1, "This Mac's account key didn't sign \(name) Version \(proof.version), so it can't publish it. Change the spot, then publish again.")
         }
-        guard let network = places.network else { throw StoreFault.noNetwork }
+        guard let network = places.network else { throw ServerFault.noNetwork }
         let relay = network.relay(store.relay)
         let proofHash = FileHash.hex(of: Data(proof.text.utf8))
         let held = try await relay.events(RelayFilter(kinds: [StoreRelease.kind], tags: ["x": [proofHash]]), signedIn: RelaySignIn(key: key))

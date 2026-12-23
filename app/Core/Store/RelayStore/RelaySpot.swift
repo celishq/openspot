@@ -22,7 +22,7 @@ struct RelaySpot: Equatable {
     }
 
     func fetch(network: StoreNetwork?) async throws {
-        guard let network else { throw StoreFault.noNetwork }
+        guard let network else { throw ServerFault.noNetwork }
         try await store.copy.get(listing.folder, network: network)
     }
 }

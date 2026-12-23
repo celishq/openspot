@@ -17,7 +17,7 @@ final class OpenspotServersTests: XCTestCase {
     }
 
     func testEachAddressIsTheEnvironmentsThenTheConfigsThenTheBuilds() {
-        let config = Config(text: "alerts-server = \"api.example.com\"\n\n[[stores]]\nrelay = \"wss://relay.example.com\"\nblossom = \"https://blossom.example.com\"\ndefault = true\n")
+        let config = Config(text: "channels-server = \"api.example.com\"\n\n[[stores]]\nrelay = \"wss://relay.example.com\"\nblossom = \"https://blossom.example.com\"\ndefault = true\n")
         let environment = ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_REGISTRIES": "handles.test"]
 
         let build = OpenspotServers.production.chosen(in: Config(), environment: [:])

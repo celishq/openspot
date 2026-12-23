@@ -18,7 +18,7 @@ final class MailCodesPanelTests: PanelCase {
         try await open()
         let now = Date()
         let email = GiftMessage(id: "1", kind: 14, sender: "s1", createdAt: Int(now.timeIntervalSince1970), tags: [["from", "noreply@notify.cloudflare.com"], ["subject", "Your code"]], content: "Your code is 482913.")
-        let delivery = try XCTUnwrap(model.runs.deliver(ChannelMessage(email, version: "v1", in: address, named: "Codes", expires: nil)))
+        let delivery = try XCTUnwrap(model.runs.deliver(ChannelMessage(email, version: "v1", in: address, named: "Codes")))
         let isTaken = await delivery.value
         XCTAssertTrue(isTaken)
         let toast = try XCTUnwrap(model.toasts.queue.first)
