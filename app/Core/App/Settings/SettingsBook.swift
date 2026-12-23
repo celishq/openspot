@@ -19,12 +19,17 @@ public final class SettingsBook {
     }
     public private(set) var index = SettingsIndex()
     public private(set) var page = SettingsPage.general
-    public private(set) var target: String?
+    public private(set) var target: String? {
+        didSet { if target != oldValue { settleKeyboardPage() } }
+    }
+    public private(set) var keyboardPage = KeyboardPage()
     public private(set) var recording: String?
     public internal(set) var note: SettingsNote?
     public internal(set) var shown: [String: String] = [:]
     private var clashCounts: [String: Int] = [:]
-    var pending: [String: String] = [:]
+    var pending: [String: String] = [:] {
+        didSet { if pending != oldValue { settleKeyboardPage() } }
+    }
     public private(set) var isOpen = false
     @ObservationIgnored public let keyboard = KeyboardFocus(clock: RunClock())
     @ObservationIgnored weak var model: SpotsModel?
@@ -193,7 +198,10 @@ public final class SettingsBook {
             model?.storeWatch?.wake()
         }
         if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
-        if !isIndexed { index = nextIndex }
+        if !isIndexed {
+            index = nextIndex
+            settleKeyboardPage()
+        }
         take(search: rows)
     }
 
@@ -210,8 +218,9 @@ public final class SettingsBook {
         target = row.item
     }
 
-    public var unlistedKeys: [SettingRow] {
-        rows.all.filter { $0.isSpotKey && rows.page(of: $0) == .top(.keyboard) && ($0.item == target || value(of: $0) != .unset) }
+    private func settleKeyboardPage() {
+        let next = KeyboardPage(rows: rows, spots: spots, target: target, isSet: { value(of: $0) != .unset })
+        if next != keyboardPage { keyboardPage = next }
     }
 
     public func point(at row: SettingRow) {

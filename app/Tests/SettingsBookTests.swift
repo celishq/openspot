@@ -235,9 +235,9 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(model.hub.picked, "openspot/updates/key.update")
         XCTAssertEqual(book.page, .top(.keyboard))
         XCTAssertEqual(book.target, "openspot/updates/key.update")
-        XCTAssertEqual(book.unlistedKeys.map(\.item), ["openspot/updates/key.update"])
+        XCTAssertTrue(book.keyboardPage.app.contains { $0.item == "openspot/updates/key.update" })
         model.choose(["openspot:general"])
-        XCTAssertEqual(book.unlistedKeys, [])
+        XCTAssertFalse(book.keyboardPage.app.contains { $0.item == "openspot/updates/key.update" })
     }
 
     func testAWayInToAKeyOfASpotOfTheAppLandsOnTheKeyboardPage() async throws {
