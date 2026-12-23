@@ -9,7 +9,7 @@ class=grow
 
 text=title
 parent=words
-class=font-body font-semibold truncate
+class=font-title font-semibold truncate
 value=Confirm in Gmail
 
 text=detail

@@ -142,7 +142,7 @@ function face(one, now) {
   const { title, detail, action } = row(one, now)
   return { box: "newest", class: "sheet:hidden flex-row items-center justify-between gap-2", children: [
     { box: "words", class: "grow", children: [
-      { text: "title", class: `${one.link ? "font-body font-semibold" : "font-heading font-semibold tabular-nums"} truncate`, value: title },
+      { text: "title", class: `${one.link ? "font-title font-semibold" : "font-heading font-semibold tabular-nums"} truncate`, value: title },
       { text: "detail", class: "font-detail text-secondary truncate", value: detail },
     ] },
     { button: `${one.id}.press`, class: "bg-accent shrink-0", title: one.link ? "Open" : "Copy", shortcut: "cmd+return", action },
