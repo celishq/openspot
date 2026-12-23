@@ -10,19 +10,18 @@ places = ["card"]
 app = "Sees whether its card is on the open panel, and opens its Settings."
 timeline = "Keeps each alert and how it ended."
 clipboard = "Copies the command that sends an alert."
-timer = "Ends an alert when its time runs out, and reads your channels while an alert of one asks."
-
-[uses.network]
-"api.openspot.sh" = { why = "Keeps your channels, and reads and answers their alerts.", authorize = true }
+timer = "Ends an alert when its time runs out, and sends an answer again that couldn't go out."
 
 [on]
 "openspot.panel.open" = true
 "openspot.sheet.open" = true
+"openspot.channel.message" = true
+"openspot.channel.remove" = true
 every = 60
 
 [settings]
-channels = { type = "[item]", title = "Channels", icon = "paperplane", description = "A channel lets a server, a CI job or any app send you alerts over the web. Add one, copy its command, and run it where your program runs." }
-delivery = { type = "[item]", title = "Delivery" }
+channels = { type = "[channel]", title = "Channels", icon = "paperplane", description = "Where a server, a CI job or any app sends you alerts. Copy the command of each one in Settings › Channels." }
+notify = { type = "bool", title = "Notify", icon = "bell", description = "Shows a notification when an alert comes from a channel while the panel is closed.", default = true }
 
 [events.answered]
 id = "text"
@@ -49,10 +48,11 @@ outputs.button = "text"
 inputs.id = { type = "text", required = true }
 
 [actions.expire]
-inputs.id = "text"
+inputs.alert = "text"
 inputs.due = "text"
 
-[actions.read]
+[actions.send]
+inputs.message = "text"
 
 [actions.list]
 outputs.id = "[text]"
@@ -61,14 +61,4 @@ outputs.id = "[text]"
 
 [actions.draft]
 
-[actions.channels]
-
-[actions.delivery]
-
-[actions.channel-add]
-
 [actions.copy]
-
-[actions.channel-remove]
-
-[actions.channel-notify]

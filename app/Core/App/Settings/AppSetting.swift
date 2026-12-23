@@ -34,7 +34,7 @@ enum AppSetting: String, CaseIterable {
         case .theme: "Theme"
         case .registries: "Handle registries"
         case .stores: "Stores"
-        case .alertsServer: "Alerts"
+        case .alertsServer: "Channels"
         }
     }
 
@@ -47,7 +47,7 @@ enum AppSetting: String, CaseIterable {
         case .link: "The command line tool"
         case .registries: "Domains that confirm a handle, in order, after the default"
         case .stores: "A relay lists the spots of a store, and a Blossom server holds their files. The Store shows each store in its own section"
-        case .alertsServer: "Where your channels take alerts"
+        case .alertsServer: "Where your new channels take messages"
         default: nil
         }
     }
@@ -65,7 +65,7 @@ enum AppSetting: String, CaseIterable {
         case .theme: "paintpalette"
         case .registries: "checkmark.seal"
         case .stores: "storefront"
-        case .alertsServer: "bell"
+        case .alertsServer: "tray.and.arrow.down"
         }
     }
 

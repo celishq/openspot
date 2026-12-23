@@ -32,7 +32,7 @@ Openspot
 | menu        | The list of actions that `⌘K` opens on a card, an item or an attachment.                    |
 | attachment  | What you're working on, shown beside the search field, such as the files selected in Finder. Tab hands it to a spot. |
 | alert       | What a program, such as a coding agent, asks or tells you on the Alerts card, until you answer or dismiss it. |
-| channel     | A named place of yours that takes alerts from anywhere, such as from a server or a CI job, by its token. You add and remove channels in the Settings of Alerts, and each shows on the Mac that made it. |
+| channel     | A private address of yours. What a script, a server or a phone sends there comes to the spots you choose. You add and remove channels in Settings › Channels, and each belongs to the Mac that made it. |
 | toast       | A short message under the menu bar, such as one that undoes a deletion. Click it to undo or fix what it says. |
 | peek        | A quick look at the selected item, card or attachment, which `⌘P` opens.                    |
 | Arrange     | The action that opens the Hub, where you choose which spots sit on the panel, and where.    |
@@ -71,7 +71,7 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | live media  | A video that a spot's program pipes to `openspot media play <name>`, and that its view draws with `spot.media(name)`. |
 | chop        | The picture an account signs with, in four layers: shape, body, relief and finish. It travels with each spot the account shares. |
 | `.spot` file | One signed file that holds a spot, to share it.                                            |
-| server      | A web address that Openspot reaches for a store, a handle registry or Alerts, such as `api.openspot.sh`. Settings › Developer names each one. |
+| server      | A web address that Openspot reaches for a store, a handle registry or your channels, such as `api.openspot.sh`. Settings › Developer names each one. |
 | spot server | A server that runs spots, such as `https://example.com`. You add one with `openspot server add`, and `openspot spot browse` lists its spots. |
 | authorize   | To send a request signed by your account, so its server knows it's you. A spot authorizes only to a site of its `[uses.network]` with `authorize = true`, and a read of a spot server only to one you added with Authorize as you. Not "sign in". |
 | remote spot | A spot of yours that runs on a spot server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |

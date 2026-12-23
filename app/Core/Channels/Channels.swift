@@ -7,6 +7,7 @@ public final class Channels {
     private static let firstPause: TimeInterval = 1
     private static let longestPause: TimeInterval = 60
     private static let mostOpen = 500
+    private static let unreachedCode: Int32 = 5
 
     public private(set) var all: [Channel] = []
     public private(set) var connected: Set<String> = []
@@ -91,7 +92,13 @@ public final class Channels {
             throw SpotError.failed(1, "Openspot has no message \(id). Its channel or its time is gone.")
         }
         let gift = try Gift(text, from: channel.key, to: id, answering: message.gift, at: clock.now())
-        try await ChannelLine(channel: channel, clock: clock).publish(gift.event)
+        do {
+            try await ChannelLine(channel: channel, clock: clock).publish(gift.event)
+        } catch let refusal as ChannelRefusal {
+            throw refusal
+        } catch {
+            throw SpotError.failed(Self.unreachedCode, "Openspot can't reach \(channel.server), so the answer wasn't sent.")
+        }
     }
 
     private func take(_ channel: Channel) throws {

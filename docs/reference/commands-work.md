@@ -290,7 +290,7 @@ Its address stops, what waits there goes, and each spot that took it loses it.
 Needs no use. Fails in a read. A spot answers only a message of a channel that people picked for it.
 
 Gives the sender the text, or stdin without `--text`. It ends with code 1 and says why when the message has an answer, changed,
-was taken back or ran out of time. See [Answer a message](../connect/channels.md#answer-a-message).
+was taken back or ran out of time, and with code 5 when it can't reach the server. See [Answer a message](../connect/channels.md#answer-a-message).
 
 </details>
 

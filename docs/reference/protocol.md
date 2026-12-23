@@ -207,8 +207,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `openspot.display.wake`   | `value`, the display's name.                                     |
 | `openspot.window.open`    | `value`, the app's bundle ID.                                    |
 | `openspot.window.close`   | `value`, the app's bundle ID.                                    |
-| `openspot.channel.message` | `value`, the text; `message`, its id; `channel`, its name; `sent`; `wait`, until when its sender waits; `from` and `subject` of an email. |
-| `openspot.channel.remove` | `message`, `channel` and `sent`.                                 |
+| `openspot.channel.message` | `value`, the text; `message`, its id; `channel`, its name; `address`; `sent`; `wait`, until when its sender waits; `from` and `subject` of an email. |
+| `openspot.channel.remove` | `message`, `channel`, `address` and `sent`.                      |
 | `openspot.system.load`    | `cpu` and `memory`, each a percent.                              |
 | `<binding>.<event>`       | The event's values, as the sender declares them in [`[events]`](spot-toml.md#eventsname). |
 | Any other word or event   | None.                                                            |

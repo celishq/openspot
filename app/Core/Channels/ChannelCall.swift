@@ -45,10 +45,16 @@ enum ChannelCall: NounCall {
             return CommandAnswer.work { try await app.removeChannel(id); return "" }
         case .answer(let id, let text):
             let own = caller.map { $0.channels(in: CallContext.chosenSettings(of: $0.id, in: context.places)) }
-            return CommandAnswer.work {
+            return {
                 let words = if let text { text } else { await context.stdin.text() }
-                try await app.answer(message: id, with: words, among: own)
-                return ""
+                do {
+                    try await app.answer(message: id, with: words, among: own)
+                    return CommandAnswer()
+                } catch SpotError.failed(let code, let reason, _) {
+                    return CommandAnswer(errors: "\(reason)\n", code: code)
+                } catch {
+                    return CommandAnswer(failure: error)
+                }
             }
         }
     }
