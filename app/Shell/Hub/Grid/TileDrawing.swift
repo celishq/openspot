@@ -65,13 +65,9 @@ struct TileDrawing: @MainActor Equatable {
     }
 
     private func drawMark() {
-        switch tile.mark {
-        case .needsYou: drawBadge("exclamationmark", colour: SpotTheme.settingsBadge)
-        case .update: drawBadge("arrow.down", colour: SpotTheme.settingsSelection)
-        case .changed: drawBadge("arrow.up", colour: SpotTheme.settingsSelection)
-        case .running: fillDisc(side: SpotTokens.hubDot, colour: SpotTheme.settingsDone)
-        case .get, .installed, .off, nil: break
-        }
+        guard let mark = tile.mark, let tone = mark.tone else { return }
+        let colour = SpotTheme.hubMark(tone)
+        if let symbol = mark.symbol { drawBadge(symbol, colour: colour) } else { fillDisc(side: SpotTokens.hubDot, colour: colour) }
     }
 
     private func drawBadge(_ name: String, colour: Color) {

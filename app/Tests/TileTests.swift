@@ -143,6 +143,16 @@ final class TileTests: PanelCase {
         XCTAssertNil(HubListItem(id: "plain", kind: .store(spot), title: "Plain", line: "").cardStanding)
     }
 
+    func testAMarkThatAsksForALookHasAToneAndOneThatOnlyTellsHasNone() {
+        XCTAssertEqual(HubMark.update.tone, .news)
+        XCTAssertEqual(HubMark.changed.tone, .news)
+        XCTAssertEqual(HubMark.running.tone, .alive)
+        for mark in [HubMark.get, .installed, .off] {
+            XCTAssertNil(mark.tone)
+            XCTAssertNil(mark.symbol)
+        }
+    }
+
     func testAPageOfSettingsHasNoTile() {
         XCTAssertNil(Tile(HubListItem(id: "general", kind: .page(.general), title: "General", line: ""), card: nil))
     }
