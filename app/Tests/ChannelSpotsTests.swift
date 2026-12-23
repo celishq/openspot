@@ -77,6 +77,16 @@ final class ChannelSpotsTests: PanelCase {
         XCTAssertEqual(record.frames, [])
     }
 
+    func testTheRunLogHoldsNoFrameOfASpotThatTakesChannels() async throws {
+        try TestSpot(toml: toml + "\n\"openspot.panel.open\" = true\n", body: "echo frame=; echo title=482913; echo 482913 >&2").write(to: spots.spotFile("one"))
+        var records: [CallLog.Record] = []
+        model.runs.onCall = { records.append($0) }
+        await model.reload()
+        model.panelWillShow()
+        try await wait("the record of a show") { records.contains { $0.arguments.first == "show" } }
+        XCTAssertFalse(records.contains { !$0.frames.isEmpty || $0.input != nil || !$0.errors.isEmpty })
+    }
+
     func testOnlyThePersonPicksTheChannelsOfASpot() async throws {
         try addSpot("one", toml: toml + "\n[actions.go]\ntitle = 'Go'\n", picks: false)
         await model.reload()

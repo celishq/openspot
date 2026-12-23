@@ -173,7 +173,7 @@ Puts the [clipboard](#the-clipboard) in the field as an attachment. It also need
 
 ## clipboard copy
 
-`openspot clipboard copy [file] [--text <words>]`
+`openspot clipboard copy [file] [--text <words>] [--secret]`
 
 Needs `clipboard`. Fails in a read. Any spot can run it.
 
@@ -181,6 +181,9 @@ Copies the file as Finder does, the words of `--text`, or stdin.
 
 Stdin that holds a PNG, JPEG, HEIC or TIFF copies as a picture, which pastes into an app such as Preview. Other bytes
 copy as text, and empty stdin copies nothing.
+
+`--secret` copies words, such as a sign-in code, that no clipboard history and no other device keeps. After a minute the clipboard
+takes back what it held before, unless something else was copied since.
 
 </details>
 

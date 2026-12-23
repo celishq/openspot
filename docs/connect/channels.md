@@ -42,7 +42,8 @@ curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 - Openspot holds a message until the person allows a spot that takes it to run by itself, as it holds a
   [schedule](../react/on-a-schedule.md). A spot allowed later doesn't get what another spot took.
 - A message comes again when Openspot quits before your run ends, so a run may see one twice, with the same version.
-- The log of your spot keeps no text of a message.
+- The log of a spot that takes channels keeps the time and the result of each run, and none of its input, its frames or its
+  errors.
 
 [What each word gets](../reference/protocol.md#what-each-word-gets) lists the inputs.
 

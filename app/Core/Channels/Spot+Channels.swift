@@ -1,6 +1,10 @@
 import Foundation
 
 extension Spot {
+    var takesChannels: Bool {
+        self.settings.contains { $0.parameter.type == ValueType.channels }
+    }
+
     func channels(in chosen: [String: [String: String]]) -> Set<String> {
         let values = chosen[self.id] ?? [:]
         let fields = self.settings.filter { $0.parameter.type == ValueType.channels }

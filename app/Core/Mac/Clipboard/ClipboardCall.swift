@@ -1,15 +1,17 @@
 import Foundation
 
 public enum ClipboardCall: NounCall {
-    case copy(ClipboardGiven)
+    case copy(ClipboardGiven, isSecret: Bool = false)
     case paste(ClipboardGiven?)
     case read(within: TimeInterval?, blocks: Bool = false)
 
     static let noun = CommandNoun("clipboard", verbs: [
-        CommandVerb("copy", "[file] [--text text]", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
+        CommandVerb("copy", "[file] [--text text] [--secret]", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
             guard let fit = words.fit else { return nil }
-            if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text)) : nil }
-            return fit.rest.count <= 1 ? Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input) : nil
+            let isSecret = fit.has("--secret")
+            if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text), isSecret: isSecret) : nil }
+            guard fit.rest.count <= 1, !isSecret || fit.rest.isEmpty else { return nil }
+            return Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input, isSecret: isSecret)
         },
         CommandVerb("paste", "[file] [--text text]", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
             guard let fit = words.fit else { return nil }
@@ -35,7 +37,7 @@ public enum ClipboardCall: NounCall {
     }
 
     func rule(_ rule: CallRule, spot: String?) -> CallRule {
-        guard case .copy(.input) = self else { return rule }
+        guard case .copy(.input, _) = self else { return rule }
         var rule = rule
         rule.flags.insert(.readsInput)
         return rule

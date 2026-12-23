@@ -15,6 +15,11 @@ final class ToastNoteTests: XCTestCase {
         XCTAssertNil(alone.action)
     }
 
+    func testAnItemNeedsAnAction() throws {
+        XCTAssertEqual(try ToastNote(.init(notice: .init(title: "482 913"), action: "copy", item: "m1")).item, "m1")
+        XCTAssertThrowsError(try ToastNote(.init(notice: .init(title: "482 913"), item: "m1")))
+    }
+
     func testAHeadWithNothingToShowAnUnknownKeyAnAnswerOtherThanAFrameOrABlockOfAKindOpenspotLacksIsAFault() {
         for frame in ["frame=\nclass=flex-row\n", "frame=\ntitle=Up\nlinger=5\n", "frame=\ntitle=Up\naction=again\n", "out=\ntitle=Up\n", "frame=\n\nweek=w\ntitle=This week\n"] {
             XCTAssertThrowsError(try ToastNote(.init(notice: .init(view: frame, id: "upload"))), frame)

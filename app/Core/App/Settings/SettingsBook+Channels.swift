@@ -17,6 +17,15 @@ extension SettingsBook {
         spots.standing(spot).map { SpotReach(spot: $0.spot).sends != .nowhere } ?? false
     }
 
+    public func mailAddress(of channel: Channel) -> String? {
+        model?.channels.mailDoors[channel.server].map(channel.mailAddress)
+    }
+
+    public func readMailDoor(of channel: Channel) async {
+        guard let model else { return }
+        await model.channels.readMailDoor(of: channel.server, through: model.files.fetch)
+    }
+
     public func addChannel(named name: String, to row: SettingRow? = nil) async {
         guard let model, !name.isEmpty else { return }
         await doing {

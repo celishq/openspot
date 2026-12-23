@@ -21,7 +21,9 @@ struct Clipboard {
     }
 
     func copy(secret text: String, clock: RunClock) throws -> ClipboardLoan {
-        let loan = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
+        let isSecretHeld = board.types().contains(ClipboardContents.concealedType)
+        let lent = try board.lend(.text(text), marked: ClipboardContents.secretTypes)
+        let loan = ClipboardLoan(kept: isSecretHeld ? [] : lent.kept, count: lent.count)
         clock.after(Self.secretHold) { [board] in _ = board.end(loan) }
         return loan
     }
