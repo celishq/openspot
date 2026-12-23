@@ -12,7 +12,7 @@ public struct AccessLock: Equatable, Sendable {
         actions = spot.needs.reduce(into: [:]) { found, need in
             if let action = need.action, lacks(need.access) { found[action, default: []].append(need.access) }
         }
-        self.refused = SpotUse.allCases.filter { refused?[$0] != nil && !spot.uses.contains($0) }
+        self.refused = SpotUse.named.filter { refused?[$0] != nil && !spot.uses.contains($0) }
         let isRead = refused != nil && spot.needs.allSatisfy { statuses[$0.access] != nil }
         readiness = !self.refused.isEmpty ? .review : !own.isEmpty ? .access : isRead ? .ready : .unread
     }

@@ -6,7 +6,7 @@ copy or an upload. [The Mac](commands-mac.md#screen-shot) has each command. Here
 ```toml
 title = "Shot"
 icon = "camera.viewfinder"
-uses = { screen = "Takes the picture.", clipboard = "Copies it." }
+uses = { screen = "Takes the picture." }
 ```
 
 ```sh

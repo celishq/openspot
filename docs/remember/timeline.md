@@ -11,9 +11,6 @@ Moods keeps how you feel through the day.
 main = "moods.sh"
 title = "Moods"
 icon = "face.smiling"
-
-[uses]
-timeline = "Keeps each mood with its time."
 ```
 
 `moods.spot/moods.sh`:

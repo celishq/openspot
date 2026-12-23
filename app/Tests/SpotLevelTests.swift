@@ -141,7 +141,7 @@ final class SpotLevelTests: XCTestCase {
         let folders = (1...5).map { "/tmp/openspot-cache-\($0)" }
         let package = try SpotPackage(naming: [
             SpotPackage.File(path: "junk.spot/junk.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
-            SpotPackage.File(path: "junk.spot/spot.toml", isExecutable: false, contents: Data("title = 'Junk'\nfiles = [\(folders.map { "'\($0)'" }.joined(separator: ", "))]\nuses = { clipboard = '' }\n".utf8)),
+            SpotPackage.File(path: "junk.spot/spot.toml", isExecutable: false, contents: Data("title = 'Junk'\nfiles = [\(folders.map { "'\($0)'" }.joined(separator: ", "))]\nuses = { power = '' }\n".utf8)),
         ])
 
         let canDo = try ReviewSpot(spot: package, folder: folder).canDo

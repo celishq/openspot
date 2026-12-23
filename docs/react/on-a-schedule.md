@@ -60,7 +60,7 @@ schedule first.
 ## Run once, at a time
 
 Any run of your spot can add a timer, such as for an hour from now. The timer runs an [action](../act/actions.md) of your
-spot at that time, even after a restart. It needs `timer` in `[uses]`:
+spot at that time, even after a restart:
 
 ```sh
 openspot timer add 2026-11-24T09:25:00+01:00 remind words="Stand-up in 5 minutes"

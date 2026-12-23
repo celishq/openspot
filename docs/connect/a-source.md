@@ -11,9 +11,7 @@ Clock Tab puts the time in the field when you open the panel over Clock.
 ```toml
 main = "clock-tab.sh"
 title = "Clock Tab"
-
-[uses]
-attachment = "Puts the time in the panel's field over Clock."
+places = ["attachment"]
 
 [on]
 "openspot.attachment.pick" = "^com\\.apple\\.clock$"
@@ -51,8 +49,8 @@ code.
 
 ## Give your source a sheet
 
-A source stays off the panel and out of search. To give it a sheet, as Files does, name `"openspot.sheet.open"` or
-`"openspot.sheet.text"` in `[on]`.
+A source stays off the panel and out of search. To give it a sheet and a card, as Files does, name `"openspot.sheet.open"`
+or `"openspot.sheet.text"` in `[on]`, and set `places = ["card", "attachment"]`.
 
 ## Hand on an item
 

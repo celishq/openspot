@@ -11,9 +11,6 @@ Dates lists today's date in three forms, and copies the one you press.
 main = "dates.sh"
 title = "Dates"
 icon = "calendar"
-
-[uses]
-clipboard = "Copies the date you pick."
 ```
 
 `dates.spot/dates.sh`:

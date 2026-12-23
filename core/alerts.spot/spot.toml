@@ -8,9 +8,6 @@ places = ["card"]
 
 [uses]
 app = "Sees whether its card is on the open panel, and opens its Settings."
-timeline = "Keeps each alert and how it ended."
-clipboard = "Copies the command that sends an alert."
-timer = "Ends an alert when its time runs out."
 
 [on]
 "openspot.panel.open" = true

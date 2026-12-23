@@ -30,9 +30,10 @@ extension Spot {
     }
 
     func grants(_ call: SpotUseCall) -> Bool {
-        if self.uses.contains(call.use) { return true }
+        if SpotUse.free.contains(call.use) || self.uses.contains(call.use) { return true }
         return switch call.use {
         case .open: opensFreely()
+        case .screen: self.uses.contains(.record)
         case .apps: call.name == "browser.close" && self.uses.contains(.open)
         default: false
         }

@@ -19,6 +19,10 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         self = use
     }
 
+    static let free: Set<SpotUse> = [.color, .clipboard, .timer, .timeline, .attachment]
+
+    static let named = allCases.filter { !free.contains($0) && !appOnly.contains($0) }
+
     static let appOnly: Set<SpotUse> = [.account]
 
     static func reachesAccountKey(_ uses: Set<SpotUse>, isBuiltIn: Bool) -> Bool {
@@ -33,7 +37,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
         var uses: Set<SpotUse> = []
         for word in words {
             guard let use = SpotUse(word: word) else {
-                let known = allCases.filter { !appOnly.contains($0) }.map(\.rawValue)
+                let known = named.map(\.rawValue)
                 throw SpotError.fault("\(name) has an unknown use in its uses: \(word). Use \(known.dropLast().joined(separator: ", ")) or \(known.last ?? "")")
             }
             uses.insert(use)

@@ -12,9 +12,6 @@ main = "tip.js"
 title = "Tip"
 icon = "percent"
 
-[uses]
-clipboard = "Copies the total you pick."
-
 [on]
 search = true
 ```

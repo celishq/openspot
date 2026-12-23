@@ -12,9 +12,6 @@ main = "focus.sh"
 title = "Focus"
 icon = "timer"
 
-[uses]
-timer = "Reminds you when your next session starts."
-
 [bindings]
 picker = { spot = "reminders" }
 

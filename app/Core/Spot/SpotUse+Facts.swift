@@ -25,7 +25,7 @@ extension SpotUse {
         )
         case .color: UseFacts(
             title: "Colour Picker", purpose: "Pick a colour on the screen.",
-            deed: "Picks colours on your screen", symbol: "eyedropper", owner: nil, object: "colours on your screen", row: .reads
+            deed: "Picks colours on your screen", symbol: "eyedropper", owner: nil, object: nil, row: .also
         )
         case .clipboard: UseFacts(
             title: "Clipboard", purpose: "Copy to the clipboard.",

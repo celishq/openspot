@@ -83,7 +83,7 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(denied.lock.actions, ["paste": [.accessibility]])
         XCTAssertEqual(allowed.lock.actions, [:])
         XCTAssertEqual(spot.uses, [.clipboard, .paste])
-        XCTAssertEqual(denied.uses.map(\.id), [.clipboard, .paste])
+        XCTAssertEqual(denied.uses.map(\.id), [.paste])
     }
 
     func testAKnownMissingAccessNeedsAccessBeforeThePastUsesAreReadAndAnUnreadOneWaits() throws {
@@ -165,7 +165,7 @@ final class AccessListTests: XCTestCase {
         XCTAssertEqual(found["lid"]?["uses"], "power")
         XCTAssertEqual(found["lid"]?["needs"], "helper")
         XCTAssertEqual(found["shot"]?["state"], "access")
-        XCTAssertEqual(found["shot"]?["uses"], "clipboard,record")
+        XCTAssertEqual(found["shot"]?["uses"], "record")
         XCTAssertEqual(found["shot"]?["needs"], "screen")
         XCTAssertEqual(found["pick"]?["state"], "ready")
         XCTAssertNil(found["pick"]?["needs"])
@@ -199,7 +199,7 @@ final class AccessListTests: XCTestCase {
         let found = records(try await call(["spot", "list", "--core"], api: api).output)
 
         XCTAssertEqual(found["awake"]?["state"], "access")
-        XCTAssertEqual(found["awake"]?["uses"], "attachment,power")
+        XCTAssertEqual(found["awake"]?["uses"], "power")
         XCTAssertEqual(found["awake"]?["needs"], "helper")
         XCTAssertEqual(found["frame"]?["last.windows"], "1970-01-01T00:16:40Z")
     }
@@ -228,17 +228,17 @@ final class AccessListTests: XCTestCase {
         let plain = Spot(id: "plain", name: "Plain", url: spots.spotFile("plain"), dataName: "plain")
         try #"[{"source":"/x/plain","paths":["plain.spot"],"uses":[],"canDo":[]}]"#.write(to: root.appendingPathComponent("spots.lock"), atomically: true, encoding: .utf8)
 
-        let refused = try await call(["clipboard", "copy"], api: api, from: plain, runs: runs)
+        let refused = try await call(["apps", "quit", "com.example.none"], api: api, from: plain, runs: runs)
         try await wait("the refusal kept") { runs.usage.days(1, at: runs.clock.now()).first?.uses.isEmpty == false }
         let listed = records(try await call(["spot", "list"], api: api).output)
-        _ = try await call(["spot", "allow", "plain", "clipboard"], api: api)
+        _ = try await call(["spot", "allow", "plain", "apps"], api: api)
         let allowed = records(try await call(["spot", "list"], api: api).output)
 
         XCTAssertEqual(refused.code, 1)
         XCTAssertEqual(listed["plain"]?["state"], "review")
-        XCTAssertEqual(listed["plain"]?["refused"], "clipboard")
+        XCTAssertEqual(listed["plain"]?["refused"], "apps")
         XCTAssertEqual(allowed["plain"]?["state"], "ready")
         XCTAssertNil(allowed["plain"]?["refused"])
-        XCTAssertEqual(allowed["plain"]?["uses"], "clipboard")
+        XCTAssertEqual(allowed["plain"]?["uses"], "apps")
     }
 }

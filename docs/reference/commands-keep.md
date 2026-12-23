@@ -43,23 +43,23 @@ openspot timeline list
 | `cache get`        | None       | Works     | Any spot |
 | `cache age`        | None       | Works     | Any spot |
 | `cache set`        | None       | Works     | Any spot |
-| `timer add`        | `timer`    | Works     | Any spot |
-| `timer list`       | `timer`    | Works     | Any spot |
-| `timer remove`     | `timer`    | Works     | Any spot |
-| `timeline add`     | `timeline` | Works     | Any spot |
-| `timeline get`     | `timeline` | Works     | Any spot |
-| `timeline list`    | `timeline` | Works     | Any spot |
-| `timeline forget`  | `timeline` | Works     | Any spot |
-| `timeline restore` | `timeline` | Works     | Any spot |
-| `timeline tag`     | `timeline` | Works     | Any spot |
-| `timeline untag`   | `timeline` | Works     | Any spot |
-| `timeline pause`   | `timeline` | Works     | You      |
-| `timeline resume`  | `timeline` | Works     | You      |
-| `timeline picture` | `timeline` | Works     | Any spot |
-| `timeline open`    | `timeline` | Fails     | Any spot |
-| `timeline lock`    | `timeline` | Works     | Any spot |
-| `timeline unlock`  | `timeline` | Works     | Any spot |
-| `timeline delete`  | `timeline` | Works     | You      |
+| `timer add`        | None       | Works     | Any spot |
+| `timer list`       | None       | Works     | Any spot |
+| `timer remove`     | None       | Works     | Any spot |
+| `timeline add`     | None       | Works     | Any spot |
+| `timeline get`     | None       | Works     | Any spot |
+| `timeline list`    | None       | Works     | Any spot |
+| `timeline forget`  | None       | Works     | Any spot |
+| `timeline restore` | None       | Works     | Any spot |
+| `timeline tag`     | None       | Works     | Any spot |
+| `timeline untag`   | None       | Works     | Any spot |
+| `timeline pause`   | None       | Works     | You      |
+| `timeline resume`  | None       | Works     | You      |
+| `timeline picture` | None       | Works     | Any spot |
+| `timeline open`    | None       | Fails     | Any spot |
+| `timeline lock`    | None       | Works     | Any spot |
+| `timeline unlock`  | None       | Works     | Any spot |
+| `timeline delete`  | None       | Works     | You      |
 | `channel list`     | None       | Works     | Any spot |
 | `channel add`      | None       | Fails     | You      |
 | `channel remove`   | None       | Fails     | You      |

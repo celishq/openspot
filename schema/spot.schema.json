@@ -76,24 +76,28 @@
               "type" : "string"
             },
             "attachment" : {
+              "deprecated" : true,
               "type" : "string"
             },
             "bluetooth" : {
               "type" : "string"
             },
             "browser" : {
+              "deprecated" : true,
               "type" : "string"
             },
             "calendar" : {
               "type" : "string"
             },
             "clipboard" : {
+              "deprecated" : true,
               "type" : "string"
             },
             "clipboard-read" : {
               "type" : "string"
             },
             "color" : {
+              "deprecated" : true,
               "type" : "string"
             },
             "context" : {
@@ -133,9 +137,11 @@
               "type" : "string"
             },
             "timeline" : {
+              "deprecated" : true,
               "type" : "string"
             },
             "timer" : {
+              "deprecated" : true,
               "type" : "string"
             },
             "windows" : {
@@ -882,6 +888,7 @@
           "type" : "string"
         },
         "attachment" : {
+          "deprecated" : true,
           "type" : "string"
         },
         "bluetooth" : {
@@ -898,18 +905,21 @@
               },
               "type" : "object"
             }
-          ]
+          ],
+          "deprecated" : true
         },
         "calendar" : {
           "type" : "string"
         },
         "clipboard" : {
+          "deprecated" : true,
           "type" : "string"
         },
         "clipboard-read" : {
           "type" : "string"
         },
         "color" : {
+          "deprecated" : true,
           "type" : "string"
         },
         "context" : {
@@ -995,9 +1005,11 @@
           ]
         },
         "timeline" : {
+          "deprecated" : true,
           "type" : "string"
         },
         "timer" : {
+          "deprecated" : true,
           "type" : "string"
         },
         "windows" : {

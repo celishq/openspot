@@ -19,7 +19,7 @@ final class SpotInstallTests: XCTestCase {
         )
         try "#!/bin/sh\n".writeScript(to: source.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'")
         try source.appendingPathComponent("clock.spot").signSpot()
-        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
+        try "#!/bin/sh\npbcopy\n".writeScript(to: source.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { power = '' }")
         try source.appendingPathComponent("paste.spot").signSpot()
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'")
     }
@@ -88,7 +88,7 @@ final class SpotInstallTests: XCTestCase {
             XCTFail("an install with a use passed with no yes")
         } catch {
             let said = (error as? SpotError)?.reason ?? ""
-            XCTAssertTrue(said.hasPrefix("Paste\n\nUses\nclipboard\n\n"), said)
+            XCTAssertTrue(said.hasPrefix("Paste\n\nUses\npower\n\n"), said)
             XCTAssertFalse(said.contains("Also does"), said)
             XCTAssertTrue(said.contains("Files\npaste.spot/paste.sh\npaste.spot/spot.toml\n\n"), said)
             XCTAssertTrue(said.hasSuffix("Openspot installed nothing. Run `openspot store get paste --yes` to install it."), said)

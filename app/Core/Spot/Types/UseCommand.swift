@@ -10,7 +10,8 @@ struct UseCommand: Sendable {
     private static let envNouns: Set<String> = [RunCall.noun.name, EmitCall.noun.name, CacheCall.noun.name]
 
     static func all(for uses: Set<SpotUse>, nouns: [CommandNoun] = CommandNoun.all, isBuiltIn: Bool = false) -> [UseCommand] {
-        nouns.filter { !envNouns.contains($0.name) }.flatMap { noun in
+        let uses = uses.union(SpotUse.free).union(uses.contains(.record) ? [.screen] : [])
+        return nouns.filter { !envNouns.contains($0.name) }.flatMap { noun in
             noun.shown.filter { ($0.rule.onlyPerson == nil || isBuiltIn) && $0.rules.contains { $0.use.map(uses.contains) != false } }.map { verb in
                 UseCommand(
                     noun: noun.name, method: verb.words.isEmpty ? "" : CommandSlot.identifier(verb.words), words: [noun.name] + verb.words,

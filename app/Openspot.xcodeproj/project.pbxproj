@@ -2299,6 +2299,7 @@
 		E2F101E4832B3009846B922C /* CallMessageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3417BD9909ABFF539181855 /* CallMessageTests.swift */; };
 		E2F3FAA9A498125AF0B72906 /* CommandNoun.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63461A07AEB314D138E0BCD /* CommandNoun.swift */; };
 		E32C5D44449E33875F673EF7 /* DateReadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4D8E1EAF5CFF83266EA9F5 /* DateReadTests.swift */; };
+		E330E449CF9888B56803CF46 /* FreeUseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D4A00005C83E225735278A4 /* FreeUseTests.swift */; };
 		E348CDFA4205B3DBF0B76008 /* SpotSegments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B25D6785204BD33F593440E /* SpotSegments.swift */; };
 		E34E07F19D2607FF824F6CB2 /* SpotFieldPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 441D60D3142BDD50E886B27D /* SpotFieldPrompt.swift */; };
 		E3698B6546A804B13B1490E6 /* UseReasons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24D462FB8EBFD7EC22DEB453 /* UseReasons.swift */; };
@@ -3572,6 +3573,7 @@
 		5CF1C93327EF778BFBA9B3A5 /* LoginItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItem.swift; sourceTree = "<group>"; };
 		5D148EA37EA753728E327C51 /* KeyLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyLayout.swift; sourceTree = "<group>"; };
 		5D30787DEDD3331EB862D5A7 /* FrameLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameLog.swift; sourceTree = "<group>"; };
+		5D4A00005C83E225735278A4 /* FreeUseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeUseTests.swift; sourceTree = "<group>"; };
 		5D4CC197BF0486FBBF2C8644 /* SpotRunsInlineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRunsInlineTests.swift; sourceTree = "<group>"; };
 		5D8BE4F21DFFAEEAB16521B3 /* HubGridTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubGridTests.swift; sourceTree = "<group>"; };
 		5D9BDE3F5CB8C81A55BB1526 /* NostrEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NostrEvent.swift; sourceTree = "<group>"; };
@@ -6723,6 +6725,7 @@
 				5D30787DEDD3331EB862D5A7 /* FrameLog.swift */,
 				1E5ED3AC9756DD3FD6EAE0E1 /* FrameSyntaxTests.swift */,
 				6BEFF383805EFFC2EECD5E79 /* FrameTests.swift */,
+				5D4A00005C83E225735278A4 /* FreeUseTests.swift */,
 				10C1A7EB3DD22710CF998EEC /* GiftTests.swift */,
 				02BB42D0C32F555D7ACE18E8 /* GitHubImportTests.swift */,
 				332ADD014AA39622D3CCB196 /* GitRepo.swift */,
@@ -11309,6 +11312,7 @@
 				8666CC1C03D2B785A6F53EC8 /* FrameLog.swift in Sources */,
 				5D043D37CE650077F452F1C6 /* FrameSyntaxTests.swift in Sources */,
 				3180B57EB2557D90F4D98EC4 /* FrameTests.swift in Sources */,
+				E330E449CF9888B56803CF46 /* FreeUseTests.swift in Sources */,
 				B9D8F63874B8F8527963038D /* GiftTests.swift in Sources */,
 				62EA7CE1E555FCB4ED589CD5 /* GitHubImportTests.swift in Sources */,
 				7DF42F1B3CA1426F2DEC5EC1 /* GitRepo.swift in Sources */,

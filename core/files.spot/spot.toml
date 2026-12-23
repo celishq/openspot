@@ -4,12 +4,9 @@ build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-ap
 test = "sh tests/run.sh"
 icon = "doc.text.magnifyingglass"
 detail = "Find and open your files"
-places = ["card"]
+places = ["card", "attachment"]
 
 files = ["~"]
-
-[uses]
-attachment = "Puts a file in the panel's field."
 
 [settings]
 folders = { type = "[file]", title = "Folders", description = "Their new files show beside the search field." }

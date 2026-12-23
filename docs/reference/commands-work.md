@@ -27,9 +27,9 @@ openspot clipboard read --within 2m
 | `selection read`           | `context`        | Works     | Any spot |
 | `browser open`             | `open`           | Fails     | Any spot |
 | `browser close`            | `apps`           | Fails     | Any spot |
-| `attachment add`           | `attachment`     | Works     | Any spot |
-| `attachment add clipboard` | `attachment`     | Works     | Any spot |
-| `clipboard copy`           | `clipboard`      | Fails     | Any spot |
+| `attachment add`           | None             | Works     | Any spot |
+| `attachment add clipboard` | None             | Works     | Any spot |
+| `clipboard copy`           | None             | Fails     | Any spot |
 | `clipboard paste`          | `paste`          | Fails     | Any spot |
 | `clipboard read`           | `clipboard-read` | Works     | Any spot |
 

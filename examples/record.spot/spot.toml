@@ -6,7 +6,6 @@ detail = "Record your screen"
 [uses]
 record = "Records the screen."
 screen = "Lists the screens, windows, microphones and cameras to record."
-clipboard = "Copies the path of the recording."
 
 [actions.record]
 title = "Record"

@@ -17,7 +17,7 @@ final class StoreTests: XCTestCase {
         places = .test(in: root)
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("timer.spot/timer.sh"), toml: "title = 'Timer'\ndetail = 'Counts down'")
         try "#!/bin/sh\necho one\n".writeScript(to: examples.appendingPathComponent("clock.spot/clock.sh"), toml: "title = 'Clock'\ndetail = 'Tells the time'")
-        try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { clipboard = '' }")
+        try "#!/bin/sh\npbcopy\n".writeScript(to: examples.appendingPathComponent("paste.spot/paste.sh"), toml: "title = 'Paste'\nuses = { power = '' }")
         try relayStore.keepEachSpot()
         try "#!/bin/sh\n".writeScript(to: spots.appendingPathComponent("mine.spot/mine.sh"), toml: "title = 'Mine'")
         store = Store(places: places, changed: { [weak self] in self?.changes += 1 },
@@ -199,7 +199,7 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
 
         let trust = try XCTUnwrap(store.page?.trust)
-        XCTAssertEqual(trust.first { $0.title == "Uses" }?.words, ["clipboard"])
+        XCTAssertEqual(trust.first { $0.title == "Uses" }?.words, ["power"])
         XCTAssertNil(trust.first { $0.title == "Also does" })
         XCTAssertEqual(trust.first { $0.title == "Files" }?.words, ["paste.spot/paste.sh", "paste.spot/spot.toml"])
         XCTAssertEqual(store.page?.facts.files, "2 files")
@@ -543,7 +543,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testAnOpenedSpotFileShowsItsPageWithItsTrustLines() async throws {
-        let file = try spotFile("cups", "#!/bin/sh\npbcopy\n", toml: "title = 'Cups'\nuses = { clipboard = '' }")
+        let file = try spotFile("cups", "#!/bin/sh\npbcopy\n", toml: "title = 'Cups'\nuses = { power = '' }")
 
         let isShown = await store.show(source: file.path)
 
@@ -553,7 +553,7 @@ final class StoreTests: XCTestCase {
         let page = try XCTUnwrap(store.page)
         XCTAssertEqual(page.id, "cups")
         XCTAssertEqual(page.copy, .missing)
-        XCTAssertEqual(page.trust.first, ReviewLine(section: .uses, words: ["clipboard"]))
+        XCTAssertEqual(page.trust.first, ReviewLine(section: .uses, words: ["power"]))
         XCTAssertNil(page.trust.first { $0.title == "Also does" })
     }
 

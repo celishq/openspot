@@ -38,7 +38,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let release = Self.release(proof, over: spot.roots.first.flatMap { root in folder.flatMap { SpotProof(installedIn: $0.appendingPathComponent(root)) } })
         subtitle = release.isOtherAccount ? Self.otherKeySubtitle
             : !programs.isEmpty ? "Holds a program that you cannot read" : primary.subtitle ?? (runs.isEmpty ? quiet : "Runs by itself")
-        let uses = SpotUse.allCases.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
+        let uses = SpotUse.allCases.filter { !SpotUse.free.contains($0) }.filter { use in scan.scripts.contains { $0.uses.contains(use) } }
         self.uses = uses
         let present = folder.map { folder in spot.files.map { ($0.path, folder.appendingPathComponent($0.path)) }.filter { FileManager.default.fileExists(atPath: $0.1.path) } } ?? []
         let manifests = present.compactMap { path, url in (try? Manifest(beside: url).script(path)).map { (path, $0) } }
@@ -58,7 +58,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let installedRemoteHosts = Set(manifests.compactMap { $0.1.remoteSpot?.host })
         let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
         let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + (pages ?? [:]).keys.sorted().filter { !installedPages.contains($0) }.map { "opens pages of \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
-        let found = CodeFind.finds(in: spot, uses: Set(uses), id: primary.id)
+        let found = CodeFind.finds(in: spot, id: primary.id) { call in scan.scripts.contains { $0.grants(call) } }
         let canAlso = found.map { $0.line.replacingOccurrences(of: "`", with: "") }
         let bindings = Self.bindings(in: scan, folder: folder, core: core)
         let readme = spot.readme
