@@ -6,9 +6,9 @@ enum ToastCall: NounCall {
 
     static let noun = CommandNoun("notify", verbs: [
         CommandVerb("--remove", "<id>", rule: CallRule(flags: .needsApp)) { $0.one.map(Self.remove) },
-        CommandVerb("", "[--work] [--action <name>] [--item <id>] \(Notice.form) <title>...", rule: CallRule(flags: .needsApp)) { words in
+        CommandVerb("", "[--work] [--failure] [--action <name>] [--item <id>] \(Notice.form) <title>...", rule: CallRule(flags: .needsApp)) { words in
             guard let fit = words.fit, let notice = Notice(fit) else { return nil }
-            return Self.show(ToastNote.Source(notice: notice, action: fit.value("--action"), item: fit.value("--item"), isWork: fit.has("--work")))
+            return Self.show(ToastNote.Source(notice: notice, action: fit.value("--action"), item: fit.value("--item"), isWork: fit.has("--work"), isFailure: fit.has("--failure")))
         }
     ])
 

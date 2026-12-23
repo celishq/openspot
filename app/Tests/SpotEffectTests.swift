@@ -17,7 +17,7 @@ final class SpotEffectTests: PanelCase {
     }
 
     private func writeFlow(show: String = "") throws {
-        let buttons = ["next", "root", "back", "close", "saved", "pick", "late", "other", "upload", "wrong", "drop"].map { "button=\($0)\\ntitle=\($0)\\nscope=spot\\n\\n" }.joined()
+        let buttons = ["next", "root", "back", "close", "saved", "pick", "late", "other", "upload", "wrong", "failed", "drop"].map { "button=\($0)\\ntitle=\($0)\\nscope=spot\\n\\n" }.joined()
         try script("flow", toml: "title = 'Flow'\n\n[actions.again]", """
         os='\(client.path)'
         codes='\(path("codes"))'
@@ -33,6 +33,7 @@ final class SpotEffectTests: PanelCase {
           pick) "$os" select c ;;
           upload) "$os" notify --id up --action again Uploading ;;
           wrong) "$os" notify --id up --action nothing Uploading ;;
+          failed) "$os" notify --failure --id up --action again "Upload failed." ;;
           drop) "$os" notify --remove up ;;
           late) trap '"$os" notify Late; echo "late $?" >> "$codes"; exit 0' TERM; echo up >> "$codes"; sleep 30 & wait ;;
         esac
@@ -199,6 +200,30 @@ final class SpotEffectTests: PanelCase {
         XCTAssertEqual(toast.code, 0)
         XCTAssertEqual(host.toasts.map(\.note.kind), [.work])
         XCTAssertEqual(host.toasts.first?.note.words, "Building a spot…")
+    }
+
+    func testAFailureOfASpotKeepsItsSpotItsIdAndItsAction() async throws {
+        try await openFlow()
+
+        let code = try await pressed("failed")
+
+        XCTAssertEqual(code, "failed 0")
+        XCTAssertEqual(host.toasts.map(\.note.kind), [.failure])
+        XCTAssertEqual(host.toasts.first?.note.action, "again")
+        XCTAssertEqual(model.toasts.queue.map(\.id), [ToastID(spot: "flow", name: .given("up"))])
+        XCTAssertEqual(model.toasts.queue.first?.mark, .symbol("exclamationmark.triangle.fill"))
+
+        _ = try await pressed("drop")
+        XCTAssertTrue(model.toasts.queue.isEmpty)
+    }
+
+    func testANotificationIsWorkOrAFailureNotBoth() async throws {
+        try await openFlow()
+
+        let both = try await call(["notify", "--work", "--failure", "Building"])
+
+        XCTAssertEqual(both.code, 2)
+        XCTAssertEqual(host.toasts.count, 0)
     }
 
     func testThePersonsRouteMoveFailsWhenNoSheetShows() async throws {

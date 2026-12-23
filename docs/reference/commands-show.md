@@ -134,12 +134,13 @@ openspot notify --remove upload
 
 ### notify
 
-`openspot notify [--work] [--action <name>] [--item <id>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
+`openspot notify [--work] [--failure] [--action <name>] [--item <id>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
 
 | Flag               | Is                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------------------------------------------ |
 | `--id <id>`        | Its id. A later notification of your spot with the same id changes it in place.                              |
 | `--work`           | A spinner in place of the icon, until `--remove` or your spot's next notification, whatever its `--timeout`. |
+| `--failure`        | A warning sign in place of your spot's icon, for what didn't work. Not with `--work`.                        |
 | `--action <name>`  | The action of your spot that a click runs, in place of opening your spot.                                    |
 | `--item <id>`      | What the action acts on, which it gets as `input.openspot.item`. Needs `--action`.                           |
 | `--detail <words>` | A second, quieter line. Without it, the first sentence is the title and the rest is the detail.              |
@@ -149,7 +150,7 @@ openspot notify --remove upload
 | `--timeout <time>` | How long it stays, such as `90s` or `10m`: 5 seconds by default, and 24 hours at most.                       |
 
 - Put the flags before the words.
-- A failure shows a warning sign in place of your spot's icon.
+- A run that fails shows the same warning sign as `--failure`.
 
 </details>
 
