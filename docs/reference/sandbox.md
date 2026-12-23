@@ -11,7 +11,7 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whi
   of a name either, since a lookup can carry what it read.
 - A picture from the web is a request too, so Openspot shows one only when the spot may reach its site: none without `network`, and only
   those of its sites when it lists them. A spot's own view shows none.
-- A spot can't open a link or an app unless it names `network` or `browser`, since a link sends what it holds. It opens a
+- A spot can't open a link or an app by itself unless it names `browser`, or `network` for any site, since a link sends what it holds. It opens a
   file, an app or a pane of System Settings with [`openspot file open`](commands-keep.md#file-open).
 - A spot can't register with macOS as an app unless it names `overlay`. Without it, a window that the spot draws gets no
   focus. Any spot can ask Openspot which apps are open, with [`openspot apps list`](commands-mac.md#apps-list).

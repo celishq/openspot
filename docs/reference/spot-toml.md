@@ -296,7 +296,7 @@ names each one, with why, and the review shows each:
 ```
 
 - [`openspot browser open`](commands-work.md#browser-open) then opens only an `http` or `https` page of these sites, and the sandbox keeps
-  your spot's program from opening a link itself.
+  your spot's program from opening a link itself, unless your spot may reach any site.
 - The review lists each site under Sends, since a page's address can hold what your spot read.
 
 ## [uses.network]

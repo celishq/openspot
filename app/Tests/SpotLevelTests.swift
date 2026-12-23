@@ -62,6 +62,17 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertTrue(naming.fence(in: [:])?.words(data: "/tmp/d", temp: "/tmp/t", home: "/tmp/h").last?.contains("(deny lsopen)") == true)
     }
 
+    func testASpotThatNamesItsSitesOpensNoLinkByItself() throws {
+        func opens(_ toml: String) throws -> Bool {
+            try spot("one", toml).fence(in: [:])?.words(data: "/tmp/d", temp: "/tmp/t", home: "/tmp/h").last?.contains("(deny lsopen)") == false
+        }
+        let sites = "[uses.network]\n\"api.example.com\" = \"Reads.\"\n"
+        XCTAssertFalse(try opens(sites))
+        XCTAssertFalse(try opens(sites + "[uses.browser]\n\"github.com\" = \"Opens.\"\n"))
+        XCTAssertTrue(try opens("[uses]\nbrowser = \"Opens.\"\n" + sites))
+        XCTAssertTrue(try opens("[uses]\nnetwork = \"Reads.\"\n"))
+    }
+
     func testTheReviewSaysThatASpotReadsAndAnswersItsChannels() throws {
         let package = try SpotPackage(naming: [
             SpotPackage.File(path: "codes.spot/codes.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
