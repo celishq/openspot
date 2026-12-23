@@ -183,7 +183,7 @@ its settings, named `setting.<id>`, with its `title`, `type` and default `value`
 
 A read is authorized as you only to a server that you added with [`server add --authorize`](#server-add), or whose
 host is given `authorize = true` by the spot that runs it or, from Terminal, by one of your spots, so a server
-lists its private spots only to its admins. Any other read goes as anyone. See
+lists a private spot only to an account whose role opens it. Any other read goes as anyone. See
 [Keep a spot private](../further/server.md#keep-a-spot-private).
 
 - When the server can't be reached, or answers anything but 200, it says why and ends with code 1.
