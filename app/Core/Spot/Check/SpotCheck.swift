@@ -122,8 +122,8 @@ public struct SpotCheck: Sendable {
             }
         }
         for script in scan.scripts where !script.isBuiltIn {
-            let uses = (try? Manifest(beside: script.url).script(script.url))?.uses ?? []
-            for use in SpotUse.allCases where SpotUse.appOnly.contains(use) && uses.contains(use.rawValue) {
+            let uses = (try? Manifest(beside: script.url).script(script.url))?.uses ?? UseReasons()
+            for use in SpotUse.allCases where SpotUse.appOnly.contains(use) && uses.contains(use) {
                 let fault = "\(script.name) has \(use.rawValue) in its uses, which only a spot of Openspot takes. Remove it"
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
             }

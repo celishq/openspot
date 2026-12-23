@@ -341,7 +341,7 @@ Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its 
 - `key=` names the entry. An add with the same key moves that entry to the top with the new value.
 - `tag=` adds a tag, once for each tag.
 - `at=` sets a past time in ISO 8601. Without it, the entry takes the time of the add.
-- `picture=` keeps a picture of up to 25 MB with the entry, encrypted, such as the window it came from. `timeline list`
+- `picture=` keeps a picture of up to 25 MB with the entry, encrypted, such as a preview of what it holds. `timeline list`
   prints `picture=true`, and [timeline picture](#timeline-picture) prints the picture.
 - `keep=` ends the entry after a span, such as `keep=1h` or `keep=90d`. With none, it ends after 30 days.
 - A text that is a secret, such as an API key, a token, a card number, an IBAN or a private key, lasts an hour.
