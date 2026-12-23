@@ -36,6 +36,7 @@ The person opens the Settings of Builds, clicks Add a Channel, and copies its co
 curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 ```
 
+- A `[channel]` setting counts as reading, so the [level](../../TRUST.md) of a spot that also sends to a site is Shares Your Data.
 - Several spots may take one channel. Each of them gets every message.
 - A regular expression in place of `true` picks the messages by their text, such as `"^Build "`.
 - Each message starts a run of its own, also while an earlier one goes on.
@@ -73,7 +74,8 @@ approve
 ## What the server sees
 
 The server locks each text for the channel's key as it comes, and keeps only the locked copy until your Mac takes it. The
-key never leaves the Mac, so nobody can read what waits there.
+key never leaves the Mac, so nobody can read what waits there. Cloudflare, which delivers an email, logs its sender, its address and its subject for about
+30 days.
 
 ## See also
 

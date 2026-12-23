@@ -134,6 +134,12 @@ final class AlertsChannelTests: PanelCase {
         XCTAssertEqual(toasts, [])
     }
 
+    func testAnAlertOfAChannelShowsAPictureOfTheWeb() async throws {
+        try send(#"{"title": "Look", "view": "picture=shot\nvalue=https://a.example/p.png\n"}"#)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        XCTAssertEqual(run?.state.face.node("\(id()).shot")?.icon, .image("https://a.example/p.png"))
+    }
+
     func testJSONIsAnAlertToo() async throws {
         try send(#"{"title": "Restart?", "approve": "Restart", "id": "restart"}"#)
         try await wait("the alert") { self.pages() == [self.id("restart")] }

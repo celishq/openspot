@@ -100,7 +100,8 @@ selected in another app.
 
 Needs `browser`. Fails in a read. Any spot can run it.
 
-Opens a page in the browser, or in the default browser.
+Opens a page in the browser, or in the default browser. A spot that lists its sites in
+[`[uses.browser]`](spot-toml.md#usesbrowser) opens only their pages.
 
 </details>
 

@@ -129,6 +129,13 @@ function given(input) {
   return { alert, lasts: input.timeout ? secondsOf(input.timeout) : null }
 }
 
+/** Whether an alert names a picture on the web, whose address could carry what a spot read. */
+function namesWebPicture(alert) {
+  const blocks = [alert.view, alert.form].flatMap((text) => openspot.blocks(text || ""))
+  const pictures = [alert.icon, ...blocks.flatMap((block) => [block.icon, block.picture === undefined ? undefined : block.value])]
+  return pictures.flat().some((picture) => picture?.startsWith("https://"))
+}
+
 /** A short random id for an alert that names none. */
 function newID() {
   return Math.random().toString(36).slice(2, 10)
@@ -763,6 +770,7 @@ export default {
   },
   async add(input, env) {
     const { alert, lasts } = given(input)
+    if (namesWebPicture(alert)) throw new Error("An alert from this Mac takes a picture from a file, not from the web.")
     const id = input.id || newID()
     const now = Date.now()
     await waiting(env, now)

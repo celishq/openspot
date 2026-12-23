@@ -28,6 +28,8 @@ An alert with no button ends at once. It prints the alert's id, such as `id=k3x9
 | `id`      | Its id. A random one when you give none.                                  |
 | `timeout` | How long it stays, such as `90s`, `10m` or `2h`. 24 hours at most.        |
 
+- A `view` takes `text`, `number`, `picture`, `box` and `button` blocks and what changes their look. Its buttons only answer you, so an
+  `action` or a `data` value in it does nothing. A picture from the web shows only in an alert of a channel.
 - An alert with no button only tells. It stays until you dismiss it, or for 24 hours.
 - An alert with a button asks. It stays until you answer, or for 1 hour. It also leaves when Openspot quits, since its
   `add` ends then, so ask again.
