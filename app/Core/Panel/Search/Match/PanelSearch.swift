@@ -5,7 +5,7 @@ struct PanelSearch: Sendable {
         let query: SearchQuery
         let items: [SpotItem]
         let texts: SearchIndex
-        let search: ItemSearch
+        let search: SearchMode
         let recent: [String]
         let matches: [Int]
 

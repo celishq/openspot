@@ -6,9 +6,9 @@ enum ToastCall: NounCall {
 
     static let noun = CommandNoun("notify", verbs: [
         CommandVerb("--remove", "<id>", rule: CallRule(flags: .needsApp)) { $0.one.map(Self.remove) },
-        CommandVerb("", "[--work] [--action <name>] \(Notice.form) <title>...", rule: CallRule(flags: .needsApp)) { words in
+        CommandVerb("", "[--work] [--action <name>] [--item <id>] \(Notice.form) <title>...", rule: CallRule(flags: .needsApp)) { words in
             guard let fit = words.fit, let notice = Notice(fit) else { return nil }
-            return Self.show(ToastNote.Source(notice: notice, action: fit.value("--action"), isWork: fit.has("--work")))
+            return Self.show(ToastNote.Source(notice: notice, action: fit.value("--action"), item: fit.value("--item"), isWork: fit.has("--work")))
         }
     ])
 
@@ -18,6 +18,7 @@ enum ToastCall: NounCall {
             return SpotEffect.dropToast(id).work(in: context, name: "notify --remove")
         case .show(var source):
             source.kinds = context.caller?.kinds ?? BlockKind.all
+            source.pictures = context.caller?.pictureSites ?? .anySite
             guard source.notice.title == nil, source.notice.view == nil else { return Self.show(source, in: context) }
             return { [source] in
                 var read = source

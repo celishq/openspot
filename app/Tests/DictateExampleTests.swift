@@ -224,57 +224,32 @@ final class DictateExampleTests: RepoSpotsCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("data/\(Self.model).part").path))
     }
 
-    private static func paste(_ text: String, on board: String, in folder: URL) async throws -> String {
+    private static func paste(_ text: String, failing: Bool = false, in folder: URL) async throws -> (fault: String, calls: [String]) {
         let tools = folder.appendingPathComponent("tools")
         try """
         #!/bin/sh
-        [ "$1 $2" = "clipboard paste" ] || exit 0
-        touch '\(folder.path)/pasting'
-        n=0; while [ ! -f '\(folder.path)/go' ] && [ $n -lt 1500 ]; do sleep 0.02; n=$((n + 1)); done
+        echo "$*" >> '\(folder.path)/calls'
+        [ "$2" = paste ] && \(failing) && { echo 'No app is in front.' >&2; exit 1; }
+        exit 0
         """.writeScript(to: tools.appendingPathComponent("openspot"))
         var base = TestEnvironment.values
         base["PATH"] = "\(tools.path):/usr/bin:/bin"
-        return try await ScriptProcess.output(url: try await Self.program.value, arguments: ["paste", board, text], base: base)
+        let fault = try await ScriptProcess.output(url: try await Self.program.value, arguments: ["paste", text], base: base)
+        return (fault, try String(contentsOf: folder.appendingPathComponent("calls"), encoding: .utf8).split(separator: "\n").map(String.init))
     }
 
-    func testAPastePutsBackEachItemThatTheClipboardHeld() async throws {
-        let folder = try temporaryFolder()
-        let board = NSPasteboard(name: .init("openspot-test-\(UUID().uuidString)"))
-        defer { board.releaseGlobally() }
-        let picture = NSPasteboardItem()
-        picture.setData(Data([1, 2, 3]), forType: .png)
-        let words = NSPasteboardItem()
-        words.setString("Before", forType: .string)
-        board.clearContents()
-        board.writeObjects([picture, words])
-        FileManager.default.createFile(atPath: folder.appendingPathComponent("go").path, contents: Data())
+    func testAPasteHandsTheWordsToOpenspotWhichPutsTheClipboardBack() async throws {
+        let paste = try await Self.paste("Spoken words", in: temporaryFolder())
 
-        let fault = try await Self.paste("Spoken words", on: board.name.rawValue, in: folder)
-
-        XCTAssertEqual(fault, "\n")
-        XCTAssertEqual(board.pasteboardItems?.count, 2)
-        XCTAssertEqual(board.pasteboardItems?.first?.data(forType: .png), Data([1, 2, 3]))
-        XCTAssertEqual(board.pasteboardItems?.last?.string(forType: .string), "Before")
+        XCTAssertEqual(paste.fault, "\n")
+        XCTAssertEqual(paste.calls, ["clipboard paste --text Spoken words"])
     }
 
-    func testAPasteLeavesACopyThatThePersonMadeDuringIt() async throws {
-        let folder = try temporaryFolder()
-        let board = NSPasteboard(name: .init("openspot-test-\(UUID().uuidString)"))
-        defer { board.releaseGlobally() }
-        board.clearContents()
-        board.setString("Before", forType: .string)
+    func testAPasteThatFailsLeavesTheWordsOnTheClipboard() async throws {
+        let paste = try await Self.paste("Spoken words", failing: true, in: temporaryFolder())
 
-        let name = board.name.rawValue
-        async let fault = Self.paste("Spoken words", on: name, in: folder)
-        try await wait("the paste") { FileManager.default.fileExists(atPath: folder.appendingPathComponent("pasting").path) }
-        let pasted = board.string(forType: .string)
-        board.clearContents()
-        board.setString("Mine", forType: .string)
-        FileManager.default.createFile(atPath: folder.appendingPathComponent("go").path, contents: Data())
-        _ = try await fault
-
-        XCTAssertEqual(pasted, "Spoken words")
-        XCTAssertEqual(board.string(forType: .string), "Mine")
+        XCTAssertTrue(paste.fault.contains("No app is in front."), paste.fault)
+        XCTAssertEqual(paste.calls, ["clipboard paste --text Spoken words", "clipboard copy --text Spoken words"])
     }
 
     func testTheEndOfStdinEndsTheSpotAndItsWhisperServer() async throws {

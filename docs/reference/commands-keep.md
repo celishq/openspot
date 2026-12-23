@@ -59,7 +59,7 @@ Keeps a setting, or removes it with no value.
   `open`, `float`, and `key.<command>`, a key such as `ctrl+option+k`, or `shake`, where `none` takes it away.
 - The spot `openspot` keeps `login`, `auto-update`, `link`, `slow`, `panel-key`, `fix-key`, `theme`, the name of a theme,
   `registries`, domains such as `openspot.sh` split by commas, `stores`, each a relay and a Blossom server split by
-  a space, the stores split by commas, and `alerts-server`, the address where alerts arrive, which no value resets.
+  a space, the stores split by commas, and `channels-server`, the address where new channels take messages, which no value resets.
 - A key that Openspot keeps for people fails in a read.
 - `--spot` changes another spot's setting, which needs `spots`.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it reads and changes in the spot's
@@ -341,7 +341,7 @@ Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its 
 - `key=` names the entry. An add with the same key moves that entry to the top with the new value.
 - `tag=` adds a tag, once for each tag.
 - `at=` sets a past time in ISO 8601. Without it, the entry takes the time of the add.
-- `picture=` keeps a picture of up to 25 MB with the entry, encrypted, such as the window it came from. `timeline list`
+- `picture=` keeps a picture of up to 25 MB with the entry, encrypted, such as a preview of what it holds. `timeline list`
   prints `picture=true`, and [timeline picture](#timeline-picture) prints the picture.
 - `keep=` ends the entry after a span, such as `keep=1h` or `keep=90d`. With none, it ends after 30 days.
 - A text that is a secret, such as an API key, a token, a card number, an IBAN or a private key, lasts an hour.

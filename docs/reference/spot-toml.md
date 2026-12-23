@@ -219,7 +219,8 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `power`       | Keep the Mac awake with its lid closed, and run before the Mac sleeps. | `power lid-closed` | Keep-awake helper | Your spot may list `openspot.mac.sleep` in `[on]`, which holds the sleep for 6 seconds at most. |
 | `bluetooth`   | Find Bluetooth LE devices, and read and write their values, such as a lamp's. | `bluetooth devices`, `bluetooth read`, `bluetooth write` | Bluetooth | Only a spot with it reaches Bluetooth from its own process. |
 | `display`     | List the displays, and turn one off and on. | `display list`, `display off`, `display on` | Nothing | |
-| `apps`        | Ask another app to quit. | `app quit` with a bundle ID | Nothing | |
+| `apps`        | Ask another app to quit. | `apps quit`, `app quit` with a bundle ID | Nothing | |
+| `overlay`     | Show its own window, which takes clicks and keys, over the screen or as a window of an app. | None | Nothing | macOS registers only a spot with it as an app, so without it a window gets no focus. |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, and `timeline pause`, `timeline resume`, `timeline delete`, `timeline lock`, `timeline unlock` and `timeline open`, which only people make | Nothing | |
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add`, `attachment add clipboard` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
@@ -286,6 +287,19 @@ names each one, with why, and the review shows each:
 - `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
   Full Access, since these reach every spot's data or the app itself. See [What each level means](../../TRUST.md#what-each-level-means).
 
+## [uses.browser]
+
+`browser = "why"` in `[uses]` lets your spot open any page. `[uses.browser]` in its place names each site whose pages it opens, with why:
+
+```toml
+[uses.browser]
+"github.com" = "Opens your repo."
+```
+
+- [`openspot browser open`](commands-work.md#browser-open) then opens only an `http` or `https` page of these sites, and the sandbox keeps
+  your spot's program from opening a link itself, unless your spot may reach any site.
+- The review lists each site under Sends, since a page's address can hold what your spot read.
+
 ## [uses.network]
 
 `network = "why"` in `[uses]` lets your spot reach any site. `[uses.network]` in its place names each site it reaches,
@@ -300,7 +314,9 @@ with why:
 - Each key is a host, with its port when it has one, such as `"localhost:8792"`.
 - Your spot then reaches only these sites. Its program reaches them through Openspot, which sets `https_proxy` and
   `http_proxy`, so `curl` and most tools work as they are. A tool that ignores them reaches nothing. `env.fetch`,
-  `openspot link read` and every other call refuse any other site.
+  `openspot link read` and every other call refuse any other site. `env.fetch` follows a redirect only to these
+  sites, and otherwise gives you the answer that redirects, such as a `302`.
+- It shows a [picture](blocks.md#pictures) from the web only from these sites, redirects too.
 - People see "Sends to api.example.com" and your words when they add your spot. An update that adds a site asks again.
 
 `authorize = true` lets your spot sign to that site as the person:
@@ -340,6 +356,9 @@ has no list.
 
 Only a setting takes `[item]`: a list whose rows your spot gives, as the items that the action of the setting's name
 prints. See [Keep a list of your own](../remember/settings.md#keep-a-list-of-your-own).
+
+Only a setting takes `[channel]`: the addresses of the channels that people pick. Your spot can't set it. See
+[Take text from anywhere](../connect/channels.md).
 
 ## [settings]
 
@@ -613,6 +632,8 @@ Openspot sends these events. [The words](protocol.md#the-words) says when each w
 | `openspot.reminders.change` |
 | `openspot.window.open`      |
 | `openspot.window.close`     |
+| `openspot.channel.message`  |
+| `openspot.channel.remove`   |
 | `openspot.mac.sleep`        |
 | `openspot.mac.wake`         |
 | `openspot.display.sleep`    |

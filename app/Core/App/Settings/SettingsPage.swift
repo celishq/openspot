@@ -2,9 +2,9 @@ import Foundation
 
 public enum SettingsPage: Hashable, Sendable {
     public enum Section: String, CaseIterable, Encodable, Identifiable, Sendable {
-        case attention, account, general, keyboard, look, access, contextMenu = "context-menu", developer
+        case attention, account, general, keyboard, look, access, contextMenu = "context-menu", channels, developer
 
-        public static let groups: [[Section]] = [[.account], [.general, .look], [.keyboard, .contextMenu], [.access], [.developer]]
+        public static let groups: [[Section]] = [[.account], [.general, .look], [.keyboard, .contextMenu], [.channels, .access], [.developer]]
 
         public var id: Self {
             self
@@ -19,6 +19,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .general: "General"
             case .keyboard: "Keyboard"
             case .contextMenu: "Context Menu"
+            case .channels: "Channels"
             case .developer: "Developer"
             }
         }
@@ -32,6 +33,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .general: "gearshape"
             case .keyboard: "keyboard"
             case .contextMenu: "contextualmenu.and.cursorarrow"
+            case .channels: "tray.and.arrow.down"
             case .developer: "hammer"
             }
         }
@@ -45,6 +47,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .general: "Login, updates and more"
             case .keyboard: "Keys for Openspot and spots"
             case .contextMenu: "Actions for ⌘K on a thing"
+            case .channels: "Private addresses for your spots"
             case .developer: "Servers and slow motion"
             }
         }
@@ -55,6 +58,7 @@ public enum SettingsPage: Hashable, Sendable {
             case .attention, .account: ""
             case .look: ""
             case .general, .developer: ""
+            case .channels: "Anything sent to a channel comes to the spots that use it. Only your Mac can read what waits there."
             case .keyboard: "Shortcuts for Openspot and your spots. A key that two of them use shows in orange."
             case .contextMenu: "Press ⌘K on a link, a text or a file to see what you can do with it. Return runs the first action."
             }

@@ -125,15 +125,17 @@ public struct SpotCheck: Sendable {
             }
         }
         for script in scan.scripts where !script.isBuiltIn {
-            let uses = (try? Manifest(beside: script.url).script(script.url))?.uses ?? []
-            for use in SpotUse.allCases where SpotUse.appOnly.contains(use) && uses.contains(use.rawValue) {
+            let uses = (try? Manifest(beside: script.url).script(script.url))?.uses ?? UseReasons()
+            for use in SpotUse.allCases where SpotUse.appOnly.contains(use) && uses.contains(use) {
                 let fault = "\(script.name) has \(use.rawValue) in its uses, which only a spot of Openspot takes. Remove it"
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: fault))
             }
         }
         let shared = Dictionary(grouping: scan.scripts, by: \.folder).filter { $0.value.count == 1 }.keys
         for script in scan.scripts {
-            findings += Self.useFaults(of: script, files: shared.contains(script.folder) ? Self.scriptFiles(in: script.folder) : [script.url])
+            let isAlone = shared.contains(script.folder)
+            findings += Self.useFaults(of: script, files: isAlone ? Self.files(in: script.folder) : [script.url])
+            findings += Self.sandboxFaults(of: script, files: isAlone ? Self.files(in: script.folder, endingIn: ["js", "sh", "swift"]) : [script.url])
         }
         for script in scan.scripts {
             for (kind, view) in script.views.sorted(by: { $0.key < $1.key }) where BlockKind.words.contains(kind) {
@@ -150,21 +152,8 @@ public struct SpotCheck: Sendable {
 
     public func notes() throws -> [String] {
         try folder.scan().scripts.filter { !$0.isBuiltIn }.sorted { $0.id < $1.id }.flatMap { script in
-            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script), Self.readAppleEventNote(of: script)].compactMap { $0 }
+            script.manifestNotes.map { "\(script.id): \($0)" } + [Self.wayNote(of: script)].compactMap { $0 }
         }
-    }
-
-    private static func readAppleEventNote(of script: Spot) -> String? {
-        guard !script.uses.contains(.fullAccess) else { return nil }
-        let folder = script.url.deletingLastPathComponent()
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        let sends = files.contains { file in
-            guard let data = FileManager.default.contents(atPath: file.path), data.count < 1 << 20 else { return false }
-            let text = String(decoding: data, as: UTF8.self)
-            return text.contains("osascript") && (text.contains("tell application") || text.contains("Application("))
-        }
-        guard sends else { return nil }
-        return "\(script.id): it tells another app to act with osascript, which macOS refuses from the spot sandbox. Use an openspot command, such as browser or clipboard paste, or name full-access in its uses."
     }
 
     private static func wayNote(of script: Spot) -> String? {

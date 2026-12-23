@@ -144,21 +144,15 @@ public struct Spot: Equatable, Sendable {
 
     func fence(in settings: [String: [String: String]], given message: Message? = nil) -> Sandbox? {
         guard !SpotUse.runsOutsideTheSandbox(self.uses) else { return nil }
-        let reach = SpotReach(spot: self, settings: settings)
-        var sandbox = Sandbox(uses: self.uses, folders: folders(in: settings))
+        var sandbox = Sandbox(uses: unlimitedUses, folders: folders(in: settings))
         sandbox.reads = [folder.path] + (message.map(given) ?? [])
-        sandbox.sites = reach.sites
+        sandbox.sites = self.listed[.network].map { $0.keys.sorted() }
         return sandbox
     }
 
     func folders(in settings: [String: [String: String]]) -> [String]? {
         let picks = picks(in: settings)
         return writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks)
-    }
-
-    func siteRefusal(_ host: String) -> String? {
-        guard let sites = SpotReach(spot: self).sites, !SiteProxy.allows(host, in: sites) else { return nil }
-        return "Openspot keeps \(self.name) from reaching \(host). Add it to [uses.network] in its spot.toml."
     }
 
     func picks(in settings: [String: [String: String]]) -> [String] {
@@ -359,12 +353,12 @@ public struct Spot: Equatable, Sendable {
         self.triggers.events.contains(EventName.appLaunch)
     }
 
-    public var showsOfferedItems: Bool {
+    public var lendsSearchRows: Bool {
         self.showsRowsInSearch && !self.triggers.showsOnPanel && self.triggers.every == nil
     }
 
     public var showsInSheet: Bool {
-        self.triggers.opensSheet || self.showsOfferedItems
+        self.triggers.opensSheet || self.lendsSearchRows
     }
 
     public var takesHandlers: Bool {

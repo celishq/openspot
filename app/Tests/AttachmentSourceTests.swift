@@ -42,7 +42,7 @@ final class AttachmentSourceTests: AttachmentCase {
         var shown: [[String]] = []
 
         for app in ["company.thebrowser.dia", "com.apple.Safari", "com.apple.TextEdit"] {
-            host.frontApp = FrontApp(bundleID: app)
+            host.frontApp = MacApp(id: app, pid: 1)
             await open()
             shown.append(chips.map(\.spot))
             model.panelWillHide()
@@ -124,7 +124,7 @@ final class AttachmentSourceTests: AttachmentCase {
     }
 
     func testAChipOfTheFrontAppShowsTheAppsIconAndAnotherChipItsSpotsSymbol() async throws {
-        host.frontApp = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
+        host.frontApp = MacApp(id: "com.apple.Safari", pid: 1, path: "/Applications/Safari.app")
         try taker(takes: "'text', 'url'")
         try pickSource("tab", waits: true, runs: "\(cli) attachment add url=https://example.com/a")
         try source("copy", adds: "text=hola")
@@ -158,7 +158,7 @@ final class AttachmentSourceTests: AttachmentCase {
         FileManager.default.createFile(atPath: movie, contents: Data())
         try taker(takes: "'mov'")
         try source("finder", adds: "file='\(movie)' file='\(path("gone.mov"))'")
-        host.frontApp = FrontApp(bundleID: "com.apple.finder")
+        host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
 
         await open()
 

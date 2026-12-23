@@ -16,6 +16,7 @@ openspot clipboard read --within 2m
 | `attachment` | Puts a value in the field.              |
 | `clipboard`  | Copies, pastes and reads the clipboard. |
 | `date`       | Reads a date from words.                |
+| `channel`    | Lists your channels, and answers a message. |
 
 <details>
 <summary><code>front app</code> — Prints the app in front of Openspot.</summary>
@@ -99,7 +100,8 @@ selected in another app.
 
 Needs `browser`. Fails in a read. Any spot can run it.
 
-Opens a page in the browser, or in the default browser.
+Opens a page in the browser, or in the default browser. A spot that lists its sites in
+[`[uses.browser]`](spot-toml.md#usesbrowser) opens only their pages.
 
 </details>
 
@@ -172,7 +174,7 @@ Puts the [clipboard](#the-clipboard) in the field as an attachment. It also need
 
 ## clipboard copy
 
-`openspot clipboard copy [file] [--text <words>]`
+`openspot clipboard copy [file] [--text <words>] [--secret]`
 
 Needs `clipboard`. Fails in a read. Any spot can run it.
 
@@ -180,6 +182,9 @@ Copies the file as Finder does, the words of `--text`, or stdin.
 
 Stdin that holds a PNG, JPEG, HEIC or TIFF copies as a picture, which pastes into an app such as Preview. Other bytes
 copy as text, and empty stdin copies nothing.
+
+`--secret` copies words, such as a sign-in code, that no clipboard history and no other device keeps. After a minute the clipboard
+takes back what it held before, unless something else was copied since.
 
 </details>
 
@@ -238,10 +243,68 @@ Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the 
 
 </details>
 
+<details>
+<summary><code>channel list</code> — Lists your channels.</summary>
+
+## channel list
+
+`openspot channel list`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Prints an `item` for each channel, whose id is its address, with `title`, `web`, the address to send to, and `keep`, how many
+seconds a message waits. A spot sees only the channels that people picked for it.
+
+</details>
+
+<details>
+<summary><code>channel add</code> — Adds a channel.</summary>
+
+## channel add
+
+`openspot channel add <name> [--keep <age>]`
+
+Needs no use. Fails in a read. Only you can run it.
+
+Makes the channel on the server and prints it as `channel list` does. `--keep` takes 1 minute to 7 days, such as `10m`. Without
+it, a message waits for a day.
+
+</details>
+
+<details>
+<summary><code>channel remove</code> — Removes a channel.</summary>
+
+## channel remove
+
+`openspot channel remove <channel>`
+
+Needs no use. Fails in a read. Only you can run it.
+
+Its address stops, what waits there goes, and each spot that took it loses it.
+
+</details>
+
+<details>
+<summary><code>channel answer</code> — Answers a message.</summary>
+
+## channel answer
+
+`openspot channel answer <message> [--version <version>] [--text <words>] [--quiet]`
+
+Needs no use. Fails in a read. Any spot can run it.
+
+Gives the sender the text, or stdin without `--text`. A spot answers only a message of a channel that people picked for it. `--version` is
+the `input.openspot.version` of the words you answer, so an answer to earlier words fails. It ends with code 1 and says why when the message has an answer, changed
+or is gone. Otherwise Openspot keeps the answer and sends it until it arrives, also after a restart. When it comes too late, a
+notification says so, except with `--quiet`. See [Answer a message](../connect/channels.md#answer-a-message).
+
+</details>
+
 ## The clipboard
 
 - `--within` takes only a copy that Openspot first saw within the age, such as `90`, `2m`, `1h` or `1d`.
-- `--blocks` saves an image to a file, and `app=` and `icon=` name the app in front at the copy.
+- `--blocks` saves an image to a file that your spot can read, and `app=` and `icon=` name the app in front at the
+  copy.
 - `--blocks` prints nothing for a password, a one-time code or a text over 25 MB.
 - `attachment add clipboard` adds nothing for a password or a one-time code.
 - Its attachment keeps the first million characters of a text. The spot that takes it gets the whole text, read at the

@@ -33,7 +33,7 @@ openspot.answer = function answer(value) {
   return "out=\n" + frame(value)
 }
 openspot.env = function env(call, spec, bindings, settings, mac) {
-  const failure = (argv, answer) => new Error(answer.errors || `openspot ${argv.join(" ")} exited ${answer.code}.`)
+  const failure = (argv, answer) => Object.assign(new Error(answer.errors || `openspot ${argv.join(" ")} exited ${answer.code}.`), { cause: answer.code })
   const run = async (argv, input, options) => {
     const answer = await openspot.ask(call, argv, input, options)
     if (answer.code !== 0) throw failure(argv, answer)

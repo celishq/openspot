@@ -30,6 +30,7 @@ public struct SpotLoad: Sendable {
                 var own = added.map(spot.added(at:)) ?? spot
                 own = installed.map(own.installed(at:)) ?? own
                 own.uses.subtract(SpotUse.appOnly)
+                own.isCore = origin == .core
                 return own
             }
         }

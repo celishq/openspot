@@ -115,7 +115,7 @@ extension SpotRun {
     }
 
     func take(answers text: String?, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: Data) {
-        takeAnswers(text.map { Frame(text: $0).answers } ?? [], to: query, isStopped: Self.isStop(end))
+        takeAnswers(text.map { Frame(text: $0, of: spot).answers } ?? [], to: query, isStopped: Self.isStop(end))
         call.hasAnswer = text != nil
         finish(call, end, errors: errors)
     }
@@ -174,7 +174,8 @@ extension SpotRun {
         let values = fieldValues
         var sent = message(of: request, values: values)
         sent.settings = []
-        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin, requestLine: call.requestLine)
+        let isPrivate = spot.takesChannels
+        let record = runs.record(spot, sent.handler, input: isPrivate ? nil : values.hiding(sent.text), frames: isPrivate ? [] : call.frames.map(values.hiding), errors: isPrivate ? Data() : values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin, requestLine: call.requestLine)
         guard let record, case .failed(let error) = end else { return }
         let text = fieldValues.hiding(SpotError.line(of: error, by: spot.name))
         if text != failure { runs.keep(failure: text, record, of: spot) }
@@ -220,7 +221,7 @@ extension SpotRun {
             if let undo = act.undo { state = undo }
             showHeld()
         case (.act(let act), .ended):
-            answered = nil
+            expireAnswer()
             if act.closes, !call.keepsPanel {
                 onReport(.done)
             } else if !call.marks.contains(.closed) {
@@ -232,7 +233,7 @@ extension SpotRun {
                 showOnce()
             }
         case (.act(let act), .failed(let error)):
-            answered = nil
+            expireAnswer()
             if let undo = act.undo { state = undo }
             showHeld()
             let item = Self.item(of: call.request.message)

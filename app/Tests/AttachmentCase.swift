@@ -11,7 +11,7 @@ class AttachmentCase: PanelCase {
         try await super.setUp()
         try BuiltClient.copy(to: client)
         takeCalls()
-        host.frontApp = FrontApp(bundleID: "com.apple.Safari")
+        host.frontApp = MacApp(id: "com.apple.Safari", pid: 1)
     }
 
     func source(_ name: String = "tab", waits: Bool = false, adds words: String?) throws {

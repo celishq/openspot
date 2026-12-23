@@ -33,7 +33,7 @@ public struct Manifest: Equatable, Sendable {
         var bindings: [Binding] = []
         var events: [Event] = []
         var triggers = Triggers()
-        var reasons: [String: String] = [:]
+        var uses = UseReasons()
         var authorizedHosts: [AuthorizedHost: String] = [:]
         var listed: [SpotUse: [String: String]] = [:]
         var lists: Set<String> = []
@@ -69,12 +69,13 @@ public struct Manifest: Equatable, Sendable {
         }
 
         mutating func takeListed(_ use: SpotUse, _ entries: [(String, ConfigDocument.Value?)]) throws {
-            if !(values[Manifest.usesKey] ?? []).contains(use.rawValue) { values[Manifest.usesKey, default: []].append(use.rawValue) }
+            uses.list(use)
             var kept = listed[use] ?? [:]
             for (key, value) in entries {
                 let name = Manifest.path(key).joined(separator: ".")
-                let host = use == .network ? AuthorizedHost(text: name) : nil
-                if use == .network, host == nil { throw SpotError.fault(Manifest.listedFault(use)) }
+                let namesSites = Spot.siteUses.contains(use)
+                let host = namesSites ? AuthorizedHost(text: name) : nil
+                if namesSites, host == nil { throw SpotError.fault(Manifest.listedFault(use)) }
                 switch value {
                 case .string(let why)?:
                     kept[host?.text ?? name] = why
@@ -104,18 +105,17 @@ public struct Manifest: Equatable, Sendable {
                     try takeListed(listedUse, entries.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
                     continue
                 }
-                guard case .string(let reason)? = value else { throw SpotError.fault(Manifest.usesFault) }
-                values[Manifest.usesKey, default: []].append(use)
-                if !reason.isEmpty { reasons[use] = reason }
+                try uses.take(use, value, fault: SpotError.fault(Manifest.usesFault))
             }
         }
     }
 
-    static let listedUses: Set<SpotUse> = [.network, .spots, .app]
+    static let listedUses: Set<SpotUse> = [.network, .browser, .spots, .app]
 
     static func listedFault(_ use: SpotUse) -> String {
         switch use {
         case .network: "\(fileName): [uses.network] is a table of the sites your spot reaches, each with why, such as \"api.example.com\" = \"Reads your usage.\", or { why = \"Reads your usage.\", authorize = true } to sign to it as the person."
+        case .browser: "\(fileName): [uses.browser] is a table of the sites whose pages your spot opens, each with why, such as \"github.com\" = \"Opens your repo.\""
         case .spots: "\(fileName): [uses.spots] is a table of the spots your spot reaches, each with why, such as \"clipboard\" = \"Opens your clipboard.\""
         default: "\(fileName): [uses.app] is a table of the openspot calls your spot makes, each with why, such as \"panel press\" = \"Presses the card you pick.\""
         }
@@ -137,7 +137,7 @@ public struct Manifest: Equatable, Sendable {
     public let edits: String?
     public let starts: String?
     public let views: [String]
-    public let uses: [String]
+    public let uses: UseReasons
     public let places: [String]?
     public let id: String?
     public let build: String?
@@ -151,7 +151,6 @@ public struct Manifest: Equatable, Sendable {
     public let floatAt: String?
     public let floatKey: Trigger?
     public let triggers: Triggers
-    public let reasons: [String: String]
     public let authorizedHosts: [AuthorizedHost: String]
     public let listed: [SpotUse: [String: String]]
     public let authors: [String: String]
@@ -210,7 +209,7 @@ public struct Manifest: Equatable, Sendable {
         edits = text("edits")
         starts = text("starts")
         views = list("views")
-        uses = list(Self.usesKey)
+        uses = script.uses
         places = script.written.contains("places") ? list("places") : nil
         id = text("id")
         build = text("build")
@@ -224,7 +223,6 @@ public struct Manifest: Equatable, Sendable {
         floatAt = text(Self.floatAtKey)
         floatKey = script.floatKey
         triggers = script.triggers
-        reasons = script.reasons
         authorizedHosts = script.authorizedHosts
         listed = script.listed
         authors = script.authors
@@ -337,7 +335,7 @@ public struct Manifest: Equatable, Sendable {
                 script.actions.append(try Action(id: path[1], section: heading, table: section))
             } else if path.isEmpty {
                 script.values.merge(table.values) { $0 + $1 }
-                script.reasons.merge(table.reasons) { own, _ in own }
+                script.uses.add(table.uses)
                 script.written += table.written
             } else {
                 script.written.append(path[0])

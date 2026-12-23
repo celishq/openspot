@@ -8,8 +8,8 @@ enum Choice {
 }
 
 /// The board at the centre of the window's display, with the shade on the desktop behind it. It hands the choice to the
-/// one who showed it, and keeps the shade where the window goes until `land`. Escape, the close button or a click
-/// elsewhere hides it with no choice.
+/// one who showed it, and keeps the shade where the window goes until `land`. Escape, the close button or the
+/// loss of the keyboard, such as to a click elsewhere, hides it with no choice.
 final class Board: NSObject, NSWindowDelegate {
     static let columns = 6
     static let rows = 6
@@ -22,7 +22,6 @@ final class Board: NSObject, NSWindowDelegate {
     private var shade: Shade?
     private var mark: Mark?
     private var state: BoardState?
-    private var monitor: Any?
     private var landing: Shade?
     private var purpose = Purpose.place(before: nil)
     private var picked: ((Choice?) -> Void)?
@@ -55,7 +54,6 @@ final class Board: NSObject, NSWindowDelegate {
         panel.delegate = self
         panel.makeKeyAndOrderFront(nil)
         NSCursor.arrow.set()
-        monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [unowned self] _ in finish(nil) }
     }
 
     func hide() {
@@ -191,8 +189,6 @@ final class Board: NSObject, NSWindowDelegate {
         shade = nil
         mark?.hide()
         mark = nil
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
         let done = picked
         picked = nil
         done?(choice)

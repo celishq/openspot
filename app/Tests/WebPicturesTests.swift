@@ -23,6 +23,27 @@ final class WebPicturesTests: XCTestCase {
         folder = try temporaryFolder().appendingPathComponent("pictures")
     }
 
+    func testAPictureLimitedToItsSitesFollowsNoRedirectToAnotherSite() async throws {
+        RedirectingWeb.forget()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RedirectingWeb.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let sites = ["img.example.com", "cdn.example.com"]
+        let limited = { (name: String) in URL(string: WebPictures.limited("https://img.example.com/\(name).png", to: sites))! }
+
+        let near = try await WebPictures.download(limited("near"), in: session)
+        let far = try? await WebPictures.download(limited("far"), in: session)
+
+        XCTAssertEqual(near, Data("png".utf8))
+        XCTAssertNil(far)
+        XCTAssertEqual(RedirectingWeb.hosts(), ["img.example.com", "cdn.example.com", "img.example.com"])
+        XCTAssertEqual((limited("near").absoluteString as NSString).pathExtension, "png")
+
+        _ = try await WebPictures.download(URL(string: "https://img.example.com/far.png")!, in: session)
+        XCTAssertEqual(RedirectingWeb.hosts().last, "evil.example")
+    }
+
     func testAPictureOnTheWebIsFetchedOnceAndKept() async throws {
         let fetches = Fetches()
         let pictures = WebPictures(folder: folder) { url in

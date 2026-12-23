@@ -112,6 +112,16 @@ final class StoreWatchTests: XCTestCase {
         XCTAssertEqual(raised, ["openspot.store.proposal"])
     }
 
+    func testACheckReadsThePublicListAndTheLedgerOnceEach() async throws {
+        hears = true
+        _ = try await publish()
+        let asks = relay.asks
+
+        _ = await watch(on: "admin").check()
+
+        XCTAssertEqual(relay.asks - asks, 2)
+    }
+
     func testTheWatchSleepsUntilItsDueAndChecksAgain() async throws {
         let release = try await publish()
         let watch = watch(on: "author")

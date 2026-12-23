@@ -375,7 +375,9 @@
         "attachment",
         "[attachment]",
         "pipe",
-        "[item]"
+        "[item]",
+        "channel",
+        "[channel]"
       ]
     },
     "uses" : {
@@ -421,6 +423,9 @@
           "type" : "string"
         },
         "network" : {
+          "type" : "string"
+        },
+        "overlay" : {
           "type" : "string"
         },
         "paste" : {

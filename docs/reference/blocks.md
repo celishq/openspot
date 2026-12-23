@@ -349,7 +349,8 @@ color=good
 
 ## Pictures
 
-A `picture` is an image that fills its space.
+A `picture` is an image that fills its space. A web image, here or as an icon, shows only when your spot may
+[reach its site](sandbox.md#what-a-spot-can-reach).
 
 | Key          | Value                                                           | Default | Is                                                |
 | ------------ | --------------------------------------------------------------- | ------- | ------------------------------------------------- |

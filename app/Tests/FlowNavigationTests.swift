@@ -101,6 +101,42 @@ final class FlowNavigationTests: PanelCase {
         XCTAssertEqual(model.searchText, "milk")
     }
 
+    func testEscClosesAFormOpenedWithWordsAndEachLaterOpenOfIt() async throws {
+        try script("form", toml: "title = 'Form'\n\n\(TestSpot.sheet)", """
+        query=$(\(TestSpot.input("query")))
+        printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvalue=%s\\n' "$query"
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        for query in ["milk", nil] {
+            XCTAssertTrue(model.open(FlowSheet(spot: "form", query: query)))
+            try await wait("the form") { self.model.openSheetID == "form" && self.model.openParts?.parts.first?.value == "milk" }
+            XCTAssertEqual(model.searchText, "")
+
+            XCTAssertTrue(model.handleKey(escape))
+
+            XCTAssertNil(model.openSheetID)
+        }
+    }
+
+    func testEachOpenOfAFormWithWordsShowsItsOwnWords() async throws {
+        try script("form", toml: "title = 'Form'\n\n\(TestSpot.sheet)", """
+        query=$(\(TestSpot.input("query")))
+        printf 'frame=\\nclass=gap-inner\\n\\nfield=describe\\nvalue=%s\\n' "$query"
+        """)
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+
+        for query in ["milk", "tea"] {
+            XCTAssertTrue(model.open(FlowSheet(spot: "form", query: query)))
+            try await wait("the form of \(query)", seconds: 10) { self.model.openParts?.parts.first?.value == query }
+            XCTAssertTrue(model.handleKey(escape))
+        }
+    }
+
     func testTheHintOfAPageSaysThatEscGoesBack() async throws {
         try script("info", toml: "", """
         page=$(\(TestSpot.input("route")))

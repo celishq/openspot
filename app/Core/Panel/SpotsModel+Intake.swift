@@ -111,7 +111,7 @@ extension SpotsModel {
 
     func settleGive(on id: String) {
         guard entry(id)?.spot.opensOnReturn == true else {
-            if isShown { host.dismiss() }
+            hidePanel()
             return
         }
         presentSheet(of: id) {

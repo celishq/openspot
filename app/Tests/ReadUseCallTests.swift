@@ -12,7 +12,7 @@ final class ReadUseCallTests: XCTestCase {
     override func setUp() async throws {
         folder = try temporaryFolder()
         runs = SpotRuns()
-        api = CommandAPI(mac: Mac(clipboard: board, reads: reads), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
+        api = CommandAPI(mac: Mac(clipboard: board, apps: reads, reads: reads), places: .test(["OPENSPOT_CONFIG": folder.path]), runs: runs)
     }
 
     private func spot(uses: Set<SpotUse> = [.context]) -> Spot {

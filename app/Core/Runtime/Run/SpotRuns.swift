@@ -42,7 +42,7 @@ public final class SpotRuns {
     @ObservationIgnored var source: (any MacEvents)?
     @ObservationIgnored var macWatch: MacWatch?
     @ObservationIgnored var clipboardWatch: Task<Void, Never>?
-    @ObservationIgnored private(set) lazy var copyWatch = CopyWatch(now: clock.now, count: { [weak self] in self?.source?.clipboardCount }, app: { [weak self] in self?.isPanelOpen == true ? nil : self?.source?.frontApp.flatMap { $0.bundleID == Bundle.main.bundleIdentifier ? nil : $0 } })
+    @ObservationIgnored private(set) lazy var copyWatch = CopyWatch(now: clock.now, count: { [weak self] in self?.source?.clipboardCount }, app: { [weak self] in self?.isPanelOpen == true ? nil : self?.source?.frontApp.flatMap { $0.id == Bundle.main.bundleIdentifier ? nil : $0 } })
     @ObservationIgnored var isAway = false
     @ObservationIgnored var loadWatch: Task<Void, Never>?
     @ObservationIgnored let loadPause: Duration
@@ -76,7 +76,9 @@ public final class SpotRuns {
     @ObservationIgnored let sleepLimit: DueWatch
     @ObservationIgnored var sleepHold: SleepHold?
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
+    @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
+    @ObservationIgnored private var copiedSecret: ClipboardLoan?
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
     @ObservationIgnored private var lastSearch: SearchQuery?
@@ -94,6 +96,7 @@ public final class SpotRuns {
     @ObservationIgnored var turns: [String: Int] = [:]
     @ObservationIgnored var loaded: [String: (stamp: FileStamp?, script: InlineScript)] = [:]
     @ObservationIgnored private(set) var stamps: [String: FileStamp] = [:]
+    @ObservationIgnored var searchRowsChange = 0
     @ObservationIgnored var standIn: ((Spot) -> ScriptMode)?
     @ObservationIgnored public var api: CommandAPI? {
         didSet {
@@ -117,6 +120,7 @@ public final class SpotRuns {
         var next: [String: [String: String]] = [:]
         for value in values { next[value.spot, default: [:]][value.key] = value.value }
         settings = next
+        onChannelChange(.takers)
     }
 
     public init(
@@ -197,7 +201,8 @@ public final class SpotRuns {
         usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()
-        showOfferedItems()
+        onChannelChange(.takers)
+        showSearchRows()
         if isOffChanged { scheduleTimers() }
     }
 
@@ -313,8 +318,14 @@ public final class SpotRuns {
         updateClock()
     }
 
+    func keep(secret loan: ClipboardLoan) {
+        copiedSecret = loan
+    }
+
     public func quit() {
         hasQuit = true
+        if let copiedSecret { _ = api?.mac.clipboard?.end(copiedSecret) }
+        copiedSecret = nil
         clockWatch.stop()
         timerWatch.stop()
         scheduleWatch.stop()
@@ -403,8 +414,8 @@ public final class SpotRuns {
 
     func intake(_ frame: String, of spot: Spot?) async -> Frame {
         let id = spot?.id
-        let shown = id.flatMap { byID[$0] }.flatMap { $0.shownFrame == frame ? $0.lastAnswer : nil }
-        let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all) }
+        let shown = id.flatMap { byID[$0] }.flatMap { $0.shownAnswer }.flatMap { $0.repeats(frame) ? $0.frame : nil }
+        let lines = if let shown { shown } else { await Frame.reading(frame, of: spot) }
         if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
         guard let id, opening.moving == id else { return lines }
         byID[id]?.hear(lines)
@@ -457,7 +468,7 @@ public final class SpotRuns {
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
-        caller.attach(call, as: SpotCaller.Request(call))
+        caller.attach(call, as: SpotCaller.Request(call, sending: message))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, in: spot, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name && !spot.waits(on: message.handler)
         track(process, of: spot.id, caller: caller)

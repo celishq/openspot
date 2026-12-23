@@ -71,7 +71,7 @@ What a function returns decides what Openspot shows:
 ## env
 
 `env` is the second argument of each function. Each method that runs a command waits, gives back what the command
-printed, and throws when the command fails. A command needs its [use](spot-toml.md#uses), as in a script.
+printed, and throws when the command fails, with its exit code as the `cause` of the error. A command needs its [use](spot-toml.md#uses), as in a script.
 
 | Method | What it does |
 | ------ | ------------ |

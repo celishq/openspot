@@ -30,7 +30,7 @@ final class RemindersPanelTests: AttachmentCase {
 
     private func use(_ store: FakeReminderStore, clipboard: FakeClipboard? = nil) {
         self.store = store
-        listen(CommandAPI(mac: Mac(reminders: FakeReminders(opened: { [links] in links.add($0) }, kept: store), clipboard: clipboard, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs))
+        listen(CommandAPI(mac: Mac(reminders: FakeReminders(opened: { [links] in links.add($0) }, kept: store), clipboard: clipboard, apps: reads, reads: reads), places: model.files, app: ModelApp(model: model), runs: model.runs))
     }
 
     private func answer(_ words: [String]) async throws -> String {

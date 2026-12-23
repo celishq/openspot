@@ -10,6 +10,9 @@ keywords = ["todo", "to-do", "туду", "today", "list", "note", "sticky", "tas
 stay = true
 places = ["card"]
 
+[uses]
+overlay = "Shows your sheets on the desktop, where you write and tick."
+
 [actions.open]
 title = "Open today's list"
 icon = "checklist"

@@ -11,6 +11,7 @@ extension ActionCall {
             case .list:
                 return now.commands.map(\.block).joined(separator: "\n")
             case .add(let action):
+                if let refusal = context.caller?.iconRefusal(action.icon) { throw SpotError.failed(1, refusal) }
                 try Self.check(action, in: now, kept: before.actions(of: spot).count)
             case .restore:
                 break

@@ -83,7 +83,7 @@ extension SpotRuns {
     static let chainLimit = 4
 
     nonisolated static func join(of spot: Spot, and other: Spot) -> String? {
-        guard !SpotReach(spot: spot).joins(SpotReach(spot: other)) else { return nil }
+        guard !SpotReach(binding: spot).joins(SpotReach(binding: other)) else { return nil }
         return "Openspot keeps \(spot.name) and \(other.name) apart, since together they could send what one of them reads."
     }
 

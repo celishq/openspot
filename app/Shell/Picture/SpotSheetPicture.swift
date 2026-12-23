@@ -12,7 +12,7 @@ enum SpotSheetPicture {
         let file = source.map { URL(fileURLWithPath: $0) }
         SpotViews.ownFile = file
         let kinds = spot?.kinds ?? file.map { BlockKind.kinds(views: [$0.deletingPathExtension().lastPathComponent: $0.path]) } ?? BlockKind.all
-        let output = Frame(text: text, kinds: kinds)
+        let output = Frame(text: text, kinds: kinds, pictures: .anySite)
         let sheet = StillSheet(output: output, variants: [.sheet, isLight ? .light : .dark])
         guard sheet.panel.holdsParts || !output.items.isEmpty else {
             FileHandle.standardError.write(Data("The sheet has no blocks and no items.\n".utf8))

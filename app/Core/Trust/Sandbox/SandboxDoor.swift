@@ -1,0 +1,80 @@
+import Foundation
+
+struct SandboxDoor: @unchecked Sendable {
+    struct Call {
+        let name: String
+        let pattern: Regex<Substring>
+        var instead: String?
+
+        init(_ name: String, pattern: Regex<Substring>, instead: String? = nil) {
+            self.name = name
+            self.pattern = pattern
+            self.instead = instead
+        }
+    }
+
+    private static let network = SandboxDoor(
+        rules: ["(deny network-outbound (remote ip))", "(deny network-inbound (local ip))", "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"],
+        opening: [.network],
+        calls: [
+            Call("curl", pattern: /(?:^|[^\w.\/-])curl(?![\w-])/),
+            Call("wget", pattern: /(?:^|[^\w.\/-])wget(?![\w-])/),
+            Call("nc", pattern: /(?:^|[^\w.\/-])nc(?![\w-])/)
+        ]
+    )
+
+    private static let launch = SandboxDoor(
+        rules: ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny lsopen)", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\"))"],
+        opening: [.network, .browser],
+        calls: [Call("open", pattern: /\/usr\/bin\/open\b|["']open["'], \[|\[["']open["'],|(?:[\n;&|(){]|\b(?:then|do|else|exec))[ \t]*open[ \t]+["'$~\/-]/, instead: "openspot file open")]
+    )
+
+    private static let registration = SandboxDoor(
+        rules: ["(deny mach-lookup (global-name \"com.apple.coreservices.launchservicesd\"))"],
+        opening: [.overlay],
+        calls: [Call("lsappinfo", pattern: /(?:^|[^\w.\/-])lsappinfo(?![\w-])/, instead: "openspot apps list")]
+    )
+
+    private static let clipboard = SandboxDoor(
+        rules: ["(deny mach-lookup (global-name \"com.apple.pasteboard.1\"))"],
+        opening: [],
+        calls: [
+            Call("NSPasteboard", pattern: /\bNSPasteboard(?:\.general|\(name:)/, instead: "openspot clipboard"),
+            Call("pbcopy", pattern: /(?:^|[^\w.\/-])pbcopy(?![\w-])/, instead: "openspot clipboard copy"),
+            Call("pbpaste", pattern: /(?:^|[^\w.\/-])pbpaste(?![\w-])/, instead: "openspot clipboard read")
+        ]
+    )
+
+    private static let bluetooth = SandboxDoor(
+        rules: ["(deny mach-lookup (global-name \"com.apple.server.bluetooth.le.att.xpc\") (global-name \"com.apple.server.bluetooth.le.pipe.xpc\"))"],
+        opening: [.bluetooth],
+        calls: []
+    )
+
+    private static let appleEvents = SandboxDoor(
+        rules: [],
+        opening: [.fullAccess],
+        calls: [Call("osascript", pattern: /osascript[\s\S]*?(?:tell app|\bApplication\()|(?:tell app|\bApplication\()[\s\S]*?osascript/)]
+    )
+
+    static let all = [network, launch, registration, clipboard, bluetooth, appleEvents]
+
+    let rules: [String]
+    let opening: Set<SpotUse>
+    let calls: [Call]
+
+    static func shut(for uses: Set<SpotUse>) -> [SandboxDoor] {
+        all.filter { $0.opening.isDisjoint(with: uses) }
+    }
+
+    static func refusing(_ spot: Spot) -> [SandboxDoor] {
+        shut(for: spot.unlimitedUses).filter { $0.opening != [.network] || !spot.uses.contains(.network) }
+    }
+
+    func faults(in code: String) -> [String] {
+        calls.filter { code.contains($0.pattern) }.map { call in
+            let way = call.instead.map { "Call `\($0)` in its place." } ?? "Add \(opening.map(\.rawValue).sorted().joined(separator: " or ")) to its uses, or make no such call."
+            return "calls \(call.name), which its sandbox refuses. \(way)"
+        }
+    }
+}

@@ -83,8 +83,6 @@ Clipboard keeps each copy, even while the panel is closed. It keeps nothing that
 - A copied secret, such as an API key, a token, a card number or an IBAN, shows masked, never shows in a search, and
   goes after an hour.
 - To change the key of the float, set Float in Clipboard's Settings.
-- To see where a copy came from, set Keep a picture of in its Settings to The window or The whole screen. It's None by
-  default. Openspot asks for Screen Recording the first time.
 - To choose how long it keeps a copy, set Keep history in its Settings: from Never to 365 days, 30 days by default.
   Never keeps no new copy. Keep for in the Timeline's Settings ends it sooner when it's shorter.
 - It locks when Openspot starts and after 15 minutes that you don't look. To see your copies again, click View Timeline,

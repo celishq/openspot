@@ -5,7 +5,7 @@ extension SettingsView {
     private static let serverGroups = [
         (key: "registries", prompts: ["example.com"], add: "Add Registry"),
         (key: "stores", prompts: ["wss://relay.example.com", "https://blossom.example.com"], add: "Add Store"),
-        (key: "alerts-server", prompts: ["api.example.com"], add: "Use")
+        (key: "channels-server", prompts: ["api.example.com"], add: "Use")
     ]
 
     var developerPage: some View {

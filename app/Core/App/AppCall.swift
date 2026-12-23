@@ -14,7 +14,7 @@ enum AppCall: NounCall {
         CommandVerb(
             "quit", "[app]",
             rule: CallRule(use: .app, used: "quit Openspot", inShow: .changes("ends Openspot")),
-            valued: CallRule(use: .apps, used: "asked an app to quit", inShow: .changes("asks an app to quit"))
+            valued: AppsCall.quitRule
         ) { words in
             if words.none { return Self.quit }
             return words.one.flatMap { $0.isEmpty || $0.hasPrefix("-") ? nil : Self.quitApp($0) }

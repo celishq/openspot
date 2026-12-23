@@ -91,7 +91,7 @@ extension SpotsModel {
 
     public func setPart(_ part: SpotPart, to value: String) {
         openSheet?.set(part, to: value)
-        if part.closesOnSet, isShown { host.dismiss() }
+        if part.closesOnSet { hidePanel() }
     }
 
     public func pressPart(_ part: SpotPart) {
@@ -104,7 +104,7 @@ extension SpotsModel {
 
     private func press(_ part: SpotPart, of run: SpotRun?) {
         if run?.press(part) == false { return }
-        if part.after == .close, isShown, run?.spot.takesHandlers != true { host.dismiss() }
+        if PanelClose(part.after, of: run?.spot) == .atPress { hidePanel() }
     }
 
     @discardableResult
@@ -148,7 +148,7 @@ extension SpotsModel {
         } else if action == .peek {
             togglePeek()
         } else if case .act(let act, _) = action.kind {
-            if isShown { host.dismiss() }
+            hidePanel()
             act.perform(on: runs.api, by: target.entry.spot) { [weak self] in self?.toast(.failure($0)) }
         } else if case .group = action.kind {
             return
@@ -183,15 +183,11 @@ extension SpotsModel {
         } else if case .command(let command) = action.kind {
             hidePanel(after: action.after)
             runsByID[target.entry.id]?.pressKey(command)
-        } else if action.after == .stay {
-            perform(action, on: target)
-        } else if target.entry.spot.takesHandlers {
-            perform(action, on: target, closes: true)
-        } else if let item = target.item {
-            pick(item, of: target.entry, action: action)
         } else {
-            hidePanel(after: action.after)
-            perform(action, on: target)
+            let close = PanelClose(action.after, of: target.entry.spot)
+            if close == .atPress, let item = target.item { return pick(item, of: target.entry, action: action) }
+            if close == .atPress { hidePanel() }
+            perform(action, on: target, closes: close == .atAnswer)
         }
     }
 
@@ -199,7 +195,7 @@ extension SpotsModel {
         afterShowing({ showWindow() }) { [weak self] in self?.show(.form(form), of: action, on: target, prefill: "") }
     }
 
-    func hidePanel(after: AfterPress) {
+    func hidePanel(after: AfterPress = .close) {
         if after == .close, isShown { host.dismiss() }
     }
 

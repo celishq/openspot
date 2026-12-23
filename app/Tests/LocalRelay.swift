@@ -5,17 +5,20 @@ import Synchronization
 final class LocalRelay: Sendable {
     private struct State {
         var open = 0
+        var opened = 0
         var heard: [String] = []
+        var connections: [NWConnection] = []
     }
 
     private let listener: NWListener
     private let state = Mutex(State())
     private let answers: @Sendable (String) -> [String]
 
-    init(greeting: [String] = [], answers: @escaping @Sendable (String) -> [String]) throws {
+    init(greeting: [String] = [], port: NWEndpoint.Port = .any, answers: @escaping @Sendable (String) -> [String]) throws {
         self.answers = answers
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
+        parameters.allowLocalEndpointReuse = true
         parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
         listener = try NWListener(using: parameters)
         listener.newConnectionHandler = { [weak self] in self?.take($0, greeting: greeting) }
@@ -30,16 +33,25 @@ final class LocalRelay: Sendable {
         state.withLock { $0.open }
     }
 
+    var opened: Int {
+        state.withLock { $0.opened }
+    }
+
     var heard: [String] {
         state.withLock { $0.heard }
     }
 
     func stop() {
         listener.cancel()
+        state.withLock { $0.connections }.forEach { $0.cancel() }
     }
 
     private func take(_ connection: NWConnection, greeting: [String]) {
-        state.withLock { $0.open += 1 }
+        state.withLock {
+            $0.open += 1
+            $0.opened += 1
+            $0.connections.append(connection)
+        }
         connection.start(queue: .global())
         greeting.forEach { Self.send($0, on: connection) }
         read(connection)

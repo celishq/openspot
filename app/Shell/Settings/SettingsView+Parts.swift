@@ -4,7 +4,7 @@ import SwiftUI
 extension SettingsView {
     func settingLine(_ row: SettingRow) -> some View {
         Group {
-            if row.kind == .files || row.kind == .list {
+            if row.kind == .files || row.kind == .list || row.kind == .channels {
                 VStack(alignment: .leading, spacing: SpotTokens.pageTrailingGap) {
                     HStack(spacing: SpotTokens.pageValueGap) {
                         rowTile(row)
@@ -12,6 +12,8 @@ extension SettingsView {
                     }
                     if row.kind == .files {
                         SettingsFolderTable(row: row, book: book)
+                    } else if row.kind == .channels {
+                        SettingsChannelTable(row: row, book: book)
                     } else {
                         SettingsValueTable(row: row, book: book)
                     }

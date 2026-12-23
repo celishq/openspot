@@ -30,7 +30,7 @@ public final class SpotRun {
     }
 
     enum Ask {
-        case show(generation: Int?, reports: Bool, query: String = "", tells: Bool = true)
+        case show(generation: Int?, reports: Bool, query: String = "", tells: Bool = true, input: SearchRowsInput? = nil)
         case search(String)
         case answer(String)
         case more(after: String, query: String)
@@ -80,7 +80,6 @@ public final class SpotRun {
         }
     }
 
-    static let answerAge: TimeInterval = 5
     static let textPause: Duration = .milliseconds(300)
     static let answerPause: Duration = .milliseconds(100)
     static let sliderPause: Duration = .milliseconds(100)
@@ -271,16 +270,13 @@ public final class SpotRun {
     @ObservationIgnored let prepare: ([SpotItem], [String]) async -> Void
     @ObservationIgnored var glyphs: (rows: [SpotItem], glyphs: [String]) = ([], [])
     @ObservationIgnored var link: ScriptMode
-    @ObservationIgnored var answered: Date? {
-        didSet { settle() }
-    }
-    @ObservationIgnored var lastAnswer: Frame?
+    @ObservationIgnored var shownAnswer: ShownAnswer?
+    @ObservationIgnored private var scanned: Spot
     @ObservationIgnored var isParked = false
     @ObservationIgnored var holdsPictures = false
     @ObservationIgnored var heldPicture: (lines: Frame, frame: String)?
     @ObservationIgnored var leavingState: SpotState?
     @ObservationIgnored var isEmptied = false
-    @ObservationIgnored var shownFrame: String?
     @ObservationIgnored var shownEvent: ShowEvent?
     @ObservationIgnored var finishesShow = false
     @ObservationIgnored var isShowCut = false
@@ -306,6 +302,7 @@ public final class SpotRun {
 
     init(spot: Spot, runs: SpotRuns, recent: [String], prepare: @escaping ([SpotItem], [String]) async -> Void) {
         self.spot = spot
+        scanned = spot
         page = FlowSheet(spot: spot.id)
         self.runs = runs
         self.prepare = prepare
@@ -339,12 +336,13 @@ public final class SpotRun {
             old.end()
             endAsks()
         }
-        shownFrame = nil
-        spot = lastAnswer.map { new.taking($0, shape: cardShape(besides: $0)) } ?? new
+        if new != scanned { shownAnswer?.mark = nil }
+        scanned = new
+        spot = (shownAnswer?.frame).map { new.taking($0, shape: cardShape(besides: $0)) } ?? new
         if reading.label != new.name || reading.headerSymbol != new.headerSymbol {
             reading = MetricReading(label: new.name, headerSymbol: new.headerSymbol)
         }
-        if new.headerState != header { takeState(lastAnswer) }
+        if new.headerState != header { takeState(shownAnswer?.frame) }
     }
 
     public var awaitsAnswer: Bool {
@@ -362,7 +360,7 @@ public final class SpotRun {
     func settle() {
         let next = rows.lines
         if next != lines { lines = next }
-        let waits = heardRows == nil && showsSheet && answered == nil && panel?.holdsParts != true && rows.search == .local && rows.isLoading && !rows.holdsItems
+        let waits = heardRows == nil && showsSheet && !hasAnswer && panel?.holdsParts != true && rows.search == .local && rows.isLoading && !rows.holdsItems
         if waits != isWaiting { isWaiting = waits }
         let showsRows = heardRows ?? (!waits && panel?.showsRows != false)
         let field = showsRows && rows.search != .off && panel?.placesSearch != true

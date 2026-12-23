@@ -375,7 +375,7 @@ public final class SpotsModel {
         didSet {
             if kept.config.settings != oldValue.config.settings { runs.take(settings: kept.config.settings) }
             if kept.config.actionOrder != oldValue.config.actionOrder { takeContextMenuOrders() }
-            if kept.config.alertsServer != oldValue.config.alertsServer { files.fetch.choice.take(api: files.chosen(in: kept.config).api) }
+            if kept.config.channelsServer != oldValue.config.channelsServer { files.fetch.choice.take(api: files.chosen(in: kept.config).api) }
         }
     }
     @ObservationIgnored private(set) var panelBuilds = 0
@@ -383,6 +383,7 @@ public final class SpotsModel {
 
     @ObservationIgnored public unowned let host: SpotsHost
     @ObservationIgnored public let files: AppPlaces
+    @ObservationIgnored public let channels: Channels
     @ObservationIgnored public let settingsBook = SettingsBook()
     @ObservationIgnored private(set) var assignedKeys = SharedKeys()
     @ObservationIgnored var floatHold: FloatHold?
@@ -406,6 +407,7 @@ public final class SpotsModel {
             timelineLock: Timeline.lockAfter
         )
         self.runs = runs
+        channels = Channels(store: files.channels, file: files.openMessages, clock: runs.clock)
         panelSeen = files.readPanelSeen()
         toasts = Toasts(clock: runs.clock)
         waitLine = WaitLine(clock: runs.clock)
@@ -414,6 +416,9 @@ public final class SpotsModel {
         self.runs.secrets = files.secrets
         self.runs.fetch = runs.fetch.sharing(files.fetch.choice)
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
+        channels.deliver = { [weak runs] in runs?.deliver($0) }
+        channels.onLostAnswer = { [weak self] channel, why in self?.toast(ToastNote(words: "Your answer to \(channel) wasn't sent. \(why)")) }
+        self.runs.onChannelChange = { [weak channels] in channels?.take($0) }
         self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
             guard let self else { return bring() }
@@ -595,7 +600,7 @@ public final class SpotsModel {
         if case .value(let spot, let caller) = change {
             if caller != spot, let run = runsByID[spot], run.isWanted { run.show(need: .change) }
         }
-        runs.showOfferedItems()
+        runs.showSearchRows()
     }
 
     func write(_ section: Config.Section, _ work: (inout Config) throws -> Void) throws {
@@ -723,6 +728,7 @@ public final class SpotsModel {
 
     public func quit() {
         settingsBook.forgetCopiedSecret()
+        channels.stop()
         runs.quit()
         switch changeAtQuit {
         case .forget: try? AppState(places: files).forget()

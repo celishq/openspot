@@ -22,12 +22,10 @@ extension SettingCall {
             }
         case .set(let spot, let key, let value):
             CommandAnswer.work {
-                if try secrets.read()[spot]?[key] != nil || Self.isSecret(key, of: spot, in: places) {
-                    throw SpotError.failed(1, "Openspot keeps `\(key)` of \(spot) as a secret, so only its own form changes it. Open the Settings of \(spot), and press Return on its row.")
-                }
-                if caller != nil, Self.isWrites(key, of: spot, in: places) {
-                    throw SpotError.failed(1, "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row.")
-                }
+                if try secrets.read()[spot]?[key] != nil { throw SpotError.failed(1, Manifest.Setting.secretRefusal(key, of: spot)) }
+                let setting = try? places.spots.scan().scripts.first { $0.id == spot }?.settings.first { $0.id == key }
+                if let refusal = setting?.refusal(settingIn: spot, by: context) { throw SpotError.failed(1, refusal) }
+                if key == ReservedSetting.icon, let refusal = context.caller?.iconRefusal(value) { throw SpotError.failed(1, refusal) }
                 let scripts = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts : []
                 let suggested = scripts.first { $0.id == spot }?.floatKey
                 let config = try places.config.change { config in
@@ -136,8 +134,8 @@ extension SettingCall {
             await app?.configChanged(.app, to: config)
             return ""
         }
-        case .alertsServer(let address): CommandAnswer.work {
-            let config = try places.config.change { $0.set(alertsServer: address) }
+        case .channelsServer(let address): CommandAnswer.work {
+            let config = try places.config.change { $0.set(channelsServer: address) }
             await app?.configChanged(.app, to: config)
             return ""
         }
@@ -152,15 +150,5 @@ extension SettingCall {
             return ""
         }
         }
-    }
-
-    private static func isSecret(_ key: String, of spot: String, in places: AppPlaces) -> Bool {
-        let script = try? places.spots.scan().scripts.first { $0.id == spot }
-        return script?.settings.contains { $0.id == key && $0.isSecret } == true
-    }
-
-    private static func isWrites(_ key: String, of spot: String, in places: AppPlaces) -> Bool {
-        let script = try? places.spots.scan().scripts.first { $0.id == spot }
-        return script?.settings.contains { $0.id == key && $0.writes } == true
     }
 }

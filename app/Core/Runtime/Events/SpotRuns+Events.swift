@@ -4,7 +4,9 @@ extension SpotRuns {
     public func raise(_ event: AppSignal) {
         switch event {
         case .panel: openPanel()
-        case .wake: wake()
+        case .wake:
+            onChannelChange(.wake)
+            wake()
         case .sleep: usage.flush()
         case .sleeping: macSleeps()
         case .displays: lookAtDisplays()
@@ -43,12 +45,6 @@ extension SpotRuns {
     func installed(_ id: String, keepsPanel: Bool) {
         guard let run = byID[id], run.spot.triggers.events.contains(EventName.spotInstall) else { return }
         run.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall, install: keepsPanel ? .keep : .open)
-    }
-
-    public func showOfferedItems() {
-        for run in byID.values where run.spot.showsOfferedItems {
-            run.showToEnd()
-        }
     }
 
     public func woke() {
@@ -195,6 +191,7 @@ extension SpotRuns {
                 run.show(need: .moment, event: .panel)
             }
         }
+        showStaleSearchRows()
         byID.keys.filter(isOnPanel).forEach(want)
         byID.values.forEach { $0.settleScript() }
     }

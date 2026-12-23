@@ -52,14 +52,14 @@ final class ClipboardReadTests: XCTestCase {
     }
 
     func testBlocksNameTheAppInFrontAtTheCopyAndNoneForACopyWhileThePanelIsOpen() async throws {
-        board.front = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
+        board.front = MacApp(id: "com.apple.Safari", pid: 1, path: "/Applications/Safari.app")
         board.copy("hi")
         let copied = try await call(["--blocks"])
         runs.panelOpened()
         board.copy("again")
         let fromPanel = try await call(["--blocks"])
         runs.panelClosed()
-        board.front = FrontApp(bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier))
+        board.front = MacApp(id: try XCTUnwrap(Bundle.main.bundleIdentifier), pid: 1)
         board.copy("from a row")
         let fromOpenspot = try await call(["--blocks"])
 
@@ -89,6 +89,22 @@ final class ClipboardReadTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: picture)), Data([1, 2, 3]))
         XCTAssertTrue(picture.hasSuffix(".png"), picture)
         XCTAssertEqual(block.value("title"), "Copied image")
+    }
+
+    func testAPictureIsSavedWhereTheSandboxOfTheSpotThatAsksLetsItRead() async throws {
+        let environment = ["HOME": folder.path, "OPENSPOT_CONFIG": folder.path, "TMPDIR": folder.appendingPathComponent("tmp").path]
+        let runs = SpotRuns(environment: environment, clock: clock.value)
+        let spot = Spot(id: "paint", name: "Paint", url: folder.appendingPathComponent("spots/paint.spot/paint.sh"), dataName: "paint", uses: [.clipboardRead])
+        let api = CommandAPI(mac: Mac(clipboard: board), places: .test(environment), runs: runs)
+        board.copy(image: Data([1, 2, 3]), kind: "png")
+
+        let request = CommandRequest(arguments: ["clipboard", "read", "--blocks"], folder: folder.path, caller: runs.callers.issue(for: spot))
+        let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))
+        let answer = await work()
+        let file = try XCTUnwrap(TextBlock.blocks(in: answer.output).first?.value("file"), answer.errors)
+        let sandbox = try XCTUnwrap(spot.fence(in: [:]))
+
+        XCTAssertTrue(sandbox.allows(reading: URL(fileURLWithPath: file), data: nil, temp: ScriptProcess.tempFolder(base: environment, dataName: try XCTUnwrap(spot.dataName)).path, home: folder.path), file)
     }
 
     func testTwoReadsOfAnImageAtOneCountSaveTwoFilesAndLeaveTheOtherCopiesOfTheClipboard() async throws {

@@ -1,7 +1,6 @@
 /** Puts what you copied in the last 2 minutes in the panel's field when the panel opens, so Tab hands it to a spot.
  * Keeps each copy in its own timeline for Keep history, unless it is Never, and lists your nine newest copies, newest first, for the float
- * that opens at your text cursor. With Keep a picture of set, each copy keeps a picture of the
- * window or the screen it came from. A password goes nowhere, and a copy of the same value moves its
+ * that opens at your text cursor. A password goes nowhere, and a copy of the same value moves its
  * entry to the top, since its key is the value's hash. The peek opens with the sheet, and the copy before your last one is selected, so Return puts it back
  * on the clipboard. Return copies a row, ⌘Return pastes it into the front app, ⌘1 to ⌘9 copy the first nine, ⌘⌫ forgets
  * one with a toast that puts it back, and the last row opens the older ones in the Timeline. With Show in search on,
@@ -19,9 +18,6 @@ function hash(text) {
   return value.toString(16).padStart(16, "0")
 }
 
-/** The screen source of each Keep a picture of choice: the front window, or the whole main display. */
-const sources = { "The window": "window:front", "The whole screen": "area:0,0,1,1" }
-
 /** The span of a Keep history choice, such as `30d` for `30 days`. */
 function keepOf(choice) {
   return `${parseInt(String(choice || "30"), 10) || 30}d`
@@ -36,11 +32,7 @@ async function keep(env) {
   const blocks = copy.split("\n\n")
   const value = blocks[0].split("\n").filter((line) => /^(text|url|file|text\.file)=/.test(line)).join("\n")
   blocks[0] += `\nkey=${hash(value)}\nkeep=${keepOf(env.settings.keep)}`
-  const id = String(await env.timeline.add(undefined, { stdin: blocks.join("\n\n") + "\n" })).trim()
-  const source = sources[env.settings.pictures]
-  if (!id || !source) return
-  const picture = await env.screen.shot(source, "-", { bytes: true }).catch(() => null)
-  if (picture && picture.length) await env.timeline.picture(id, undefined, { add: true, stdin: picture })
+  await env.timeline.add(undefined, { stdin: blocks.join("\n\n") + "\n" })
 }
 
 /** The entries that `openspot timeline list` printed, each as its keys, its files, its tags and the blocks of its kept

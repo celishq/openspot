@@ -21,7 +21,7 @@ extension SpotsModel {
     public func press(_ note: ToastNote, of spot: String) {
         guard !spot.isEmpty else { return }
         if let action = note.action {
-            runs.byID[spot]?.trigger(Message(action), key: ToastNote.key)
+            runs.byID[spot]?.trigger(Message(action, inputs: note.item.map { [TextBlock.Field(key: SpotRun.itemInput, value: $0)] } ?? []), key: ToastNote.key)
         } else {
             _ = open(spot)
         }

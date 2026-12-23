@@ -249,8 +249,8 @@ case "wave":
     let samples = arguments.dropFirst(2).compactMap(Float.init)
     FileHandle.standardOutput.write(Wave(samples: samples, rate: Recording.rate).data)
 case "paste":
-    guard arguments.count == 4 else { exit(2) }
-    Dictation.paste(arguments[3], on: NSPasteboard(name: .init(arguments[2]))) { fault in
+    guard arguments.count == 3 else { exit(2) }
+    Dictation.paste(arguments[2]) { fault in
         print(fault ?? "")
         exit(0)
     }

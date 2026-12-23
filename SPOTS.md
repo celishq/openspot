@@ -44,6 +44,7 @@ and the program prints what to show.
 - [Attach what people work on](docs/connect/attachments.md): a link, words or files handed to your spot.
 - [Put what people work on in the field](docs/connect/a-source.md): a source spot that gives the front tab, a file or a copy.
 - [Fetch from the web](docs/connect/the-web.md): read a page or an API.
+- [Take text from anywhere](docs/connect/channels.md): a private address whose messages come to your spot.
 
 ## Go further
 

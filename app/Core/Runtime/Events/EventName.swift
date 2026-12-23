@@ -15,6 +15,8 @@ public enum EventName {
     public static let windowClose = "openspot.window.close"
     public static let calendarChange = "openspot.calendar.change"
     public static let remindersChange = "openspot.reminders.change"
+    public static let channelMessage = "openspot.channel.message"
+    public static let channelRemove = "openspot.channel.remove"
     public static let spotWant = "openspot.spot.want"
     public static let spotChange = "openspot.spot.change"
     public static let spotInstall = "openspot.spot.install"

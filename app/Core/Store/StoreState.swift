@@ -2,7 +2,7 @@ public enum StoreState: Equatable, Sendable {
     case ready
     case loading
     case empty
-    case failed(StoreFault)
+    case failed(ServerFault)
 
     public var line: String? {
         switch self {

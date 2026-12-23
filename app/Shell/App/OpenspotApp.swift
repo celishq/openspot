@@ -58,7 +58,6 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private var appearanceWatch: NSKeyValueObservation?
     private var commandSocket: CommandSocket?
     let mac = SpotMac()
-    private static let launchSettles: TimeInterval = 10
     private var isLaunched = false
     private var showsAtLaunch = false
     private var openedAtLaunch: [URL] = []
@@ -109,7 +108,8 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         let update = SparkleFeed.update { [model] in model.updateFound($0) }
         self.update = update
         var parts = mac.mac
-        parts.reads = SpotReads(frontApp: { [weak self] in self?.frontApp })
+        parts.apps = SpotApps(frontApp: { [weak self] in self?.frontApp })
+        parts.reads = SpotReads()
         let api = CommandAPI(mac: parts, places: model.files, raise: { [model] event in
             await MainActor.run { model.runs.raise(event) }
         }, app: ModelApp(model: model, update: update), runs: model.runs)
@@ -139,24 +139,29 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()
+        startChannels()
         model.watchStore()
         Task { await model.claimHandle() }
-        let settle = { [weak self] in
-            self?.update?.start()
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.launchSettles) { malloc_zone_pressure_relief(nil, 0) }
-        }
         if isFirstLaunch {
             panel?.hold()
-            settle()
+            self.update?.start()
             Task { await model.beginFirstLaunch() }
         } else {
-            panel?.warm(then: settle)
+            panel?.warm { [weak self] in self?.update?.start() }
         }
         isLaunched = true
         if showsAtLaunch { showWindow() }
         if !openedAtLaunch.isEmpty { take(openedAtLaunch) }
         model.runs.listen(to: mac)
         await model.resumeGrant()
+    }
+
+    private func startChannels() {
+        do {
+            try model.channels.start()
+        } catch {
+            Logger(subsystem: Bundle.main.bundleIdentifier ?? "openspot", category: "channels").error("Openspot cannot read your channels: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     @concurrent

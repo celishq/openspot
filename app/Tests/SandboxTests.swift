@@ -120,30 +120,6 @@ final class SandboxTests: SpotRunsCase {
         XCTAssertEqual(result, "dns open own")
     }
 
-    private func launching(uses: String = "") throws -> SpotRun {
-        try script(toml: "uses = { \(uses.isEmpty ? "" : "\(uses) = ''") }", """
-        r=
-        opened=$(osascript -l JavaScript -e "ObjC.import('CoreServices'); ObjC.bindFunction('LSOpenCFURLRef', ['int', ['id', 'void*']]); $.LSOpenCFURLRef($.NSURL.URLWithString('nothing-opens-this:x'), null)" 2>/dev/null)
-        [ "$opened" = -10814 ] && r="${r}asks "
-        [ "$opened" = -54 ] && r="${r}refused "
-        case "$(lsappinfo front 2>/dev/null)" in *ASN*) r="${r}clicks" ;; esac
-        printf 'text=t\\nvalue=%s\\n' "${r:-none}"
-        """)
-        return try sheet()
-    }
-
-    func testMacOSRefusesALinkThatASpotOpensThroughAnAPIButItsWindowsStillHearTheMouse() async throws {
-        let result = try await result(of: launching())
-
-        XCTAssertEqual(result, "refused clicks")
-    }
-
-    func testASpotWithTheBrowserUseOpensLinksThroughAnAPI() async throws {
-        let result = try await result(of: launching(uses: "browser"))
-
-        XCTAssertEqual(result, "asks clicks")
-    }
-
     func testASpotWithTheBrowserUseOpensButLooksUpNoName() async throws {
         let result = try await result(of: doors(uses: "browser"))
 
@@ -154,6 +130,66 @@ final class SandboxTests: SpotRunsCase {
         let result = try await result(of: doors(uses: "full-access"))
 
         XCTAssertEqual(result, "dns open clipboard data temp own")
+    }
+
+    private static let door = Task { try await buildDoor() }
+
+    private static func buildDoor() async throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openspot-door-\(UUID().uuidString)/door.spot", isDirectory: true)
+        let app = folder.appendingPathComponent("Door.app/Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: app.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
+        try "main = 'door'\nbuild = 'swiftc main.swift -o door && cp door Door.app/Contents/MacOS/Door'\ntitle = 'Door'\n".write(to: folder.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
+        try """
+        <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>openspot.test.door</string><key>CFBundleExecutable</key><string>Door</string><key>CFBundlePackageType</key><string>APPL</string><key>LSBackgroundOnly</key><true/></dict></plist>
+        """.write(to: app.appendingPathComponent("Info.plist"), atomically: true, encoding: .utf8)
+        try """
+        import AppKit
+        guard Bundle.main.bundleIdentifier != "openspot.test.door" else { exit(0) }
+        let application = NSApplication.shared
+        application.setActivationPolicy(.accessory)
+        application.finishLaunching()
+        var words = NSRunningApplication(processIdentifier: getpid()) == nil ? "" : "registered "
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        configuration.addsToRecentItems = false
+        let door = URL(fileURLWithPath: CommandLine.arguments[1])
+        NSWorkspace.shared.openApplication(at: door, configuration: configuration) { _, error in
+            if error == nil { words += "opened " }
+            if LSOpenCFURLRef(door as CFURL, nil) == noErr { words += "opened-by-url " }
+            print(words.isEmpty ? "none" : words)
+            exit(0)
+        }
+        application.run()
+        """.write(to: folder.appendingPathComponent("main.swift"), atomically: true, encoding: .utf8)
+        guard let build = SpotBuild(folder: folder) else { throw SpotError.fault("The door names no build.") }
+        try await build.run()
+        return folder
+    }
+
+    private func appDoors(uses: String = "") async throws -> String {
+        let door = try await Self.door.value
+        try script(toml: "uses = { \(uses.split(separator: ",").map { "\($0) = ''" }.joined(separator: ", ")) }", """
+        printf 'text=t\\nvalue=%s\\n' "$('\(door.path)/door' '\(door.path)/Door.app' 2>/dev/null)"
+        """)
+        return try await result(of: sheet())
+    }
+
+    func testASpotWithNoUseNeitherRegistersAsAnAppNorOpensOne() async throws {
+        let result = try await appDoors()
+
+        XCTAssertEqual(result, "none")
+    }
+
+    func testASpotWithTheOverlayUseRegistersAsAnAppAndStillOpensNone() async throws {
+        let result = try await appDoors(uses: "overlay")
+
+        XCTAssertEqual(result.trimmingCharacters(in: .whitespaces), "registered")
+    }
+
+    func testASpotWithTheNetworkOpensAnAppAndRegistersAsNone() async throws {
+        let result = try await appDoors(uses: "network")
+
+        XCTAssertEqual(result.trimmingCharacters(in: .whitespaces), "opened opened-by-url")
     }
 
     private func vault(uses: String) throws -> SpotRun {

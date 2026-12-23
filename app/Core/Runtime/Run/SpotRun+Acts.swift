@@ -8,7 +8,7 @@ extension SpotRun {
         if let older = running(key) { stop(older) }
         let keeping = part.isEditable ? part.id : nil
         let handler = part.act?.word ?? part.id
-        let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, closes: false, waits: false) }
+        let send: () -> Void = { [weak self] in self?.change(handler, to: value, key: key, generation: generation, keeping: keeping, close: .never) }
         switch part.control {
         case .text: after(Self.textPause, key: key, send)
         case .slider: after(Self.sliderPause, key: key, send)
@@ -31,7 +31,7 @@ extension SpotRun {
             perform(act)
             return true
         }
-        change(part.act?.word ?? part.id, to: nil, carrying: part.carried, key: key, generation: generation, keeping: nil, closes: part.after == .close, waits: spot.takesHandlers)
+        change(part.act?.word ?? part.id, to: nil, carrying: part.carried, key: key, generation: generation, keeping: nil, close: PanelClose(part.after, of: spot))
         return true
     }
 
@@ -141,9 +141,9 @@ extension SpotRun {
         }
     }
 
-    public func pick(_ item: SpotItem, closes: Bool = false) {
+    public func pick(_ item: SpotItem) {
         if let act = item.act, case .commands = act { return perform(act) }
-        press(picking(item), closes: closes)
+        press(picking(item))
     }
 
     public func pick(_ item: SpotItem, closes: Bool = false, then answered: @escaping @MainActor (CallAnswer) -> Void) {
@@ -193,7 +193,7 @@ extension SpotRun {
             pressAgain(running)
             return answered(.stopped)
         }
-        self.answered = nil
+        expireAnswer()
         if closes { holdsPictures = true }
         let first = FirstFrame { answered((try? $0.get()) ?? .stopped) }
         if !send(Call(message: message, key: key, purpose: .act(Act(first: first, started: runs.clock.now(), closes: closes)))) {
@@ -261,7 +261,7 @@ extension SpotRun {
     public func launch(_ action: CommandAction, search: SearchQuery, onCard: Bool = false) async throws -> CallAnswer {
         let call = action.callName
         guard let key = freeKey(call, onCard: onCard) else { return .stopped }
-        answered = nil
+        expireAnswer()
         let typed = try? spot.action(action.callName)
         let word: String? = if case .word(let name) = action.kind { name } else { nil }
         var message = word.map { ScriptEntry.command.message([$0], [search.text]) }
@@ -363,10 +363,10 @@ extension SpotRun {
         }
     }
 
-    private func change(_ id: String, to value: String?, carrying carried: [TextBlock.Field] = [], key: String, generation: Int, keeping: String?, closes: Bool, waits: Bool) {
+    private func change(_ id: String, to value: String?, carrying carried: [TextBlock.Field] = [], key: String, generation: Int, keeping: String?, close: PanelClose) {
         guard let inputs = panel?.inputs else { return }
         let message = Message(id, inputs: inputs + (value.map { [TextBlock.Field(key: Self.valueInput, value: $0)] } ?? []) + carried)
-        act(message, key: key, as: Act(generation: generation, keeping: keeping, showsAfter: !closes, closes: closes && waits))
+        act(message, key: key, as: Act(generation: generation, keeping: keeping, showsAfter: close == .never, closes: close == .atAnswer))
     }
 
     private static func setting(_ id: String, to value: String) -> Message {
@@ -385,15 +385,14 @@ extension SpotRun {
         key(call: message.handler, item: message.inputs.first { $0.key == itemInput }?.value)
     }
 
-    private func press(_ message: Message, ended: (() -> Void)? = nil, closes: Bool = false, pipe: CallPipe? = nil) {
+    private func press(_ message: Message, ended: (() -> Void)? = nil, pipe: CallPipe? = nil) {
         let key = Self.key(of: message)
         if let running = running(key) { return pressAgain(running) }
-        if closes { holdsPictures = true }
-        act(message, key: key, as: Act(ended: pipe?.ended ?? ended.map { ended in { _ in ended() } }, closes: closes), pipe: pipe)
+        act(message, key: key, as: Act(ended: pipe?.ended ?? ended.map { ended in { _ in ended() } }), pipe: pipe)
     }
 
     private func act(_ message: Message, key: String, as act: Act = Act(), pipe: CallPipe? = nil) {
-        answered = nil
+        expireAnswer()
         var act = act
         act.started = runs.clock.now()
         send(Call(message: message, key: key, purpose: .act(act), pipe: pipe))

@@ -34,7 +34,9 @@ final class StoreIntentTests: XCTestCase {
         ("what drains my battery", "processes"),
         ("translate text to spanish", "translate"),
         ("snap a window to the left half", "windows"),
-        ("things i want to buy", "wishes")
+        ("things i want to buy", "wishes"),
+        ("sign-in code from email", "mail-codes"),
+        ("otp", "mail-codes")
     ]
 
     func testEachAskFindsItsSpotInTheFirstThree() async throws {

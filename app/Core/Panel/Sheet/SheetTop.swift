@@ -13,7 +13,7 @@ public struct SheetTop: Equatable, Sendable {
         self.hasField = hasField
     }
 
-    public init(showsRows: Bool, search: ItemSearch, header: CGFloat) {
+    public init(showsRows: Bool, search: SearchMode, header: CGFloat) {
         self.init(header: header, hasField: showsRows && search != .off)
     }
 

@@ -25,8 +25,7 @@ extension Manifest {
         public let inputs: [Parameter]
         public let outputs: [Parameter]
         public let offers: [String]
-        public let uses: [String]
-        let reasons: [String: String]
+        public let uses: UseReasons
         public private(set) var value: String?
         public let changes: Bool
         public let isDestructive: Bool
@@ -50,8 +49,7 @@ extension Manifest {
             var appOrder: [String] = []
             var takes: [Thing.ContentType]?
             var takenWords: [String]?
-            var uses: [String] = []
-            var reasons: [String: String] = [:]
+            var uses = UseReasons()
             var skipped: [String] = []
             var flags: [String: Bool] = [:]
             var timeout: TimeInterval?
@@ -80,9 +78,7 @@ extension Manifest {
                     default: throw fault("takes a table of why it needs each use in uses, such as uses = { paste = \"Types the date into your app.\" }.")
                     }
                     for (use, reason) in pairs {
-                        guard case .string(let text) = reason else { throw fault("takes a text for each use in uses, such as uses = { paste = \"Types the date into your app.\" }.") }
-                        uses.append(use)
-                        if !text.isEmpty { reasons[use] = text }
+                        try uses.take(use, reason, fault: fault("takes a text for each use in uses, such as uses = { paste = \"Types the date into your app.\" }."))
                     }
                 } else if Self.appKeys.contains(key) {
                     appOrder.append(key)
@@ -118,7 +114,6 @@ extension Manifest {
             self.outputs = outputs
             offers = appValues["offers"] ?? []
             self.uses = uses
-            self.reasons = reasons
             self.takes = takes
             files = inputs.contains { $0.type.kind == .file && $0.type.isList || $0.type.kind == .pipe && $0.isRequired } ? DropKinds(takenWords ?? ["*"]) : nil
             shortcut = appValues["shortcut"]?.first

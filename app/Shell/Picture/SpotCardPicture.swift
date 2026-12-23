@@ -9,7 +9,7 @@ enum SpotCardPicture {
 
     static func run(text: String, size: SpotSize, path: String) -> Never {
         SpotPicture.start()
-        let output = Frame(text: text)
+        let output = Frame(text: text, pictures: .anySite)
         let face = output.face
         guard face.draws(on: size) else {
             FileHandle.standardError.write(Data("The card has no drawing for the size \(size.name). Give a block a class for it, such as \(size.name):flex.\n".utf8))

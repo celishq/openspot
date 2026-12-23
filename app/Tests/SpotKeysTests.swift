@@ -97,7 +97,7 @@ final class SpotKeysTests: XCTestCase {
             let spot = try spot(toml)
 
             XCTAssertEqual(spot.showsInSheet, true, toml)
-            XCTAssertTrue(spot.showsOfferedItems, toml)
+            XCTAssertTrue(spot.lendsSearchRows, toml)
         }
     }
 
@@ -105,7 +105,7 @@ final class SpotKeysTests: XCTestCase {
         for toml in ["places = ['card', 'search']\n[on]\n\"openspot.panel.open\" = true", "places = ['card', 'search']\n[on]\nevery = 60"] {
             let spot = try spot(toml)
 
-            XCTAssertFalse(spot.showsOfferedItems, toml)
+            XCTAssertFalse(spot.lendsSearchRows, toml)
             XCTAssertFalse(spot.showsInSheet, toml)
         }
     }

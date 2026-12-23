@@ -22,7 +22,7 @@ public struct SpotSample: Identifiable, Equatable, Sendable {
 
     public static func read(in folder: URL, kinds: [BlockKind] = BlockKind.all, count: Int = .max) -> [SpotSample] {
         files(in: folder).prefix(count).compactMap { url in
-            (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(id: url.lastPathComponent, title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: placing($0, in: folder), kinds: kinds)) }
+            (try? String(contentsOf: url, encoding: .utf8)).map { SpotSample(id: url.lastPathComponent, title: title(of: url.lastPathComponent), text: $0, frame: Frame(text: placing($0, in: folder), kinds: kinds, pictures: .anySite)) }
         }
     }
 

@@ -14,7 +14,7 @@ openspot app status
 | `search`  | Chooses what joins the search.           |
 | `alias`   | Keeps your words for what you open.      |
 | `session` | Moves between sessions.                  |
-| `app`     | Reads, quits and restarts the app.       |
+| `app`     | Quits, restarts and shows Openspot.      |
 | `state`   | Backs up, restores and forgets Openspot. |
 | `update`  | Checks for and installs updates.         |
 | `theme`   | Makes, changes and uses themes.          |
@@ -391,7 +391,7 @@ Needs no use. Fails in a read. Any spot can run it.
 Opens the Hub at General under Installed, or at a place when one is given.
 
 - A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `add/<spot>/<key>`, `attention`, `general`,
-  `keys`, `look`, `account`, `context-menu`, `developer` or `search/<words>`.
+  `keys`, `look`, `account`, `context-menu`, `channels`, `developer` or `search/<words>`.
 - `add/<spot>/<key>` opens the form that adds an item to a list setting.
 
 </details>
@@ -407,9 +407,7 @@ Needs `app`. Fails in a read. Any spot can run it.
 
 Ends Openspot.
 
-- With another app, it asks that app to quit instead, and needs `apps`, not `app`. The app can still ask
-  people to save, or stay open.
-- It doesn't wait for the app to end, and does nothing when the app isn't open.
+- With another app, it does what [`apps quit`](commands-mac.md#apps-quit) does, and needs `apps`, not `app`.
 
 </details>
 

@@ -8,10 +8,11 @@ enum HubPicture {
         SpotPicture.start(isLight: scene.isLight)
         let model = SpotsModel(host: SpotQuietHost.shared, runs: SpotRuns())
         var mac = SpotMac().mac
-        mac.reads = SpotReads(frontApp: { nil })
+        mac.reads = SpotReads()
         model.runs.api = CommandAPI(mac: mac, places: model.files, runs: model.runs)
         Task { @MainActor in
             await model.reload()
+            try? model.channels.read()
             model.panelWillShow()
             await model.waitForShows()
             model.selection = .nothing

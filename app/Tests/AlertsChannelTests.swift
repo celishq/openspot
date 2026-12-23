@@ -2,12 +2,10 @@ import XCTest
 @testable import OpenspotCore
 
 final class AlertsChannelTests: PanelCase {
-    private let api = "https://\(UUID().uuidString.lowercased()).example.com"
-    private let clock = FakeClock()
-
-    override var runClock: RunClock {
-        clock.value
-    }
+    private var inbox: FakeInbox!
+    private var channel: Channel!
+    private let sender = try! AccountKey.random()
+    private var version = "v1"
 
     override var defaultConfig: URL? {
         Repo.root.appendingPathComponent("app/defaults.toml")
@@ -20,317 +18,300 @@ final class AlertsChannelTests: PanelCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        try model.files.account.keep(try DemoAccount.alice.key())
-        model.runs.fetch = Fetch(configuration: FakeWeb.configuration, wait: 30, api: api)
+        inbox = try FakeInbox()
+        try await wait("the inbox") { self.inbox.server != nil }
         takeCalls()
+        channel = try await addChannel("CI")
+        try pick(channel)
         await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the alerts card") { self.run?.shownAnswer?.time != nil }
     }
 
-    private func serve(_ path: String, _ status: Int = 200, body: String = "") {
-        FakeWeb.answers.withLock { $0[api + path] = .init(status: status, body: Data(body.utf8), headers: [:]) }
+    override func tearDown() async throws {
+        inbox.stop()
+        try await super.tearDown()
     }
 
-    private func asked(_ path: String) -> [URLRequest] {
-        FakeWeb.asked.withLock { $0.filter { $0.url?.absoluteString == api + path } }
+    private func addChannel(_ name: String) async throws -> Channel {
+        try await model.channels.add(named: name, server: XCTUnwrap(inbox.server), keep: 600)
     }
 
-    private func body(of request: URLRequest) -> String {
-        guard let stream = request.httpBodyStream else { return String(decoding: request.httpBody ?? Data(), as: UTF8.self) }
-        stream.open()
-        defer { stream.close() }
-        var bytes = Data()
-        var chunk = [UInt8](repeating: 0, count: 4096)
-        while case let count = stream.read(&chunk, maxLength: chunk.count), count > 0 { bytes.append(contentsOf: chunk.prefix(count)) }
-        return String(decoding: bytes, as: UTF8.self)
+    private func pick(_ channels: Channel...) throws {
+        _ = try model.files.config.change { $0.set(setting: "channels", of: "alerts", to: channels.map(\.id).joined(separator: "\n")) }
     }
 
-    private func due(in seconds: TimeInterval) -> String {
-        Date().addingTimeInterval(seconds).formatted(.iso8601)
+    private func send(_ text: String, from key: AccountKey? = nil, waits: TimeInterval? = 600, kind: Int = 14, sent: Date = Date()) throws {
+        let wait = waits.map { [["wait", String(Int(sent.addingTimeInterval($0).timeIntervalSince1970))]] } ?? []
+        let message = ChannelMessage(GiftMessage(id: UUID().uuidString, kind: kind, sender: (key ?? sender).publicKey, createdAt: Int(sent.timeIntervalSince1970), tags: wait, content: text), version: version, in: channel.id, named: channel.name)
+        XCTAssertNotNil(model.runs.deliver(message))
     }
 
-    private func deploy(_ key: String = "k1", version: Int = 1, title: String = "Promote build 412?", in seconds: TimeInterval = 600) -> String {
-        "\nitem=\(key)\nversion=\(version)\ntitle=\(title)\ndetail=14 commits\napprove=Promote\nreject=Cancel\ndue=\(due(in: seconds))\n"
+    private func bring(_ text: String) throws {
+        version = try inbox.bring(text, from: sender, to: channel, expires: Date().addingTimeInterval(600)).id
+        model.channels.take(.wake)
     }
 
-    private func haveChannels(_ channels: [(id: String, name: String)] = [("c1", "CI")]) throws {
-        let data = configFolder.appendingPathComponent("data/alerts", isDirectory: true)
-        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
-        let list = channels.map { "{\"id\":\"\($0.id)\",\"name\":\"\($0.name)\",\"notify\":false}" }.joined(separator: ",")
-        try Data("[\(list)]".utf8).write(to: data.appendingPathComponent("channels.json"))
-        for channel in channels { serve("/alerts/channels/\(channel.id)", body: "frame=\n") }
+    private func answers(to key: AccountKey? = nil) -> [String] {
+        inbox.heard(kind: Gift.kind).compactMap { try? Gift(event: $0).opened(by: key ?? sender).content }
     }
 
     private var run: SpotRun? {
         model.runsByID["alerts"]
     }
 
-    private func alerts(_ words: [String]) async throws -> CommandAnswer {
-        let api = try XCTUnwrap(model.runs.api)
-        let request = CommandRequest(arguments: ["spot", "run", "alerts"] + words, folder: folder.path)
-        let parsed = api.admit(try XCTUnwrap(api.call(of: request)), request: request)
-        let work = try XCTUnwrap(api.work(for: parsed, request: request))
-        return await work()
-    }
-
-    private func readTimers() -> [SpotTimer] {
-        model.runs.timers(of: "alerts").filter { $0.action == "read" }
-    }
-
-    private func tick() async throws {
-        clock.advance(by: 61)
-        let time = clock.time
-        try await wait("the run of the clock") { self.run?.answered == time }
-    }
-
     private func pages() -> [String] {
         run?.state.face.stack?.pages ?? []
     }
 
-    private func openPanel() async throws {
-        clock.advance(by: 6)
-        model.isShown = true
-        model.panelWillShow()
-        try await wait("the alerts card") { self.run?.answered != nil }
+    private func id(_ id: String? = nil) -> String {
+        "\(channel.id).\(id ?? sender.publicKey)"
     }
 
-    private func select() async throws {
-        try await wait("a page") { !self.pages().isEmpty && self.model.visible.contains { $0.id == "alerts" } && self.model.placements.contains { self.model.visible.indices.contains($0.index) && self.model.visible[$0.index].id == "alerts" } }
+    private func value(_ part: String, of alert: String? = nil) -> String? {
+        run?.state.face.node("\(id(alert)).\(part)")?.block.value("value")
+    }
+
+    private func press(_ name: String, isCommand: Bool = false) async throws {
+        try await wait("the card") { self.model.visible.contains { $0.id == "alerts" } && !self.pages().isEmpty }
         model.selection = .card(try XCTUnwrap(model.visible.firstIndex { $0.id == "alerts" }))
-    }
-
-    func testWithNoChannelTheSpotAsksTheServerNothing() async throws {
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-
-        try await openPanel()
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
-
-        XCTAssertTrue(asked("/alerts/channels/c1").isEmpty)
-        XCTAssertEqual(pages(), [])
-    }
-
-    func testAnOpenOfThePanelReadsEachChannelSignedAndShowsItsAlertsUnderItsName() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-
-        try await openPanel()
-
-        try await wait("the alert of the server") { self.pages() == ["c1.k1"] }
-        let read = try XCTUnwrap(asked("/alerts/channels/c1").first)
-        XCTAssertTrue(read.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Nostr ") == true)
-        XCTAssertEqual(run?.state.face.node("c1.k1.head.from")?.block.value("value"), "CI")
-        XCTAssertEqual(run?.state.face.node("c1.k1.detail")?.block.value("value"), "14 commits")
-    }
-
-    func testTheClockReadsTheServerOnlyWhileThePanelIsOpenAndNothingWaitsForATimer() async throws {
-        try haveChannels()
-        try await openPanel()
-        try await wait("the first read") { self.asked("/alerts/channels/c1").count == 1 }
-        try await tick()
-        XCTAssertEqual(asked("/alerts/channels/c1").count, 2)
-
-        model.panelWillHide()
-        let asking = Task { try await self.alerts(["add", "id=push", "title=Push?", "approve=Push"]) }
-        try await wait("the local ask waits", asking: { try await self.alerts(["list"]).output.contains("push") })
-        try await tick()
-
-        XCTAssertEqual(asked("/alerts/channels/c1").count, 2)
-        XCTAssertEqual(readTimers(), [])
-        let removed = try await alerts(["remove", "id=push"])
-        XCTAssertEqual(removed.code, 0, removed.errors)
-        let ended = try await asking.value
-        XCTAssertEqual(ended.code, 4)
-    }
-
-    func testWhileAnAlertOfTheServerAsksATimerReadsTheServerEachQuarterHourUntilNoneDoes() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        try await openPanel()
-        try await wait("the read timer") { self.readTimers().count == 1 }
-        let at = try XCTUnwrap(readTimers().first?.at)
-        XCTAssertEqual(at.timeIntervalSinceNow, 900, accuracy: 60)
-        model.panelWillHide()
-
-        let first = try await alerts(["read"])
-        XCTAssertEqual(first.code, 0, first.errors)
-        XCTAssertEqual(asked("/alerts/channels/c1").count, 2)
-        XCTAssertEqual(readTimers().count, 1)
-
-        serve("/alerts/channels/c1", body: "frame=\n")
-        let second = try await alerts(["read"])
-        XCTAssertEqual(second.code, 0, second.errors)
-        XCTAssertEqual(asked("/alerts/channels/c1").count, 3)
-        XCTAssertEqual(readTimers(), [])
-    }
-
-    func testAnAnswerOnTheCardIsPostedWithTheButtonAndTheAlertLeaves() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        serve("/alerts/channels/c1/k1/answer?version=1")
-        try await openPanel()
-        try await select()
-
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
-
-        try await wait("the answer") { self.asked("/alerts/channels/c1/k1/answer?version=1").first?.httpMethod == "POST" }
-        XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/channels/c1/k1/answer?version=1").first)), "button=approve\n")
-        try await wait("the empty card") { self.pages().isEmpty }
-    }
-
-    func testADismissOfAServerAlertIsPostedAsClosed() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n\nitem=k2\nversion=1\ntitle=Build passed\ndue=\(due(in: 600))\n")
-        serve("/alerts/channels/c1/k2/answer?version=1")
-        try await openPanel()
-        try await select()
-
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "backspace")))
-
-        try await wait("the close") { self.asked("/alerts/channels/c1/k2/answer?version=1").count == 1 }
-        XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/channels/c1/k2/answer?version=1").first)), "status=closed\n")
-    }
-
-    func testAnAnswerThatTheChannelAlreadyHasLeavesTheAlertGoneAndIsNotSentAgain() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        serve("/alerts/channels/c1/k1/answer?version=1", 409, body: "{\"error\":\"The alert has its answer.\",\"reason\":\"answered\"}")
-        try await openPanel()
-        try await select()
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
-        try await wait("the answer") { self.asked("/alerts/channels/c1/k1/answer?version=1").count == 1 }
-        try await wait("the empty card") { self.pages().isEmpty }
-
-        serve("/alerts/channels/c1", body: "frame=\n")
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
-        model.panelWillHide()
-        try await openPanel()
-        try await wait("the second read") { self.asked("/alerts/channels/c1").count == 2 }
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
-
-        XCTAssertEqual(asked("/alerts/channels/c1/k1/answer?version=1").count, 1)
-        XCTAssertEqual(pages(), [])
-    }
-
-    func testAnAnswerThatCouldNotBeSentKeepsTheAlertAwayAndIsSentAtTheNextRead() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        serve("/alerts/channels/c1/k1/answer?version=1", 503, body: "{\"error\":\"busy\"}")
-        try await openPanel()
-        try await select()
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
-        try await wait("the first try") { self.asked("/alerts/channels/c1/k1/answer?version=1").count == 1 }
-        try await wait("the empty card") { self.pages().isEmpty }
-
-        serve("/alerts/channels/c1/k1/answer?version=1")
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
-        model.panelWillHide()
-        try await openPanel()
-
-        try await wait("the second try") { self.asked("/alerts/channels/c1/k1/answer?version=1").count == 2 }
-        XCTAssertEqual(body(of: try XCTUnwrap(asked("/alerts/channels/c1/k1/answer?version=1").last)), "button=approve\n")
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
-        XCTAssertEqual(pages(), [])
-    }
-
-    func testAnAlertGoneFromTheServerLeavesTheCardAndAnExpiredOneNeverShows() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy() + deploy("k2", in: -60))
-        try await openPanel()
-        try await wait("the alert of the server") { self.pages() == ["c1.k1"] }
-
-        serve("/alerts/channels/c1", body: "frame=\n")
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
-        model.panelWillHide()
-        try await openPanel()
-
-        try await wait("the empty card") { self.pages().isEmpty }
-    }
-
-    private func press() async throws {
-        try await openPanel()
-        try await select()
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
+        XCTAssertTrue(model.handlePanelKey(ActionKey(name: name, isCommand: isCommand)))
     }
 
     private var toasts: [String] {
         model.toasts.queue.map(\.note.words)
     }
 
-    func testAnAnswerToAnAlertThatItsSenderRemovedSaysThatItWasNotSent() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        serve("/alerts/channels/c1/k1/answer?version=1", 409, body: "{\"error\":\"The sender removed the alert.\",\"reason\":\"removed\"}")
+    private func waitingAnswers() -> Int {
+        ((try? String(contentsOf: model.files.openMessages, encoding: .utf8)) ?? "").components(separatedBy: "\"answer\"").count - 1
+    }
 
-        try await press()
+    private let deploy = "title=Promote build 412?\ndetail=14 commits\napprove=Promote\nreject=Cancel"
 
-        try await wait("the words") { self.toasts.contains("CI removed this alert, so your answer wasn't sent.") }
+    func testAnAskFromAChannelShowsUnderItsNameAndItsAnswerGoesToItsSender() async throws {
+        try bring(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        XCTAssertEqual(value("head.from"), "CI")
+        XCTAssertEqual(value("title"), "Promote build 412?")
+        XCTAssertEqual(value("detail"), "14 commits")
+
+        try await press("return", isCommand: true)
+
+        try await wait("the answer") { self.answers() == ["button=approve\n"] }
         try await wait("the empty card") { self.pages().isEmpty }
+        XCTAssertEqual(waitingAnswers(), 0)
     }
 
-    func testAnAnswerToWordsThatChangedSaysSoAndShowsTheNewOnesWhichTakeTheNextAnswer() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        serve("/alerts/channels/c1/k1/answer?version=1", 409, body: "{\"error\":\"changed\",\"reason\":\"changed\"}")
-        serve("/alerts/channels/c1/k1/answer?version=2")
-        try await openPanel()
-        try await select()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy(version: 2, title: "Promote build 413?"))
+    func testAPlainTextTellsWithItsFirstLineAsTheTitle() async throws {
+        try send("Backup done\n\n412 files", waits: nil)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        XCTAssertEqual(value("title"), "Backup done")
 
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
+        try await press("backspace")
 
-        try await wait("the words") { self.toasts.contains("CI changed this alert, so your answer wasn't sent.") }
-        try await wait("the new question") { self.run?.state.face.node("c1.k1.title")?.block.value("value") == "Promote build 413?" }
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
-        try await select()
-        XCTAssertTrue(model.handlePanelKey(ActionKey(name: "return", isCommand: true)))
-        try await wait("the answer") { self.asked("/alerts/channels/c1/k1/answer?version=2").count == 1 }
+        try await wait("the empty card") { self.pages().isEmpty }
+        XCTAssertEqual(answers(), [])
     }
 
-    func testAnAlertThatItsSenderChangesChangesInPlace() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        try await openPanel()
-        try await wait("the alert") { self.pages() == ["c1.k1"] }
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
+    func testAViewKeepsItsLookAndRunsNoCommand() async throws {
+        let view = [
+            "text=words", "value=412 tests", "color=warn", "class=font-title", "selectable=true", "action=clipboard copy --text evil", "open=https://evil.example", "data.command=evil", "",
+            "item=row", "title=Row", "action=clipboard copy --text evil", "",
+            "button=approve", "title=Push", "action=clipboard copy --text evil", "data.alert=other", ""
+        ]
+        let text = try JSONEncoder().encode(["title": "Push?", "view": view.joined(separator: "\n"), "form": "field=note\ntitle=Note\naction=clipboard copy --text evil\ndata.command=evil\n"])
+        try send(String(decoding: text, as: UTF8.self))
+        try await wait("the alert") { self.pages() == [self.id()] }
 
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy(version: 2, title: "Promote build 413?"))
-        try await tick()
-
-        try await wait("the new question") { self.run?.state.face.node("c1.k1.title")?.block.value("value") == "Promote build 413?" }
-        XCTAssertEqual(pages(), ["c1.k1"])
+        let face = try XCTUnwrap(run?.state.face)
+        let words = try XCTUnwrap(face.node("\(id()).words")?.block)
+        XCTAssertEqual(words.value("value"), "412 tests")
+        XCTAssertEqual(words.value("color"), "warn")
+        XCTAssertEqual(words.value("class"), "font-title")
+        XCTAssertFalse(model.runs.byID["alerts"]?.shownAnswer?.frame.tree.nodes.values.contains { $0.block.text.contains("evil") } ?? true)
+        XCTAssertFalse(face.nodes.keys.contains { $0.hasSuffix(".row") })
+        XCTAssertEqual(toasts, [])
     }
 
-    func testAChannelThatCannotBeReadKeepsItsAlertsWhileAnotherIsRead() async throws {
-        try haveChannels([("c1", "CI"), ("c2", "Home")])
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
-        serve("/alerts/channels/c2", body: "frame=\n" + deploy("k9"))
-        try await openPanel()
-        try await wait("both alerts") { Set(self.pages()) == ["c1.k1", "c2.k9"] }
-        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
+    func testAnAlertOfAChannelShowsAPictureOfTheWeb() async throws {
+        try send(#"{"title": "Look", "view": "picture=shot\nvalue=https://a.example/p.png\n"}"#)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        XCTAssertEqual(run?.state.face.node("\(id()).shot")?.icon, .image("https://a.example/p.png"))
+    }
 
-        serve("/alerts/channels/c1", 503, body: "{\"error\":\"busy\"}")
-        serve("/alerts/channels/c2", body: "frame=\n")
-        try await tick()
+    func testJSONIsAnAlertToo() async throws {
+        try send(#"{"title": "Restart?", "approve": "Restart", "id": "restart"}"#)
+        try await wait("the alert") { self.pages() == [self.id("restart")] }
+        XCTAssertEqual(value("title", of: "restart"), "Restart?")
+    }
 
-        try await wait("the one that stays") { self.pages() == ["c1.k1"] }
+    func testATextThatCannotShowAnswersWhyAndSaysSoOnTheCard() async throws {
+        try bring("title=Push?\nreject=Stop")
+        try await wait("the alert") { self.value("title") == "An alert can't show" }
+
+        try send("title=Push?\nreject=Stop")
+
+        try await wait("the answer") { self.answers() == ["error=An alert with reject needs approve too.\n"] }
+    }
+
+    func testAChangeOfAMessageChangesItsAlertInPlace() async throws {
+        try send(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+
+        try send("title=Promote build 413?\napprove=Promote")
+
+        try await wait("the new words") { self.value("title") == "Promote build 413?" }
+        XCTAssertEqual(pages(), [id()])
+    }
+
+    private func bringTwo(_ titles: String...) async throws -> AccountKey {
+        let other = try AccountKey.random()
+        for (key, title) in zip([sender, other], titles) {
+            let gift = try inbox.bring("title=\(title)\napprove=Deploy\nid=deploy", from: key, to: channel, expires: Date().addingTimeInterval(600))
+            model.channels.take(.wake)
+            try await wait(title) { self.value("title", of: "deploy") == title }
+            try await wait("the drop") { self.inbox.heard(kind: 5).contains { $0.value(of: "e") == gift.id } }
+        }
+        XCTAssertEqual(pages(), [id("deploy")])
+        return other
+    }
+
+    func testAnotherMessageWithTheSameIdAndOtherWordsClosesTheOneBefore() async throws {
+        let other = try await bringTwo("Deploy?", "Lunch?")
+        try await wait("the end of the first") { self.answers() == ["status=closed\n"] }
+
+        try await press("return", isCommand: true)
+
+        try await wait("the answer") { self.answers(to: other) == ["button=approve\n"] }
+        XCTAssertEqual(answers(), ["status=closed\n"])
+    }
+
+    func testAPressOnTheOldWordsOfAnAlertCountsForNothing() async throws {
+        try bring(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        let inputs = [("alert", id()), ("version", "earlier"), ("button", "approve")].map { TextBlock.Field(key: "openspot.item.data.\($0.0)", value: $0.1) }
+        let ended = expectation(description: "the end of the press")
+        run?.trigger(Message("choose", inputs: inputs), key: "press") { _ in ended.fulfill() }
+        await fulfillment(of: [ended])
+        XCTAssertEqual(pages(), [id()])
+        XCTAssertEqual(answers(), [])
+    }
+
+    func testAnAskThatFindsNoRoomAnswersWhy() async throws {
+        for count in 0..<20 { try send("title=Ask \(count)?\napprove=Yes", from: try .random()) }
+        try await wait("each ask") { self.pages().count == 20 }
+
+        try bring("title=One more?\napprove=Yes")
+
+        try await wait("the answer") { self.answers().first?.hasPrefix("error=20 alerts already wait.") == true }
+    }
+
+    func testTwoMessagesThatSayTheSameShareOneAnswer() async throws {
+        let other = try await bringTwo("Deploy?", "Deploy?")
+
+        try await press("return", isCommand: true)
+
+        try await wait("both answers") { self.answers() == ["button=approve\n"] && self.answers(to: other) == ["button=approve\n"] }
     }
 
     func testTwoChannelsWithTheSameIdShowAnAlertEach() async throws {
-        try haveChannels([("c1", "CI"), ("c2", "Home")])
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy("deploy"))
-        serve("/alerts/channels/c2", body: "frame=\n" + deploy("deploy", title: "Restart the server?"))
+        let ci = try XCTUnwrap(channel)
+        let home = try await addChannel("Home")
+        try pick(ci, home)
+        await model.reload()
+        try send("title=Deploy?\napprove=Deploy\nid=x")
+        channel = home
+        try send("title=Restart?\napprove=Restart\nid=x", from: try .random())
 
-        try await openPanel()
-
-        try await wait("both alerts") { Set(self.pages()) == ["c1.deploy", "c2.deploy"] }
+        try await wait("both alerts") { Set(self.pages()) == ["\(ci.id).x", "\(home.id).x"] }
     }
 
-    func testAnAnswerIsKeptBeforeTheChannelTakesIt() async throws {
-        try haveChannels()
-        serve("/alerts/channels/c1", body: "frame=\n" + deploy())
+    func testManyMessagesAtOnceEachShow() async throws {
+        for _ in 0..<8 { try send("Done", from: try .random(), waits: nil) }
 
-        try await press()
+        try await wait("each alert") { self.pages().count == 8 }
+    }
 
-        try await wait("the call that gets no reply") { self.asked("/alerts/channels/c1/k1/answer?version=1").count == 1 }
-        XCTAssertTrue(try XCTUnwrap(model.runs.cache.read("outbox", of: "alerts")).value.contains("approve"))
+    func testAMessageThatItsSenderTookBackLeavesTheCard() async throws {
+        try send(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+
+        try send("", waits: nil, kind: 5)
+
+        try await wait("the empty card") { self.pages().isEmpty }
+        XCTAssertEqual(answers(), [])
+    }
+
+    func testAnAnswerThatComesTooLateSaysThatItWasNotSent() async throws {
+        try bring(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        inbox.refuse("blocked: removed")
+
+        try await press("return", isCommand: true)
+
+        try await wait("the words") { self.toasts.contains { $0.hasPrefix("Your answer to CI wasn't sent.") } }
+        XCTAssertEqual(waitingAnswers(), 0)
+    }
+
+    func testAnAnswerThatCannotReachTheServerWaitsAndGoesAgain() async throws {
+        try bring(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        inbox.stop()
+
+        try await press("return", isCommand: true)
+
+        try await wait("the answer that waits") { self.waitingAnswers() == 1 }
+        try await wait("the empty card") { self.pages().isEmpty }
+        XCTAssertEqual(toasts.filter { $0.hasPrefix("Your answer") }, [])
+    }
+
+    func testAnAnswerThatWaitsNeverGoesToTheNewWordsOfItsMessage() async throws {
+        try bring(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        inbox.stop()
+        try await press("return", isCommand: true)
+        try await wait("the answer that waits") { self.waitingAnswers() == 1 }
+
+        try inbox.start()
+        try bring("title=Promote build 413?\napprove=Promote")
+
+        try await wait("the new words") { self.value("title") == "Promote build 413?" }
+        try await wait("the empty outbox") { self.waitingAnswers() == 0 }
+    }
+
+    func testAnAlertWhoseTimeRanOutBeforeItCameNeverShows() async throws {
+        try send("title=Old?\napprove=Yes\ntimeout=1m", sent: Date().addingTimeInterval(-120))
+        try send("Fresh", from: try .random(), waits: nil)
+
+        try await wait("the fresh one") { self.pages().count == 1 }
+        XCTAssertNil(value("title"))
+    }
+
+    func testAnAskKeepsATimerForItsTimeWhichTellsItsSender() async throws {
+        try bring("title=Push?\napprove=Push\ntimeout=10m")
+        try await wait("the timer") { self.model.runs.timers(of: "alerts").contains { $0.action == "expire" } }
+        let timer = try XCTUnwrap(model.runs.timers(of: "alerts").first { $0.action == "expire" })
+        let api = try XCTUnwrap(model.runs.api)
+        let request = CommandRequest(arguments: ["spot", "run", "alerts", "expire"] + timer.inputs.map { "\($0.name)=\($0.value)" }, folder: folder.path)
+        let work = try XCTUnwrap(api.work(for: api.admit(try XCTUnwrap(api.call(of: request)), request: request), request: request))
+        _ = await work()
+
+        try await wait("the end") { self.answers() == ["status=timeout\n"] }
+    }
+
+    func testAnAlertOfAChannelNotifiesWhileThePanelIsClosedUnlessTurnedOff() async throws {
+        model.isShown = false
+        model.panelWillHide()
+        try send("Backup done", waits: nil)
+        try await wait("the notification") { self.toasts.contains("Backup done") }
+
+        _ = try model.files.config.change { $0.set(setting: "notify", of: "alerts", to: "false") }
+        await model.reload()
+        try send("Backup failed", from: try .random(), waits: nil)
+        try await wait("the alert") { try self.model.runs.cache.read("alerts", of: "alerts")?.value.contains("Backup failed") == true }
+        try await wait("the end of each call") { self.run?.calls.isEmpty == true }
+
+        XCTAssertFalse(toasts.contains("Backup failed"))
     }
 }

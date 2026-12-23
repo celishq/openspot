@@ -12,7 +12,7 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
     private var pasteValue = 0
     private var lentValue: [String] = []
     private var staysHereValue = false
-    private var frontValue: FrontApp?
+    private var frontValue: MacApp?
     private var selectionValue: String?
     private var copiesValue = 0
 
@@ -133,14 +133,14 @@ final class FakeClipboard: MacClipboard, MacEvents, @unchecked Sendable {
         }
     }
     var lent: [String] { lock.withLock { lentValue } }
-    var front: FrontApp? {
+    var front: MacApp? {
         get { lock.withLock { frontValue } }
         set { lock.withLock { frontValue = newValue } }
     }
 
     func listen(_ heard: @escaping @MainActor (AppSignal) -> Void) {}
     var clipboardCount: Int { lock.withLock { countValue } }
-    var frontApp: FrontApp? { front }
+    var frontApp: MacApp? { front }
     var idleSeconds: TimeInterval { 0 }
     var pasteCount: Int { lock.withLock { pasteValue } }
     func measureLoad() -> LoadSample { LoadSample(busy: 0, total: 0, memory: 0) }

@@ -42,6 +42,7 @@ value, or Not set. The type of a setting decides how the row looks, which is why
 - A `[file]` draws a list of folders, with a remove button on each and Add Folder….
 - Any other list, such as `[url]`, draws a text field that adds a value and a button that removes the selected one.
   Your spot gets one line for each value.
+- A `[channel]` draws a list of the channels people picked; see [Take text from anywhere](../connect/channels.md).
 - An `[item]` draws a section of rows that your spot gives; see [Keep a list of your own](#keep-a-list-of-your-own).
 - Any other type draws a text field. Return keeps the value, and an empty field removes it.
 

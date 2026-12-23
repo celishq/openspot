@@ -128,7 +128,7 @@ final class SpotRunTests: XCTestCase {
         XCTAssertEqual(frames, 1)
     }
 
-    func testAFrameOver256KBIsKeptNowhereSoItsRepeatIsParsedAgain() async throws {
+    func testARepeatOfALongFrameIsParsedOnce() async throws {
         let sheet = try make("printf 'frame=\\ndetail=Long\\n\\nitem=a\\ntitle=A\\nnote=%s\\n' \"$(head -c 270000 /dev/zero | tr '\\0' n)\"", triggers: .panel)
         sheet.show()
         try await wait("the first answer") { sheet.list.all.count == 1 && !sheet.isShowing }
@@ -139,8 +139,7 @@ final class SpotRunTests: XCTestCase {
             try await wait("the second answer") { !sheet.isShowing && sheet.calls.isEmpty }
         }
 
-        XCTAssertNil(sheet.shownFrame)
-        XCTAssertEqual(parses.count, 1)
+        XCTAssertEqual(parses.count, 0)
     }
 
     func testAChangedFrameAfterARepeatedOneIsApplied() async throws {

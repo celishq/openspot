@@ -3,7 +3,7 @@ import Synchronization
 
 final class RelayCopies: Sendable {
     private let running = Mutex<[URL: Task<Void, Error>]>([:])
-    private let failures = Mutex<[URL: StoreFault]>([:])
+    private let failures = Mutex<[URL: ServerFault]>([:])
     private let listeners = Mutex<[UUID: AsyncStream<Void>.Continuation]>([:])
 
     func isRunning(_ copy: RelayCopy) -> Bool {
@@ -21,11 +21,11 @@ final class RelayCopies: Sendable {
             let task = Task { [self] in
                 defer { end(copy) }
                 do {
-                    guard let network else { throw StoreFault.noNetwork }
+                    guard let network else { throw ServerFault.noNetwork }
                     try await copy.refresh(network: network, now: now, within: limit)
                     failures.withLock { _ = $0.removeValue(forKey: copy.folder) }
                 } catch {
-                    failures.withLock { $0[copy.folder] = StoreFault(error) }
+                    failures.withLock { $0[copy.folder] = ServerFault(error) }
                     throw error
                 }
             }

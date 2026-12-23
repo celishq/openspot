@@ -15,8 +15,9 @@ The review starts with the spot's level, then lists:
   from you. See [[uses.network]](../reference/spot-toml.md#usesnetwork).
 - **Binds**: each other spot it can call. A bound spot that isn't installed and doesn't come with Openspot shows as not
   installed.
-- **Also does**: what the code seems to do but doesn't name: the network, `rm`, `screencapture`, `pbcopy` or `pbpaste`,
-  the microphone or camera, another program it starts, and another app it drives with `osascript`.
+- **Also does**: what the code seems to do but doesn't name: `rm`, `screencapture`, the microphone or camera, and
+  another program it starts. It leaves out what [the sandbox](../reference/sandbox.md) refuses, such as `curl` without
+  the network.
 - **Runs by itself**: what the spot runs without you, or Runs only when you use it.
 - **Draws**: for a spot with [its own view](../further/views.md). Openspot builds the view from its source and checks
   that it only draws: it reads no file, reaches no site, starts no program and touches no memory directly. A view that
@@ -26,7 +27,7 @@ The review starts with the spot's level, then lists:
 
 A spot's page in the Hub says the same facts under What It Can Do, in four rows that every spot shows in the same order:
 
-- **Reads** names each folder and each thing of yours the spot reads, such as your clipboard, or Nothing.
+- **Reads** names each folder and each thing of yours the spot reads, such as your clipboard or the messages of its channels, or Nothing.
 - **Sends** names each site, server or app it sends to, or Nothing.
 - **Runs** says when it runs by itself, or Only when you use it.
 - **Also** lists everything else it does, such as Copies to your clipboard or Deletes only its own files.

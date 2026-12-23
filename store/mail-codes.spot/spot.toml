@@ -1,0 +1,33 @@
+id = "mail-codes"
+main = "mail-codes.js"
+title = "Mail Codes"
+icon = "envelope.badge.shield.half.filled"
+detail = "Copy sign-in codes from email"
+keywords = ["otp", "2fa", "verification", "one-time code", "password"]
+size = ["strip", "large"]
+places = ["card"]
+
+[uses]
+clipboard = "Copies a code, and keeps it out of your clipboard history."
+timer = "Erases each code after 10 minutes."
+
+[uses.browser]
+"mail.google.com" = "Opens the page where you confirm a forward from Gmail."
+"mail-settings.google.com" = "Opens the page where you confirm a forward from Gmail."
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.open" = true
+"openspot.channel.message" = true
+"openspot.channel.remove" = true
+
+[settings]
+channels = { type = "[channel]", title = "Channels", icon = "paperplane", description = "Where your codes arrive. Copy the email address of each one in Settings › Channels." }
+
+[actions.copy]
+title = "Copy Code"
+icon = "doc.on.doc"
+
+[actions.confirm]
+
+[actions.erase]

@@ -66,6 +66,7 @@ public struct SpotRows: Equatable, Sendable {
 
     private static func kind(of field: Manifest.Setting) -> SettingRow.Kind {
         if field.parameter.type == ValueType.items { return .items }
+        if field.parameter.type == ValueType.channels { return .channels }
         if !field.options.isEmpty || field.parameter.type.kind == .choice { return .choice }
         if field.parameter.type == ValueType(.file, isList: true) { return .files }
         if field.parameter.type.isList { return .list }
