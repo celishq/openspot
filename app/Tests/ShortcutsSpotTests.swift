@@ -239,6 +239,12 @@ final class ShortcutsSpotTests: RepoSpotsCase {
         }
     }
 
+    func testItsSandboxLetsItOpenTheShortcutsApp() throws {
+        let words = try XCTUnwrap(try shortcuts().fence(in: [:])).words(data: "/tmp/d", temp: "/tmp/t", home: "/tmp/h")
+
+        XCTAssertFalse(try XCTUnwrap(words.last).contains("(deny lsopen)"))
+    }
+
     func testAFailedRunSaysSoAndLinksTheShortcutInShortcuts() async throws {
         let shortcuts = try shortcuts()
         try await withPrivateHome { folder in
