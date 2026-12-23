@@ -35,7 +35,7 @@ across builds, run `make dev-sign` once. It signs the build with your Apple Deve
 permissions back, run `make dev-revoke`.
 
 The default store is a relay store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
-at `http://localhost:8788`, asks the handle registry at `http://localhost:8789`, and makes its channels on the API at
+at `http://localhost:8787`, asks the handle registry at `http://localhost:8789`, and makes its channels on the API at
 `http://localhost:8792`. A release build uses `relay.openspot.sh`, `blossom.openspot.sh`, `openspot.sh` and
 `api.openspot.sh`. The config wins over the build, and `OPENSPOT_RELAY`, `OPENSPOT_BLOSSOM` and `OPENSPOT_REGISTRIES` win
 over the config. No variable sets the API.
