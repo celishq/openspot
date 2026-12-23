@@ -1,3 +1,5 @@
+import Foundation
+
 public struct FrameRoot: Equatable, Sendable {
     static let link = "link"
 
@@ -6,6 +8,7 @@ public struct FrameRoot: Equatable, Sendable {
     public let isMark: Bool
     public let end: String?
     public let link: String?
+    let failure: SpotError?
     let index: Int?
 
     public init(text: String) {
@@ -18,7 +21,8 @@ public struct FrameRoot: Equatable, Sendable {
         block = index.map { blocks[$0] }
         isMark = !isPicture && blocks.allSatisfy { $0.fields.allSatisfy { RootKey.marks.contains($0.key) } }
         end = blocks.lazy.filter { RootKey.starts($0) || RootKey.isMark($0) }.compactMap { $0.value(RootKey.end) }.first
-        link = blocks.lazy.filter { $0.fields.first?.key == Self.link }.compactMap { $0.value(Self.link) }.first
+        link = blocks.lazy.filter { $0.fields.first?.key == Self.link || $0.value(RootKey.error) != nil && RootKey.starts($0) }.compactMap { $0.value(Self.link) }.first
+        failure = block?.value(RootKey.error).map { [link] in .failed(1, $0, fix: link.flatMap(URL.init(string:))) }
     }
 
     static func isKind(_ word: String, in kinds: [BlockKind]) -> Bool {

@@ -266,8 +266,8 @@ stderr.
 #### What a failure shows, and where it goes
 
 - People see the `error` message, or else the last line on stderr.
-- To offer a page that fixes the failure, print `link=<url>` as the first line of its own block, write the message to
-  stderr, and exit with a code other than 0. Openspot ignores a `link=` inside an `error=` block.
+- To offer a page that fixes the failure, print `link=<url>` in the `error=` block. A script that exits with a code
+  other than 0 and writes its message to stderr prints `link=<url>` as a block of its own.
 - A `show` that writes nothing at all shows Nothing here yet.
 - The Timeline keeps each failure with the whole run, under `spot:<id>` and `tag:failure`.
 - The caller of an action gets the exit codes of [How a command ends](commands.md#how-a-command-ends).
@@ -406,7 +406,7 @@ setting.zone=UTC
 | `openspot_size <kb>`                         | Prints a size in KB in the largest unit that holds it, such as `1 MB` or `3.1 GB`. |
 | `openspot_tilde <path>`                      | Prints the path with your home folder at its start written as `~`. |
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
-| `openspot_paste <text>`                      | Pastes the text into the front app. It needs `clipboard` and `paste` in `[uses]`, and `clipboard-read` to put back the text the clipboard held. Without it, or when the clipboard held no text, the pasted text stays there. |
+| `openspot_paste <text>`                      | Pastes the text into the front app. The clipboard then takes back what it held. It needs `paste` in `[uses]`. |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |
 
 ## Versions

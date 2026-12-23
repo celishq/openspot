@@ -40,6 +40,7 @@ public struct Frame: Equatable, Sendable {
     public private(set) var shape = CardShape()
     public let isPicture: Bool
     public let isMark: Bool
+    let failure: SpotError?
     let isBlank: Bool
 
     private static let sheetRoot = RootKey.block([.init(key: ViewNode.classKey, value: "gap-inner")])
@@ -109,6 +110,7 @@ public struct Frame: Equatable, Sendable {
         let frame = FrameRoot(blocks: blocks, kinds: kinds)
         isPicture = frame.isPicture
         isMark = frame.isMark
+        failure = frame.failure
         let head = frame.block
         let isBare = head?.fields.first?.key == RootKey.frame.rawValue && head?.fields.allSatisfy { CardShape.keys.contains($0.key) } == true
         let content = blocks.indices.filter { $0 != frame.index && !RootKey.isMark(blocks[$0]) }.map { blocks[$0] }

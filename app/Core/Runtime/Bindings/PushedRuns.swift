@@ -14,7 +14,7 @@ struct PushedRuns {
 
     mutating func answer(_ lines: Frame, from id: String) {
         guard let action = waiting[id]?.action else { return }
-        if let message = lines.root?.value(RootKey.error.rawValue) { return end(id, .failed(message)) }
+        if let failure = lines.failure { return end(id, .failed(failure.reason)) }
         if let fault = action.fault(in: lines.outputs) { return end(id, .failed(fault)) }
         end(id, .values(lines.outputs))
     }

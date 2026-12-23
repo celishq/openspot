@@ -234,6 +234,14 @@ final class SpotCheckTests: XCTestCase {
         XCTAssertEqual(findings.map(\.fault), ["toast", "link", "select", "push", "push.title", "push.spot", "push.replace", "pop"].map { "the root has an unknown key: \($0)" })
     }
 
+    func testTheLinkOfAnErrorIsAKeyThatACheckKnows() async throws {
+        try "#!/bin/sh\nprintf 'error=Allow it.\\nlink=https://a.b\\n'\n".writeScript(to: folder.spotFile("fix"), toml: "")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertFalse(findings.map(\.fault).contains { $0.contains("unknown key") }, "\(findings.map(\.fault))")
+    }
+
     func testABlockThatStartsWithAnEffectIsAnItemThatACheckCannotRead() async throws {
         try "#!/bin/sh\nprintf 'toast=Saved\\n\\npop=true\\n\\nitem=r\\n'\n".writeScript(to: folder.spotFile("old"), toml: "")
 
