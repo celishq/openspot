@@ -19,12 +19,17 @@ public final class SettingsBook {
     }
     public private(set) var index = SettingsIndex()
     public private(set) var page = SettingsPage.general
-    public private(set) var target: String?
+    public private(set) var target: String? {
+        didSet { if target != oldValue { settleKeyboardPage() } }
+    }
+    public private(set) var keyboardPage = KeyboardPage()
     public private(set) var recording: String?
     public internal(set) var note: SettingsNote?
     public internal(set) var shown: [String: String] = [:]
     private var clashCounts: [String: Int] = [:]
-    var pending: [String: String] = [:]
+    var pending: [String: String] = [:] {
+        didSet { if pending != oldValue { settleKeyboardPage() } }
+    }
     public private(set) var isOpen = false
     @ObservationIgnored public let keyboard = KeyboardFocus(clock: RunClock())
     @ObservationIgnored weak var model: SpotsModel?
@@ -161,7 +166,7 @@ public final class SettingsBook {
     @concurrent
     private nonisolated static func facts(_ basis: SettingsBasis, api: CommandAPI) async -> (facts: SettingsFacts, index: SettingsIndex) {
         let facts = SettingsFacts(basis, system: api.system.facts, in: api)
-        return (facts, SettingsIndex(rows: facts.rows.all))
+        return (facts, SettingsIndex(rows: facts.rows.shown))
     }
 
     private func lacks(_ place: SettingsPlace) -> Bool {
@@ -193,8 +198,11 @@ public final class SettingsBook {
             model?.storeWatch?.wake()
         }
         if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
-        if !isIndexed { index = nextIndex }
-        take(rows: rows.all)
+        if !isIndexed {
+            index = nextIndex
+            settleKeyboardPage()
+        }
+        take(search: rows)
     }
 
     func show(_ next: SettingsPage) {
@@ -206,12 +214,13 @@ public final class SettingsBook {
     }
 
     func reveal(_ row: SettingRow) {
-        show(page(of: row))
+        if let page = rows.page(of: row) { show(page) }
         target = row.item
     }
 
-    func page(of row: SettingRow) -> SettingsPage {
-        row.spot == ReservedSetting.appSpot ? .top(row.section ?? .general) : spots.standing(row.spot) == nil ? .general : .spotOf(row.spot)
+    private func settleKeyboardPage() {
+        let next = KeyboardPage(rows: rows, spots: spots, target: target, isSet: { value(of: $0) != .unset })
+        if next != keyboardPage { keyboardPage = next }
     }
 
     public func point(at row: SettingRow) {

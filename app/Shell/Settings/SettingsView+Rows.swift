@@ -23,17 +23,15 @@ extension SettingsView {
     }
 
     var keyboardPage: some View {
-        Group {
+        let page = book.keyboardPage
+        return Group {
             title(of: .keyboard)
             bare { SettingsKeyboardMap(map: book.rows.shortcutMap, book: book) }
-            let listed = Set(book.spots.all.map(\.id))
-            let own = book.rows.all.filter { $0.isSpotKey && !listed.contains($0.spot) && book.value(of: $0) != .unset }
             group(SettingRows.appName) {
-                lines(book.rows.rows(in: .keyboard)) { mappedLine($0) }
-                lines(own) { mappedLine($0, isOutOfSpot: true) }
+                lines(page.app) { mappedLine($0, isOutOfSpot: !$0.isOfApp) }
             }
             group("In the Panel") {
-                lines(book.rows.panelShortcuts) { panelLine($0) }
+                lines(page.panel) { panelLine($0) }
                 lines(KeyMeaning.listed) { meaning in
                     HStack {
                         Text(meaning.title ?? "")
@@ -42,13 +40,11 @@ extension SettingsView {
                     }
                 }
             }
-            let keys = book.spots.all.map { standing in (standing, book.rows.rows(of: standing.id).filter { $0.kind == .key && !$0.isPanelShortcut }) }
-            ForEach(keys.filter { $0.1.contains { book.value(of: $0) != .unset } }, id: \.0.id) { standing, rows in
-                group(standing.title) { lines(rows.filter { book.value(of: $0) != .unset }) { mappedLine($0) } }
+            ForEach(page.spots) { spot in
+                group(spot.title) { lines(spot.keys) { mappedLine($0) } }
             }
-            let unset = keys.flatMap { $0.1.filter { book.value(of: $0) == .unset } }
-            if !unset.isEmpty {
-                folding("Not Set", unset, isFolded: $isUnsetFolded) { keyLine($0, isOutOfSpot: true) }
+            if !page.unset.isEmpty {
+                folding("Not Set", page.unset, isFolded: $isUnsetFolded) { keyLine($0, isOutOfSpot: true) }
             }
         }
     }

@@ -1,0 +1,16 @@
+id = "calculator"
+main = "calculator.js"
+test = "sh tests/run.sh"
+title = "Calculator"
+icon = "equal.square"
+detail = "Calculate anything as you type"
+places = []
+keywords = ["convert", "exchange rate", "math", "time zone"]
+
+[uses]
+network = "Reads the rates of currencies."
+clipboard = "Copies a result."
+
+[on]
+"openspot.cache.rates" = "6h"
+search = true
