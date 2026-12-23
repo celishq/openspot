@@ -5,7 +5,9 @@ import Synchronization
 final class LocalRelay: Sendable {
     private struct State {
         var open = 0
+        var opened = 0
         var heard: [String] = []
+        var connections: [NWConnection] = []
     }
 
     private let listener: NWListener
@@ -31,16 +33,25 @@ final class LocalRelay: Sendable {
         state.withLock { $0.open }
     }
 
+    var opened: Int {
+        state.withLock { $0.opened }
+    }
+
     var heard: [String] {
         state.withLock { $0.heard }
     }
 
     func stop() {
         listener.cancel()
+        state.withLock { $0.connections }.forEach { $0.cancel() }
     }
 
     private func take(_ connection: NWConnection, greeting: [String]) {
-        state.withLock { $0.open += 1 }
+        state.withLock {
+            $0.open += 1
+            $0.opened += 1
+            $0.connections.append(connection)
+        }
         connection.start(queue: .global())
         greeting.forEach { Self.send($0, on: connection) }
         read(connection)

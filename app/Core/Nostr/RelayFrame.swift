@@ -6,8 +6,15 @@ public enum RelayFrame: Equatable, Sendable {
     case answer(String, isAccepted: Bool, message: String)
     case closed(String, message: String)
     case challenge(String)
+    case pong
+
+    static let ping = "ping"
 
     public init?(text: String) {
+        if text == "pong" {
+            self = .pong
+            return
+        }
         guard let frame = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [Any], frame.count >= 2,
               let name = frame[0] as? String, let first = frame[1] as? String else { return nil }
         let message = frame.count > 3 ? frame[3] as? String ?? "" : ""

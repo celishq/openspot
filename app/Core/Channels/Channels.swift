@@ -5,7 +5,6 @@ import Observation
 @Observable
 public final class Channels {
     private static let longestLinePause: TimeInterval = 60
-    private static let longestAnswerPause: TimeInterval = 900
     private static let longestVanishPause: TimeInterval = 3600
 
     public private(set) var all: [Channel] = []
@@ -16,7 +15,7 @@ public final class Channels {
     @ObservationIgnored private let store: ChannelStore
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private var open: OpenMessages
-    @ObservationIgnored private var answers: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var sockets: [String: RelaySocket] = [:]
     @ObservationIgnored private var vanishes: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var lines: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var held: Set<String> = []
@@ -36,14 +35,13 @@ public final class Channels {
         try read()
         all.forEach { connect($0) }
         try store.removed().forEach(vanish)
-        open.waiting.forEach(send)
     }
 
     public func stop() {
-        (Array(lines.values) + vanishes.values + answers.values).forEach { $0.cancel() }
+        (Array(lines.values) + vanishes.values).forEach { $0.cancel() }
         lines = [:]
         vanishes = [:]
-        answers = [:]
+        sockets = [:]
         connected = []
     }
 
@@ -88,7 +86,7 @@ public final class Channels {
         try store.markRemoved(id)
         all.removeAll { $0.id == id }
         lines.removeValue(forKey: id)?.cancel()
-        if connected.contains(id) { connected.remove(id) }
+        mark(id, reachedBy: nil)
         open.remove(channel: id)
         vanish(channel)
     }
@@ -137,24 +135,25 @@ public final class Channels {
         all.first { $0.id == id }
     }
 
-    private func send(_ id: String) {
-        guard let message = open[id], let answer = message.answer, let gift = try? NostrEvent(line: answer.gift), let channel = channel(message.channel) else { return }
-        answers[id]?.cancel()
-        answers[id] = Task { [weak self, clock] in
-            var pause = RetryPause(longest: Self.longestAnswerPause)
-            while !Task.isCancelled, self?.open[id]?.answer == answer {
-                do {
-                    if clock.now() >= message.answerEnd { throw ChannelRefusal("timeout") }
-                    try await ChannelLine(channel: channel, clock: clock).publish(gift)
-                    _ = self?.open.drop(answer, to: id)
-                } catch let refusal as ChannelRefusal {
-                    if self?.open.drop(answer, to: id) == true { self?.lose(answer, of: channel, why: refusal) }
-                } catch {
-                    await pause.wait(clock)
-                }
-            }
-            if !Task.isCancelled { self?.answers[id] = nil }
+    private func sendWaiting(of channel: Channel) {
+        for id in open.waiting {
+            guard let message = open[id], message.channel == channel.id, let answer = message.answer else { continue }
+            if clock.now() < message.answerEnd { send(id) } else { end(answer, to: id, of: channel, refusedFor: ChannelRefusal("timeout")) }
         }
+    }
+
+    private func send(_ id: String) {
+        guard let message = open[id], let socket = sockets[message.channel], let gift = message.answer.flatMap({ try? NostrEvent(line: $0.gift) }) else { return }
+        Task { try? await socket.send(RelayFrame.post(gift)) }
+    }
+
+    private func end(gift: String, of channel: Channel, refusedFor why: ChannelRefusal?) {
+        guard let (id, answer) = open.answer(in: gift) else { return }
+        end(answer, to: id, of: channel, refusedFor: why)
+    }
+
+    private func end(_ answer: KeptAnswer, to id: String, of channel: Channel, refusedFor why: ChannelRefusal?) {
+        if open.drop(answer, to: id), let why { lose(answer, of: channel, why: why) }
     }
 
     private func lose(_ answer: KeptAnswer, of channel: Channel, why: ChannelRefusal) {
@@ -170,30 +169,30 @@ public final class Channels {
     private func connect(_ channel: Channel, after left: Task<Void, Never>? = nil) {
         lines[channel.id]?.cancel()
         let line = ChannelLine(channel: channel, clock: clock)
-        let ready: @Sendable () async -> Void = { [weak self] in await self?.reached(channel.id) }
+        let ready: @Sendable (RelaySocket) async -> Void = { [weak self] in await self?.mark(channel.id, reachedBy: $0) }
+        let ended: @Sendable (String, ChannelRefusal?) async -> Void = { [weak self] in await self?.end(gift: $0, of: channel, refusedFor: $1) }
         let take: @Sendable (Gift) async -> Task<Bool, Never> = { [weak self] in await self?.take($0, of: channel) ?? Task { false } }
         lines[channel.id] = Task { [weak self, clock] in
             await left?.value
             var pause = RetryPause(longest: Self.longestLinePause)
             while !Task.isCancelled {
                 let began = clock.now()
-                try? await line.listen(ready: ready, take: take)
+                try? await line.listen(ready: ready, take: take, ended: ended)
                 guard !Task.isCancelled else { return }
-                self?.mark(channel.id, isConnected: false)
+                self?.mark(channel.id, reachedBy: nil)
                 if clock.now().timeIntervalSince(began) > Self.longestLinePause { pause.reset() }
                 await pause.wait(clock)
             }
         }
     }
 
-    private func reached(_ id: String) {
-        mark(id, isConnected: true)
-        open.waiting.filter { open[$0]?.channel == id }.forEach(send)
-    }
-
-    private func mark(_ id: String, isConnected: Bool) {
-        guard connected.contains(id) != isConnected else { return }
-        if isConnected { connected.insert(id) } else { connected.remove(id) }
+    private func mark(_ id: String, reachedBy socket: RelaySocket?) {
+        sockets[id] = socket
+        let isConnected = socket != nil
+        if connected.contains(id) != isConnected {
+            if isConnected { connected.insert(id) } else { connected.remove(id) }
+        }
+        if let channel = channel(id) { sendWaiting(of: channel) }
     }
 
     private func take(_ gift: Gift, of channel: Channel) -> Task<Bool, Never> {

@@ -83,10 +83,7 @@ final class StoreWatch {
         let store = places.defaultStore(in: places.config.read())
         let account = account()
         let hears = hearsProposals()
-        let read = await Self.read(
-            OwnReleases(store: store, network: network, account: account), StoreModeration(store: store, network: network, account: account),
-            places: places, now: now, readsProposals: hears
-        )
+        let read = await Self.read(network.relay(store.relay), by: account, places: places, now: now)
         if let updates = read.updates, !next.updates.take(updates).isEmpty { raise(EventName.storeUpdate, String(updates.count)) }
         if let releases = read.releases {
             for release in next.releases.take(Set(releases)) where release.status != .waiting {
@@ -120,12 +117,13 @@ final class StoreWatch {
     }
 
     @concurrent
-    private nonisolated static func read(_ own: OwnReleases, _ moderation: StoreModeration, places: AppPlaces, now: Date, readsProposals: Bool) async -> Read {
+    private nonisolated static func read(_ relay: Relay, by account: Account, places: AppPlaces, now: Date) async -> Read {
         let failure = await places.refreshStores(now: now)
         let updates = failure == nil ? InstalledSpots(places: places).readUpdates() : nil
-        let releases = try? await own.read()
-        let proposals = readsProposals ? try? await moderation.proposed() : nil
-        return Read(updates: updates, releases: releases, proposals: proposals)
+        guard let key = try? account.signInKey(), let id = try? account.status().id, let ledger = try? await StoreLedger.read(from: relay, signedIn: RelaySignIn(key: key)) else {
+            return Read(updates: updates)
+        }
+        return Read(updates: updates, releases: ledger.own(of: id, signedBy: key.publicKey), proposals: Set(ledger.proposed.map(\.id)))
     }
 
     @concurrent

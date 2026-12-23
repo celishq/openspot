@@ -20,6 +20,13 @@ struct OpenMessages {
         byID.filter { $0.value.answer != nil }.map(\.key)
     }
 
+    func answer(in gift: String) -> (id: String, answer: KeptAnswer)? {
+        for (id, message) in byID {
+            if let answer = message.answer, (try? NostrEvent(line: answer.gift))?.id == gift { return (id, answer) }
+        }
+        return nil
+    }
+
     func isDelivering(_ version: String) -> Bool {
         delivering.contains(version)
     }
