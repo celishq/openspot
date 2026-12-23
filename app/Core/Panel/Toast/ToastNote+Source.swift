@@ -8,6 +8,7 @@ extension ToastNote {
         var kinds = BlockKind.all
         var pictures = SiteReach.nowhere
         var isWork = false
+        var isFailure = false
 
         func hiding(_ values: FieldValues) -> Source {
             var hidden = self

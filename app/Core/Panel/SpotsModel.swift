@@ -747,7 +747,7 @@ public final class SpotsModel {
 
     private func take(_ report: SpotRun.Report, of id: String) {
         switch report {
-        case .toast(let note): toast(note, of: note.kind == .failure ? "" : id)
+        case .toast(let note): toast(note, of: note.kind == .failure && !note.isSent ? "" : id)
         case .dropToast(let toast): toasts.drop(toast, of: id)
         case .listChange:
             asOnePress {

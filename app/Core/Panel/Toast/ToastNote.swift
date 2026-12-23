@@ -71,11 +71,14 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         action = source.action.flatMap { $0.isEmpty ? nil : $0 }
         item = source.item
         guard item == nil || action != nil else { throw SpotError.fault("`--item` of a notification names what its `--action` acts on, so give `--action` too.") }
-        kind = source.isWork ? .work : .confirm
+        guard !source.isWork || !source.isFailure else { throw SpotError.fault("A notification is `--work` or a `--failure`, so give one of them.") }
+        kind = source.isWork ? .work : source.isFailure ? .failure : .confirm
         fix = nil
         lasts = try source.notice.lasts()
         self.source = source
     }
+
+    var isSent: Bool { source != nil }
 
     public var lines: ToastLines {
         if case .message(let lines, _) = face { lines } else { ToastLines(words, detail: nil) }

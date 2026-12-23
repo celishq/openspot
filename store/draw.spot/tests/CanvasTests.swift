@@ -8,6 +8,7 @@ final class DrawCanvasTests: XCTestCase {
     private var studio: Studio!
     private var canvas: Canvas!
     private let board = FakeClipboard()
+    private var failures: [String] = []
 
     private let near = Figure(kind: .shape, points: [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 60)])
     private let far = Figure(kind: .shape, points: [CGPoint(x: 300, y: 200), CGPoint(x: 400, y: 260)])
@@ -20,7 +21,8 @@ final class DrawCanvasTests: XCTestCase {
         let file = folder.appendingPathComponent("plan.json")
         try Board(title: "Plan", figures: [near, between, far]).save(to: file)
         studio = try XCTUnwrap(Studio(file: file))
-        canvas = Canvas(studio: studio, clipboard: Clipboard(command: board.answer))
+        failures = []
+        canvas = Canvas(studio: studio, clipboard: Clipboard(command: board.answer)) { [unowned self] in failures.append($0) }
         window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 700), styleMask: .borderless, backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = canvas
@@ -102,10 +104,27 @@ final class DrawCanvasTests: XCTestCase {
         board.fails = true
         canvas.cut(nil)
         XCTAssertEqual(studio.board.figures.count, 3)
+        XCTAssertEqual(failures, ["Draw didn't copy the figures. Openspot isn't running."])
 
         board.fails = false
         canvas.cut(nil)
         XCTAssertEqual(studio.board.figures.map(\.id), [between.id])
+        XCTAssertEqual(failures.count, 1)
+    }
+
+    func testAFailedCallGivesTheLastLineOfItsErrors() {
+        XCTAssertEqual(Clipboard.Refusal(errors: Data("a warning\nOpenspot isn't running.\n".utf8)).why, "Openspot isn't running.")
+        XCTAssertEqual(Clipboard.Refusal(errors: Data()).why, "Try again.")
+    }
+
+    func testAPastedFileThatIsNoPictureSaysSo() throws {
+        let file = folder.appendingPathComponent("notes.txt")
+        try Data("words".utf8).write(to: file)
+        board.printed = "file=\(file.path)\n"
+        canvas.paste(nil)
+
+        XCTAssertEqual(studio.board.figures.count, 3)
+        XCTAssertEqual(failures, ["Draw cannot read notes.txt as a picture. Open it, copy the picture, then paste again."])
     }
 
     func testCopiedWordsPasteAsAText() throws {
@@ -180,8 +199,8 @@ private final class FakeClipboard {
     var printed = ""
     private(set) var copied = ""
 
-    func answer(_ words: [String], _ input: Data) -> Data? {
-        guard !fails else { return nil }
+    func answer(_ words: [String], _ input: Data) throws -> Data {
+        guard !fails else { throw Clipboard.Refusal(errors: Data("Openspot isn't running.\n".utf8)) }
         if words[1] == "copy" {
             copied = String(decoding: input, as: UTF8.self)
             printed = "text=\(Call.written(copied))\n"

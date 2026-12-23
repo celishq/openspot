@@ -26,6 +26,6 @@ final class Words: NSTextView {
     private func copySelection() -> Bool {
         let range = selectedRange()
         guard range.length > 0 else { return false }
-        return clipboard.copy((string as NSString).substring(with: range))
+        return (try? clipboard.copy((string as NSString).substring(with: range))) != nil
     }
 }
