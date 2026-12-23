@@ -4,7 +4,7 @@ extension Style {
     /// A widget of macOS, as Reminders draws a list.
     @MainActor static func macos(dark: Bool) -> Style {
         let ink = Color.primary
-        return Style(material: AnyView(WidgetPlate(dark: dark)), width: 288, minHeight: 200, insets: EdgeInsets(top: 20, leading: 20, bottom: 16, trailing: 20), titleFont: .system(size: 15, weight: .bold, design: .rounded), font: .systemFont(ofSize: 13), ink: ink, faint: .secondary, tick: .orange, box: .ring, titleInk: .orange, gap: 10, row: 28, pad: 6, count: .left, confetti: confetti, tools: CGSize(width: 13, height: 16), toolRest: 0)
+        return Style(material: AnyView(WidgetPlate(dark: dark)), width: 288, minHeight: 200, insets: EdgeInsets(top: 20, leading: 20, bottom: 16, trailing: 20), titleFont: .system(size: 15, weight: .bold, design: .rounded), font: .systemFont(ofSize: 13), ink: ink, faint: .secondary, tick: .orange, box: .ring, titleInk: .orange, gap: 6, row: 28, pad: 6, isRuled: true, toolInk: .secondary, confetti: confetti, tools: CGSize(width: 13, height: 16), toolRest: 0.7)
     }
 
     /// Cool metals, across the wheel from the orange of the widget.

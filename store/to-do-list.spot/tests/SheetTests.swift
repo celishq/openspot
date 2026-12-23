@@ -352,6 +352,66 @@ final class NoteTests: XCTestCase {
         XCTAssertEqual(desk.windows.map(\.level), [SheetWindow.desktop, SheetWindow.desktop])
     }
 
+    func testASheetKeepsItsOwnLookAndColorAndOneFromBeforeHasNone() throws {
+        var own = sheet("Milk")
+        (own.look, own.color) = (.sticker, .pink)
+        let kept = try JSONDecoder().decode(Sheet.self, from: JSONEncoder().encode(own))
+        XCTAssertEqual(kept, own)
+        let before = try JSONDecoder().decode(Sheet.self, from: JSONEncoder().encode(sheet("Milk")))
+        XCTAssertNil(before.look)
+        XCTAssertNil(before.color)
+    }
+
+    @MainActor func testSettingsChangeOnlyTheSheetsWithNoLookOfTheirOwn() throws {
+        let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
+        let file = folder.appendingPathComponent("sheets.json")
+        try Sheets(all: [sheet("Milk"), sheet("Bread")]).save(to: file)
+        let desk = Desk(file: file)
+        desk.wear(.openspot)
+        desk.windows[0].state.wear(.calendar)
+        desk.wear(.macos)
+        XCTAssertEqual(desk.windows.map(\.state.look), [.calendar, .macos])
+        XCTAssertNotNil(desk.windows[0].appearance, "paper stays light")
+        desk.windows[0].state.wear(nil)
+        XCTAssertEqual(desk.windows.map(\.state.look), [.macos, .macos])
+        XCTAssertNil(desk.windows[0].appearance)
+    }
+
+    @MainActor func testKeysChangeTheLookOfTheSheetAndTheColorOfASticker() throws {
+        let window = written(sheet("Milk"), .calendar, in: 0)
+        func command(_ code: UInt16) throws -> Bool {
+            let done = window.edits(try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)))
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            return done
+        }
+        XCTAssertFalse(try command(21), "only a sticker takes a color")
+        for look in [Look.sticker, .openspot, .macos, .calendar, .sticker] {
+            XCTAssertTrue(try command(37))
+            XCTAssertEqual(window.state.look, look)
+            XCTAssertEqual(window.state.focus, .todo(window.state.sheet.todos[0].id), "the caret stays, \(look)")
+        }
+        XCTAssertTrue(try command(21))
+        XCTAssertEqual(window.state.color, .pink)
+        window.close()
+    }
+
+    @MainActor func testASheetInANewLookTakesItsSizeAndStaysOnTheScreen() throws {
+        let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
+        let file = folder.appendingPathComponent("sheets.json"), room = try XCTUnwrap(NSScreen.main).visibleFrame
+        var low = sheet("Milk")
+        low.place = CGPoint(x: room.maxX - 100, y: room.minY + 100)
+        try Sheets(all: [low]).save(to: file)
+        let desk = Desk(file: file), window = desk.windows[0]
+        defer { window.close() }
+        desk.lay()
+        for look in Look.allCases + [.openspot] {
+            window.state.wear(look)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            XCTAssertEqual(window.paper.width, look.style(dark: false).width, accuracy: 0.5, "\(look)")
+            XCTAssertTrue(room.insetBy(dx: -0.5, dy: -0.5).contains(window.paper), "\(look) \(window.paper) in \(room)")
+        }
+    }
+
     @MainActor func testAClickOnABoxTicksItAndTakesTheCaretAway() throws {
         for look in Look.allCases {
             let window = written(sheet("Milk", "Bread"), look, in: 1)

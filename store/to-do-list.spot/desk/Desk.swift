@@ -22,13 +22,13 @@ final class Desk {
 
     var sheets: Sheets { Sheets(all: windows.map(\.state.sheet)) }
 
-    /// Dresses every sheet in the look of Settings.
+    /// Dresses every sheet in the look of Settings, but the ones with a look of their own.
     func wear(_ look: Look) {
         guard look != self.look else { return }
         self.look = look
         for window in windows {
-            window.state.look = look
-            window.dress()
+            window.state.common = look
+            if window.state.sheet.look == nil { window.dress() }
         }
     }
 
@@ -119,11 +119,12 @@ final class Desk {
     private func answer(_ act: SheetAct, of window: SheetWindow) {
         switch act {
         case .changed: changed()
-        case .finished: if let screen = window.screen { Confetti.burst(of: window.state.look.style(dark: false).confetti, from: window.paper, on: screen) }
+        case .finished: if let screen = window.screen { Confetti.burst(of: window.state.style(dark: false).confetti, from: window.paper, on: screen) }
         case .moved:
             keepOnScreen(window)
             fit(window)
             sink()
+        case .dressed: window.dress()
         case .left: sink()
         case .add: add()
         case .throwAway: throwAway(window)

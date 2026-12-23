@@ -10,9 +10,13 @@ struct Sheet: Codable, Identifiable, Equatable {
     var todos: [Todo] = [Todo()]
     /// The top left corner of the paper on the screen, or nil before it first shows.
     var place: CGPoint?
+    /// Its own look, or nil while it wears the one of Settings.
+    var look: Look?
+    /// The color of its paper as a sticker, yellow until the person picks one.
+    var color: StickerColor?
 
     /// The names in the file, which sheets kept before still use.
-    private enum CodingKeys: String, CodingKey { case id, title, made, todos = "lines", place }
+    private enum CodingKeys: String, CodingKey { case id, title, made, todos = "lines", place, look, color }
 
     /// The words the person's language uses for a date, such as Tuesday, 22 December.
     static let locale = Locale(identifier: Locale.preferredLanguages.first ?? "en")

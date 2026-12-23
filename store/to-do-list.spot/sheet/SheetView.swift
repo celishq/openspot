@@ -10,7 +10,7 @@ struct SheetView: View {
 
     static let margin: CGFloat = 36
 
-    private var style: Style { state.look.style(dark: scheme == .dark) }
+    private var style: Style { state.style(dark: scheme == .dark) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,7 +18,8 @@ struct SheetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Group {
                     head
-                    if style.count == .meter { Meter(done: state.sheet.doneCount, of: state.sheet.written.count, ink: style.ink).padding(.top, 12) }
+                    if style.hasMeter { Meter(done: state.sheet.doneCount, of: state.sheet.written.count, ink: style.ink).padding(.top, 12) }
+                    if style.isRuled { Divider().padding(.top, 12) }
                 }
                 .frame(minWidth: 0, idealWidth: column, maxWidth: .infinity)
                 todos.padding(.top, style.gap)
@@ -45,29 +46,12 @@ struct SheetView: View {
         }
     }
 
-    private var head: some View {
-        HStack(spacing: 6) {
-            if state.look.isPage {
-                Text(state.sheet.weekday()).font(style.titleFont).foregroundStyle(style.titleInk ?? style.ink).frame(maxWidth: .infinity)
-            } else {
-                NameField(state: state, style: style, focus: $focus).padding(.trailing, style.count == .left ? 0 : 28 + style.tools.width)
-            }
-            if style.count == .left { left }
+    @ViewBuilder private var head: some View {
+        if state.look.isPage {
+            Text(state.sheet.weekday()).font(style.titleFont).foregroundStyle(style.titleInk ?? style.ink).frame(maxWidth: .infinity)
+        } else {
+            NameField(state: state, style: style, focus: $focus).padding(.trailing, 34 + style.tools.width)
         }
-    }
-
-    /// How many lines wait, in words, since a bare number could be the lines that are done. It lies where + and the trash
-    /// show under the pointer.
-    private var left: some View {
-        Text("\(state.sheet.written.count - state.sheet.doneCount) left")
-            .font(.system(size: 13))
-            .monospacedDigit()
-            .foregroundStyle(style.faint)
-            .contentTransition(.numericText())
-            .fixedSize()
-            .frame(width: 48, alignment: .trailing)
-            .opacity(hovers || state.sheet.written.isEmpty ? 0 : 1)
-            .allowsHitTesting(false)
     }
 
     /// The width of the lines, in one column.
@@ -98,15 +82,5 @@ struct SheetView: View {
         .padding(.top, style.tools.height)
         .padding(.trailing, style.tools.width)
         .animation(.easeOut(duration: 0.15), value: hovers)
-    }
-}
-
-/// The acts on a whole sheet.
-struct SheetMenu: View {
-    let state: SheetState
-
-    var body: some View {
-        Button("New Sheet", systemImage: "plus") { state.tell(.add) }
-        Button("Throw Away", systemImage: "trash", role: .destructive) { state.tell(.throwAway) }
     }
 }

@@ -67,13 +67,22 @@ final class SheetWindow: NSPanel {
     /// Keeps where it lies now as its place.
     func keepPlace() { state.move(to: corner) }
 
+    /// Whether it wears a new look, whose size it takes at once.
+    private var isDressing = false
+
     /// Paper keeps its dark ink when the Mac is dark.
-    func dress() { appearance = state.look.style(dark: false).isPaper ? NSAppearance(named: .aqua) : nil }
+    func dress() {
+        appearance = state.style(dark: false).isPaper ? NSAppearance(named: .aqua) : nil
+        isDressing = isVisible
+    }
 
     /// Takes the size of its content and keeps its top. It grows at once and shrinks after the paper has.
     private func fit(_ size: CGSize) {
         height = size.height
-        guard size.height <= frame.height, size.width <= frame.width, isVisible else { return resize(to: size) }
+        guard size.height <= frame.height, size.width <= frame.width, isVisible, !isDressing else {
+            isDressing = false
+            return resize(to: size)
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self, height == size.height else { return }
             resize(to: size)

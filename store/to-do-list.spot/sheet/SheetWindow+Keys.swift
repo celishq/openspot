@@ -49,12 +49,20 @@ extension SheetWindow {
             state.tell(.add)
             return true
         }
+        if key == "l" {
+            state.wear(state.look.next)
+            return true
+        }
+        if state.look == .sticker, let number = Int(key), StickerColor.allCases.indices.contains(number - 1) {
+            state.paint(StickerColor.allCases[number - 1])
+            return true
+        }
         if let act = acts[key] { return NSApp.sendAction(act, to: nil, from: self) }
         return false
     }
 
-    /// The Latin letter of a key, whatever alphabet the person types in.
+    /// The Latin letter or the number of a key, whatever alphabet the person types in.
     private static func letter(of event: NSEvent) -> String? {
-        [6: "z", 7: "x", 8: "c", 9: "v", 0: "a", 45: "n"][event.keyCode]
+        [6: "z", 7: "x", 8: "c", 9: "v", 0: "a", 45: "n", 37: "l", 18: "1", 19: "2", 20: "3", 21: "4", 23: "5"][event.keyCode]
     }
 }

@@ -16,8 +16,8 @@ final class SheetState {
     /// Whether the caret has reached the focus.
     @ObservationIgnored private var isLanded = true
     @ObservationIgnored private var tries = 0
-    /// The look of every sheet, from Settings.
-    var look: Look
+    /// The look from Settings, of each sheet with none of its own.
+    var common: Look
     /// The tallest its paper may get, which is the height of its screen.
     var tallest: CGFloat = 900
     /// Tells the desk what the person did.
@@ -27,7 +27,7 @@ final class SheetState {
 
     init(sheet: Sheet, look: Look) {
         self.sheet = sheet
-        self.look = look
+        common = look
     }
 
     /// The lines to show: the blank one at the end only while the person writes in it, or while the sheet holds nothing.
@@ -63,6 +63,21 @@ final class SheetState {
     func rename(_ title: String) { change { $0.rename(title) } }
     func move(to place: CGPoint) { change { $0.place = place } }
     func tidy() { change { $0.tidy() } }
+
+    var look: Look { sheet.look ?? common }
+    var color: StickerColor { sheet.color ?? .yellow }
+    func style(dark: Bool) -> Style { look.style(dark: dark, color: color) }
+
+    /// Puts a look on this sheet alone, or for nil the one from Settings again.
+    func wear(_ look: Look?) {
+        let was = self.look
+        change { $0.look = look }
+        guard self.look != was else { return }
+        if self.look.isPage, focus == .title { focus = nil }
+        tell(.dressed)
+    }
+
+    func paint(_ color: StickerColor) { change { $0.color = color } }
 
     func write(_ text: String, in id: UUID) {
         var next: UUID?

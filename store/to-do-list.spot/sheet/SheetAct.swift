@@ -6,6 +6,8 @@ enum SheetAct {
     case finished
     /// It was dragged to another place.
     case moved
+    /// It wears another look.
+    case dressed
     /// The keys left it.
     case left
     case add, throwAway

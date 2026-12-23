@@ -27,7 +27,10 @@ struct Style {
 
     /// What stands over the name, from the day the sheet was made.
     var top: ((Date) -> AnyView)?
-    var count = Count.none
+    /// Whether a meter shows how much is done.
+    var hasMeter = false
+    /// Whether a line parts the name from the list.
+    var isRuled = false
     /// The ink of + and the trash, when it isn't the one of the name.
     var toolInk: Color?
     /// What a finished list throws, in colours that go with the sheet and are none of its own.
@@ -38,7 +41,4 @@ struct Style {
     var toolRest = 0.4
 
     enum Box { case drawn, ring, disc }
-
-    /// How a look says what is done: not at all, on a meter, or by the number of lines left.
-    enum Count { case none, meter, left }
 }
