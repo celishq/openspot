@@ -12,6 +12,7 @@ enum HubPicture {
         model.runs.api = CommandAPI(mac: mac, places: model.files, runs: model.runs)
         Task { @MainActor in
             await model.reload()
+            try? model.channels.read()
             model.panelWillShow()
             await model.waitForShows()
             model.selection = .nothing

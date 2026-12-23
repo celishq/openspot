@@ -24,12 +24,18 @@ struct RelaySocket: Sendable {
     private let url: URL
     private let connection: NWConnection
 
-    init(url: URL) {
+    init(url: URL, staysOpen: Bool = false) {
         self.url = url
         let options = NWProtocolWebSocket.Options()
         options.autoReplyPing = true
         options.maximumMessageSize = Self.mostBytes
         let parameters: NWParameters = url.scheme == "ws" ? .tcp : .tls
+        if staysOpen, let tcp = parameters.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options {
+            tcp.enableKeepalive = true
+            tcp.keepaliveIdle = 60
+            tcp.keepaliveInterval = 15
+            tcp.keepaliveCount = 3
+        }
         parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
         connection = NWConnection(to: .url(url), using: parameters)
     }

@@ -4,7 +4,9 @@ extension SpotRuns {
     public func raise(_ event: AppSignal) {
         switch event {
         case .panel: openPanel()
-        case .wake: wake()
+        case .wake:
+            onChannelChange(.wake)
+            wake()
         case .sleep: usage.flush()
         case .sleeping: macSleeps()
         case .displays: lookAtDisplays()

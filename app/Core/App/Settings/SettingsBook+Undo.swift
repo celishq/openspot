@@ -55,7 +55,7 @@ extension SettingsBook {
         remember(named: name) { $0.restoring($0.keptActions(of: spot)) }
     }
 
-    private func remember(named name: String, from before: Restore? = nil, _ now: @escaping @MainActor (SettingsBook) -> Restore) {
+    func remember(named name: String, from before: Restore? = nil, _ now: @escaping @MainActor (SettingsBook) -> Restore) {
         let restore = before ?? now(self)
         undo.registerUndo(withTarget: self) { book in
             book.note = SettingsNote(words: "\(book.undo.isUndoing ? "Undid" : "Redid") \(name)")

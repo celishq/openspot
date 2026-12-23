@@ -63,6 +63,7 @@ extension SpotTheme {
         case .general, .account: .gray
         case .keyboard: .indigo
         case .contextMenu: .teal
+        case .channels: .green
         case .developer: .brown
         }
     }

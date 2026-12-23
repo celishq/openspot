@@ -138,6 +138,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         showListener = SpotShowLink.listen { [weak self] id in await self?.model.reveal(id) ?? false }
         let isFirstLaunch = await Self.isFirstLaunch(model.folder, config: model.files.config)
         model.runs.launched()
+        startChannels()
         model.watchStore()
         Task { await model.claimHandle() }
         if isFirstLaunch {
@@ -152,6 +153,14 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         if !openedAtLaunch.isEmpty { take(openedAtLaunch) }
         model.runs.listen(to: mac)
         await model.resumeGrant()
+    }
+
+    private func startChannels() {
+        do {
+            try model.channels.start()
+        } catch {
+            Logger(subsystem: Bundle.main.bundleIdentifier ?? "openspot", category: "channels").error("Openspot cannot read your channels: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     @concurrent

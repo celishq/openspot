@@ -22,7 +22,21 @@ public struct ScriptEntry: Equatable, Sendable {
 
     static let systemLoad = ScriptEntry(name: EventName.systemLoad, inputs: [.init(name: "openspot.cpu", type: ValueType(.number)), .init(name: "openspot.memory", type: ValueType(.number))])
 
+    private static let channelInputs = [
+        Manifest.Parameter(name: "openspot.message", type: text), .init(name: "openspot.channel", type: text), .init(name: "openspot.sent", type: ValueType(.date)),
+        .init(name: "openspot.wait", type: ValueType(.date), isRequired: false), .init(name: "openspot.from", type: text, isRequired: false), .init(name: "openspot.subject", type: text, isRequired: false)
+    ]
+    private static let channels = [
+        EventName.channelMessage: ScriptEntry(name: EventName.channelMessage, inputs: [value] + channelInputs),
+        EventName.channelRemove: ScriptEntry(name: EventName.channelRemove, inputs: channelInputs)
+    ]
+
     static func event(_ name: String) -> ScriptEntry {
+        if let channel = channels[name] { return channel }
+        return named(name)
+    }
+
+    private static func named(_ name: String) -> ScriptEntry {
         name == sheetText.name ? sheetText : name == sheetMore.name ? sheetMore : name == systemLoad.name ? systemLoad : ScriptEntry(name: name, inputs: [value])
     }
 

@@ -1,0 +1,55 @@
+import Foundation
+
+enum ChannelCall: NounCall {
+    case add(String, keep: Int?)
+    case list
+    case remove(String)
+    case answer(String, String?)
+
+    private static let onlyPerson = "cannot change your channels. Only you can, in Settings › Channels or with `openspot channel` in Terminal."
+
+    static let noun = CommandNoun("channel", verbs: [
+        CommandVerb("add", "<name> [--keep age]", rule: CallRule(inShow: .changes("adds a channel"), flags: .needsApp, onlyPerson: onlyPerson)) { words in
+            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
+            guard let text = fit.value("--keep") else { return Self.add(fit.rest[0], keep: nil) }
+            return Manifest.Triggers.age(orSeconds: text).map { Self.add(fit.rest[0], keep: Int($0)) }
+        },
+        CommandVerb("list", "", rule: CallRule(flags: .needsApp)) { $0.none ? Self.list : nil },
+        CommandVerb("remove", "<channel>", rule: CallRule(inShow: .changes("removes a channel"), flags: .needsApp, onlyPerson: onlyPerson)) { $0.one.map(Self.remove) },
+        CommandVerb("answer", "<message> [--text text]", rule: CallRule(inShow: .changes("answers a message"), flags: .needsApp)) { words in
+            guard let fit = words.fit, fit.rest.count == 1 else { return nil }
+            return Self.answer(fit.rest[0], fit.value("--text"))
+        }
+    ])
+
+    func rule(_ rule: CallRule, spot: String?) -> CallRule {
+        guard case .answer(_, nil) = self else { return rule }
+        var rule = rule
+        rule.flags.insert(.readsInput)
+        return rule
+    }
+
+    func work(in context: CallContext) -> CommandAPI.Work? {
+        guard let app = context.app else { return CommandAnswer.notRunning("channel") }
+        let caller = context.caller
+        switch self {
+        case .add(let name, let keep):
+            let server = context.places.chosen(in: context.places.config.read()).api
+            return CommandAnswer.work { try await app.addChannel(named: name, server: server, keep: keep ?? Channel.usualKeep) }
+        case .list:
+            return CommandAnswer.work {
+                let own = caller.map { $0.channels(in: CallContext.chosenSettings(of: $0.id, in: context.places)) }
+                return await app.channels().filter { own?.contains($0.id) ?? true }.map(\.block).joined(separator: "\n")
+            }
+        case .remove(let id):
+            return CommandAnswer.work { try await app.removeChannel(id); return "" }
+        case .answer(let id, let text):
+            let own = caller.map { $0.channels(in: CallContext.chosenSettings(of: $0.id, in: context.places)) }
+            return CommandAnswer.work {
+                let words = if let text { text } else { await context.stdin.text() }
+                try await app.answer(message: id, with: words, among: own)
+                return ""
+            }
+        }
+    }
+}

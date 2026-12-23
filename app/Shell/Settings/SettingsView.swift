@@ -17,6 +17,9 @@ struct SettingsView: PageView {
     @State var isUnsetFolded = true
     @State var editsChop = false
     @State var wallpaper: CGImage?
+    @State var channel: String?
+    @State var channelName = ""
+    @State var asksNewAddress = false
     @State private var shakeWatch: SpotShakeWatch?
     @State private var scroll = PageScroll()
 
@@ -78,6 +81,7 @@ struct SettingsView: PageView {
         case .top(.keyboard): keyboardPage
         case .top(.look): lookPage
         case .top(.contextMenu): contextMenuPage
+        case .top(.channels): channelsPage
         case .top(.developer): developerPage
         case .top(.account): accountPage
         case .top(let section): sectionPage(section)

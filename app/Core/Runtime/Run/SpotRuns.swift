@@ -76,6 +76,7 @@ public final class SpotRuns {
     @ObservationIgnored let sleepLimit: DueWatch
     @ObservationIgnored var sleepHold: SleepHold?
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
+    @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
@@ -118,6 +119,7 @@ public final class SpotRuns {
         var next: [String: [String: String]] = [:]
         for value in values { next[value.spot, default: [:]][value.key] = value.value }
         settings = next
+        onChannelChange(.takers)
     }
 
     public init(
@@ -198,6 +200,7 @@ public final class SpotRuns {
         usage.take(versions: stamps.mapValues(\.version))
         updateClock()
         runSchedule()
+        onChannelChange(.takers)
         showSearchRows()
         if isOffChanged { scheduleTimers() }
     }

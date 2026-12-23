@@ -391,7 +391,7 @@ Needs no use. Fails in a read. Any spot can run it.
 Opens the Hub at General under Installed, or at a place when one is given.
 
 - A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `add/<spot>/<key>`, `attention`, `general`,
-  `keys`, `look`, `account`, `context-menu`, `developer` or `search/<words>`.
+  `keys`, `look`, `account`, `context-menu`, `channels`, `developer` or `search/<words>`.
 - `add/<spot>/<key>` opens the form that adds an item to a list setting.
 
 </details>

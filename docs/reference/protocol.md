@@ -140,6 +140,8 @@ An event that runs `show` is a read, and an event with a handler of its own is a
 | `openspot.reminders.change` | act  | When a reminder due through your days, or done since yesterday, changes. |
 | `openspot.window.open`      | act  | When a window of an app opens. |
 | `openspot.window.close`     | act  | When a window of an app closes, also when the app quits. |
+| `openspot.channel.message`  | act  | When a message comes to a [channel](../connect/channels.md) that people picked for your spot, or changes. |
+| `openspot.channel.remove`   | act  | When its sender takes a message back. |
 | `openspot.mac.sleep`        | act  | Before the Mac sleeps. The sleep waits for the run, 6 seconds at most. |
 | `openspot.mac.wake`         | act  | When the Mac wakes in full. |
 | `openspot.display.sleep`    | act  | When a display goes dark: asleep, unplugged or turned off. |
@@ -205,6 +207,8 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `openspot.display.wake`   | `value`, the display's name.                                     |
 | `openspot.window.open`    | `value`, the app's bundle ID.                                    |
 | `openspot.window.close`   | `value`, the app's bundle ID.                                    |
+| `openspot.channel.message` | `value`, the text; `message`, its id; `channel`, its name; `sent`; `wait`, until when its sender waits; `from` and `subject` of an email. |
+| `openspot.channel.remove` | `message`, `channel` and `sent`.                                 |
 | `openspot.system.load`    | `cpu` and `memory`, each a percent.                              |
 | `<binding>.<event>`       | The event's values, as the sender declares them in [`[events]`](spot-toml.md#eventsname). |
 | Any other word or event   | None.                                                            |

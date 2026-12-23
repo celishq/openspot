@@ -12,12 +12,13 @@ struct Gift {
         self.event = event
     }
 
-    init(_ content: String, tags: [[String]] = [], from sender: AccountKey, to reader: String, at date: Date = Date(), expiration: Date? = nil) throws {
+    init(_ content: String, tags: [[String]] = [], from sender: AccountKey, to reader: String, answering gift: String? = nil, at date: Date = Date(), expiration: Date? = nil) throws {
         let message = NostrEvent(unsignedKind: Self.messageKind, tags: [["p", reader]] + tags, content: content, publicKey: sender.publicKey, at: date)
         let seal = try NostrEvent.sign(kind: Self.sealKind, tags: [], content: sender.conversation(with: reader).lock(message.unsignedLine), by: sender, at: Self.shifted(date))
         let outside = try AccountKey.random()
+        let answers = gift.map { [["e", $0]] } ?? []
         let expires = expiration.map { [["expiration", String(Int($0.timeIntervalSince1970))]] } ?? []
-        event = try NostrEvent.sign(kind: Self.kind, tags: [["p", reader]] + expires, content: outside.conversation(with: reader).lock(seal.line), by: outside, at: Self.shifted(date))
+        event = try NostrEvent.sign(kind: Self.kind, tags: [["p", reader]] + answers + expires, content: outside.conversation(with: reader).lock(seal.line), by: outside, at: Self.shifted(date))
     }
 
     var expiration: Date? {
@@ -31,7 +32,7 @@ struct Gift {
         let message = try NostrEvent(unsignedLine: key.conversation(with: seal.publicKey).open(seal.content))
         guard message.hasItsID else { throw SpotError.fault("The message of the gift does not match its id.") }
         guard message.publicKey == seal.publicKey else { throw SpotError.fault("The message names another sender than its seal.") }
-        return GiftMessage(id: message.id, sender: message.publicKey, createdAt: message.createdAt, tags: message.tags, content: message.content)
+        return GiftMessage(id: message.id, kind: message.kind, sender: message.publicKey, createdAt: message.createdAt, tags: message.tags, content: message.content)
     }
 
     private static func shifted(_ date: Date) -> Date {

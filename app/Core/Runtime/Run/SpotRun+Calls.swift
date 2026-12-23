@@ -174,7 +174,8 @@ extension SpotRun {
         let values = fieldValues
         var sent = message(of: request, values: values)
         sent.settings = []
-        let record = runs.record(spot, sent.handler, input: values.hiding(sent.text), frames: call.frames.map(values.hiding), errors: values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin, requestLine: call.requestLine)
+        let isPrivate = sent.handler == EventName.channelMessage
+        let record = runs.record(spot, sent.handler, input: isPrivate ? nil : values.hiding(sent.text), frames: isPrivate ? [] : call.frames.map(values.hiding), errors: isPrivate ? Data() : values.hiding(errors), end: end, event: request.event, started: call.made.started, begin: call.begin, requestLine: call.requestLine)
         guard let record, case .failed(let error) = end else { return }
         let text = fieldValues.hiding(SpotError.line(of: error, by: spot.name))
         if text != failure { runs.keep(failure: text, record, of: spot) }

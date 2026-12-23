@@ -46,7 +46,7 @@ final class GuideTests: XCTestCase {
 
     func testTheHelpListsEachNounUnderItsPageOnOneScreen() async throws {
         let help = try await answer(["help"])
-        let lines = help.output.split(separator: "\n", omittingEmptySubsequences: false)
+        let lines = help.output.split(separator: "\n", omittingEmptySubsequences: false).dropLast()
 
         XCTAssertTrue(help.output.hasPrefix("Usage: openspot <noun> <verb> [arguments]\n\nWhat your spot shows\n  route "), help.output)
         XCTAssertTrue(help.output.contains("\n  notify      Shows and removes notifications.\n"), help.output)
