@@ -15,10 +15,13 @@ struct TickBox: View {
                 Check().trim(from: 0, to: done ? 1 : 0).stroke(ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).padding(-2).offset(x: 2, y: -2)
             }
             .frame(width: 13, height: 13)
-        case .ring:
+        case .square:
+            let edge = RoundedRectangle(cornerRadius: 4, style: .continuous)
             ZStack {
-                Circle().strokeBorder(done ? ink : Color.secondary.opacity(0.7), lineWidth: 1.3)
-                Circle().fill(ink).padding(3).scaleEffect(done ? 1 : 0.01)
+                edge.fill(.primary.opacity(0.06))
+                edge.strokeBorder(.primary.opacity(0.25), lineWidth: 1)
+                edge.fill(ink).opacity(done ? 1 : 0)
+                Check().trim(from: 0, to: done ? 1 : 0).stroke(.white, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).padding(3.5)
             }
         case .disc:
             ZStack {

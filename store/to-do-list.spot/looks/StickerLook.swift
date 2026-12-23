@@ -4,7 +4,7 @@ extension Style {
     /// A sticker, written by hand.
     @MainActor static func sticker(_ color: SheetColor) -> Style {
         let ink = color.ink
-        return Style(material: AnyView(StickerPaper(color: color)), isPaper: true, insets: EdgeInsets(top: 26, leading: 20, bottom: 26, trailing: 20), titleFont: .custom("Noteworthy-Bold", size: 17), font: NSFont(name: "Noteworthy-Light", size: 15.5) ?? .systemFont(ofSize: 15), ink: ink, faint: ink.opacity(0.42), tick: ink, row: 26, confetti: color.confetti)
+        return Style(material: AnyView(StickerPaper(color: color).drawn()), isPaper: true, insets: EdgeInsets(top: 26, leading: 20, bottom: 26, trailing: 20), titleFont: .custom("Noteworthy-Bold", size: 17), font: NSFont(name: "Noteworthy-Light", size: 15.5) ?? .systemFont(ofSize: 15), ink: ink, faint: ink.opacity(0.42), tick: ink, row: 26, confetti: color.confetti)
     }
 }
 

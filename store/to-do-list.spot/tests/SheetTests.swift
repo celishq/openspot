@@ -324,7 +324,7 @@ final class NoteTests: XCTestCase {
         XCTAssertEqual(state.focus, .todo(state.sheet.todos[1].id))
     }
 
-    @MainActor func testSheetsInFrontStayThereWhenOneIsThrownAwayUntilThePersonTurnsElsewhere() throws {
+    @MainActor func testSheetsInFrontStayThereWhenOneIsDeletedUntilThePersonTurnsElsewhere() throws {
         let folder = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["TO_DO_LIST_TESTS"])).appendingPathComponent(UUID().uuidString)
         let file = folder.appendingPathComponent("sheets.json")
         try Sheets(all: [Sheet(made: Date()), Sheet(made: Date()), Sheet(made: Date())]).save(to: file)
@@ -334,10 +334,10 @@ final class NoteTests: XCTestCase {
         desk.lay()
         desk.open()
         wait()
-        let thrown = desk.windows[2]
-        XCTAssertTrue(thrown.isKeyWindow)
+        let deleted = desk.windows[2]
+        XCTAssertTrue(deleted.isKeyWindow)
 
-        desk.throwAway(thrown)
+        desk.delete(deleted)
         wait()
 
         XCTAssertEqual(desk.windows.map(\.level), [.floating, .floating])
@@ -387,16 +387,16 @@ final class NoteTests: XCTestCase {
         for look in [Look.sticker, .openspot, .macos, .calendar, .sticker] {
             XCTAssertTrue(try command(37))
             XCTAssertEqual(window.state.look, look)
-            XCTAssertEqual(try command(21), look != .openspot, "only Openspot takes no color")
-            XCTAssertEqual(window.state.color, look == .openspot ? nil : .pink)
+            XCTAssertEqual(try command(21), look == .sticker || look == .calendar, "\(look)")
+            XCTAssertEqual(window.state.color, look == .sticker || look == .calendar ? .pink : nil)
             XCTAssertEqual(window.state.focus, .todo(window.state.sheet.todos[0].id), "the caret stays, \(look)")
         }
         window.close()
     }
 
     func testASheetKeepsItsColorAcrossTheLooksThatComeInIt() {
-        XCTAssertEqual(Look.allCases.map { $0.color(for: .red) }, [.yellow, nil, .orange, .red])
-        XCTAssertEqual(Look.allCases.map { $0.color(for: nil) }, [.yellow, nil, .orange, .red])
+        XCTAssertEqual(Look.allCases.map { $0.color(for: .red) }, [.yellow, nil, nil, .red])
+        XCTAssertEqual(Look.allCases.map { $0.color(for: nil) }, [.yellow, nil, nil, .red])
         for color in SheetColor.allCases {
             let keys = Set(Look.allCases.compactMap { $0.colors.dropFirst().firstIndex(of: color) })
             XCTAssertLessThanOrEqual(keys.count, 1, "\(color) has one key in each look")
@@ -434,6 +434,18 @@ final class NoteTests: XCTestCase {
             }
             window.close()
         }
+    }
+
+    @MainActor func testTheRedButtonOfAWindowDeletesItAndItsGreyOnesDoNothing() throws {
+        let window = written(sheet("Milk"), .macos, in: 0)
+        var acts: [SheetAct] = []
+        window.state.tell = { acts.append($0) }
+        for (x, act) in [(19, SheetAct.delete), (39, nil), (59, nil), (window.paper.width - 19, .add)] as [(CGFloat, SheetAct?)] {
+            acts = []
+            try click(x, 19, in: window)
+            XCTAssertEqual(acts.filter { $0 == .delete || $0 == .add }, act.map { [$0] } ?? [], "at \(x)")
+        }
+        window.close()
     }
 
     /// From near the edge of the paper to just before the words, and as high as the line.

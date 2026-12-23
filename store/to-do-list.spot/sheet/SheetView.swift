@@ -19,7 +19,6 @@ struct SheetView: View {
                 Group {
                     head
                     if style.hasMeter { Meter(done: state.sheet.doneCount, of: state.sheet.written.count, ink: style.ink).padding(.top, 12) }
-                    if style.isRuled { Divider().padding(.top, 12) }
                 }
                 .frame(minWidth: 0, idealWidth: column, maxWidth: .infinity)
                 todos.padding(.top, style.gap)
@@ -49,6 +48,9 @@ struct SheetView: View {
     @ViewBuilder private var head: some View {
         if state.look.isPage {
             Text(state.sheet.weekday()).font(style.titleFont).foregroundStyle(style.titleInk ?? style.ink).frame(maxWidth: .infinity)
+        } else if style.hasTitleBar {
+            TitleBar { state.tell(.delete) } name: { NameField(state: state, style: style, focus: $focus).padding(.trailing, 20) }
+                .padding(.leading, -3)
         } else {
             NameField(state: state, style: style, focus: $focus).padding(.trailing, 34 + style.tools.width)
         }
@@ -72,10 +74,12 @@ struct SheetView: View {
                 .buttonStyle(.plain)
                 .help("New sheet, ⌘N")
                 .accessibilityLabel("New sheet")
-            Button { state.tell(.throwAway) } label: { Image(systemName: "trash").frame(width: 26, height: 26).contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .help("Throw away")
-                .accessibilityLabel("Throw away")
+            if !style.hasTitleBar {
+                Button { state.tell(.delete) } label: { Image(systemName: "trash").frame(width: 26, height: 26).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .help("Delete sheet")
+                    .accessibilityLabel("Delete sheet")
+            }
         }
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle((style.toolInk ?? style.titleInk ?? style.ink).opacity(hovers ? 0.85 : style.toolRest))

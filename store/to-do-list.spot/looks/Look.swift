@@ -12,12 +12,11 @@ enum Look: String, CaseIterable, Codable {
     }
 
     /// The colors it comes in, in the order of their keys from ⌘1, its own first. Those it shares with another look have
-    /// the same key there. The glass of Openspot comes in none.
+    /// the same key there. Openspot and macOS come in none.
     var colors: [SheetColor] {
         switch self {
         case .sticker: [.yellow, .blue, .green, .pink, .purple]
-        case .openspot: []
-        case .macos: [.orange, .blue, .green, .pink, .purple, .graphite]
+        case .openspot, .macos: []
         case .calendar: [.red, .blue, .green, .pink, .purple, .graphite]
         }
     }
@@ -30,7 +29,7 @@ enum Look: String, CaseIterable, Codable {
         return switch self {
         case .sticker: .sticker(color)
         case .openspot: .openspot(dark: dark)
-        case .macos: .macos(dark: dark, color)
+        case .macos: .macos(dark: dark)
         case .calendar: .calendar(color)
         }
     }

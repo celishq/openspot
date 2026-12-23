@@ -29,8 +29,8 @@ struct Style {
     var top: ((Date) -> AnyView)?
     /// Whether a meter shows how much is done.
     var hasMeter = false
-    /// Whether a line parts the name from the list.
-    var isRuled = false
+    /// Whether the name stands in the title bar of a window, whose red button is the trash.
+    var hasTitleBar = false
     /// The ink of + and the trash, when it isn't the one of the name.
     var toolInk: Color?
     /// What a finished list throws, in colours that go with the sheet and are none of its own.
@@ -40,5 +40,5 @@ struct Style {
     /// How strong + and the trash are while the pointer is away.
     var toolRest = 0.4
 
-    enum Box { case drawn, ring, disc }
+    enum Box { case drawn, square, disc }
 }

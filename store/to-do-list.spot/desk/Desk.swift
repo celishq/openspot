@@ -7,7 +7,7 @@ final class Desk {
     private var look = Look.sticker
     private(set) var windows: [SheetWindow] = []
     private var isLaid = false
-    private var thrown: Sheet?
+    private var deleted: Sheet?
     private var saving: DispatchWorkItem?
     private var watch: NSObjectProtocol?
 
@@ -59,7 +59,7 @@ final class Desk {
     }
 
     /// Takes a sheet off the desktop, and offers it back when it held something.
-    func throwAway(_ window: SheetWindow) {
+    func delete(_ window: SheetWindow) {
         guard let index = windows.firstIndex(of: window) else { return }
         windows.remove(at: index)
         if window.isKeyWindow { handOn() }
@@ -70,10 +70,10 @@ final class Desk {
         changed()
         let sheet = window.state.sheet
         guard !sheet.isEmpty else { return }
-        thrown = sheet
+        deleted = sheet
         let name = sheet.title.isEmpty ? sheet.date() : sheet.title
         DispatchQueue.global().async {
-            _ = openspot(["notify", "--id", "thrown", "--action", "restore", "--timeout", "10s", "--detail", "Click to bring it back.", "--title", "Threw away \(name)"])
+            _ = openspot(["notify", "--id", "deleted", "--action", "restore", "--timeout", "10s", "--detail", "Click to bring it back.", "--title", "Deleted \(name)"])
         }
     }
 
@@ -85,10 +85,10 @@ final class Desk {
         next.makeFirstResponder(nil)
     }
 
-    /// Puts the last sheet thrown away back where it was.
+    /// Puts the last deleted sheet back where it was.
     func restore() {
-        guard let sheet = thrown else { return }
-        thrown = nil
+        guard let sheet = deleted else { return }
+        deleted = nil
         let window = window(of: sheet)
         windows.append(window)
         show(window)
@@ -127,7 +127,7 @@ final class Desk {
         case .dressed: window.dress()
         case .left: sink()
         case .add: add()
-        case .throwAway: throwAway(window)
+        case .delete: delete(window)
         }
     }
 

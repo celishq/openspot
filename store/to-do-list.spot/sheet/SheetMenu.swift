@@ -16,7 +16,7 @@ struct SheetMenu: View {
         .pickerStyle(.menu)
         if !state.look.colors.isEmpty { colors }
         Divider()
-        Button("Throw Away", systemImage: "trash", role: .destructive) { state.tell(.throwAway) }
+        Button("Delete Sheet", systemImage: "trash", role: .destructive) { state.tell(.delete) }
     }
 
     private var colors: some View {

@@ -10,5 +10,5 @@ enum SheetAct {
     case dressed
     /// The keys left it.
     case left
-    case add, throwAway
+    case add, delete
 }

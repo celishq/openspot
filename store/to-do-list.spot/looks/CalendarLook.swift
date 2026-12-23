@@ -4,7 +4,7 @@ extension Style {
     /// A tear-off calendar, open on the day the sheet was made.
     @MainActor static func calendar(_ color: SheetColor) -> Style {
         let ink = Color(red: 0.12, green: 0.12, blue: 0.13)
-        return Style(material: AnyView(CalendarPaper()), isPaper: true, width: 256, minHeight: 340, insets: EdgeInsets(top: 0, leading: 22, bottom: 26, trailing: 22), titleFont: .custom("Georgia", size: 14), font: NSFont(name: "Georgia", size: 14) ?? .systemFont(ofSize: 14), ink: ink, faint: ink.opacity(0.42), tick: color.print, gap: 12, row: 24, pad: 3.5, chrome: 200, top: { AnyView(CalendarHead(day: $0, color: color)) }, toolInk: .white, confetti: color.confetti)
+        return Style(material: AnyView(CalendarPaper().drawn()), isPaper: true, width: 256, minHeight: 340, insets: EdgeInsets(top: 0, leading: 22, bottom: 26, trailing: 22), titleFont: .custom("Georgia", size: 14), font: NSFont(name: "Georgia", size: 14) ?? .systemFont(ofSize: 14), ink: ink, faint: ink.opacity(0.42), tick: color.print, gap: 12, row: 24, pad: 3.5, chrome: 200, top: { AnyView(CalendarHead(day: $0, color: color)) }, toolInk: .white, confetti: color.confetti)
     }
 }
 
