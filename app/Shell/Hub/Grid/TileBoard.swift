@@ -119,11 +119,11 @@ final class TileBoard: NSView {
     }
 
     private func show(_ id: String) {
-        guard let frame = shelf.grid.frame(of: id), let drawing = pictures.label(of: id, sparing: band.ids) else { return }
+        guard let frame = shelf.grid.frame(of: id), let label = pictures.label(of: id, sparing: band.ids) else { return }
         let cell = cells[id] ?? spare.popLast() ?? makeCell()
         cells[id] = cell
         if cell.isHidden { cell.isHidden = false }
-        cell.show(drawing, at: frame)
+        cell.show(label, at: frame)
         showCard(of: id)
     }
 
