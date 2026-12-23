@@ -306,6 +306,14 @@ final class Drawer: ObservableObject {
     @Published var naming: URL?
     /// Counts the changes to the boards on disk, such as one moved to the Trash, so the list reads them again.
     @Published var changes = 0
+    /// The paths of the boards and folders on their way to the Trash.
+    var leaving: Set<String> = []
+
+    /// The shelf without what is on its way to the Trash.
+    func shown(_ shelf: Shelf) -> Shelf {
+        Shelf(folder: shelf.folder, leaving: leaving)
+    }
+
     /// The boards picked in the list.
     @Published var picking = Picking()
     /// Whether the list takes the keys, after a click in it.
