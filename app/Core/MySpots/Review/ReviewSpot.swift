@@ -42,7 +42,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let present = folder.map { folder in spot.files.map { ($0.path, folder.appendingPathComponent($0.path)) }.filter { FileManager.default.fileExists(atPath: $0.1.path) } } ?? []
         let manifests = present.compactMap { path, url in (try? Manifest(beside: url).script(path)).map { (path, $0) } }
         let replaced = folder.map(spot.replaced(in:)) ?? []
-        let installed = Set(manifests.flatMap { path, manifest in (try? SpotUse.set(manifest.uses, of: path)) ?? [] })
+        let installed = Set(manifests.flatMap { path, manifest in (try? manifest.uses.uses(of: path)) ?? [] })
         let installedHosts = Set(manifests.flatMap { $0.1.authorizedHosts.keys })
         let authorizedHosts = scan.scripts.reduce(into: [AuthorizedHost: String]()) { all, script in all.merge(script.authorizedHosts) { kept, _ in kept } }
         let hosts = authorizedHosts.keys.sorted()

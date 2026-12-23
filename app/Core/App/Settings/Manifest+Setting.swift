@@ -42,6 +42,15 @@ extension Manifest {
             parameter.type == ValueType(.secret)
         }
 
+        func refusal(settingIn spot: String, by context: CallContext) -> String? {
+            if isSecret { return Self.secretRefusal(id, of: spot) }
+            return writes && context.spot != nil ? "Only you choose the folders that \(spot) writes to. Open the Settings of \(spot), and add a folder under its row." : nil
+        }
+
+        static func secretRefusal(_ id: String, of spot: String) -> String {
+            "Openspot keeps `\(id)` of \(spot) as a secret, so only its own form changes it. Open the Settings of \(spot), and press Return on its row."
+        }
+
         var section: String {
             "[\(Self.table)] \(id)"
         }

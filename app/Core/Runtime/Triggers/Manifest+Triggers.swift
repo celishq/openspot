@@ -245,7 +245,7 @@ extension Manifest {
                 throw SpotError.fault("\(name) has [on] \(bound.key), which names no binding \(bound.binding). Add it to [bindings], such as \(bound.binding) = { spot = \"<id>\" }")
             }
             for event in events + aloneEvents {
-                guard let use = SpotEvent.named(event)?.needs, !manifest.uses.contains(use.rawValue) else { continue }
+                guard let use = SpotEvent.named(event)?.needs, !manifest.uses.contains(use) else { continue }
                 throw SpotError.fault("\(name) has [on] \(event), which needs \(use.rawValue) in uses. Add \"\(use.rawValue)\" to uses")
             }
             let names = Set(handlers.map(\.name) + events)
