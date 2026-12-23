@@ -1,0 +1,15 @@
+# How the relief meets the body: "flat", "raised" or "pressed". The relief is normal.png beside this file, a
+# tangent normal map with green up. With none, relief.png is a height map, or relief.svg a raised shape.
+relief = "raised"
+
+# How strong the relief is, from 0 to 3.
+depth = "0.38"
+
+# The light over the chop: "foil" in the colours of your key, "sheen" for its light with no colour, or "none".
+finish = "foil"
+
+# How strong the finish is, from 0 to 1. The finish shows where finish.png beside this file is white, and
+# everywhere with no such file.
+shine = "0.93"
+
+# The body is body.png beside this file, when there is one. With none, the foil of your key is the body.

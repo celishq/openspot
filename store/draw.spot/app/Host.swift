@@ -19,6 +19,17 @@ final class Host: @unchecked Sendable {
         command(words)
     }
 
+    /// Moves a file to the Trash through Openspot, since the sandbox keeps the Trash from a spot.
+    func trash(_ file: URL) throws {
+        call(["file", "remove", file.path])
+        if FileManager.default.fileExists(atPath: file.path) { throw CocoaError(.fileWriteNoPermission) }
+    }
+
+    /// Says that a board or a folder with this title could not go to the Trash.
+    func refused(_ title: String) {
+        call(["notify", "--failure", "Draw cannot move \(title) to the Trash, so it stays."])
+    }
+
     /// Shows files selected in Finder.
     static func reveal(_ files: [URL]) {
         _ = openspot(["file", "open"] + files.map(\.path) + ["--reveal"])
