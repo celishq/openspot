@@ -5,9 +5,10 @@ extension ClipboardCall {
         let mac = context.mac.clipboard
         switch self {
         case .copy(let given, true):
-            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin, clock = context.runs?.clock ?? RunClock()] in
+            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin, runs = context.runs] in
                 guard case .text(let text) = await Self.value(of: given, in: folder, stdin: stdin), !text.isEmpty else { return "" }
-                _ = try Clipboard(board: try Mac.part(mac, "clipboard")).copy(secret: text, clock: clock)
+                let loan = try Clipboard(board: try Mac.part(mac, "clipboard")).copy(secret: text, clock: runs?.clock ?? RunClock())
+                await runs?.keep(secret: loan)
                 return ""
             }
         case .copy(.input, false):

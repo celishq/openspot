@@ -31,5 +31,12 @@ final class MailCodesPanelTests: PanelCase {
         XCTAssertEqual(ClipboardContents.secretTypes.subtracting(board.types()), [])
         try await wait("the end of each call") { self.model.runsByID["mail-codes"]?.calls.isEmpty == true }
         XCTAssertFalse(model.toasts.queue.contains { $0.note.kind == .failure })
+
+        model.runsByID["mail-codes"]?.trigger(Message("copy", inputs: [.init(key: "openspot.item", value: "s1")]), key: "again")
+        try await wait("the second copy") { self.board.lent.count == 2 }
+        try await wait("the end of the second call") { self.model.runsByID["mail-codes"]?.calls.isEmpty == true }
+        model.runs.quit()
+
+        XCTAssertEqual(board.text(), "")
     }
 }

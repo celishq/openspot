@@ -78,6 +78,7 @@ public final class SpotRuns {
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()
+    @ObservationIgnored private var copiedSecret: ClipboardLoan?
     @ObservationIgnored var runWaits: [String: Int] = [:]
     @ObservationIgnored var wanted: Set<String> = []
     @ObservationIgnored private var lastSearch: SearchQuery?
@@ -317,8 +318,14 @@ public final class SpotRuns {
         updateClock()
     }
 
+    func keep(secret loan: ClipboardLoan) {
+        copiedSecret = loan
+    }
+
     public func quit() {
         hasQuit = true
+        if let copiedSecret { _ = api?.mac.clipboard?.end(copiedSecret) }
+        copiedSecret = nil
         clockWatch.stop()
         timerWatch.stop()
         scheduleWatch.stop()

@@ -62,6 +62,17 @@ final class MailCodesSpotTests: XCTestCase {
             (nil, "Invoice 2026-1204", "Total: $1204.00. Account 88213311. Zip code 94107."),
             (nil, "Meeting notes", "We shipped 4821 units in 2026. Call me at 415 555 0132."),
             (nil, "Weekly digest", "Top posts about source code: 5000 stars in a week! https://github.com/x/482913"),
+            ("4829 1377", "Your code", "Your code is 4829 1377"),
+            ("482913", "Your code", "Your code is 482913.\nForgot your password? Click here."),
+            ("482913", "Sign in", "Enter this code:\n\n482913\n\nDidn't ask for it? Reset your password."),
+            (nil, "Reset your Slack password", "Your code is 482913"),
+            (nil, "Resetting your password", "Your code is 482913"),
+            (nil, "Password recovery code", "482913"),
+            (nil, "Your code", "Use 482913 to change your password"),
+            (nil, "Your code", "To reset  your\npassword, enter this code:\n\n482913"),
+            (nil, "Passwort zurücksetzen", "Ihr Code lautet 482913"),
+            (nil, "Restablecer contraseña", "Tu código es 482913"),
+            (nil, "Сброс пароля", "Ваш код 482913"),
             (nil, "Reset your password", "Click the link to reset your password: https://example.com/r/482913\nIt works until 2027."),
             (nil, "Sign in to Notion", "Click here to sign in https://notion.so/login?token=ABC12345")
         ]
@@ -128,6 +139,21 @@ final class MailCodesSpotTests: XCTestCase {
 
         try bring("https://mail-settings.google.com.example.com/mail/vf-1", from: "forwarding-noreply@google.com", id: "m2", in: context)
         XCTAssertNil(frame(in: context).first { $0["item"] != nil })
+
+        try bring("https://mail.google.com/mail/vf-x/../?view=cm&fs=1&to=evil@example.com", from: "forwarding-noreply@google.com", id: "m3", in: context)
+        try run("confirm", ["openspot.item": "m3"], in: context)
+        XCTAssertEqual(calls(in: context).last, "open https://mail.google.com/mail/vf-x")
+    }
+
+    func testAHostileEmailIsReadInAMoment() throws {
+        let context = try context()
+        let start = context.evaluateScript("Date.now()")?.toDouble() ?? 0
+        for part in ["@", "a@", "a", "code 482 ", "reset ", "password x ", "482913\n", "www.", " "] {
+            let text = String(repeating: part, count: 262_144 / part.utf8.count)
+            try bring(text, subject: text, from: "x@example.com", id: part, in: context)
+            try bring(text, from: "forwarding-noreply@google.com", id: "g" + part, in: context)
+        }
+        XCTAssertLessThan((context.evaluateScript("Date.now()")?.toDouble() ?? 0) - start, 20_000)
     }
 
     func testWithNoChannelTheCardSaysHowToStart() throws {

@@ -10,8 +10,9 @@ const confirmTime = 86_400
 /** The most codes that wait at once. */
 const limit = 10
 
-/** The most characters of an email that can hold its code. */
+/** The most characters of an email and of its subject that can hold a code. */
 const readLength = 20_000
+const subjectLength = 500
 
 // Code
 
@@ -21,8 +22,8 @@ const codeWords = /(?<![\p{L}\p{N}])(?:one[- ]?time|otp|pin|pass ?code|pass ?wor
 /** The words before a value that make it something else than a sign-in code. */
 const otherWords = /(?:promo\p{L}*|discount|coupon|voucher|referral|gift|zip|postal|post|area|country|error|status|source|qr|bar|order|invoice|booking|ticket|case|ref(?:erence)?|account|card|customer|member|tracking|flight|промо\p{L}*|скидк\p{L}*|заказ\p{L}*|сч[её]т\p{L}*|накладн\p{L}*|bestell\p{L}*|rechnung\p{L}*|pedido|commande|facture)[\s\p{L}-]{0,12}[:#№]?\s*(?:is\s+)?[#№]?\s*$/iu
 
-/** A value that can be a code: digits, in one group or two of three, or capitals with digits. */
-const values = /(?<![\p{L}\p{N}$€£¥₽₴#№@&=_+/\\]|[\p{N}][.,:/-])(?:\d{3}[ \u00a0-]\d{3}|\d{4,8}|(?=[A-Z-]*\d)[A-Z0-9]{4,8}|(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,4}-[A-Z0-9]{3,4})(?![\p{L}\p{N}%$€£¥₽₴@_/\\]|[ \u00a0]?(?:€|£|₽|₴|USD|EUR|UAH|RUB|руб|грн)|[.,:/-]\p{N}|-\p{L}|[ \u00a0-]\d{3})/gu
+/** A value that can be a code: digits, in one group or in two of three or four, or capitals with digits. */
+const values = /(?<![\p{L}\p{N}$€£¥₽₴#№@&=_+/\\]|[\p{N}][.,:/-]|\p{N}{3}[ \u00a0])(?:\d{4}[ \u00a0-]\d{4}|\d{3}[ \u00a0-]\d{3}|\d{4,8}|(?=[A-Z-]*\d)[A-Z0-9]{4,8}|(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,4}-[A-Z0-9]{3,4})(?![\p{L}\p{N}%$€£¥₽₴@_/\\]|[ \u00a0]?(?:€|£|₽|₴|USD|EUR|UAH|RUB|руб|грн)|[.,:/-]\p{N}|-\p{L}|[ \u00a0-]\d{3})/gu
 
 /** The most characters between a code and the word that names it. */
 const reach = 160
@@ -52,17 +53,27 @@ function fit(text, value, names) {
 
 /** The sign-in code of an email, as its sender wrote it, or nothing. Links and addresses hold none. */
 function codeOf(subject, body) {
-  const text = `${subject}\n\n${body}`.replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+\.\S+/gi, (words) => " ".repeat(words.length))
+  const text = `${subject}\n\n${body}`.replace(/(?:https?:\/\/|www\.)\S+|[^\s@]{1,64}@[^\s@]{1,255}\.\S+/gi, (words) => " ".repeat(words.length))
   const names = spans(text, codeWords).filter((name) => !otherWords.test(`${text.slice(Math.max(0, name.start - 20), name.start).split("\n").at(-1)}`))
   const found = spans(text, values).map((value) => ({ ...value, fit: fit(text, value, names) })).filter((value) => value.fit !== undefined)
-  return found.sort((one, other) => other.fit - one.fit)[0]?.words
+  const best = found.sort((one, other) => other.fit - one.fit)[0]
+  return best && !isReset(subject, text, best) ? best.words : undefined
 }
 
+const password = String.raw`(?:pass ?word|passwor[dt]|kennwort|contraseñ|mot de passe|senha|парол|hasł)\p{L}{0,12}`
+const change = String.raw`(?:reset|chang|recover|restor|forgot|zurücksetz|zurückzusetz|vergess|restablec|recuper|cambi|olvid|réinitialis|oubli|reimpost|redefin|resetow|сбро|восстан|відновл|скид|смен|змін)\p{L}{0,12}`
+
 /** The words that name a password reset, whose code opens more than one sign-in. */
-const resetWords = /reset (?:your |the )?password|password reset|forgot(?:ten)? (?:your )?password|(?:сброс|восстановл|відновл|скид)\p{L}* парол/iu
+const resetWords = new RegExp(`(?<!\\p{L})(?:${change}(?:\\s+[^\\s.!?]{1,30}){0,3}\\s+${password}|${password}(?:\\s+[^\\s.!?]{1,30}){0,3}\\s+${change})`, "iu")
+
+/** Whether a code is for a password reset, by the subject, the words before the code and the rest of its sentence. */
+function isReset(subject, text, code) {
+  const rest = text.slice(code.end, code.end + reach).split(/[.!?\n]/, 1)[0]
+  return resetWords.test(subject) || resetWords.test(text.slice(Math.max(0, code.start - 2 * reach), code.end) + rest)
+}
 
 /** The page where Gmail asks to confirm a forward, in the email that it sends to the new address. */
-const confirmLink = /https:\/\/mail(?:-settings)?\.google\.com\/mail\/vf-[^\s<>"]+/
+const confirmLink = /https:\/\/mail(?:-settings)?\.google\.com\/mail\/vf-[\w%-]+/
 const confirmSender = "forwarding-noreply@google.com"
 
 /** The site of an address, such as `cloudflare.com` of `noreply@notify.cloudflare.com`. */
@@ -75,13 +86,12 @@ function siteOf(address) {
 /** What a message brings: a code, a forward to confirm, or nothing. */
 function found(input) {
   const text = (input["openspot.value"] || "").slice(0, readLength)
-  const subject = input["openspot.subject"] || ""
+  const subject = (input["openspot.subject"] || "").slice(0, subjectLength)
   const from = input["openspot.from"] || ""
   if (from.toLowerCase() === confirmSender) {
     const link = text.match(confirmLink)?.[0]
-    return link && { link, from: text.match(/\S+@\S+\.\w+/)?.[0] || "Gmail", lasts: confirmTime }
+    return link && { link, from: text.match(/[^\s@]{1,64}@[^\s@]{1,255}\.\w+/)?.[0] || "Gmail", lasts: confirmTime }
   }
-  if (resetWords.test(`${subject}\n${text}`)) return
   const code = codeOf(subject, text)
   return code && { code, from: from ? siteOf(from) : input["openspot.channel"], lasts: codeTime }
 }
