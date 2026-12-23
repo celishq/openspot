@@ -4,17 +4,33 @@ public struct SettingRows: Equatable, Sendable {
     public private(set) var all: [SettingRow] = []
     public private(set) var shortcutMap = ShortcutMap()
     private var uses: [String: KeyStatus] = [:]
+    private var listed: Set<String>?
 
     public init() {}
 
     init(_ rows: [SettingRow], system: [TakenKey] = [], spots: Set<String>? = nil) {
         all = rows
+        listed = spots
         let taken = TakenKeys(rows, system: system)
         for key in taken.all {
             guard let item = key.item, let use = taken.status(of: key.trigger, by: item) else { continue }
             uses[item] = use
         }
-        shortcutMap = ShortcutMap(rows.filter { $0.isOfApp || spots?.contains($0.spot) != false }, taken: taken)
+        shortcutMap = ShortcutMap(rows.filter { $0.isOfApp || isListed($0.spot) }, taken: taken)
+    }
+
+    private func isListed(_ spot: String) -> Bool {
+        listed?.contains(spot) != false
+    }
+
+    func page(of row: SettingRow) -> SettingsPage? {
+        if row.isOfApp { return .top(row.section ?? .general) }
+        if isListed(row.spot) { return .spotOf(row.spot) }
+        return row.kind == .key ? .top(.keyboard) : nil
+    }
+
+    var shown: [SettingRow] {
+        all.filter { page(of: $0) != nil }
     }
 
     public func clash(of item: String) -> String? {

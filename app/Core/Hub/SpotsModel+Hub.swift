@@ -313,8 +313,8 @@ extension SpotsModel {
                 hub.go(to: .accessOf(id))
             case .page(.spotOf(let id)): hub.open(picking: id, in: tab)
             case .row(let item):
-                guard let row = settingsBook.rows.row(item) else { return hub.open(picking: Self.item(of: .general), in: tab) }
-                hub.open(picking: tab == .spots ? row.spot : Self.item(of: settingsBook.section(of: row)), in: tab)
+                guard let row = settingsBook.rows.row(item), let page = settingsBook.rows.page(of: row) else { return showSettings(at: .general) }
+                showSettings(at: .page(page))
                 takePick()
                 settingsBook.point(at: row)
             case .adding(let item):
@@ -331,7 +331,7 @@ extension SpotsModel {
         switch place {
         case .page(.top(.attention)), .page(.spotOf): .spots
         case .row(let item), .adding(let item):
-            settingsBook.rows.row(item).map { $0.spot != ReservedSetting.appSpot && settingsBook.spots.standing($0.spot) != nil } == true ? .spots : .settings
+            settingsBook.rows.row(item).flatMap(settingsBook.rows.page).map { hubTab(of: .page($0)) } ?? .settings
         case .page, .search: .settings
         }
     }

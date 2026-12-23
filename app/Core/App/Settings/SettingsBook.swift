@@ -161,7 +161,7 @@ public final class SettingsBook {
     @concurrent
     private nonisolated static func facts(_ basis: SettingsBasis, api: CommandAPI) async -> (facts: SettingsFacts, index: SettingsIndex) {
         let facts = SettingsFacts(basis, system: api.system.facts, in: api)
-        return (facts, SettingsIndex(rows: facts.shownRows))
+        return (facts, SettingsIndex(rows: facts.rows.shown))
     }
 
     private func lacks(_ place: SettingsPlace) -> Bool {
@@ -206,21 +206,12 @@ public final class SettingsBook {
     }
 
     func reveal(_ row: SettingRow) {
-        show(page(of: row))
+        if let page = rows.page(of: row) { show(page) }
         target = row.item
     }
 
-    func page(of row: SettingRow) -> SettingsPage {
-        spots.standing(row.spot) == nil ? .top(section(of: row)) : .spotOf(row.spot)
-    }
-
-    func section(of row: SettingRow) -> SettingsPage.Section {
-        row.isOfApp ? row.section ?? .general : row.kind == .key ? .keyboard : .general
-    }
-
     public var unlistedKeys: [SettingRow] {
-        let listed = Set(spots.all.map(\.id))
-        return rows.all.filter { $0.isSpotKey && !listed.contains($0.spot) && ($0.item == target || value(of: $0) != .unset) }
+        rows.all.filter { $0.isSpotKey && rows.page(of: $0) == .top(.keyboard) && ($0.item == target || value(of: $0) != .unset) }
     }
 
     public func point(at row: SettingRow) {
