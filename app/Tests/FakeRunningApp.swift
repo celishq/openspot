@@ -164,9 +164,10 @@ actor FakeRunningApp: RunningApp {
         return true
     }
 
-    func openStore(proposal: StoreProposal) -> Bool {
-        opened.append("store proposal \(proposal.event) \(proposal.file.path)")
-        return true
+    func openStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> StoreSource) async throws -> StoreSource? {
+        let source = try await fetch()
+        opened.append("store proposal \(event) \(source.folder.path)")
+        return source
     }
 
 

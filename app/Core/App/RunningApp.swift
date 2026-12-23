@@ -32,7 +32,7 @@ public protocol RunningApp: Sendable {
     func remove(alias word: String) async throws -> Alias
     func openStore(_ id: String?, search: String?) async -> Bool
     func openStore(source text: String) async -> Bool
-    func openStore(proposal: StoreProposal) async -> Bool
+    func openStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> StoreSource) async throws -> StoreSource?
     func reveal(_ id: String) async -> Bool
     func playground(at place: PlaygroundPlace?) async -> Bool
     func openTimeline(spot: String?) async
@@ -102,8 +102,8 @@ extension RunningApp {
         false
     }
 
-    public func openStore(proposal: StoreProposal) async -> Bool {
-        false
+    public func openStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> StoreSource) async throws -> StoreSource? {
+        nil
     }
 
     public func panelSpots() async -> [ArrangedSpot] {

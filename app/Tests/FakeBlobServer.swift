@@ -6,9 +6,16 @@ final class FakeBlobServer: BlobServer {
     private let blobs: Mutex<[String: Data]>
     private let given = Mutex<[String]>([])
     private let taken = Mutex<[String]>([])
+    private let hold = Mutex<AsyncStream<Void>?>(nil)
 
     init(_ contents: [Data] = []) {
         blobs = Mutex(Dictionary(contents.map { (FileHash.hex(of: $0), $0) }) { first, _ in first })
+    }
+
+    func holdBlobs() -> AsyncStream<Void>.Continuation {
+        let (stream, end) = AsyncStream.makeStream(of: Void.self)
+        hold.withLock { $0 = stream }
+        return end
     }
 
     func keep(_ data: Data, as sha256: String) {
@@ -33,6 +40,7 @@ final class FakeBlobServer: BlobServer {
 
     func blob(_ sha256: String) async throws -> Data? {
         given.withLock { $0.append(sha256) }
+        if let held = hold.withLock({ $0 }) { for await _ in held {} }
         return blobs.withLock { $0[sha256] }
     }
 

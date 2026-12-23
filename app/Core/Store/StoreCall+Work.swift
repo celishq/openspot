@@ -63,8 +63,7 @@ extension StoreCall {
     private func moderate(in context: CallContext, as call: String, _ act: @escaping @Sendable (StoreModeration) async throws -> String) -> CommandAPI.Work {
         guard let account = context.account else { return CommandAnswer.notRunning(call) }
         return CommandAnswer.work { [places = context.places] in
-            guard let network = places.network else { throw ServerFault.noNetwork }
-            return try await act(StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account))
+            try await act(StoreModeration(in: places, by: account))
         }
     }
 
@@ -75,14 +74,12 @@ extension StoreCall {
 
     private func open(_ id: String?, search: String?, file: String?, in context: CallContext) -> CommandAPI.Work {
         guard let app = context.app else { return CommandAnswer.notRunning(["store open", id].compactMap { $0 }.joined(separator: " ")) }
-        if let id, StoreProposal.isEvent(id), let account = context.account {
+        if let id, Proposal.isEvent(id), let account = context.account {
             return CommandAnswer.work { [places = context.places] in
-                guard let network = places.network else { throw ServerFault.noNetwork }
-                let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
-                let file = try await moderation.fetch(id, into: places.proposals)
-                let source = try StoreSource(file: file)
-                guard await app.openStore(proposal: StoreProposal(event: id, file: file)) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
-                return source.folder.path + "\n"
+                let moderation = try StoreModeration(in: places, by: account)
+                let opened = try await app.openStore(proposal: id, title: places.knownReleases[id]?.titleAndVersion) { try await moderation.fetch(id, into: places.proposals) }
+                guard let opened else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                return opened.folder.path + "\n"
             }
         }
         return CommandAnswer.work { [places = context.places] in

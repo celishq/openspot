@@ -38,6 +38,10 @@ final class FakeRelay: Relay {
         }
     }
 
+    func publish(signedIn: RelaySignIn, after filter: RelayFilter, _ event: @escaping @Sendable ([NostrEvent]) throws -> NostrEvent) async throws {
+        try await publish(event(events(filter, signedIn: signedIn)))
+    }
+
     private func admit(label event: NostrEvent, over events: [NostrEvent]) throws {
         let refuse = { (message: String) in ServerFault.rejected(host: "relay.test", message: message) }
         let hasReason = !event.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
