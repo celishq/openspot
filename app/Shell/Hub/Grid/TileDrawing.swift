@@ -37,10 +37,8 @@ struct TileDrawing: @MainActor Equatable {
         if tile.hasFoot { drawFoot() }
     }
 
-    private var card: (rect: CGRect, corner: CGFloat) {
-        if let fit = tile.size.map({ CardFit(size: $0, onStage: stage.size) }) { return (fit.rect, fit.corner) }
-        let side = SpotTokens.hubStageIcon
-        return (CGRect(x: stage.midX - side / 2, y: stage.midY - side / 2, width: side, height: side), side * SpotTokens.pageTileCorner)
+    private var card: CardFit {
+        CardFit(size: tile.size, onStage: stage.size)
     }
 
     private var foot: CGRect {

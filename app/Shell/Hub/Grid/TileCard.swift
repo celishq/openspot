@@ -3,45 +3,19 @@ import OpenspotCore
 
 @MainActor
 struct TileCard: Equatable {
-    private struct Author: Equatable {
-        let account: String?
-        let chop: Chop?
-    }
-
-    let kind: HubListItem.Kind
-    let size: SpotSize?
+    let spot: Spot
+    let size: SpotSize
     let state: SpotState?
     let isOffPanel: Bool
     let isOff: Bool
     let times: [String: Double]
     private let libraries: [String: URL]
-    private let author: Author?
 
     init(_ tile: Tile, in model: SpotsModel, sources: TileSources) {
-        switch tile.kind {
-        case .spot(let spot):
-            let entry = model.entry(tile.id)
-            kind = .spot(entry?.spot ?? spot)
-            size = entry?.size ?? tile.size
-            state = entry?.state ?? model.storeCard(of: spot, id: tile.id).state
-            author = nil
-        case .store:
-            kind = tile.kind
-            size = tile.card?.size ?? tile.size
-            state = tile.card?.state
-            author = nil
-        case .page(.account):
-            let book = model.settingsBook
-            kind = tile.kind
-            size = nil
-            state = nil
-            author = Author(account: book.account?.signedIn == true ? book.account?.id : nil, chop: book.author?.chop)
-        case .page, .row:
-            kind = tile.kind
-            size = nil
-            state = nil
-            author = nil
-        }
+        let entry = tile.isInStore ? nil : model.entry(tile.id)
+        spot = entry?.spot ?? tile.spot
+        size = entry?.size ?? tile.size
+        state = tile.isInStore ? tile.card?.state : entry?.state ?? model.storeCard(of: tile.spot, id: tile.id).state
         isOffPanel = tile.isOffPanel
         isOff = tile.mark == .off
         times = Self.pictures(of: state).reduce(into: [:]) { $0[$1] = sources.times[$1] }

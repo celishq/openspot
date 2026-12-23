@@ -117,7 +117,7 @@ final class HubDragTests: PanelCase {
 
         let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: 130, height: SpotTokens.hubStage(width: 130))))
 
-        XCTAssertGreaterThan(fit.rect.width, SpotTokens.hubStageIcon)
+        XCTAssertEqual(fit.size, spot.size)
     }
 
     func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {

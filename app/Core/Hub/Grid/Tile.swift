@@ -4,35 +4,39 @@ public struct Tile: Identifiable, Equatable, Sendable {
     private static let offPanel = "Off panel"
 
     public let id: String
-    public let kind: HubListItem.Kind
+    public let spot: Spot
+    public let isInStore: Bool
     public let title: String
     public let line: String
     public let note: String?
     public let mark: HubMark?
     public let isOffPanel: Bool
-    public let size: SpotSize?
+    public let size: SpotSize
     public let card: SampleCard?
     public let level: SpotLevel?
 
-    init(_ item: HubListItem, card: SampleCard?) {
+    init?(_ item: HubListItem, card: SampleCard?) {
+        guard let spot = item.spot else { return nil }
         id = item.id
-        kind = item.kind
+        self.spot = spot
+        isInStore = !item.isYours
         title = item.title
         line = item.line
         note = item.note
         mark = item.mark
         isOffPanel = item.isYours && item.panel == .off
-        size = item.cardSize(with: card)
+        size = item.cardSize(with: card) ?? spot.size
         self.card = card
-        if case .store(let spot) = item.kind, case let level = SpotReach(spot: spot).level, level.isMarked { self.level = level } else { level = nil }
+        let level = isInStore ? SpotReach(spot: spot).level : nil
+        self.level = level?.isMarked == true ? level : nil
     }
 
     public var caption: String? {
-        kind.isStore && !line.isEmpty ? line : nil
+        isInStore && !line.isEmpty ? line : nil
     }
 
     public var hasFoot: Bool {
-        kind.isStore
+        isInStore
     }
 
     public var spoken: String {
@@ -45,12 +49,8 @@ public struct Tile: Identifiable, Equatable, Sendable {
         case .installed: [mark?.title, note]
         case .get, nil: [note]
         }
-        let told = kind.isStore ? [] : [line.isEmpty ? nil : line]
+        let told = isInStore ? [] : [line.isEmpty ? nil : line]
         let lines = (told + [level?.title] + words + [isOffPanel ? Self.offPanel : nil]).compactMap(\.self)
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
-    }
-
-    public var spot: Spot? {
-        kind.spot
     }
 }

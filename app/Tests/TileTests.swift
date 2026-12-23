@@ -44,7 +44,7 @@ final class TileTests: PanelCase {
         var item = try XCTUnwrap(model.hub.items.first { $0.id == "alpha" })
         item.attention = .permission
         item.panel = .off
-        let tile = Tile(item, card: nil)
+        let tile = try XCTUnwrap(Tile(item, card: nil))
 
         XCTAssertNil(tile.caption)
         XCTAssertFalse(tile.hasFoot)
@@ -113,6 +113,10 @@ final class TileTests: PanelCase {
         let clock = try XCTUnwrap(model.hub.tiles.flatMap(\.tiles).first)
         XCTAssertEqual(clock.mark, .installed)
         XCTAssertEqual(clock.hint?.components(separatedBy: "\n").first, HubMark.installed.title)
+    }
+
+    func testAPageOfSettingsHasNoTile() {
+        XCTAssertNil(Tile(HubListItem(id: "general", kind: .page(.general), title: "General", line: ""), card: nil))
     }
 
     func testAFoldedGroupKeepsItsHeadAndNoTiles() async throws {

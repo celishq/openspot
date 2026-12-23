@@ -135,7 +135,7 @@ final class TilePictures {
         let size = shelf.stage
         guard let window = board?.window, size.width > 0, let tile = shelf.tiles[id] else { return false }
         let card = TileCard(tile, in: model, sources: sources)
-        return studio.shoot(id, TileStage(model: model, card: card, size: size), size: size, beside: window, waits: cards[id] != nil) { [weak self] image, isWhole in
+        return studio.shoot(id, TileStage(card: card, size: size), size: size, beside: window, waits: cards[id] != nil) { [weak self] image, isWhole in
             guard let self else { return }
             cards.keep(TilePicture(subject: card, size: size, isWhole: isWhole, image: image), of: id, sparing: near)
             changed(id)

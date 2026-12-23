@@ -495,7 +495,6 @@ extension SpotTokens {
     public static var hubStageAspect: CGFloat { width(columns: SpotSize.wide.columns) / height(rows: SpotSize.wide.rows) }
     public static func hubStage(width: CGFloat) -> CGFloat { (width - 2 * hubTileInset) / hubStageAspect + 2 * hubTileInset }
     public static func hubTileFoot(line: CGFloat) -> CGFloat { line + 2 * hubRowGap }
-    public static let hubStageIcon: CGFloat = 48
     public static let hubTile: CGFloat = 190
     public static let hubTileLeast: CGFloat = 124
     public static let dragStart: CGFloat = 10

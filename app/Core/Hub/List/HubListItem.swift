@@ -13,10 +13,6 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
             case .spot(let spot), .store(let spot): spot
             }
         }
-
-        var isStore: Bool {
-            if case .store = self { true } else { false }
-        }
     }
 
     public let id: String
