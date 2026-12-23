@@ -60,9 +60,9 @@ brew install --cask celishq/tap/openspot
 ## Security
 
 Your data can leak only when one spot both reads it and sends it. So a spot reads your things or sends to the internet,
-but not both, unless it names each folder it reads and each site it sends to. Each spot declares what it uses, and a
-sandbox blocks every call it didn't declare. No sandbox stops everything, so every spot ships as source you can read
-before you add it. [Trust in Openspot](TRUST.md) has the details.
+but not both, unless it names each folder it reads and each site it sends to. A sandbox blocks every call a spot didn't
+declare. No sandbox stops everything, so every spot ships as source you can read before you add it.
+[Trust in Openspot](TRUST.md) has the details.
 
 ## Contributing
 

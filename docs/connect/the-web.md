@@ -1,28 +1,25 @@
 # Fetch from the web
 
-A spot can fetch from the web, such as a forecast or exchange rates, once it says it uses the network. A spot in
-JavaScript fetches with `env.fetch`, a shell spot with `curl`, and a [compiled spot](../further/swift.md) with its
-language's own client, such as `URLSession`.
+A spot can fetch from the web, such as a forecast or exchange rates, once it names each site it reaches. A spot in
+JavaScript fetches with `env.fetch`, and a shell spot with `curl`.
 
-The examples on this page come from Joke, a spot that answers `joke` in the panel's search with a joke from the web.
+Joke answers `joke` in the panel's search with a joke from the web.
 
-## Fetch in JavaScript
-
-Use `env.fetch` in a JavaScript spot. Joke's `joke.spot/spot.toml` names the use, with a reason people see:
+`joke.spot/spot.toml`:
 
 ```toml
 main = "joke.js"
 title = "Joke"
 icon = "face.smiling"
 
-[uses]
-network = "Fetches a joke from the web."
+[uses.network]
+"official-joke-api.appspot.com" = "Fetches a joke when you type joke."
 
 [on]
 search = true
 ```
 
-`joke.js` fetches the joke when the query is `joke`:
+`joke.spot/joke.js`:
 
 ```js norun
 export default {
@@ -36,24 +33,28 @@ export default {
 }
 ```
 
-When you type `joke`, the item shows a joke once the web answers.
+People see each site and its reason when they add your spot, and Openspot refuses every other site. When you can't know the
+sites ahead, such as for a link that people paste, name the whole web instead:
 
-`env.fetch` works as a browser's `fetch`. [env.fetch](../reference/javascript-api.md#envfetch) lists what it takes and
-what its answer holds.
+```toml
+[uses]
+network = "Reads the title of a link you paste."
+```
+
+[`[uses.network]`](../reference/spot-toml.md#usesnetwork) also says how a request can prove who the person is.
 
 ## Handle a failed fetch
 
-When the web answers with an error, Joke shows No joke today. A fetch can also fail before any answer comes, such as
-when the Mac is offline. Then the promise rejects with an error whose `cause` says why, such as `offline`.
-[env.fetch](../reference/javascript-api.md#envfetch) lists each cause and limit. Show each as an item of your own, such
-as No exchange rates when the Mac is offline.
+When the web answers with an error, Joke shows No joke today. When no answer comes, such as while the Mac is offline, the
+promise rejects with an error whose `cause` says why, such as `offline`. Show each as an item of your own.
+[env.fetch](../reference/javascript-api.md#envfetch) lists each cause and limit.
 
 ## Keep the search quick
 
-Joke fetches only when the query is exactly `joke`, since a fetch lands well after the key, and a search that fetches
-at each key feels slow. Keep what you fetch in [a cache](../remember/cache.md), and fetch it in the cache's filler.
+A fetch lands well after the key, so a search that fetches at each key feels slow. Joke fetches only when the query is
+exactly `joke`. Keep what you fetch in [a cache](../remember/cache.md), and fetch it in the cache's filler.
 
 ## See also
 
-- [Keep a copy that goes old](../remember/cache.md) keeps what you fetch.
 - [Use the Mac](the-mac.md) lists the other uses a spot can name.
+- [Take text from anywhere](channels.md) brings a server's news to your spot with no fetch.

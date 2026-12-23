@@ -153,6 +153,7 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 
 `--replace` and `--keep-both` work only with a link to one spot or a `.setup` file.
 
+- A folder installs without the question that Openspot asks before it adds a spot no one signed.
 - A git spot comes at its newest commit. A source that `spots.lock` has already updates its spot.
 - With no source, it adds each spot of `spots.lock` that is missing, at its commit.
 - A `.setup` file adds a setup and the spots you don't have, without switching to it. With no `--yes`, it prints what each
@@ -506,6 +507,8 @@ with an update.
 - When the relay, a file or the proof fails, the update stops, prints why, and keeps the version you have.
 - Only a spot of the Store takes an update. A spot you imported from a folder or GitHub takes none, and Openspot reads
   the folder or asks GitHub nothing.
+- An update waits for `--yes` when it brings a new use, authorized host, binding, thing its code also does or run by itself. So does
+  one that removes an action another installed spot binds, or that makes one of its inputs required with no default.
 - A spot you edited takes no update.
 
 </details>
@@ -564,6 +567,17 @@ Opens the Store tab of the Hub.
 - For `--file`, such as `https://github.com/celishq/openspot/tree/main/examples`, Openspot reads a folder or fetches a
   GitHub link once, and lists each spot folder in it, at any depth. Get installs a spot after its review. Openspot
   never reads the folder or checks the link for an update.
+
+A link opens the same places from a page or another app:
+
+| Link                              | Opens                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `openspot://store/<id>`           | The page of a spot in the Store.                                         |
+| `openspot://store?search=<words>` | The Store with the words in its search.                                  |
+| `openspot://spot/<id>`            | The panel on a spot of yours.                                            |
+| `openspot://install?from=<link>`  | The page of one spot, from an https address of a `.spot` file or a GitHub link to a `.spot` folder. Nothing is copied until you click Get. |
+
+The Nightly build takes the same links, starting with `openspot-nightly://`.
 
 </details>
 

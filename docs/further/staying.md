@@ -3,13 +3,9 @@
 Most spots start fresh for each answer and forget everything between runs. A spot that stays starts once and keeps
 running, so it can hold things in memory, or pay for a slow start only once.
 
-The examples on this page come from CPU trend, a spot that draws a chart of the CPU over the last minutes. The chart
-grows while the panel is open, and is still there when you open it again.
+CPU trend draws a chart of the CPU that grows while the panel is open, and keeps its points in a variable.
 
-## Keep a value in memory
-
-Use this when your spot builds something up over time. CPU trend keeps its points in a variable. Set `stay` in
-`spot.toml`, and hear the event that brings each point:
+`cpu-trend.spot/spot.toml`:
 
 ```toml
 main = "cpu-trend.sh"
@@ -21,7 +17,7 @@ stay = true
 "openspot.system.load" = true
 ```
 
-`cpu-trend.sh`:
+`cpu-trend.spot/cpu-trend.sh`:
 
 ```sh
 #!/bin/sh
@@ -39,43 +35,25 @@ openspot_serve main "$@"
 
 ![CPU trend: a bar chart of the CPU over the last minutes, out of 100%](../images/cpu-trend.png)
 
-Openspot starts the script once and sends it each word, such as `show` or `openspot.system.load`. So `points` lives on
-between them, and every 5 seconds the chart gains a bar. When you open the panel again, the chart is still there.
+Openspot starts the script once and sends it each word, such as `show` or `openspot.system.load`. `openspot_serve` runs
+`main` for each one, and `points` lives on between them, so every 5 seconds the chart gains a bar.
 
-`openspot_serve main "$@"` runs `main` once for each word. The word arrives as `$1`, and `value` reads its inputs.
-[The shell helper](../reference/protocol.md#the-shell-helper) lists each function.
-
-## Try it in Terminal
-
-The same script works without `stay`, so you can run one word of it before it runs in the panel:
-
-```sh
-openspot spot run cpu-trend show
-```
+The same script works without `stay`, so you can run one word of it in Terminal with `openspot spot run cpu-trend show`.
 
 ## Know when it runs
 
-A script that stays running still costs your Mac while it waits. Your script runs only while your spot shows. When
-Openspot closes its stdin, end the script and each program it started.
-[When a stay runs](../reference/protocol.md#when-a-stay-runs) says when Openspot starts and ends it.
+A program that stays still costs your Mac while it waits, so it runs only while your spot shows. When Openspot closes its
+stdin, end the program and each program it started. [When a stay runs](../reference/protocol.md#when-a-stay-runs) has the
+rules.
 
 To keep it running from when Openspot starts until it quits, add `"openspot.app.launch" = true` to `[on]`.
 
 ## Without the helper
 
-When your program isn't a shell script, it reads each word as one block on stdin:
-
-```ini
-call=7
-arg=openspot.system.load
-input.openspot.cpu=12
-input.openspot.memory=40
-```
-
-Your program prints `call=7` and `---`, then its answer, then `---`, `end=7` and `---`.
-[Stay framing](../reference/protocol.md#stay-framing) has each line.
+A program that isn't a shell script reads each word as a block on stdin, and prints its answer between a `call=` and an
+`end=` line. [Stay framing](../reference/protocol.md#stay-framing) has each line.
 
 ## See also
 
 - [Build a compiled spot](swift.md) writes a spot in Swift or Rust.
-- [The protocol](../reference/protocol.md) has every line a program reads and prints.
+- [Keep your own data](../remember/data.md) keeps what must outlive the program.

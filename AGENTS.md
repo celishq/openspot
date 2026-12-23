@@ -30,7 +30,8 @@
   the art in `app/Icon/logos/`, where art in `full/` fills its whole tile, then pictures them all on light and on dark in `.temp/logo-sheet`. Take new art from the brand's own site, since a library can hold an old logo.
 - `app/Themes/` holds the built-in themes, each in `<name>.theme/theme.toml`. Openspot, in `openspot.theme`, sets every choice,
   and each other built-in theme sets only the choices it changes. The build copies them into the app.
-  [Change the look of Openspot](docs/use/themes.md) lists its keys and says how a person changes it.
+  [The keys of a theme](docs/reference/theme-keys.md) lists its keys, and [Change the look of Openspot](docs/use/themes.md) says how a person
+  changes it.
 - `app/Frames/` holds the example frames that the Playground opens, one `<name>.frame` each. The build copies it into the app.
 - `core/` holds the source of the core spots, each a `<name>.spot` folder. The build copies it into the app, and they run
   from there. `core/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`

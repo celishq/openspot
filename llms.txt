@@ -8,6 +8,7 @@ On a Mac with Openspot, `openspot guide` prints the map of this guide, `openspot
 
 - [Your first spot](https://github.com/celishq/openspot/blob/main/docs/first-spot.md): Ports, a list of the programs that listen on a port, from two files.
 - [Build and check a spot](https://github.com/celishq/openspot/blob/main/docs/build-and-check-a-spot.md): run a spot from the terminal, the way Openspot does.
+- [Send an alert](https://github.com/celishq/openspot/blob/main/docs/connect/send-alerts.md): ask a person, or tell them something, from an agent, a script or a server.
 - [How Openspot works](https://github.com/celishq/openspot/blob/main/SPOTS.md): the map of every goal page, and the model of a spot.
 
 ## Reference
@@ -34,6 +35,8 @@ On a Mac with Openspot, `openspot guide` prints the map of this guide, `openspot
 - [JavaScript](https://github.com/celishq/openspot/blob/main/docs/reference/javascript-api.md): what a JavaScript spot gets and returns, and `env`.
 - [The .spot file](https://github.com/celishq/openspot/blob/main/docs/reference/spot-file.md): the signed file a spot is shared as.
 - [The sandbox](https://github.com/celishq/openspot/blob/main/docs/reference/sandbox.md): what a spot can reach, and what it can't.
+- [config.toml](https://github.com/celishq/openspot/blob/main/docs/reference/config.md): every choice Openspot keeps for a person.
+- [The keys of a theme](https://github.com/celishq/openspot/blob/main/docs/reference/theme-keys.md): every value of a theme file.
 
 ## Optional
 

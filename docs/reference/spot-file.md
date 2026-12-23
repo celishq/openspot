@@ -109,6 +109,8 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
   `https://openspot.sh/.well-known/nostr.json?name=alice`. It confirms the handle when the answer names the current key
   of the signer's account and carries that account's public record.
 - Openspot keeps the last answer, so a handle reads the same when a registry is out of reach.
+- Signing in takes only the 12 words, not an nsec.
+- A handle that isn't confirmed shows the first six characters of the account's id, such as `@alice·k3j9ab`.
 - Signing in and changing a handle send nothing, but signing in asks each registry in the list for the account's handle
   and newest key, by its id.
 
@@ -124,6 +126,7 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - Each file is at most 125 KB. Openspot makes a larger picture smaller, and leaves out any other larger file.
 - Openspot shows a chop only when its blobs match the hashes its release names. Otherwise, it shows the mark made from
   the account id.
+- Adding a spot keeps the chop of each account in it, and never replaces a chop made on this Mac.
 
 ## The check
 
@@ -168,5 +171,5 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - A copy that Keep Both gave a new id is shared under the id that its maker signed.
 - A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID. When you
   signed it and your chop changed since, the share adds the next version.
-- The file holds every earlier version, so it proves who made each one.
+- The file holds every earlier version, so it proves who made each one. The spot itself can't read the proof.
 - An install from the Store or an import needs the proof. A spot copied into a folder by hand doesn't install from it.

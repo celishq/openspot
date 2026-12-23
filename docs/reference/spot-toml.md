@@ -79,7 +79,7 @@ shows one.
 Frame files. Default: none.
 
 The frames the Store draws for the spot, with made-up data, such as `samples/1-sunny-morning.frame`. See
-[Show it in the Store](../build-and-check-a-spot.md#show-it-in-the-store).
+[Show it in the Store](../further/share.md#show-it-in-the-store).
 
 - It holds 2 to 4 samples.
 - The number orders them, and the words after it are the caption.
@@ -100,7 +100,7 @@ These keys go at the top of the file, before the first table. Only `main` is req
 | <a id="keywords"></a>`keywords`  | List of text | None              | More words that find the spot in the panel's search.                             |
 | <a id="places"></a>`places`      | List of text | `["card"]`        | The places people can turn on: `"card"`, `"search"` and `"menubar"`.             |
 | <a id="stay"></a>`stay`          | Bool         | `false`           | `true` keeps the program running, and it gets each word on stdin; see [Keep your spot running](../further/staying.md). A `.js` spot can't stay, and neither can a spot with `files`. |
-| <a id="files"></a>`files`        | List of text | None              | The only folders of yours the spot reads and writes, besides its own folders and what people give it, each starting with `/` or `~`. `["~"]` is your whole home folder. Your spot gets each one as a `setting.files=` line. See [Reach only some folders](../remember/settings.md#reach-only-some-folders). |
+| <a id="files"></a>`files`        | List of text | None              | The only folders of yours the spot reads and writes, besides its own folders and what people give it, each starting with `/` or `~`. `["~"]` is your whole home folder. Your spot gets each one as a `setting.files=` line. See [Reach only some folders](../connect/the-mac.md#reach-only-some-folders). |
 | <a id="build"></a>`build`        | Text         | None              | The command line that makes `main`, such as `"make"`. See [The program](#the-program). |
 | <a id="views"></a>`views`        | List of text | None              | The SwiftUI files that draw your own kinds of block. `["week.swift"]` makes the kind `week`. See [Draw your own view](../further/views.md). |
 | <a id="float-at"></a>`float-at`  | Text         | `"pointer"`       | Where your spot's float opens: `"pointer"`, or `"text-cursor"`, beside the text cursor of the front app, such as for a value to paste. Openspot falls back to the pointer when the app doesn't say where its cursor is. |
@@ -135,7 +135,7 @@ A spot also has no card, whatever `places` says, when all of these are true:
 
 The name of an action, a binding, an event or a setting holds no space and can't be a [reserved word](#reserved-words).
 The name of a binding or an event holds no dot either. Otherwise `openspot check spots` fails. A dot in the name of an
-action puts it in a submenu; see [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card).
+action puts it in a submenu, so `[actions."star.week"]` shows in the submenu of `star`.
 
 ## The program
 
@@ -143,7 +143,9 @@ action puts it in a submenu; see [Add an action to every card](../connect/other-
 
 - A `.js` file runs inside Openspot; see [Write it in JavaScript](../further/javascript.md).
 - An address, such as `"https://example.com/spots/cities"`, sends each word to a server; see
-  [Run your spot on a server](../further/server.md).
+  [A spot on a server](protocol.md#a-spot-on-a-server). It's an `https` address of any host, or `http` on `localhost`. The
+  spot uses `network` without naming it. Openspot leaves out its `views`, `build`, `test`, `stay`, `files` and
+  `[bindings]`, and `openspot check` names each one.
 - Any other program runs as the Mac runs it: a script with `#!`, or a binary.
 
 Openspot compiles no language. A compiled spot names the command that makes its program in `build`:
@@ -325,7 +327,8 @@ with why:
 
 - `env.fetch(url, { authorize: true })` to an `https` address of that host carries an `Authorization: Nostr …` header. It's a [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event that the person's account signs.
 - A [remote spot](../further/server.md#sign-each-word-as-you) whose server is that host signs each word the same way.
-- `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [Keep a spot private](../further/server.md#keep-a-spot-private).
+- `openspot spot browse` and `openspot spot add` sign their reads of a server of that host; see [spot browse](commands-spots.md#spot-browse).
+- An update of a remote spot signs only when the spot itself gives its server `authorize = true`. A restore of one reads it as anyone.
 - Openspot signs only to `https`. A Debug build also signs to `http://localhost`.
 - A Debug build sends each fetch to `api.openspot.sh` to its own local server, and signs it as to `api.openspot.sh`.
 - A fetch without `authorize: true` is never signed.
@@ -356,11 +359,15 @@ Each setting, input, output, value of an event and [field](blocks.md#fields) tak
 A type in brackets is a list, such as `[file]` or `[choice]`. Each value is one line, with the key repeated. `pipe`
 has no list.
 
-Only a setting takes `[item]`: a list whose rows your spot gives, as the items that the action of the setting's name
-prints. See [Keep a list of your own](../remember/settings.md#keep-a-list-of-your-own).
+An input `page` of type `attachment` comes as `input.page.url=`, `input.page.text=`, or `input.page.file=` once for each
+file. A [timer](commands-keep.md#timer-add) of the action takes the same, such as `page.url=https://example.com`.
 
-Only a setting takes `[channel]`: the addresses of the channels that people pick. Your spot can't set it. See
-[Take text from anywhere](../connect/channels.md).
+Only a setting takes `[item]`: a list whose rows your spot gives, as the items that the action of the setting's name
+prints. See [Keep a list in Settings](../remember/a-list-in-settings.md).
+
+Only a setting takes `[channel]`: the addresses of the channels that people pick. Your spot can't set it. It
+counts as reading, so the [level](../../TRUST.md#what-each-level-means) of a spot that also sends to a site is Shares Your
+Data. See [Take text from anywhere](../connect/channels.md).
 
 ## [settings]
 
@@ -385,6 +392,14 @@ A setting's table takes these keys:
 | `takes`       | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications. |
 
 A setting with neither a value nor a `default` sends no line.
+
+#### The row of each type
+
+- A `choice` draws a menu of its `options`, and a `bool` a switch.
+- A `[file]` draws a list of folders, with a remove button on each and Add Folder….
+- A `[channel]` draws a list of the channels people picked, and an `[item]` the rows your spot gives.
+- Any other list, such as `[url]`, draws a text field that adds a value and a button that removes the selected one.
+- Any other type draws a text field. Return keeps the value, and an empty field removes it.
 
 #### `[item]`: the rows your spot gives
 
@@ -438,9 +453,9 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | `destructive`                             | Bool                        | `false`         | `true` shows the action in red in the `⌘K` menu, for an action that deletes or removes, such as Uninstall…. |
 | <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` lets an agent run the action as a read first, to see what it would do. |
 | <a id="takes"></a>`takes`                 | List of text                | None            | The kinds of value that the action's input takes: `image`, `video`, `audio`, `text`, `link`, `color`, `file`, `folder`, `spot`, a file ending such as `png`, or `*` for any file. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
-| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. The words `mine`, `core`, `builtin`, `on-panel`, `off-panel`, `running` and `search` after `actions` choose the cards, such as `["actions mine, on-panel"]`. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
-| <a id="value"></a>`value`                 | Text                        | None            | What each press hands your spot as `input.openspot.value`, such as a size. Actions that have one can [share a shortcut](../act/actions.md#let-people-add-actions). |
-| <a id="changes"></a>`changes`             | Bool                        | `false`         | `true` lets this action change each action that has a `value`, or that your spot [adds](commands-keep.md#action-add), and add new ones. See [Let people add actions](../act/actions.md#let-people-add-actions). |
+| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [An action on other cards](#an-action-on-other-cards). |
+| <a id="value"></a>`value`                 | Text                        | None            | What each press hands your spot as `input.openspot.value`, such as a size. See [Actions people change](#actions-people-change). |
+| <a id="changes"></a>`changes`             | Bool                        | `false`         | `true` lets this action change each action that has a `value`, or that your spot [adds](commands-keep.md#action-add), and add new ones. See [Actions people change](#actions-people-change). |
 | <a id="timeout"></a>`timeout`             | Text                        | None            | How long a call may wait for its answer, up to `24h`, such as `"10m"`. |
 | `uses`                                    | Table                       | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
 
@@ -451,7 +466,12 @@ A `pipe` input holds the bytes that the caller of [`openspot run`](commands-spot
 it with [`openspot pipe in`](commands-spots.md#pipe-in), since its own stdin carries the protocol.
 
 A `pipe` output holds the bytes that your program sends with [`openspot pipe out`](commands-spots.md#pipe-out), and that
-`openspot run` prints in place of the `out=` block. Run on an attachment or a drop, it replaces the clipboard.
+`openspot run` prints in place of the `out=` block. Run on an attachment or a drop, it replaces the clipboard when the
+action ends well: a picture as a picture, other bytes as text.
+
+- A copied picture comes as its bytes, and Openspot writes no file for it.
+- A file comes as its bytes. The input takes one file, not a folder.
+- A link or a text comes as its UTF-8.
 
 An action has one `pipe` input and one `pipe` output at most, and `openspot check spots` fails on a second. Only an
 input or an output of an action takes `pipe`.
@@ -498,9 +518,57 @@ timeout = "24h"
 The actions under an attachment come in this order:
 
 1. Openspot's own actions for the value's type, in the order people keep; see
-   [Hand what you work on to a spot](../use/hand-to-a-spot.md).
+   [Put an action first](../use/hand-to-a-spot.md#put-an-action-first).
 2. The actions whose `pattern` matches.
 3. The rest.
+
+### Actions people change
+
+- In your spot's Settings, people rename or remove each action that has a `value` and each action your spot adds.
+- A click on the icon of one runs the action with `changes = true`, with the clicked action's id as `input.openspot.item=` and its
+  value as `input.openspot.value=`. The `changes` action's own row runs it with neither.
+- People can give one shortcut to several actions of your spot that have a `value`. They take turns: a press runs the
+  program once, with the id of the first one and each value as its own `input.openspot.value=` line, in the order of
+  Settings. Your program picks the next value.
+- An action with `confirm` never takes turns.
+
+[Let people add actions](../act/add-actions.md) builds one.
+
+### A sheet on an attachment
+
+When an attachment or a drop runs an action, Openspot closes the panel first, so a paste or a key goes to the app in
+front. With `close = false`, Return opens your sheet on the value instead:
+
+- Until the sheet closes, each of its calls gets the value as the action would, and the attachment's app as
+  `input.openspot.app=`.
+- The sheet shows Loading… until `show` answers.
+- A [form](../act/forms.md) that `show` prints replaces the list. Return calls its action with its values and the
+  attachment's value, and Save shows its `wait` until the action answers. Esc closes the sheet.
+- With a [`pipe` input](#inputsname), each call of the sheet gets only the value's title. The first call of the action
+  that the form makes gets the bytes.
+- With every value at hand, your spot calls the action itself.
+
+When several actions take a drop, the `⌘K` menu opens with only those and the files as an attachment, and Return runs the
+first.
+
+### An action on other cards
+
+An action with `offers = ["actions"]` shows in the `⌘K` menu of other spots' cards, under your spot's name. A press
+calls it with the card's spot id as `input.openspot.item=`. The menu lists your first three actions while it has room,
+and typing finds the rest.
+
+Words after `actions`, with commas between them, choose the cards, such as `["actions mine, on-panel"]`:
+
+| Word                      | The action shows                                            |
+| ------------------------- | ----------------------------------------------------------- |
+| `mine`, `core`, `builtin` | On people's own spots, the ones that come with Openspot, or the app's own. |
+| `on-panel`, `off-panel`   | Only on a spot that is on the panel, or off it.             |
+| `running`                 | Only while the spot has a program running in the background. |
+| `search`                  | Only when people type in the menu.                          |
+
+People can take your spot's actions out of these menus and out of the ones of an attachment with its
+[Context Menu switch](../use/the-panel.md#choose-where-a-spot-shows), or with
+`openspot setting set --spot <id> menu false`.
 
 ### A spot with no sheet
 
@@ -604,6 +672,7 @@ alice = "5e297f06b331235ea62f9854d099835e0725e09a0e12fae0c9135b7ea62ccd51"
 - Each value is an account ID. A handle can move to another account, and an account ID can't. The key is only a name for
   people who read the file.
 - [`openspot author add`](commands-spots.md#author-add) finds the ID of a handle and writes the line.
+- An Openspot too old to know authors keeps the version it has when an author publishes.
 - The list counts once you sign a release with it. [Who owns the spot](spot-file.md#who-owns-the-spot) says what an author
   can do.
 

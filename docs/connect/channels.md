@@ -1,11 +1,11 @@
 # Take text from anywhere
 
 A channel is a private address. Whatever a script, a server or a phone sends there comes to your spot at once, also while
-the panel is closed. The person makes the channel and picks it in your spot's Settings, so your spot never holds a key.
+the panel is closed. People make the channel and pick it in your spot's Settings, so your spot never holds a key.
 
-## Hear a channel
+Builds shows a notification for each text.
 
-Declare a `[channel]` setting, and list the event `openspot.channel.message`. Builds shows a notification for each text:
+`builds.spot/spot.toml`:
 
 ```toml
 main = "builds.sh"
@@ -19,66 +19,51 @@ channels = { type = "[channel]", title = "Channels", description = "Where your b
 "openspot.channel.message" = true
 ```
 
+`builds.spot/builds.sh`:
+
 ```sh
 #!/bin/sh
-in=$(cat)
+. "$OPENSPOT_SH"
 case "$1" in
-  openspot.channel.message)
-    text=$(printf '%s\n' "$in" | sed -n 's/^input\.openspot\.value=//p')
-    openspot notify "$text"
-    ;;
+  openspot.channel.message) openspot notify "$(value openspot.value)" ;;
 esac
 ```
 
-The person opens the Settings of Builds, clicks Add a Channel, and copies its command from Settings › Channels:
+To try it, open the Settings of Builds, click Add a Channel, and copy its command from Settings › Channels:
 
 ```text
 curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 ```
 
-- A `[channel]` setting counts as reading, so the [level](../../TRUST.md) of a spot that also sends to a site is Shares Your Data.
-- Several spots may take one channel. Each of them gets every message.
-- A regular expression in place of `true` picks the messages by their text, such as `"^Build "`.
-- Each message starts a run of its own, also while an earlier one goes on.
-- A spot that the person put in the spots folder by hand takes no message until they allow it, as with a
-  [schedule](../react/on-a-schedule.md#run-at-set-times). While no other spot takes the message, Openspot holds it.
-  A spot allowed later doesn't get what another spot took.
-- A message comes again when Openspot quits before your run ends, so a run may see one twice, with the same version.
-- The log of a spot that takes channels keeps the time and the result of each run, and none of its input, its frames or its
-  errors.
-
-[What each word gets](../reference/protocol.md#what-each-word-gets) lists the inputs.
+To take only some messages, give a regular expression in place of `true`, such as `"^Build "`.
+[What each word gets](../reference/protocol.md#what-each-word-gets) lists what comes with a message, and
+[When each word comes](../reference/protocol.md#when-each-word-comes) says when one waits or comes twice.
 
 ## Answer a message
 
-A sender may wait for an answer with `?wait`. Its message then has `input.openspot.wait`, the time until which it waits.
-Answer it by its id and its version, from that run or from a later press. The version is the `input.openspot.version` that came with
-the words people saw, so an answer never goes to words that changed since:
-
-```sh norun
-openspot channel answer "$message" --version "$version" --text "approve"
-```
-
-The first answer counts. A later one fails and says that the message has its answer. Openspot keeps the
-answer and sends it until it arrives, so your spot has nothing to retry. When it comes too late, a notification says so.
+A sender may wait for an answer with `?wait`. Its message then has `input.openspot.wait`, the time until which it waits:
 
 ```text
 $ curl -d 'Deploy 214?' 'https://api.openspot.sh/channels/<address>?wait'
 approve
 ```
 
-## When a message changes or goes
+Answer it by its id, `input.openspot.message`, and its version, `input.openspot.version`, from that run or from a later press.
+The version names the words people saw, so an answer never goes to words that changed since:
 
-- A sender may change its message. Your spot gets `openspot.channel.message` again, with the same `input.openspot.message`.
-- When a sender takes its message back, your spot gets `openspot.channel.remove` with that id.
+```sh norun
+openspot channel answer "$message" --version "$version" --text "approve"
+```
 
-## What the server sees
+The first answer counts, and a later one fails. Openspot sends the answer until it arrives, so your spot has nothing to
+retry; see [channel answer](../reference/commands-work.md#channel-answer).
 
-The server locks each text for the channel's key as it comes, and keeps only the locked copy until your Mac takes it. The
-key never leaves the Mac, so nobody can read what waits there. Cloudflare, which delivers an email, logs its sender, its address and its subject for about
-30 days.
+## Follow a message that changes
+
+A sender may change its message, and your spot then gets `openspot.channel.message` again with the same id. When the sender
+takes it back, your spot gets `openspot.channel.remove` with that id, if `[on]` lists it.
 
 ## See also
 
-- [Channels](../use/channels.md) is the person's page: how to add, share and remove one.
-- [`channel answer`](../reference/commands-work.md#channel-answer) and the other commands of a channel.
+- [Send anything to your Mac](../use/send-to-your-mac.md) shows how people add a channel, and what stays private.
+- [Send an alert](send-alerts.md) puts a question on the panel with no spot of your own.

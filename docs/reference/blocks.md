@@ -184,12 +184,13 @@ detail=postgres
 #### Rules of a guide
 
 - `role=guide` makes the box a page that says how to start: a large heading, a row for each `item` in it, any other
-  blocks in it, then its buttons. [Show people how to start](../show/a-layout.md#show-people-how-to-start) builds one.
+  blocks in it, then its buttons. [Show people how to start](../show/how-to-start.md) builds one.
 - Openspot sets the sizes, the gaps and the colours of the heading, the rows and the buttons. A `class`
   on the guide or on an item adds to them.
 - An item shows its `icon`, its `title` and its `detail`. People can't select it or find it, and its other keys do
   nothing.
 - A `frame=` with a guide needs no `class`.
+- In JavaScript, the rows and the buttons are the `children` of `{ box: "guide", role: "guide", title }`.
 - With `class=card:hidden` on the guide, its rows and buttons take no room on the panel either.
 - An Openspot older than the guide shows only its rows, as a list.
 
@@ -429,8 +430,8 @@ confirm=Clearing all.
 - A button is an action of the `⌘K` menu when it has a `scope`, sits in the list or a peek, or is in a frame with no
   layout. Anywhere else, it draws where the layout puts it.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
-- In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`; see
-  [Name Save](../act/forms.md#name-save).
+- In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`. `⌘` Return still
+  sends the form.
 - A press sends each `data.<key>` as `input.openspot.item.data.<key>`, after the data of the selected item. With
   `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the wait.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
@@ -565,3 +566,39 @@ value=3
 value=1
 value=2
 ```
+
+The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level.
+
+#### What a view reads
+
+| Member                                                 | Is                                                                     |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `spot["key"]`, `spot.all("key")`                       | The last value of a key of the view's block, and each value.          |
+| `spot.send(value)`                                     | Runs the action of the block's id, such as `cups.sh chart`, with `value` as `input.openspot.value`. `[actions]` declares it. |
+| `spot.answers`                                         | A count that changes each time an answer of your script reaches the view. |
+| `spot.isShown`                                         | Whether the view shows now. Move only while it's true.                 |
+| `spot.isOnSolid`                                       | Whether its card is solid, as while it runs. `spot.ink` then turns to the ink on solid. |
+| `spot.close()`                                         | Closes the sheet, float or window the view is in.                      |
+| `spot.size`, `spot.card`                               | The size of the view's room, and the size of its card, such as `.wide`. |
+| `spot.accent`, `spot.ink`, `spot.secondary`            | The accent, the colour of words, and the opacity of a second line.     |
+| `spot.inset`, `spot.corner`, `spot.font`               | The space a card keeps inside its edge, its corner, and its fonts.     |
+| `spot.theme`                                           | Every value of the theme, such as `spot.theme.color.good`.             |
+| `spot.items`, `spot.selection`                         | Each item of the frame, and the id of the selected one.                |
+| `spot.media(path)`, `spot.media(name)`                 | An image or a video of your spot's folder, or the [live media](commands-show.md#media-play) of a name, which fits its room. |
+| `spot.loop(period:fill:path:)`, `spot.loop(period:stroke:width:path:)` | A shape that moves in a loop, drawn by macOS while the view shows. |
+| `spot.tip(text)`, `spot.tipDelay`                      | A tip that shows on hover, and how long it waits.                      |
+| `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
+| `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
+
+#### What a view may not do
+
+A view fails to build when it:
+
+- imports a module other than SwiftUI, Foundation, Observation or CoreGraphics
+- reads or writes a file, such as with `FileManager` or `contentsOf`
+- reaches a site, opens a link or a window, or uses the clipboard, such as with `URLSession`, `Link` or `openURL`
+- starts a program, or reads the settings or the notifications of another app
+- touches memory directly, such as with `unsafeBitCast` or `withUnsafeBytes`, or calls a function by its name, such as
+  with `dlsym` or `@_silgen_name`
+
+To show a picture, have your spot print it as base64 and make an `NSImage(data:)` of it.

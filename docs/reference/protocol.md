@@ -29,6 +29,7 @@ The protocol has these parts:
 | [How a run ends](#how-a-run-ends)            | Failures and time limits.                      |
 | [The link](#the-link)                        | How a command finds your spot, and the variables. |
 | [Stay framing](#stay-framing)                | The lines of a spot that stays.                |
+| [A spot on a server](#a-spot-on-a-server)    | What Openspot sends a server, and its answers. |
 | [The shell helper](#the-shell-helper)        | The functions of `$OPENSPOT_SH`.               |
 | [Versions](#versions)                        | What each version keeps.                       |
 
@@ -159,6 +160,34 @@ An event that runs `show` is a read, and an event with a handler of its own is a
   while an earlier one goes on.
 - A cron line of `schedule` missed while the Mac slept runs once when it wakes.
 
+#### Sleep and displays
+
+- `openspot.mac.sleep` and `openspot.mac.wake` come only with a full wake, not when the Mac wakes by itself, such as
+  for Power Nap.
+- `openspot.display.wake` comes only when a person is there, not when a notification lights the display.
+- After `openspot.mac.sleep`, each display counts as dark, so a wake brings `openspot.display.wake` alone.
+- When you wake the Mac while it falls asleep and then touch nothing, macOS finishes the sleep with no word to any app.
+  Openspot then runs `openspot.mac.sleep` once more, 3 seconds before, and that sleep doesn't wait.
+
+#### Windows
+
+- A window is a normal window or a dialog of an app in the Dock. A menu, a tooltip, a sheet and a floating panel are none.
+- A window that people hide or minimize stays open.
+- When you turn a spot on, the windows that are open bring no event. A window on another Space that Openspot hasn't seen
+  yet brings none when it closes.
+- No event comes while the screen is locked.
+
+#### Messages of a channel
+
+- Several spots may take one channel, and each gets every message.
+- Each message starts a run of its own, also while an earlier one goes on.
+- A changed message comes again with the same `message` and a new `version`.
+- A message comes again when Openspot quits before the run ends, so a run may see one twice, with the same version.
+- While no spot that people allow takes a message, Openspot holds it. A spot allowed later doesn't get what another spot
+  took.
+- The log of a spot that takes channels keeps the time and the result of each run, and none of its input, its frames or
+  its errors.
+
 ### How often search comes
 
 How often Openspot runs `search` depends on how your spot runs:
@@ -220,7 +249,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 - `item` of `press` is the id of the selected block of any kind. `item.data.<key>` comes for each `data.*` key of the
   block, and for those of a [button](blocks.md#buttons).
 - `item` of an action comes from a selected block, and `value`, the new value, from a field.
-- `value` comes once for each action that [shares the pressed shortcut](../act/actions.md#let-people-add-actions).
+- `value` comes once for each action that [shares the pressed shortcut](spot-toml.md#actions-people-change).
 - `title` is the attachment's title, and `app` the bundle ID of the app it came from, if any.
 - `route` comes with each word that a pushed sheet runs, not only with `show`.
 - `for` comes with each word of a view that another spot shows with [`openspot run`](commands-spots.md#run), and is that
@@ -260,8 +289,14 @@ run waits until people allow it, as a `schedule` does.
 A reaction may call the actions of a spot it binds, run the commands its uses allow, and write its own data.
 
 It opens a sheet or a form only when an act of a person started its chain, such as an install or a press in another
-spot. In a reaction to the Mac, a timer or a schedule, a command that would open one fails; see
-[What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
+spot. In a reaction to the Mac, a timer or a schedule, a command that would open one fails, and
+[`openspot notify`](commands-show.md#a-notification) reaches people there:
+
+```text
+a press in Focus ─▶ finish ─▶ emit finished ─▶ Streak's reaction    may open a sheet
+an install ─▶ openspot.spot.install ─────────▶ your reaction        may open a sheet
+openspot.power.change, every, schedule ──────▶ your reaction        notify only
+```
 
 ### After an install
 
@@ -272,7 +307,7 @@ link. It comes after Openspot puts the spot on top of the panel and selects its 
 
 A sheet opens only when the handler runs `openspot spot open`, with any id. A sheet or a form already open
 in the panel stays, and the panel then doesn't open on your spot. See
-[Set up after an install](../remember/settings.md#set-up-after-an-install).
+[Set up after an install](../show/how-to-start.md#set-up-after-an-install).
 
 ## How a run ends
 
@@ -352,8 +387,8 @@ Your login shell's paths aren't on it.
 
 ## Stay framing
 
-A spot with [`stay = true`](spot-toml.md#stay) runs once. [Without the helper](../further/staying.md#without-the-helper)
-shows a spot that prints these lines.
+A spot with [`stay = true`](spot-toml.md#stay) runs once. In a shell script, `openspot_serve` of
+[the shell helper](#the-shell-helper) reads and prints these lines for you.
 
 ### What comes in
 
@@ -402,6 +437,30 @@ end=7
 - When people click outside the panel and soon open it again, the sheet shows the last answer at once. Meanwhile,
   Openspot starts the program again and asks it.
 - With `"openspot.app.launch" = true` in [`[on]`](spot-toml.md#on), it runs from when Openspot starts until it quits.
+
+## A spot on a server
+
+When [`main`](spot-toml.md#the-program) is an address, Openspot sends one `POST` to it for each word. The body holds the lines
+that a script reads on stdin, after the word as `arg=`:
+
+```ini
+arg=show
+input.openspot.route=tokyo
+setting.zone=UTC
+```
+
+- The server answers with the lines of a frame, as a script prints them.
+- A `secret` setting stays on the Mac.
+- When the server answers anything but 200, the card shows the `error` of its JSON answer, such as
+  `{ "error": "This server has no spot cities." }`.
+- When the server can't be reached, the card says so, and the next word tries again.
+- `openspot spot log <id>` shows each call as its address, its status and its time, such as
+  `POST https://example.com/spots/cities · 200 · 0.11 s`.
+- When the spot gives its server [`authorize = true`](spot-toml.md#usesnetwork), each word carries an
+  `Authorization: Nostr …` header that the person's account signs. With no account on the Mac, the card says so, and
+  Openspot sends nothing.
+- The server lists its spots in `GET /spots`. It lists a private spot there, and serves its `spot.toml`, only to a signed
+  read of an account whose role opens the spot, and answers 404 to anyone else.
 
 ## The shell helper
 

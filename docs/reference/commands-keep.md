@@ -141,7 +141,7 @@ Adds an action to your spot while it runs. People find it, give it a shortcut an
 - Each press gets the action's `--value` as `input.openspot.value=`.
 - A new action needs `--title`. A spot adds 100 at most.
 - `--spot` names another spot, which needs the use `spots`.
-- [Let people add actions](../act/actions.md#let-people-add-actions) shows it at work.
+- [Let people add actions](../act/add-actions.md) shows it at work.
 
 </details>
 

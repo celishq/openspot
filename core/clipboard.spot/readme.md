@@ -1,10 +1,10 @@
-Hands what you just copied to a spot, and keeps your copies so you can paste them again at your text cursor.
+Keeps what you copy, so you can paste it again in any app, or hand it to a spot.
 
 It's off until you turn on Use Clipboard in its Settings. While it's off, it never reads your clipboard.
 
-- **Hand on a copy.** To give what you copied in the last 2 minutes to a spot, open the panel and press Tab.
-- **Paste an earlier copy.** To paste one of your nine newest copies, press `⌥⌘V`, then Return to copy it or `⌘` Return to paste it. To step through them, hold `⌥⌘` and press `V` again, then let go to paste.
-- **Forget a copy.** To forget the selected copy, press `⌘⌫`.
-- **Keep less.** To choose how long it keeps each copy, set Keep history, from Never to 365 days.
+- **Paste an earlier copy.** Press `⌥⌘V`, select it, and press `⌘` Return.
+- **Hand on a copy.** Within 2 minutes, open the panel and press Tab.
+- **Forget a copy.** Press `⌘⌫`.
+- **Keep less.** Set Keep history, from Never to 365 days.
 
-It keeps each copy in your Timeline, with a copy of a picture and of a file of up to 25 MB. It skips a password that a password manager copied, and sends nothing over the network.
+It skips a password that a password manager copied, and sends nothing over the network.
