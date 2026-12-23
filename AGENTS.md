@@ -151,7 +151,7 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
   the system's sidebar glass, with nothing painted over it, and its tiles pass under the tabs, the title bar and the bars at its foot, where the system blurs them, once at each end
   (`TileColumn`). The bars at its foot share one glass, since they never fade.
 - A tile's card is a still picture, drawn once by the card's own view off screen (`CardStudio`), and again only when what it shows changes
-  (`TileCard`), its width changes or the theme does. The tile's name, marks and ring are a second kept picture (`TileDrawing`), over the card. Both
+  (`TileCard`), its width changes or the theme does. The tile's name, marks and ring are a second kept picture (`TileLabel`), over the card. Both
   are drawn ahead by `TilePictures`, nearest first, and only while the list is still (`ScrollRest`), so a scroll moves finished pictures and checks none. A view that loads
   what it shows takes `spotLoad` in place of `task`, so the picture waits for it.
 - Only a card on the panel, on its copy in the Hub's pane or carried over either is glass. Every other card, such as a Store tile or the stage of

@@ -1,7 +1,7 @@
 import OpenspotCore
 import SwiftUI
 
-struct TileStage: View {
+struct TileFace: View {
     let card: TileCard
     let size: CGSize
 

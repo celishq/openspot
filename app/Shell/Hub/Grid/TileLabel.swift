@@ -3,7 +3,7 @@ import OpenspotCore
 import SwiftUI
 
 @MainActor
-struct TileDrawing: @MainActor Equatable {
+struct TileLabel: @MainActor Equatable {
     let tile: Tile
     let size: CGSize
     let look: TileLook

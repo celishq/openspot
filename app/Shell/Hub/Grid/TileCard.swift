@@ -14,7 +14,7 @@ struct TileCard: Equatable {
         let entry = tile.isInStore ? nil : model.entry(tile.id)
         spot = entry?.spot ?? tile.spot
         size = entry?.size ?? tile.size
-        state = tile.isInStore ? tile.card?.state : entry?.state ?? model.storeCard(of: tile.spot, id: tile.id).state
+        state = tile.isInStore ? tile.card?.state : entry?.state ?? model.sampleCard(of: tile.spot, id: tile.id).state
         standing = tile.standing
         times = Self.pictures(of: state).reduce(into: [:]) { $0[$1] = sources.times[$1] }
         libraries = Self.views(of: state).reduce(into: [:]) { $0[$1] = SpotViews.shared.libraries[$1] }

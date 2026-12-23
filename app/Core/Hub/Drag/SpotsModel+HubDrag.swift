@@ -18,7 +18,7 @@ extension SpotsModel {
         hubStore?.samples[id]
     }
 
-    public func storeCard(of spot: Spot, id: String) -> SampleCard {
+    public func sampleCard(of spot: Spot, id: String) -> SampleCard {
         (samples(of: id) ?? SpotSamples([], spot: spot)).card
     }
 
@@ -51,7 +51,7 @@ extension SpotsModel {
         }
         guard case .store(let spot) = item.kind, item.proposal == nil, !hub.isInstalling(id) else { return nil }
         let entry = Entry(spot: spot, run: nil)
-        let carry = SpotCarry(entry: entry, size: entry.size, look: storeCard(of: spot, id: id).state, at: start, of: source)
+        let carry = SpotCarry(entry: entry, size: entry.size, look: sampleCard(of: spot, id: id).state, at: start, of: source)
         return (SpotDrag(guest: id, origin: .store, size: entry.size, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
     }
 

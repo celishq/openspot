@@ -75,7 +75,7 @@ struct HubHero: PageView {
             if let store = model.hubStore, let page = store.page, page.id == item.id {
                 StorePreview(store: store, model: model, page: page)
             } else {
-                let card = model.storeCard(of: spot, id: item.id)
+                let card = model.sampleCard(of: spot, id: item.id)
                 CardPreview(spot: spot, card: card, scale: 1)
                     .modifier(HubCardLift(model: model, id: item.id, size: card.size))
                     .modifier(StageWell())

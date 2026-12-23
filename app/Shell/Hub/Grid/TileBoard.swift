@@ -119,7 +119,7 @@ final class TileBoard: NSView {
     }
 
     private func show(_ id: String) {
-        guard let frame = shelf.grid.frame(of: id), let drawing = pictures.drawing(of: id, sparing: band.ids) else { return }
+        guard let frame = shelf.grid.frame(of: id), let drawing = pictures.label(of: id, sparing: band.ids) else { return }
         let cell = cells[id] ?? spare.popLast() ?? makeCell()
         cells[id] = cell
         if cell.isHidden { cell.isHidden = false }
@@ -128,7 +128,7 @@ final class TileBoard: NSView {
     }
 
     private func showCard(of id: String) {
-        cells[id]?.show(pictures.card(of: id), stage: shelf.stage)
+        cells[id]?.show(pictures.card(of: id), area: shelf.cardArea)
     }
 
     private func redraw() {
@@ -181,7 +181,7 @@ final class TileBoard: NSView {
 
     private func pick(_ id: String, at point: CGPoint, flags: NSEvent.ModifierFlags) {
         if let tile = shelf.tiles[id], let frame = model.hub.frame(inWindowOf: id),
-           TileDrawing(tile: tile, size: frame.size, look: TileLook()).getArea?.offsetBy(dx: frame.minX, dy: frame.minY).contains(point) == true {
+           TileLabel(tile: tile, size: frame.size, look: TileLook()).getArea?.offsetBy(dx: frame.minX, dy: frame.minY).contains(point) == true {
             return model.get(id)
         }
         if flags.contains(.command) {
