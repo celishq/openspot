@@ -220,7 +220,7 @@ extension SpotRun {
             if let undo = act.undo { state = undo }
             showHeld()
         case (.act(let act), .ended):
-            answered = nil
+            expireAnswer()
             if act.closes, !call.keepsPanel {
                 onReport(.done)
             } else if !call.marks.contains(.closed) {
@@ -232,7 +232,7 @@ extension SpotRun {
                 showOnce()
             }
         case (.act(let act), .failed(let error)):
-            answered = nil
+            expireAnswer()
             if let undo = act.undo { state = undo }
             showHeld()
             let item = Self.item(of: call.request.message)

@@ -194,7 +194,7 @@ final class StayMode: ScriptMode {
         drawn = nil
         slowAsks = 0
         let event = event ?? startEvent
-        let show = SpotRun.Call(message: event.message(), key: SpotRun.showKey, event: event, purpose: .ask(.show(generation: nil, reports: true)))
+        let show = SpotRun.Call(message: event.message(), key: SpotRun.showKey, event: event, purpose: .ask(.show(generation: nil, reports: true, input: runs.searchRowsInput(of: run.spot.id))))
         open(OpenCall(show, started: runs.clock.now()), on: script, limit: nil)
         Task { await follow(script, frames) }
     }

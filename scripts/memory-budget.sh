@@ -7,6 +7,7 @@ mkdir -p "$out/runs"
 [ -d .temp/openspot/spots ] || make dev-state >/dev/null
 app=$(sh scripts/probe-build.sh "$out/build" "$out/build.log")
 config="$PWD/.temp/openspot"
+export MallocLargeCache="$(plutil -extract LSEnvironment.MallocLargeCache raw "$app/Contents/Info.plist")"
 for run in $(seq "${1:-1}"); do
   "$app/Contents/MacOS/Openspot" --config "$config" --probe "$PWD/$out/runs/$run.txt" --probe-action memory >/dev/null 2>&1
 done

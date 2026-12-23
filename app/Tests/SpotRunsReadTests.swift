@@ -18,6 +18,75 @@ final class SpotRunsReadTests: SpotRunsCase {
         XCTAssertEqual(try String(contentsOfFile: path("runs"), encoding: .utf8), "run\n")
     }
 
+    private func long(_ first: String = "a") -> String {
+        "/usr/bin/awk 'BEGIN { print \"item=\(first)\\ntitle=First\\n\"; for (i = 0; i < 9000; i++) print \"item=row-\" i \"\\ntitle=A row with a long title \" i \"\\n\" }'"
+    }
+
+    func testALongListThatPrintsTheSameAgainIsReadOnceAndKeptOnce() async throws {
+        try script(toml: "places = ['card', 'search']", long())
+        let sheet = try sheet()
+        try await wait("the first answer") { sheet.list.shown.count == 9001 && !self.runs.isShowing }
+        let reads = log().count
+        let first = try XCTUnwrap(sheet.shownAnswer?.frame.items.withUnsafeBufferPointer(\.baseAddress))
+
+        _ = try self.sheet()
+        sheet.show(need: .change)
+        try await wait("the second answer") { self.log().count == reads + 1 && !self.runs.isShowing }
+
+        XCTAssertEqual(sheet.shownAnswer?.frame.items.withUnsafeBufferPointer(\.baseAddress), first)
+        XCTAssertEqual(sheet.list.all.withUnsafeBufferPointer(\.baseAddress), first)
+        XCTAssertEqual(sheet.list.shown.withUnsafeBufferPointer(\.baseAddress), first)
+    }
+
+    func testALongListThatPrintsAnotherRowOfTheSameLengthIsReadAgain() async throws {
+        try script(toml: "places = ['card', 'search']", long())
+        let sheet = try sheet()
+        sheet.show(need: .change)
+        try await wait("the first answer") { sheet.list.shown.first?.run == "a" && !self.runs.isShowing }
+
+        try script(toml: "places = ['card', 'search']", long("b"))
+        _ = try self.sheet()
+        sheet.show(need: .change)
+
+        try await wait("the new row") { sheet.list.shown.first?.run == "b" }
+    }
+
+    func testRowsOfTheSearchThatChangeWhileThePanelIsHiddenAreReadOnceWhenItOpens() async throws {
+        try script(toml: "places = ['card', 'search']", "echo run >> '\(path("runs"))'\nprintf 'item=a\\ntitle=A\\n'")
+        let sheet = try sheet()
+        let reads = { (try? String(contentsOfFile: self.path("runs"), encoding: .utf8)) ?? "" }
+        try await wait("the read ahead") { sheet.list.shown.count == 1 && !self.runs.isShowing }
+
+        runs.showSearchRows()
+        runs.showSearchRows()
+        XCTAssertFalse(runs.isShowing)
+        XCTAssertEqual(reads(), "run\n")
+
+        runs.panelOpened()
+        try await wait("the read of the open") { reads() == "run\nrun\n" && !self.runs.isShowing }
+        XCTAssertTrue(runs.staleSearchRows.isEmpty)
+    }
+
+    func testARowsReadThatACloseCutsIsReadAgainWhenThePanelOpens() async throws {
+        try script(toml: "places = ['card', 'search']", "echo run >> '\(path("runs"))'\n[ -f '\(path("slow"))' ] && exec /bin/sleep 60\nprintf 'item=a\\ntitle=A\\n'")
+        let sheet = try sheet()
+        let reads = { (try? String(contentsOfFile: self.path("runs"), encoding: .utf8)) ?? "" }
+        try await wait("the read ahead") { sheet.list.shown.count == 1 && !self.runs.isShowing }
+        runs.panelOpened()
+        FileManager.default.createFile(atPath: path("slow"), contents: nil)
+        runs.panelClosed()
+        runs.showSearchRows()
+        sheet.open {}
+        try await wait("the read of the sheet") { reads() == "run\nrun\n" }
+
+        sheet.close()
+        try await wait("the cut") { !self.runs.isShowing }
+        try FileManager.default.removeItem(atPath: path("slow"))
+        runs.panelOpened()
+
+        try await wait("the read again") { reads() == "run\nrun\nrun\n" && !self.runs.isShowing }
+    }
+
     func testAnOpenAfterAQuitStartsNoRead() throws {
         try script(toml: "[on]\n\"openspot.panel.open\" = true", "printf 'frame=\\ntitle=Read\\n'")
         _ = try sheet()

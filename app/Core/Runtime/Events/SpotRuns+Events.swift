@@ -45,12 +45,6 @@ extension SpotRuns {
         run.trigger(ShowEvent.event(EventName.spotInstall, value: nil).message(), key: EventName.spotInstall, install: keepsPanel ? .keep : .open)
     }
 
-    public func showOfferedItems() {
-        for run in byID.values where run.spot.showsOfferedItems {
-            run.showToEnd()
-        }
-    }
-
     public func woke() {
         raise(.wake)
     }
@@ -195,6 +189,7 @@ extension SpotRuns {
                 run.show(need: .moment, event: .panel)
             }
         }
+        showStaleSearchRows()
         byID.keys.filter(isOnPanel).forEach(want)
         byID.values.forEach { $0.settleScript() }
     }

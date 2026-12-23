@@ -438,7 +438,7 @@ final class AccessGrantTests: PanelCase {
     func testTheAskOpensWithNoFrameKeptFromTheLastWalk() async throws {
         try await wait("the marks") { self.waiting == ["standup", "agenda"] }
         model.press("standup")
-        try await wait("the first ask") { self.model.runsByID[self.ask]?.lastAnswer != nil }
+        try await wait("the first ask") { self.model.runsByID[self.ask]?.shownAnswer != nil }
         model.closeSheet(moving: false)
         try await wait("the walk ends") { self.model.grant == nil }
         try "#!/bin/sh\nsleep 30\n".writeScript(to: core.appendingPathComponent("openspot.spot/access.sh"), toml: "title = 'Ask'\nstarts = 'access'\nplaces = []\nuses = { spots = '' }\n\n\(TestSpot.sheet)")
@@ -447,7 +447,7 @@ final class AccessGrantTests: PanelCase {
         model.press("agenda")
 
         try await wait("the ask") { self.model.grant?.spot == "agenda" }
-        XCTAssertNil(model.runsByID[ask]?.lastAnswer)
+        XCTAssertNil(model.runsByID[ask]?.shownAnswer)
         XCTAssertNil(model.runsByID[ask]?.panel)
         model.closeSheet(moving: false)
     }

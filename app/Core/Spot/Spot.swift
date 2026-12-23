@@ -358,12 +358,12 @@ public struct Spot: Equatable, Sendable {
         self.triggers.events.contains(EventName.appLaunch)
     }
 
-    public var showsOfferedItems: Bool {
+    public var lendsSearchRows: Bool {
         self.showsRowsInSearch && !self.triggers.showsOnPanel && self.triggers.every == nil
     }
 
     public var showsInSheet: Bool {
-        self.triggers.opensSheet || self.showsOfferedItems
+        self.triggers.opensSheet || self.lendsSearchRows
     }
 
     public var takesHandlers: Bool {

@@ -267,7 +267,7 @@ final class ParkTests: PanelCase {
         XCTAssertTrue(model.handleKey(close))
         XCTAssertNil(model.openSheetID)
         XCTAssertEqual(model.runsByID["stays"]?.isParked, false)
-        XCTAssertNil(model.runsByID["stays"]?.answered)
+        XCTAssertNil(model.runsByID["stays"]?.shownAnswer?.time)
         reopen()
 
         XCTAssertNil(model.openSheetID)

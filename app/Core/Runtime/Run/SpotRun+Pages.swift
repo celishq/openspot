@@ -29,9 +29,7 @@ extension SpotRun {
         list = kept?.rows ?? ItemList(recent: rows.recent, search: rows.search, prompt: rows.prompt)
         panel = kept?.panel
         if let query = next.query { take(query: query) }
-        answered = nil
-        lastAnswer = nil
-        shownFrame = nil
+        dropAnswer()
         if showsSheet {
             show(need: .change, event: .sheet)
         } else if next.route == nil, runs.isPanelOpen {
@@ -53,7 +51,7 @@ extension SpotRun {
     private static let forInput = "openspot.for"
 
     func holdPageMotion(start: @escaping () -> Void) {
-        guard answered == nil else { return start() }
+        guard !hasAnswer else { return start() }
         runs.opening.holdMotion(of: spot.id, limited: true, start: start)
     }
 

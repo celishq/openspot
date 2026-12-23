@@ -59,8 +59,8 @@ extension SpotRun {
 
     func take(_ error: Error, of ask: Ask) {
         switch ask {
-        case .show(_, let reports, _, let tells):
-            answered = nil
+        case .show(_, let reports, _, let tells, _):
+            expireAnswer()
             list.loadFailed()
             changeReading { $0.markStale() }
             answerArrived()
@@ -84,7 +84,7 @@ extension SpotRun {
     }
 
     func scriptEnded() {
-        if !isParked { answered = nil }
+        if !isParked { expireAnswer() }
         list.stopLoading()
     }
 
@@ -114,15 +114,15 @@ extension SpotRun {
 
     func takeAnswer(_ lines: Frame, frame: String, to ask: Ask, keeping: String? = nil, answers: Bool = true) async {
         if case .answer(let query) = ask { return takeAnswers(lines.answers, to: query) }
-        if case .show = ask, !frame.isEmpty, frame == shownFrame, lines.parts.isEmpty, panel?.holdsParts != true, !list.hasFailed { return takeRepeat(lines, answers: answers) }
+        if case .show(_, _, _, _, let input) = ask, !frame.isEmpty, shownAnswer?.repeats(frame) == true, lines.parts.isEmpty, panel?.holdsParts != true, !list.hasFailed { return takeRepeat(lines, from: input, answers: answers) }
         let next: ItemList.Rows? = if case .show = ask { await newRows(lines.items, search: Self.search(of: lines, in: spot)) } else { nil }
-        lastAnswer = lines
-        shownFrame = if case .show = ask, !frame.isEmpty, frame.utf8.count <= Self.shownFrameLimit { frame } else { nil }
+        let mark: FrameMark? = if case .show = ask, !frame.isEmpty { FrameMark(frame) } else { nil }
+        shownAnswer = ShownAnswer(frame: lines, mark: mark, input: shownAnswer?.input, time: shownAnswer?.time)
         let hadRoom = !spot.shape.isEmpty
         spot = spot.taking(lines, shape: cardShape(besides: lines))
         switch ask {
-        case .show(let generation, _, let query, _):
-            if answers { answered = runs.clock.now() }
+        case .show(let generation, _, let query, _, let input):
+            if answers { renewAnswer(from: input) }
             if let form = ItemForm(output: lines) { return onReport(.form(form)) }
             if spot.showsState { takeState(lines, leaves: spot.shape.isEmpty && (hadRoom || leavingState != nil)) } else { takeHeader(lines) }
             takeValue(lines)
@@ -172,10 +172,8 @@ extension SpotRun {
         }
     }
 
-    private static let shownFrameLimit = 256 * 1024
-
-    private func takeRepeat(_ lines: Frame, answers: Bool) {
-        if answers { answered = runs.clock.now() }
+    private func takeRepeat(_ lines: Frame, from input: SearchRowsInput?, answers: Bool) {
+        if answers { renewAnswer(from: input) }
         takeValue(lines)
         let kept = selecting
         selecting = nil

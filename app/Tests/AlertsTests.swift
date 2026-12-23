@@ -65,7 +65,7 @@ final class AlertsTests: PanelCase {
         await model.reload()
         model.isShown = true
         model.panelWillShow()
-        try await wait("the alerts card") { self.run?.answered != nil }
+        try await wait("the alerts card") { self.run?.shownAnswer?.time != nil }
     }
 
     private func selectAlerts(pages count: Int) async throws {

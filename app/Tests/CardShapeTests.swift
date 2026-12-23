@@ -109,7 +109,7 @@ final class CardShapeTests: PanelCase {
         takeCalls()
         try await model.reloadOnPanel()
         model.panelWillShow()
-        try await wait("the empty card") { self.model.runsByID["kept"]?.answered != nil && self.placement(of: "after") != nil }
+        try await wait("the empty card") { self.model.runsByID["kept"]?.shownAnswer?.time != nil && self.placement(of: "after") != nil }
         XCTAssertNil(placement(of: "kept"))
         model.panelWillHide()
         model.panelDidHide()
