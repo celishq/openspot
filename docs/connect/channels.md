@@ -39,8 +39,9 @@ curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 - Several spots may take one channel. Each of them gets every message.
 - A regular expression in place of `true` picks the messages by their text, such as `"^Build "`.
 - Each message starts a run of its own, also while an earlier one goes on.
-- Openspot holds the first message until the person allows your spot to run by itself, as it holds a
-  [schedule](../react/on-a-schedule.md).
+- Openspot holds a message until the person allows a spot that takes it to run by itself, as it holds a
+  [schedule](../react/on-a-schedule.md). A spot allowed later doesn't get what another spot took.
+- A message comes again when Openspot quits before your run ends, so a run may see one twice, with the same version.
 - The log of your spot keeps no text of a message.
 
 [What each word gets](../reference/protocol.md#what-each-word-gets) lists the inputs.
@@ -48,10 +49,11 @@ curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 ## Answer a message
 
 A sender may wait for an answer with `?wait`. Its message then has `input.openspot.wait`, the time until which it waits.
-Answer it by its id, from that run or from a later press:
+Answer it by its id and its version, from that run or from a later press. The version is the `input.openspot.version` that came with
+the words people saw, so an answer never goes to words that changed since:
 
 ```sh norun
-openspot channel answer "$message" --text "approve"
+openspot channel answer "$message" --version "$version" --text "approve"
 ```
 
 The first answer counts. A later one fails and says that the message has its answer.

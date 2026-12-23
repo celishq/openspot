@@ -34,7 +34,8 @@ public struct ModelApp: RunningApp {
     }
 
     public func end(with change: StateChange) async -> Bool {
-        await MainActor.run {
+        if case .forget = change { await model.channels.removeAll() }
+        return await MainActor.run {
             model.changeAtQuit = change
             switch change {
             case .forget:

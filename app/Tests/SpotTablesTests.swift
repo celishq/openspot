@@ -84,7 +84,7 @@ final class SpotTablesTests: XCTestCase {
     func testASettingThatAsksForAHotkeyIsAFault() {
         XCTAssertEqual(
             fault(of: "title = 'T'\n[settings]\nkey = { type = 'hotkey', title = 'Shortcut' }"),
-            "Probe cannot load: spot.toml: [settings] key has an unknown type: hotkey. Use text, number, bool, date, duration, url, file, secret, choice, [item], or a list such as [text]."
+            "Probe cannot load: spot.toml: [settings] key has an unknown type: hotkey. Use text, number, bool, date, duration, url, file, secret, choice, [item], [channel], or a list such as [text]."
         )
         XCTAssertNil(fault(of: "title = 'T'\n[settings]\ntoken = { type = 'secret' }"))
     }
@@ -104,7 +104,7 @@ final class SpotTablesTests: XCTestCase {
     func testAPipeIsOnlyOneInputOrOutputOfAnAction() {
         XCTAssertEqual(
             fault(of: "title = 'T'\n[settings]\nfeed = 'pipe'"),
-            "Probe cannot load: spot.toml: [settings] feed has an unknown type: pipe. Use text, number, bool, date, duration, url, file, secret, choice, [item], or a list such as [text]."
+            "Probe cannot load: spot.toml: [settings] feed has an unknown type: pipe. Use text, number, bool, date, duration, url, file, secret, choice, [item], [channel], or a list such as [text]."
         )
         XCTAssertEqual(
             fault(of: "title = 'T'\n[actions.go]\ninputs.pictures = '[pipe]'"),

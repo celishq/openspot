@@ -144,7 +144,23 @@ function placed(alerts, alert) {
 
 /** Whether two alerts are one: from one place, with one id or one message. */
 function isSame(one, other) {
-  return one.channel === other.channel && (one.id === other.id || Boolean(one.messages?.some((message) => other.messages.includes(message))))
+  return one.channel === other.channel && (one.id === other.id || Boolean(one.messages?.some(({ id }) => sends(other, id))))
+}
+
+/** Whether an alert is of the message with the id. */
+function sends(alert, id) {
+  return Boolean(alert.messages?.some((message) => message.id === id))
+}
+
+/** Whether two alerts ask or tell the same, so that one answer fits both. */
+function saysSame(one, other) {
+  return ["title", "detail", "approve", "reject", "form", "view"].every((key) => one[key] === other[key])
+}
+
+/** The messages of an alert that takes the place of `old`: its own, after those that say the same. */
+function messagesOf(alert, old) {
+  const others = old.messages.filter(({ id }) => !sends(alert, id))
+  return saysSame(old, alert) ? [...others, ...alert.messages].slice(-senderLimit) : alert.messages
 }
 
 /** Puts an alert on the card, in place of the same one that waits, and gives it as it waits now. Its time is `lasts` seconds from
@@ -157,17 +173,19 @@ async function put(alert, lasts, from, env) {
     old = alerts.find((one) => isSame(one, alert))
     const sameKind = old && isAsk(old) === asks
     const due = lasts ? from + lasts * 1000 : sameKind ? old.due : from + (asks ? askTime : tellTime) * 1000
-    fresh = { ...alert, id: old?.id ?? alert.id, due }
-    if (old?.messages) fresh.messages = [...new Set([...old.messages, ...alert.messages])].slice(-senderLimit)
+    fresh = { ...alert, id: old?.id ?? alert.id, due, version: newID() }
+    if (old?.messages) fresh.messages = messagesOf(alert, old)
     if (sameKind) return alerts.map((one) => (one === old ? fresh : one))
     let room = alerts.filter((one) => one !== old)
     if (!old && room.length >= limit) {
-      const oldest = asks ? room.find((one) => !isAsk(one)) : undefined
+      const oldest = asks || alert.channel ? room.find((one) => !isAsk(one)) : undefined
       if (!oldest) throw new Error(`${limit} alerts already wait. Try again when one has left.`)
       room = room.filter((one) => one !== oldest)
     }
     return placed(room, fresh)
   })
+  const replaced = old?.messages?.filter(({ id }) => !sends(fresh, id)) ?? []
+  if (replaced.length && isAwaited(old)) await answerSenders({ ...old, messages: replaced }, { status: "closed" }, env)
   if (!old) {
     await remember(fresh, asks ? "Waiting" : null, "bell.badge", env)
     await notify(fresh, env)
@@ -243,8 +261,10 @@ function fieldLines(fields) {
   return Object.entries(fields || {}).map(([name, value]) => `${name}=${value}`).join("\n")
 }
 
-/** Tells the spots that bind Alerts how an alert ended. */
+/** Tells the spots that bind Alerts how an alert from this Mac ended. One from a channel stays out, since anyone with the address
+ * chooses its id. */
 async function announce(alert, answer, env) {
+  if (alert.channel) return
   await env.emit("answered", { id: alert.id, button: answer.button, status: answer.status, fields: fieldLines(answer.fields) }).catch(() => {})
 }
 
@@ -272,21 +292,29 @@ function lacksField(alert) {
   return alert.form ? openspot.blocks(alert.form).some((block) => block.field !== undefined && block.required === "true" && !alert.draft[block.field]) : false
 }
 
-/** The alert that a card's button names. */
+/** The alert that a card's button names, or none when its words changed since the button was drawn. */
 async function pressed(input, env) {
-  const key = input["openspot.item.data.alert"]
-  return (await waiting(env, Date.now())).find((alert) => keyOf(alert) === key)
+  const [key, version] = [input["openspot.item.data.alert"], input["openspot.item.data.version"]]
+  return (await waiting(env, Date.now())).find((alert) => keyOf(alert) === key && alert.version === version)
 }
 
 /** Ends an alert that still waits: it leaves the card, its answer goes to its waiting calls or to its senders, the spots that
  * bind Alerts hear it, and the Timeline says how it ended. An answer that comes too late counts for nothing. */
 async function end(alert, answer, words, env) {
-  const isIt = (one) => keyOf(one) === keyOf(alert)
-  const before = await changeAlerts(env, (alerts) => alerts.filter((one) => !isIt(one)))
-  if (!before.some(isIt)) return
+  const isIt = (one) => keyOf(one) === keyOf(alert) && one.version === alert.version
+  const goesAgain = isAwaited(alert) && answer.status !== "timeout"
+  const isEnded = await inTurn(async () => {
+    const alerts = await keptAlerts(env)
+    if (!alerts.some(isIt)) return false
+    if (goesAgain) await post(alert, answer, env)
+    await keep(env, alertsKey, alerts.filter((one) => !isIt(one)))
+    return true
+  })
+  if (!isEnded) return
   await dropDraft(alert, env)
   if (!alert.channel) settle(alert.id, answer)
-  if (isAwaited(alert) && !(await answerSenders(alert, answer, env))) return
+  if (goesAgain && !(await sendAll(alert, env))) return
+  if (isAwaited(alert) && !goesAgain) await answerSenders(alert, answer, env)
   await announce(alert, answer, env)
   await remember(alert, words, "bell", env)
 }
@@ -338,23 +366,29 @@ function read(text) {
 /** Shows the text that came to a channel as an alert. One that can't show answers its sender why, and says so on the card. */
 async function hear(input, env) {
   const now = Date.now()
-  const message = input["openspot.message"]
+  const [message, version] = [input["openspot.message"], input["openspot.version"]]
   const sent = Date.parse(input["openspot.sent"]) || now
   const wait = Date.parse(input["openspot.wait"])
-  const source = { channel: input["openspot.address"], from: input["openspot.channel"], messages: [message], waits: Boolean(wait), at: sent }
+  const source = { channel: input["openspot.address"], from: input["openspot.channel"], messages: [{ id: message, version }], waits: Boolean(wait), at: sent }
   const late = await dropAnswer(message, env)
   if (late) await refuse(late, "It changed before your answer arrived.", env)
   let found
   try {
     found = read(input["openspot.value"] || "")
   } catch (error) {
-    if (wait) await env.channel.answer(message, { text: lines({ error: error.message }) }).catch(() => {})
+    if (wait) await env.channel.answer(message, { version, text: lines({ error: error.message }) }).catch(() => {})
     found = { alert: { title: "An alert can't show", detail: error.message } }
     source.waits = false
   }
   const lasts = found.lasts ?? (wait ? Math.max(1, Math.round((wait - sent) / 1000)) : null)
   const alert = { ...found.alert, ...source, id: found.id || message }
-  if (sent + (lasts ?? (isAsk(alert) ? askTime : tellTime)) * 1000 > now) return put(alert, lasts, sent, env)
+  if (sent + (lasts ?? (isAsk(alert) ? askTime : tellTime)) * 1000 > now) {
+    try {
+      return await put(alert, lasts, sent, env)
+    } catch (error) {
+      return env.channel.answer(message, { version, text: lines({ error: error.message }) }).catch(() => {})
+    }
+  }
   if (isAwaited(alert)) await answerSenders(alert, { status: "timeout" }, env)
 }
 
@@ -364,8 +398,8 @@ async function forget(input, env) {
   await dropAnswer(message, env)
   let gone
   await changeAlerts(env, (alerts) => alerts.flatMap((alert) => {
-    if (!alert.messages?.includes(message)) return [alert]
-    const messages = alert.messages.filter((one) => one !== message)
+    if (!sends(alert, message)) return [alert]
+    const messages = alert.messages.filter(({ id }) => id !== message)
     if (messages.length) return [{ ...alert, messages }]
     gone = alert
     return []
@@ -402,37 +436,58 @@ async function dropAnswer(message, env) {
   return answer
 }
 
-/** Sends the answer of an alert to each of its senders, and tells whether the newest one can still get it. */
-async function answerSenders(alert, answer, env) {
-  const text = lines(answer.button ? { button: answer.button, ...answer.fields } : { status: answer.status })
-  const entry = { text, title: alert.title, from: alert.from, isPress: Boolean(answer.button), due: alert.due, pause: firstPause }
-  const isTimeout = answer.status === "timeout"
-  if (!isTimeout) await changeOutbox(env, (outbox) => ({ ...outbox, ...Object.fromEntries(alert.messages.map((message) => [message, entry])) }))
+/** The lines that answer the senders of an alert. */
+function answerLines(answer) {
+  return lines(answer.button ? { button: answer.button, ...answer.fields } : { status: answer.status })
+}
+
+/** Puts the answer to each message of an alert in the outbox, with a timer that sends it when Openspot quits before it went out. An
+ * answer whose time ran out leaves. */
+async function post(alert, answer, env) {
+  const entry = { text: answerLines(answer), title: alert.title, from: alert.from, isPress: Boolean(answer.button), due: alert.due, pause: firstPause }
+  const now = Date.now()
+  const others = Object.entries(await kept(env, outboxKey, {})).filter(([, { due }]) => due > now)
+  await keep(env, outboxKey, Object.fromEntries([...others, ...alert.messages.map(({ id, version }) => [id, { ...entry, version }])]))
+  for (const { id } of alert.messages) await env.timer.add(timeAt(now + firstPause * 1000), "send", { message: id })
+}
+
+/** Sends the answer in the outbox to each message of an alert, and tells whether the newest one can still get it. */
+async function sendAll(alert, env) {
   const newest = alert.messages.at(-1)
-  const sent = await Promise.all(alert.messages.map((message) => (isTimeout ? env.channel.answer(message, { text }).then(() => true, () => true) : send(message, env, message === newest))))
+  const sent = await Promise.all(alert.messages.map((message) => send(message.id, env, message === newest)))
   return sent.at(-1)
 }
 
+/** Tells each sender of an alert how it ended without an answer. */
+async function answerSenders(alert, answer, env) {
+  await Promise.all(alert.messages.map(({ id, version }) => env.channel.answer(id, { version, text: answerLines(answer) }).catch(() => {})))
+}
+
 /** Sends the answer to a message in the outbox, which leaves it once its sender has it or can't get it. An answer that can't
- * reach the server goes again later, until the time of its alert runs out. */
+ * reach the server stays for its timer. */
 async function send(message, env, says = true) {
   const answer = (await kept(env, outboxKey, {}))[message]
   if (!answer) return true
   try {
-    await env.channel.answer(message, { text: answer.text })
+    await env.channel.answer(message, { version: answer.version, text: answer.text })
   } catch (error) {
-    const at = Date.now() + answer.pause * 1000
-    if (error.cause === unreachedCode && at < answer.due) {
-      await changeOutbox(env, (outbox) => (outbox[message] ? { ...outbox, [message]: { ...answer, pause: Math.min(longestPause, answer.pause * 2) } } : outbox))
-      await env.timer.add(timeAt(at), "send", { message })
-      return true
-    }
+    if (error.cause === unreachedCode && Date.now() < answer.due) return true
     const isOpen = await dropAnswer(message, env)
     if (isOpen && says && answer.isPress) await refuse(answer, error.message.trim(), env)
     return !answer.isPress
   }
   await dropAnswer(message, env)
   return true
+}
+
+/** Sends the answer to a message again, after a timer for the next time, since Openspot may quit before this one goes out. */
+async function sendAgain(message, env) {
+  const answer = (await kept(env, outboxKey, {}))[message]
+  if (!answer) return
+  const pause = Math.min(longestPause, answer.pause * 2)
+  await changeOutbox(env, (outbox) => (outbox[message] ? { ...outbox, [message]: { ...answer, pause } } : outbox))
+  await env.timer.add(timeAt(Date.now() + pause * 1000), "send", { message })
+  await send(message, env)
 }
 
 /** Says why an answer wasn't sent. */
@@ -506,7 +561,7 @@ const dismissTitle = "Dismiss"
 
 /** What a button of an alert sends, and whether it is on the sheet. */
 function buttonData(alert, button, place) {
-  return { action: "choose", close: "false", "data.alert": alert.key, "data.button": button.id, "data.sheet": place.inSheet ? "true" : undefined }
+  return { action: "choose", close: "false", "data.alert": alert.key, "data.version": alert.version, "data.button": button.id, "data.sheet": place.inSheet ? "true" : undefined }
 }
 
 /** The button of an alert with a form where its fields don't show, which opens its page in place of the buttons that
@@ -764,7 +819,7 @@ export default {
     await forget(input, env)
   },
   async send(input, env) {
-    await send(input.message, env)
+    await sendAgain(input.message, env)
   },
   async add(input, env) {
     const { alert, lasts } = given(input)

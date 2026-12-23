@@ -4,11 +4,12 @@ struct ChannelLine: Sendable {
     static let pingPause = Duration.seconds(50)
     private static let subscription = "gifts"
     private static let ping = "ping"
+    private static let longestSend = Duration.seconds(20)
 
     let channel: Channel
     let clock: RunClock
 
-    func listen(ready: @escaping @Sendable () async -> Void, take: @escaping @Sendable (Gift) async -> Bool) async throws {
+    func listen(ready: @escaping @Sendable () async -> Void, take: @escaping @Sendable (Gift) async -> Task<Bool, Never>) async throws {
         try await connected(staysOpen: true) { socket in
             let card = try channel.card()
             try await socket.send(RelayFrame.post(card))
@@ -24,7 +25,8 @@ struct ChannelLine: Sendable {
                     while true {
                         switch try await socket.next() {
                         case .event(_, let event):
-                            if await take(Gift(event: event)) { try await socket.send(RelayFrame.post(channel.drop(event.id))) }
+                            let taking = await take(Gift(event: event))
+                            Task { if await taking.value { try await socket.send(RelayFrame.post(channel.drop(event.id))) } }
                         case .end: await ready()
                         case .answer(card.id, false, let words), .closed(_, let words): throw StoreFault.refused(words)
                         default: continue
@@ -38,6 +40,18 @@ struct ChannelLine: Sendable {
     }
 
     func publish(_ event: NostrEvent) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { try await send(event) }
+            group.addTask {
+                try await clock.sleep(Self.longestSend, nil)
+                throw SpotError.fault("\(channel.server) didn't answer in time.")
+            }
+            defer { group.cancelAll() }
+            try await group.next()
+        }
+    }
+
+    private func send(_ event: NostrEvent) async throws {
         try await connected { socket in
             try await socket.send(RelayFrame.post(event))
             while true {

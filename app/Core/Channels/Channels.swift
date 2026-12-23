@@ -6,16 +6,20 @@ import Observation
 public final class Channels {
     private static let firstPause: TimeInterval = 1
     private static let longestPause: TimeInterval = 60
+    private static let longestLeavingPause: TimeInterval = 3600
+    private static let shortestOpen: TimeInterval = 86_400
     private static let mostOpen = 500
     private static let unreachedCode: Int32 = 5
 
     public private(set) var all: [Channel] = []
     public private(set) var connected: Set<String> = []
-    @ObservationIgnored var deliver: (ChannelMessage) -> Bool = { _ in false }
+    @ObservationIgnored var deliver: (ChannelMessage) -> Task<Bool, Never>? = { _ in nil }
     @ObservationIgnored private let store: ChannelStore
     @ObservationIgnored private let file: KeptFile<[String: OpenMessage]>
     @ObservationIgnored private let clock: RunClock
     @ObservationIgnored private var open: [String: OpenMessage] = [:]
+    @ObservationIgnored private var delivering: Set<String> = []
+    @ObservationIgnored private var leaving: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var lines: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var held: Set<String> = []
 
@@ -32,18 +36,20 @@ public final class Channels {
     public func start() throws {
         open = file.read(or: [:]) ?? [:]
         try read()
-        all.forEach(connect)
+        all.forEach { connect($0) }
+        try store.leaving().forEach(leave)
     }
 
     public func stop() {
-        lines.values.forEach { $0.cancel() }
+        (Array(lines.values) + leaving.values).forEach { $0.cancel() }
         lines = [:]
+        leaving = [:]
         connected = []
     }
 
     func take(_ change: ChannelChange) {
         switch change {
-        case .wake: lines.keys.compactMap { id in all.first { $0.id == id } }.forEach(connect)
+        case .wake: lines.keys.compactMap { id in all.first { $0.id == id } }.forEach { connect($0) }
         case .takers: offerHeld()
         }
     }
@@ -52,7 +58,7 @@ public final class Channels {
         guard !held.isEmpty else { return }
         let channels = all.filter { held.contains($0.id) }
         held = []
-        channels.forEach(connect)
+        channels.forEach { connect($0) }
     }
 
     public func add(named name: String, server: String, keep: Int = Channel.usualKeep) async throws -> Channel {
@@ -67,7 +73,9 @@ public final class Channels {
     }
 
     func bring(back channel: Channel) throws {
-        try take(channel)
+        let left = leaving.removeValue(forKey: channel.id)
+        left?.cancel()
+        try take(channel, after: left)
     }
 
     public func change(_ id: String, name: String? = nil, keep: Int? = nil) throws {
@@ -77,20 +85,41 @@ public final class Channels {
 
     public func remove(_ id: String) throws {
         guard let channel = all.first(where: { $0.id == id }) else { return }
-        try store.remove(id)
+        try store.leave(id)
         all.removeAll { $0.id == id }
         lines.removeValue(forKey: id)?.cancel()
         if connected.contains(id) { connected.remove(id) }
         open = open.filter { $0.value.channel != id }
-        file.write(open)
-        let line = ChannelLine(channel: channel, clock: clock)
-        Task { try? await line.publish(channel.vanish()) }
+        writeOpen()
+        leave(channel)
     }
 
-    func answer(_ id: String, with text: String, among own: Set<String>? = nil) async throws {
+    func removeAll() async {
+        let gone = all.map { channel in Task { [clock] in try? await ChannelLine(channel: channel, clock: clock).publish(channel.vanish()) } }
+        for task in gone { await task.value }
+    }
+
+    private func leave(_ channel: Channel) {
+        leaving[channel.id] = Task { [weak self, clock] in
+            var pause = Self.firstPause
+            while !Task.isCancelled {
+                do {
+                    try await ChannelLine(channel: channel, clock: clock).publish(channel.vanish())
+                    guard !Task.isCancelled, let self else { return }
+                    try? store.remove(channel.id)
+                    return leaving[channel.id] = nil
+                } catch {}
+                try? await clock.sleep(.seconds(pause), .seconds(pause / 4))
+                pause = min(pause * 2, Self.longestLeavingPause)
+            }
+        }
+    }
+
+    func answer(_ id: String, version: String? = nil, with text: String, among own: Set<String>? = nil) async throws {
         guard let message = open[id], own?.contains(message.channel) ?? true, let channel = all.first(where: { $0.id == message.channel }) else {
             throw SpotError.failed(1, "Openspot has no message \(id). Its channel or its time is gone.")
         }
+        guard version ?? message.gift == message.gift else { throw ChannelRefusal("changed") }
         let gift = try Gift(text, from: channel.key, to: id, answering: message.gift, at: clock.now())
         do {
             try await ChannelLine(channel: channel, clock: clock).publish(gift.event)
@@ -101,18 +130,19 @@ public final class Channels {
         }
     }
 
-    private func take(_ channel: Channel) throws {
+    private func take(_ channel: Channel, after left: Task<Void, Never>? = nil) throws {
         try store.keep(channel)
         all = try store.read()
-        connect(channel)
+        connect(channel, after: left)
     }
 
-    private func connect(_ channel: Channel) {
+    private func connect(_ channel: Channel, after left: Task<Void, Never>? = nil) {
         lines[channel.id]?.cancel()
         let line = ChannelLine(channel: channel, clock: clock)
         let ready: @Sendable () async -> Void = { [weak self] in await self?.mark(channel.id, isConnected: true) }
-        let take: @Sendable (Gift) async -> Bool = { [weak self] in await self?.take($0, of: channel) ?? false }
+        let take: @Sendable (Gift) async -> Task<Bool, Never> = { [weak self] in await self?.take($0, of: channel) ?? Task { false } }
         lines[channel.id] = Task { [weak self, clock] in
+            await left?.value
             var pause = Self.firstPause
             while !Task.isCancelled {
                 let began = clock.now()
@@ -131,19 +161,42 @@ public final class Channels {
         if isConnected { connected.insert(id) } else { connected.remove(id) }
     }
 
-    private func take(_ gift: Gift, of channel: Channel) -> Bool {
+    private func take(_ gift: Gift, of channel: Channel) -> Task<Bool, Never> {
         let now = clock.now()
-        if let end = gift.expiration, end <= now { return true }
-        guard let opened = try? gift.opened(by: channel.key) else { return true }
-        if open[opened.sender]?.gift == gift.event.id { return true }
-        guard deliver(ChannelMessage(opened, in: channel.id, named: channel.name, expires: gift.expiration)) else {
-            held.insert(channel.id)
-            return false
+        let id = gift.event.id
+        if let end = gift.expiration, end <= now { return Task { true } }
+        guard let opened = try? gift.opened(by: channel.key) else { return Task { true } }
+        if open[opened.sender]?.gift == id {
+            let isTaken = !delivering.contains(id)
+            return Task { isTaken }
         }
+        let message = ChannelMessage(opened, version: id, in: channel.id, named: channel.name, expires: gift.expiration)
+        guard let delivery = deliver(message) else {
+            held.insert(channel.id)
+            return Task { false }
+        }
+        delivering.insert(id)
         open = open.filter { $0.value.until > now }
-        open[opened.sender] = OpenMessage(channel: channel.id, gift: gift.event.id, until: gift.expiration ?? now.addingTimeInterval(TimeInterval(channel.keep)))
+        let until = [gift.expiration, message.waitsUntil, now.addingTimeInterval(Self.shortestOpen)].compactMap(\.self).max() ?? now
+        open[opened.sender] = OpenMessage(channel: channel.id, gift: id, until: until)
         if open.count > Self.mostOpen, let oldest = open.min(by: { $0.value.until < $1.value.until }) { open[oldest.key] = nil }
-        file.write(open)
-        return true
+        return Task { [weak self] in
+            let isTaken = await delivery.value
+            self?.end(id, of: opened.sender, in: channel.id, isTaken: isTaken)
+            return isTaken
+        }
+    }
+
+    private func end(_ gift: String, of sender: String, in channel: String, isTaken: Bool) {
+        delivering.remove(gift)
+        if !isTaken, open[sender]?.gift == gift {
+            open[sender] = nil
+            held.insert(channel)
+        }
+        writeOpen()
+    }
+
+    private func writeOpen() {
+        file.write(open.filter { !delivering.contains($0.value.gift) })
     }
 }

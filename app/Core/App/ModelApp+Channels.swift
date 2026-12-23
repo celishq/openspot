@@ -15,7 +15,7 @@ extension ModelApp {
         try await model.drop(channel: id)
     }
 
-    public func answer(message id: String, with text: String, among channels: Set<String>?) async throws {
-        try await model.channels.answer(id, with: text, among: channels)
+    public func answer(message id: String, version: String?, with text: String, among channels: Set<String>?) async throws {
+        try await model.channels.answer(id, version: version, with: text, among: channels)
     }
 }

@@ -2,6 +2,7 @@ import Foundation
 
 public struct ChannelMessage: Equatable, Sendable {
     public let id: String
+    public let version: String
     public let channel: String
     public let channelName: String
     public let text: String
@@ -11,8 +12,9 @@ public struct ChannelMessage: Equatable, Sendable {
     public let isTakenBack: Bool
     let tags: [[String]]
 
-    init(_ message: GiftMessage, in channel: String, named channelName: String, expires: Date?) {
+    init(_ message: GiftMessage, version: String, in channel: String, named channelName: String, expires: Date?) {
         id = message.sender
+        self.version = version
         self.channel = channel
         self.channelName = channelName
         text = message.content
@@ -33,7 +35,7 @@ public struct ChannelMessage: Equatable, Sendable {
 
     var message: Message {
         let fields: [(String, String?)] = [
-            ("value", isTakenBack ? nil : text), ("message", id), ("channel", channelName), ("address", channel), ("sent", sent.formatted(.iso8601)),
+            ("value", isTakenBack ? nil : text), ("message", id), ("version", isTakenBack ? nil : version), ("channel", channelName), ("address", channel), ("sent", sent.formatted(.iso8601)),
             ("wait", waitsUntil?.formatted(.iso8601)), ("from", value(of: "from")), ("subject", value(of: "subject"))
         ]
         return Message(eventName, inputs: fields.compactMap { name, value in value.map { TextBlock.Field(key: "openspot.\(name)", value: $0) } })

@@ -27,7 +27,7 @@ public struct ScriptEntry: Equatable, Sendable {
         .init(name: "openspot.wait", type: ValueType(.date), isRequired: false), .init(name: "openspot.from", type: text, isRequired: false), .init(name: "openspot.subject", type: text, isRequired: false)
     ]
     private static let channels = [
-        EventName.channelMessage: ScriptEntry(name: EventName.channelMessage, inputs: [value] + channelInputs),
+        EventName.channelMessage: ScriptEntry(name: EventName.channelMessage, inputs: [value, .init(name: "openspot.version", type: text)] + channelInputs),
         EventName.channelRemove: ScriptEntry(name: EventName.channelRemove, inputs: channelInputs)
     ]
 

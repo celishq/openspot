@@ -416,7 +416,7 @@ public final class SpotsModel {
         self.runs.secrets = files.secrets
         self.runs.fetch = runs.fetch.sharing(files.fetch.choice)
         self.runs.onReport = { [weak self] id, report in self?.take(report, of: id) }
-        channels.deliver = { [weak runs] in runs?.deliver($0) ?? false }
+        channels.deliver = { [weak runs] in runs?.deliver($0) }
         self.runs.onChannelChange = { [weak channels] in channels?.take($0) }
         self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in

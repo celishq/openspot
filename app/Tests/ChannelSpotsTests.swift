@@ -19,7 +19,7 @@ final class ChannelSpotsTests: PanelCase {
     }
 
     private func message(_ text: String, kind: Int = 14) -> ChannelMessage {
-        ChannelMessage(GiftMessage(id: "1", kind: kind, sender: "s1", createdAt: 1_800_000_000, tags: [], content: text), in: address, named: "Codes", expires: nil)
+        ChannelMessage(GiftMessage(id: "1", kind: kind, sender: "s1", createdAt: 1_800_000_000, tags: [], content: text), version: "v1", in: address, named: "Codes", expires: nil)
     }
 
     private func review(_ names: String...) {
@@ -32,7 +32,9 @@ final class ChannelSpotsTests: PanelCase {
         try addSpot("other", picks: false)
         await model.reload()
         review("one", "two", "other")
-        XCTAssertTrue(model.runs.deliver(message("Your code is 482913")))
+        let delivery = try XCTUnwrap(model.runs.deliver(message("Your code is 482913")))
+        let isTaken = await delivery.value
+        XCTAssertTrue(isTaken)
         try await wait("both runs") { !self.log("one.log").isEmpty && !self.log("two.log").isEmpty }
         XCTAssertEqual(log("one.log"), ["openspot.channel.message|Your code is 482913|Codes"])
         XCTAssertEqual(log("two.log"), log("one.log"))
@@ -42,7 +44,7 @@ final class ChannelSpotsTests: PanelCase {
     func testAMessageThatNoSpotPickedIsNotTaken() async throws {
         try addSpot("other", picks: false)
         await model.reload()
-        XCTAssertFalse(model.runs.deliver(message("Hello")))
+        XCTAssertNil(model.runs.deliver(message("Hello")))
     }
 
     func testASpotThatLoadsLaterIsOfferedWhatWaits() async throws {
@@ -57,7 +59,7 @@ final class ChannelSpotsTests: PanelCase {
         try addSpot("one")
         await model.reload()
         review("one")
-        XCTAssertTrue(model.runs.deliver(message("", kind: 5)))
+        XCTAssertNotNil(model.runs.deliver(message("", kind: 5)))
         try await wait("the run") { !self.log("one.log").isEmpty }
         XCTAssertEqual(log("one.log"), ["openspot.channel.remove||Codes"])
     }
@@ -68,7 +70,7 @@ final class ChannelSpotsTests: PanelCase {
         review("one")
         var records: [CallLog.Record] = []
         model.runs.onCall = { records.append($0) }
-        XCTAssertTrue(model.runs.deliver(message("482913")))
+        XCTAssertNotNil(model.runs.deliver(message("482913")))
         try await wait("the record") { records.contains { $0.arguments == ["openspot.channel.message"] } }
         let record = try XCTUnwrap(records.first { $0.arguments == ["openspot.channel.message"] })
         XCTAssertNil(record.input)

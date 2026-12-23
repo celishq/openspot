@@ -101,7 +101,7 @@ export default {
 When Openspot starts again, the spot adds each ask that still matters, such as at `"openspot.panel.open"`. The same `id`
 never shows twice.
 
-The event gives these values:
+The event tells only of alerts from this Mac, not of one from a channel. It gives these values:
 
 - `id`: the alert's id.
 - `button`: the button you pressed, if any.
@@ -148,9 +148,9 @@ approve=Deploy' "$OPENSPOT_CHANNEL/$receipt"
 curl -X DELETE "$OPENSPOT_CHANNEL/$receipt"
 ```
 
-- An alert changes in place. It keeps the time it has left, unless you give a new `timeout`.
-- Without the receipt, give each alert an `id`. A new one with the same `id` takes the place of the one that waits, and
-  your answer goes to both senders.
+- An alert changes in place, and a press on its old words counts for nothing. It keeps the time it has left, unless you give a new `timeout`.
+- Without the receipt, give each alert an `id`. A new one with the same `id` takes the place of the one that waits. When both say the
+  same, your answer goes to both senders. Otherwise the older one ends with `status=closed`.
 - A program that waits for an alert you remove gets `status=closed`.
 - An alert that you already answered can't change or leave. The channel answers `409`, and the program still gets your answer.
 

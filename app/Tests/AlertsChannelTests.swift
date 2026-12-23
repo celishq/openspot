@@ -5,6 +5,7 @@ final class AlertsChannelTests: PanelCase {
     private var inbox: FakeInbox!
     private var channel: Channel!
     private let sender = try! AccountKey.random()
+    private var version = "v1"
 
     override var defaultConfig: URL? {
         Repo.root.appendingPathComponent("app/defaults.toml")
@@ -43,12 +44,12 @@ final class AlertsChannelTests: PanelCase {
 
     private func send(_ text: String, from key: AccountKey? = nil, waits: TimeInterval? = 600, kind: Int = 14, sent: Date = Date()) throws {
         let wait = waits.map { [["wait", String(Int(sent.addingTimeInterval($0).timeIntervalSince1970))]] } ?? []
-        let message = ChannelMessage(GiftMessage(id: UUID().uuidString, kind: kind, sender: (key ?? sender).publicKey, createdAt: Int(sent.timeIntervalSince1970), tags: wait, content: text), in: channel.id, named: channel.name, expires: nil)
-        XCTAssertTrue(model.runs.deliver(message))
+        let message = ChannelMessage(GiftMessage(id: UUID().uuidString, kind: kind, sender: (key ?? sender).publicKey, createdAt: Int(sent.timeIntervalSince1970), tags: wait, content: text), version: version, in: channel.id, named: channel.name, expires: nil)
+        XCTAssertNotNil(model.runs.deliver(message))
     }
 
     private func bring(_ text: String) throws {
-        _ = try inbox.bring(text, from: sender, to: channel, expires: Date().addingTimeInterval(600))
+        version = try inbox.bring(text, from: sender, to: channel, expires: Date().addingTimeInterval(600)).id
         model.channels.take(.wake)
     }
 
@@ -138,14 +139,50 @@ final class AlertsChannelTests: PanelCase {
         XCTAssertEqual(pages(), [id()])
     }
 
-    func testAnotherMessageWithTheSameIdTakesItsPlaceAndOneAnswerGoesToBothSenders() async throws {
+    private func bringTwo(_ titles: String...) async throws -> AccountKey {
         let other = try AccountKey.random()
-        for (key, title) in [(sender, "Deploy 1?"), (other, "Deploy 2?")] {
-            _ = try inbox.bring("title=\(title)\napprove=Deploy\nid=deploy", from: key, to: channel, expires: Date().addingTimeInterval(600))
+        for (key, title) in zip([sender, other], titles) {
+            let gift = try inbox.bring("title=\(title)\napprove=Deploy\nid=deploy", from: key, to: channel, expires: Date().addingTimeInterval(600))
             model.channels.take(.wake)
             try await wait(title) { self.value("title", of: "deploy") == title }
+            try await wait("the drop") { self.inbox.heard(kind: 5).contains { $0.value(of: "e") == gift.id } }
         }
         XCTAssertEqual(pages(), [id("deploy")])
+        return other
+    }
+
+    func testAnotherMessageWithTheSameIdAndOtherWordsClosesTheOneBefore() async throws {
+        let other = try await bringTwo("Deploy?", "Lunch?")
+        try await wait("the end of the first") { self.answers() == ["status=closed\n"] }
+
+        try await press("return", isCommand: true)
+
+        try await wait("the answer") { self.answers(to: other) == ["button=approve\n"] }
+        XCTAssertEqual(answers(), ["status=closed\n"])
+    }
+
+    func testAPressOnTheOldWordsOfAnAlertCountsForNothing() async throws {
+        try bring(deploy)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        let inputs = [("alert", id()), ("version", "earlier"), ("button", "approve")].map { TextBlock.Field(key: "openspot.item.data.\($0.0)", value: $0.1) }
+        let ended = expectation(description: "the end of the press")
+        run?.trigger(Message("choose", inputs: inputs), key: "press") { _ in ended.fulfill() }
+        await fulfillment(of: [ended])
+        XCTAssertEqual(pages(), [id()])
+        XCTAssertEqual(answers(), [])
+    }
+
+    func testAnAskThatFindsNoRoomAnswersWhy() async throws {
+        for count in 0..<20 { try send("title=Ask \(count)?\napprove=Yes", from: try .random()) }
+        try await wait("each ask") { self.pages().count == 20 }
+
+        try bring("title=One more?\napprove=Yes")
+
+        try await wait("the answer") { self.answers().first?.hasPrefix("error=20 alerts already wait.") == true }
+    }
+
+    func testTwoMessagesThatSayTheSameShareOneAnswer() async throws {
+        let other = try await bringTwo("Deploy?", "Deploy?")
 
         try await press("return", isCommand: true)
 

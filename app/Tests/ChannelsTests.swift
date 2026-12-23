@@ -36,7 +36,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
     func testAMessageReachesItsTakerAndThenLeavesTheServer() async throws {
         let channel = try await addedChannel()
         var taken: [ChannelMessage] = []
-        channels.deliver = { taken.append($0); return true }
+        channels.deliver = { taken.append($0); return Task { true } }
         let sender = try AccountKey.random()
         let gift = try bring("Your code is 482913", from: sender, to: channel)
         channels.take(.wake)
@@ -72,7 +72,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
         let channel = try await addedChannel()
         var offers = 0
         var isTaken = false
-        channels.deliver = { _ in offers += 1; return isTaken }
+        channels.deliver = { _ in offers += 1; return isTaken ? Task { true } : nil }
         _ = try bring("Hello", from: .random(), to: channel)
         channels.take(.wake)
         try await wait("the first offer") { offers == 1 }
@@ -83,10 +83,91 @@ final class ChannelsTests: XCTestCase, FolderCase {
         XCTAssertEqual(offers, 2)
     }
 
+    func testAMessageWhoseRunStoppedStaysOnTheServerAndComesAgain() async throws {
+        let channel = try await addedChannel()
+        let sender = try AccountKey.random()
+        var offers = 0
+        channels.deliver = { _ in
+            offers += 1
+            let isTaken = offers > 1
+            return Task { isTaken }
+        }
+        _ = try bring("Hello", from: sender, to: channel)
+        channels.take(.wake)
+        try await wait("the first offer") { offers == 1 }
+        try await wait("the end of the first run") {
+            self.channels.take(.takers)
+            return offers == 2
+        }
+        try await wait("the drop") { !self.heard(kind: 5).isEmpty }
+        XCTAssertEqual(offers, 2)
+    }
+
+    func testAMessageIsNotKeptAsTakenBeforeItsRunEnds() async throws {
+        let channel = try await addedChannel()
+        let (ends, feed) = AsyncStream.makeStream(of: Void.self)
+        var offers = 0
+        channels.deliver = { _ in offers += 1; return Task { for await _ in ends { return true }; return false } }
+        _ = try bring("Hello", from: .random(), to: channel)
+        channels.take(.wake)
+        try await wait("the offer") { offers == 1 }
+        let again = Channels(store: ChannelStore(own: folder), file: folder.appendingPathComponent("open.json"), clock: RunClock())
+        var laterOffers = 0
+        again.deliver = { _ in laterOffers += 1; return Task { true } }
+        try again.start()
+        try await wait("the offer after a launch") { laterOffers == 1 }
+        again.stop()
+        feed.yield()
+        feed.finish()
+    }
+
+    func testAnAnswerToEarlierWordsFails() async throws {
+        let channel = try await addedChannel()
+        var versions: [String] = []
+        channels.deliver = { versions.append($0.version); return Task { true } }
+        let sender = try AccountKey.random()
+        _ = try bring("Deploy 412?", from: sender, to: channel)
+        channels.take(.wake)
+        try await wait("the first words") { versions.count == 1 }
+        _ = try bring("Deploy 413?", from: sender, to: channel)
+        channels.take(.wake)
+        try await wait("the new words") { versions.count >= 2 }
+        do {
+            try await channels.answer(sender.publicKey, version: versions[0], with: "button=approve")
+            XCTFail("the answer was taken")
+        } catch {
+            XCTAssertEqual(error as? ChannelRefusal, ChannelRefusal("changed"))
+        }
+        XCTAssertEqual(heard(kind: 1059), [])
+    }
+
+    func testAChannelRemovedWhileTheServerIsAwayGoesAfterALaunch() async throws {
+        let store = ChannelStore(own: folder)
+        let channel = Channel(key: try .random(), name: "Codes", server: try XCTUnwrap(inbox.server), keep: 600)
+        try store.keep(channel)
+        try store.leave(channel.id)
+        XCTAssertEqual(try store.read(), [])
+
+        try channels.start()
+
+        XCTAssertEqual(channels.all, [])
+        try await wait("the vanish") { self.heard(kind: 62).count == 1 }
+        try await wait("the empty store") { (try? ChannelStore(own: self.folder).leaving())?.isEmpty == true }
+    }
+
+    func testAChannelThatComesBackAtOnceStays() async throws {
+        let channel = try await addedChannel()
+        try channels.remove(channel.id)
+        try channels.bring(back: channel)
+        try await wait("the line") { self.channels.connected.contains(channel.id) }
+        XCTAssertEqual(try ChannelStore(own: folder).read().map(\.id), [channel.id])
+        XCTAssertEqual(try ChannelStore(own: folder).leaving(), [])
+    }
+
     func testAnExpiredMessageReachesNoSpot() async throws {
         let channel = try await addedChannel()
         var offers = 0
-        channels.deliver = { _ in offers += 1; return true }
+        channels.deliver = { _ in offers += 1; return Task { true } }
         _ = try bring("Old", from: .random(), to: channel, expires: Date().addingTimeInterval(-1))
         channels.take(.wake)
         try await wait("the drop") { self.heard(kind: 5).count == 1 }
@@ -95,7 +176,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
 
     func testAnAnswerIsAGiftToTheSenderThatNamesTheMessage() async throws {
         let channel = try await addedChannel()
-        channels.deliver = { _ in true }
+        channels.deliver = { _ in Task { true } }
         let sender = try AccountKey.random()
         let gift = try bring("Deploy?", from: sender, to: channel)
         channels.take(.wake)
@@ -108,7 +189,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
 
     func testAnAnswerThatComesTooLateSaysWhy() async throws {
         let channel = try await addedChannel()
-        channels.deliver = { _ in true }
+        channels.deliver = { _ in Task { true } }
         let sender = try AccountKey.random()
         _ = try bring("Deploy?", from: sender, to: channel)
         channels.take(.wake)
@@ -124,7 +205,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
 
     func testASpotAnswersOnlyAMessageOfItsOwnChannels() async throws {
         let channel = try await addedChannel()
-        channels.deliver = { _ in true }
+        channels.deliver = { _ in Task { true } }
         let sender = try AccountKey.random()
         _ = try bring("Deploy?", from: sender, to: channel)
         channels.take(.wake)

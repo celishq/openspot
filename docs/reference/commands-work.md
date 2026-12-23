@@ -285,11 +285,12 @@ Its address stops, what waits there goes, and each spot that took it loses it.
 
 ## channel answer
 
-`openspot channel answer <message> [--text <words>]`
+`openspot channel answer <message> [--version <version>] [--text <words>]`
 
-Needs no use. Fails in a read. A spot answers only a message of a channel that people picked for it.
+Needs no use. Fails in a read. Any spot can run it.
 
-Gives the sender the text, or stdin without `--text`. It ends with code 1 and says why when the message has an answer, changed,
+Gives the sender the text, or stdin without `--text`. A spot answers only a message of a channel that people picked for it. `--version` is
+the `input.openspot.version` of the words you answer, so an answer to earlier words fails. It ends with code 1 and says why when the message has an answer, changed,
 was taken back or ran out of time, and with code 5 when it can't reach the server. See [Answer a message](../connect/channels.md#answer-a-message).
 
 </details>

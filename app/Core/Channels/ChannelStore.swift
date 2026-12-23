@@ -2,7 +2,7 @@ import Foundation
 
 public struct ChannelStore: Sendable {
     private enum Field {
-        static let name = "name", key = "key", server = "server", keep = "keep"
+        static let name = "name", key = "key", server = "server", keep = "keep", isLeaving = "leaving"
     }
 
     private let secrets: SecretStore
@@ -12,7 +12,19 @@ public struct ChannelStore: Sendable {
     }
 
     func read() throws -> [Channel] {
-        try secrets.read().values.compactMap(Self.channel).sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
+        try channels { $0[Field.isLeaving] == nil }.sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
+    }
+
+    func leaving() throws -> [Channel] {
+        try channels { $0[Field.isLeaving] != nil }
+    }
+
+    func leave(_ id: String) throws {
+        try secrets.change { $0[id]?[Field.isLeaving] = "true" }
+    }
+
+    func forget() throws {
+        try secrets.forget()
     }
 
     func keep(_ channel: Channel) throws {
@@ -21,6 +33,10 @@ public struct ChannelStore: Sendable {
 
     func remove(_ id: String) throws {
         try secrets.change { $0[id] = nil }
+    }
+
+    private func channels(where fits: ([String: String]) -> Bool) throws -> [Channel] {
+        try secrets.read().values.filter(fits).compactMap(Self.channel)
     }
 
     private static func channel(_ fields: [String: String]) -> Channel? {

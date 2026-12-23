@@ -51,7 +51,7 @@ public protocol RunningApp: Sendable {
     func channels() async -> [Channel]
     func addChannel(named name: String, server: String, keep: Int) async throws -> String
     func removeChannel(_ id: String) async throws
-    func answer(message id: String, with text: String, among channels: Set<String>?) async throws
+    func answer(message id: String, version: String?, with text: String, among channels: Set<String>?) async throws
 }
 
 extension RunningApp {
@@ -65,7 +65,7 @@ extension RunningApp {
 
     public func removeChannel(_ id: String) async throws {}
 
-    public func answer(message id: String, with text: String, among channels: Set<String>?) async throws {}
+    public func answer(message id: String, version: String?, with text: String, among channels: Set<String>?) async throws {}
 
     public func prepareSwitch() async -> [String: OpenWork] {
         [:]
