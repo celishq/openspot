@@ -72,19 +72,20 @@ async function syncAsks(releases, env) {
   }
 }
 
-/** Signs the verdict on a release, marks its row and takes its ask away. */
+/** Signs the verdict on a release, takes its ask away and gives the list with its row marked. */
 async function judge(event, verdict, env, reason) {
   const release = (await proposed(env)).find((one) => one.event === event)
   if (verdict === "approved") await env.store.approve(event)
   else await env.store.reject(event, reason)
   if (release) await env.cache.set(judgedKey, JSON.stringify([...(await kept(judgedKey, env)), { ...release, verdict }]))
   await env.alerts.remove({ id: event }).catch(() => {})
+  return frame(env, { asks: false })
 }
 
-/** The form that asks for the reason of an action. */
-function reasonForm(action, title) {
+/** The form that asks for the reason of an action, and what it says while the action runs. */
+function reasonForm(action, title, wait) {
   return [
-    { form: action, title },
+    { form: action, title, wait },
     { field: "reason", title: "Reason", placeholder: "Why, for the author", required: "true" },
   ]
 }
@@ -100,10 +101,10 @@ async function frame(env, { asks }) {
     { frame: "", detail: releases.length ? `${releases.length} waiting` : "Nothing waiting", class: "gap-inner" },
     { number: "count", value: String(releases.length), title: "Waiting", class: "menubar:flex" },
     { box: "items", role: "list" },
-    { button: "approve", parent: "items", title: "Approve", shortcut: "cmd+return" },
-    { button: "reject", parent: "items", title: "Reject", shortcut: "cmd+backspace" },
+    { button: "approve", parent: "items", title: "Approve", shortcut: "cmd+return", wait: "Approving", close: "false" },
+    { button: "reject", parent: "items", title: "Reject", shortcut: "cmd+backspace", close: "false" },
     { button: "reveal", parent: "items", title: "Show in Finder", shortcut: "cmd+shift+r" },
-    { button: "remove", parent: "items", title: "Remove from Store" },
+    { button: "remove", parent: "items", title: "Remove from Store", close: "false" },
     ...rows.map((release) => ({ item: release.event, parent: "items", title: nameOf(release), detail: `${ageOf(release)} · ${originOf(release)}`, icon: "shippingbox", ...marks[release.verdict], hides: "remove" })),
     ...store.filter((spot) => spot.store).map((spot) => ({ item: spot.id, parent: "items", title: spot.name, detail: "In the Store", icon: "bag", hides: ["approve", "reject", "reveal"] })),
   ]
@@ -130,14 +131,14 @@ export default {
     await env.store.open(input["openspot.item"])
   },
   async approve(input, env) {
-    await judge(input["openspot.item"], "approved", env)
+    return judge(input["openspot.item"], "approved", env)
   },
   async reject(input, env) {
-    if (!input.reason) return reasonForm("reject", "Reject")
-    await judge(input["openspot.item"], "rejected", env, input.reason)
+    if (!input.reason) return reasonForm("reject", "Reject", "Rejecting")
+    return judge(input["openspot.item"], "rejected", env, input.reason)
   },
   async remove(input, env) {
-    if (!input.reason) return reasonForm("remove", "Remove from Store")
+    if (!input.reason) return reasonForm("remove", "Remove from Store", "Removing")
     await env.store.remove(input["openspot.item"], input.reason)
   },
   async reveal(input, env) {

@@ -247,6 +247,20 @@ final class ReviewQueueSpotTests: PanelCase {
         XCTAssertNil(reopened.first { $0.value("item") == cups.id })
     }
 
+    func testAVerdictSaysWhatItDoesKeepsThePanelOpenAndAnswersWithItsMark() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+
+        let buttons = try await rows().filter { ["approve", "reject", "remove"].contains($0.value("button")) }
+        let form = try await queue("reject", ["openspot.item": cups.id]).flatMap(ItemForm.init(output:))
+        let approved = try await queue("approve", ["openspot.item": cups.id])
+
+        XCTAssertEqual(buttons.map { $0.value("close") }, ["false", "false", "false"])
+        XCTAssertEqual(buttons.first?.value("wait"), "Approving")
+        XCTAssertEqual(form?.wait, "Rejecting")
+        XCTAssertEqual(approved?.items.first { $0.run == cups.id }?.picture, .symbol("checkmark.circle"))
+    }
+
     func testTheSheetListsEachSpotOfTheStoreUnderTheReleases() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
