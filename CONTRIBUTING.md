@@ -4,8 +4,9 @@ Fixes and new spots are welcome. For a large change, open an issue first.
 
 ## Add a spot
 
-Add one spot folder, with its `spot.toml` and scripts, to [`core`](core). [How Openspot works](SPOTS.md) shows how, one
-goal at a time. Its reference gives every rule.
+Add one spot folder to [`store`](store). The Store offers it, and the app doesn't ship it. [`core`](core) holds only the
+spots that come with the app. [How Openspot works](SPOTS.md) shows how to write one, and
+[the conventions](core/AGENTS.md) say what a spot of this repo keeps to.
 
 ## Change the app
 
@@ -21,24 +22,24 @@ open Openspot.xcodeproj
 A Debug build keeps its spots and config in `.temp/openspot`, so it doesn't change yours. To reset them, run
 `make dev-state`.
 
-Each `make` target builds into `.temp/dd` of its checkout, so the Debug app is
-`.temp/dd/Build/Products/Debug/Openspot Nightly.app`, and a removed worktree takes its build with it. `make help` lists
-the targets. To build the Debug app and open it, run `make run`, and to quit it, run `make quit`.
+To build the Debug app and open it, run `make run`, and to quit it, run `make quit`. The app is
+`.temp/dd/Build/Products/Debug/Openspot Nightly.app` of your checkout. `make help` lists the other targets.
 
-To try the app as fast as a release, without a release, run `make preview`. It builds the Debug app as optimized as a
-release, into `.temp/preview`, and opens it. It keeps the name, the permissions and the state of the Debug app, so it
-doesn't change your installed Openspot, and only one of the two runs at a time. It talks to the production store and
-registry; `make preview TO=local` talks to the local ones. `make build` and `make run` take `TO` too.
+To try the app as fast as a release, run `make preview`. It builds an optimized app into `.temp/preview` and opens it, with
+the name, the permissions and the state of the Debug app, so only one of the two runs at a time. It talks to the
+production store and registry; `make preview TO=local` talks to the local ones. `make build` and `make run` take `TO`
+too.
 
 A Debug build is signed ad hoc, so macOS asks again for each permission after every build. To keep your permissions
 across builds, run `make dev-sign` once. It signs the build with your Apple Development certificate. To take all the
 permissions back, run `make dev-revoke`.
 
 The default store is a relay store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
-at `http://localhost:8788`, asks the handle registry at `http://localhost:8789`, and sends Alerts to the API at
-`http://localhost:8792`. A release build reads `relay.openspot.sh`, `openspot.sh` and `api.openspot.sh`. For each address,
-`OPENSPOT_RELAY`, `OPENSPOT_BLOSSOM` or `OPENSPOT_REGISTRIES` wins over the config, which wins over the build.
-[Choose the servers of Openspot](docs/use/change-settings.md#choose-the-servers-of-openspot) says how to change the config.
+at `http://localhost:8788`, asks the handle registry at `http://localhost:8789`, and makes its channels on the API at
+`http://localhost:8792`. A release build uses `relay.openspot.sh`, `blossom.openspot.sh`, `openspot.sh` and
+`api.openspot.sh`. The config wins over the build, and `OPENSPOT_RELAY`, `OPENSPOT_BLOSSOM` and `OPENSPOT_REGISTRIES` win
+over the config. No variable sets the API.
+[Servers](docs/reference/config.md#servers) says how to change the config.
 
 `store/` holds the source of the spots the project publishes. To publish each of them to the local store, which also
 fills it for a test, sign in a test account with `make account AS=alice`, then run:
@@ -47,9 +48,8 @@ fills it for a test, sign in a test account with `make account AS=alice`, then r
 make store-publish TO=local
 ```
 
-It quits the Debug app, builds it for that store, then signs and publishes each spot with `openspot spot publish --store`.
-It prints one line for each spot, keeps each spot's output in `.temp/publish-store`, and fails if any spot fails. The
-Debug app asks for Touch ID to sign. `TO=production` publishes to the production store with the installed app, as its
+It quits the Debug app, builds it for that store, then signs and publishes each spot, after Touch ID. It prints one line
+for each spot, keeps each spot's output in `.temp/publish-store`, and fails if any spot fails. `TO=production` publishes to the production store with the installed app, as its
 account, with no build, and publishes nothing when the signature of a spot in `store/` is missing or out of date. Sign
 them first with `make store-sign TO=production`, and commit the result.
 

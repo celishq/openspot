@@ -1,0 +1,27 @@
+id = "agenda"
+main = "agenda.sh"
+title = "Agenda"
+icon = "calendar"
+detail = "Your events and reminders"
+places = ["card", "menubar"]
+
+[uses]
+calendar = "Reads your events."
+reminders = "Reads your reminders."
+clipboard = "Copies the link of a call."
+
+[on]
+"openspot.panel.open" = true
+"openspot.sheet.text" = true
+"openspot.calendar.change" = { days = 3 }
+"openspot.reminders.change" = { days = 3 }
+skip-while-hidden = ["openspot.calendar.change", "openspot.reminders.change"]
+
+[settings]
+calendars = { type = "text", icon = "calendar" }
+
+[actions.calendars]
+
+[actions.join]
+
+[actions.copy]

@@ -29,6 +29,10 @@ public struct CommandVerb: Sendable {
         return rule
     }
 
+    var takesDryRun: Bool {
+        slots.contains { $0.option == CommandForm.dryRunWord }
+    }
+
     func matches(_ rest: [String]) -> Bool {
         rest.count >= words.count && Array(rest.prefix(words.count)) == words
     }

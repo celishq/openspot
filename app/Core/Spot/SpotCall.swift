@@ -28,7 +28,7 @@ public enum SpotCall: NounCall {
     private static let window = "opens a window"
 
     static let noun = CommandNoun("spot", verbs: [
-        CommandVerb("new", "<name> [--from kind]", rule: CallRule(use: .spots, used: "wrote a new spot")) { words in
+        CommandVerb("new", "<name> [--from <kind>]", rule: CallRule(use: .spots, used: "wrote a new spot")) { words in
             guard let fit = words.fit, fit.rest.count == 1, let starter = fit.value("--from").map({ NewSpot(rawValue: $0) }) ?? .button else { return nil }
             return Self.new(name: fit.rest[0], starter: starter)
         },
@@ -43,7 +43,7 @@ public enum SpotCall: NounCall {
         },
         CommandVerb("log", "<id>", rule: CallRule(use: .spots, used: "read the calls of a spot")) { $0.one.map(Self.log) },
         CommandVerb(
-            "stats", "[--days n] [--spot id] [--by version] [--json | --openmetrics]") { $0.fit.flatMap(stats) },
+            "stats", "[--days <n>] [--spot <id>] [--by version] [--json | --openmetrics]") { $0.fit.flatMap(stats) },
         CommandVerb(
             "list", "[--core] [--json]") { words in
             words.fit.flatMap { $0.rest.isEmpty ? Self.list(core: $0.has("--core"), form: $0.form) : nil }

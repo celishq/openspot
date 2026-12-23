@@ -3,78 +3,7 @@
 Your spot reaches the Mac, such as the clipboard, the screen or a timer, through the `openspot` command. You can try
 each call by hand in Terminal.
 
-The examples on this page come from Dates, a spot that lists today's date in three forms and copies the one you press.
-Each section shows only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
-
-## Change the Mac from an action
-
-Use a command that changes the Mac, such as `clipboard copy`, when people press something. Dates names the use in its
-`spot.toml`, with why it needs it:
-
-```toml
-[uses]
-clipboard = "Copies the date you pick."
-```
-
-People see that reason before your spot runs. When they press a date, `press` reads it with `value`, from the
-[shell helper](../reference/protocol.md#the-shell-helper), copies it and says so:
-
-```sh part
-press)
-  date=$(value openspot.item)
-  printf %s "$date" | openspot clipboard copy
-  openspot notify "Copied $date"
-  ;;
-```
-
-![Dates: three items, 2026-11-23, 23 Nov 2026 and 23/11/2026](../images/dates-list.png)
-
-When you press 2026-11-23, it's on your clipboard, and a notification says Copied 2026-11-23.
-
-`clipboard copy` works only in an act, such as `press`. In a read, such as `show`, it fails.
-[The words](../reference/protocol.md#the-words) gives the mode of each word.
-
-## Tell people
-
-`openspot notify` reaches people even when the panel is closed, such as from a schedule, and it works in a read too. It
-takes words:
-
-```sh
-openspot notify "Copied the date"
-```
-
-It also takes a frame on stdin, with the same lines that `show` prints.
-[A notification](../reference/commands-show.md#a-notification) has its flags and rules.
-
-## Find the command you need
-
-Each use lets your spot run one family of commands, such as `clipboard` or `timer`;
-[The table of uses](../reference/spot-toml.md#uses) lists them. To see the verbs of a family,
-run `openspot help` with its name:
-
-```sh
-openspot help screen
-```
-
-[`[uses]`](../reference/spot-toml.md#uses) says what each use does.
-
-## Ask for a permission of macOS
-
-Some commands also need a permission that macOS gives Openspot, such as Accessibility for
-`clipboard paste`. People allow it in Settings.
-[The table of uses](../reference/spot-toml.md#uses) lists them all.
-
-## Know what your spot can't reach
-
-Without the use `network`, your spot can't reach the network. It reads and writes only
-its own folder, its [data folder](../remember/data.md), the temp folders, what people give it and the folders of
-[`files`](../remember/settings.md#reach-only-some-folders). [The sandbox](../reference/sandbox.md) says what else
-it holds.
-
-## The whole spot
-
-<details>
-<summary>Dates</summary>
+Dates lists today's date in three forms, and copies the one you press.
 
 `dates.spot/spot.toml`:
 
@@ -106,9 +35,51 @@ case "$1" in
 esac
 ```
 
-</details>
+![Dates: three items, 2026-11-23, 23 Nov 2026 and 23/11/2026](../images/dates-list.png)
+
+`[uses]` names each family of commands your spot calls, with why it needs it. People see that reason before your spot runs.
+
+A command that changes the Mac, such as `clipboard copy`, works only in an act, such as `press`. In a
+[read](../reference/protocol.md#the-words), such as `show`, it fails.
+
+## Find the command you need
+
+[The table of uses](../reference/spot-toml.md#uses) lists each family, and the permission that macOS asks people for. To see
+the verbs of one, run `openspot help` with its name:
+
+```sh
+openspot help screen
+```
+
+For example, `openspot screen shot` takes a [screenshot](../reference/screen-capture.md), and `openspot browser open` opens
+a page. When only one action needs a use, such as `paste`, give it to [that action](../reference/spot-toml.md#actionsid), so
+the rest of your spot works without it.
+
+## Tell people
+
+`openspot notify` reaches people even when the panel is closed, such as from a schedule, and it works in a read too:
+
+```sh
+openspot notify "Copied the date"
+```
+
+[A notification](../reference/commands-show.md#a-notification) has its flags, such as an action that a click runs.
+
+## Reach only some folders
+
+Your spot reads and writes its own folder, its [data folder](../remember/data.md), the temp folders and what people give it.
+When it must reach others, such as caches it cleans, name them in `files`:
+
+```toml
+title = "Junk"
+files = ["~/Library/Caches/Homebrew", "~/.npm/_cacache"]
+```
+
+People see these folders when they add your spot, and only they change the list, in its Settings. Your spot gets each one
+as a [`setting.files=`](../reference/spot-toml.md#files) line. [The sandbox](../reference/sandbox.md) says what else your spot
+can reach.
 
 ## See also
 
-- [Talk to other spots](other-spots.md) calls the actions of another spot.
+- [Fetch from the web](the-web.md) names the sites your spot reaches.
 - [The openspot command](../reference/commands.md) lists every command.

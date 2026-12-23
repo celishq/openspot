@@ -238,6 +238,48 @@ final class SettingsBookTests: PanelCase {
         XCTAssertEqual(Set(keys.map(\.item)), Set(shortcuts.map(\.item)))
     }
 
+    private func scriptUpdates() throws {
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/updates.sh"), toml: "title = 'Updates'\n[actions.update]\ntitle = 'Update'")
+    }
+
+    func testAClickOnAFoundKeyOfASpotOfTheAppOpensTheKeyboardPageAtItsRow() async throws {
+        try scriptUpdates()
+        await read()
+        model.openHub(at: .settings)
+        model.searchHub("update")
+
+        model.choose(["openspot/updates/key.update"])
+
+        XCTAssertEqual(model.hub.picked, "openspot/updates/key.update")
+        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(book.target, "openspot/updates/key.update")
+        XCTAssertTrue(book.keyboardPage.app.contains { $0.item == "openspot/updates/key.update" })
+        model.choose(["openspot:general"])
+        XCTAssertFalse(book.keyboardPage.app.contains { $0.item == "openspot/updates/key.update" })
+    }
+
+    func testAWayInToAKeyOfASpotOfTheAppLandsOnTheKeyboardPage() async throws {
+        try scriptUpdates()
+        await read()
+
+        try land("row/openspot/updates/key.update")
+
+        XCTAssertEqual(book.page, .top(.keyboard))
+        XCTAssertEqual(book.target, "openspot/updates/key.update")
+    }
+
+    func testTheSearchLeavesOutARowThatNoPageShows() async throws {
+        try scriptUpdates()
+        try script("cups", toml: "title = 'Cups'", "")
+        await read()
+
+        let found = book.index.rows(matching: SearchQuery(text: "alias"), count: .max).rows.map(\.item)
+
+        XCTAssertNotNil(book.rows.row("openspot/updates/alias"))
+        XCTAssertTrue(found.contains("cups/alias"))
+        XCTAssertFalse(found.contains("openspot/updates/alias"))
+    }
+
     func testAPointAtAKeyOfTheMapMarksItsRowAndStaysOnTheKeyboardPage() async throws {
         try script("cups", toml: "title = 'Cups'\n[actions.fill]\ntitle = 'Fill'", "")
         await read()

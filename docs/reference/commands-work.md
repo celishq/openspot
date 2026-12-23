@@ -15,8 +15,23 @@ openspot clipboard read --within 2m
 | `selection`  | Prints what is selected.                |
 | `attachment` | Puts a value in the field.              |
 | `clipboard`  | Copies, pastes and reads the clipboard. |
-| `date`       | Reads a date from words.                |
-| `channel`    | Lists your channels, and answers a message. |
+
+## What each command needs
+
+| Command                    | Use              | In a read | Who      |
+| -------------------------- | ---------------- | --------- | -------- |
+| `front app`                | `context`        | Works     | Any spot |
+| `browser tab`              | `context`        | Works     | Any spot |
+| `browser tabs`             | `context`        | Works     | Any spot |
+| `browser page`             | `context`        | Works     | Any spot |
+| `selection read`           | `context`        | Works     | Any spot |
+| `browser open`             | `browser`        | Fails     | Any spot |
+| `browser close`            | `browser`        | Fails     | Any spot |
+| `attachment add`           | `attachment`     | Works     | Any spot |
+| `attachment add clipboard` | `attachment`     | Works     | Any spot |
+| `clipboard copy`           | `clipboard`      | Fails     | Any spot |
+| `clipboard paste`          | `paste`          | Fails     | Any spot |
+| `clipboard read`           | `clipboard-read` | Works     | Any spot |
 
 <details>
 <summary><code>front app</code> — Prints the app in front of Openspot.</summary>
@@ -25,11 +40,8 @@ openspot clipboard read --within 2m
 
 `openspot front app`
 
-Needs `context`. Works in a read. Any spot can run it.
-
-Prints the `app=` bundle ID, `name=` and `path=` of the app in front of Openspot, or nothing.
-
-- It fails in `show` while Openspot may not read it yet. So do `browser tab`, `browser tabs` and `selection read`.
+It prints the `app=` bundle ID, `name=` and `path=` of the app, or nothing. In `show`, it fails while Openspot may not
+read the app yet. So do `browser tab`, `browser tabs` and `selection read`.
 
 </details>
 
@@ -40,9 +52,7 @@ Prints the `app=` bundle ID, `name=` and `path=` of the app in front of Openspot
 
 `openspot browser tab <app>`
 
-Needs `context`. Works in a read. Any spot can run it.
-
-Prints the `url=`, `title=` and `app=` of the front tab of the browser, or nothing when it is not running.
+It prints the tab's `url=`, `title=` and `app=`, or nothing when the browser isn't running.
 
 </details>
 
@@ -53,11 +63,8 @@ Prints the `url=`, `title=` and `app=` of the front tab of the browser, or nothi
 
 `openspot browser tabs <app>`
 
-Needs `context`. Works in a read. Any spot can run it.
-
-Prints a record for each tab of each window of the browser.
-
-- Each has `url=`, `title=`, `window=` (1 is the front window), `index=`, `active=` and `app=`.
+Each tab of each window is a record with `url=`, `title=`, `window=` (1 is the front window), `index=`, `active=` and
+`app=`.
 
 </details>
 
@@ -68,10 +75,8 @@ Prints a record for each tab of each window of the browser.
 
 `openspot browser page <url> [--html]`
 
-Needs `context`. Works in a read. Any spot can run it.
-
-Prints the `url=`, `title=` and `app=` of the open tab that shows the page, in any browser, or with `--html` the HTML
-of its page. It prints nothing when no tab shows it.
+It prints the `url=`, `title=` and `app=` of the open tab that shows the page, in any browser, or nothing when no tab
+does. `--html` prints the HTML of its page instead.
 
 </details>
 
@@ -82,12 +87,8 @@ of its page. It prints nothing when no tab shows it.
 
 `openspot selection read <app>`
 
-Needs `context`. Works in a read. Any spot can run it.
-
-Prints what is selected in the app, and its `app=`: a `file=` for each file selected in Finder, or the `text=`
-selected in another app.
-
-- It prints nothing when the app is not running or has no selection.
+It prints the `app=`, and a `file=` for each file selected in Finder, or the `text=` selected in another app. It prints
+nothing when the app isn't running or has no selection.
 
 </details>
 
@@ -98,9 +99,7 @@ selected in another app.
 
 `openspot browser open <url> [--app <app>]`
 
-Needs `browser`. Fails in a read. Any spot can run it.
-
-Opens a page in the browser, or in the default browser. A spot that lists its sites in
+Without `--app`, it opens the page in the default browser. A spot that lists its sites in
 [`[uses.browser]`](spot-toml.md#usesbrowser) opens only their pages.
 
 </details>
@@ -112,10 +111,7 @@ Opens a page in the browser, or in the default browser. A spot that lists its si
 
 `openspot browser close <app> [--url <url>]`
 
-Needs `browser`. Fails in a read. Any spot can run it.
-
-Closes the front tab of the browser's front window, with `--url` only while it shows the page, and prints
-`closed=true` or `false`.
+It prints `closed=true` or `closed=false`. With `--url`, it closes the front tab only while it shows that page.
 
 </details>
 
@@ -124,35 +120,31 @@ Closes the front tab of the browser's front window, with `--url` only while it s
 
 ## attachment add
 
-`openspot attachment add [--id <id>] [--for <time>] <kind>=<value>... [title=<words>] [app=<app>] [icon=<icon>]`
+`openspot attachment add [--id <id>] [--for <time>] [<key>=<value>...]`
 
-Needs `attachment`. Works in a read. Any spot can run it.
+It works in `show` and `openspot.attachment.pick`. [Put what people work on in the field](../connect/a-source.md) shows
+it at work.
 
-Puts a value in the panel's field as an [attachment](../connect/a-source.md#give-a-value).
+| Key                      | Holds                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `file=`, `url=`, `text=` | The value. `file=` once for each file makes one attachment.                                                                                                                                            |
+| `title=`                 | The words under the field.                                                                                                                                                                             |
+| `app=`                   | The app whose icon the attachment shows.                                                                                                                                                               |
+| `icon=`                  | An [`icon`](spot-toml.md#icon). Without one, the attachment shows the spot's `icon` when that's an image file, then the icon of the app in front when the value comes from it, then the spot's symbol. |
 
-- It works in `show` and `openspot.attachment.pick`.
-- `file=`, `url=` or `text=` is the value. Give `file=` once for each file; several make one attachment.
-- `title=` is the words under the field. `app=` is the app whose icon the attachment shows. `icon=` is as
-  [`icon`](spot-toml.md#icon) in `spot.toml`.
-- With no arguments, it reads the same lines on stdin, as `browser tab` prints them. No value there adds nothing.
+- With no keys, it reads the same lines on stdin, as `browser tab` prints them. No value there adds nothing.
 - Blocks on stdin after the value are what the attachment holds, drawn under the field in two lines with the
   [`attachments:`](classes.md#prefixes) prefix. Only `text`, `number` and `picture` blocks may follow a first block of
   frame keys, such as `class`. Another kind fails with exit code 2.
-- `--id` names the attachment, so a later add with that id replaces it. Without it, the id comes from the value, so the
-  same value stays one attachment.
-- `--for`, such as `90` or `2m`, keeps it that long, across opens, even while the panel shows. With none, it lasts until
-  the panel closes. Files gives each new file the rest of its 2 minutes.
-- The attachment shows the value's `icon=`. Without one, it shows the spot's `icon` when that's an image file, then the
-  icon of the app in front when the value comes from it, then the spot's symbol.
-- An attachment shows only when some spot has an item for it, and a source runs only when some spot has an item for
-  some kind.
-- While a source runs `openspot.attachment.pick`, or `show` on `openspot.panel.open`, the field says
-  `Reading <app>…`. When it adds nothing, the field says `Nothing to attach from <app>`.
-- When the run fails, or gives no answer in 3 seconds by default, the field says why. While the field is empty, the
-  first item is the fix: the `link=` of its `error=` or of a failed `openspot` command, such as Allow Automation, or
-  else Open Settings at the source's page. The next Tab reads again.
-- People hide a source's attachment in its Settings, or with `openspot setting set --spot <id> attachment false`;
-  `true` shows it again. A hidden source runs nothing when the panel opens, and its spot stays on.
+- `--id` names the attachment, so a later add with that id replaces it. Without it, the same value stays one attachment.
+- `--for`, such as `90` or `2m`, keeps it that long, across opens, even while the panel shows. Without it, it lasts until the panel closes.
+- An attachment shows only when some spot has an item for it, and a source runs only when some spot has an item for some
+  kind.
+- While a source runs, the field says `Reading <app>…`, and `Nothing to attach from <app>` when it adds nothing. When
+  the run fails, or gives no answer in 3 seconds by default, the field says why. While the field is empty, the first
+  item is the fix: the `link=` of the failure, or else Open Settings at the source's page. The next Tab reads again.
+- `openspot setting set --spot <id> attachment false` hides a source's attachment, as its Settings do. The source then
+  runs nothing when the panel opens, and its spot stays on.
 
 </details>
 
@@ -163,9 +155,13 @@ Puts a value in the panel's field as an [attachment](../connect/a-source.md#give
 
 `openspot attachment add clipboard [--within <age>]`
 
-Needs `attachment`. Works in a read. Any spot can run it.
+It also needs `clipboard-read`. `--within` takes only a copy that Openspot first saw within the age, such as `90` or
+`2m`.
 
-Puts the [clipboard](#the-clipboard) in the field as an attachment. It also needs `clipboard`.
+- It adds nothing for a password or a one-time code.
+- The attachment keeps the first million characters of a text. The spot that takes it gets the whole text, read at the
+  hand-on, when an image is saved to a file too.
+- When your spot's timeline holds the copy before it, within the same age, that copy shows as a second attachment.
 
 </details>
 
@@ -176,15 +172,12 @@ Puts the [clipboard](#the-clipboard) in the field as an attachment. It also need
 
 `openspot clipboard copy [file] [--text <words>] [--secret]`
 
-Needs `clipboard`. Fails in a read. Any spot can run it.
+It copies the file as Finder does, the words of `--text`, or stdin.
 
-Copies the file as Finder does, the words of `--text`, or stdin.
-
-Stdin that holds a PNG, JPEG, HEIC or TIFF copies as a picture, which pastes into an app such as Preview. Other bytes
-copy as text, and empty stdin copies nothing.
-
-`--secret` copies words, such as a sign-in code, that no clipboard history and no other device keeps. After a minute the clipboard
-takes back what it held before, unless something else was copied since.
+- Stdin that holds a PNG, JPEG, HEIC or TIFF copies as a picture. Other bytes copy as text, and empty stdin copies
+  nothing.
+- `--secret` copies words, such as a sign-in code, that no clipboard history and no other device keeps. After a minute
+  the clipboard takes back what it held before, unless something else was copied since.
 
 </details>
 
@@ -195,13 +188,9 @@ takes back what it held before, unless something else was copied since.
 
 `openspot clipboard paste [file] [--text <words>]`
 
-Needs `paste`. Fails in a read. Any spot can run it.
-
-Pastes the clipboard into the front app, or into the app that was in front when Openspot showed.
-
-- It never pastes into Openspot.
-- With a file or `--text`, it pastes that instead, marked so that no clipboard history keeps it, then puts back what
-  the clipboard held.
+It pastes into the app in front, or the one that was in front when Openspot showed, and never into Openspot. A file,
+`--text` or the text on stdin, as `-`, is pasted in place of the clipboard: no clipboard history keeps it, and the
+clipboard then takes back what it held.
 
 </details>
 
@@ -212,101 +201,9 @@ Pastes the clipboard into the front app, or into the app that was in front when 
 
 `openspot clipboard read [--within <age>] [--blocks]`
 
-Needs `clipboard-read`. Works in a read. Any spot can run it.
-
-Prints the text on the clipboard.
-
-- `--blocks` prints the copy as `timeline add` takes it: `text=`, `url=` or `file=` once for each file, with `app=`
-  and `icon=`.
-
-</details>
-
-<details>
-<summary><code>date read</code> — Prints the date that words name.</summary>
-
-## date read
-
-`openspot date read [--morning h:mm] [--evening h:mm] [--later hours] [--weekend saturday|sunday] [words...]`
-
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the weekend`, `3 days ago` or
-`morgen 15:00`, as `item`, `time` and `at` in ISO 8601.
-
-- `item` is `yyyy-MM-dd`, with `HH:mm` in the zone of the Mac when the words name a time.
-- A day with no time comes at the morning.
-- Six or eight digits are a date in the order of the region.
-- `--morning` (8:00) and `--evening` (19:00) set those times, `--later` (3) the hours that `later` waits, and
-  `--weekend` (saturday) the day the weekend starts.
-- With no words, it reads each line of stdin and prints a block for each, with `words=`.
-- It prints nothing when the words are more than a date.
-
-</details>
-
-<details>
-<summary><code>channel list</code> — Lists your channels.</summary>
-
-## channel list
-
-`openspot channel list`
-
-Needs no use. Works in a read. Any spot can run it.
-
-Prints an `item` for each channel, whose id is its address, with `title`, `web`, the address to send to, and `keep`, how many
-seconds a message waits. A spot sees only the channels that people picked for it.
-
-</details>
-
-<details>
-<summary><code>channel add</code> — Adds a channel.</summary>
-
-## channel add
-
-`openspot channel add <name> [--keep <age>]`
-
-Needs no use. Fails in a read. Only you can run it.
-
-Makes the channel on the server and prints it as `channel list` does. `--keep` takes 1 minute to 7 days, such as `10m`. Without
-it, a message waits for a day.
-
-</details>
-
-<details>
-<summary><code>channel remove</code> — Removes a channel.</summary>
-
-## channel remove
-
-`openspot channel remove <channel>`
-
-Needs no use. Fails in a read. Only you can run it.
-
-Its address stops, what waits there goes, and each spot that took it loses it.
-
-</details>
-
-<details>
-<summary><code>channel answer</code> — Answers a message.</summary>
-
-## channel answer
-
-`openspot channel answer <message> [--version <version>] [--text <words>] [--quiet]`
-
-Needs no use. Fails in a read. Any spot can run it.
-
-Gives the sender the text, or stdin without `--text`. A spot answers only a message of a channel that people picked for it. `--version` is
-the `input.openspot.version` of the words you answer, so an answer to earlier words fails. It ends with code 1 and says why when the message has an answer, changed
-or is gone. Otherwise Openspot keeps the answer and sends it until it arrives, also after a restart. When it comes too late, a
-notification says so, except with `--quiet`. See [Answer a message](../connect/channels.md#answer-a-message).
-
-</details>
-
-## The clipboard
-
 - `--within` takes only a copy that Openspot first saw within the age, such as `90`, `2m`, `1h` or `1d`.
-- `--blocks` saves an image to a file that your spot can read, and `app=` and `icon=` name the app in front at the
-  copy.
-- `--blocks` prints nothing for a password, a one-time code or a text over 25 MB.
-- `attachment add clipboard` adds nothing for a password or a one-time code.
-- Its attachment keeps the first million characters of a text. The spot that takes it gets the whole text, read at the
-  hand-on, when an image is saved to a file too.
-- When your spot's timeline holds the copy before it, within the same age, that copy shows as a second attachment.
+- `--blocks` prints the copy as `timeline add` takes it: `text=`, `url=`, or `file=` once for each file, with the `app=`
+  in front at the copy and its `icon=`. It saves an image to a file that your spot can read, and prints nothing for a
+  password, a one-time code or a text over 25 MB.
+
+</details>

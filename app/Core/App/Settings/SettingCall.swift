@@ -20,26 +20,26 @@ public enum SettingCall: NounCall {
     case alias(spot: String, word: String?)
 
     static let noun = CommandNoun("setting", verbs: [
-        CommandVerb("get", "[--spot id] <key>") { words in
+        CommandVerb("get", "[--spot <id>] <key>") { words in
             pair(words, sets: false) { spot, key, _ in Self.get(spot: spot, key: key) }
         },
         CommandVerb(
-            "set", "[--spot id] <key> [value]") { words in
+            "set", "[--spot <id>] <key> [value]") { words in
             pair(words, sets: true) { spot, key, value in reserved(spot, key, value, isInShow: words.isInShow) ?? Self.set(spot: spot, key: key, value: value) }
         },
         CommandVerb(
-            "remove", "[--spot id] <key>",
+            "remove", "[--spot <id>] <key>",
             rule: CallRule(use: .spots, used: "removed a setting", inShow: .changes("removes a setting"), onlyPerson: "cannot remove a setting. Only you can, in Settings or with `openspot setting remove` in Terminal.")
         ) { words in
             pair(words, sets: false) { spot, key, _ in removedKey(spot, key) ?? Self.remove(spot: spot, key: key) }
         },
         CommandVerb(
-            "list", "[--spot id] [--json]",
+            "list", "[--spot <id>] [--json]",
             rule: CallRule(use: .spots, used: "read the settings of each spot")
         ) { words in
             words.form.map { Self.list(spot: words.fit?.value(CallWords.spotWord), form: $0) }
         },
-        CommandVerb("change", "[--spot id] <key>", rule: CallRule(inShow: .changes("opens a form"), flags: .needsApp)) { words in
+        CommandVerb("change", "[--spot <id>] <key>", rule: CallRule(inShow: .changes("opens a form"), flags: .needsApp)) { words in
             pair(words, sets: false) { spot, key, _ in Self.change(spot: spot, key: key) }
         }
     ], loose: { verb, rest, caller in

@@ -32,8 +32,8 @@ extension ClipboardCall {
             }
         case .paste(let given?):
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard paste") }
-            return CommandAnswer.work { [folder = context.folder] in
-                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, stdin: DataStream()), runs: runs)
+            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
+                try await Clipboard(board: try Mac.part(mac, "clipboard")).paste(await Self.value(of: given, in: folder, stdin: stdin), runs: runs)
                 return ""
             }
         case .read(nil, false):

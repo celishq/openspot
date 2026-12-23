@@ -7,7 +7,7 @@ enum LinkCall: NounCall {
 
     static let noun = CommandNoun("link", verbs: [
         CommandVerb(
-            "read", "[--cached] [--wait seconds] <url>...",
+            "read", "[--cached] [--wait <seconds>] <url>...",
             rule: CallRule(use: .network, used: "read a link")
         ) { words in
             guard let fit = words.fit, !fit.rest.isEmpty else { return nil }

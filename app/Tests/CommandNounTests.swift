@@ -95,7 +95,7 @@ final class CommandNounTests: XCTestCase {
     func testEachVerbThatReachesTheKeyRefusesACallerThatHoldsNoKey() async throws {
         for noun in CommandNoun.all {
             for verb in noun.verbs where verb.rule.flags.contains(.reachesKey) {
-                let arguments = [noun.name] + verb.words + (verb.form == "on|off" ? ["off"] : ["<id>", "<handle>"].contains(verb.form) ? ["x"] : [])
+                let arguments = [noun.name] + verb.words + (verb.form == "<on|off>" ? ["off"] : ["<id>", "<handle>"].contains(verb.form) ? ["x"] : [])
                 for caller in [nil, spot(uses: [.account])] {
                     let answer = try await ask(arguments, from: caller)
                     XCTAssertEqual(answer.errors, "Only Openspot's own spots can reach your account key.\n", arguments.joined(separator: " "))
@@ -120,10 +120,9 @@ final class CommandNounTests: XCTestCase {
     func testEachVerbOfTheTableIsInTheUsageAndParsesItsOwnForm() {
         for noun in CommandNoun.all {
             for verb in noun.shown {
-                let form = verb.form.replacingOccurrences(of: "<size>", with: "wide").replacingOccurrences(of: "<mark>", with: "new").replacingOccurrences(of: #"\[[^\]]*\]"#, with: "", options: .regularExpression)
+                let form = verb.form.replacingOccurrences(of: "<size>", with: "wide").replacingOccurrences(of: "<on|off>", with: "on").replacingOccurrences(of: "<mark>", with: "new").replacingOccurrences(of: #"\[[^\]]*\]"#, with: "", options: .regularExpression)
                     .replacingOccurrences(of: #"<[^>]*>"#, with: "x", options: .regularExpression)
                     .replacingOccurrences(of: "...", with: "")
-                    .replacingOccurrences(of: "on|off", with: "on")
                     .replacingOccurrences(of: "frame", with: "0 0 1 1")
                 let arguments = [noun.name] + verb.words + form.split(separator: " ").map(String.init)
                 let call = CommandLineCall(arguments: arguments, spot: "own")

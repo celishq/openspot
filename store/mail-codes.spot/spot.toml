@@ -31,3 +31,6 @@ icon = "doc.on.doc"
 [actions.confirm]
 
 [actions.erase]
+
+[authors]
+anastasiianahaiska = "e5a38e79913312af40f17334d4fec0fcdbfeee76e853d89e699f98ea9e34d7ef"

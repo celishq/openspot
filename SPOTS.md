@@ -15,18 +15,21 @@ and the program prints what to show.
 ## Show
 
 - [Show a list](docs/show/a-list.md): items people search and press, such as your newest downloads.
-- [Show a value on the card](docs/show/the-card.md): a line or a block right on the panel, without a press.
+- [Show a value at a glance](docs/show/the-card.md): a line or a block on the card or in the menu bar, without a press.
 - [Lay out a sheet](docs/show/a-layout.md): blocks in rows and columns, with a list beside them.
 - [Peek at an item](docs/show/peek.md): a quick preview of the selected item.
+- [Show people how to start](docs/show/how-to-start.md): a guide in an empty sheet, and a first run after an install.
 
 ## Act
 
 - [Run an action by name](docs/act/actions.md): a named act that people, agents and other spots can run.
 - [Ask for details in a form](docs/act/forms.md): the values an action needs before it runs.
+- [Let people add actions](docs/act/add-actions.md): actions that people make, each with its own shortcut.
 
 ## Remember
 
 - [Settings people choose](docs/remember/settings.md): values and secrets people set once.
+- [Keep a list in Settings](docs/remember/a-list-in-settings.md): a list your spot makes, with + and − under it.
 - [Keep your own data](docs/remember/data.md): files your spot keeps between runs.
 - [Keep a copy that goes old](docs/remember/cache.md): a value you fetched, until it's too old.
 - [Keep a timeline](docs/remember/timeline.md): entries people can search later.
@@ -43,8 +46,9 @@ and the program prints what to show.
 - [Talk to other spots](docs/connect/other-spots.md): call their actions, and hear their events.
 - [Attach what people work on](docs/connect/attachments.md): a link, words or files handed to your spot.
 - [Put what people work on in the field](docs/connect/a-source.md): a source spot that gives the front tab, a file or a copy.
-- [Fetch from the web](docs/connect/the-web.md): read a page or an API.
+- [Fetch from the web](docs/connect/the-web.md): read a page or an API, from the sites you name.
 - [Take text from anywhere](docs/connect/channels.md): a private address whose messages come to your spot.
+- [Send an alert](docs/connect/send-alerts.md): a question or a note on the panel, from an agent, a script or a server.
 
 ## Go further
 
@@ -73,10 +77,11 @@ and the program prints what to show.
   - [Build and check](docs/reference/commands-build.md)
   - [Calendar and Reminders](docs/reference/calendar-and-reminders.md)
   - [Screen capture](docs/reference/screen-capture.md)
-  - [Timeline and sessions](docs/reference/timeline-and-sessions.md)
   - [Spot stats](docs/reference/spot-stats.md)
 - [The .spot file](docs/reference/spot-file.md)
 - [The sandbox](docs/reference/sandbox.md)
+- [config.toml](docs/reference/config.md)
+- [The keys of a theme](docs/reference/theme-keys.md)
 
 ## The model
 

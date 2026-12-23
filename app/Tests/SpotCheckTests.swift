@@ -80,9 +80,9 @@ final class SpotCheckTests: XCTestCase {
     }
 
     func testASpotThatSendsAnAppleEventFromTheSandboxIsAFault() async throws {
-        try "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("music"), toml: "main = 'music.sh'")
+        try "#!/bin/sh\nexit 0\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("music"), toml: "main = 'music.sh'")
         try "#!/bin/sh\nosascript -e 'return 2 + 2'\n".writeScript(to: folder.spotFile("sum"), toml: "main = 'sum.sh'")
-        try "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("player"), toml: "main = 'player.sh'\nuses = { full-access = '' }")
+        try "#!/bin/sh\nexit 0\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("player"), toml: "main = 'player.sh'\nuses = { full-access = '' }")
 
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
@@ -243,6 +243,14 @@ final class SpotCheckTests: XCTestCase {
         let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
         XCTAssertEqual(findings.map(\.fault), ["toast", "link", "select", "push", "push.title", "push.spot", "push.replace", "pop"].map { "the root has an unknown key: \($0)" })
+    }
+
+    func testTheLinkOfAnErrorIsAKeyThatACheckKnows() async throws {
+        try "#!/bin/sh\nprintf 'error=Allow it.\\nlink=https://a.b\\n'\n".writeScript(to: folder.spotFile("fix"), toml: "")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertFalse(findings.map(\.fault).contains { $0.contains("unknown key") }, "\(findings.map(\.fault))")
     }
 
     func testABlockThatStartsWithAnEffectIsAnItemThatACheckCannotRead() async throws {

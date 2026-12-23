@@ -11,12 +11,12 @@ extension SettingsBook {
         rowsRead?.cancel()
         rowsRead = Task { [weak self] in
             guard let rows = try? await api.settingRows(), !Task.isCancelled else { return }
-            self?.take(rows: rows)
+            self?.take(search: rows)
         }
     }
 
-    func take(rows: [SettingRow]) {
-        let items = rows.filter { !isPress($0) }.map { row in
+    func take(search rows: SettingRows) {
+        let items = rows.shown.filter { !isPress($0) }.map { row in
             SpotItem(title: row.title, subtitle: row.detail, run: row.item, picture: Icon(text: row.icon), place: row.name)
         }
         guard items != searchRows.all else { return }

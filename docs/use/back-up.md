@@ -1,52 +1,32 @@
 # Back up Openspot and move it to another Mac
 
-A backup is a copy of your settings, your spots and what they keep. Keep one to fall back on, or restore it on another
-Mac.
+A backup is a copy of your settings, your spots and what they keep. It leaves out your secrets, your clipboard history and your
+account.
 
-A backup leaves out your secrets, your clipboard history and the logs. Your account comes along by itself, since its key
-syncs through iCloud Keychain.
+> **Important**
+> Your account reaches another Mac by itself only while Keep in iCloud Keychain is on in Settings › Account. If it's off,
+> [save your 12 words](account.md#save-your-12-words) before you leave this Mac, or you lose the account.
 
 ## Back up now
 
 1. Search for Backup and press Return.
 2. Click Choose Folder…, and pick the folder that keeps your backups.
-3. Click Back Up Now (`⌘⏎`).
-
-Openspot writes a file such as `Openspot 2026-12-10 at 14.30.openspot-backup` into the folder, and lists it on the sheet.
-
-In Terminal, `openspot state backup <folder>` does the same and prints the path of the backup. To keep only the newest
-backups there, add `--keep <count>`.
+3. Click Back Up Now.
 
 ## Back up on a schedule
 
-1. Open the Backup sheet and press `⌘,`.
+1. On the Backup sheet, press `⌘,`.
 2. Under Back up automatically, choose Daily or Weekly.
-3. Under Folder, click Choose…, and pick the folder that keeps your backups.
 
-Openspot backs up at noon. Weekly skips each day while the newest backup in the folder is under 6 days old. If your Mac
-sleeps at noon, it backs up when it wakes. To stop, choose Never.
-
-## Keep only the newest backups
-
-Openspot keeps your 10 newest backups in the folder. After each backup, it moves older ones to the Trash.
-
-To keep a different number, open the Backup sheet, press `⌘,`, and choose one under Backups to keep. To keep every
-backup, choose All.
+Openspot backs up at noon, or when your Mac wakes. After each backup, it moves all but your 10 newest to the Trash. To keep more,
+change Backups to keep.
 
 ## Restore a backup
 
-A restore replaces your settings, your spots and what they keep with those of the backup. What it replaces goes to the
-Trash.
+A restore replaces your settings, your spots and what they keep. What it replaces goes to the Trash.
 
-1. Copy the backup to the Mac, such as by AirDrop or a shared folder.
-2. Open Openspot, search for Backup and press Return.
-3. Click Choose Folder…, and pick the folder that holds the backup. The sheet lists each backup with its date, its Mac
-   and its version.
-4. Press Return on the backup. It waits behind a toast that you can undo.
-5. Use Touch ID or enter your password.
+1. Copy the backup to the Mac, such as by AirDrop.
+2. Search for Backup, press Return, and click Choose Folder… to pick the folder that holds it.
+3. Press Return on the backup, and use Touch ID or enter your password.
 
-Openspot quits, puts the backup in place and opens again.
-
-In Terminal, `openspot state restore <backup>` does the same.
-
-A backup from a newer version of Openspot doesn't restore. Update Openspot first.
+Openspot quits, puts the backup in place and opens again. If the backup comes from a newer version, update Openspot first.

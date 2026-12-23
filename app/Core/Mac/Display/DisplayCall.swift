@@ -4,7 +4,7 @@ enum DisplayCall: NounCall {
     case list(PrintForm)
     case turn(String, on: Bool)
 
-    static let noun = CommandNoun("display", guide: "display", verbs: [
+    static let noun = CommandNoun("display", verbs: [
         CommandVerb(
             "list", "[--json]",
             rule: CallRule(use: .display, used: "read the displays", flags: .needsApp)

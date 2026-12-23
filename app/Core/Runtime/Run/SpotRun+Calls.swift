@@ -39,7 +39,7 @@ extension SpotRun {
     }
 
     private func refusal(of lines: Frame, in call: OpenCall) -> SpotError? {
-        if let message = lines.root?.value(RootKey.error) { return .failed(1, message) }
+        if let failure = lines.failure { return failure }
         let outputs = lines.outputs
         guard lines.isOut, let action = try? spot.action(call.request.handler), let fault = action.fault(in: outputs) else { return nil }
         return .fault(fault)
@@ -59,7 +59,7 @@ extension SpotRun {
     func take(_ text: String, _ lines: Frame, of call: OpenCall) async {
         if call.answered == nil { call.answered = Date().timeIntervalSince(call.begin) }
         if call.refusal == nil { call.refusal = refusal(of: lines, in: call) }
-        if lines.isOut || lines.root?.value(RootKey.error) != nil { runs.answerPushed(lines, from: spot.id) }
+        if lines.isOut || lines.failure != nil { runs.answerPushed(lines, from: spot.id) }
         call.made.take(lines)
         if call.made.kind != .read, says(call.made), !acts.contains(where: { $0 === call.made }) { showActs() }
         switch call.request.purpose {
@@ -139,7 +139,11 @@ extension SpotRun {
     func finish(_ call: OpenCall, _ end: ScriptCall.End, errors: Data = Data()) {
         call.made.endAsk()
         var end = end
-        if case .ended = end, let refusal = call.refusal { end = .failed(refusal) }
+        switch end {
+        case .ended: end = call.refusal.map { .failed($0) } ?? end
+        case .failed(let error as SpotError): end = .failed(error.taking(call.refusal))
+        default: break
+        }
         let silent = Self.silentFailure(of: call, end, errors: errors)
         let failed = silent.map { ScriptCall.End.failed($0) } ?? end
         if OwnedSheet.owner(of: spot.id) == nil {
