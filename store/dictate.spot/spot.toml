@@ -12,6 +12,7 @@ clipboard = "Copies what you said."
 paste = "Types what you said into your app."
 network = "Downloads its speech model from Hugging Face once, then works offline."
 timeline = "Keeps each dictation in the Timeline."
+overlay = "Shows a pill you click or drag while you speak."
 
 [actions.dictate]
 title = "Dictate"

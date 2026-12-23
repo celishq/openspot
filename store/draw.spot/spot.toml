@@ -9,6 +9,9 @@ size = "small"
 stay = true
 places = ["card"]
 
+[uses]
+overlay = "Shows the window of your boards."
+
 [actions.delete]
 
 [actions.rename]
