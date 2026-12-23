@@ -6,16 +6,14 @@
 /** How long an ask waits, the longest that Alerts takes. */
 const askTime = "24h"
 
-/** The cache key of the releases this spot judged, so each row keeps its place with a mark until the next open. */
-const judgedKey = "judged"
-
-/** The cache key of the releases the relay gave at the last open or proposal, so a press waits on no read. */
-const waitingKey = "waiting"
+/** The cache key of the releases that the relay gave last, so a press waits on no read. One you judged has its `verdict`,
+ * and keeps its place with a mark until the next open. */
+const releasesKey = "releases"
 
 /** The cache key of the ids of the releases you put off since Openspot started. */
 const laterKey = "later"
 
-/** The events that clear the marks. */
+/** The events that read the releases again and clear the marks. */
 const openings = ["openspot.panel.open", "openspot.sheet.open"]
 
 /** The icon and the colour of each verdict. */
@@ -34,15 +32,17 @@ async function kept(key, env) {
   return listOf((await env.cache.get(key))?.value)
 }
 
-/** The releases that wait: read from the Store's relay when `isFresh` or none are kept, else the kept ones without each you judged. */
-async function proposed(env, isFresh) {
-  let text = isFresh ? "" : (await env.cache.get(waitingKey))?.value
-  if (!text) {
-    text = JSON.stringify(listOf(await env.store.proposed({ json: true })))
-    await env.cache.set(waitingKey, text)
-  }
-  const judged = await kept(judgedKey, env)
-  return listOf(text).filter((release) => !judged.some((one) => one.event === release.event))
+/** The releases that the Store's relay gives now, beside the marked ones, which stay. */
+async function read(env, marked = []) {
+  const proposed = listOf(await env.store.proposed({ json: true }))
+  const releases = [...proposed.filter((release) => !marked.some((one) => one.event === release.event)), ...marked]
+  await env.cache.set(releasesKey, JSON.stringify(releases))
+  return releases
+}
+
+/** Whether a release waits for a verdict. */
+function isWaiting(release) {
+  return !release.verdict
 }
 
 /** Whether an alert is an ask of this spot, whose id is the id of its release. */
@@ -83,12 +83,12 @@ async function syncAsks(releases, env) {
 
 /** Signs the verdict on a release, takes its ask away and gives the list with its row marked. */
 async function judge(event, verdict, env, reason) {
-  const release = [...(await proposed(env)), ...(await kept(judgedKey, env))].find((one) => one.event === event)
   if (verdict === "approved") await env.store.approve(event)
   else await env.store.reject(event, reason)
-  if (release) await env.cache.set(judgedKey, JSON.stringify([...(await kept(judgedKey, env)).filter((one) => one.event !== event), { ...release, verdict }]))
+  const releases = (await kept(releasesKey, env)).map((release) => (release.event === event ? { ...release, verdict } : release))
+  await env.cache.set(releasesKey, JSON.stringify(releases))
   await env.alerts.remove({ id: event }).catch(() => {})
-  return frame(env, { asks: false, isFresh: false })
+  return frame(releases, env)
 }
 
 /** The form that asks for the reason of an action, and what it says while the action runs. */
@@ -100,14 +100,13 @@ function reasonForm(action, title, wait) {
 }
 
 /** The count on the card and in the menu bar, and the list of the releases and the spots of the Store. */
-async function frame(env, { asks, isFresh }) {
-  const releases = await proposed(env, isFresh)
-  if (asks) await syncAsks(releases, env).catch(() => {})
+async function frame(releases, env) {
+  const waiting = releases.filter(isWaiting).length
   const store = await env.store.list({ json: true }).then(listOf).catch(() => [])
-  const rows = [...releases, ...(await kept(judgedKey, env))].sort((a, b) => b.created - a.created)
+  const rows = [...releases].sort((a, b) => b.created - a.created)
   return [
-    { frame: "", detail: releases.length ? `${releases.length} waiting` : "Nothing waiting", class: "gap-inner" },
-    { number: "count", value: String(releases.length), title: "Waiting", class: "menubar:flex" },
+    { frame: "", detail: waiting ? `${waiting} waiting` : "Nothing waiting", class: "gap-inner" },
+    { number: "count", value: String(waiting), title: "Waiting", class: "menubar:flex" },
     { box: "items", role: "list" },
     { button: "approve", parent: "items", title: "Approve", shortcut: "cmd+return", wait: "Approving", close: "false" },
     { button: "reject", parent: "items", title: "Reject", shortcut: "cmd+backspace", close: "false" },
@@ -121,15 +120,19 @@ async function frame(env, { asks, isFresh }) {
 export default {
   async show(input, env) {
     const event = input["openspot.event"]
-    if (openings.includes(event) && (await kept(judgedKey, env)).length) await env.cache.set(judgedKey, "")
-    return frame(env, { asks: event === "openspot.panel.open", isFresh: openings.includes(event) })
+    const last = openings.includes(event) ? null : (await env.cache.get(releasesKey))?.value
+    const releases = last ? listOf(last) : await read(env)
+    if (event === "openspot.panel.open") await syncAsks(releases, env).catch(() => {})
+    return frame(releases, env)
   },
   async "openspot.app.launch"(input, env) {
-    await env.cache.set(waitingKey, "")
+    await env.cache.set(releasesKey, "")
     await env.cache.set(laterKey, "")
   },
   async "openspot.store.proposal"(input, env) {
-    return frame(env, { asks: true, isFresh: true })
+    const releases = await read(env, (await kept(releasesKey, env)).filter((release) => !isWaiting(release)))
+    await syncAsks(releases.filter(isWaiting), env).catch(() => {})
+    return frame(releases, env)
   },
   async "alerts.answered"({ id, button }, env) {
     if (!isRelease(id)) return

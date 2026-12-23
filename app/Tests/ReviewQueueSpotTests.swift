@@ -276,6 +276,20 @@ final class ReviewQueueSpotTests: PanelCase {
         XCTAssertEqual(verdicts().count, 1)
     }
 
+    func testANewProposalKeepsTheMarkOfAJudgedRelease() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+        try await wait("the count") { self.count() == "1" }
+        try await queue("approve", ["openspot.item": cups.id])
+        let mugs = try await publish("mugs")
+
+        let shown = try await queue("openspot.store.proposal", [:])
+
+        XCTAssertEqual(shown?.items.first { $0.run == cups.id }?.picture, .symbol("checkmark.circle"))
+        XCTAssertEqual(shown?.items.first { $0.run == mugs.id }?.picture, .symbol("shippingbox"))
+        try await wait("the ask of the new one alone") { self.asks == [self.ask(of: mugs)] }
+    }
+
     func testTheSheetListsEachSpotOfTheStoreUnderTheReleases() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
