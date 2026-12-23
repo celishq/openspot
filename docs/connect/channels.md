@@ -56,8 +56,8 @@ the words people saw, so an answer never goes to words that changed since:
 openspot channel answer "$message" --version "$version" --text "approve"
 ```
 
-The first answer counts. A later one fails and says that the message has its answer. When Openspot can't reach the server, it
-keeps the answer and sends it again later, so your spot has nothing to retry.
+The first answer counts. A later one fails and says that the message has its answer. Openspot keeps the
+answer and sends it until it arrives, so your spot has nothing to retry. When it comes too late, a notification says so.
 
 ```text
 $ curl -d 'Deploy 214?' 'https://api.openspot.sh/channels/<address>?wait'

@@ -4,7 +4,7 @@ enum ChannelCall: NounCall {
     case add(String, keep: Int?)
     case list
     case remove(String)
-    case answer(String, version: String?, text: String?, isOnce: Bool)
+    case answer(String, version: String?, text: String?, isQuiet: Bool)
 
     private static let onlyPerson = "cannot change your channels. Only you can, in Settings › Channels or with `openspot channel` in Terminal."
 
@@ -16,9 +16,9 @@ enum ChannelCall: NounCall {
         },
         CommandVerb("list", "", rule: CallRule(flags: .needsApp)) { $0.none ? Self.list : nil },
         CommandVerb("remove", "<channel>", rule: CallRule(inShow: .changes("removes a channel"), flags: .needsApp, onlyPerson: onlyPerson)) { $0.one.map(Self.remove) },
-        CommandVerb("answer", "<message> [--version version] [--text text] [--once]", rule: CallRule(inShow: .changes("answers a message"), flags: .needsApp)) { words in
+        CommandVerb("answer", "<message> [--version version] [--text text] [--quiet]", rule: CallRule(inShow: .changes("answers a message"), flags: .needsApp)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
-            return Self.answer(fit.rest[0], version: fit.value("--version"), text: fit.value("--text"), isOnce: fit.has("--once"))
+            return Self.answer(fit.rest[0], version: fit.value("--version"), text: fit.value("--text"), isQuiet: fit.has("--quiet"))
         }
     ])
 
@@ -43,12 +43,12 @@ enum ChannelCall: NounCall {
             }
         case .remove(let id):
             return CommandAnswer.work { try await app.removeChannel(id); return "" }
-        case .answer(let id, let version, let text, let isOnce):
+        case .answer(let id, let version, let text, let isQuiet):
             let own = caller.map { $0.channels(in: CallContext.chosenSettings(of: $0.id, in: context.places)) }
             return {
                 let words = if let text { text } else { await context.stdin.text() }
                 do {
-                    try await app.answer(message: id, version: version, with: words, among: own, isOnce: isOnce)
+                    try await app.answer(message: id, version: version, with: words, among: own, isQuiet: isQuiet)
                     return CommandAnswer()
                 } catch SpotError.failed(let code, let reason, _) {
                     return CommandAnswer(errors: "\(reason)\n", code: code)

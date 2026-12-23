@@ -285,15 +285,14 @@ Its address stops, what waits there goes, and each spot that took it loses it.
 
 ## channel answer
 
-`openspot channel answer <message> [--version <version>] [--text <words>] [--once]`
+`openspot channel answer <message> [--version <version>] [--text <words>] [--quiet]`
 
 Needs no use. Fails in a read. Any spot can run it.
 
 Gives the sender the text, or stdin without `--text`. A spot answers only a message of a channel that people picked for it. `--version` is
-the `input.openspot.version` of the words you answer, so an answer to earlier words fails. It ends with code 1 and says why when the message has an answer, changed,
-was taken back or ran out of time. When Openspot can't reach the server, the command ends well, and Openspot sends the answer again until it arrives, also after a
-restart. If it then comes too late, a notification says so. With `--once`, Openspot tries one time, and the command ends with code 5 when it can't
-reach the server. See [Answer a message](../connect/channels.md#answer-a-message).
+the `input.openspot.version` of the words you answer, so an answer to earlier words fails. It ends with code 1 and says why when the message has an answer, changed
+or is gone. Otherwise Openspot keeps the answer and sends it until it arrives, also after a restart. When it comes too late, a
+notification says so, except with `--quiet`. See [Answer a message](../connect/channels.md#answer-a-message).
 
 </details>
 

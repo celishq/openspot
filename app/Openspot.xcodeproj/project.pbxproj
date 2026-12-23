@@ -1257,6 +1257,7 @@
 		8143AC64616D66FF2A6F990B /* PanelCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5406F7281A50C8F0A54A7B3D /* PanelCall.swift */; };
 		8153DED55680A271EC71FEED /* AccessList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0467F044E65B190BC20813 /* AccessList.swift */; };
 		81855750DD20703D3B1D3910 /* SheetHeading.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA105C3CACB134AB91D7D522 /* SheetHeading.swift */; };
+		8187D130B3D753A1B838980D /* KeptAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874A3C60490BE430F09564B8 /* KeptAnswer.swift */; };
 		818D6306BC006BDFC2852D92 /* HoverPointerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 402271E3FDAABDB55EFDEA30 /* HoverPointerTests.swift */; };
 		8205CD65C3479F45426517A9 /* SpotKeyLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9111126B7A4896D7011A12F1 /* SpotKeyLabel.swift */; };
 		8216B3817971699521CAF848 /* ZipFile+Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B39E5ABBD8CC83F17FCB8B7 /* ZipFile+Data.swift */; };
@@ -3908,6 +3909,7 @@
 		87218F95FED206BD5224934D /* Theme+Backdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme+Backdrop.swift"; sourceTree = "<group>"; };
 		8734C429355CC10BE8BAB62F /* ChannelSpotsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelSpotsTests.swift; sourceTree = "<group>"; };
 		8735C32BB7D468F251303B2C /* FakeReads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeReads.swift; sourceTree = "<group>"; };
+		874A3C60490BE430F09564B8 /* KeptAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeptAnswer.swift; sourceTree = "<group>"; };
 		876960A3385A95535F4D7ACB /* SheetTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetTransition.swift; sourceTree = "<group>"; };
 		879C24146EF2B08E36250468 /* Logo+All.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Logo+All.swift"; sourceTree = "<group>"; };
 		87C1B6BAFC1F285A27EAC47F /* SocketRights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketRights.swift; sourceTree = "<group>"; };
@@ -8575,6 +8577,7 @@
 				6EA283F680342EFB6FEC7B5C /* ChannelRefusal.swift */,
 				AA5679C06583C80C6BC89FCD /* Channels.swift */,
 				2076676728684C25426B2AC1 /* ChannelStore.swift */,
+				874A3C60490BE430F09564B8 /* KeptAnswer.swift */,
 				CFB672DBCD8DDECBAD16AAD7 /* OpenMessage.swift */,
 				5DC2CC514BF61A34292E8505 /* OpenMessages.swift */,
 				211F32986CBE00990B238331 /* Spot+Channels.swift */,
@@ -9547,6 +9550,7 @@
 				EDB91983CDD30039700747E7 /* KeptAccess.swift in Sources */,
 				754A2596624A2CFC07CB7A81 /* KeptAction.swift in Sources */,
 				AD1259F1952CEB2D7AACA5AA /* KeptActions.swift in Sources */,
+				8187D130B3D753A1B838980D /* KeptAnswer.swift in Sources */,
 				E91E309D367ADBA057C5EDF2 /* KeptConfig.swift in Sources */,
 				F4B0180212850DF7FF5EB4D8 /* KeptFile.swift in Sources */,
 				A1FD58700489EF3740094F8C /* KeptFolder.swift in Sources */,
