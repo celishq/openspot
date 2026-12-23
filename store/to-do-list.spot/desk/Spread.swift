@@ -27,11 +27,15 @@ enum Spread {
         return paper
     }
 
-    /// The same corner, moved onto a screen when none holds enough of the sheet to take hold of it.
-    static func kept(_ corner: CGPoint, size: CGSize, on screens: [CGRect]) -> CGPoint {
-        let top = CGRect(x: corner.x, y: corner.y - 40, width: size.width, height: 40)
-        if screens.contains(where: { $0.intersection(top).width >= 60 && $0.intersection(top).height >= 20 }) { return corner }
-        guard let screen = screens.first else { return corner }
-        return CGPoint(x: min(max(corner.x, screen.minX), screen.maxX - size.width), y: max(min(corner.y, screen.maxY), min(screen.minY + size.height, screen.maxY)))
+    /// The corner that keeps the whole sheet on one screen: the one the pointer is on or nearest to, or else the one its
+    /// middle is. A sheet taller than the screen keeps its top.
+    static func kept(_ corner: CGPoint, size: CGSize, on screens: [CGRect], by pointer: CGPoint? = nil) -> CGPoint {
+        let held = pointer ?? CGPoint(x: corner.x + size.width / 2, y: corner.y - size.height / 2)
+        guard let screen = screens.min(by: { distance(held, $0) < distance(held, $1) }) else { return corner }
+        return CGPoint(x: max(min(corner.x, screen.maxX - size.width), screen.minX), y: min(max(corner.y, screen.minY + size.height), screen.maxY))
+    }
+
+    private static func distance(_ point: CGPoint, _ screen: CGRect) -> CGFloat {
+        hypot(max(screen.minX - point.x, 0, point.x - screen.maxX), max(screen.minY - point.y, 0, point.y - screen.maxY))
     }
 }

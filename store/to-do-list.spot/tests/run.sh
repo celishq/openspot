@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the tests of To-Do List with its model and its windows, and runs them. The windows lie off every screen.
+# Builds the tests of To-Do List with its model and its windows, and runs them. Its windows show on the screen for a moment.
 set -e
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 spot=$(cd "$(dirname "$0")/.." && pwd)

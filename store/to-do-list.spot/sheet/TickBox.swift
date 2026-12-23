@@ -9,7 +9,7 @@ struct TickBox: View {
 
     var body: some View {
         switch box {
-        case .square:
+        case .drawn:
             ZStack {
                 Wobble(seed: seed.hashed).stroke(ink.opacity(0.75), style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
                 Check().trim(from: 0, to: done ? 1 : 0).stroke(ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).padding(-2).offset(x: 2, y: -2)

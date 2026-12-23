@@ -2,6 +2,9 @@
 enum Look: String, CaseIterable {
     case sticker = "Sticker", openspot = "Openspot", macos = "macOS", calendar = "Calendar"
 
+    /// Whether a sheet is the page of its day, which prints its weekday and so takes no name of the person's.
+    var isPage: Bool { self == .calendar }
+
     @MainActor func style(dark: Bool) -> Style {
         switch self {
         case .sticker: .sticker

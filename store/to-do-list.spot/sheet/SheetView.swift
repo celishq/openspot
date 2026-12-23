@@ -4,8 +4,6 @@ import SwiftUI
 struct SheetView: View {
     @Bindable var state: SheetState
     var sized: (CGSize) -> Void = { _ in }
-    /// Runs when a key moved the caret to another line.
-    var entered: () -> Void = {}
     @FocusState private var focus: SheetState.Focus?
     @State private var hovers = false
     @Environment(\.colorScheme) private var scheme
@@ -20,7 +18,7 @@ struct SheetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Group {
                     head
-                    if style.count == .meter { Meter(done: state.sheet.doneCount, of: state.sheet.written.count, ink: style.ink).padding(.top, 8) }
+                    if style.count == .meter { Meter(done: state.sheet.doneCount, of: state.sheet.written.count, ink: style.ink).padding(.top, 12) }
                 }
                 .frame(minWidth: 0, idealWidth: column, maxWidth: .infinity)
                 todos.padding(.top, style.gap)
@@ -40,41 +38,36 @@ struct SheetView: View {
         .padding(Self.margin)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { sized($0) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onChange(of: state.focus) { _, next in
-            guard focus != next else { return }
-            focus = next
-            if case .todo = next { DispatchQueue.main.async(execute: entered) }
+        .onChange(of: state.focus) { _, next in if focus != next { focus = next } }
+        .onChange(of: focus) { _, next in
+            guard state.hear(next) else { return }
+            DispatchQueue.main.async { focus = state.focus }
         }
-        .onChange(of: focus) { _, next in if state.focus != next { state.focus = next } }
     }
 
     private var head: some View {
         HStack(spacing: 6) {
-            TextField("Name", text: Binding(get: { state.sheet.title }, set: { state.rename($0) }), prompt: Text(" "))
-                .textFieldStyle(.plain)
-                .font(style.titleFont)
-                .foregroundStyle(style.titleInk ?? style.ink)
-                .multilineTextAlignment(style.titleAlignment)
-                .focused($focus, equals: .title)
-                .onSubmit(state.writeAtEnd)
-                .background(alignment: style.titleAlignment == .center ? .center : .leading) {
-                    if state.sheet.title.isEmpty {
-                        Text(style.isNamedByWeekday ? state.sheet.weekday() : state.sheet.date())
-                            .font(style.titleFont)
-                            .foregroundStyle(style.titleInk ?? style.ink)
-                            .opacity(focus == .title ? 0.35 : 1)
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                }
-                .padding(.trailing, style.titleAlignment == .leading ? 34 : 0)
-            if style.count == .left {
-                Text("\(state.sheet.written.count - state.sheet.doneCount)")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .contentTransition(.numericText())
-                    .opacity(hovers ? 0 : 1)
+            if state.look.isPage {
+                Text(state.sheet.weekday()).font(style.titleFont).foregroundStyle(style.titleInk ?? style.ink).frame(maxWidth: .infinity)
+            } else {
+                NameField(state: state, style: style, focus: $focus).padding(.trailing, style.count == .left ? 0 : 28 + style.tools.width)
             }
+            if style.count == .left { left }
         }
+    }
+
+    /// How many lines wait, in words, since a bare number could be the lines that are done. It lies where + and the trash
+    /// show under the pointer.
+    private var left: some View {
+        Text("\(state.sheet.written.count - state.sheet.doneCount) left")
+            .font(.system(size: 13))
+            .monospacedDigit()
+            .foregroundStyle(style.faint)
+            .contentTransition(.numericText())
+            .fixedSize()
+            .frame(width: 48, alignment: .trailing)
+            .opacity(hovers || state.sheet.written.isEmpty ? 0 : 1)
+            .allowsHitTesting(false)
     }
 
     /// The width of the lines, in one column.
@@ -82,8 +75,8 @@ struct SheetView: View {
 
     private var todos: some View {
         Columns(width: column, gap: 22, tallest: state.tallest - style.chrome) {
-            ForEach(state.sheet.todos) { todo in
-                TodoView(todo: todo, isLast: todo.id == state.sheet.todos.last?.id, style: style, state: state, focus: $focus)
+            ForEach(state.shown) { todo in
+                TodoView(todo: todo, style: style, state: state, focus: $focus)
                     .transition(.opacity)
             }
         }
@@ -102,8 +95,8 @@ struct SheetView: View {
         }
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle((style.toolInk ?? style.titleInk ?? style.ink).opacity(hovers ? 0.85 : style.toolRest))
-        .padding(.top, 6)
-        .padding(.trailing, 6)
+        .padding(.top, style.tools.height)
+        .padding(.trailing, style.tools.width)
         .animation(.easeOut(duration: 0.15), value: hovers)
     }
 }

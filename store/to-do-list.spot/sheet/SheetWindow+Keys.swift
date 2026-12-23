@@ -6,6 +6,9 @@ extension SheetWindow {
         guard event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return false }
         if (firstResponder as? NSTextView)?.hasMarkedText() == true { return false }
         switch event.keyCode {
+        case 36, 76:
+            state.enter()
+            return true
         case 51: return state.backspace()
         case 53:
             leave()
@@ -18,15 +21,10 @@ extension SheetWindow {
 
     /// Gives the keys back to the front app, and lies down on the desktop.
     private func leave() {
+        state.focus = nil
         makeFirstResponder(nil)
         orderOut(nil)
         orderFrontRegardless()
-    }
-
-    /// The Mac selects all the words of a field that a key moves to, so the next letter would write over them.
-    func putCaretAtEnd() {
-        guard let text = firstResponder as? NSTextView else { return }
-        text.setSelectedRange(NSRange(location: (text.string as NSString).length, length: 0))
     }
 
     /// Whether the caret is on the first line of its text, for 1, or on the last, for -1.

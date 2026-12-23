@@ -29,9 +29,22 @@ struct Sheet: Codable, Identifiable, Equatable {
         return word.prefix(1).uppercased(with: locale) + word.dropFirst()
     }
 
+    /// The most letters a name takes, which fit on one line of each look.
+    static let longestTitle = 24
+
     var written: [Todo] { todos.filter { !$0.isBlank } }
     var doneCount: Int { written.filter(\.done).count }
     var isEmpty: Bool { written.isEmpty && title.isEmpty }
+
+    /// Gives it a name. A full name takes no more letters, and a longer one from before can still get shorter.
+    mutating func rename(_ name: String) {
+        let next = name.replacingOccurrences(of: "\n", with: " ")
+        if next.count <= Self.longestTitle || next.count < title.count {
+            title = next
+        } else if title.count < Self.longestTitle {
+            title = String(next.prefix(Self.longestTitle))
+        }
+    }
 
     /// Changes the text of a line. Pasted text of many lines becomes as many lines. Gives the line to write in next when
     /// it is another one.
@@ -64,8 +77,7 @@ struct Sheet: Codable, Identifiable, Equatable {
         guard let index = todos.firstIndex(where: { $0.id == id }) else { return nil }
         todos.remove(at: index)
         closeWithBlank()
-        let open = todos[..<index].last { !$0.done } ?? todos[index...].first { !$0.done }
-        return open?.id
+        return (todos[..<index].last ?? todos[index...].first)?.id
     }
 
     /// Ticks a line or takes its tick back, and says whether that tick finished the list.
@@ -83,6 +95,6 @@ struct Sheet: Codable, Identifiable, Equatable {
     }
 
     private mutating func closeWithBlank() {
-        if todos.last?.isBlank != true { todos.append(Todo()) }
+        if todos.last.map({ $0.isBlank && !$0.done }) != true { todos.append(Todo()) }
     }
 }

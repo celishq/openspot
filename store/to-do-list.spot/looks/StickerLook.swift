@@ -4,8 +4,11 @@ extension Style {
     /// A yellow sticker, written by hand.
     @MainActor static let sticker: Style = {
         let ink = Color(red: 0.23, green: 0.18, blue: 0.06)
-        return Style(material: AnyView(StickerPaper()), isPaper: true, insets: EdgeInsets(top: 26, leading: 20, bottom: 26, trailing: 20), titleFont: .custom("Noteworthy-Bold", size: 17), font: .custom("Noteworthy-Light", size: 15.5), ink: ink, faint: ink.opacity(0.42), tick: ink, row: 26)
+        return Style(material: AnyView(StickerPaper()), isPaper: true, insets: EdgeInsets(top: 26, leading: 20, bottom: 26, trailing: 20), titleFont: .custom("Noteworthy-Bold", size: 17), font: NSFont(name: "Noteworthy-Light", size: 15.5) ?? .systemFont(ofSize: 15), ink: ink, faint: ink.opacity(0.42), tick: ink, row: 26, confetti: confetti)
     }()
+
+    /// Blue and violet, across the wheel from the yellow of the paper, with coral to warm them.
+    private static let confetti = Scraps(colors: [0x4A7FE0, 0x7C62D6, 0xFF7A66, 0x35B3A4, 0xFFFDF6], finish: .paper)
 }
 
 private struct StickerPaper: View {

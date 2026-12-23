@@ -69,14 +69,14 @@ final class SheetPull {
         return hypot(at.x - start.x, at.y - start.y) > 4
     }
 
-    /// Follows the pointer until the button comes up, over every window.
+    /// Follows the pointer until the button comes up, over every window and up to the edges of the screen.
     private func follow(from start: CGPoint) {
-        let first = window.frame.origin
+        let first = window.corner, size = window.paper.size, screens = NSScreen.screens.map(\.visibleFrame)
         window.level = .floating
         window.orderFrontRegardless()
         while true {
             let at = NSEvent.mouseLocation
-            window.setFrameOrigin(CGPoint(x: first.x + at.x - start.x, y: first.y + at.y - start.y))
+            window.put(at: Spread.kept(CGPoint(x: first.x + at.x - start.x, y: first.y + at.y - start.y), size: size, on: screens, by: at))
             guard let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged else { break }
         }
         window.state.tell(.moved)

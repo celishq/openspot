@@ -25,7 +25,7 @@ final class SheetWindow: NSPanel {
         isReleasedWhenClosed = false
         level = Self.desktop
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-        let host = SheetHost(rootView: SheetView(state: state, sized: { [weak self] in self?.fit($0) }, entered: { [weak self] in self?.putCaretAtEnd() }))
+        let host = SheetHost(rootView: SheetView(state: state, sized: { [weak self] in self?.fit($0) }))
         host.sizingOptions = []
         contentView = host
         dress()
@@ -35,6 +35,15 @@ final class SheetWindow: NSPanel {
     /// Whether the person asked to write in it. The Mac else gives the keys to a sheet when the process starts.
     private var takesKeys = false
     override var canBecomeKey: Bool { takesKeys }
+
+    /// The Mac selects all the words of a field that takes the caret, so the next letter would write over them. A click
+    /// puts the caret where it lands afterwards.
+    @discardableResult
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let isTaken = super.makeFirstResponder(responder)
+        if let text = firstResponder as? NSTextView { text.setSelectedRange(NSRange(location: (text.string as NSString).length, length: 0)) }
+        return isTaken
+    }
 
     /// Comes in front and takes the keys.
     func write() {
@@ -49,6 +58,9 @@ final class SheetWindow: NSPanel {
     func put(at corner: CGPoint) {
         setFrameTopLeftPoint(CGPoint(x: corner.x - SheetView.margin, y: corner.y + SheetView.margin))
     }
+
+    /// The Mac would keep the room for the shadow under the menu bar too, and so the paper off the top edge.
+    override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect { frame }
 
     var corner: CGPoint { CGPoint(x: paper.minX, y: paper.maxY) }
 

@@ -62,6 +62,7 @@ final class Desk {
     func throwAway(_ window: SheetWindow) {
         guard let index = windows.firstIndex(of: window) else { return }
         windows.remove(at: index)
+        if window.isKeyWindow { handOn() }
         NSAnimationContext.runAnimationGroup { change in
             change.duration = 0.2
             window.animator().alphaValue = 0
@@ -74,6 +75,14 @@ final class Desk {
         DispatchQueue.global().async {
             _ = openspot(["notify", "--id", "thrown", "--action", "restore", "--timeout", "10s", "--detail", "Click to bring it back.", "--title", "Threw away \(name)"])
         }
+    }
+
+    /// Gives the keys to the next sheet in front. With none of them key, they would all sink to the desktop, though the
+    /// person is still among them.
+    private func handOn() {
+        guard let next = windows.filter({ $0.level == .floating }).min(by: { $0.orderedIndex < $1.orderedIndex }) else { return }
+        next.write()
+        next.makeFirstResponder(nil)
     }
 
     /// Puts the last sheet thrown away back where it was.
@@ -110,7 +119,7 @@ final class Desk {
     private func answer(_ act: SheetAct, of window: SheetWindow) {
         switch act {
         case .changed: changed()
-        case .finished: if let screen = window.screen { Confetti.burst(from: window.paper, on: screen) }
+        case .finished: if let screen = window.screen { Confetti.burst(of: window.state.look.style(dark: false).confetti, from: window.paper, on: screen) }
         case .moved:
             keepOnScreen(window)
             fit(window)
@@ -133,6 +142,8 @@ final class Desk {
         window.isPlaced = true
         window.keepPlace()
         window.orderFrontRegardless()
+        // The Mac puts the caret in the first field of a window that comes up.
+        window.makeFirstResponder(nil)
     }
 
     /// Lets a sheet grow as tall as the screen it lies on.
