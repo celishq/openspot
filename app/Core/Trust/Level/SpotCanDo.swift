@@ -8,7 +8,11 @@ public struct SpotCanDo: Equatable, Sendable {
         case also = "Also"
 
         public var none: String {
-            self == .runs ? "Only when you use it" : "Nothing"
+            switch self {
+            case .runs: "Only when you use it"
+            case .sends: "Nothing of yours"
+            case .reads, .also: "Nothing"
+            }
         }
     }
 
@@ -38,6 +42,7 @@ public struct SpotCanDo: Equatable, Sendable {
     static let folder = "folder"
 
     func added(over kept: [String]) -> [String] {
+        let kept = kept.map { $0 == "sends.use.browser" ? "sends.use.open" : $0 }
         if kept.isEmpty { return owned.map(\.line) }
         if kept.contains(where: Self.isKey) { return owned.filter { !kept.contains($0.key) }.map(\.line) }
         guard kept.contains(where: Self.isLine) else { return [] }

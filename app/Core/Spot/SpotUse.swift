@@ -1,10 +1,23 @@
 import Foundation
 
 public enum SpotUse: String, CaseIterable, Codable, Sendable {
-    case app, spots, screen, record, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, browser, timeline, bluetooth, display, apps, overlay
+    case app, spots, screen, record, windows, color, clipboard, paste, calendar, reminders, power, network, timer, attachment, context, open, timeline, bluetooth, display, apps, overlay
     case fullAccess = "full-access"
     case clipboardRead = "clipboard-read"
     case account
+
+    static let renamed: [String: SpotUse] = ["browser": .open]
+
+    init?(word: String) {
+        guard let use = Self.renamed[word] ?? SpotUse(rawValue: word) else { return nil }
+        self = use
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let word = try decoder.singleValueContainer().decode(String.self)
+        guard let use = SpotUse(word: word) else { throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "\(word) is no use")) }
+        self = use
+    }
 
     static let appOnly: Set<SpotUse> = [.account]
 
@@ -19,7 +32,7 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
     static func set(_ words: [String], of name: String) throws -> Set<SpotUse> {
         var uses: Set<SpotUse> = []
         for word in words {
-            guard let use = SpotUse(rawValue: word) else {
+            guard let use = SpotUse(word: word) else {
                 let known = allCases.filter { !appOnly.contains($0) }.map(\.rawValue)
                 throw SpotError.fault("\(name) has an unknown use in its uses: \(word). Use \(known.dropLast().joined(separator: ", ")) or \(known.last ?? "")")
             }

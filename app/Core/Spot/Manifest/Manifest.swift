@@ -102,7 +102,7 @@ public struct Manifest: Equatable, Sendable {
 
         mutating func takeUses(_ pairs: [(String, ConfigDocument.Value?)]) throws {
             for (use, value) in pairs {
-                if let listedUse = SpotUse(rawValue: use), Manifest.listedUses.contains(listedUse), case .table(let entries)? = value {
+                if let listedUse = SpotUse(word: use), Manifest.listedUses.contains(listedUse), case .table(let entries)? = value {
                     try takeListed(listedUse, entries.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
                     continue
                 }
@@ -111,12 +111,12 @@ public struct Manifest: Equatable, Sendable {
         }
     }
 
-    static let listedUses: Set<SpotUse> = [.network, .browser, .spots, .app]
+    static let listedUses: Set<SpotUse> = [.network, .open, .spots, .app]
 
     static func listedFault(_ use: SpotUse) -> String {
         switch use {
         case .network: "\(fileName): [uses.network] is a table of the sites your spot reaches, each with why, such as \"api.example.com\" = \"Reads your usage.\", or { why = \"Reads your usage.\", authorize = true } to sign to it as the person."
-        case .browser: "\(fileName): [uses.browser] is a table of the sites whose pages your spot opens, each with why, such as \"github.com\" = \"Opens your repo.\""
+        case .open: "\(fileName): [uses.open] is a table of the sites whose pages your spot opens, each with why, such as \"github.com\" = \"Opens your repo.\""
         case .spots: "\(fileName): [uses.spots] is a table of the spots your spot reaches, each with why, such as \"clipboard\" = \"Opens your clipboard.\""
         default: "\(fileName): [uses.app] is a table of the openspot calls your spot makes, each with why, such as \"panel press\" = \"Presses the card you pick.\""
         }
@@ -299,7 +299,7 @@ public struct Manifest: Equatable, Sendable {
             var script = scripts[name] ?? Script()
             let heading = "[\(section.name)]"
             var table = Script()
-            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0]) || path.count == 2 && path[0] == usesKey && SpotUse(rawValue: path[1]).map(listedUses.contains) == true
+            let isTyped = path.count == 1 && typedTables.contains(path[0]) || path.count == 2 && namedTables.contains(path[0]) || path.count == 2 && path[0] == usesKey && SpotUse(word: path[1]).map(listedUses.contains) == true
             if !isTyped { try table.take(section.keys.map { ($0, section[$0]) }) }
             if path == [Setting.table] {
                 let float = GlobalKey.Act.float.setting
@@ -316,7 +316,7 @@ public struct Manifest: Equatable, Sendable {
             } else if path == [usesKey] {
                 script.written.append(usesKey)
                 try script.takeUses(section.keys.map { ($0, section[$0]) })
-            } else if path.count == 2, path[0] == usesKey, let use = SpotUse(rawValue: path[1]), listedUses.contains(use) {
+            } else if path.count == 2, path[0] == usesKey, let use = SpotUse(word: path[1]), listedUses.contains(use) {
                 script.written.append(usesKey)
                 try script.takeListed(use, section.keys.map { ($0, section[$0]) })
             } else if path == [authorsKey] {

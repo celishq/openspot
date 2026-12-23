@@ -519,7 +519,7 @@ public final class SpotRuns {
 
     func refused(_ refusal: UseRefusal) {
         guard usage.refused(refusal, at: clock.now()) else { return }
-        onReport(refusal.spot, .toast(ToastNote(words: refusal.toast)))
+        onReport(refusal.spot, .toast(ToastNote(words: refusal.toast, fix: refusal.fix)))
     }
 
     private func track(_ process: ScriptProcess, of spot: String, caller: SpotCaller) {

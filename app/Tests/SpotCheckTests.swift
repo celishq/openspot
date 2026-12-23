@@ -91,16 +91,20 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testEachWayToRunOpenIsAFaultAndAWordWithOpenInItIsNone() {
-        func faults(_ code: String) -> [String] { SandboxDoor.shut(for: []).flatMap { $0.faults(in: code) } }
-        let refused = "calls open, which its sandbox refuses. Call `openspot file open` in its place."
+    func testAReadingSpotThatOpensALinkOrAnAppByItselfHearsHowToDoIt() {
+        func faults(_ code: String) -> [String] { SandboxDoor.shut(for: [.calendar]).flatMap { $0.faults(in: code) } }
 
-        for code in ["#!/bin/sh\nopen \"$url\"\n", "case $1 in\n  *) open \"$link\" ;;", "a && open -t \"$file\"", "run([\"open\", link])", "programs.run(\"open\", [item])", "run(\"/usr/bin/open\", [])"] {
-            XCTAssertEqual(faults(code), [refused], code)
+        XCTAssertEqual(faults("/usr/bin/open \"$file\""), ["calls /usr/bin/open, which its sandbox refuses. Call `open` in its place."])
+        for code in ["shortcuts view \"$name\"", "run(\"shortcuts\", [\"view\", name])"] {
+            XCTAssertEqual(faults(code), ["calls shortcuts view, which its sandbox refuses. Add open to its uses, or make no such call."], code)
         }
-        for code in ["#!/bin/sh\nopenspot file open \"$url\"\n", "openspot([\"file\", \"open\", link])", "open class Panel {}", "is_open \"$1\""] {
+        for code in ["#!/bin/sh\nopen \"https://a.com/$id\"\n", "a && open shortcuts://run"] {
+            XCTAssertEqual(faults(code), ["calls open with a link, which its sandbox refuses. Add open to its uses, or make no such call."], code)
+        }
+        for code in ["#!/bin/sh\nopen \"$url\"\n", "open x-apple.systempreferences:com.apple.BluetoothSettings", "open class Panel {}", "shortcuts list", "is_open \"$1\""] {
             XCTAssertEqual(faults(code), [], code)
         }
+        XCTAssertEqual(SandboxDoor.shut(for: [.calendar, .open]).flatMap { $0.faults(in: "shortcuts view a") }, [])
     }
 
     func testAProgramThatReachesTheNetworkWithoutTheUseIsAFault() {

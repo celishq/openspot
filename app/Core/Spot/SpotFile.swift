@@ -43,7 +43,7 @@ public struct SpotFile: Equatable, Sendable {
         let actionUses = try Dictionary(actions.filter { !$0.uses.isEmpty }.map { ($0.id, try $0.uses.uses(of: name)) }) { first, _ in first }
         let uses = actionUses.values.reduce(ownUses) { $0.union($1) }.union(manifest.remoteSpot == nil ? [] : [.network])
         let written = actions.map(\.uses).reduce(into: manifest.uses) { $0.add($1) }.reasons
-        let reasons = Dictionary(uniqueKeysWithValues: written.compactMap { word, text in SpotUse(rawValue: word).map { ($0, text) } })
+        let reasons = Dictionary(uniqueKeysWithValues: written.compactMap { word, text in SpotUse(word: word).map { ($0, text) } })
         if uses.contains(.attachment), manifest.triggers.filters[EventName.panelOpen] != nil {
             throw SpotError.fault("\(name) uses attachment, so its [on] \"openspot.panel.open\" takes only true. Tie it to an app with \"openspot.attachment.pick\" = \"<regex>\"")
         }

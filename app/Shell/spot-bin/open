@@ -1,0 +1,14 @@
+#!/bin/sh
+for word; do
+  shift
+  case "$word" in
+    -R | --reveal) set -- "$@" --reveal ;;
+    -*)
+      echo "open $word needs the open of macOS, which this spot reaches only with a use for it. Add open to its uses, or call open with a file, a folder, an app or a link." >&2
+      exit 2
+      ;;
+    /* | *:* | "~"*) set -- "$@" "$word" ;;
+    *) set -- "$@" "$PWD/$word" ;;
+  esac
+done
+exec openspot open "$@"

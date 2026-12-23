@@ -154,6 +154,6 @@ export default {
     await env.store.remove(input["openspot.item"], input.reason)
   },
   async reveal(input, env) {
-    await env.file.open(await env.store.open(input["openspot.item"]))
+    await env.open(await env.store.open(input["openspot.item"]))
   },
 }

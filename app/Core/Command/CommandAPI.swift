@@ -54,10 +54,13 @@ public final class CommandAPI: @unchecked Sendable {
             return CommandLineCall(name: call.name, call: CallFault.refused("\(caller.name) \(refusal)"))
         }
         guard let needed = call.use else { return call }
-        guard caller.uses.contains(needed.use) else {
+        guard caller.grants(needed) else {
             let refusal = UseRefusal(spot: caller, call: needed)
             Task { @MainActor in runs.refused(refusal) }
             return CommandLineCall(name: call.name, call: CallFault.undeclared(refusal))
+        }
+        if needed.use == .clipboardRead, let refusal = caller.clipboardRefusal(request.caller?.request) {
+            return CommandLineCall(name: call.name, call: CallFault.refused(refusal))
         }
         if let refusal = Self.unlisted(needed, arguments: request.arguments, by: caller) {
             return CommandLineCall(name: call.name, call: CallFault.refused(refusal))

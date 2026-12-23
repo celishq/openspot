@@ -15,13 +15,13 @@ export default {
     await env.notify("Copied.")
   },
   async reveal({ file }, env) {
-    await env.file.open(file, { reveal: true })
+    await env.open(file, { reveal: true })
   },
   async path({ file }, env) {
     await copy(env, file, "Copied the path.")
   },
   async open({ file }, env) {
-    await env.file.open(file)
+    await env.open(file)
   },
   async paste({ file }, env) {
     await env.clipboard.paste(file)
@@ -33,7 +33,7 @@ export default {
     await env.clipboard.paste(undefined, { text: url })
   },
   async link({ url }, env) {
-    await env.browser.open(url)
+    await env.open(url)
   },
   async url({ url }, env) {
     await copy(env, url, "Copied the link.")

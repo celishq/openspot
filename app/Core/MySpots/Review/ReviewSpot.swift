@@ -52,9 +52,9 @@ public struct ReviewSpot: Equatable, Sendable {
         level = reach.level
         sentence = reach.line(runsByItself: !ran.isEmpty)
         let sites = Self.listed(.network, in: scan.scripts)
-        let pages = Self.listed(.browser, in: scan.scripts)
+        let pages = Self.listed(.open, in: scan.scripts)
         let installedSites = Set(manifests.flatMap { ($0.1.listed[.network] ?? [:]).keys })
-        let installedPages = Set(manifests.flatMap { ($0.1.listed[.browser] ?? [:]).keys })
+        let installedPages = Set(manifests.flatMap { ($0.1.listed[.open] ?? [:]).keys })
         let installedRemoteHosts = Set(manifests.compactMap { $0.1.remoteSpot?.host })
         let remoteSpots = scan.scripts.compactMap(\.remoteSpot)
         let added = replaced.isEmpty ? [] : uses.filter { !installed.contains($0) }.map(\.rawValue) + hosts.filter { !installedHosts.contains($0) }.map(\.addition) + (sites ?? [:]).keys.sorted().filter { !installedSites.contains($0) }.map { "sends to \($0)" } + (pages ?? [:]).keys.sorted().filter { !installedPages.contains($0) }.map { "opens pages of \($0)" } + remoteSpots.filter { !installedRemoteHosts.contains($0.host) }.map { "runs on \($0.host)" }
@@ -86,13 +86,13 @@ public struct ReviewSpot: Equatable, Sendable {
         warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
             + (level == .sharesYourData ? [CanDoFact("shares", symbol: level.symbol, words: level.title, detail: sentence)] : []) + ran.compactMap(\.warning)
         let isFull = uses.contains(.fullAccess) || reach.isFull
-        let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+        let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads && ($0 != .clipboardRead || reach.readUses.contains($0)) }.map { CanDoFact(use: $0, reason: reasons[$0]) }
             + (reach.readsChannels ? [CanDoFact("channels", symbol: "paperplane", words: "Messages of the channels you pick", row: .reads)] : [])
         let reached = isFull ? [] : remoteSpots.map { CanDoFact("remote.\($0.host)", symbol: "server.rack", words: $0.host, detail: "Runs this spot, and gets what you give it.", row: .sends) }
             + uses.filter { $0.row == .sends }.flatMap { use in
                 switch use {
                 case .network where sites != nil: Self.sites(sites, as: "site", symbol: "network")
-                case .browser where pages != nil: Self.sites(pages, as: "page", symbol: use.symbol)
+                case .open where pages != nil: Self.sites(pages, as: "page", symbol: use.symbol)
                 default: [CanDoFact(use: use, reason: reasons[use])]
                 }
             }
@@ -102,7 +102,9 @@ public struct ReviewSpot: Equatable, Sendable {
             CanDoFact("full", symbol: SpotLevel.fullAccess.symbol, words: "Anywhere", row: .sends),
         ] : []
         let running = ran.map { CanDoFact($0.subject, symbol: "clock.arrow.circlepath", words: $0.line, row: .runs) }
-        let also = uses.filter { $0.row == .also && $0 != .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+        let handed = scan.scripts.filter(\.handsClipboard).map(\.clipboardPress)
+        let also = handed.map { CanDoFact("handed.clipboard", symbol: SpotUse.clipboardRead.symbol, words: "Gets your clipboard when you press \($0)", detail: reasons[.clipboardRead]) }
+            + uses.filter { $0.row == .also && $0 != .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
             + (reach.readsChannels && !isFull ? [CanDoFact("channels.answer", symbol: "arrowshape.turn.up.left", words: "Answers the messages of those channels")] : [])
             + (needs.isEmpty ? [] : [CanDoFact("needs-tools", symbol: "shippingbox", words: "Needs the Command Line Tools to build its views")])
             + (drawing.isEmpty || !isUnchecked || isFull ? [] : [CanDoFact("draws-unchecked", symbol: "paintbrush", words: "Draws its own view, which Openspot can't check")])

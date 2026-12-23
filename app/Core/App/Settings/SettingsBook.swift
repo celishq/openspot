@@ -371,7 +371,7 @@ public final class SettingsBook {
     public func fix(_ standing: SpotStanding) async {
         guard standing.fix != nil else { return }
         if standing.readiness == .review, let use = standing.lock.refused.first {
-            await review(standing.id, use: use)
+            await allow(standing.id, use: use)
         } else {
             await allow(standing.id)
         }
@@ -381,7 +381,7 @@ public final class SettingsBook {
         await run(AccessCall.grant(spot, end: false), as: "access grant")
     }
 
-    private func review(_ spot: String, use: SpotUse) async {
+    func allow(_ spot: String, use: SpotUse) async {
         await run(SpotCall.allow(spot, use: use.rawValue), as: "spot allow")
     }
 

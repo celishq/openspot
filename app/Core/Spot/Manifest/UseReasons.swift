@@ -18,6 +18,7 @@ public struct UseReasons: Equatable, Sendable {
 
     mutating func take(_ use: String, _ value: ConfigDocument.Value?, fault: @autoclosure () -> SpotError) throws {
         guard case .string(let reason)? = value else { throw fault() }
+        let use = SpotUse(word: use)?.rawValue ?? use
         names.append(use)
         if !reason.isEmpty { reasons[use] = reason }
     }

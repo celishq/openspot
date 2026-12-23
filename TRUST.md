@@ -10,9 +10,9 @@ when you review a spot, on its page and on its tile in the Store.
 
 | Level                       | What it means                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------------ |
-| Sees Only What You Give It  | It reads nothing of yours. It may send what you give it, to the internet or to the sites it names. |
+| Sees Only What You Give It  | It reads nothing of yours. It can open links, and may send what you give it to the internet or to the sites it names. |
 | Stays on Your Mac           | It reads what it names, such as a folder, your clipboard or your screen, and can't send it. |
-| ⚠︎ Shares Your Data         | It reads what it names and sends it to the sites it names.                                 |
+| ⚠︎ Shares Your Data         | It reads what it names, and sends it to the sites it names or opens links that can carry it. |
 | 🛡 Full Access              | It runs outside the sandbox and can do everything you can. Install it only if you trust the developer. |
 
 Only Shares Your Data and Full Access carry a mark in the Store. Before you add a spot that shares your data, its page
@@ -24,7 +24,7 @@ Openspot can't check [its own view](docs/further/views.md).
 ## What you give a spot
 
 What you type, select, drop or paste into a spot, and a file or folder you pick in its Settings, counts as neither
-reading nor sending. A spot that sends gets it, so give a spot only what you'd send to its site.
+reading nor sending. So does your clipboard, when a spot gets it only as you press a button for it. A spot that sends gets it, so give a spot only what you'd send to its site.
 
 A spot that you added authorizes as you to the servers it names, with no prompt, since you saw each one when you added
 it. A program in Terminal does so with no prompt too.
@@ -41,6 +41,9 @@ A spot that shows its own window can make it look like another app's. Type a pas
 
 Openspot can't check a program it can't show as text, such as a compiled spot. The review says so, and says that such a
 file can do everything you can.
+
+A spot that stays on your Mac can still write a web page and open it in your browser, and that page can send what the spot
+put in it.
 
 ## See also
 

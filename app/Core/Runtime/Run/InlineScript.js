@@ -94,7 +94,10 @@ openspot.env = function env(call, spec, bindings, settings, mac) {
     ? (await run(["notify", ...words(spec.notify[""].slots.filter((slot) => slot.option), [options])], openspot.answer(value))).output.replace(/\n$/, "")
     : notify(value, options), notify)
   env.emit = async (event, values) => { await run(["emit", event, ...pairs(values)]) }
-  env.open = async (spot) => { await run(["spot", "open", spot]) }
+  env.open = async (target, { reveal } = {}) => {
+    const isSpot = !/^[/~]|:/.test(target)
+    await run(isSpot ? ["spot", "open", target] : ["open", target, ...(reveal ? ["--reveal"] : [])])
+  }
   env.words = (id, words, detail, { parent, class: style } = {}) => [{ text: id, parent, class: style, value: words }, { text: `${id}-detail`, parent, class: "font-detail text-secondary", value: detail }]
   env.group = (id, title, parent) => [{ text: `${id}-head`, parent, class: "font-section", value: title }, { box: id, parent }]
   env.item = (block, press) => press ? [block, { button: "press", parent: block.item, title: press }] : [block]

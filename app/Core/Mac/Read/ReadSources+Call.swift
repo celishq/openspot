@@ -9,8 +9,8 @@ extension Mac {
 extension ReadSources {
     static let rule = CallRule(use: .context, used: "read what the person works on", flags: .needsApp)
     static let browserRule = CallRule(use: .context, used: rule.used, flags: rule.flags, needs: [.automation])
-    static func browserAct(_ used: String) -> CallRule {
-        CallRule(use: .browser, used: used, inShow: .changes("changes a browser"), flags: rule.flags, needs: [.automation])
+    static func browserAct(_ used: String, use: SpotUse = .open) -> CallRule {
+        CallRule(use: use, used: used, inShow: .changes("changes a browser"), flags: rule.flags, needs: [.automation])
     }
 
     static let selectionRule = CallRule(use: .context, used: rule.used, flags: rule.flags, mayNeed: [.accessibility, .automation])

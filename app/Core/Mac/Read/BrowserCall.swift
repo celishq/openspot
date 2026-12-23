@@ -25,7 +25,7 @@ enum BrowserCall: NounCall {
         },
         CommandVerb(
             "close", "<app> [--url <url>]",
-            rule: ReadSources.browserAct("closed a tab")
+            rule: ReadSources.browserAct("closed a tab", use: .apps)
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.close(fit.rest[0], url: fit.value("--url"))

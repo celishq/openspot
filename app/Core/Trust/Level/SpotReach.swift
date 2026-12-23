@@ -12,9 +12,15 @@ public struct SpotReach: Equatable, Sendable {
     let readsTimelines: Bool
     let network: SiteReach
     private(set) var readsChannels: Bool
-    private let types: Bool
+    private var isJoined = false
+    let opensLinks: Bool
+    private let way: Way
 
-    init(folders: [String], readUses: Set<SpotUse>, sends: SiteReach, isFull: Bool, readsTimelines: Bool, network: SiteReach, readsChannels: Bool, types: Bool) {
+    enum Way: Sendable {
+        case network, types, links
+    }
+
+    init(folders: [String], readUses: Set<SpotUse>, sends: SiteReach, isFull: Bool, readsTimelines: Bool, network: SiteReach, readsChannels: Bool, opensLinks: Bool, way: Way) {
         self.folders = folders
         self.readUses = readUses
         self.sends = sends
@@ -22,32 +28,36 @@ public struct SpotReach: Equatable, Sendable {
         self.readsTimelines = readsTimelines
         self.network = network
         self.readsChannels = readsChannels
-        self.types = types
+        self.opensLinks = opensLinks
+        self.way = way
     }
 
     init(spot: Spot, settings: [String: [String: String]] = [:], drawsUnchecked: Bool = false) {
         let uses = spot.uses
         let network = spot.sites(of: .network)
         let server = spot.remoteSpot.map { SiteReach.sites([$0.host]) } ?? .nowhere
-        let reached = network.joined(with: server).joined(with: spot.sites(of: .browser))
-        let sends = uses.contains(.paste) ? .anySite : reached
+        let reached = network.joined(with: server)
+        let links = spot.sites(of: .open)
+        let sends = uses.contains(.paste) ? .anySite : reached.joined(with: links)
         let calls = spot.listed[.app]
         let isFullCall = uses.contains(.app) && (calls.map { !Self.fullCalls.isDisjoint(with: $0.keys) } ?? true)
         self.init(
             folders: spot.folders(in: settings) ?? [],
-            readUses: uses.intersection(Self.readingUses),
+            readUses: uses.intersection(Self.readingUses).subtracting(spot.handsClipboard ? [.clipboardRead] : []),
             sends: sends,
             isFull: uses.contains(.fullAccess) || isFullCall || (drawsUnchecked && !spot.isBuiltIn && !spot.views.isEmpty),
             readsTimelines: uses.isSuperset(of: [.timeline, TimelineCall.othersUse]),
             network: network,
             readsChannels: spot.takesChannels,
-            types: uses.contains(.paste) && reached == .nowhere
+            opensLinks: spot.listed[.open] == nil,
+            way: reached != .nowhere ? .network : uses.contains(.paste) && links == .nowhere ? .types : links == .anySite && !uses.contains(.paste) ? .links : .network
         )
     }
 
     init(binding spot: Spot) {
         self.init(spot: spot)
         if spot.isChannelInbox { readsChannels = false }
+        isJoined = !spot.isBuiltIn
     }
 
     init(joining reaches: [SpotReach]) {
@@ -59,7 +69,8 @@ public struct SpotReach: Equatable, Sendable {
             readsTimelines: reaches.contains(where: \.readsTimelines),
             network: reaches.reduce(.nowhere) { $0.joined(with: $1.network) },
             readsChannels: reaches.contains(where: \.readsChannels),
-            types: reaches.contains(where: \.types) && reaches.allSatisfy { $0.types || $0.sends == .nowhere }
+            opensLinks: reaches.contains(where: \.opensLinks),
+            way: Set(reaches.filter { $0.sends != .nowhere }.map(\.way)).count == 1 ? reaches.first { $0.sends != .nowhere }?.way ?? .network : .network
         )
     }
 
@@ -76,7 +87,8 @@ public struct SpotReach: Equatable, Sendable {
     public func line(runsByItself: Bool) -> String {
         let when = runsByItself ? "also when you aren't using it" : "only when you use it"
         return switch level {
-        case .seesWhatYouGive: "Sees only what you give it." + (sends == .nowhere ? "" : " It can \(sending("that")).")
+        case .seesWhatYouGive where sends == .nowhere || way == .links: "Sees only what you give it" + (opensLinks ? ", and can open links." : ".")
+        case .seesWhatYouGive: "Sees only what you give it. It can \(sending("that"))" + (opensLinks ? ", and open links." : ".")
         case .staysOnYourMac: "Can read \(Self.listed(read)), \(when). It can't send what it reads."
         case .sharesYourData: "Can read \(Self.listed(read)) and \(sending("what it reads")), \(when)."
         case .fullAccess: "Full access. It can do everything you can. Install it only if you trust the developer."
@@ -84,7 +96,8 @@ public struct SpotReach: Equatable, Sendable {
     }
 
     private func sending(_ data: String) -> String {
-        if types { return "type \(data) into other apps" }
+        if way == .types { return "type \(data) into other apps" }
+        if way == .links { return "open links, which can carry \(data)" }
         return "send \(data) " + (sendSites.map { "to \(Self.listed($0))" } ?? "over the internet")
     }
 
@@ -93,15 +106,19 @@ public struct SpotReach: Equatable, Sendable {
     }
 
     func joins(_ other: SpotReach) -> Bool {
-        let leaks = (reads || other.reads) && (sends != .nowhere || other.sends != .nowhere)
+        let leaks = (reads || other.reads) && (canSend || other.canSend)
         return !leaks || covers(other) || other.covers(self)
+    }
+
+    private var canSend: Bool {
+        sends != .nowhere || isJoined && !reads
     }
 
     func covers(_ other: SpotReach) -> Bool {
         if isFull { return true }
         if other.isFull { return false }
         guard other.readUses.isSubset(of: readUses), !other.readsTimelines || readsTimelines, !other.readsChannels || readsChannels, other.folders.allSatisfy(holds) else { return false }
-        return sends.covers(other.sends)
+        return sends.covers(other.sends) && (sends == .anySite || !other.canSend || other.sends != .nowhere)
     }
 
     private func holds(_ folder: String) -> Bool {

@@ -25,8 +25,8 @@ openspot clipboard read --within 2m
 | `browser tabs`             | `context`        | Works     | Any spot |
 | `browser page`             | `context`        | Works     | Any spot |
 | `selection read`           | `context`        | Works     | Any spot |
-| `browser open`             | `browser`        | Fails     | Any spot |
-| `browser close`            | `browser`        | Fails     | Any spot |
+| `browser open`             | `open`           | Fails     | Any spot |
+| `browser close`            | `apps`           | Fails     | Any spot |
 | `attachment add`           | `attachment`     | Works     | Any spot |
 | `attachment add clipboard` | `attachment`     | Works     | Any spot |
 | `clipboard copy`           | `clipboard`      | Fails     | Any spot |
@@ -99,8 +99,9 @@ nothing when the app isn't running or has no selection.
 
 `openspot browser open <url> [--app <app>]`
 
-Without `--app`, it opens the page in the default browser. A spot that lists its sites in
-[`[uses.browser]`](spot-toml.md#usesbrowser) opens only their pages.
+Without `--app`, it opens the page in the default browser. To open a page in the default
+browser, plain [`open`](commands-keep.md#open) does the same. A spot that lists its sites in
+[`[uses.open]`](spot-toml.md#usesopen) opens only their pages.
 
 </details>
 
@@ -111,7 +112,8 @@ Without `--app`, it opens the page in the default browser. A spot that lists its
 
 `openspot browser close <app> [--url <url>]`
 
-It prints `closed=true` or `closed=false`. With `--url`, it closes the front tab only while it shows that page.
+It prints `closed=true` or `closed=false`. With `--url`, it closes the front tab only while it shows that page. A spot
+with the old `browser` use may still call it.
 
 </details>
 

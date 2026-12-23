@@ -9,7 +9,8 @@ Your spot runs in a sandbox, which limits what it reaches on the network and on 
 | ------------------------------ | -------------------------------------------------- | -------------------------------------------------- |
 | The network                    | Nothing, not even the address of a name, since a lookup can carry what your spot read. | `network`: any site, or only those of [`[uses.network]`](spot-toml.md#usesnetwork), through Openspot. |
 | A picture from the web         | None, since it's a request too.                    | `network`, for the sites your spot may reach. A spot's own view shows none. |
-| A link or an app, by itself    | None, since a link sends what it holds. [`openspot file open`](commands-keep.md#file-open) opens a file, an app or a pane of System Settings. | `browser`, or `network` for any site |
+| A link                         | Any, when your spot reads nothing of people's and lists no sites in `[uses.open]`. Otherwise none, since a link sends what it holds. | `open`, or `network` for any site |
+| A file or an app               | Any, with [`open`](commands-keep.md#open). | No use |
 | macOS, as an app               | No, so a window that your spot draws gets no focus. [`openspot apps list`](commands-mac.md#apps-list) says which apps are open. | `overlay` |
 | The clipboard, by itself       | No, such as with `pbcopy`.                         | No use. Call [`openspot clipboard copy`](commands-work.md#clipboard-copy) and [`clipboard read`](commands-work.md#clipboard-read). |
 | A Bluetooth device             | None.                                              | `bluetooth`                                        |

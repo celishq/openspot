@@ -83,7 +83,7 @@ public enum ManifestSchema {
     private static var age: [String: Any] { ["type": "string", "pattern": "^0*[1-9][0-9]*[smhd]$"] }
 
     private static func uses(_ shape: (SpotUse) -> [String: Any]) -> [String: Any] {
-        ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, shape($0)) })]
+        ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, shape($0)) } + SpotUse.renamed.map { ($0.key, shape($0.value)) })]
     }
 
     private static func typed(_ types: [ValueType], _ keys: Set<String>, from fields: [String: [String: Any]]) -> [String: Any] {

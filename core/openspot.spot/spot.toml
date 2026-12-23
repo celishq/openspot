@@ -429,7 +429,7 @@ title = "Things"
 icon = "doc.on.doc"
 detail = "Open, copy or paste anything"
 places = []
-uses = { clipboard = "Copies a thing.", paste = "Types a thing into your app.", browser = "Opens a link." }
+uses = { clipboard = "Copies a thing.", paste = "Types a thing into your app.", open = "Opens a link." }
 
 [scripts.things.actions.file]
 title = "Copy"

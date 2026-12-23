@@ -108,6 +108,9 @@
             "network" : {
               "type" : "string"
             },
+            "open" : {
+              "type" : "string"
+            },
             "overlay" : {
               "type" : "string"
             },
@@ -942,6 +945,19 @@
                     "type" : "object"
                   }
                 ]
+              },
+              "type" : "object"
+            }
+          ]
+        },
+        "open" : {
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "type" : "string"
               },
               "type" : "object"
             }

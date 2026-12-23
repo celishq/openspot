@@ -51,8 +51,8 @@ the verbs of one, run `openspot help` with its name:
 openspot help screen
 ```
 
-For example, `openspot screen shot` takes a [screenshot](../reference/screen-capture.md), and `openspot browser open` opens
-a page. When only one action needs a use, such as `paste`, give it to [that action](../reference/spot-toml.md#actionsid), so
+For example, `openspot screen shot` takes a [screenshot](../reference/screen-capture.md), and `openspot front app` prints
+the app in front. When only one action needs a use, such as `paste`, give it to [that action](../reference/spot-toml.md#actionsid), so
 the rest of your spot works without it.
 
 ## Tell people

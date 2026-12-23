@@ -63,9 +63,9 @@ extension SpotUse {
             title: "What You’re Working On", purpose: "Read what people work on: the front tab, the files selected in Finder and the selected text.",
             deed: "Reads what you’re working on", symbol: "doc.text.magnifyingglass", owner: nil, object: "what you're working on", row: .reads
         )
-        case .browser: UseFacts(
-            title: "Browser", purpose: "Open a page in a browser, and close the front tab of a browser.",
-            deed: "Opens and closes browser tabs", symbol: "safari.fill", owner: .browser, object: "your browser", row: .sends
+        case .open: UseFacts(
+            title: "Links", purpose: "Open links in your browser or another app.",
+            deed: "Opens links", symbol: "safari.fill", owner: .browser, object: "the links it opens", row: .sends
         )
         case .timeline: UseFacts(
             title: "Timeline", purpose: "Add to its own timeline and read it back. Only you can pause the timeline or change how long it keeps.",

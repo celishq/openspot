@@ -58,6 +58,10 @@ targets:
     platform: macOS
     sources:
       - path: Shell
+        excludes: [spot-bin]
+      - path: Shell/spot-bin
+        type: folder
+        buildPhase: resources
       - path: Logos
         type: folder
         buildPhase: resources

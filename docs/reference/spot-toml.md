@@ -160,20 +160,20 @@ use needs. This table gives all that each use opens:
 | `windows`     | Read and move the windows of other apps. | `window frame`, `window move`, `window list` | Accessibility | Your spot may list `openspot.window.open` and `openspot.window.close` in `[on]`. |
 | `color`       | Pick a colour on the screen. | `color pick` | Nothing | |
 | `clipboard`   | Copy to the clipboard. | `clipboard copy` | Nothing | |
-| `clipboard-read` | Read what you copied. It counts as reading your things. | `clipboard read`, `attachment add clipboard` | Nothing | |
+| `clipboard-read` | Read what you copied. It counts as reading your things, unless only [an action](#actionsid) names it. | `clipboard read`, `attachment add clipboard` | Nothing | |
 | `paste`       | Type the clipboard into the front app. | `clipboard paste` | Accessibility | |
 | `calendar`    | Read and add calendar entries. | `calendar events`, `calendar calendars`, `calendar add`, `calendar show` | Calendars; Automation for `calendar show` | |
 | `reminders`   | Read, add and tick reminders. | `reminders due`, `reminders lists`, `reminders in`, `reminders add`, `reminders move`, `reminders done`, `reminders remove`, `reminders show` | Reminders | |
 | `power`       | Keep the Mac awake with its lid closed, and run before the Mac sleeps. | `power lid-closed` | Keep-awake helper | Your spot may list `openspot.mac.sleep` in `[on]`, which holds the sleep for 6 seconds at most. |
 | `bluetooth`   | Find Bluetooth LE devices, and read and write their values, such as a lamp's. | `bluetooth devices`, `bluetooth read`, `bluetooth write` | Bluetooth | Only a spot with it reaches Bluetooth from its own process. |
 | `display`     | List the displays, and turn one off and on. | `display list`, `display off`, `display on` | Nothing | |
-| `apps`        | Ask another app to quit. | `apps quit`, `app quit` with a bundle ID | Nothing | |
+| `apps`        | Ask another app to quit, and close a browser's front tab. | `apps quit`, `app quit` with a bundle ID, `browser close` | Automation of the browser for `browser close` | |
 | `overlay`     | Show its own window, which takes clicks and keys, over the screen or as a window of an app. | None | Nothing | macOS registers only a spot with it as an app, so without it a window gets no focus. |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
 | `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, `timeline open`, `timeline lock`, `timeline unlock`, and `timeline pause`, `timeline resume` and `timeline delete`, which only people make | Nothing | |
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add`, `attachment add clipboard` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
-| `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
+| `open`        | Open links in a browser or another app. Only a spot that reads people's things needs it. | `browser open`, and `open` with a link | Automation of the browser | |
 | `network`     | Reach the network, any site, or only the sites of [`[uses.network]`](#usesnetwork). | `link read`, `account authorize`, `spot browse`, `server add`, `server remove` | Nothing | A fetch reads 32 MB at most. |
 | `full-access` | Run outside the sandbox. | None | Each permission people gave Openspot | The Store warns people before they install such a spot. |
 
@@ -222,19 +222,20 @@ names each one, with why, and the review shows each:
 - `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
   Full Access, since these reach every spot's data or the app itself.
 
-## [uses.browser]
+## [uses.open]
 
-`browser = "why"` in `[uses]` lets your spot open any page. `[uses.browser]` in its place names each site whose pages it
-opens, with why:
+A spot that reads nothing of people's opens any link with no use. A spot that reads needs `open = "why"` in `[uses]`,
+since a link can carry what it read. `[uses.open]` in its place names each site whose pages your spot opens, with why:
 
 ```toml
-[uses.browser]
+[uses.open]
 "github.com" = "Opens your repo."
 ```
 
-- [`openspot browser open`](commands-work.md#browser-open) then opens only an `http` or `https` page of these sites. The
-  sandbox keeps your program from opening a link itself, unless your spot may reach any site.
-- The review lists each site under Sends, since a page's address can hold what your spot read.
+- [`open`](commands-keep.md#open) then opens only an `http` or `https` page of these sites. The sandbox keeps your
+  program from opening another link by itself, unless your spot may reach any site.
+- The review lists each site under Sends.
+- `browser` is the old name of this use, and still works.
 
 ## [uses.network]
 
@@ -389,7 +390,7 @@ button, a field or an item, the id of a button or a field with no `action=`, and
 | <a id="value"></a>`value`                 | Text         | None            | What each press hands your spot as `input.openspot.value`, such as a size. See [Actions people change](#actions-people-change). |
 | <a id="changes"></a>`changes`             | Bool         | `false`         | `true` lets this action change each action that has a `value` or that your spot [adds](commands-keep.md#action-add), and add new ones. |
 | <a id="timeout"></a>`timeout`             | Text         | None            | How long a call may [wait for its answer](#an-answer-that-comes-later), up to `24h`, such as `"10m"`. |
-| `uses`                                    | Table        | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. |
+| `uses`                                    | Table        | None            | The [uses](#uses) that only this action needs, such as `{ paste = "Types the date." }`. The spot opens without them, and only this action waits for people to allow them. With `clipboard-read` here and not in `[uses]`, the action gets the clipboard only when people press it, so your spot counts as reading nothing. |
 
 ### `pipe` inputs and outputs
 
