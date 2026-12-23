@@ -43,10 +43,10 @@ final class SpotLevelTests: XCTestCase {
 
     func testASpotThatTakesChannelsIsKeptApartFromOneThatSendsUnlessItComesWithOpenspot() throws {
         var taking = try spot("taking", channels)
-        let sending = SpotReach(spot: try spot("sending", "uses = { network = '' }"))
-        XCTAssertFalse(SpotReach(spot: taking).joins(sending))
+        let sending = try spot("sending", "uses = { network = '' }")
+        XCTAssertNotNil(SpotRuns.join(of: taking, and: sending))
         taking.isCore = true
-        XCTAssertTrue(SpotReach(spot: taking).joins(sending))
+        XCTAssertNil(SpotRuns.join(of: taking, and: sending))
     }
 
     func testASpotThatNamesThePagesItOpensSendsOnlyThere() throws {

@@ -313,7 +313,8 @@ with why:
 - Each key is a host, with its port when it has one, such as `"localhost:8792"`.
 - Your spot then reaches only these sites. Its program reaches them through Openspot, which sets `https_proxy` and
   `http_proxy`, so `curl` and most tools work as they are. A tool that ignores them reaches nothing. `env.fetch`,
-  `openspot link read` and every other call refuse any other site.
+  `openspot link read` and every other call refuse any other site. `env.fetch` follows a redirect only to these
+  sites, and otherwise gives you the answer that redirects, such as a `302`.
 - It shows a [picture](blocks.md#pictures) from the web only from these sites, redirects too.
 - People see "Sends to api.example.com" and your words when they add your spot. An update that adds a site asks again.
 

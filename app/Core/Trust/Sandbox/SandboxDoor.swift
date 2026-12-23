@@ -13,7 +13,7 @@ struct SandboxDoor: @unchecked Sendable {
         }
     }
 
-    static let network = SandboxDoor(
+    private static let network = SandboxDoor(
         rules: ["(deny network-outbound (remote ip))", "(deny network-inbound (local ip))", "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"],
         opening: [.network],
         calls: [
@@ -23,7 +23,7 @@ struct SandboxDoor: @unchecked Sendable {
         ]
     )
 
-    static let launch = SandboxDoor(
+    private static let launch = SandboxDoor(
         rules: ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny lsopen)", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\"))"],
         opening: [.network, .browser],
         calls: [Call("open", pattern: /\/usr\/bin\/open\b|["']open["'], \[|\[["']open["'],|(?:[\n;&|(){]|\b(?:then|do|else|exec))[ \t]*open[ \t]+["'$~\/-]/, instead: "openspot file open")]
@@ -65,6 +65,10 @@ struct SandboxDoor: @unchecked Sendable {
 
     static func shut(for uses: Set<SpotUse>) -> [SandboxDoor] {
         all.filter { $0.opening.isDisjoint(with: uses) }
+    }
+
+    static func refusing(_ spot: Spot) -> [SandboxDoor] {
+        shut(for: spot.unlimitedUses).filter { $0.opening != [.network] || !spot.uses.contains(.network) }
     }
 
     func faults(in code: String) -> [String] {

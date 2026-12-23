@@ -18,7 +18,7 @@ enum ToastCall: NounCall {
             return SpotEffect.dropToast(id).work(in: context, name: "notify --remove")
         case .show(var source):
             source.kinds = context.caller?.kinds ?? BlockKind.all
-            source.pictures = context.caller?.pictureReach ?? .anySite
+            source.pictures = context.caller?.pictureSites ?? .anySite
             guard source.notice.title == nil, source.notice.view == nil else { return Self.show(source, in: context) }
             return { [source] in
                 var read = source

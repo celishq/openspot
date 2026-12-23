@@ -32,7 +32,7 @@ public struct Fetch: Sendable {
         URLSession(configuration: configuration)
     }
 
-    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: Authorization? = nil, declared: URL? = nil) async -> FetchAnswer {
+    func answer(_ url: String, method: String, headers: [String: String], body: String?, in session: URLSession, limit: Int = byteLimit, authorize: Authorization? = nil, declared: URL? = nil, within reach: SiteReach = .anySite) async -> FetchAnswer {
         guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? "") else {
             return .failed(.unavailable, "Openspot fetches only an http or https address: \(url).")
         }
@@ -53,7 +53,7 @@ public struct Fetch: Sendable {
         request.httpBody = bytes
         let sent = request
         return await withTaskGroup(of: FetchAnswer.self) { group in
-            group.addTask { await read(sent, in: session, limit: limit) }
+            group.addTask { await read(sent, in: session, limit: limit, within: reach) }
             group.addTask {
                 try? await Task.sleep(for: .seconds(wait))
                 return .failed(.timeout, "\(address.host() ?? url) did not answer in \(Int(wait)) seconds.")
@@ -64,10 +64,10 @@ public struct Fetch: Sendable {
         }
     }
 
-    private func read(_ request: URLRequest, in session: URLSession, limit: Int) async -> FetchAnswer {
+    private func read(_ request: URLRequest, in session: URLSession, limit: Int, within reach: SiteReach) async -> FetchAnswer {
         let host = request.url?.host() ?? ""
         do {
-            let (bytes, response) = try await session.bytes(for: request)
+            let (bytes, response) = try await session.bytes(for: request, delegate: SiteRedirects(within: reach))
             guard let response = response as? HTTPURLResponse else { return .failed(.unavailable, "\(host) did not answer over http.") }
             guard response.expectedContentLength <= limit else { return Self.overLimit(host, limit) }
             var body = Data()

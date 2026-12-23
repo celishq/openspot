@@ -65,7 +65,7 @@ public actor WebPictures {
     }
 
     static func download(_ url: URL, in session: URLSession) async throws -> Data {
-        let (data, response) = try await session.data(from: url, delegate: sites(of: url).map(PictureRedirects.init))
+        let (data, response) = try await session.data(from: url, delegate: sites(of: url).map { SiteRedirects(within: .sites(Set($0))) })
         guard let answer = response as? HTTPURLResponse, answer.statusCode == 200, answer.mimeType?.hasPrefix("image/") == true else {
             throw URLError(.badServerResponse)
         }

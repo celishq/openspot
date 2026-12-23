@@ -6,7 +6,7 @@ extension ToastNote {
         var action: String?
         var item: String?
         var kinds = BlockKind.all
-        var pictures = PictureReach.anySite
+        var pictures = SiteReach.nowhere
         var isWork = false
 
         func hiding(_ values: FieldValues) -> Source {
