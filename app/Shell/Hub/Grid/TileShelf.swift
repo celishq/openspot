@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class TileShelf {
     private var sections: [TileLayout.Section] = []
-    private(set) var grid = TileLayout(sections: [], width: 0, words: TileDrawing.words)
+    private(set) var grid = TileLayout(sections: [], width: 0, words: TileLabel.words)
     private(set) var tiles: [String: Tile] = [:]
     private var groups: [TileGroup] = []
 
@@ -13,7 +13,7 @@ final class TileShelf {
         groups = next
         tiles = Dictionary(next.flatMap(\.tiles).map { ($0.id, $0) }) { first, _ in first }
         sections = next.map { group in
-            .init(id: group.id, tiles: group.tiles.map { .init(id: $0.id, line: TileDrawing.lineWidth(of: $0.line)) })
+            .init(id: group.id, tiles: group.tiles.map { .init(id: $0.id, line: $0.caption.map(TileLabel.lineWidth), hasFoot: $0.hasFoot) })
         }
     }
 
@@ -23,11 +23,11 @@ final class TileShelf {
             section.head = heads[section.id] ?? 0
             return section
         }
-        grid = TileLayout(sections: headed, width: width, words: TileDrawing.words)
+        grid = TileLayout(sections: headed, width: width, words: TileLabel.words)
     }
 
-    var stage: CGSize {
-        CGSize(width: grid.tileWidth, height: SpotTokens.hubStage(width: grid.tileWidth))
+    var cardArea: CGSize {
+        CardFit.area(tileWidth: grid.tileWidth)
     }
 
     func nearest(to middle: CGFloat, count: Int) -> [String] {

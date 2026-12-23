@@ -61,7 +61,7 @@ final class HubDragTests: PanelCase {
         model.show(layout: .icon)
         let tile = try keepTile(of: "wide", at: CGPoint(x: 40, y: 60), width: 180)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
-        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))))
+        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
 
         XCTAssertEqual(model.hubCard(atWindow: CGPoint(x: tile.minX + fit.rect.midX, y: tile.minY + fit.rect.midY)), "wide")
         XCTAssertNil(model.hubCard(atWindow: CGPoint(x: tile.midX, y: tile.maxY - 1)))
@@ -90,7 +90,7 @@ final class HubDragTests: PanelCase {
         model.show(layout: .icon)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
-        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))))
+        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
         let source = fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)
         let start = CGPoint(x: source.minX + source.width / 4, y: source.midY)
         let full = CGSize(width: SpotTokens.width(columns: 2), height: SpotTokens.height(rows: 1))
@@ -115,9 +115,9 @@ final class HubDragTests: PanelCase {
         let spot = Spot(id: "plain", name: "Plain", url: try temporaryFolder().appendingPathComponent("plain.sh"))
         let item = HubListItem(id: "plain", kind: .store(spot), title: "Plain", line: "")
 
-        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: 130, height: SpotTokens.hubStage(width: 130))))
+        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: 130))
 
-        XCTAssertGreaterThan(fit.rect.width, SpotTokens.hubStageIcon)
+        XCTAssertEqual(fit.size, spot.size)
     }
 
     func testASpotPickedUpFromTheListOrTheDetailsLeavesAnEmptySlotAtItsSourceUntilItIsDropped() async throws {
@@ -293,7 +293,7 @@ final class HubDragTests: PanelCase {
         model.show(layout: .icon)
         let item = try XCTUnwrap(model.hub.items.first { $0.id == "wide" })
         let tile = try keepTile(of: "wide", at: CGPoint(x: 30, y: 200), width: 130)
-        let fit = try XCTUnwrap(model.stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))))
+        let fit = try XCTUnwrap(model.cardFit(of: item, tileWidth: tile.width))
         let start = CGPoint(x: tile.minX + fit.rect.midX, y: tile.minY + fit.rect.midY)
         model.dragItem("wide", to: start, from: start)
         let home = model.lift.origin

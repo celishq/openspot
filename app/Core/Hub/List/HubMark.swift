@@ -9,6 +9,12 @@ public enum HubMark: Equatable, Sendable {
     case running
     case off
 
+    public enum Tone: Equatable, Sendable {
+        case attention
+        case news
+        case alive
+    }
+
     public var title: String {
         switch self {
         case .get: "Get"
@@ -23,10 +29,19 @@ public enum HubMark: Equatable, Sendable {
 
     public var symbol: String? {
         switch self {
-        case .update: "arrow.down.circle"
-        case .changed: "arrow.up.circle"
-        case .installed: "checkmark"
-        case .get, .needsYou, .running, .off: nil
+        case .needsYou: "exclamationmark"
+        case .update: "arrow.down"
+        case .changed: "arrow.up"
+        case .get, .installed, .running, .off: nil
+        }
+    }
+
+    public var tone: Tone? {
+        switch self {
+        case .needsYou: .attention
+        case .update, .changed: .news
+        case .running: .alive
+        case .get, .installed, .off: nil
         }
     }
 }

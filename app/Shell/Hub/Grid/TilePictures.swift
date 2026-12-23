@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class TilePictures {
     private static let cardBytes = 16 << 20
-    private static let drawingBytes = 24 << 20
+    private static let labelBytes = 24 << 20
     private static let pause = Duration.milliseconds(16)
 
     let rest = ScrollRest()
@@ -16,7 +16,7 @@ final class TilePictures {
     private lazy var studio = CardStudio(rest: rest)
     private let sources = TileSources()
     private var cards = TileCache<String, TilePicture<TileCard>>(limit: cardBytes, bytes: \.bytes)
-    private var drawings = TileCache<String, TilePicture<TileDrawing>>(limit: drawingBytes, bytes: \.bytes)
+    private var labels = TileCache<String, TilePicture<TileLabel>>(limit: labelBytes, bytes: \.bytes)
     private var chosen: Set<String> = []
     private var lifted: String?
     private var due: [String: TileCard]?
@@ -40,23 +40,23 @@ final class TilePictures {
         cards[id]
     }
 
-    func drawing(of id: String, sparing near: [String]) -> TilePicture<TileDrawing>? {
-        guard let board, let window = board.window, let drawing = drawing(of: id) else { return nil }
-        if let kept = drawings[id], kept.shows(drawing, size: drawing.size) { return kept }
+    func label(of id: String, sparing near: [String]) -> TilePicture<TileLabel>? {
+        guard let board, let window = board.window, let label = label(of: id) else { return nil }
+        if let kept = labels[id], kept.shows(label, size: label.size) { return kept }
         var image: CGImage?
         board.effectiveAppearance.performAsCurrentDrawingAppearance {
-            image = LayerPicture(size: drawing.size, in: window).image { drawing.draw() }
+            image = LayerPicture(size: label.size, in: window).image { label.draw() }
         }
         guard let image else { return nil }
-        let picture = TilePicture(subject: drawing, size: drawing.size, image: image)
-        drawings.keep(picture, of: id, sparing: near)
+        let picture = TilePicture(subject: label, size: label.size, image: image)
+        labels.keep(picture, of: id, sparing: near)
         return picture
     }
 
     func empty() {
         studio.end()
         cards.empty()
-        drawings.empty()
+        labels.empty()
     }
 
     func freshen(_ shown: [String]) {
@@ -89,7 +89,7 @@ final class TilePictures {
                 sources.follow(near.reduce(into: []) { $0.formUnion(due[$1]?.pictures ?? []) })
                 if let next = near.first(where: { !tried.contains($0) && (lacksCard($0, due) || lacksDrawing($0)) }) {
                     tried.insert(next)
-                    if lacksCard(next, due) ? shoot(next) : drawing(of: next, sparing: near) != nil { isDrawn = true }
+                    if lacksCard(next, due) ? shoot(next) : label(of: next, sparing: near) != nil { isDrawn = true }
                     try? await Task.sleep(for: Self.pause)
                 } else if isDrawn {
                     tried = []
@@ -110,32 +110,32 @@ final class TilePictures {
     private var near: [String] {
         guard let board, let first = shelf.tiles.keys.first, let size = shelf.grid.frame(of: first)?.size else { return [] }
         let scale = board.window?.backingScaleFactor ?? 1
-        let card = Int(size.width * scale * shelf.stage.height * scale) * 4
+        let card = Int(size.width * scale * shelf.cardArea.height * scale) * 4
         guard card > 0 else { return [] }
-        let count = min(Self.cardBytes / card, Self.drawingBytes / (Int(size.width * scale * size.height * scale) * 4))
+        let count = min(Self.cardBytes / card, Self.labelBytes / (Int(size.width * scale * size.height * scale) * 4))
         return shelf.nearest(to: board.visibleRect.midY, count: count)
     }
 
-    private func drawing(of id: String) -> TileDrawing? {
+    private func label(of id: String) -> TileLabel? {
         guard let tile = shelf.tiles[id], let size = shelf.grid.frame(of: id)?.size else { return nil }
-        return TileDrawing(tile: tile, size: size, look: TileLook(isPicked: chosen.contains(id), isLifted: lifted == id))
+        return TileLabel(tile: tile, size: size, look: TileLook(isPicked: chosen.contains(id), isLifted: lifted == id))
     }
 
     private func lacksDrawing(_ id: String) -> Bool {
-        guard let drawing = drawing(of: id) else { return false }
-        return drawings[id]?.shows(drawing, size: drawing.size) != true
+        guard let label = label(of: id) else { return false }
+        return labels[id]?.shows(label, size: label.size) != true
     }
 
     private func lacksCard(_ id: String, _ due: [String: TileCard]) -> Bool {
-        !studio.isShooting(id) && cards[id]?.shows(due[id], size: shelf.stage) != true
+        !studio.isShooting(id) && cards[id]?.shows(due[id], size: shelf.cardArea) != true
     }
 
     @discardableResult
     private func shoot(_ id: String) -> Bool {
-        let size = shelf.stage
+        let size = shelf.cardArea
         guard let window = board?.window, size.width > 0, let tile = shelf.tiles[id] else { return false }
         let card = TileCard(tile, in: model, sources: sources)
-        return studio.shoot(id, TileStage(model: model, card: card, size: size), size: size, beside: window, waits: cards[id] != nil) { [weak self] image, isWhole in
+        return studio.shoot(id, TileFace(card: card, size: size), size: size, beside: window, waits: cards[id] != nil) { [weak self] image, isWhole in
             guard let self else { return }
             cards.keep(TilePicture(subject: card, size: size, isWhole: isWhole, image: image), of: id, sparing: near)
             changed(id)

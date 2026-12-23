@@ -18,12 +18,12 @@ extension SpotsModel {
         hubStore?.samples[id]
     }
 
-    public func storeCard(of spot: Spot, id: String) -> SampleCard {
+    public func sampleCard(of spot: Spot, id: String) -> SampleCard {
         (samples(of: id) ?? SpotSamples([], spot: spot)).card
     }
 
-    public func stageFit(of item: HubListItem, in box: CGSize) -> CardFit? {
-        item.cardSize(with: samples(of: item.id)?.card).map { CardFit(size: $0, onStage: box) }
+    func cardFit(of item: HubListItem, tileWidth: CGFloat) -> CardFit? {
+        item.cardSize(with: samples(of: item.id)?.card).map { CardFit(size: $0, tileWidth: tileWidth) }
     }
 
     public func hubCard(atWindow point: CGPoint) -> String? {
@@ -51,7 +51,7 @@ extension SpotsModel {
         }
         guard case .store(let spot) = item.kind, !hub.proposals.contains { $0.item == id }, !hub.isInstalling(id) else { return nil }
         let entry = Entry(spot: spot, run: nil)
-        let carry = SpotCarry(entry: entry, size: entry.size, look: storeCard(of: spot, id: id).state, at: start, of: source)
+        let carry = SpotCarry(entry: entry, size: entry.size, look: sampleCard(of: spot, id: id).state, at: start, of: source)
         return (SpotDrag(guest: id, origin: .store, size: entry.size, placements: placements, panel: panel, choices: sizes(of: entry)), carry)
     }
 
@@ -68,7 +68,7 @@ extension SpotsModel {
 
     private func tile(of id: String) -> CardSource? {
         guard hub.shownLayout == .icon, let item = hub.items.first(where: { $0.id == id }), let tile = hub.frame(inWindowOf: id) else { return nil }
-        guard let fit = stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))) else { return nil }
+        guard let fit = cardFit(of: item, tileWidth: tile.width) else { return nil }
         return CardSource(rect: hub.panelRect(of: fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)), scale: fit.scale, isInDetails: false)
     }
 

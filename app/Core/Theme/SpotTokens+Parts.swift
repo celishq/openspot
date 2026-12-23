@@ -485,7 +485,6 @@ extension SpotTokens {
     public static let readmeLinkDrop: CGFloat = 2
     public static let readmeLinkLine: CGFloat = 1
 
-    public static let storeTilePadding: CGFloat = 12
     public static let pageTileRadius: CGFloat = 14
     public static let pageTileGap: CGFloat = 12
     public static let pageTileColumns = 2
@@ -493,13 +492,11 @@ extension SpotTokens {
     public static let pageMenuFooterLines = 2
     public static let storePreviewWidth: CGFloat = 240
     public static let storePreviewHeight: CGFloat = 84
-    public static var hubStageAspect: CGFloat { width(columns: SpotSize.wide.columns) / height(rows: SpotSize.wide.rows) }
-    public static func hubStage(width: CGFloat) -> CGFloat { (width - 2 * storeTilePadding) / hubStageAspect + 2 * storeTilePadding }
-    public static let hubStageIcon: CGFloat = 64
     public static let hubTile: CGFloat = 190
     public static let hubTileLeast: CGFloat = 124
     public static let dragStart: CGFloat = 10
     public static let hubTileGap: CGFloat = 12
+    public static let hubTileInset: CGFloat = 4
     public static let hubTileRing: CGFloat = 2
     public static let hubSlotRing: CGFloat = 1
     public static let hubSlotDash: CGFloat = 2
