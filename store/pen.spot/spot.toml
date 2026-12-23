@@ -13,3 +13,6 @@ overlay = "Shows the canvas you draw on, over your screen."
 [actions.draw]
 title = "Draw on screen"
 icon = "pencil.tip.crop.circle"
+
+[authors]
+anastasiianahaiska = "e5a38e79913312af40f17334d4fec0fcdbfeee76e853d89e699f98ea9e34d7ef"

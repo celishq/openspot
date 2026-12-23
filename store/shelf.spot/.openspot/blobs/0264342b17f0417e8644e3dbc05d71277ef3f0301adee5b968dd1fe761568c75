@@ -1,0 +1,20 @@
+id = "shelf"
+main = "shelf.sh"
+title = "Shelf"
+icon = "tray.full"
+detail = "Keep files at hand"
+places = ["card"]
+
+[on]
+"openspot.sheet.open" = true
+
+[actions.keep]
+title = "Keep on Shelf"
+takes = ["*"]
+inputs.files = { type = "[file]", required = true }
+
+[actions.clear]
+
+[actions.remove]
+
+[actions.reveal]
