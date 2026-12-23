@@ -54,7 +54,7 @@ extension SpotRun {
     }
 
     public func take(query text: String) {
-        guard list.search(text, narrows: false) else { return }
+        list.search(text, narrows: false)
         expireAnswer()
     }
 
