@@ -314,7 +314,7 @@ extension SpotsModel {
             case .page(.spotOf(let id)): hub.open(picking: id, in: tab)
             case .row(let item):
                 guard let row = settingsBook.rows.row(item) else { return hub.open(picking: Self.item(of: .general), in: tab) }
-                hub.open(picking: tab == .spots ? row.spot : Self.item(of: row.spot == ReservedSetting.appSpot ? row.section ?? .general : .general), in: tab)
+                hub.open(picking: tab == .spots ? row.spot : Self.item(of: settingsBook.section(of: row)), in: tab)
                 takePick()
                 settingsBook.point(at: row)
             case .adding(let item):

@@ -26,11 +26,9 @@ extension SettingsView {
         Group {
             title(of: .keyboard)
             bare { SettingsKeyboardMap(map: book.rows.shortcutMap, book: book) }
-            let listed = Set(book.spots.all.map(\.id))
-            let own = book.rows.all.filter { $0.isSpotKey && !listed.contains($0.spot) && book.value(of: $0) != .unset }
             group(SettingRows.appName) {
                 lines(book.rows.rows(in: .keyboard)) { mappedLine($0) }
-                lines(own) { mappedLine($0, isOutOfSpot: true) }
+                lines(book.unlistedKeys) { mappedLine($0, isOutOfSpot: true) }
             }
             group("In the Panel") {
                 lines(book.rows.panelShortcuts) { panelLine($0) }

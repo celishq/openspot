@@ -26,6 +26,11 @@ public struct SettingsFacts: Sendable {
         self.init(accesses: AccessList(statuses: system.statuses, standings: loaded).entries, loaded: loaded, rows: SettingRows(rows, system: api.places.systemKeys.read(), spots: Set(SpotStandings(loaded: loaded).all.map(\.id))), looks: system.looks, account: system.account, listDefaults: listDefaults)
     }
 
+    var shownRows: [SettingRow] {
+        let listed = Set(spots.all.map(\.id))
+        return rows.all.filter { $0.isOfApp || $0.kind == .key || listed.contains($0.spot) }
+    }
+
     private init(accesses: [AccessList.Entry], loaded: [SpotStanding], rows: SettingRows, looks: [ListedTheme], account: AccountStatus?, listDefaults: [String: [SettingsListEntry]]) {
         access = AccessFacts(accesses)
         spots = SpotStandings(loaded: loaded)
