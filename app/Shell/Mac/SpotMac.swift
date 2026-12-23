@@ -18,6 +18,7 @@ final class SpotMac: MacEvents {
             calendar: SpotCalendarApp(),
             reminders: SpotRemindersApp(),
             clipboard: SpotClipboard(front: front),
+            apps: SpotApps(),
             windows: windows,
             screen: SpotScreen(),
             translation: SpotTranslation(),
@@ -32,7 +33,6 @@ final class SpotMac: MacEvents {
             link: { AppCommandLink.item },
             pickColor: { await SpotColorPick.pick() },
             pickFolder: { await SpotFolderPick.pick() },
-            quitApp: { try SpotDockApp.quit($0) },
             openText: { SpotTextEditor.open($0) },
             openFiles: { $0.forEach { NSWorkspace.shared.open($0) } },
             revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) }

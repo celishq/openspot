@@ -1,9 +1,35 @@
 import XCTest
 @testable import OpenspotCore
 
-final class QuitAppCallTests: XCTestCase {
-    private func answer(_ arguments: [String], quit: @escaping @Sendable (String) async throws -> Void) async throws -> CommandAnswer {
-        try await XCTUnwrap(CommandAPI(mac: Mac(quitApp: quit), places: .test([:])).work(for: .test(arguments)))()
+final class OpenAppsCallTests: XCTestCase {
+    private struct Apps: MacApps {
+        var asks: @Sendable (String) async throws -> Void = { _ in }
+
+        func list() async throws -> [OpenApp] {
+            [OpenApp(id: "a.one", name: "One", pid: 7, path: "/Applications/One.app"), OpenApp(id: "a.two", name: "Two", pid: 8, isHidden: true)]
+        }
+
+        func quit(_ id: String) async throws { try await asks(id) }
+    }
+
+    private func answer(_ arguments: [String], quit: @escaping @Sendable (String) async throws -> Void = { _ in }) async throws -> CommandAnswer {
+        try await XCTUnwrap(CommandAPI(mac: Mac(apps: Apps(asks: quit)), places: .test([:])).work(for: .test(arguments)))()
+    }
+
+    func testTheListPrintsABlockForEachOpenAppOrForTheOneAskedFor() async throws {
+        let each = try await answer(["app", "list"])
+        let one = try await answer(["app", "list", "a.two"])
+        let closed = try await answer(["app", "list", "a.closed"])
+        let json = try await answer(["app", "list", "--json", "a.one"])
+
+        XCTAssertEqual(each.output, "item=a.one\ntitle=One\npid=7\npath=/Applications/One.app\n\nitem=a.two\ntitle=Two\npid=8\n\n")
+        XCTAssertEqual(one.output, "item=a.two\ntitle=Two\npid=8\n\n")
+        XCTAssertEqual(closed, CommandAnswer())
+        XCTAssertEqual(json.output, #"[{"id":"a.one","name":"One","path":"/Applications/One.app","pid":7}]"# + "\n")
+    }
+
+    func testAShowMayReadTheOpenApps() {
+        XCTAssertEqual(CommandLineCall(arguments: ["app", "list"], reason: "panel")?.isFault, false)
     }
 
     func testABundleIDAsksThatAppToQuitAndLeavesOpenspotOpen() async throws {

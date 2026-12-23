@@ -6,6 +6,10 @@ extension AppCall {
         switch self {
         case .status(let form):
             return status(form, context)
+        case .list(let id, let form):
+            return CommandAnswer.work { [mac = context.mac.apps] in
+                try form.text(of: try await Mac.part(mac, "apps").list().filter { id == nil || $0.id == id })
+            }
         case .quit:
             guard let app else { return CommandAnswer.notRunning("app quit") }
             return {
@@ -13,8 +17,8 @@ extension AppCall {
                 return CommandAnswer()
             }
         case .quitApp(let id):
-            return CommandAnswer.work { [quit = context.mac.quitApp] in
-                try await Mac.part(quit, "apps to quit")(id)
+            return CommandAnswer.work { [mac = context.mac.apps] in
+                try await Mac.part(mac, "apps").quit(id)
                 return ""
             }
         case .restart:

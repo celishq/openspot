@@ -14,7 +14,7 @@ openspot app status
 | `search`  | Chooses what joins the search.           |
 | `alias`   | Keeps your words for what you open.      |
 | `session` | Moves between sessions.                  |
-| `app`     | Reads, quits and restarts the app.       |
+| `app`     | Lists the open apps, and runs Openspot.  |
 | `state`   | Backs up, restores and forgets Openspot. |
 | `update`  | Checks for and installs updates.         |
 | `theme`   | Makes, changes and uses themes.          |
@@ -393,6 +393,22 @@ Opens the Hub at General under Installed, or at a place when one is given.
 - A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `add/<spot>/<key>`, `attention`, `general`,
   `keys`, `look`, `account`, `context-menu`, `developer` or `search/<words>`.
 - `add/<spot>/<key>` opens the form that adds an item to a list setting.
+
+</details>
+
+<details>
+<summary><code>app list</code> — Prints the open apps.</summary>
+
+### app list
+
+`openspot app list [--json] [app]`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Prints each open app that has an icon in the Dock, or the one you name, as a block: `item=` its bundle ID, `title=`,
+`pid=` and `path=`.
+
+- It leaves out Openspot, and prints nothing when the app you name isn't open.
 
 </details>
 

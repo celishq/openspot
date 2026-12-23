@@ -91,6 +91,22 @@ final class ClipboardReadTests: XCTestCase {
         XCTAssertEqual(block.value("title"), "Copied image")
     }
 
+    func testAPictureIsSavedWhereTheSandboxOfTheSpotThatAsksLetsItRead() async throws {
+        let environment = ["HOME": folder.path, "OPENSPOT_CONFIG": folder.path, "TMPDIR": folder.appendingPathComponent("tmp").path]
+        let runs = SpotRuns(environment: environment, clock: clock.value)
+        let spot = Spot(id: "paint", name: "Paint", url: folder.appendingPathComponent("spots/paint.spot/paint.sh"), dataName: "paint", uses: [.clipboardRead])
+        let api = CommandAPI(mac: Mac(clipboard: board), places: .test(environment), runs: runs)
+        board.copy(image: Data([1, 2, 3]), kind: "png")
+
+        let request = CommandRequest(arguments: ["clipboard", "read", "--blocks"], folder: folder.path, caller: runs.callers.issue(for: spot))
+        let work = try XCTUnwrap(api.work(for: try XCTUnwrap(api.call(of: request)), request: request))
+        let answer = await work()
+        let file = try XCTUnwrap(TextBlock.blocks(in: answer.output).first?.value("file"), answer.errors)
+        let sandbox = try XCTUnwrap(spot.fence(in: [:]))
+
+        XCTAssertTrue(sandbox.allows(reading: URL(fileURLWithPath: file), data: nil, temp: ScriptProcess.tempFolder(base: environment, dataName: try XCTUnwrap(spot.dataName)).path, home: folder.path), file)
+    }
+
     func testTwoReadsOfAnImageAtOneCountSaveTwoFilesAndLeaveTheOtherCopiesOfTheClipboard() async throws {
         let chip = folder.appendingPathComponent("Clipboard/Copied image 7.png")
         try FileManager.default.createDirectory(at: chip.deletingLastPathComponent(), withIntermediateDirectories: true)

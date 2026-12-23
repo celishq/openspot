@@ -2,6 +2,7 @@ import Foundation
 
 enum AppCall: NounCall {
     case status(PrintForm)
+    case list(of: String?, PrintForm)
     case quit
     case quitApp(String)
     case restart
@@ -10,6 +11,10 @@ enum AppCall: NounCall {
     static let noun = CommandNoun("app", verbs: [
         CommandVerb("status", "[--json]", rule: CallRule(flags: .needsApp)) { words in
             words.form.map(Self.status)
+        },
+        CommandVerb("list", "[--json] [app]", rule: CallRule(used: "read the open apps", flags: .needsApp)) { words in
+            guard let fit = words.fit, fit.rest.count <= 1, fit.rest.first?.isEmpty != true else { return nil }
+            return Self.list(of: fit.rest.first, fit.form)
         },
         CommandVerb(
             "quit", "[app]",
