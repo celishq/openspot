@@ -78,6 +78,7 @@ The classes come in five families:
 
 - `<s>` is a step of Tailwind's scale, each 4 points: `0`, `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `3.5`, `4` to `12`,
   then `14`, `16`, `20` and on by 4 to `64`, then `72`, `80` and `96`.
+- `<s>` is also `inner` or `section`, as in `px-inner` or `gap-x-section`.
 - `<z>` is a step, `full`, `px` for one line, or a share: `1/2`, `1/3`, `2/3`, `1/4` or `3/4`.
 - A block keeps its `min-h-<z>` when its box lacks room.
 - A card starts with space inside its frame: 22 points at its sides, so it lines up with the search field, and 13 at its
@@ -116,7 +117,7 @@ The classes come in five families:
 | `bg-tile`                                                 | none         | A tile, the fill of a grouped part.                    |
 | `bg-inset`                                                | none         | The darker fill of a part that holds a thing.          |
 | `bg-track`                                                | none         | The fill of an empty bar, or of a symbol's circle on a card. |
-| `bg-accent`                                               | none         | The main button's fill.                                |
+| `bg-accent`                                               | none         | The main button's fill. `openspot check` fails when two buttons of a sheet have it. |
 | `bg-good`, `bg-warn`, `bg-bad`                            | none         | A fill of `good`, `warn` or `bad`.                     |
 | `bg-transparent`                                          | yes          | No fill.                                               |
 | `bg-current`, `bg-current/<p>`                            | yes          | A fill of the block's `color`, at `<p>` percent.       |

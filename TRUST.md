@@ -28,8 +28,8 @@ Openspot can't check [its own view](docs/further/views.md).
 What you type, select, drop or paste into a spot, and a file or folder you pick in its Settings, counts as neither
 reading nor sending. A spot that sends gets it, so give a spot only what you'd send to its site.
 
-A spot that you added signs to the servers it names with your account, with no prompt, since you saw each one when you
-added it. A program in Terminal signs with no prompt too.
+A spot that you added authorizes as you to the servers it names, with no prompt, since you saw each one when you added
+it. A program in Terminal does so with no prompt too.
 
 A spot never gains power through another spot. Openspot refuses a call through a binding, and drops an event, between two
 spots that together would read and send.

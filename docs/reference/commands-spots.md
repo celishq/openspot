@@ -113,19 +113,24 @@ Prints an `item=<id>` record for each spot that the app loads.
 
 | Flag     | Does                                                                                         |
 | -------- | -------------------------------------------------------------------------------------------- |
-| `--core` | Prints each spot that comes with Openspot, with `own=` when a spot of your spots folder takes its place. |
+| `--core` | Prints each spot that comes with Openspot, with `own=true` when a spot of your spots folder takes its place, and `own=false` when none does. |
 | `--json` | Prints JSON.                                                                                 |
 
 | Key             | Holds                                                                     |
 | --------------- | ------------------------------------------------------------------------- |
 | `remote=`       | The address of the spot on a server that a remote spot runs.              |
-| `state=`        | `ready`, `access` or `review`.                                            |
+| `openKey=`, `floatKey=` | The keys that open and float it.                                  |
+| `places=`       | The places it can show in.                                                |
+| `inMenuBar=`    | `true` when it's in the menu bar.                                         |
+| `state=`        | `ready`, `access`, `review`, or `unread` before Openspot has checked it.  |
 | `uses=`         | Its uses.                                                                 |
 | `needs=`        | Each macOS permission it needs that is denied or not asked yet.           |
 | `refused=`      | The uses it was refused.                                                  |
 | `last.<use>=`   | The time of its last call of each use.                                    |
 | `access.<use>=` | The permissions that the calls of a use need.                             |
 | `maybe.<use>=`  | The permissions that the calls of a use may need.                         |
+
+Without `--core`, a `button=` block for each of its buttons and a `field=` block for each of its settings follow.
 
 </details>
 
@@ -145,6 +150,8 @@ Adds a spot to your spots folder and records it in `spots.lock`.
 | `--yes`       | Allows an update that needs a new use.                  |
 | `--replace`   | When your spots have its id, moves yours to the Trash first. |
 | `--keep-both` | When your spots have its id, adds it under a new id.    |
+
+`--replace` and `--keep-both` work only with a link to one spot or a `.setup` file.
 
 - A git spot comes at its newest commit. A source that `spots.lock` has already updates its spot.
 - With no source, it adds each spot of `spots.lock` that is missing, at its commit.
@@ -446,6 +453,8 @@ Needs `spots`. Works in a read. Any spot can run it.
 
 Prints each spot of the store and its `step=`: `get`, or `added` once you have it. `--json` prints JSON.
 
+- Each also has its `title=`, `icon=`, `detail=`, `size=`, `origin=` (`core`, `mine` or `store`), `added=`, `path=`,
+  `store=`, `sample=`, `updated=`, and a `readme=` for each line of its page.
 - `copy=` marks a spot whose update waits for `--yes` (`update`) and one you edited (`edited`).
 - First it updates each spot that `store get` installed and you didn't edit, when its store has a newer version that
   asks for nothing new.

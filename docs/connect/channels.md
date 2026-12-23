@@ -40,8 +40,9 @@ curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 - Several spots may take one channel. Each of them gets every message.
 - A regular expression in place of `true` picks the messages by their text, such as `"^Build "`.
 - Each message starts a run of its own, also while an earlier one goes on.
-- Openspot holds a message until the person allows a spot that takes it to run by itself, as it holds a
-  [schedule](../react/on-a-schedule.md). A spot allowed later doesn't get what another spot took.
+- A spot that the person put in the spots folder by hand takes no message until they allow it, as with a
+  [schedule](../react/on-a-schedule.md#run-at-set-times). While no other spot takes the message, Openspot holds it.
+  A spot allowed later doesn't get what another spot took.
 - A message comes again when Openspot quits before your run ends, so a run may see one twice, with the same version.
 - The log of a spot that takes channels keeps the time and the result of each run, and none of its input, its frames or its
   errors.

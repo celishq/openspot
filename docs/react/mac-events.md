@@ -136,8 +136,8 @@ The Mac waits for the run of `openspot.mac.sleep`, 6 seconds at most for all spo
 - When you wake the Mac while it falls asleep and then touch nothing, macOS finishes the sleep with no word to any app.
   Openspot then runs `openspot.mac.sleep` once more, 3 seconds before, and that sleep doesn't wait.
 
-Openspot holds the first run of these events, as it holds a [schedule](on-a-schedule.md), until you allow it from its
-notification.
+When you put a spot in your spots folder yourself, Openspot holds its first run of these events, as it holds a
+[schedule](on-a-schedule.md#run-at-set-times), until you allow it from its notification.
 
 ## Act when a window opens or closes
 
@@ -157,7 +157,7 @@ windows = "Sees when a window closes."
 - When you turn your spot on, the windows that are open bring no event. A window on another Space that Openspot hasn't
   seen yet brings none when it closes.
 - No event comes while the screen is locked.
-- Openspot holds the first run of these events too, until you allow it.
+- Openspot holds the first run of these events too, for a spot you put in your spots folder yourself.
 
 ## What a reaction may do
 

@@ -127,7 +127,7 @@ curl -d 'Backup done' "$OPENSPOT_CHANNEL"
 To ask, or to say more, send the inputs of `add`, one per line, such as `title=`, `approve=` and `timeout=`. Leave out
 `from`, since the channel's name shows as who sends it. A JSON object with the same keys works too.
 
-- An alert comes at once, also while the panel is closed. To see no notification then, turn off Notify in the Settings of
+- An alert comes at once, also while the panel is closed. To see no toast then, turn off Notify in the Settings of
   Alerts.
 - When your Mac is off, the alert waits on the server, locked so that only your Mac can read it.
 - When your answer can't reach the server, Openspot sends it again later. If it comes too late, Openspot tells you.

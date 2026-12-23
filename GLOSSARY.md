@@ -10,10 +10,10 @@ Each part sits inside the one above it:
 Openspot
 ├── panel: the search field, the cards under it and a hint
 │   ├── attachment: beside the field, and Tab hands it to a spot
-│   ├── card: one spot, which can open a sheet
-│   │   └── sheet: pushes more sheets, and lists items
-│   │       └── item: ⌘K opens its menu, and ⌘P a peek
-│   └── Timeline: a sheet of what you copied and kept
+│   └── card: one spot, which can open a sheet
+│       └── sheet: pushes more sheets, and lists items
+│           └── item: ⌘K opens its menu, and ⌘P a peek
+├── Timeline: a window of what you copied and kept
 ├── menu bar, float: other places a spot can show
 └── Hub: a window of Settings, your spots and the Store, beside the panel
 ```
@@ -39,7 +39,7 @@ Openspot
 | Hub         | The window of Settings, your spots and the Store, with the panel in a pane at its right.    |
 | Spots       | The tab of the Hub that lists your spots.                                                   |
 | Store       | The tab of the Hub that lists the spots you can install.                                    |
-| Timeline    | What you copied and what your spots kept, newest first.                                     |
+| Timeline    | The window of what you copied and what your spots kept, newest first.                       |
 | Settings    | Every setting of Openspot and of each spot. The Settings tab of the Hub holds Openspot's own. |
 | backup      | A copy of your settings, your spots and what they keep, which you can restore on another Mac. |
 | permission  | What a spot is allowed to reach, such as the clipboard, the network or the screen. You give it once, to Openspot. |
@@ -75,7 +75,7 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | spot server | A server that runs spots, such as `https://example.com`. You add one with `openspot server add`, and `openspot spot browse` lists its spots. |
 | authorize   | To send a request signed by your account, so its server knows it's you. A spot authorizes only to a site of its `[uses.network]` with `authorize = true`, and a read of a spot server only to one you added with Authorize as you. Not "sign in". |
 | remote spot | A spot of yours that runs on a spot server: its `main` is the address of a spot the server runs, `<server>/spots/<id>`. Each remote spot has its own name, settings and card, and sends each word to the server. |
-| store       | The relay store: the relay and the Blossom server that hold the releases people publish. The Store tab lists the approved ones, and it's the only source of updates. |
+| store       | A relay and a Blossom server that hold the releases people publish. Openspot's own, the relay store, is the default, and you add others in Settings › Developer. The Store tab lists their spots, and only a store brings updates. |
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |
 | proposed release | A release in the relay store that no admin approved yet. Only an admin sees it.      |

@@ -73,6 +73,8 @@ and the program prints what to show.
   - [Build and check](docs/reference/commands-build.md)
   - [Calendar and Reminders](docs/reference/calendar-and-reminders.md)
   - [Screen capture](docs/reference/screen-capture.md)
+  - [Displays](docs/reference/display.md)
+  - [Bluetooth](docs/reference/bluetooth.md)
   - [Timeline and sessions](docs/reference/timeline-and-sessions.md)
   - [Spot stats](docs/reference/spot-stats.md)
 - [The .spot file](docs/reference/spot-file.md)

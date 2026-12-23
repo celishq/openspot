@@ -15,20 +15,21 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whi
   file, an app or a pane of System Settings with [`openspot file open`](commands-keep.md#file-open).
 - A spot can't register with macOS as an app unless it names `overlay`. Without it, a window that the spot draws gets no
   focus. Any spot can ask Openspot which apps are open, with [`openspot apps list`](commands-mac.md#apps-list).
-- No spot reaches the clipboard by itself, such as with `pbcopy`. It copies and reads it with
-  [`openspot clipboard copy`](commands-work.md#clipboard-copy) and [`clipboard read`](commands-work.md#clipboard-read),
-  which needs the use `clipboard`.
+- No spot reaches the clipboard by itself, such as with `pbcopy`. It copies with
+  [`openspot clipboard copy`](commands-work.md#clipboard-copy), which needs the use `clipboard`, and reads with
+  [`openspot clipboard read`](commands-work.md#clipboard-read), which needs `clipboard-read`.
 - Each spot has its own temporary folder, as `TMPDIR`. It can't read or write the data or temporary folder of another
   spot.
 - No spot reads or writes the vault, even one that lists your home folder in `files`: your keychains, your SSH and GPG
   keys, the folders of wallet apps, such as Electrum, Exodus, Ledger Live, Trezor Suite, Sparrow and Bitcoin Core, and
   the folders of browsers, where wallet extensions such as MetaMask keep their vaults, with your cookies and saved logins.
 - A spot reads nothing in your home folder or on another disk but its own folder, its data and temporary folders, the
-  folders that its Settings list, a file or folder you pick in its Settings, and the files you give it, such as a drop.
-- A spot writes only to its data folder, the temporary folders, the folders that its Settings list, and a file or folder
-  you pick in its Settings. While that list holds a folder, the spot can also write to the Trash. A spot that lists your
-  home folder can write anywhere. A spot that uses the screen can also write to the Desktop, Movies and the screenshots
-  folder.
+  folders that its Settings list, the folders on its `PATH`, a file or folder you pick in its Settings, and the files
+  you give it, such as a drop.
+- A spot writes only to its data folder, the temporary and cache folders of macOS, the folders that its Settings list,
+  and a file or folder you pick in its Settings. While that list holds a folder, the spot can also write to the Trash. A
+  spot that lists your home folder can write anywhere. A spot with the use `screen` or `record` can also write to the
+  Desktop, Movies and the screenshots folder.
 - An `openspot` command reads and writes a file for a spot only where the spot could itself.
 - A spot reaches no Bluetooth device unless it names Bluetooth as a use.
 - macOS refuses each Apple event that a sandboxed spot sends, so it can't control another app with `osascript`.

@@ -55,12 +55,18 @@ Needs no use. Works in a read. Any spot can run it.
 
 Keeps a setting, or removes it with no value.
 
-- Openspot keeps these keys of each spot for people: `menubar`, `attachment` and `menu`, each `true` or `false`,
-  `open`, `float`, and `key.<command>`, a key such as `ctrl+option+k`, or `shake`, where `none` takes it away.
+- Openspot keeps these keys of each spot for people:
+  - `menubar`, `search`, `search-items`, `attachment` and `menu`, each `true` or `false`.
+  - `open`, `float` and `key.<command>`, a key such as `ctrl+option+k`, or `shake`, where `none` takes it away.
+  - `panel-shortcut`, a key that works while the panel shows, such as `cmd+1`.
+  - `alias`, a word that finds the spot.
 - The spot `openspot` keeps `login`, `auto-update`, `link`, `slow`, `panel-key`, `fix-key`, `theme`, the name of a theme,
   `registries`, domains such as `openspot.sh` split by commas, `stores`, each a relay and a Blossom server split by
-  a space, the stores split by commas, and `channels-server`, the address where new channels take messages, which no value resets.
-- A key that Openspot keeps for people fails in a read.
+  a space, the stores split by commas, `channels-server`, the address where new channels take messages, which no value resets,
+  `restore-within`, which is `30 seconds`, `90 seconds`, `5 minutes` or `1 hour`, and `undo-within`, which is `5 seconds`,
+  `10 seconds`, `20 seconds` or `30 seconds`.
+- Each of these keys fails in a read, and needs `app` when a spot sets it. `attachment` and `menu` do neither.
+  `restore-within` and `undo-within` need no use.
 - `--spot` changes another spot's setting, which needs `spots`.
 - A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it reads and changes in the spot's
   Settings, or in Terminal.
@@ -80,7 +86,10 @@ Prints a record for each row of Settings, of the app and of each spot, or of one
 
 - Each record has `item=`, `spot=`, `name=` (the spot's name), `key=` (what `setting set` takes), `title=`, `value=`
   (`set` for a secret), `kind=`, `section=`, `icon=` and `detail=`.
-- A choice also has its `options=` and `default=`.
+- A choice also has its `options=` and `default=`. A file has `takes=`, the kinds it takes.
+- An action's key has `changeable=true` when people can change the action, and `turns=true` when
+  it can share its key with other actions, which then run in turn.
+- With `--spot` and its own id, a spot needs no use.
 
 </details>
 
@@ -293,6 +302,7 @@ Needs `timer`. Works in a read. Any spot can run it.
 
 Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id.
 
+- A spot holds 1,000 timers at most, and the inputs of each hold 4 KB at most.
 - [Run once, at a time](../react/on-a-schedule.md#run-once-at-a-time) shows it at work.
 
 </details>
@@ -370,7 +380,7 @@ Prints the whole value of an entry: its text, its link, or a line for each file.
 
 ## timeline list
 
-`openspot timeline list [flags]`
+`openspot timeline list [--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n]`
 
 Needs `timeline`. Works in a read. Any spot can run it.
 
@@ -378,7 +388,7 @@ Prints an item for each entry of your spot's timeline, newest first.
 
 - Each item holds its `kind` and its kept peek.
 - While a spot that read a timeline has its sheet open, another spot's add to that timeline runs its `show` again.
-- [The timeline guide](timeline-and-sessions.md) has every flag and search word.
+- [The timeline guide](timeline-and-sessions.md) tells what each flag and search word does.
 
 </details>
 

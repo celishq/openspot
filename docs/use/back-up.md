@@ -3,8 +3,14 @@
 A backup is a copy of your settings, your spots and what they keep. Keep one to fall back on, or restore it on another
 Mac.
 
-A backup leaves out your secrets, your clipboard history and the logs. Your account comes along by itself, since its key
-syncs through iCloud Keychain.
+A backup leaves out your secrets, your clipboard history, the logs and your account.
+
+Your account reaches your other Macs through iCloud Keychain, but only while Keep in iCloud Keychain is on in Settings ›
+Account.
+
+> **Important**
+> If that switch is off, your account doesn't come along. Before you leave this Mac, turn the switch on, or write down your
+> 12 words from Settings › Account. On the other Mac, open Settings › Account and click Sign in with your recovery words.
 
 ## Back up now
 

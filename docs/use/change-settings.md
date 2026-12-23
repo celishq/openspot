@@ -8,18 +8,18 @@ To open Settings, press `⌘,` in the panel, press the Settings card, or search 
 at one spot, press `⌘,` on its card. To put the Settings card on the panel, choose Add to Panel in its `⌘K` menu.
 
 The Settings tab, first at the top of the list at the left, holds Account and Openspot's own pages. The Spots tab lists
-your spots, with New Spot… in the bar at its bottom. Choose a row to see its page in the middle.
+your spots, with New Spot… in the + menu at its foot. Choose a row to see its page in the middle.
 [Manage a spot you have](store.md#manage-a-spot-you-have) says what a spot's page shows.
 
 | Page            | Holds                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | Account         | The account that signs what you share; see [Manage your account](account.md).         |
-| Needs You       | Each spot that can't run yet, with Allow…. It shows only when something waits.                 |
 | General         | Open at login, Update automatically, Use openspot in Terminal, Keep your place and Time to undo. |
 | Keyboard        | Every shortcut of Openspot and your spots, on a keyboard. To see the shortcuts of a modifier key, click it or hold it. A key with an icon belongs to that spot. A shortcut that two of them use shows in orange, unless they take turns. To see what any other key does, or why you can't use it, point at it. To give a free key an action, click it. |
 | Appearance      | The themes, on your wallpaper. Click a theme to use it.                                        |
 | Privacy         | What macOS gives Openspot, and the spots that use each permission.                             |
 | Context Menu    | The order of the actions that `⌘K` shows on a link, text or a file.                            |
+| Channels        | Your private addresses; see [Send anything to your Mac](channels.md).                          |
 | Developer       | Slow motion and the servers of Openspot; see [Choose the servers of Openspot](#choose-the-servers-of-openspot). |
 | A spot          | Its live card, its settings, Open It, the permissions it uses and About.                       |
 
@@ -47,7 +47,7 @@ downloads it only when you press the card.
 
 ## Find a setting
 
-To find a row, type in the search field at the top of the list, then click a result to open its page. The search finds
+To find a row, type in the search field at the foot of the list, then click a result to open its page. The search finds
 what the open tab holds: the rows of Settings, your spots, or the spots of the Store.
 
 - The panel's search finds each row too. To open Settings at a row, press Return on it.
@@ -97,7 +97,8 @@ Openspot moves your spots, settings, history and caches to the Trash. It removes
 secrets from the Keychain, then quits. The next time you open it, it starts as if for the first time.
 
 > **Important**
-> Your key also leaves your other Macs, because it syncs through iCloud Keychain. If your account's words aren't backed
+> If Keep in iCloud Keychain is on in Settings › Account, your key also leaves your other Macs. If it's off, this Mac holds
+> your only key, and just your 12 words bring your account back. If your account's words aren't backed
 > up, the sheet says so, and Back up my words opens your account in Settings.
 
 ## Choose the servers of Openspot

@@ -67,7 +67,8 @@ sign on a card, or its failure message.
 
 - The warning sign opens the Timeline window with only that spot's entries. To copy a failure, press Return.
 - A failure that repeats stays one entry.
-- To fix the spot, press `⌘K` on a failure. Its menu copies a prompt that asks your coding agent to fix the spot, or edits the spot.
+- To fix a spot of yours, choose Edit in the `⌘K` menu of its card. The prompt sends your coding agent to the spot's last
+  calls.
 
 ## Change the Timeline
 
@@ -84,7 +85,7 @@ Clipboard keeps each copy, even while the panel is closed. It keeps nothing that
   goes after an hour.
 - To change the key of the float, set Float in Clipboard's Settings.
 - To choose how long it keeps a copy, set Keep history in its Settings: from Never to 365 days, 30 days by default.
-  Never keeps no new copy. Keep for in the Timeline's Settings ends it sooner when it's shorter.
+  Never keeps no new copy.
 - It locks when Openspot starts and after 15 minutes that you don't look. To see your copies again, click View Timeline,
   or press Return on Your Timeline is locked in Clipboard, and use Touch ID or your login password.
 - It encrypts each copy with a key that only your Mac keeps, so other apps and your backups can't read it. A long text,

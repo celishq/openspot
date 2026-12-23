@@ -39,7 +39,7 @@ Prints an `item=<id>` record for each macOS permission that a spot can need, the
 each app that Openspot reads.
 
 - The permissions are `accessibility`, `automation`, `screen`, `calendars`, `reminders`, `camera`, `microphone`,
-  `input` and `helper`.
+  `input`, `bluetooth` and `helper`.
 - Each has its `title=`, its `access=`, the `spots=` that are on and need it for a call they make, and as `maybe=` the
   spots that need it only for some forms of a call.
 - A permission is `allowed`, `denied`, `unasked`, or `unknown`, as for an app that is closed.
@@ -202,6 +202,8 @@ Needs `reminders`. Fails in a read. Any spot can run it.
 
 Moves a reminder to the time of words such as `in 1 hour`, and prints its row.
 
+- With `--dry-run`, it prints the row, moves nothing and works in a read.
+
 </details>
 
 <details>
@@ -306,7 +308,8 @@ Ends the recording and prints each file, the video first. A streamed video print
 
 Needs `record`. Works in a read. Any spot can run it.
 
-Prints `state=recording` with its files, or `stream=stdout`, and seconds, or `state=idle`.
+Prints `state=recording` with its files, or `stream=stdout`, and seconds, or `state=idle`. A recording
+that ended by itself prints `state=ended`, with its files, until you stop it.
 
 </details>
 

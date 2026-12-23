@@ -63,7 +63,7 @@ The first block of an answer starts with one of four keys, which says what the a
 | <a id="frame"></a>`frame=` | Blocks to draw. Its value is the route of its sheet, empty for the first sheet. |
 | <a id="form"></a>`form=` | A form for the inputs of an action, in place of `frame`, such as `form=rename`. |
 | <a id="out"></a>`out=` | The outputs of an action, as data. It draws nothing. |
-| <a id="error"></a>`error=` | A failure, with the message people see. `link=<url>` names a page that helps fix it. |
+| <a id="error"></a>`error=` | A failure, with the message people see. To offer a page that fixes it, see [How a run ends](#how-a-run-ends). |
 
 #### `frame=`: its head
 
@@ -192,7 +192,7 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
 | `drag`                    | `item`, once for each item.                                      |
 | `command`                 | `name`, the word; `text`, the rest of the line.                  |
 | `schedule`                | `cron`, the line; `late`, the seconds since it was due.          |
-| `<action>`                | Its own inputs; `item`; `item.data.<key>`; `value`; `dry-run`.   |
+| `<action>`                | Its own inputs; `item`; `item.data.<key>`; `value`; `dry-run`; `title` and `app` of an attachment. |
 | `openspot.setting.change` | `name`, the setting.                                             |
 | `openspot.app.front`      | `value`, the app's bundle ID.                                    |
 | `openspot.attachment.pick` | `value`, the front app's bundle ID.                             |
@@ -221,6 +221,10 @@ Each word gets these inputs. The table drops `openspot.` from each input Openspo
   block, and for those of a [button](blocks.md#buttons).
 - `item` of an action comes from a selected block, and `value`, the new value, from a field.
 - `value` comes once for each action that [shares the pressed shortcut](../act/actions.md#let-people-add-actions).
+- `title` is the attachment's title, and `app` the bundle ID of the app it came from, if any.
+- `route` comes with each word that a pushed sheet runs, not only with `show`.
+- `for` comes with each word of a view that another spot shows with [`openspot run`](commands-spots.md#run), and is that
+  spot's id.
 - `dry-run=true` comes only in a [dry-run](spot-toml.md#dry-run).
 - Files that people drop, pick or hand on with Tab come to an action's input of type `[file]`; see
   [How it takes it](../connect/attachments.md#how-it-takes-it).
@@ -246,8 +250,10 @@ can skip them while it is hidden. Name such events in `skip-while-hidden`:
 skip-while-hidden = ["openspot.system.load", "openspot.power.change"]
 ```
 
-`openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep`, `openspot.display.wake`, `openspot.window.open` and `openspot.window.close` always come, and
-`skip-while-hidden` can't skip them. Their first run waits until you allow it, as a `schedule` does.
+`openspot.mac.sleep`, `openspot.mac.wake`, `openspot.display.sleep`, `openspot.display.wake`, `openspot.window.open`,
+`openspot.window.close`, `openspot.channel.message` and `openspot.channel.remove` always come. A spot that names one in
+`skip-while-hidden` doesn't load. In a spot that [had no review](../use/review.md#a-spot-that-had-no-review), their first
+run waits until people allow it, as a `schedule` does.
 
 ### What a reaction may do
 
@@ -287,6 +293,8 @@ stderr.
 #### What a failure shows, and where it goes
 
 - People see the `error` message, or else the last line on stderr.
+- To offer a page that fixes the failure, print `link=<url>` as the first line of its own block, write the message to
+  stderr, and exit with a code other than 0. Openspot ignores a `link=` inside an `error=` block.
 - A `show` that writes nothing at all shows Nothing here yet.
 - The Timeline keeps each failure with the whole run, under `spot:<id>` and `tag:failure`.
 - The caller of an action gets the exit codes of [How a command ends](commands.md#how-a-command-ends).
@@ -326,6 +334,8 @@ Your program gets these variables:
 | `OPENSPOT_DATA`   | The folder where your spot keeps what lasts.                       |
 | `OPENSPOT_SH`     | The path of the shell helper.                                      |
 | `OPENSPOT_STAYS`  | `1` when your program stays, with `stay = true`.                   |
+| `TMPDIR`          | Your spot's own temporary folder.                                  |
+| `https_proxy`, `http_proxy`, `all_proxy` | The way to the sites of [`[uses.network]`](spot-toml.md#usesnetwork), set only when your spot lists them. Each also comes in capitals. |
 | `PATH`            | See below.                                                         |
 | `LC_ALL`          | `en_US.UTF-8`.                                                     |
 
@@ -416,7 +426,7 @@ end=7
 | `openspot_size <kb>`                         | Prints a size in KB in the largest unit that holds it, such as `1 MB` or `3.1 GB`. |
 | `openspot_tilde <path>`                      | Prints the path with your home folder at its start written as `~`. |
 | `openspot_foot <act> <title> <leave> <title> [wait]` | Prints the buttons at the foot of a sheet: the act on `⌘⏎`, when titled, then one that leaves. |
-| `openspot_paste <text>`                      | Pastes the text into the front app. It needs `paste` in `[uses]`.               |
+| `openspot_paste <text>`                      | Pastes the text into the front app. It needs `clipboard` and `paste` in `[uses]`, and `clipboard-read` to put back the text the clipboard held. Without it, or when the clipboard held no text, the pasted text stays there. |
 | `openspot_serve <function> "$@"`             | Runs the function for each word; see [Keep your spot running](../further/staying.md). |
 
 ## Versions

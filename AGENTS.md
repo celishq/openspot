@@ -102,8 +102,8 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
   `⌘⌫` Remove on every key row.
 - A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuSection`). `core/openspot.spot/spot.toml` gives the standard actions their section, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
-- Making and changing a spot both go through one form: describe it, then Copy prompt (`⌘⏎`), which flashes `✓ Copied`
-  on the same black button. The prompt tells the agent to finish alone, with no question.
+- Making and changing a spot both go through one form: describe it, pick an agent, then Build (`⌘⏎`) or Copy prompt
+  (`⇧⌘⏎`). With no agent on the Mac, only Copy prompt (`⌘⏎`) shows. The prompt tells the agent to finish alone, with no question.
 
 ## Core and Shell
 

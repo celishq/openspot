@@ -9,7 +9,7 @@ All beside From the Store when no spot is chosen, or run `openspot store open`.
 ## Install a spot
 
 The Store holds the spots that people publish to the relay store, relay.openspot.sh, once an admin approves them, and
-then the spots of each folder you added.
+then the spots of each store you added in Settings › Developer.
 
 1. Look through its sections: Featured, New, Updates when one waits, then More. A spot you have shows Installed, or
    Update. A spot whose files differ from yours shows Get, even when its id is the same.
@@ -58,11 +58,11 @@ Your spot's data stays either way.
 You rarely know the name of a spot you haven't seen. A store shows each spot as the card of its first sample, or as its
 icon if it draws no card.
 
-- To search, type a spot's name or what you want to do, such as "keep my Mac awake", in the search at the top of the
-  list. When another tab also has matches, the list ends with a row for the one with the most, such as "2 Results in
+- To search, type a spot's name or what you want to do, such as "keep my Mac awake", in the search field at the foot of
+  the list. When another tab also has matches, the list ends with a row for the one with the most, such as "2 Results in
   the Store", which opens that tab with the same search.
-- To show the spots as a list or as a grid, use the View menu at the top of the list. Its Group By sorts your spots into
-  sections by Location or by On the Panel. To fold a section, click its arrow, or its title in the grid.
+- To show the spots as a list or as a grid, use the View menu at the foot of the list. Its Group By sorts your spots into
+  sections by Location, On the Panel or In the Store. To fold a section, click its arrow, or its title in the grid.
 - To see a spot at another size, use the size switch under its card. It shows each size the spot draws, from 1×1 to
   4×2, and its open sheet. Clicking the card also opens the sheet.
 - To see other samples, use the sample menu, or ‹ and ›. Samples hold made-up data, and showing them runs none of the
@@ -100,7 +100,7 @@ list, where Update names only what it adds. [Updates](review.md#updates) says wh
 If the version changes after you look at it, Openspot installs nothing and shows the spot again. A spot that updated
 keeps its row until you open the Hub again.
 
-Openspot tells you when your spots have updates. To update them all, click the notification.
+Openspot tells you when your spots have updates. To update them all, click the toast.
 
 ### Hear back about a spot you publish
 
@@ -112,25 +112,20 @@ An admin reviews each spot you publish to the Store. Openspot tells you when the
 
 ### Go back to the store's version
 
-Once you edit a spot, the Store says "Edited, updates paused". To go back to the store's version, choose Revert… under
+Once you edit a spot, its page says "Edited by you, so updates wait". To go back to the store's version, choose Revert… under
 About. It asks before it moves your copy to the Trash. The spot's data stays.
-
-### Share a link to a spot
-
-Copy Link, in the ⋯ menu, copies the link to an `openspot.sh` page for the spot. The page opens the spot in Openspot,
-or offers the download on a Mac without it. Only a spot from a GitHub link to one `.spot` folder has Copy Link.
 
 ## Import spots from a folder or a link
 
-The relay store is the only store. A friend or a team can also keep their spots in a folder, or share them on GitHub,
+A folder or a GitHub repository isn't a store. A friend or a team can also keep their spots in a folder, or share them on GitHub,
 and you import them from there once.
 
-To import spots from a folder, a `.spot` file or a GitHub repository, click Import… in the bar at the bottom of the
-Store tab's list:
+To import spots from a folder, a `.spot` file or a GitHub repository, click + at the foot of the list, then choose under
+Import:
 
-- Choose Folder or Spot File… to pick a folder of spots, one `.spot` folder or one `.spot` file. Openspot lists every
+- Folder or Spot File… picks a folder of spots, one `.spot` folder or one `.spot` file. Openspot lists every
   `.spot` folder in a folder, at any depth.
-- Choose GitHub Repository… to paste a link to a public repository, and optionally a folder in it, then click Import.
+- GitHub Repository… takes a link to a public repository, and optionally a folder in it. Paste it, then click Import.
   Openspot fetches its spots once.
 
 Either way, Openspot opens the page of the first spot, where Get is the review.
@@ -160,7 +155,7 @@ A link takes someone straight to a spot, or to a search in the Store.
 | `openspot://store/<id>`             | The page of a spot.                                          |
 | `openspot://store?search=<words>`   | The Store with the words in its search.                      |
 | `openspot://spot/<id>`              | The panel on a spot of yours.                                |
-| `openspot://install?from=<link>`    | The page of one spot, from an https address of a `.spot` file or a GitHub link to a `.spot` folder. Nothing is copied until you click Install. |
+| `openspot://install?from=<link>`    | The page of one spot, from an https address of a `.spot` file or a GitHub link to a `.spot` folder. Nothing is copied until you click Get. |
 
 The Nightly build takes the same links, starting with `openspot-nightly://`.
 

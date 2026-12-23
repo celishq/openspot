@@ -60,7 +60,8 @@ What a function returns decides what Openspot shows:
 | An array of objects     | One block for each object, with its keys as lines, such as `item`.  |
 | A string                | The lines in it, as a script prints them.                            |
 | Another object          | The action's outputs, as an `out=` block: each key is one output.    |
-| Nothing                 | Nothing. The panel closes after a press.                             |
+| `true`                  | The line `true`.                                                     |
+| Nothing, or `false`     | Nothing. The panel closes after a press.                             |
 
 - A function can also return a promise of any of these.
 - An array as a value of a key repeats the key, once per value.
@@ -161,8 +162,9 @@ export default {
 }
 ```
 
-- Each call of your spot shares the file's top-level values while Openspot runs.
-- A thrown error with a `code` ends the call with that exit code, such as `4` for closed; see
+- Calls of your spot share the file's top-level values until no call has come for 30 seconds, or for one and a half times
+  `every` when that is longer. A call that runs too long clears them too. Keep what must last in [`env.cache`](#envcache).
+- A thrown error with a `code` from 2 to 125 ends the call with that exit code, such as `4` for closed; see
   [How a command ends](commands.md#how-a-command-ends):
 
 ```js norun

@@ -53,6 +53,9 @@ Every kind takes these keys:
 - A colour is `#rrggbb`, `accent`, `good`, `warn` or `bad`.
 - A kind that a later version adds has a dot, such as `chart.line`. A view's name never has one.
 - For an unknown key or kind, see [Versions](protocol.md#versions).
+- In what `show` prints, no item, button, field or other block that draws has the id `show`, `command`, `search`,
+  `every` or `schedule`, nor `drag` when an item has a `file`, or `openspot check` fails. Only a button has the id
+  `press`. A field with `variant=search` may have any id.
 - The Playground opens an example of each kind.
 
 ## The head
@@ -108,8 +111,8 @@ A `box` lays out its children in the order you print them.
 | `title`      | text             | none    | On a guide, its heading.                          |
 | `detail`     | text             | none    | On a guide, the line under its heading.           |
 | `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
-| `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
-| `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
+| `hotkeys`    | `true`           | none    | On a list, presses with `⌘1` to `⌘9`.             |
+| `peek`       | `true`           | none    | On a list, opens the selected item's peek.        |
 | `new`        | an action id     | none    | On a list, the action that makes a new item.      |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 | `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
@@ -205,7 +208,7 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `keywords`    | text, once for each word                             | none    | A word that finds it but doesn't show. |
 | `pin`         | `top` or `bottom`                                    | none    | The edge it stays at while the rest scroll. |
 | `hides`       | a button id, once for each                           | none    | A button of the `⌘K` menu it doesn't offer. |
-| `file`        | a path                                               | none    | The file it stands for.               |
+| `file`        | a path that starts with `/`                          | none    | The file it stands for.               |
 | `url`, `text` | a URL, or text                                       | none    | The value it stands for.              |
 | `text.file`   | a path                                               | none    | A file of the whole `text`.           |
 | `app`         | a bundle ID                                          | none    | The app the value came from.          |
@@ -344,6 +347,8 @@ color=good
 - `detail` suits a line such as `2:10 left`.
 - A series takes one `value=` for each point, and `-` for a gap.
 - An empty `display` shows no words.
+- A ring, a bar or a list also splits into parts with no child: give one `value=`, and one `color=`, for each part.
+- A ring or a bar needs a `max` unless it has two parts or more.
 - `variant=ring` draws a ring, `bar` a bar, `list` its parts as items, and `series` a bar for each point. With no
   `variant`, the number shows as words.
 

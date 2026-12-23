@@ -10,7 +10,7 @@ icon = "lightbulb"
 bluetooth = "Turns the lamp off and on."
 ```
 
-```text
+```sh
 #!/bin/sh
 lamp=867F4A51-4291-28FF-1E13-7417F6DBC2E8
 power=932C32BD-0002-47A2-835A-A8D455B859DD
@@ -43,7 +43,7 @@ seconds of `--for`, 30 at most. `--service` keeps only the devices that advertis
 A characteristic is its UUID, or its short form of 4 or 8 hex digits, such as `2A19`. A value is hex with two digits
 for each byte, such as `01` or `fe`. `read` and `write` print one block for each value:
 
-```ini
+```text
 item=867F4A51-4291-28FF-1E13-7417F6DBC2E8/932C32BD-0002-47A2-835A-A8D455B859DD
 device=867F4A51-4291-28FF-1E13-7417F6DBC2E8
 characteristic=932C32BD-0002-47A2-835A-A8D455B859DD

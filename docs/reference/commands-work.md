@@ -165,7 +165,7 @@ Puts a value in the panel's field as an [attachment](../connect/a-source.md#give
 
 Needs `attachment`. Works in a read. Any spot can run it.
 
-Puts the [clipboard](#the-clipboard) in the field as an attachment. It also needs `clipboard`.
+Puts the [clipboard](#the-clipboard) in the field as an attachment. It also needs `clipboard-read`.
 
 </details>
 

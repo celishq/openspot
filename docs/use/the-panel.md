@@ -10,20 +10,20 @@ The Hub window shows every spot you have beside the panel, so you can choose wha
 
 1. To open it, search for Arrange, press the Spots card, or run `openspot panel edit --tab spots`.
    The Hub window opens at the list of your spots, and the panel moves into the pane at its right.
-2. To find a spot, type in the search field at the top of the window.
+2. To find a spot, type in the search field at the foot of the list.
 3. To put a spot on the panel, choose it and press Space, or choose Add to Panel in its ⋯ menu. You can also drag a row,
    or a tile's card, onto the slot you want. To fill a free slot, click its +, type to narrow the spots that are off
    the panel, and press Return. To take a spot off, press Space again, choose Remove from Panel, or drag its card onto
    the list. To move a card, drag it.
 4. To finish, close the window or press `⌘W`. The panel goes back to its place.
 
-- The list holds your spots under On the Panel and Off the Panel. Click a section's title to fold it.
-- Press `⌘K` on a row, or click ⋯ in the toolbar, for Settings, Show in Finder and Move to Trash.
-- Pack, in the toolbar over the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
-- The 4 / 6 / 8 switch, in the same toolbar, sets the number of columns. The panel has 7 rows.
+- The list holds your spots under On the Panel, Off the Panel, In Search and In the Background. The last two have no card.
+  Click a section's title to fold it.
+- Press `⌘K` on a row, or click ⋯ in the toolbar, for Settings, Share and Move to Trash.
+- Pack, in the bar under the panel, moves each card up into the gaps. `⌘Z` takes back your last change.
+- The Panel menu, in the same bar, sets 4, 6 or 8 columns. The panel has 7 rows.
 - While the Hub is open, the panel key brings the window to the front.
 - The Hub spot, and `openspot panel edit` with no tab, open the Hub at the tab you left it on.
-- The list ends with the Store's spots you don't have yet.
 - In the list, `↑` and `↓` move, `⌘F` finds, `⌘1` shows the list and `⌘2` the grid, and `⌘⌫` moves the spot to the
   Trash. Settings is always a list.
 
@@ -48,7 +48,7 @@ Your spots start off the panel, so new ones don't crowd it. Search still finds e
 - A spot you make with New spot, or install from the Store, goes to the top of the panel at its own size.
 - The card of a spot you add shows New in its top-right corner until you use it, or until you close the panel with its
   card in view.
-- Each spot that comes with Openspot is on, and search finds it. Only the ones Openspot starts with sit on the panel.
+- Each spot that comes with Openspot is on, except Clipboard, and search finds it. Only the ones Openspot starts with sit on the panel.
 
 ## Answer an alert
 
@@ -67,7 +67,7 @@ in orange in the last minute.
   what tells you, each with its time. Select one and press Return to open its page. Its buttons show at the foot of the
   sheet: press `⌘` Return for the main one, or press `↓` to select one and press Return. With only one, the sheet is its
   page. With none, it shows how to send one.
-- When you take the card off the panel, a notification shows each alert that arrives. Click it to open the sheet.
+- When you take the card off the panel, a toast shows each alert that arrives. Click it to open the sheet.
 
 An alert leaves when you answer or dismiss it, or when its time runs out. The Timeline keeps each alert and how it
 ended.
@@ -95,8 +95,8 @@ outlines where the float opens; click Try to open it. Search, Alias, Items in Se
 that moment on the panel beside the page. Alias does so once you set one. Pointing changes nothing.
 
 - A float shows the spot in a small window at the pointer. A shortcut or a shake opens it, and it stays while you work
-  in other apps. To pick a row fast, hold the shortcut's modifier keys: each press of its last key moves down one row,
-  and letting go runs the main action of the row. A hold with no extra press runs the first row after a moment.
+  in other apps. To pick an item fast, hold the shortcut's modifier keys: each press of its last key moves down one item,
+  and letting go runs its main action. A hold with no extra press runs the first item after a moment.
 - A spot that adds actions to the menu of a link, text or a file has a Context Menu switch on its page. For example,
   Links adds Add to Links. When you turn the switch off, those actions leave every such menu, and the spot stays on.
 
@@ -118,7 +118,7 @@ spots by name. A spot that shows only in search, such as System Settings, shows 
 ### Hide one item
 
 To hide an item from search, select it and choose Hide from Search in its `⌘K` menu. The item stays in its own spot. To
-undo, click the notification or press `⌥⌘O`.
+undo, click the toast or press `⌥⌘O`.
 
 To bring it back later, go to Settings › General and click Show in Search under Hidden from Search, which lists all you've
 hidden. A spot's own Settings list its hidden items too.

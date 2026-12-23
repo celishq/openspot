@@ -10,11 +10,12 @@ icon = "display.2"
 display = "Turns the display you pick off."
 ```
 
-```text
+```sh
 #!/bin/sh
+. "$OPENSPOT_SH"
 case "$1" in
-  show) openspot display list ;;
-  press) openspot display off "$(sed -n 's/^input.item=//p')" ;;
+  show) openspot display list | openspot_rows item title state | openspot_items ;;
+  press) openspot display off "$(value openspot.item)" ;;
 esac
 ```
 

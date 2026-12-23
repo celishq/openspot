@@ -7,8 +7,8 @@ see it, and `openspot spot stats` prints the counts.
 openspot spot stats --days 7
 ```
 
-It prints an item, an `item=<id>` block, for each spot, the most CPU first, then a `use=<n>` block for each call that
-needs a use, the newest first, then a `search=<text>` block for each search that found nothing. `--json` prints the
+It prints an item, an `item=<id>` block, for each spot, the most CPU first, then a `use=<n>` block for each call
+refused because the spot doesn't list its use, the newest first, then a `search=<text>` block for each search that found nothing. `--json` prints the
 days.
 
 - Openspot keeps one file for each day, for 90 days. Today's numbers are live.
@@ -48,5 +48,5 @@ days.
 - A `search` block holds a search of the panel that found nothing, folded to lower case, and its `count`. A search of
   3 letters or more counts when you clear it or hide the panel with no pick, by the longest text that found nothing.
   A day keeps 50.
-- A `use` block holds `time`, `spot`, `call`, such as `app.quit`, and `declared`. Only a call that the manifest doesn't
-  declare is logged, so `declared` is `false`; `call.<noun>.<verb>` counts each call.
+- A `use` block holds `time`, `spot`, `call`, such as `app.quit`, and `declared`, which is `false`. A day keeps 100.
+  `call.<noun>.<verb>` counts each call.

@@ -37,10 +37,20 @@ An entry can hold more than its text. A [peek](../show/peek.md) on stdin after t
 as items, and Moods prints them under its own:
 
 ```sh part
-openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
+past=$(openspot timeline list --limit 5)
+if [ $? = 3 ]; then
+  printf 'item=locked\ntitle=Your Timeline is locked\nicon=lock\naction=timeline unlock\nclose=false\n'
+else
+  printf '%s\n' "$past" | sed 's/^item=/item=past-/'
+fi
 ```
 
 `sed` starts each id with `past-`, so a press on a past mood adds nothing.
+
+The timeline [locks](../reference/timeline-and-sessions.md#keep-and-pause) when nobody reads it for a while, and `list`
+then fails with exit code 3. Moods shows an item in place of the past moods. Return on it runs `openspot timeline unlock`,
+which asks for Touch ID, and the moods show again.
+
 [timeline list](../reference/commands-keep.md#timeline-list) says what each item holds, and
 [the guide of timeline](../reference/timeline-and-sessions.md) has every flag and search word.
 
@@ -100,7 +110,12 @@ title=Tired
 close=false
 
 EOF
-    openspot timeline list --limit 5 | sed 's/^item=/item=past-/'
+    past=$(openspot timeline list --limit 5)
+    if [ $? = 3 ]; then
+      printf 'item=locked\ntitle=Your Timeline is locked\nicon=lock\naction=timeline unlock\nclose=false\n'
+    else
+      printf '%s\n' "$past" | sed 's/^item=/item=past-/'
+    fi
     ;;
   press)
     mood=$(value openspot.item)

@@ -73,7 +73,7 @@ After the first glass, it prints `out=` and `total=3`. Another spot binds Water 
 ## Show what it would do first
 
 Use this for an act that can't be undone, such as `rm`. Give it a page that says what the act will do, with a button
-that does it. Reset water removes every glass, so its row opens a page with `action=route push reset`, and the script
+that does it. Reset water removes every glass, so its item opens a page with `action=route push reset`, and the script
 prints the page when `input.openspot.route` is `reset`:
 
 ```sh part
@@ -92,8 +92,12 @@ else
 fi
 ```
 
-People see Removes 3 glasses, and Return on Reset water removes them. An agent doesn't see the page, so give the
-action `dry-run = true` as well. Then an agent can run it as a read first; see [Dry-run](../reference/spot-toml.md#dry-run).
+People see Removes 3 glasses, and Return on Reset water removes them. Two lines of its `spot.toml` keep the page first.
+`"openspot.sheet.open" = true` gives the spot a sheet, and `reset` has no `title`, since Return on the card or in the
+search runs a titled action at once.
+
+An agent doesn't see the page, so give the action `dry-run = true` as well. Then an agent can run it as a read first;
+see [Dry-run](../reference/spot-toml.md#dry-run).
 
 ## Let people undo it
 
@@ -190,9 +194,14 @@ esac
 `water.spot/spot.toml`:
 
 ```toml
+main = "water.sh"
+title = "Water"
+icon = "drop"
+
+[on]
+"openspot.sheet.open" = true
+
 [actions.reset]
-title = "Reset water"
-icon = "arrow.counterclockwise"
 dry-run = true
 ```
 

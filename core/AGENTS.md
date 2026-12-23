@@ -66,8 +66,8 @@ file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top 
 ## Checks
 
 `make verify` runs `scripts/check-spots.sh`. It fails on a core spot with `every` in its `[on]`, and on a spot that names
-`TMPDIR` or `/tmp` outside `mktemp`. `scripts/breaks/spot-clocks.txt` and `scripts/breaks/spot-state.txt` list
-today's breaks, and `scripts/breaks/spot-parts.txt` those of Confetti and Windows, which go when each is next signed. The comment and motion checks scan only `app/` and `scripts/`.
+`TMPDIR` or `/tmp` outside `mktemp`. `scripts/breaks/spot-clocks.txt`, `scripts/breaks/spot-state.txt` and
+`scripts/breaks/spot-parts.txt` list today's breaks. The comment and motion checks scan only `app/` and `scripts/`.
 
 A spot's tests of its own code live in its `tests` folder, and its `test` names the command that runs them, such as
 `sh tests/run.sh`. `make verify` runs each one through `scripts/spot-tests.sh`. A test that drives a spot through Openspot

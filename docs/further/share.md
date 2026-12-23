@@ -94,7 +94,7 @@ default one, see [Choose the servers of Openspot](../use/change-settings.md#choo
 To add a shared spot, your friend double-clicks `Ports.spot`, drops it on the panel, or pastes it with `⌘V`. The Store opens at its page. It shows your readme, the
 trust lines and Last Signed By, with your chop, your name, your short key and your versions. Show More lists each version and its signer.
 
-The page is [the review](../use/review.md). Install adds the file as they saw it. A `.zip` of
+The page is [the review](../use/review.md). Get adds the file as they saw it. A `.zip` of
 the spot, as a messenger may send it, opens the same way; see [The layout](../reference/spot-file.md#the-layout).
 
 `openspot spot add` takes the file, a folder, a git URL, or a link to one spot:

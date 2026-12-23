@@ -87,7 +87,8 @@ Types the text into the field one character at a time, after the text the field 
 
 Needs `app`. Fails in a read. Any spot can run it.
 
-Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`.
+Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. The
+modifiers are `cmd` and `shift`.
 
 </details>
 
@@ -753,7 +754,7 @@ Prints the public facts of the account that signs what you share: `signedIn`, `i
 
 ### account new
 
-`openspot account new [<handle>]`
+`openspot account new <handle>`
 
 Needs `account`. Fails in a read. Any spot can run it.
 
@@ -784,11 +785,11 @@ run it.
 
 ### account sync
 
-`openspot account sync on`
+`openspot account sync <on|off>`
 
 Needs `account`. Fails in a read. Any spot can run it.
 
-Keeps the account key in iCloud Keychain; `off` keeps it only on this Mac. Only Openspot's own spots can run it.
+With `on`, keeps the account key in iCloud Keychain. With `off`, keeps it only on this Mac. Only Openspot's own spots can run it.
 
 </details>
 

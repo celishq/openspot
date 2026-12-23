@@ -38,8 +38,9 @@ The file has these parts:
 | [`[on]`](#on)                     | When it runs on its own.                  |
 | [`[authors]`](#authors)           | Who else may publish it.                  |
 
-[`openspot schema`](commands-build.md#schema) prints its JSON Schema for your editor. Openspot skips a key it doesn't
-know; see [Versions](protocol.md#versions).
+[`openspot schema`](commands-build.md#schema) prints its JSON Schema for your editor. The schema doesn't know a table
+in `[uses]`, `skip-while-hidden` or `{ days = 30 }`, so an editor may mark them wrong, but Openspot takes them. Openspot
+skips a key it doesn't know; see [Versions](protocol.md#versions).
 
 ## The folder
 
@@ -132,8 +133,9 @@ A spot also has no card, whatever `places` says, when all of these are true:
 
 ### Names
 
-A name you give, such as of an action, a binding, an event, a setting or a view, holds no dot and no space. It can't
-be a [reserved word](#reserved-words). Otherwise `openspot check spots` fails.
+The name of an action, a binding, an event or a setting holds no space and can't be a [reserved word](#reserved-words).
+The name of a binding or an event holds no dot either. Otherwise `openspot check spots` fails. A dot in the name of an
+action puts it in a submenu; see [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card).
 
 ## The program
 
@@ -221,7 +223,7 @@ Each row gives all that one use opens: the calls of `openspot` it allows, what m
 | `apps`        | Ask another app to quit. | `apps quit`, `app quit` with a bundle ID | Nothing | |
 | `overlay`     | Show its own window, which takes clicks and keys, over the screen or as a window of an app. | None | Nothing | macOS registers only a spot with it as an app, so without it a window gets no focus. |
 | `timer`       | Add, list and remove its timers. | `timer add`, `timer list`, `timer remove` | Nothing | |
-| `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, and `timeline pause`, `timeline resume`, `timeline delete`, `timeline lock`, `timeline unlock` and `timeline open`, which only people make | Nothing | |
+| `timeline`    | Keep and read its [timeline](../remember/timeline.md). | `timeline add`, `timeline get`, `timeline list`, `timeline tag`, `timeline untag`, `timeline forget`, `timeline restore`, `timeline picture`, `timeline open`, `timeline lock`, `timeline unlock`, and `timeline pause`, `timeline resume` and `timeline delete`, which only people make | Nothing | |
 | `attachment`  | Put an attachment in the panel's field; see [Put what people work on in the field](../connect/a-source.md). | `attachment add`, `attachment add clipboard` | Nothing | Your spot runs when the panel opens, to put a value in the field. It stays off the panel unless it has a sheet. |
 | `context`     | Read the front tab, the files selected in Finder, and the selected text. | `front app`, `browser tab`, `browser tabs`, `browser page`, `selection read`, `access list`, `access ask` | Automation for the browser calls; Accessibility or Automation for `selection read`, for the selected text or Finder | A read from `show` never asks macOS. It fails while Openspot doesn't have the permission yet. |
 | `browser`     | Open a page, and close a browser's front tab. | `browser open`, `browser close` | Automation of the browser | |
@@ -246,7 +248,8 @@ A call whose use `spot.toml` doesn't name fails. Openspot tells people once a da
 allow it, the spot shows Needs permission in Settings; see
 [A use the spot didn't name](sandbox.md#a-use-the-spot-didnt-name).
 
-`openspot check spots` can't find such a call, because only a run shows it. `openspot spot stats` lists each one.
+`openspot check spots` finds such a call when a `.sh` or `.js` file writes it out. `openspot spot stats` lists each one
+that a run made.
 
 `openspot check spots` fails on a use it doesn't know, and the app refuses a spot that lists one.
 
@@ -311,10 +314,10 @@ with why:
 ```
 
 - Each key is a host, with its port when it has one, such as `"localhost:8792"`.
-- Your spot then reaches only these sites. Its program reaches them through Openspot, which sets `https_proxy` and
-  `http_proxy`, so `curl` and most tools work as they are. A tool that ignores them reaches nothing. `env.fetch`,
-  `openspot link read` and every other call refuse any other site. `env.fetch` follows a redirect only to these
-  sites, and otherwise gives you the answer that redirects, such as a `302`.
+- Your spot then reaches only these sites. Its program reaches them through Openspot, which sets [the proxy
+  variables](protocol.md#the-link), so `curl` and most tools work as they are. A tool that ignores them reaches nothing.
+  `env.fetch`, `openspot link read` and every other call refuse any other site. `env.fetch` follows a redirect only to
+  these sites, and otherwise gives you the answer that redirects, such as a `302`.
 - It shows a [picture](blocks.md#pictures) from the web only from these sites, redirects too.
 - People see "Sends to api.example.com" and your words when they add your spot. An update that adds a site asks again.
 
@@ -379,7 +382,7 @@ A setting's table takes these keys:
 | `icon`        | The icon of its row.                                        |
 | `default`     | Its value until people choose one. Not for a list.          |
 | `options`     | The values of a `choice`. A `choice` needs one at least.    |
-| `takes`       | The kinds of file that a `file` or `[file]` setting takes, as [`takes`](#actionsid) of an action does. `["app"]` picks apps, starting in Applications. |
+| `takes`       | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications. |
 
 A setting with neither a value nor a `default` sends no line.
 
@@ -434,8 +437,8 @@ Each word that a press runs needs a table here, or `openspot check spots` fails:
 | <a id="confirm"></a>`confirm`             | Text                        | None            | The words of a toast that waits before the action runs, written as what will happen. |
 | `destructive`                             | Bool                        | `false`         | `true` shows the action in red in the `⌘K` menu, for an action that deletes or removes, such as Uninstall…. |
 | <a id="dry-run"></a>`dry-run`             | Bool                        | `false`         | `true` lets an agent run the action as a read first, to see what it would do. |
-| `takes`                                   | List of text                | None            | The kinds of file that a `[file]` input takes, such as `["png"]`, `["folder"]` or `["*"]`. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
-| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
+| <a id="takes"></a>`takes`                 | List of text                | None            | The kinds of value that the action's input takes: `image`, `video`, `audio`, `text`, `link`, `color`, `file`, `folder`, `spot`, a file ending such as `png`, or `*` for any file. See [How it takes it](../connect/attachments.md#how-it-takes-it). |
+| <a id="offers"></a>`offers`               | List of text                | None            | `["attachments"]` shows the action only for an attachment. See [Offer an action](../connect/attachments.md#offer-an-action). `["actions"]` shows it in the `⌘K` menu of other spots' cards. The words `mine`, `core`, `builtin`, `on-panel`, `off-panel`, `running` and `search` after `actions` choose the cards, such as `["actions mine, on-panel"]`. See [Add an action to every card](../connect/other-spots.md#add-an-action-to-every-card). |
 | <a id="value"></a>`value`                 | Text                        | None            | What each press hands your spot as `input.openspot.value`, such as a size. Actions that have one can [share a shortcut](../act/actions.md#let-people-add-actions). |
 | <a id="changes"></a>`changes`             | Bool                        | `false`         | `true` lets this action change each action that has a `value`, or that your spot [adds](commands-keep.md#action-add), and add new ones. See [Let people add actions](../act/actions.md#let-people-add-actions). |
 | <a id="timeout"></a>`timeout`             | Text                        | None            | How long a call may wait for its answer, up to `24h`, such as `"10m"`. |
@@ -492,7 +495,7 @@ timeout = "24h"
 
 #### `offers`: the order of actions under an attachment
 
-The actions under an attachment come in this order, five at most:
+The actions under an attachment come in this order:
 
 1. Openspot's own actions for the value's type, in the order people keep; see
    [Hand what you work on to a spot](../use/hand-to-a-spot.md).
@@ -577,7 +580,12 @@ panel as it ends.
 
 Some events take a value in place of `true`:
 
-- A regex, such as `"openspot.power.change" = "^battery$"`, runs only when the event's value matches.
+- A regex, such as `"openspot.power.change" = "^battery$"`, runs only when the event's value matches. These events take
+  one: `openspot.panel.open`, `openspot.app.front`, `openspot.app.update`, `openspot.access.change`,
+  `openspot.store.verdict`, `openspot.store.update`, `openspot.power.change`, `openspot.disk.mount`,
+  `openspot.device.connect`, `openspot.window.open`, `openspot.window.close`, `openspot.channel.message`,
+  `openspot.display.sleep` and `openspot.display.wake`. In a spot with the use `attachment`, `openspot.panel.open` takes
+  only `true`.
 - `"openspot.attachment.pick"` takes a regex of the front app's bundle ID, or `"browsers"`; see
   [Give a value](../connect/a-source.md#give-a-value).
 - `"openspot.cache.<name>"` takes an age, a number with `s`, `m`, `h` or `d`, such as `"1d"`; see [Keep a copy that goes old](../remember/cache.md).
@@ -646,8 +654,10 @@ Your spot's actions, bindings, events and settings can't take these words, or `o
 - **The prefix `openspot`:** each other word Openspot calls starts with `openspot.`, and a later version adds words only
   there.
 - **Keys of the input:** `openspot`, which holds each input Openspot adds, and `data`, which holds your keys on an item.
-- **Names of settings:** `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `panel`, `tray`,
-  `files`, any `key.<action>`, and each of Openspot's own settings, such as `slow`.
+- **Names of settings:** `icon`, `menubar`, `attachment`, `menu`, `open`, `float`, `search`, `search-items`, `panel`,
+  `panel-shortcut`, `tray`, `enabled`, `alias`, `files`, any `key.<action>`, and each of Openspot's own settings but
+  `theme`, such as `slow`.
+- **Names of bindings:** `clock` and `timer`. Openspot takes an event of such a binding in `[on]` for an unknown key.
 
 ## The app's own keys
 

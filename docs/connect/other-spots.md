@@ -47,7 +47,7 @@ later)
   ;;
 ```
 
-To try it, choose Next session later in the `⌘K` menu, and pick Tomorrow in the tiles of Reminders. Tomorrow, a
+To try it, open Focus, press Next session later, and pick Tomorrow in the tiles of Reminders. Tomorrow, a
 notification says Time to focus.
 
 `[bindings]` names another spot by its [`id`](../reference/spot-toml.md#id), such as `reminders`.
@@ -175,7 +175,7 @@ case "$1" in
 esac
 ```
 
-When you run Finish Focus, a notification says Nice: 25 minutes of focus. Streak's run is a reaction. A press started
+When you press Finish Focus, a notification says Nice: 25 minutes of focus. Streak's run is a reaction. A press started
 its chain, so it may also open a sheet; see [What a reaction may do](../react/mac-events.md#what-a-reaction-may-do).
 
 ## The whole spot
@@ -198,9 +198,7 @@ picker = { spot = "reminders" }
 
 [actions.later]
 [actions.start]
-
 [actions.finish]
-title = "Finish Focus"
 
 [events.finished]
 minutes = { type = "number", required = true }
@@ -211,7 +209,7 @@ minutes = { type = "number", required = true }
 ```sh
 #!/bin/sh
 case "$1" in
-  show) printf 'button=later\ntitle=Next session later\nscope=spot\n' ;;
+  show) printf 'item=later\ntitle=Next session later\naction=later\n\nitem=finish\ntitle=Finish Focus\naction=finish\n' ;;
   later)
     picked=$(openspot run picker.pick title="Next session" --out until)
     case $? in 0) ;; 4) exit 0 ;; *) exit 1 ;; esac

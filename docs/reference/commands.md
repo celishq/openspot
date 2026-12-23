@@ -29,6 +29,8 @@ Each command follows these rules:
   [The commands that fail in a read](#the-commands-that-fail-in-a-read).
 - A command that only you can run fails for a spot, and works in Terminal.
 - A command whose entry names no use, such as `notify` or `folder pick`, needs none.
+- `run`, `emit`, `pipe`, `media play`, `cache`, `timer`, `attachment add`, `timeline add` and `timeline picture --add` run
+  only from a spot, not in Terminal.
 
 ## How a command ends
 
@@ -39,17 +41,19 @@ A call ends with one of these exit codes:
 | `0`       | Done. An action's outputs are on stdout.                                                       |
 | `1`       | Failed, such as an action that answered `error=`. The message is on stderr.                    |
 | `2`       | `openspot` doesn't take its words: an unknown verb, binding or action, or an input of the wrong type. |
-| `3`       | It needs the app, and no app answered.                                                         |
+| `3`       | No answer came: the app is closed, the timeline is locked, or the action that `run` ran stopped or left out its outputs. |
 | `4`       | The person closed what it showed, such as the form of an action that `run` runs. It's not a failure. |
-| `5`       | Its time ran out, such as an alert that no one answered or an action past its `timeout`.        |
+| `5`       | Its time ran out, such as an alert that no one answered, or an action that `openspot spot run` stopped at its `timeout`. With `openspot run`, that action ends with `1`. |
+| `130`     | You pressed Ctrl-C.                                                                            |
 
 - A spot's action ends with its own code: a script with its exit code, and JavaScript with the `code` of the error it
   throws; see [Limits](javascript-api.md#limits).
 - Words that `openspot` doesn't take print the verbs of the noun they name, or the command they're closest to.
 - `--help` after a noun or a verb prints what `openspot help` prints for it. `openspot help --json` prints each verb
   with its form, its gist, its effect and whether it needs the app.
-- A call that reads files or asks the Mac gives the same answer whether Openspot is running or not. A call that needs
-  the running app starts it, and waits up to 10 seconds. Ctrl-C stops a call, and the stopped work changes nothing.
+- A call that reads files or asks the Mac gives the same answer whether Openspot is running or not. A call that
+  `openspot help --json` marks `needsApp` starts the app, and waits up to 10 seconds. Another call that needs the app,
+  such as `spot push` or `timeline list`, ends with code 3 when it's closed. Ctrl-C stops a call, and the stopped work changes nothing.
 - `openspot --config <folder> <call>` reaches the Openspot that runs on that config folder. Within a spot, `openspot`
   reaches the app that ran the spot.
 - In each command, an app is its bundle ID, such as `com.apple.Safari`.
@@ -71,8 +75,8 @@ A notification or a failure line says what happened and what to do next, in one 
 - Say what still worked, and the step that fixes the rest.
 - Put each key in backticks.
 - The title says what happened, and the detail adds one fact or the next step.
-- A failure line of an attachment source shows in three short lines at most.
-- Keep it under 90 characters, since Openspot cuts a longer one.
+- A failure line of an attachment source shows in two lines at most.
+- Keep it under 90 characters.
 
 - Instead of `Oops! Something went wrong.`, write `Openspot cannot find a screenshot.`
 - Instead of `Error 1: osascript failed.`, write

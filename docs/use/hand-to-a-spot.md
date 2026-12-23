@@ -34,7 +34,7 @@ Each kind of attachment has its own actions:
 - A copied picture has no Show in Finder, because its file is Openspot's own copy.
 - Each menu ends with Settings (`⌘,`).
 
-A file in Files, the Timeline or the search gets the same actions in its `⌘K` menu, after its own.
+A file in Files or the search gets the same actions in its `⌘K` menu, after its own.
 
 ## Show beside the search field
 

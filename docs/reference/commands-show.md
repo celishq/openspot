@@ -224,6 +224,7 @@ openspot screen record start display - | openspot media play screen &
   spot's job; see [How a run ends](protocol.md#how-a-run-ends).
 - A picture or a part of the video over 16 MB, video of another codec, or bytes of another kind end it with code 1.
 - A name has no dot and no slash. A new `media play` of a name ends the live media that played under it.
+- A spot plays 8 at once. One more ends with code 1.
 - It runs only in a run of a spot.
 
 </details>

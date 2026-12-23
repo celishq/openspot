@@ -11,7 +11,7 @@ The review starts with the spot's level, then lists:
 - **Runs on**: the server that runs the spot, when its program isn't on your Mac. Each word you give the spot, with what
   you typed or selected, goes to that server.
 - **Permissions**: the macOS permissions that those uses need.
-- **Authorizes as you to**: each server the spot signs in to with your account. That server then knows the request comes
+- **Authorizes as you to**: each server that the spot sends requests signed by your account. That server then knows they come
   from you. See [[uses.network]](../reference/spot-toml.md#usesnetwork).
 - **Binds**: each other spot it can call. A bound spot that isn't installed and doesn't come with Openspot shows as not
   installed.

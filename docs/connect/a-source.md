@@ -56,7 +56,10 @@ front, so an `openspot.panel.open` source runs it first, then the reader of that
 
 ## Report a slow or failed read
 
-While your source reads another app, the field says so, and when macOS refuses the read, the field says why. To offer a fix, such as Allow Automation, give its `error=` a `link=`.
+While your source reads another app, the field says so, and when macOS refuses the read, the field says why.
+
+To offer a fix, such as Allow Automation, print `link=` with its address, print why on stderr, and exit with 1. A failed
+`openspot` command prints both for you, so pass on its output and its exit code.
 [attachment add](../reference/commands-work.md#attachment-add) says what the field shows.
 
 ## Choose where a source shows

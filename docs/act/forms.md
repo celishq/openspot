@@ -36,9 +36,9 @@ case "$1" in
 esac
 ```
 
-A press on Add note gives no note, so the script prints the form. While Note is empty, Return asks people to fill it
-in, since the field is `required`. When they save the form, Openspot runs `notes.sh add` again and sends each value on
-stdin, such as `input.note=Call the bank`. The script reads each one with `value`, from the
+A press on Add note gives no note, so the script prints the form. Return moves from Note to Urgent, and `⌘` Return
+saves. While Note is empty, a save asks people to fill it in, since the field is `required`. When they save the form,
+Openspot runs `notes.sh add` again and sends each value on stdin, such as `input.note=Call the bank`. The script reads each one with `value`, from the
 [shell helper](../reference/protocol.md#the-shell-helper).
 
 Mark an input `required` only when every caller must give it, such as another spot or an agent. A press that lacks a

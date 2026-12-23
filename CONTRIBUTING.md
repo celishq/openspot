@@ -4,7 +4,8 @@ Fixes and new spots are welcome. For a large change, open an issue first.
 
 ## Add a spot
 
-Add one spot folder, with its `spot.toml` and scripts, to [`core`](core). [How Openspot works](SPOTS.md) shows how, one
+Add one spot folder, with its `spot.toml` and scripts, to [`store`](store). The Store offers it, and the app doesn't ship
+it. [`core`](core) holds only the spots that come with the app. [How Openspot works](SPOTS.md) shows how, one
 goal at a time. Its reference gives every rule.
 
 ## Change the app
@@ -35,9 +36,10 @@ across builds, run `make dev-sign` once. It signs the build with your Apple Deve
 permissions back, run `make dev-revoke`.
 
 The default store is a relay store. A Debug build reads a local one, the relay at `ws://localhost:8787` and Blossom
-at `http://localhost:8788`, asks the handle registry at `http://localhost:8789`, and sends Alerts to the API at
-`http://localhost:8792`. A release build reads `relay.openspot.sh`, `openspot.sh` and `api.openspot.sh`. For each address,
-`OPENSPOT_RELAY`, `OPENSPOT_BLOSSOM` or `OPENSPOT_REGISTRIES` wins over the config, which wins over the build.
+at `http://localhost:8788`, asks the handle registry at `http://localhost:8789`, and makes its channels on the API at
+`http://localhost:8792`. A release build uses `relay.openspot.sh`, `blossom.openspot.sh`, `openspot.sh` and
+`api.openspot.sh`. The config wins over the build, and `OPENSPOT_RELAY`, `OPENSPOT_BLOSSOM` and `OPENSPOT_REGISTRIES` win
+over the config. No variable sets the API.
 [Choose the servers of Openspot](docs/use/change-settings.md#choose-the-servers-of-openspot) says how to change the config.
 
 `store/` holds the source of the spots the project publishes. To publish each of them to the local store, which also
