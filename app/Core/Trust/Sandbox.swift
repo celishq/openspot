@@ -3,7 +3,6 @@ import Foundation
 public struct Sandbox: Equatable, Sendable {
     private static let program = "/usr/bin/sandbox-exec"
     static let home = "~"
-    private static let names = "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"
     static let vault = [
         "Library/Keychains", ".ssh", ".gnupg",
         ".electrum", ".sparrow", ".walletwasabi", ".bitcoin", ".config/solana", "Library/Ethereum",
@@ -23,13 +22,11 @@ public struct Sandbox: Equatable, Sendable {
 
     func words(data: String, temp: String, home: String, programs: [String] = []) -> [String] {
         var rules = ["(version 1)", "(allow default)", "(allow process-exec (literal \"/bin/ps\") (with no-sandbox))"]
-        if !uses.contains(.network) || sites != nil {
-            rules += ["(deny network-outbound (remote ip))", "(deny network-inbound (local ip))", Self.names]
-        }
+        let shut = SandboxDoor.shut(for: uses) + (sites != nil && uses.contains(.network) ? [SandboxDoor.network] : [])
+        rules += shut.flatMap(\.rules)
         if sites != nil, let proxy {
             rules.append("(allow network-outbound (remote ip \"localhost:\(proxy)\"))")
         }
-        rules += SandboxDoor.shut(for: uses).flatMap(\.rules)
         let folders = writable(data: data, temp: temp, home: home)
         if let folders {
             rules += ["(deny file-write*)", "(allow file-write* \(folders.map { "(subpath (param \"\($0.name)\"))" }.joined(separator: " ")))"]

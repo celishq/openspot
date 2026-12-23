@@ -20,12 +20,10 @@ extension SpotCheck {
 
     static func sandboxFaults(of script: Spot, files: [URL]) -> [Finding] {
         guard !SpotUse.runsOutsideTheSandbox(script.uses) else { return [] }
-        let refused = SandboxDoor.shut(for: script.uses).flatMap(\.calls)
+        let shut = SandboxDoor.shut(for: script.uses)
         return files.flatMap { file -> [Finding] in
             guard let code = try? String(contentsOf: file, encoding: .utf8) else { return [] }
-            return refused.filter { code.contains($0.pattern) }.map { call in
-                Finding(spot: script.id, file: file.path, fault: "\(script.name) calls \(call.name), which its sandbox refuses. Call `\(call.instead)` in its place.")
-            }
+            return shut.flatMap { $0.faults(in: code) }.map { Finding(spot: script.id, file: file.path, fault: "\(script.name) \($0)") }
         }
     }
 

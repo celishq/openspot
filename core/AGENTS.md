@@ -17,8 +17,8 @@ These rules hold for the core spots in `core/`, the spots the project publishes 
   state, such as `2-nothing-waiting`. A spot with a recipe in `scripts/samples/` saves each of them from it.
 - A spot may hold comments.
 - A spot asks another app to act through an `openspot` command, or names `full-access` in its uses. macOS refuses each
-  Apple event from the spot sandbox, so `osascript` can only script locally there. `scripts/check-spots.sh` fails on a
-  new one.
+  Apple event from the spot sandbox, so `osascript` can only script locally there. `SpotCheckTests` fails
+  on a call that a shipped spot's sandbox refuses.
 - A spot is signed and shared alone, so it keeps its own copy of the Swift files that staying spots share:
   `sources/link.swift`, its calls and frames, and `sources/openspot.swift`, which runs a command. Change them in
   `examples/shot.spot`, then copy each into the others; put what one spot adds in a file of its own.

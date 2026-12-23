@@ -191,7 +191,7 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertEqual(review.lines.first { $0.title == "Runs by itself" }?.words, ["When Openspot starts, when you copy"])
     }
 
-    func testItNamesTheMicrophoneOtherProgramsOtherAppsAndTheHomeFolderThatItsCodeReaches() throws {
+    func testItNamesTheMicrophoneAndOtherProgramsButNoAppThatTheSandboxKeepsFromIt() throws {
         let review = try ReviewSpot(
             spot: spot([
                 ("talk.spot/talk.sh", "#!/bin/sh\nosascript -e 'tell app \"Terminal\" to activate'\ncat \"$HOME/.claude/x\"\n", true),
@@ -204,7 +204,7 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertNil(review.lines.first { $0.title == "Uses" })
         XCTAssertEqual(
             review.lines.first { $0.title == "Also does" }?.words,
-            ["Record from the microphone or camera", "Start other programs", "Control other apps with osascript"]
+            ["Record from the microphone or camera", "Start other programs"]
         )
     }
 
@@ -332,7 +332,7 @@ final class ReviewSpotTests: XCTestCase {
         XCTAssertEqual(review.trust, "Binds\nmail: mailer\n\n")
     }
 
-    func testCanAlsoSaysWhatTheTextSeemsToDoAndDoesNotName() throws {
+    func testCanAlsoSaysWhatTheTextSeemsToDoAndLeavesOutWhatTheSandboxRefuses() throws {
         let body = """
         curl -s https://example.com | nc host 80
         rm -f /tmp/old
@@ -352,11 +352,8 @@ final class ReviewSpotTests: XCTestCase {
         clipboard
 
         Also does
-        Reach the network with curl and nc
         Delete files with rm
         Take screenshots with screencapture in place of openspot screen
-        Copy with pbcopy in place of openspot clipboard
-        Read the clipboard with pbpaste in place of openspot clipboard
         Call openspot app quit without app in the uses of its spot.toml
         Call openspot setting get without spots in the uses of its spot.toml
 

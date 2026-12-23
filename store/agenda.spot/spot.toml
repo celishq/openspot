@@ -9,6 +9,7 @@ places = ["card", "menubar"]
 calendar = "Reads your events."
 reminders = "Reads your reminders."
 clipboard = "Copies the link of a call."
+browser = "Opens the link of a call."
 
 [on]
 "openspot.panel.open" = true
