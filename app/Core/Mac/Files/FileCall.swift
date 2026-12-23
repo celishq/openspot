@@ -37,35 +37,34 @@ public enum FileCall: NounCall {
             }
         case .read(let path):
             let file = SpotPath(path, in: context)
-            if let refusal = file.readRefusal(in: context) { return refusal }
             return CommandAnswer.work {
-                guard let data = FileManager.default.contents(atPath: file.url.path) else { throw SpotError.fault(file.missing) }
+                guard let data = FileManager.default.contents(atPath: try file.readable().path) else { throw SpotError.fault(file.missing) }
                 return String(decoding: data, as: UTF8.self)
             }
         case .write(let path):
             let file = SpotPath(path, in: context)
-            if let refusal = file.refusal(in: context) { return refusal }
             let stdin = context.stdin
             return CommandAnswer.work {
+                let url = try file.writable()
                 let text = await stdin.text()
-                let place = file.url.deletingLastPathComponent()
+                let place = url.deletingLastPathComponent()
                 if file.isInData {
                     try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
                 } else if !FileManager.default.fileExists(atPath: place.path) {
                     throw SpotError.fault("Openspot cannot find \(place.path). Check the path, or copy the file again.")
                 }
-                try Data(text.utf8).write(to: file.url, options: .atomic)
+                try Data(text.utf8).write(to: url, options: .atomic)
                 return ""
             }
         case .remove(let path, let force):
             let file = SpotPath(path, in: context)
-            if let refusal = file.refusal(in: context) { return refusal }
             let trash = context.trash
             return CommandAnswer.work {
+                let url = try file.writable()
                 var folder: ObjCBool = false
-                guard FileManager.default.fileExists(atPath: file.url.path, isDirectory: &folder) else { throw SpotError.fault(file.missing) }
-                guard !folder.boolValue else { throw SpotError.fault("Openspot removes only a file, and \(file.url.path) is a folder. Name a file in it.") }
-                if force { try FileManager.default.removeItem(at: file.url) } else { try trash(file.url) }
+                guard FileManager.default.fileExists(atPath: url.path, isDirectory: &folder) else { throw SpotError.fault(file.missing) }
+                guard !folder.boolValue else { throw SpotError.fault("Openspot removes only a file, and \(url.path) is a folder. Name a file in it.") }
+                if force { try FileManager.default.removeItem(at: url) } else { try trash(url) }
                 return ""
             }
         }

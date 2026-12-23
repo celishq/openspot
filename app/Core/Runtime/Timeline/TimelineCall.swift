@@ -101,13 +101,13 @@ enum TimelineCall: NounCall {
                 if let word = words.first(where: { TextBlock.Field(word: $0, keys: Self.keys) == nil }) {
                     return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key=, at=, tag= or keep=.\n", code: 2) }
                 }
-                return Self.add(words.compactMap { TextBlock.Field(word: $0, keys: Self.keys) }, of: spot, to: runs)
+                return Self.add(words.compactMap { TextBlock.Field(word: $0, keys: Self.keys) }, of: spot, to: runs, in: context)
             }
             return {
                 let blocks = TextBlock.blocks(in: await context.stdin.text())
                 let fields = (blocks.first?.fields ?? []).filter { Self.keys.contains($0.key) }
                 guard fields.contains(where: { !Self.notes.contains($0.key) }) else { return CommandAnswer() }
-                return await Self.add(fields, of: spot, to: runs, peek: Self.peek(in: blocks.dropFirst()))()
+                return await Self.add(fields, of: spot, to: runs, in: context, peek: Self.peek(in: blocks.dropFirst()))()
             }
         case .list(let other, let all, let query):
             return Self.read(query, spot: other, all: all, caller: caller, runs: runs) { searched, now in
@@ -141,20 +141,22 @@ enum TimelineCall: NounCall {
                 return CommandAnswer()
             }
         case .picture(let id, let file, false):
-            let folder = context.request.folder
+            let place = file.map { SpotPath(typed: $0, in: context) }
             return { [output = context.output] in
                 guard !timeline.isLocked(at: runs.clock.now()) else { return Self.lockedFault }
                 guard let found = timeline.entry(id), found.forgotten == nil, Self.reaches(found.spot, from: caller), let data = timeline.picture(of: found) else {
                     return CommandAnswer(errors: "The timeline has no picture of `\(id)` that this spot can reach.\n", code: 1)
                 }
-                guard let file, file != "-" else {
+                guard let place, place.given != "-" else {
                     output.write(data)
                     return CommandAnswer()
                 }
                 do {
-                    try data.write(to: URL(fileURLWithPath: file, relativeTo: URL(fileURLWithPath: folder, isDirectory: true)), options: .atomic)
+                    try data.write(to: try place.writable(), options: .atomic)
+                } catch let refusal as SpotError {
+                    return CommandAnswer(failure: refusal)
                 } catch {
-                    return CommandAnswer(errors: "Openspot cannot write the picture to \(file).\n", code: 1)
+                    return CommandAnswer(errors: "Openspot cannot write the picture to \(place.given).\n", code: 1)
                 }
                 return CommandAnswer()
             }
@@ -271,7 +273,7 @@ enum TimelineCall: NounCall {
         return peek
     }
 
-    private static func add(_ fields: [TextBlock.Field], of spot: String, to runs: SpotRuns, peek: [TextBlock] = []) -> CommandAPI.Work {
+    private static func add(_ fields: [TextBlock.Field], of spot: String, to runs: SpotRuns, in context: CallContext, peek: [TextBlock] = []) -> CommandAPI.Work {
         let note = { (key: String) in fields.last { $0.key == key }?.value }
         guard let (kind, values) = Thing.Kind.value(in: fields) else {
             return { CommandAnswer(errors: "`openspot timeline add` takes one kind of value: text=, url= or file= once for each file.\n", code: 2) }
@@ -295,7 +297,8 @@ enum TimelineCall: NounCall {
         }
         var picture: Data?
         if let path = note("picture") {
-            let url = URL(fileURLWithPath: path)
+            let url: URL
+            do { url = try SpotPath(typed: path, in: context).readable() } catch { return { CommandAnswer(failure: error) } }
             guard (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map({ Int64($0) <= Timeline.entryLimit }) == true, let data = try? Data(contentsOf: url) else {
                 return { CommandAnswer(errors: "`picture=\(path)` is not a file of up to 25 MB.\n", code: 2) }
             }

@@ -71,7 +71,7 @@ public enum AccountCall: NounCall {
                 let bytes: Data? = switch body {
                 case nil: nil
                 case "-": await context.stdin.bytes()
-                case let file?: try Data(contentsOf: URL(fileURLWithPath: file, relativeTo: context.folder))
+                case let file?: try Data(contentsOf: SpotPath(typed: file, in: context).readable())
                 }
                 do {
                     return try await Authorization(caller: caller, account: account, servers: servers).header(to: url, method: method, body: bytes) + "\n"

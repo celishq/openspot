@@ -5,15 +5,19 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
         let isByPerson: Bool
         let install: InstallGrant?
         let chain: [String]
-        let handler: String
+        let message: Message
         let pipe: CallPipe?
 
-        @MainActor init?(_ call: OpenCall?) {
+        var handler: String {
+            message.handler
+        }
+
+        @MainActor init?(_ call: OpenCall?, sending message: Message? = nil) {
             guard let request = call?.request else { return nil }
             isByPerson = request.isByPerson
             install = request.install
             chain = request.chain
-            handler = request.handler
+            self.message = message ?? request.message
             pipe = request.pipe
         }
     }
@@ -58,6 +62,10 @@ public final class SpotCaller: @unchecked Sendable, Equatable {
 
     var request: Request? {
         lock.withLock { requestValue }
+    }
+
+    var given: [String] {
+        request.map { spot.given(in: $0.message) } ?? []
     }
 
     var install: InstallGrant? {

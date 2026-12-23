@@ -3,15 +3,38 @@ import Foundation
 struct SpotPath {
     let given: String
     let url: URL
-    let data: URL?
+    private let data: URL?
+    private let own: [String: String]
+    private let fence: (caller: Spot, sandbox: Sandbox)?
 
     init(_ given: String, in context: CallContext) {
-        let own = context.runs?.environment ?? ProcessInfo.processInfo.environment
-        let home = own["HOME"] ?? NSHomeDirectory()
+        let home = Self.home(of: context)
         let expanded = given == "~" ? home : given.hasPrefix("~/") ? home + given.dropFirst(1) : given
+        self.init(given, expanded: expanded, from: Self.data(of: context) ?? context.folder, in: context)
+    }
+
+    init(typed given: String, in context: CallContext) {
+        self.init(given, expanded: given, from: context.folder, in: context)
+    }
+
+    private init(_ given: String, expanded: String, from folder: URL, in context: CallContext) {
         self.given = given
-        data = context.caller?.dataName.map { ScriptProcess.dataFolder(base: own, dataName: $0).standardizedFileURL }
-        url = URL(fileURLWithPath: expanded, relativeTo: data ?? context.folder).standardizedFileURL
+        url = URL(fileURLWithPath: expanded, relativeTo: folder).standardizedFileURL
+        data = Self.data(of: context)
+        own = Self.environment(of: context)
+        fence = context.readFence()
+    }
+
+    private static func environment(of context: CallContext) -> [String: String] {
+        context.runs?.environment ?? ProcessInfo.processInfo.environment
+    }
+
+    private static func home(of context: CallContext) -> String {
+        environment(of: context)["HOME"] ?? NSHomeDirectory()
+    }
+
+    private static func data(of context: CallContext) -> URL? {
+        context.caller?.dataName.map { ScriptProcess.dataFolder(base: environment(of: context), dataName: $0).standardizedFileURL }
     }
 
     var isInData: Bool {
@@ -22,21 +45,23 @@ struct SpotPath {
         "Openspot cannot find \(given). Check the path, or copy the file again."
     }
 
-    func readRefusal(in context: CallContext) -> CommandAPI.Work? {
-        guard let fence = context.readFence() else { return nil }
-        let own = context.runs?.environment ?? ProcessInfo.processInfo.environment
-        let temp = fence.caller.dataName.map { ScriptProcess.tempFolder(base: own, dataName: $0).path } ?? own["TMPDIR"] ?? NSTemporaryDirectory()
-        guard !fence.sandbox.allows(reading: url, data: data?.path, temp: temp, home: own["HOME"] ?? NSHomeDirectory()) else { return nil }
-        let line = "Openspot keeps \(fence.caller.name) from reading \(url.path). Add its folder to `files` in its spot.toml.\n"
-        return { CommandAnswer(errors: line, code: 1) }
+    func readable() throws -> URL {
+        guard let fence, !fence.sandbox.allows(reading: url, data: data?.path, temp: temp(of: fence.caller), home: home) else { return url }
+        throw SpotError.fault("Openspot keeps \(fence.caller.name) from reading \(url.path). Add its folder to `files` in its spot.toml.")
     }
 
-    func refusal(in context: CallContext) -> CommandAPI.Work? {
-        guard let fence = context.readFence() else { return nil }
-        let own = ProcessInfo.processInfo.environment
+    func writable() throws -> URL {
+        guard let fence else { return url }
         let climbs = given.split(separator: "/").contains("..")
-        guard climbs || !fence.sandbox.allows(writing: url, data: data?.path, temp: own["TMPDIR"] ?? NSTemporaryDirectory(), home: own["HOME"] ?? NSHomeDirectory()) else { return nil }
-        let line = "Openspot keeps \(fence.caller.name) from writing \(url.path). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.\n"
-        return { CommandAnswer(errors: line, code: 1) }
+        guard climbs || !fence.sandbox.allows(writing: url, data: data?.path, temp: temp(of: fence.caller), home: home) else { return url }
+        throw SpotError.fault("Openspot keeps \(fence.caller.name) from writing \(url.path). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.")
+    }
+
+    private var home: String {
+        own["HOME"] ?? NSHomeDirectory()
+    }
+
+    private func temp(of caller: Spot) -> String {
+        caller.dataName.map { ScriptProcess.tempFolder(base: own, dataName: $0).path } ?? own["TMPDIR"] ?? NSTemporaryDirectory()
     }
 }
