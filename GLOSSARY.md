@@ -79,4 +79,6 @@ These words are for the developer pages. [The model](SPOTS.md#the-model) shows h
 | store       | A relay and a Blossom server that hold the releases people publish. Openspot's own, the relay store, is the default, and you add others in Settings › Developer. The Store tab lists their spots, and only a store brings updates. |
 | import      | A one-time copy of spots from a GitHub link or a folder, which opens their review. Neither is a store, so an imported spot takes no update. |
 | release     | One signed version of a spot. A release in the relay store carries the spot's proof and its `spot.toml`. |
+| proposal    | A release that waits for an admin of the store. Only an admin and its author see it.       |
+| verdict     | An admin's signed answer to a proposal: approved or rejected, a rejection with its reason. |
 | author      | An account that the owner of a spot names in `[authors]`, so its releases update the spot. |
