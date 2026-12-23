@@ -144,30 +144,15 @@ public struct Spot: Equatable, Sendable {
 
     func fence(in settings: [String: [String: String]], given message: Message? = nil) -> Sandbox? {
         guard !SpotUse.runsOutsideTheSandbox(self.uses) else { return nil }
-        let reach = SpotReach(spot: self, settings: settings)
-        let opening = self.listed[.browser] == nil ? self.uses : self.uses.subtracting([.browser])
-        var sandbox = Sandbox(uses: opening, folders: folders(in: settings))
+        var sandbox = Sandbox(uses: unlimitedUses, folders: folders(in: settings))
         sandbox.reads = [folder.path] + (message.map(given) ?? [])
-        sandbox.sites = reach.sites
+        sandbox.sites = self.listed[.network].map { $0.keys.sorted() }
         return sandbox
     }
 
     func folders(in settings: [String: [String: String]]) -> [String]? {
         let picks = picks(in: settings)
         return writes(in: settings).map { $0 + picks } ?? (picks.isEmpty ? nil : picks)
-    }
-
-    func siteRefusal(_ host: String) -> String? {
-        guard let sites = SpotReach(spot: self).sites, !SiteProxy.allows(host, in: sites) else { return nil }
-        return "Openspot keeps \(self.name) from reaching \(host). Add it to [uses.network] in its spot.toml."
-    }
-
-    func pageRefusal(_ address: String) -> String? {
-        guard let sites = self.listed[.browser]?.keys.sorted() else { return nil }
-        let url = URL(string: address)
-        let isPlain = !address.contains { $0 == "\\" || $0.isWhitespace } && url?.user() == nil && ["http", "https"].contains(url?.scheme?.lowercased() ?? "")
-        if isPlain, let host = url?.host(), SiteProxy.allows(host, in: sites) { return nil }
-        return "Openspot keeps \(self.name) from opening \(address). Add its site to [uses.browser] in its spot.toml."
     }
 
     func picks(in settings: [String: [String: String]]) -> [String] {

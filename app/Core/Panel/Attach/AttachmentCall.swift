@@ -97,7 +97,7 @@ enum AttachmentCall: NounCall {
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 
     private static func add(_ given: [TextBlock.Field], id: String?, lasts: TimeInterval?, details: [TextBlock] = [], to runs: SpotRuns, from caller: SpotCaller) -> CommandAPI.Work {
-        let reach = caller.spot.pictureReach
+        let reach = caller.spot.pictureSites
         let fields = reach.admitted(given)
         let title = fields.last { $0.key == "title" }?.value
         let app = fields.last { $0.key == "app" }?.value

@@ -415,7 +415,7 @@ public final class SpotRuns {
     func intake(_ frame: String, of spot: Spot?) async -> Frame {
         let id = spot?.id
         let shown = id.flatMap { byID[$0] }.flatMap { $0.shownAnswer }.flatMap { $0.repeats(frame) ? $0.frame : nil }
-        let lines = if let shown { shown } else { await Frame.reading(frame, kinds: spot?.kinds ?? BlockKind.all, pictures: spot?.pictureReach ?? .anySite) }
+        let lines = if let shown { shown } else { await Frame.reading(frame, of: spot) }
         if shown == nil, let id, !lines.unknownKeys.isEmpty { UnknownKeyLog.shared.tell(lines.unknownKeys, of: id, in: "a block") }
         guard let id, opening.moving == id else { return lines }
         byID[id]?.hear(lines)

@@ -71,7 +71,7 @@ final class SpotEnv: Sendable {
         }
         let declared = URL(string: url)
         let reached = declared.map(fetching.choice.reached)?.absoluteString ?? url
-        return await fetching.answer(reached, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil, declared: declared)
+        return await fetching.answer(reached, method: method, headers: headers, body: body, in: session, limit: Fetch.mostLimit, authorize: authorize ? authorization : nil, declared: declared, within: spot.sites(of: .network))
     }
 
     private func tell(_ change: @escaping @MainActor @Sendable (SpotRuns) -> Void) {

@@ -73,7 +73,7 @@ public struct Manifest: Equatable, Sendable {
             var kept = listed[use] ?? [:]
             for (key, value) in entries {
                 let name = Manifest.path(key).joined(separator: ".")
-                let namesSites = use == .network || use == .browser
+                let namesSites = Spot.siteUses.contains(use)
                 let host = namesSites ? AuthorizedHost(text: name) : nil
                 if namesSites, host == nil { throw SpotError.fault(Manifest.listedFault(use)) }
                 switch value {
