@@ -281,6 +281,51 @@ final class ChannelsTests: XCTestCase, FolderCase {
         XCTAssertEqual(try Gift(event: answer).opened(by: sender).content, "button=approve")
     }
 
+    func testAnAnswerGoesOnTheOpenLineOfItsChannel() async throws {
+        let channel = try await addedChannel()
+        channels.deliver = { _ in Task { true } }
+        let sender = try AccountKey.random()
+        _ = try bring("Deploy?", from: sender, to: channel)
+        channels.take(.wake)
+        try await wait("the drop") { self.heard(kind: 5).count == 1 }
+        let opened = inbox.opened
+        try channels.answer(sender.publicKey, with: "button=approve")
+        try await wait("the empty outbox") { try !self.keepsAnswer() }
+        XCTAssertEqual(heard(kind: 1059).count, 1)
+        XCTAssertEqual(inbox.opened, opened)
+    }
+
+    func testAnAnswerWhoseTimeRunsOutWhileTheServerIsAwayTellsThePerson() async throws {
+        _ = try answeredAway("button=approve", waitsUntil: Date().addingTimeInterval(-1))
+        let again = Channels(store: ChannelStore(own: folder), file: folder.appendingPathComponent("open.json"), clock: RunClock())
+        var lost: [String] = []
+        again.onLostAnswer = { lost.append("\($0): \($1)") }
+        try again.start()
+        try await wait("the words") { lost == ["CI: The message's time ran out."] }
+        again.stop()
+    }
+
+    func testALineThatAnswersNoPingConnectsAgain() async throws {
+        let clock = FakeClock()
+        channels = Channels(store: ChannelStore(own: folder), file: nil, clock: clock.value)
+        let channel = try await addedChannel()
+        try await wait("the pause before a ping") { clock.isSleeping(for: 50) }
+        clock.advance(by: 50)
+        try await wait("the pause after its pong") { self.inbox.pings() == 1 && clock.isSleeping(for: 50) && !clock.isSleeping(for: 10) }
+        XCTAssertTrue(channels.connected.contains(channel.id))
+
+        inbox.goSilent(true)
+        clock.advance(by: 50)
+        try await wait("the wait for a pong") { self.inbox.pings() == 2 && clock.isSleeping(for: 10) }
+        clock.advance(by: 10)
+        try await wait("the end of the line") { !self.channels.connected.contains(channel.id) }
+
+        inbox.goSilent(false)
+        try await wait("the pause before the next line") { clock.isSleeping(for: 1) || clock.isSleeping(for: 2) }
+        clock.advance(by: 2)
+        try await wait("the next line") { self.channels.connected.contains(channel.id) }
+    }
+
     func testAnAnswerThatComesTooLateSaysWhy() async throws {
         let channel = try await addedChannel()
         channels.deliver = { _ in Task { true } }

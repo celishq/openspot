@@ -27,21 +27,9 @@ struct StoreModeration: Sendable {
 
     func proposed(_ form: PrintForm) async throws -> String {
         guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
-        let proposed = try await proposed(signedIn: signIn)
+        let proposed = try await StoreLedger.read(from: network.relay(store.relay), signedIn: signIn).proposed
         guard form == .json || !proposed.isEmpty else { return "\(store.name) shows no proposed release to your key \(signIn.key.publicKey). Only an admin of the Store sees them.\n" }
         return try form.text(of: proposed.map(Proposal.init))
-    }
-
-    func proposed() async throws -> Set<String> {
-        guard let signIn = try account.signInKey().map(RelaySignIn.init) else { return [] }
-        return Set(try await proposed(signedIn: signIn).map(\.id))
-    }
-
-    private func proposed(signedIn signIn: RelaySignIn) async throws -> [StoreRelease] {
-        let relay = network.relay(store.relay)
-        let releases = try await relay.events(RelayFilter(kinds: [StoreRelease.kind]), signedIn: signIn).compactMap { try? StoreRelease(event: $0) }
-        let judged = StoreLabels(try await relay.events(RelayFilter(kinds: [StoreLabel.kind]), signedIn: signIn)).judged
-        return releases.filter { !judged.contains($0.id) }.sorted { ($0.event.createdAt, $0.id) > ($1.event.createdAt, $1.id) }
     }
 
     func fetch(_ event: String, into folder: URL) async throws -> URL {
