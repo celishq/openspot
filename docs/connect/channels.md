@@ -36,8 +36,7 @@ curl -d 'Build 214 passed' https://api.openspot.sh/channels/<address>
 ```
 
 To take only some messages, give a regular expression in place of `true`, such as `"^Build "`.
-[What each word gets](../reference/protocol.md#what-each-word-gets) lists what comes with a message, and
-[When each word comes](../reference/protocol.md#when-each-word-comes) says when one waits or comes twice.
+[Events](../reference/protocol.md#events) lists what comes with a message, and says when one waits or comes twice.
 
 ## Answer a message
 
@@ -56,7 +55,7 @@ openspot channel answer "$message" --version "$version" --text "approve"
 ```
 
 The first answer counts, and a later one fails. Openspot sends the answer until it arrives, so your spot has nothing to
-retry; see [channel answer](../reference/commands-work.md#channel-answer).
+retry; see [channel answer](../reference/commands-keep.md#channel-answer).
 
 ## Follow a message that changes
 

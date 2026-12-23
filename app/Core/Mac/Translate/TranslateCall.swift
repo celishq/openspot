@@ -5,7 +5,7 @@ enum TranslateCall: NounCall {
     case languages
 
     static let noun = CommandNoun("translate", verbs: [
-        CommandVerb("text", "[--from code] [--to code]", rule: CallRule(flags: .readsInput)) { words in
+        CommandVerb("text", "[--from <code>] [--to <code>]", rule: CallRule(flags: .readsInput)) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.text(from: fit.value("--from").flatMap { $0 == "auto" ? nil : $0 }, to: fit.value("--to"))
         },

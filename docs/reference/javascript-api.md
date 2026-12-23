@@ -19,17 +19,6 @@ export default {
 }
 ```
 
-The API has these parts:
-
-| Part                            | Holds                                           |
-| ------------------------------- | ----------------------------------------------- |
-| [The file](#the-file)           | How Openspot loads it and calls each word.      |
-| [Inputs](#inputs)               | How each input and setting arrives.             |
-| [Return values](#return-values) | What each kind of answer shows.                 |
-| [env](#env)                     | The commands, the web, the cache and the Mac.   |
-| [openspot](#openspot)           | The calls that answer at once.                  |
-| [Limits](#limits)               | What it can't do, and how long it runs.         |
-
 ## The file
 
 `main` names the file, such as `"tip.js"`. Its `export default` gives an object, and each word is a function of it,
@@ -63,10 +52,10 @@ What a function returns decides what Openspot shows:
 | `true`                  | The line `true`.                                                     |
 | Nothing, or `false`     | Nothing. The panel closes after a press.                             |
 
-- A function can also return a promise of any of these.
-- An array as a value of a key repeats the key, once per value.
+- A function can also return a promise of any of these. An array as a value of a key repeats the key, once per value.
 - `children` holds the blocks inside a block, such as `{ box: "row", children: [{ text: "left", value: "Left" }] }`.
-  Each child gets the block's id as its `parent`, so it can't name one of its own. A block with `parent` works too.
+  Each child gets the block's id as its `parent`, so it can't name one of its own. A block with
+  `parent` works too.
 - When a function throws, the call fails with its message, as a script that prints `error=` does.
 
 ## env
@@ -107,16 +96,15 @@ await env.clipboard.copy(undefined, { stdin: picture })
 
 #### `env.fetch`: its answer, its limits and why it fails
 
-- It takes `http` and `https` addresses.
+- It takes `http` and `https` addresses, and has [limits](#limits).
 - Its answer has `ok`, `status`, `url`, `headers.get(name)`, `text()` and `json()`.
-- An answer holds 32 MB at most and arrives within 30 seconds.
 - `authorize: true` adds an `Authorization` header in place of one the spot set:
 
 ```js norun
 const answer = await env.fetch("https://usage.example.com/sql", { method: "POST", body: sql, authorize: true })
 ```
 
-Otherwise the promise rejects with an error whose `cause` says why:
+When it gets no answer, the promise rejects with an error whose `cause` says why:
 
 | `cause`       | Why                                                        |
 | ------------- | ---------------------------------------------------------- |
@@ -128,9 +116,6 @@ Otherwise the promise rejects with an error whose `cause` says why:
 | `unavailable` | The address can't be reached, or isn't `http` or `https`.  |
 
 #### `env.words()`, `env.group()` and `env.item()`: their arguments
-
-`children` does the work of `env.group()` and `env.item()` with no helper: `{ box: id, children }` holds the items of a
-group, and `{ item: id, children: [{ button: "press", title }] }` gives an item its press.
 
 - `env.words(id, words, detail, { parent, class })` gives the words over a detail.
 - `env.group(id, title, parent)` gives a group of a list.
@@ -147,12 +132,16 @@ group, and `{ item: id, children: [{ button: "press", title }] }` gives an item 
 ## Limits
 
 - A JavaScript spot is one file. It can't `import`, read files or start a program, except through an `openspot`
-  command.
-- It reaches the network only with [`env.fetch`](#envfetch).
-- A call has the time of any run, its `await`s included; see [How a run ends](protocol.md#how-a-run-ends). Of that, the
-  code itself runs for 10 seconds at most.
-- A call that waits on a promise that no command or fetch will settle fails after 30 seconds. An action with
-  [`timeout`](spot-toml.md#timeout) waits up to that long, so a later call can settle it:
+  command, and it reaches the network only with [`env.fetch`](#envfetch).
+
+| What                                                        | Limit                                                    |
+| ----------------------------------------------------------- | -------------------------------------------------------- |
+| A call, its `await`s included                               | The time of [any run](protocol.md#how-a-run-ends).       |
+| The code itself, of that                                    | 10 seconds.                                              |
+| A wait on a promise that no command or fetch will settle    | 30 seconds, or the [`timeout`](spot-toml.md#timeout) of the action. |
+| An answer of `env.fetch`                                    | 32 MB and 30 seconds.                                    |
+
+- With `timeout`, a later call can settle the promise:
 
 ```js norun
 let opened

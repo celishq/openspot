@@ -18,7 +18,7 @@ public enum ScreenCall: NounCall {
             ScreenCapture(words: words.rest, records: false).map(Self.shot)
         },
         CommandVerb(
-            "record start", "[source] [input]... [--cursor] [--events file] [file | -]",
+            "record start", "[source] [input]... [--cursor] [--events <file>] [file | -]",
             rule: CallRule(use: .record, used: recording, inShow: .captures, flags: .events, needs: [.screen], mayNeed: [.camera, .microphone, .input])
         ) { words in
             ScreenCapture(words: words.rest, records: true).map(Self.recordStart)

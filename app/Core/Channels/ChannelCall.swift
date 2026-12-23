@@ -9,14 +9,14 @@ enum ChannelCall: NounCall {
     private static let onlyPerson = "cannot change your channels. Only you can, in Settings › Channels or with `openspot channel` in Terminal."
 
     static let noun = CommandNoun("channel", verbs: [
-        CommandVerb("add", "<name> [--keep age]", rule: CallRule(inShow: .changes("adds a channel"), flags: .needsApp, onlyPerson: onlyPerson)) { words in
+        CommandVerb("add", "<name> [--keep <age>]", rule: CallRule(inShow: .changes("adds a channel"), flags: .needsApp, onlyPerson: onlyPerson)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard let text = fit.value("--keep") else { return Self.add(fit.rest[0], keep: nil) }
             return Manifest.Triggers.age(orSeconds: text).map { Self.add(fit.rest[0], keep: Int($0)) }
         },
         CommandVerb("list", "", rule: CallRule(flags: .needsApp)) { $0.none ? Self.list : nil },
         CommandVerb("remove", "<channel>", rule: CallRule(inShow: .changes("removes a channel"), flags: .needsApp, onlyPerson: onlyPerson)) { $0.one.map(Self.remove) },
-        CommandVerb("answer", "<message> [--version version] [--text text] [--quiet]", rule: CallRule(inShow: .changes("answers a message"), flags: .needsApp)) { words in
+        CommandVerb("answer", "<message> [--version <version>] [--text <words>] [--quiet]", rule: CallRule(inShow: .changes("answers a message"), flags: .needsApp)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.answer(fit.rest[0], version: fit.value("--version"), text: fit.value("--text"), isQuiet: fit.has("--quiet"))
         }

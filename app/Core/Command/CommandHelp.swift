@@ -41,9 +41,15 @@ public struct CommandHelp: Sendable {
     func help(of noun: CommandNoun, verb words: [String] = []) -> String {
         let verbs = noun.shown.filter { Array($0.words.prefix(words.count)) == words }
         if let verb = verbs.first(where: { $0.words == words }), verbs.count == 1 || !words.isEmpty {
-            return guide?.entry(of: command(noun, verb)).map(\.text) ?? usage(noun, verb)
+            return guide?.entry(of: command(noun, verb)).map { Self.stating(CommandFacts(verb), in: $0.text) } ?? usage(noun, verb)
         }
         return verbs.isEmpty ? "" : list(of: noun, verbs: verbs, words: words)
+    }
+
+    private static func stating(_ facts: CommandFacts, in entry: String) -> String {
+        var parts = entry.trimmingCharacters(in: .newlines).components(separatedBy: "\n\n")
+        parts.insert(facts.line, at: min(2, parts.count))
+        return parts.joined(separator: "\n\n") + "\n"
     }
 
     private func list(of noun: CommandNoun, verbs: [CommandVerb], words: [String] = []) -> String {

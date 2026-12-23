@@ -14,11 +14,11 @@ enum RemindersCall: NounCall {
     private static let change = "changes your reminders"
 
     static let noun = CommandNoun("reminders", guide: "calendar-and-reminders", verbs: [
-        CommandVerb("due", "[--days n] [--hide id]...", rule: CallRule(use: .reminders, used: read, needs: [.reminders])) { words in
+        CommandVerb("due", "[--days <n>] [--hide <id>]...", rule: CallRule(use: .reminders, used: read, needs: [.reminders])) { words in
             words.fit.flatMap { fit in fit.rest.isEmpty ? fit.days.map { Self.due(days: $0, hidden: fit.values("--hide")) } : nil }
         },
         CommandVerb("lists", "", rule: CallRule(use: .reminders, used: read, needs: [.reminders])) { $0.none ? Self.lists : nil },
-        CommandVerb("add", "[--dry-run] [--url link] [--notes text] [--at time] [--list list] [--no-alert] <words>...", rule: CallRule(use: .reminders, used: "added a reminder", inShow: .changes(change), needs: [.reminders])) { words in
+        CommandVerb("add", "[--dry-run] [--url <link>] [--notes <text>] [--at <time>] [--list <list>] [--no-alert] <words>...", rule: CallRule(use: .reminders, used: "added a reminder", inShow: .changes(change), needs: [.reminders])) { words in
             words.fit.flatMap { fit in
                 fit.rest.isEmpty ? nil : Self.add(words: fit.rest.joined(separator: " "), isDry: fit.isDryRun, fields: ReminderFields(
                     url: fit.value("--url"), notes: fit.value("--notes") ?? "", at: fit.value("--at"), list: fit.value("--list"), isAlerted: !fit.has("--no-alert")))

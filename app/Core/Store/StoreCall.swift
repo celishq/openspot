@@ -31,7 +31,7 @@ enum StoreCall: NounCall {
             return Self.revert(fit.rest[0], isConfirmed: fit.has("--yes"))
         },
         CommandVerb("add", "<folder or link>", rule: CallRule(use: .spots, used: "added a store")) { $0.one.map(Self.add) },
-        CommandVerb("open", "[<id> | <event>] [--search <text>] [--file <folder or link>]", rule: CallRule(inShow: .changes("opens the Store"))) { words in
+        CommandVerb("open", "[<id> | <event>] [--search <query>] [--file <folder or link>]", rule: CallRule(inShow: .changes("opens the Store"))) { words in
             guard let fit = words.fit, fit.rest.count <= 1, fit.rest.isEmpty || fit.value("--file") == nil else { return nil }
             return Self.open(fit.rest.first, search: fit.value("--search"), file: fit.value("--file"))
         },

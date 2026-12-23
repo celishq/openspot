@@ -6,20 +6,20 @@ public enum ClipboardCall: NounCall {
     case read(within: TimeInterval?, blocks: Bool = false)
 
     static let noun = CommandNoun("clipboard", verbs: [
-        CommandVerb("copy", "[file] [--text text] [--secret]", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
+        CommandVerb("copy", "[file] [--text <words>] [--secret]", rule: CallRule(use: .clipboard, used: "copied to the clipboard", inShow: .changes("changes the clipboard"))) { words in
             guard let fit = words.fit else { return nil }
             let isSecret = fit.has("--secret")
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.copy(.text(text), isSecret: isSecret) : nil }
             guard fit.rest.count <= 1, !isSecret || fit.rest.isEmpty else { return nil }
             return Self.copy(fit.rest.first.map(ClipboardGiven.file) ?? .input, isSecret: isSecret)
         },
-        CommandVerb("paste", "[file] [--text text]", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
+        CommandVerb("paste", "[file] [--text <words>]", rule: CallRule(use: .paste, used: "pasted the clipboard", inShow: .changes("types in the front app"), needs: [.accessibility])) { words in
             guard let fit = words.fit else { return nil }
             if let text = fit.value("--text") { return fit.rest.isEmpty ? Self.paste(.text(text)) : nil }
             return fit.rest.count <= 1 ? Self.paste(fit.rest.first.map(ClipboardGiven.file)) : nil
         },
         CommandVerb(
-            "read", "[--within age] [--blocks]",
+            "read", "[--within <age>] [--blocks]",
             rule: CallRule(use: .clipboardRead, used: "read the clipboard")
         ) { words in
             let isBlocks = words.fit?.has("--blocks") == true
@@ -27,7 +27,7 @@ public enum ClipboardCall: NounCall {
         }
     ])
 
-    static let withinForm = CommandForm("[--within age]")
+    static let withinForm = CommandForm("[--within <age>]")
 
     static func within(in fit: CommandForm.Words?) -> TimeInterval?? {
         guard let fit, fit.rest.isEmpty else { return nil }

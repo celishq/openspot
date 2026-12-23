@@ -13,13 +13,14 @@ Your handle names you on each spot you share. If it says Not claimed yet, Opensp
 ## Save your 12 words
 
 1. Choose Settings › Account.
-2. Under Backup, click Save Words…, or Show… if they're saved already.
+2. Under Backup, click Save Words… or Show….
 3. Write the words down in order, and keep them where only you can find them.
 
 > **Important**
 > Nobody can reset your words. If you lose both the words and your Macs, the account is gone.
 
-If you copy the words, Openspot clears them from the clipboard after 1 minute.
+If you copy the words, the Timeline doesn't keep them, they stay off your other devices, and Openspot clears them from the clipboard
+after 1 minute.
 
 ## Use your account on another Mac
 
@@ -42,8 +43,8 @@ If someone has your 12 words, a new key doesn't stop them.
 
 ## Sign out
 
-To sign out, choose Sign Out… in the ⋯ menu. While Keep in iCloud Keychain is on, the account leaves all your Macs, and only your 12
-words sign you in again.
+To sign out, choose Sign Out… in the ⋯ menu. Only your 12 words sign you in again, so save them first. While Keep in iCloud Keychain
+is on, the account leaves all your Macs.
 
 ## What spots can see
 

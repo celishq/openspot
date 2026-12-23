@@ -57,7 +57,7 @@ instead of showing twice. [timeline add](../reference/commands-keep.md#timeline-
 
 ## Handle a locked Timeline
 
-The Timeline [locks](../reference/timeline-and-sessions.md#keep-and-pause) when nobody reads it for a while, and `list`
+The Timeline [locks](../reference/commands-keep.md#timeline-lock) when nobody reads it for a while, and `list`
 then fails with exit code 3. Moods shows an item in place of the past moods. Return on it runs `openspot timeline unlock`,
 which asks for Touch ID, and the moods show again.
 
@@ -83,6 +83,6 @@ you read in `[uses.spots]`.
 
 ## See also
 
-- [Timeline and sessions](../reference/timeline-and-sessions.md) has every flag and search word, and says how long an entry
-  lasts.
+- [timeline list](../reference/commands-keep.md#timeline-list) has every flag and search word, and
+  [timeline add](../reference/commands-keep.md#timeline-add) says how long an entry lasts.
 - [Keep your own data](data.md) keeps a value that has no time.

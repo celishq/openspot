@@ -20,7 +20,7 @@ Your friend double-clicks the file, then clicks Get. To send a newer version, sh
 An admin reviews each version before the Store shows it. Openspot tells you when they approve or reject it, and a rejection says
 why. To see what still waits, search for Your Releases.
 
-To publish a change, select the spot in the Hub, and click Publish.
+To publish a change, select the spot in the Hub, and click Publish Version, with the new number.
 
 ## Take a spot out of the Store
 

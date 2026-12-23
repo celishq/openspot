@@ -9,7 +9,7 @@ Openspot reads your clipboard only while Clipboard is on, and it starts off. To 
 turn on Use Clipboard.
 
 To choose how long your copies stay, set Keep history on the same page, from Never to 365 days. It's 30 days until you
-change it.
+change it. If you turn Clipboard off, what it kept stays in the Timeline until then.
 
 ## Paste an earlier copy
 

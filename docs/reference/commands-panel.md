@@ -21,6 +21,66 @@ openspot app status
 | `setup`   | Makes, changes and switches setups.      |
 | `account` | Makes and shows your account.            |
 
+## What each command needs
+
+| Command             | Use       | In a read | Who      |
+| ------------------- | --------- | --------- | -------- |
+| `panel open`        | `app`     | Fails     | Any spot |
+| `panel close`       | `app`     | Fails     | Any spot |
+| `panel reset`       | `app`     | Fails     | Any spot |
+| `panel type`        | `app`     | Fails     | Any spot |
+| `panel key`         | `app`     | Fails     | Any spot |
+| `panel press`       | `app`     | Fails     | Any spot |
+| `panel state`       | None      | Works     | Any spot |
+| `panel wait`        | None      | Works     | Any spot |
+| `panel edit`        | None      | Fails     | Any spot |
+| `panel list`        | None      | Works     | Any spot |
+| `panel top`         | None      | Fails     | Any spot |
+| `panel off`         | None      | Fails     | Any spot |
+| `search list`       | None      | Works     | Any spot |
+| `search order`      | None      | Fails     | Any spot |
+| `search on`         | None      | Fails     | Any spot |
+| `search off`        | None      | Fails     | Any spot |
+| `search hide`       | None      | Fails     | Any spot |
+| `search unhide`     | None      | Fails     | Any spot |
+| `search hidden`     | None      | Works     | Any spot |
+| `alias list`        | `app`     | Works     | Any spot |
+| `alias add`         | `app`     | Fails     | Any spot |
+| `alias remove`      | `app`     | Fails     | Any spot |
+| `session open`      | None      | Fails     | Any spot |
+| `session back`      | None      | Fails     | Any spot |
+| `session forward`   | None      | Fails     | Any spot |
+| `app status`        | None      | Works     | Any spot |
+| `app settings`      | None      | Fails     | Any spot |
+| `app quit`          | `app`     | Fails     | Any spot |
+| `app restart`       | `app`     | Fails     | Any spot |
+| `state forget`      | `account` | Fails     | You      |
+| `state backup`      | `app`     | Fails     | You      |
+| `state backups`     | None      | Works     | Any spot |
+| `state restore`     | `app`     | Fails     | You      |
+| `update check`      | `app`     | Fails     | Any spot |
+| `update install`    | `app`     | Fails     | Any spot |
+| `theme list`        | None      | Works     | Any spot |
+| `theme use`         | `app`     | Fails     | Any spot |
+| `theme new`         | `app`     | Fails     | Any spot |
+| `theme duplicate`   | `app`     | Fails     | Any spot |
+| `theme rename`      | `app`     | Fails     | Any spot |
+| `theme delete`      | `app`     | Fails     | Any spot |
+| `theme open`        | `app`     | Fails     | Any spot |
+| `theme reload`      | `app`     | Fails     | Any spot |
+| `setup list`        | `app`     | Works     | Any spot |
+| `setup use`         | `app`     | Fails     | Any spot |
+| `setup new`         | `app`     | Fails     | Any spot |
+| `setup rename`      | `app`     | Fails     | Any spot |
+| `setup delete`      | `app`     | Fails     | Any spot |
+| `setup clean`       | `app`     | Fails     | Any spot |
+| `setup share`       | `app`     | Dry run   | You      |
+| `account show`      | None      | Works     | Any spot |
+| `account new`       | `account` | Fails     | Openspot |
+| `account sign-out`  | `account` | Fails     | Openspot |
+| `account sync`      | `account` | Fails     | Openspot |
+| `account authorize` | `network` | Works     | Any spot |
+
 ## The panel
 
 <details>
@@ -29,10 +89,6 @@ openspot app status
 ### panel open
 
 `openspot panel open`
-
-Needs `app`. Fails in a read. Any spot can run it.
-
-Opens the panel, as its key does.
 
 </details>
 
@@ -43,22 +99,16 @@ Opens the panel, as its key does.
 
 `openspot panel close`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Closes the panel.
-
 </details>
 
 <details>
-<summary><code>panel reset</code> — Puts the panel back in the middle.</summary>
+<summary><code>panel reset</code> — Puts the panel back in the middle of the screen.</summary>
 
 ### panel reset
 
 `openspot panel reset`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Puts the panel back in the middle of the screen, where it opens until you drag it again.
+It opens there until you drag it again.
 
 </details>
 
@@ -69,11 +119,9 @@ Puts the panel back in the middle of the screen, where it opens until you drag i
 
 `openspot panel type <text> [--pace <ms>] [--clear]`
 
-Needs `app`. Fails in a read. Any spot can run it.
+It types one character at a time, after the text the field holds.
 
-Types the text into the field one character at a time, after the text the field holds.
-
-- `--pace` sets the milliseconds between characters, 80 by default.
+- `--pace` is the milliseconds between characters, 80 by default.
 - `--clear` types it in place of the text the field holds.
 
 </details>
@@ -85,10 +133,7 @@ Types the text into the field one character at a time, after the text the field 
 
 `openspot panel key <key>...`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Presses each key as the keyboard does, such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. The
-modifiers are `cmd` and `shift`.
+A key is such as `return`, `escape`, `tab`, `up`, `down`, `cmd+k` or `shift+cmd+[`. The modifiers are `cmd` and `shift`.
 
 </details>
 
@@ -99,9 +144,7 @@ modifiers are `cmd` and `shift`.
 
 `openspot panel press <part>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Presses a part of the open sheet by its id, such as a button.
+`<part>` is its id, such as that of a button.
 
 </details>
 
@@ -112,9 +155,7 @@ Presses a part of the open sheet by its id, such as a button.
 
 `openspot panel state [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints what the panel shows: `open=`, `text=`, `sheet=`, `route=`, `selected=`, `menu=`, `chips=` and `moving=`.
+The keys are `open=`, `text=`, `sheet=`, `route=`, `selected=`, `menu=`, `chips=` and `moving=`.
 
 </details>
 
@@ -125,11 +166,8 @@ Prints what the panel shows: `open=`, `text=`, `sheet=`, `route=`, `selected=`, 
 
 `openspot panel wait <key>=<value>... [--within <age>]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Waits until `panel state` shows each fact, for 10 s or the age of `--within`, and fails with the first fact it missed.
-
-- Each other `panel` call returns once its change is applied, so a script needs no pause between them.
+The facts are those of `panel state`. It waits for 10 seconds or the age of `--within`, and fails with the first fact it
+missed. Each other `panel` call returns once its change is applied, so a script needs no pause between them.
 
 </details>
 
@@ -140,10 +178,7 @@ Waits until `panel state` shows each fact, for 10 s or the age of `--within`, an
 
 `openspot panel edit [--tab <tab>]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Opens the Hub, where you pin your spots to the panel and take them off, at the tab you left it on, or at the tab that
-`--tab` names: `settings`, `spots` or `store`.
+`--tab` names its tab: `settings`, `spots` or `store`. Without it, the Hub opens at the tab you left it on.
 
 </details>
 
@@ -154,9 +189,7 @@ Opens the Hub, where you pin your spots to the panel and take them off, at the t
 
 `openspot panel list [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each of your spots, the ones off the panel first, with `panel=true` or `panel=false`.
+The ones off the panel come first. Each has `panel=true` or `panel=false`.
 
 </details>
 
@@ -167,12 +200,8 @@ Prints each of your spots, the ones off the panel first, with `panel=true` or `p
 
 `openspot panel top <id> [--select]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Puts a spot of yours at the top of the panel.
-
-- The other spots move along after it, and the ones that no longer fit go off the panel.
-- `--select` also clears the search and selects its card.
+The other spots move along after it, and the ones that no longer fit go off the panel. `--select` also clears the search
+and selects its card.
 
 </details>
 
@@ -183,9 +212,7 @@ Puts a spot of yours at the top of the panel.
 
 `openspot panel off <id>`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Takes a spot of yours off the panel. It stays in the Hub and in search.
+It stays in the Hub and in search.
 
 </details>
 
@@ -196,9 +223,7 @@ Takes a spot of yours off the panel. It stays in the Hub and in search.
 
 `openspot search list [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each spot whose items join the panel's search, in the search's order, with `search=true` or `search=false`.
+They come in the search's order, each with `search=true` or `search=false`.
 
 </details>
 
@@ -209,9 +234,7 @@ Prints each spot whose items join the panel's search, in the search's order, wit
 
 `openspot search order <id>...`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Puts the items of these spots first in the panel's search, in this order.
+They come first in the order you give.
 
 </details>
 
@@ -222,9 +245,7 @@ Puts the items of these spots first in the panel's search, in this order.
 
 `openspot search on <id>`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Puts a spot and its items back in the panel's search.
+Its items come back too.
 
 </details>
 
@@ -235,9 +256,7 @@ Puts a spot and its items back in the panel's search.
 
 `openspot search off <id>`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Keeps a spot and its items out of the panel's search.
+Its items stay out too.
 
 </details>
 
@@ -248,9 +267,7 @@ Keeps a spot and its items out of the panel's search.
 
 `openspot search hide <id> <run>`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Keeps one item of a spot out of the panel's search. The item stays in the spot's own list.
+The item stays in the spot's own list.
 
 </details>
 
@@ -261,10 +278,6 @@ Keeps one item of a spot out of the panel's search. The item stays in the spot's
 
 `openspot search unhide <id> <run>`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Puts an item hidden from the panel's search back in it.
-
 </details>
 
 <details>
@@ -274,9 +287,7 @@ Puts an item hidden from the panel's search back in it.
 
 `openspot search hidden [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each item hidden from the panel's search, with its spot and title.
+Each has its spot and title.
 
 </details>
 
@@ -287,9 +298,7 @@ Prints each item hidden from the panel's search, with its spot and title.
 
 `openspot alias list [--json]`
 
-Needs `app`. Works in a read. Any spot can run it.
-
-Prints each alias as `item`, with the `spot` and the `run` it opens and `found=false` when search doesn't show that.
+Each is an `item`, with the `spot` and the `run` it opens, and `found=false` when search doesn't show that.
 
 </details>
 
@@ -300,11 +309,9 @@ Prints each alias as `item`, with the `spot` and the `run` it opens and `found=f
 
 `openspot alias add <word> <id> [run]`
 
-Needs `app`. Fails in a read. Any spot can run it.
+The word puts the spot, or with `run` one item of it, first in the panel's search.
 
-Gives a spot, or with `run` one item of it, a word that puts it first in the panel's search.
-
-- The word starts with a letter and holds letters, digits, `-`, `_` or `.`. Capitals don't matter.
+- It starts with a letter and holds letters, digits, `-`, `_` or `.`. Capitals don't matter.
 - A word that opens something else moves, and the command prints what it opened before.
 - A spot or an item has one alias, so a new one takes the place of the old one.
 
@@ -317,9 +324,7 @@ Gives a spot, or with `run` one item of it, a word that puts it first in the pan
 
 `openspot alias remove <word>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Removes an alias. What it opened stays.
+What it opened stays.
 
 </details>
 
@@ -330,11 +335,17 @@ Removes an alias. What it opened stays.
 
 `openspot session open <id>`
 
-Needs no use. Fails in a read. Any spot can run it.
+It opens as it was: its sheets, the sheet it showed and its text. It asks the spot again and runs no action.
 
-Opens again the session of a timeline entry as it was: its sheets, the sheet it showed and its text.
+`openspot timeline list --all --search is:session` prints the sessions. Each entry has the tag `session`,
+`action=session open <id>`, so a press on its item opens it again, and these keys:
 
-- It asks the spot again and runs no action.
+| Key             | Holds                   |
+| --------------- | ----------------------- |
+| `session.spot`  | Its spot.               |
+| `session.route` | The sheet it showed.    |
+| `session.steps` | The sheets of its flow. |
+| `session.text`  | What people typed.      |
 
 </details>
 
@@ -345,9 +356,7 @@ Opens again the session of a timeline entry as it was: its sheets, the sheet it 
 
 `openspot session back [steps]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Goes to the session before, as `⇧⌘[` does.
+`⇧⌘[` does the same.
 
 </details>
 
@@ -358,9 +367,7 @@ Goes to the session before, as `⇧⌘[` does.
 
 `openspot session forward [steps]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Goes to the session after, as `⇧⌘]` does, and past the newest one to the panel.
+`⇧⌘]` does the same. Past the newest session, it goes to the panel.
 
 </details>
 
@@ -373,10 +380,8 @@ Goes to the session after, as `⇧⌘]` does, and past the newest one to the pan
 
 `openspot app status [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the state of the app as one block: `version`, `macos`, the version of macOS, `model`, the model of the Mac, `panel-key`, `fix-key`, `slow`, `login`, `link`, `update`,
-`calls` and `firstLaunch`.
+The block has `version`, `macos`, the version of macOS, `model`, the model of the Mac, `panel-key`, `fix-key`, `slow`,
+`login`, `link`, `update`, `calls` and `firstLaunch`.
 
 </details>
 
@@ -387,13 +392,9 @@ Prints the state of the app as one block: `version`, `macos`, the version of mac
 
 `openspot app settings [--at <where>]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Opens the Hub at General under Installed, or at a place when one is given.
-
-- A place is `access`, `access/<id>`, `spot/<id>`, `row/<spot>/<key>`, `add/<spot>/<key>`, `attention`, `general`,
-  `keys`, `look`, `account`, `context-menu`, `channels`, `developer` or `search/<words>`.
-- `add/<spot>/<key>` opens the form that adds an item to a list setting.
+Without `--at`, it opens at General under Installed. A place is `access`, `access/<id>`, `spot/<id>`,
+`row/<spot>/<key>`, `add/<spot>/<key>`, the form that adds an item to a list setting, `attention`, `general`, `keys`,
+`look`, `account`, `context-menu`, `channels`, `developer` or `search/<words>`.
 
 </details>
 
@@ -404,11 +405,7 @@ Opens the Hub at General under Installed, or at a place when one is given.
 
 `openspot app quit [app]`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Ends Openspot.
-
-- With another app, it does what [`apps quit`](commands-mac.md#apps-quit) does, and needs `apps`, not `app`.
+With another app, it does what [`apps quit`](commands-mac.md#apps-quit) does, and needs `apps`, not `app`.
 
 </details>
 
@@ -419,11 +416,7 @@ Ends Openspot.
 
 `openspot app restart`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Ends the running app and starts it again.
-
-- A guided grant at a step that needs the start, such as Screen Recording, opens again at that step.
+A guided grant at a step that needs the restart, such as Screen Recording, opens again at that step.
 
 </details>
 
@@ -434,14 +427,8 @@ Ends the running app and starts it again.
 
 `openspot state forget`
 
-Needs `account`. Fails in a read. Only you can run it.
-
-Moves the settings, spots, data and caches of Openspot to the Trash, removes its account key and the secrets of its
-spots from the Keychain, then quits, so its next start is a first start.
-
-- The app stays.
-- It asks for Touch ID or your password first.
-- Only you, in Terminal, and Openspot's own spots can run it.
+It asks for Touch ID or your password. Then it moves the settings, spots, data and caches of Openspot to the Trash,
+removes its account key and the secrets of its spots from the Keychain, and quits. The app stays.
 
 </details>
 
@@ -452,13 +439,10 @@ spots from the Keychain, then quits, so its next start is a first start.
 
 `openspot state backup <folder> [--keep <count>]`
 
-Needs `app`. Fails in a read. Only you can run it.
+It writes the settings, spots and data into the folder, and prints the path of the backup.
 
-Writes a backup of the settings, spots and data of Openspot into the folder, and prints its path.
-
-- With `--keep`, it then moves all but the newest backups of the folder to the Trash.
+- `--keep` then moves all but the newest backups of the folder to the Trash.
 - The backup leaves out the secrets, the clipboard history and the logs.
-- Only you, in Terminal, and Openspot's own spots can run it.
 
 </details>
 
@@ -469,9 +453,7 @@ Writes a backup of the settings, spots and data of Openspot into the folder, and
 
 `openspot state backups <folder> [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints an item for each backup in the folder, newest first: its `path`, when it was `made`, its `version` and its `mac`.
+They come newest first, each with its `path`, when it was `made`, its `version` and its `mac`.
 
 </details>
 
@@ -482,14 +464,8 @@ Prints an item for each backup in the folder, newest first: its `path`, when it 
 
 `openspot state restore <backup>`
 
-Needs `app`. Fails in a read. Only you can run it.
-
-Replaces the settings, spots and data of Openspot with those of a backup, then starts again.
-
-- What it replaces goes to the Trash.
-- It asks for Touch ID or your password first.
-- It refuses a backup of a newer Openspot.
-- Only you, in Terminal, and Openspot's own spots can run it.
+It asks for Touch ID or your password. Then it replaces the settings, spots and data, moves the old ones to the Trash,
+and starts Openspot again. It refuses a backup of a newer Openspot.
 
 </details>
 
@@ -500,10 +476,6 @@ Replaces the settings, spots and data of Openspot with those of a backup, then s
 
 `openspot update check`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Asks for a new version of the app now.
-
 </details>
 
 <details>
@@ -513,9 +485,7 @@ Asks for a new version of the app now.
 
 `openspot update install`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Restarts the app into its update, and downloads the update first when Update automatically is off.
+It downloads the update first when Update automatically is off.
 
 </details>
 
@@ -526,12 +496,8 @@ Restarts the app into its update, and downloads the update first when Update aut
 
 `openspot theme list [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints an `item=<name>` record for each theme, with its colours.
-
-- `builtin=true` and `used=true` mark the built-in theme and the one in use.
-- The colours are `dark.background=`, `dark.ink=`, `dark.accent=`, and the same of `light`.
+Each is an `item=<name>` record. `builtin=true` and `used=true` mark the built-in theme and the one in use. The colours
+are `dark.background=`, `dark.ink=`, `dark.accent=`, and the same of `light`.
 
 </details>
 
@@ -542,10 +508,6 @@ Prints an `item=<name>` record for each theme, with its colours.
 
 `openspot theme use <name>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Draws Openspot with a theme.
-
 </details>
 
 <details>
@@ -555,9 +517,7 @@ Draws Openspot with a theme.
 
 `openspot theme new`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Makes a theme with the values of the built-in one, and uses it.
+Openspot then uses it.
 
 </details>
 
@@ -568,9 +528,7 @@ Makes a theme with the values of the built-in one, and uses it.
 
 `openspot theme duplicate [name]`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Copies the theme in use, or the named one, and uses the copy.
+It copies the theme in use, or the named one.
 
 </details>
 
@@ -581,10 +539,6 @@ Copies the theme in use, or the named one, and uses the copy.
 
 `openspot theme rename <name> <new name>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Renames a theme.
-
 </details>
 
 <details>
@@ -594,9 +548,7 @@ Renames a theme.
 
 `openspot theme delete <name>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Moves a theme to the Trash. Deleting the one in use switches to the built-in one.
+Deleting the one in use switches to the built-in one.
 
 </details>
 
@@ -607,24 +559,17 @@ Moves a theme to the Trash. Deleting the one in use switches to the built-in one
 
 `openspot theme open [name]`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Opens the file of the theme in use, or the named one, in the text editor.
-
-- A built-in theme can't change, so it opens a copy, which it uses.
+It takes the theme in use, or the named one. A built-in theme can't change, so it opens a copy, which Openspot then
+uses.
 
 </details>
 
 <details>
-<summary><code>theme reload</code> — Reads the theme in use again.</summary>
+<summary><code>theme reload</code> — Reads the file of the theme in use again.</summary>
 
 ### theme reload
 
 `openspot theme reload`
-
-Needs `app`. Fails in a read. Any spot can run it.
-
-Reads the theme in use again from its file, and draws with it.
 
 </details>
 
@@ -635,12 +580,7 @@ Reads the theme in use again from its file, and draws with it.
 
 `openspot setup list [--json]`
 
-Needs `app`. Works in a read. Any spot can run it.
-
-Prints an `item=<name>` record for each setup.
-
-- `used=true` marks the one in use.
-- `missing=<spot>` names each spot of its panel that isn't on this Mac.
+`used=true` marks the one in use, and `missing=<spot>` names each spot of its panel that isn't on this Mac.
 
 </details>
 
@@ -651,12 +591,10 @@ Prints an `item=<name>` record for each setup.
 
 `openspot setup use <name> [--yes]`
 
-Needs `app`. Fails in a read. Any spot can run it.
+It brings the setup's spots, their settings and secrets, and its theme.
 
-Switches to a setup: its spots, their settings and secrets, and its theme.
-
-- It fails when a spot that the switch stops is running. `--yes` switches anyway.
 - A spot that isn't in the setup is off. A spot whose settings differ starts again with an empty cache.
+- It fails when a spot that the switch stops is running. `--yes` switches anyway.
 
 </details>
 
@@ -667,12 +605,7 @@ Switches to a setup: its spots, their settings and secrets, and its theme.
 
 `openspot setup new <name> [--empty] [--yes]`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Copies the setup in use, and switches to the copy.
-
-- `--empty` starts with none of the spots you added.
-- `--yes` switches also while a spot that the switch stops is running.
+It copies the setup in use, or with `--empty` starts with none of the spots you added. `--yes` works as in `setup use`.
 
 </details>
 
@@ -683,10 +616,6 @@ Copies the setup in use, and switches to the copy.
 
 `openspot setup rename <name> <new name>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Renames a setup.
-
 </details>
 
 <details>
@@ -696,11 +625,8 @@ Renames a setup.
 
 `openspot setup delete <name>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Moves a setup to the Trash. The one in use stays, so switch to another first.
-
-- With only the one in use left, there are no setups again. Your panel stays as it is.
+The one in use can't go, so switch to another first. With only the one in use left, there are no setups again, and your
+panel stays as it is.
 
 </details>
 
@@ -711,9 +637,7 @@ Moves a setup to the Trash. The one in use stays, so switch to another first.
 
 `openspot setup clean <name>`
 
-Needs `app`. Fails in a read. Any spot can run it.
-
-Removes from a setup each spot that isn't on this Mac.
+A spot is missing when it isn't on this Mac.
 
 </details>
 
@@ -724,14 +648,13 @@ Removes from a setup each spot that isn't on this Mac.
 
 `openspot setup share <name> [file] [--without <spot>]... [--dry-run]`
 
-Needs `app`. Fails in a read. Only you can run it.
+It writes the setup and its spots, signed by you, to a `.setup` file, which [`spot add`](commands-spots.md#spot-add)
+adds on another Mac.
 
-Writes a setup and its spots, signed by you, to a `.setup` file.
-
-- `file` is a path or a folder. With none, it writes `<name>.setup` in the current folder. It never replaces a file.
-- `--without` leaves a spot out, and `--dry-run` prints an `item=<id>` record for each spot that the file would hold. A dry run works in a read.
+- `file` is a path or a folder. Without it, it writes `<name>.setup` in the current folder. It never replaces a file.
+- `--without` leaves a spot out, and `--dry-run` only prints an `item=<id>` record for each spot that the file would
+  hold.
 - The file leaves out setting values, secrets and what the spots keep.
-- [`spot add`](commands-spots.md#spot-add) adds the file on another Mac.
 
 </details>
 
@@ -742,9 +665,7 @@ Writes a setup and its spots, signed by you, to a `.setup` file.
 
 `openspot account show [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the public facts of the account that signs what you share: `signedIn`, `id`, the account ID, `npub`, `handle`, `since`, `claimed`,
+The account signs what you share. The keys are `signedIn`, `id`, the account ID, `npub`, `handle`, `since`, `claimed`,
 `backedUp` and `sync`.
 
 </details>
@@ -756,13 +677,8 @@ Prints the public facts of the account that signs what you share: `signedIn`, `i
 
 `openspot account new <handle>`
 
-Needs `account`. Fails in a read. Any spot can run it.
-
-Makes the account key, with the handle, such as `tony` or `tony@openspot.sh`, and prints the account's record. Only
-Openspot's own spots can run it.
-
-- It claims the handle on the first registry. A handle that the registry can't claim now stays unclaimed, and Openspot
-  claims it at its next launch.
+The handle is such as `tony` or `tony@openspot.sh`. It prints the account's record, and claims the handle on the first
+registry. A handle that the registry can't claim now stays unclaimed, and Openspot claims it at its next launch.
 
 </details>
 
@@ -773,10 +689,7 @@ Openspot's own spots can run it.
 
 `openspot account sign-out`
 
-Needs `account`. Fails in a read. Any spot can run it.
-
-Removes the account key from this Mac, and from iCloud Keychain when it is kept there. Only Openspot's own spots can
-run it.
+It also removes the key from iCloud Keychain when it's kept there.
 
 </details>
 
@@ -787,9 +700,7 @@ run it.
 
 `openspot account sync <on|off>`
 
-Needs `account`. Fails in a read. Any spot can run it.
-
-With `on`, keeps the account key in iCloud Keychain. With `off`, keeps it only on this Mac. Only Openspot's own spots can run it.
+`on` keeps the key in iCloud Keychain, and `off` only on this Mac.
 
 </details>
 
@@ -798,22 +709,20 @@ With `on`, keeps the account key in iCloud Keychain. With `off`, keeps it only o
 
 ### account authorize
 
-`openspot account authorize [--method method] [--body file] <url>`
+`openspot account authorize [--method <method>] [--body <file>] <url>`
 
-Needs `network`. Works in a read. Any spot can run it.
-
-Prints the `Authorization` header that signs one request to an `https` link as your account, a
-[NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event. Give it the method and the body that you send. `--body -` reads the body from stdin.
-
-The event also carries your account's id and keys, in an `account` tag that holds the events of your
-[account's chain](spot-file.md#proof-records), oldest first. So a server still knows you after you replace your key.
-
-- A spot gets it only for a site that its [`[uses.network]`](spot-toml.md#usesnetwork) gives `authorize = true`, with no prompt.
-- Outside a spot, such as in Terminal, it signs to any host with no prompt.
+It prints the `Authorization` header for an `https` link, a
+[NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md) event. Give it the method and the body that you send.
+`--body -` reads the body from stdin.
 
 ```sh norun
 curl -H "Authorization: $(openspot account authorize --method POST --body q.sql https://usage.example.com/sql)" \
   --data-binary @q.sql https://usage.example.com/sql
 ```
+
+- A spot gets it only for a site that its [`[uses.network]`](spot-toml.md#usesnetwork) gives `authorize = true`. In
+  Terminal, it signs to any host. Neither asks first.
+- The event's `account` tag holds the events of your [account's chain](spot-file.md#proof-records), oldest first, so a
+  server still knows you after you replace your key.
 
 </details>

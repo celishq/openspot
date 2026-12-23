@@ -59,7 +59,7 @@
 - One primary type per file. The filename matches it. A file of extensions is named `Type+Topic.swift`.
   `scripts/check-files.sh` fails on a file that breaks this.
 - Nouns own their data. Verbs are methods on the noun that owns the data.
-- A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
+- A toast or a failure line follows [Write a message](docs/reference/commands-show.md#write-a-message).
 - Text that a person reads in the app, and every doc, follows the [Apple Style Guide](https://help.apple.com/applestyleguide/):
   Return, not Enter, keys as symbols, such as `⌘K`, and "your" for what is the person's. A doc speaks to "you", in verbs
   and everyday words, with contractions, and gives a task as "To …, do …". The words a spot's contract defines, such as
@@ -85,7 +85,7 @@ Each part of what the key opens has one name, in words and in code.
 
 `GLOSSARY.md` gives each word of the product its one meaning, and every doc and text of the app uses only its words. `SPOTS.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` the protocol and every key, block, class and command, with a page for each `openspot` noun that has a guide. The build joins these pages into the guide of the app, which `openspot guide` and `openspot help <noun>` print, so the app's help is the docs. `MANUAL.md` is the map of the person's pages, one task each in `docs/use`, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
 
-`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; mark one that needs a network or a rare tool `norun` after its language, such as `js norun`, and use `text` only for what is no code, such as a tree or a diagram), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
+`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; mark one that needs a network or a rare tool `norun` after its language, such as `js norun`, and use `text` only for what is no code, such as a tree or a diagram), a picture of a page older than its example (`GuideImageTests`), an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`), and a table of the reference that says otherwise than the code (`CommandFactsTests` and each `…TableTests`).
 
 ## Comments
 

@@ -1,6 +1,6 @@
 # The Mac
 
-These commands reach the Mac's permissions, calendars, reminders, screen, windows, power, Bluetooth and displays, and read pictures and links:
+These commands reach the Mac's permissions, calendars, reminders, screen, windows, power, Bluetooth and displays, and read dates, pictures and links:
 
 ```sh
 openspot calendar events --days 2
@@ -22,9 +22,57 @@ openspot screen shot
 | `display`   | Lists displays and turns them off and on.     |
 | `emoji`     | Lists each emoji.                             |
 | `symbols`   | Lists each symbol.                            |
+| `date`      | Reads a date from words.                      |
 | `translate` | Translates text.                              |
 | `image`     | Reads text and codes in a picture.            |
 | `link`      | Reads the title and icon of a link.           |
+
+## What each command needs
+
+| Command                | Use         | In a read | Who      |
+| ---------------------- | ----------- | --------- | -------- |
+| `access list`          | `context`   | Works     | Any spot |
+| `access ask`           | `context`   | Fails     | Any spot |
+| `access grant`         | `spots`     | Works     | Any spot |
+| `calendar events`      | `calendar`  | Works     | Any spot |
+| `calendar calendars`   | `calendar`  | Works     | Any spot |
+| `calendar add`         | `calendar`  | Dry run   | Any spot |
+| `calendar show`        | `calendar`  | Fails     | Any spot |
+| `reminders due`        | `reminders` | Works     | Any spot |
+| `reminders lists`      | `reminders` | Works     | Any spot |
+| `reminders in`         | `reminders` | Works     | Any spot |
+| `reminders add`        | `reminders` | Dry run   | Any spot |
+| `reminders move`       | `reminders` | Dry run   | Any spot |
+| `reminders done`       | `reminders` | Fails     | Any spot |
+| `reminders remove`     | `reminders` | Fails     | Any spot |
+| `reminders show`       | `reminders` | Fails     | Any spot |
+| `screen sources`       | `screen`    | Works     | Any spot |
+| `screen shot`          | `screen`    | Fails     | Any spot |
+| `screen record start`  | `record`    | Fails     | Any spot |
+| `screen record stop`   | `record`    | Fails     | Any spot |
+| `screen record status` | `record`    | Works     | Any spot |
+| `apps list`            | None        | Works     | Any spot |
+| `apps quit`            | `apps`      | Fails     | Any spot |
+| `window frame`         | `windows`   | Works     | Any spot |
+| `window move`          | `windows`   | Fails     | Any spot |
+| `window list`          | `windows`   | Works     | Any spot |
+| `color pick`           | `color`     | Fails     | Any spot |
+| `power lid-closed`     | `power`     | Fails     | Any spot |
+| `power readings`       | None        | Works     | Any spot |
+| `bluetooth devices`    | `bluetooth` | Works     | Any spot |
+| `bluetooth read`       | `bluetooth` | Works     | Any spot |
+| `bluetooth write`      | `bluetooth` | Fails     | Any spot |
+| `display list`         | `display`   | Works     | Any spot |
+| `display off`          | `display`   | Fails     | Any spot |
+| `display on`           | `display`   | Fails     | Any spot |
+| `emoji list`           | None        | Works     | Any spot |
+| `symbols list`         | None        | Works     | Any spot |
+| `date read`            | None        | Works     | Any spot |
+| `translate text`       | None        | Works     | Any spot |
+| `translate languages`  | None        | Works     | Any spot |
+| `image text`           | None        | Works     | Any spot |
+| `image codes`          | None        | Works     | Any spot |
+| `link read`            | `network`   | Works     | Any spot |
 
 <details>
 <summary><code>access list</code> — Lists each permission and its state.</summary>
@@ -33,16 +81,14 @@ openspot screen shot
 
 `openspot access list`
 
-Needs `context`. Works in a read. Any spot can run it.
-
-Prints an `item=<id>` record for each macOS permission that a spot can need, then `app=`, `path=` and `access=` for
+It prints an `item=<id>` record for each macOS permission that a spot can need, then `app=`, `path=` and `access=` for
 each app that Openspot reads.
 
 - The permissions are `accessibility`, `automation`, `screen`, `calendars`, `reminders`, `camera`, `microphone`,
   `input`, `bluetooth` and `helper`.
 - Each has its `title=`, its `access=`, the `spots=` that are on and need it for a call they make, and as `maybe=` the
   spots that need it only for some forms of a call.
-- A permission is `allowed`, `denied`, `unasked`, or `unknown`, as for an app that is closed.
+- `access=` is `allowed`, `denied`, `unasked`, or `unknown`, as for an app that is closed.
 - The record of the selected text has `app=accessibility`.
 
 </details>
@@ -54,10 +100,8 @@ each app that Openspot reads.
 
 `openspot access ask <app|accessibility>`
 
-Needs `context`. Fails in a read. Any spot can run it.
-
-Asks macOS for Openspot's permission for the app, or to Accessibility, when people have not chosen yet, and prints its
-record.
+The permission is Openspot's for the app, or for Accessibility. It asks only when people haven't chosen yet, and prints
+the permission's record.
 
 </details>
 
@@ -68,31 +112,31 @@ record.
 
 `openspot access grant [id] [--next] [--end]`
 
-Needs `spots`. Works in a read. Any spot can run it.
+It opens the ask in the panel, one permission at a time, or only the one you name, such as `screen`.
 
-Opens the ask in the panel, which walks people through each macOS permission that a spot lacks, one at a time.
-
-- With a permission, such as `screen`, it walks them through that one.
+- With no id, it prints the guided grant that runs, or nothing when none runs.
 - `--next` takes the step the ask waits on: it asks macOS, which shows its own question or its switch in System
   Settings. A step that needs a restart, such as `screen`, restarts Openspot on the next `--next`.
-- With no id, it prints the guided grant that runs, or nothing when none runs. `--end` ends it.
-- That print is an `item=grant` block with `spot=`, `title=`, the `ask=` title that says what the step it waits on does for
-  people, the `message=` line under it that says what to allow or turn on, the `step=` it waits on and the `allow=` words of its main button.
+- `--end` ends it.
+- The print is an `item=grant` block with `spot=`, `title=`, the `ask=` title that says what the step does for people,
+  the `message=` line that says what to allow or turn on, the `step=` it waits on and the `allow=` words of its main
+  button.
 
 </details>
 
 <details>
-<summary><code>calendar events</code> — Lists the events that have not ended.</summary>
+<summary><code>calendar events</code> — Lists the events that haven't ended.</summary>
 
 ## calendar events
 
-`openspot calendar events [--days n] [--all] [--hide id]...`
+`openspot calendar events [--days <n>] [--all] [--hide <id>]...`
 
-Needs `calendar`. Works in a read. Any spot can run it.
+Each event is an item. [Calendar and Reminders](calendar-and-reminders.md) lists its keys.
 
-Prints each event that has not ended through the end of day n as a row.
-
-- [The calendar guide](calendar-and-reminders.md) has each flag and the fields of a row.
+- `--days` counts from today, which is day 1, the default.
+- `--hide` leaves out the events of a calendar, by its id. Repeat it for each one. An id of a list of reminders does
+  nothing here, so a script can pass one set of hidden ids to `calendar events` and `reminders due`.
+- It leaves out each calendar that [`calendar calendars`](#calendar-calendars) marks `hidden=true`, and `--all` keeps them.
 
 </details>
 
@@ -103,9 +147,10 @@ Prints each event that has not ended through the end of day n as a row.
 
 `openspot calendar calendars`
 
-Needs `calendar`. Works in a read. Any spot can run it.
+Each is an item with its `title`, its account as the `detail`, and its `color`.
 
-Prints each calendar as a row.
+- A calendar that people unticked in Calendar has `hidden=true`. When they unticked none, so has each calendar they
+  subscribe to, the calendar of birthdays, and each calendar they can't change, such as a room's or a colleague's.
 
 </details>
 
@@ -116,11 +161,9 @@ Prints each calendar as a row.
 
 `openspot calendar add [--dry-run] <words>...`
 
-Needs `calendar`. Fails in a read. Any spot can run it.
-
-Adds an event from words such as `Lunch tomorrow 13:00`, and prints its row.
-
-- With `--dry-run`, it prints the row, adds nothing and works in a read.
+The words are such as `Lunch tomorrow 13:00`. The event goes to the default calendar, and the command prints its item.
+[Calendar and Reminders](calendar-and-reminders.md) says how it reads the words. `--dry-run` prints the item and adds
+nothing.
 
 </details>
 
@@ -131,10 +174,6 @@ Adds an event from words such as `Lunch tomorrow 13:00`, and prints its row.
 
 `openspot calendar show <id>`
 
-Needs `calendar`. Fails in a read. Any spot can run it.
-
-Opens Calendar on the day of the event of a row.
-
 </details>
 
 <details>
@@ -142,11 +181,11 @@ Opens Calendar on the day of the event of a row.
 
 ## reminders due
 
-`openspot reminders due [--days n] [--hide id]...`
+`openspot reminders due [--days <n>] [--hide <id>]...`
 
-Needs `reminders`. Works in a read. Any spot can run it.
-
-Prints each open reminder that is late or due through the end of day n, and each one done today, as a row.
+Each is an item: the open reminders that are late or due through the end of day `n`, and each one done today.
+[Calendar and Reminders](calendar-and-reminders.md) lists its keys. `--days` and `--hide` work as in `calendar events`,
+with the id of a list.
 
 </details>
 
@@ -157,9 +196,7 @@ Prints each open reminder that is late or due through the end of day n, and each
 
 `openspot reminders lists`
 
-Needs `reminders`. Works in a read. Any spot can run it.
-
-Prints each list of reminders as a row.
+Each is an item with its `title`, its account as the `detail`, and its `color`.
 
 </details>
 
@@ -170,9 +207,7 @@ Prints each list of reminders as a row.
 
 `openspot reminders in <list>`
 
-Needs `reminders`. Works in a read. Any spot can run it.
-
-Prints each open reminder of a list, named by its id or its title, as a row.
+`<list>` is its id or its title. Those with a date come first, by their time.
 
 </details>
 
@@ -181,13 +216,18 @@ Prints each open reminder of a list, named by its id or its title, as a row.
 
 ## reminders add
 
-`openspot reminders add [--dry-run] [--url link] [--notes text] [--at time] [--list list] [--no-alert] <words>...`
+`openspot reminders add [--dry-run] [--url <link>] [--notes <text>] [--at <time>] [--list <list>] [--no-alert] <words>...`
 
-Needs `reminders`. Fails in a read. Any spot can run it.
+The words are such as `Call mom tomorrow 9am`. The reminder goes to the default list, and the command prints its item.
+[Calendar and Reminders](calendar-and-reminders.md) says how it reads the words.
 
-Adds a reminder from words such as `Call mom tomorrow 9am`, and prints its row.
-
-- With `--dry-run`, it prints the row, adds nothing and works in a read.
+| Flag               | Does                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `--at`             | Takes a time, such as `tomorrow 8:00` or `2026-11-11T08:00:00+01:00`, or `none` for no date. The words are then the title as they are. |
+| `--list`           | Names a list by its id or its title, and makes it when no list has that title.                                                         |
+| `--url`, `--notes` | Fill those fields.                                                                                                                     |
+| `--no-alert`       | Sets no alert, so the reminder waits in its list without a sound.                                                                      |
+| `--dry-run`        | Prints the item and adds nothing.                                                                                                      |
 
 </details>
 
@@ -198,11 +238,8 @@ Adds a reminder from words such as `Call mom tomorrow 9am`, and prints its row.
 
 `openspot reminders move <id> [--dry-run] [--no-alert] <words>...`
 
-Needs `reminders`. Fails in a read. Any spot can run it.
-
-Moves a reminder to the time of words such as `in 1 hour`, and prints its row.
-
-- With `--dry-run`, it prints the row, moves nothing and works in a read.
+The words name the time, such as `in 1 hour` or `tomorrow 9:00`, and the command prints the item. A day with no time
+makes it a reminder of the whole day. `--no-alert` sets no alert at the new time, and `--dry-run` moves nothing.
 
 </details>
 
@@ -213,9 +250,7 @@ Moves a reminder to the time of words such as `in 1 hour`, and prints its row.
 
 `openspot reminders done <id> [true|false]`
 
-Needs `reminders`. Fails in a read. Any spot can run it.
-
-Ticks a reminder, or with `false` opens it again.
+`false` opens it again. It prints nothing.
 
 </details>
 
@@ -226,10 +261,6 @@ Ticks a reminder, or with `false` opens it again.
 
 `openspot reminders remove <id>`
 
-Needs `reminders`. Fails in a read. Any spot can run it.
-
-Deletes a reminder.
-
 </details>
 
 <details>
@@ -239,9 +270,7 @@ Deletes a reminder.
 
 `openspot reminders show [<id>]`
 
-Needs `reminders`. Fails in a read. Any spot can run it.
-
-Opens Reminders on the reminder of a row, or on its lists with no id.
+With no id, it opens Reminders on its lists.
 
 </details>
 
@@ -252,11 +281,7 @@ Opens Reminders on the reminder of a row, or on its lists with no id.
 
 `openspot screen sources`
 
-Needs `screen`. Works in a read. Any spot can run it.
-
-Prints each display, window, microphone and camera as a row, with its source as the id.
-
-- [The screen guide](screen-capture.md) has each source, input and flag of `screen`.
+Each is an item, whose id is its [source](screen-capture.md#sources).
 
 </details>
 
@@ -267,9 +292,8 @@ Prints each display, window, microphone and camera as a row, with its source as 
 
 `openspot screen shot [source] [--cursor] [--format png|jpg|heic] [file | -]`
 
-Needs `screen`. Fails in a read. Any spot can run it.
-
-Takes a picture and prints its path. With `-`, it writes the picture to stdout and fails on a terminal.
+It prints the path of the picture. With `-`, it writes the picture to stdout, and fails on a terminal.
+[Screen capture](screen-capture.md) has each source and format.
 
 </details>
 
@@ -278,11 +302,10 @@ Takes a picture and prints its path. With `-`, it writes the picture to stdout a
 
 ## screen record start
 
-`openspot screen record start [source] [input]... [--cursor] [--events file] [file | -]`
+`openspot screen record start [source] [input]... [--cursor] [--events <file>] [file | -]`
 
-Needs `record`. Fails in a read. Any spot can run it.
-
-Starts a recording to `.mp4` or `.mov`, or with `-` streams it to stdout as fragmented MP4.
+It records to `.mp4` or `.mov`, or with `-` streams to stdout as fragmented MP4, and returns at once.
+[Screen capture](screen-capture.md) has each source, input and flag.
 
 </details>
 
@@ -293,9 +316,8 @@ Starts a recording to `.mp4` or `.mov`, or with `-` streams it to stdout as frag
 
 `openspot screen record stop`
 
-Needs `record`. Fails in a read. Any spot can run it.
-
-Ends the recording and prints each file, the video first. A streamed video prints no file.
+It prints the path of each file, the video first, and why a recording that ended by itself ended. A streamed video
+prints no path.
 
 </details>
 
@@ -306,10 +328,11 @@ Ends the recording and prints each file, the video first. A streamed video print
 
 `openspot screen record status`
 
-Needs `record`. Works in a read. Any spot can run it.
+It prints one block with `state=`, and `seconds=` unless it's `idle`:
 
-Prints `state=recording` with its files, or `stream=stdout`, and seconds, or `state=idle`. A recording
-that ended by itself prints `state=ended`, with its files, until you stop it.
+- `recording`, with its files, or `stream=stdout` for a streamed video.
+- `ended`, with the files of a recording that ended by itself, until you stop it.
+- `idle`.
 
 </details>
 
@@ -320,12 +343,8 @@ that ended by itself prints `state=ended`, with its files, until you stop it.
 
 `openspot apps list [--json] [app]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each open app that has an icon in the Dock, or the one you name, as a block: `item=` its bundle ID, `title=`,
-`pid=` and `path=`.
-
-- It leaves out Openspot, and prints nothing when the app you name isn't open.
+Each open app that has an icon in the Dock, or the one you name, is a block: `item=` its bundle ID, `title=`, `pid=` and
+`path=`. It leaves out Openspot, and prints nothing when the app you name isn't open.
 
 </details>
 
@@ -336,11 +355,8 @@ Prints each open app that has an icon in the Dock, or the one you name, as a blo
 
 `openspot apps quit <app>`
 
-Needs `apps`. Fails in a read. Any spot can run it.
-
-Asks the app with that bundle ID to quit. The app can still ask people to save, or stay open.
-
-- It doesn't wait for the app to end, and does nothing when the app isn't open.
+The app can still ask people to save, or stay open. The command doesn't wait for the app to end, and does nothing when
+the app isn't open.
 
 </details>
 
@@ -351,10 +367,7 @@ Asks the app with that bundle ID to quit. The app can still ask people to save, 
 
 `openspot window frame`
 
-Needs `windows`. Works in a read. Any spot can run it.
-
-Prints the front window, then the usable area of its screen, as `x y width height` from the top left of the main
-screen.
+It prints the window, then the usable area of its screen, as `x y width height` from the top left of the main screen.
 
 </details>
 
@@ -365,9 +378,7 @@ screen.
 
 `openspot window move frame...`
 
-Needs `windows`. Fails in a read. Any spot can run it.
-
-Moves the front window to a frame, `x y width height`.
+The frame is `x y width height`.
 
 - `50%`, `1/2` or a number from 0 to 1 is a part of the area, and any other number is points.
 - With more frames, it moves to the frame after the one it holds now.
@@ -381,14 +392,11 @@ Moves the front window to a frame, `x y width height`.
 
 `openspot window list [--json] [app]`
 
-Needs `windows`. Works in a read. Any spot can run it.
-
-Prints each open window of the app, or of every app, as a block: `item=` its id, `app=` the app's bundle ID, `title=`
-and `state=`.
+Each open window of the app, or of every app, is a block: `item=` its id, `app=` the app's bundle ID, `title=` and
+`state=`.
 
 - `state` is `shown`, `minimized`, `hidden` with its app, or `elsewhere`, on another Space.
 - A window `elsewhere` has no `title=`. A few of these are leftovers of a window that closed, which macOS drops later.
-- It prints nothing when the app has no open window, or isn't open.
 - It fails while the screen is locked, or when it can't read an app's windows. So nothing printed, with code 0, means
   that no window is open.
 - It leaves out menus, tooltips, sheets and floating panels, and the windows of Openspot and of apps with no icon in the
@@ -403,10 +411,6 @@ and `state=`.
 
 `openspot color pick`
 
-Needs `color`. Fails in a read. Any spot can run it.
-
-Prints the colour people pick on the screen.
-
 </details>
 
 <details>
@@ -416,11 +420,7 @@ Prints the colour people pick on the screen.
 
 `openspot power lid-closed`
 
-Needs `power`. Fails in a read. Any spot can run it.
-
-Keeps the Mac awake with its lid closed while the call runs, and prints `on` once it holds.
-
-- The screen can still sleep and lock.
+It holds while the call runs, and prints `on` once it does. The screen can still sleep and lock.
 
 </details>
 
@@ -431,10 +431,7 @@ Keeps the Mac awake with its lid closed while the call runs, and prints `on` onc
 
 `openspot power readings [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints one sample of the power of the chip as one block: `watts`, `cpu-watts`, `gpu-watts`, `ane-watts` and
-`thermal-pressure`.
+The block has `watts`, `cpu-watts`, `gpu-watts`, `ane-watts` and `thermal-pressure`.
 
 </details>
 
@@ -445,10 +442,11 @@ Prints one sample of the power of the chip as one block: `watts`, `cpu-watts`, `
 
 `openspot bluetooth devices [--service <uuid>]... [--for <seconds>] [--json]`
 
-Needs `bluetooth`. Works in a read. Any spot can run it.
+Each device is a block: `item=` its id, `title=` its name and `signal=` in dBm.
 
-Prints each device in reach: `item=` its id, `title=` its name and `signal=` in dBm. [Bluetooth](bluetooth.md) has
-the rest.
+- `--for` is how many seconds it looks, 3 by default and 30 at most.
+- `--service` keeps only the devices that advertise a service, such as `932C32BD-0000-47A2-835A-A8D455B859DD`.
+- A device that is linked to another app or phone may not advertise.
 
 </details>
 
@@ -459,9 +457,22 @@ the rest.
 
 `openspot bluetooth read [--json] <devices> <characteristic>...`
 
-Needs `bluetooth`. Works in a read. Any spot can run it.
+`<devices>` is the id of one device, or several split by commas, which Openspot reaches at the same time. A
+characteristic is its UUID, or its short form of 4 or 8 hex digits, such as `2A19`. The command prints a block for each
+value, as hex with two digits for each byte:
 
-Prints the value of each characteristic of each device as hex.
+```text
+item=867F4A51-4291-28FF-1E13-7417F6DBC2E8/932C32BD-0002-47A2-835A-A8D455B859DD
+device=867F4A51-4291-28FF-1E13-7417F6DBC2E8
+characteristic=932C32BD-0002-47A2-835A-A8D455B859DD
+value=01
+```
+
+- A value it can't read or write has `failure=` with the reason in place of `value=`. The call prints every block, then
+  ends with code 1.
+- The first call to a device takes a second or two. Openspot keeps the link for 30 seconds after the last call, and then
+  lets it go, so another app or a phone can reach the device.
+- Openspot answers one Bluetooth call at a time, so a long `bluetooth devices` holds the next.
 
 </details>
 
@@ -472,9 +483,32 @@ Prints the value of each characteristic of each device as hex.
 
 `openspot bluetooth write [--json] <devices> <characteristic>=<hex>...`
 
-Needs `bluetooth`. Fails in a read. Any spot can run it.
+It takes the devices and prints the blocks as `bluetooth read` does, and waits until each device confirms. Here, Lamp
+turns a lamp on:
 
-Writes the bytes, and waits until the device confirms each write that it confirms.
+```toml
+title = "Lamp"
+icon = "lightbulb"
+
+[uses]
+bluetooth = "Turns the lamp on."
+```
+
+```sh
+#!/bin/sh
+lamp=867F4A51-4291-28FF-1E13-7417F6DBC2E8
+power=932C32BD-0002-47A2-835A-A8D455B859DD
+case "$1" in
+  show) openspot bluetooth read "$lamp" "$power" | grep -q '^value=01$' && state=On || state=Off
+        printf 'item=lamp\ntitle=%s\n' "$state" ;;
+  press) openspot bluetooth write "$lamp" "$power=01" ;;
+esac
+```
+
+- It waits 3 seconds for a device, then links again and tries once more.
+- A characteristic that takes only writes with no answer is written with no wait.
+- [Act when the Mac sleeps](../react/mac-events.md#act-when-the-mac-sleeps-or-a-display-changes) turns a lamp off with
+  the Mac.
 
 </details>
 
@@ -485,10 +519,8 @@ Writes the bytes, and waits until the device confirms each write that it confirm
 
 `openspot display list [--json]`
 
-Needs `display`. Works in a read. Any spot can run it.
-
-Prints each display: `item=` its id, `title=` its name and `state=on` or `state=off`. [Displays](display.md) has the
-rest.
+Each display is a block: `item=` its id, `title=` its name and `state=on` or `state=off`. A display that Openspot turned
+off stays in the list, also after a quit.
 
 </details>
 
@@ -499,9 +531,31 @@ rest.
 
 `openspot display off <id>`
 
-Needs `display`. Fails in a read. Any spot can run it.
+The display is then as if its cable were out: its windows move to another display, and macOS no longer lists it. Here,
+Displays turns off the one you pick:
 
-Turns a display off, as if its cable were out. The last display that is on stays on.
+```toml
+title = "Displays"
+icon = "display.2"
+
+[uses]
+display = "Turns the display you pick off."
+```
+
+```sh
+#!/bin/sh
+. "$OPENSPOT_SH"
+case "$1" in
+  show) openspot display list | openspot_rows item title state | openspot_items ;;
+  press) openspot display off "$(value openspot.item)" ;;
+esac
+```
+
+- The last display that is on stays on, so the call fails.
+- Openspot turns each such display on again when it quits. A logout or a restart of the Mac does too.
+- When a display doesn't come back, take its cable out and put it in again.
+- A display that goes dark or lights sends an
+  [event](../react/mac-events.md#act-when-the-mac-sleeps-or-a-display-changes).
 
 </details>
 
@@ -512,10 +566,6 @@ Turns a display off, as if its cable were out. The last display that is on stays
 
 `openspot display on <id>`
 
-Needs `display`. Fails in a read. Any spot can run it.
-
-Turns on a display that Openspot turned off.
-
 </details>
 
 <details>
@@ -523,13 +573,10 @@ Turns on a display that Openspot turned off.
 
 ## emoji list
 
-`openspot emoji list [--tone name]`
+`openspot emoji list [--tone <name>]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each emoji as an item, with its name in the language of the Mac.
-
-- An emoji that takes a skin tone has `tones=`, its forms in each tone from none to dark, split by spaces.
+Each emoji is an item, with its name in the language of the Mac. One that takes a skin tone has `tones=`, its forms in
+each tone from none to dark, split by spaces.
 
 </details>
 
@@ -540,9 +587,29 @@ Prints each emoji as an item, with its name in the language of the Mac.
 
 `openspot symbols list`
 
-Needs no use. Works in a read. Any spot can run it.
+</details>
 
-Prints each symbol of the Character Viewer as an item.
+<details>
+<summary><code>date read</code> — Prints the date that words name.</summary>
+
+## date read
+
+`openspot date read [--morning <h:mm>] [--evening <h:mm>] [--later <hours>] [--weekend saturday|sunday] [words...]`
+
+It reads words such as `25 dec`, `2h`, `251226`, `later`, `the weekend`, `3 days ago` or `morgen 15:00`, and prints
+`item`, `time` and `at` in ISO 8601. `item` is `yyyy-MM-dd`, with `HH:mm` in the zone of the Mac when the words name a
+time.
+
+| Flag        | Sets                                                                      |
+| ----------- | ------------------------------------------------------------------------- |
+| `--morning` | The time of the morning, which a day with no time takes: 8:00 by default. |
+| `--evening` | The time of the evening: 19:00 by default.                                |
+| `--later`   | How many hours `later` waits: 3 by default.                               |
+| `--weekend` | The day the weekend starts: `saturday` by default.                        |
+
+- Six or eight digits are a date in the order of the region.
+- With no words, it reads each line of stdin and prints a block for each, with `words=`.
+- It prints nothing when the words are more than a date.
 
 </details>
 
@@ -551,28 +618,23 @@ Prints each symbol of the Character Viewer as an item.
 
 ## translate text
 
-`openspot translate text [--from code] [--to code]`
+`openspot translate text [--from <code>] [--to <code>]`
 
-Needs no use. Works in a read. Any spot can run it.
+When it can't translate, it prints one of these:
 
-Translates the text on stdin.
-
-- It prints `status=unknown` when it can't tell the language of the text, `status=missing` when macOS hasn't
-  downloaded a language, `status=unsupported` when it knows no way between the two, and `status=failed` for any other
-  fault.
+- `status=unknown`: it can't tell the language of the text.
+- `status=missing`: macOS hasn't downloaded a language.
+- `status=unsupported`: it knows no way between the two languages.
+- `status=failed`: any other fault.
 
 </details>
 
 <details>
-<summary><code>translate languages</code> — Lists the languages it translates.</summary>
+<summary><code>translate languages</code> — Lists the languages that <code>translate text</code> knows.</summary>
 
 ## translate languages
 
 `openspot translate languages`
-
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the languages that `translate text` knows.
 
 </details>
 
@@ -583,14 +645,12 @@ Prints the languages that `translate text` knows.
 
 `openspot image text [file | -]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the text in a picture, one line for each line it finds. It reads a PNG, JPEG, HEIC or TIFF from the file, or
-from stdin with `-` or no file, so `openspot screen shot - | openspot image text` reads the text on the screen.
+It reads a PNG, JPEG, HEIC or TIFF from the file, or from stdin with `-` or no file, and prints a line for each line it
+finds. So `openspot screen shot - | openspot image text` reads the text on the screen.
 
 - It prints nothing when stdin is empty, and fails when what it reads is no picture.
-- The first read after you install or update Openspot can take up to a minute, while macOS prepares its text model.
-  Show that your spot is working, such as with a `Reading…` detail.
+- The first read after you install or update Openspot can take up to a minute, while macOS prepares its text model. Show
+  that your spot is working, such as with a `Reading…` detail.
 
 </details>
 
@@ -601,10 +661,8 @@ from stdin with `-` or no file, so `openspot screen shot - | openspot image text
 
 `openspot image codes [file | -]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints a block for each QR code and barcode in a picture, with its `code=` and its `kind=`, such as `qr`.
-It reads the picture as `image text` does.
+Each QR code and barcode is a block, with its `code=` and its `kind=`, such as `qr`. It reads the picture as
+`image text` does.
 
 </details>
 
@@ -613,24 +671,22 @@ It reads the picture as `image text` does.
 
 ## link read
 
-`openspot link read [--cached] [--wait seconds] <url>...`
+`openspot link read [--cached] [--wait <seconds>] <url>...`
 
-Needs `network`. Works in a read. Any spot can run it.
-
-Prints a block for each link, in the order you give them: its `url=`, its `title=`, and the path of a PNG of its site's
-`icon=`. It reads the page as Messages reads a link, and leaves out each line it doesn't find.
+Each link is a block, in the order you give them: its `url=`, its `title=`, and the path of a PNG of its site's `icon=`.
+It leaves out each line it doesn't find.
 
 ```text
 openspot link read https://www.youtube.com/watch?v=dQw4w9WgXcQ
 ```
 
 - `url=` is the link you gave, also when its site redirects.
-- Openspot keeps what it reads. A link it has read answers at once, and each page of a site shares the site's icon.
+- Openspot keeps what it reads, so a link it has read answers at once. It may remove a kept icon to make room; to keep
+  one for good, copy the file into your spot's data.
 - A link of a known service has its [logo](logos.md), such as `icon=logo:github`, in place of a file.
-- With `--cached` it answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's
-  icon when it's a logo or it has read the site before. Use it for a list that shows many links.
-- `--wait` is the most seconds it waits for each page, 10 unless you give it.
-- Openspot may remove a kept icon to make room. To keep one for good, copy the file into your spot's data.
+- `--cached` answers only from what it kept and asks the network nothing, so it prints `url=`, and the site's icon when
+  it's a logo or it has read the site before. Use it for a list that shows many links.
+- `--wait` is the most seconds it waits for each page, 10 by default.
 - When it can't reach a site, it still prints that link's `url=`, says why, and ends with code 1.
 
 </details>

@@ -36,7 +36,7 @@ These rules hold for the core spots in `core/`, the spots the project publishes 
 
 The spots of `core/openspot.spot/` are parts of the app, such as Settings and New spot, and take a few words that no
 other spot gets. In any other spot, `edits`, `starts`, `shown` and the keys of an action below are unknown keys, except `offers`,
-`account` is removed from its uses, and the variables are absent. `builtin` names these spots to the others.
+`account` is removed from its uses, which `openspot check spots` reports, and the variables are absent. `builtin` names these spots to the others.
 
 ```toml
 title = "New spot"
@@ -50,13 +50,21 @@ edits = "spots"
 | `offers`                | an action   | [An action on other cards](../docs/reference/spot-toml.md#an-action-on-other-cards) says what `["actions"]` does in every spot. Only an action of the app joins the menu's own groups, with no title: `use` puts it with Open, `away` with Move to Trash, and neither with Settings, such as `["actions mine, away"]`. |
 | `when`                  | an action   | In a JavaScript spot, the name of a function that gets the card's spot id and its origin, and returns whether the offered action shows. The ⌘K menu waits 2 ms for it. |
 | `shortcut`              | an action   | The standard key of an offered action, as a button's `shortcut`.                               |
-| `account`               | `uses`      | It may reach the account key; [account](../docs/reference/spot-toml.md#account) says how.                    |
+| `account`               | `uses`      | It may call `account new`, `account sign-out`, `account sync` and `state forget`; see [The account](#the-account). |
 | `shown`                 | the root    | `shown=true` puts the spot's card on the panel, and `shown=false` takes it off.                 |
 | `OPENSPOT_CONFIG`       | a variable  | The folder of the config.                                                                      |
 | `OPENSPOT_SPOTS`        | a variable  | The spots folder, when it isn't `spots` in the config folder.                                  |
 | `OPENSPOT_EDIT`         | a variable  | In the Edit sheet: the id of the spot it changes.                                              |
 | `OPENSPOT_EDIT_FILE`    | a variable  | In the Edit sheet: the file of that spot.                                                      |
 | `OPENSPOT_EDIT_FAILURE` | a variable  | In the Edit sheet: why that spot does not load, or its last failure.                                             |
+
+### The account
+
+No call prints or takes the 12 words. Only a spot of `core/openspot.spot` that names `account` in its uses can make, sign out
+or sync the account: `account new`, `account sign-out` and `account sync` answer no one else. Its calls stay out of the
+call log and the Playground. `state forget` answers the person in Terminal and such a spot, and refuses any other spot.
+
+### Their folder
 
 The spots of the app share one folder. `[scripts.<name>]` in its `spot.toml` describes one of them: its `main` names its
 file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top level under it, such as `[scripts.snooze.actions.pick]`, and its id is `openspot/<name>`.

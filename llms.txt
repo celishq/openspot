@@ -19,18 +19,15 @@ On a Mac with Openspot, `openspot guide` prints the map of this guide, `openspot
 - [Classes](https://github.com/celishq/openspot/blob/main/docs/reference/classes.md): the classes that style a block.
 - [Logos](https://github.com/celishq/openspot/blob/main/docs/reference/logos.md): the logos of services that an icon can show.
 - [The openspot command](https://github.com/celishq/openspot/blob/main/docs/reference/commands.md): every command a spot calls.
-  - [What your spot shows](https://github.com/celishq/openspot/blob/main/docs/reference/commands-show.md): the sheet and notifications.
-  - [What your spot keeps](https://github.com/celishq/openspot/blob/main/docs/reference/commands-keep.md): settings, files, caches, timers and the timeline.
+  - [What your spot shows](https://github.com/celishq/openspot/blob/main/docs/reference/commands-show.md): the sheet, notifications and live media.
+  - [What your spot keeps](https://github.com/celishq/openspot/blob/main/docs/reference/commands-keep.md): settings, files, caches, timers, the timeline and channels.
   - [What people work on](https://github.com/celishq/openspot/blob/main/docs/reference/commands-work.md): the front app, the browser, attachments and the clipboard.
   - [Other spots and the Store](https://github.com/celishq/openspot/blob/main/docs/reference/commands-spots.md): `run`, `emit`, and adding, signing and reviewing spots and stores.
-  - [The Mac](https://github.com/celishq/openspot/blob/main/docs/reference/commands-mac.md): permissions, calendars, reminders, the screen and windows.
+  - [The Mac](https://github.com/celishq/openspot/blob/main/docs/reference/commands-mac.md): permissions, calendars, reminders, the screen, windows, Bluetooth, displays and dates.
   - [The panel and the app](https://github.com/celishq/openspot/blob/main/docs/reference/commands-panel.md): the panel, its search and sessions, and the app, its updates, themes and account.
   - [Build and check](https://github.com/celishq/openspot/blob/main/docs/reference/commands-build.md): the guide, checks, pictures and prompts.
   - [Calendar and Reminders](https://github.com/celishq/openspot/blob/main/docs/reference/calendar-and-reminders.md): reading, adding and changing entries.
   - [Screen capture](https://github.com/celishq/openspot/blob/main/docs/reference/screen-capture.md): screenshots and recordings.
-  - [Displays](https://github.com/celishq/openspot/blob/main/docs/reference/display.md): turning a display off and on.
-  - [Bluetooth](https://github.com/celishq/openspot/blob/main/docs/reference/bluetooth.md): finding a device, and reading and writing its values.
-  - [Timeline and sessions](https://github.com/celishq/openspot/blob/main/docs/reference/timeline-and-sessions.md): every flag and search word of the timeline.
   - [Spot stats](https://github.com/celishq/openspot/blob/main/docs/reference/spot-stats.md): what each spot cost and used.
 - [JavaScript](https://github.com/celishq/openspot/blob/main/docs/reference/javascript-api.md): what a JavaScript spot gets and returns, and `env`.
 - [The .spot file](https://github.com/celishq/openspot/blob/main/docs/reference/spot-file.md): the signed file a spot is shared as.

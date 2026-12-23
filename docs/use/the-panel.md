@@ -9,7 +9,7 @@ You choose which spots sit on the panel, how big it is, and where it opens.
 To put a spot on the panel, search for it and choose Add to Panel in its `⌘K` menu. To take it off, choose Remove from Panel. The
 search still finds it.
 
-A new spot goes to the top of the panel.
+A spot you make with New spot, or install from the Store, goes to the top of the panel. Any other new spot starts off it.
 
 ## Move the cards
 

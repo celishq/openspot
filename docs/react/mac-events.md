@@ -39,8 +39,7 @@ fi
 When the power changes, Openspot runs `power.sh openspot.power.change` with the new value on stdin, such as
 `input.openspot.value=battery`. So when you pull the cable while the sheet is open, it shows On battery at once.
 
-[When each word comes](../reference/protocol.md#when-each-word-comes) lists every event, and
-[What each word gets](../reference/protocol.md#what-each-word-gets) its values. An event with no value, such as
+[Events](../reference/protocol.md#events) lists every event and its values. An event with no value, such as
 `openspot.calendar.change`, says only that something changed, so read what you need with a command.
 
 ## Catch up when the panel opens
@@ -88,7 +87,7 @@ esac
 ```
 
 The Mac waits for the run of `openspot.mac.sleep`, so it needs `power` in `uses`.
-[When each word comes](../reference/protocol.md#when-each-word-comes) says what counts as a sleep, a wake or a window.
+[Events](../reference/protocol.md#events) says what counts as a sleep, a wake or a window.
 
 ## Act when a window opens or closes
 

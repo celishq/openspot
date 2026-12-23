@@ -48,5 +48,5 @@ To erase all that Openspot keeps, such as before you pass your Mac on:
 Your spots, settings and history go to the Trash. Your account and your secrets leave the Keychain for good.
 
 > **Important**
-> If Keep in iCloud Keychain is on in Settings › Account, your account leaves your other Macs too. Only your 12 words bring it back,
-> so [save them](account.md#save-your-12-words) first.
+> Only your 12 words bring your account back, so [save them](account.md#save-your-12-words) first. If Keep in iCloud Keychain is on in
+> Settings › Account, the account leaves your other Macs too.

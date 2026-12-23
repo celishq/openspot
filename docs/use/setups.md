@@ -27,7 +27,7 @@ If the switch would stop something, such as a recording, Setups asks first.
 | Columns and theme                                    | Your account, stores, servers and permissions   |
 
 A spot you install is on only in the setup you're in. To turn it on in another one, switch there, and turn on Use in the spot's
-Settings.
+Settings. When you move a spot to the Trash, it leaves every setup.
 
 What a spot keeps, such as your clipboard history, is the same everywhere, so a setup doesn't hide it.
 

@@ -1,14 +1,12 @@
 # Build and check
 
-These commands build, run, check and draw a spot, and print the guide and prompts:
+These commands build, run, check and draw a spot, and print the guide and prompts. [Build and check a spot](../build-and-check-a-spot.md) shows how they work together:
 
 ```sh
 openspot spot new ports
 openspot spot run ports show
 openspot check spots
 ```
-
-[Build and check a spot](../build-and-check-a-spot.md) shows how these commands work together.
 
 | Noun         | Does                                         |
 | ------------ | -------------------------------------------- |
@@ -24,6 +22,38 @@ openspot check spots
 | `playground` | Opens the Playground.                        |
 | `prompt`     | Prints prompts to build and change spots.    |
 
+## What each command needs
+
+| Command             | Use     | In a read | Who      |
+| ------------------- | ------- | --------- | -------- |
+| `guide`             | None    | Works     | Any spot |
+| `help`              | None    | Works     | Any spot |
+| `version`           | None    | Works     | Any spot |
+| `batch`             | None    | Works     | Any spot |
+| `schema`            | None    | Works     | Any spot |
+| `types`             | None    | Works     | Any spot |
+| `spot new`          | `spots` | Works     | Any spot |
+| `spot build`        | `spots` | Works     | Any spot |
+| `spot test`         | `spots` | Works     | Any spot |
+| `spot run`          | `spots` | Works     | Any spot |
+| `spot actions`      | None    | Works     | Any spot |
+| `spot log`          | `spots` | Works     | Any spot |
+| `spot stats`        | None    | Works     | Any spot |
+| `check spots`       | None    | Works     | Any spot |
+| `check sheet`       | None    | Works     | Any spot |
+| `render sheet`      | None    | Works     | Any spot |
+| `render card`       | None    | Works     | Any spot |
+| `render spot`       | None    | Works     | Any spot |
+| `render panel`      | None    | Works     | Any spot |
+| `render settings`   | None    | Works     | Any spot |
+| `render playground` | None    | Works     | Any spot |
+| `render timeline`   | None    | Works     | Any spot |
+| `render store`      | None    | Works     | Any spot |
+| `playground open`   | None    | Fails     | Any spot |
+| `prompt new`        | None    | Works     | Any spot |
+| `prompt change`     | None    | Works     | Any spot |
+| `prompt theme`      | None    | Works     | Any spot |
+
 <details>
 <summary><code>guide</code> — Prints the docs map, or one part.</summary>
 
@@ -31,11 +61,9 @@ openspot check spots
 
 `openspot guide [address | --all | --find <words>...]`
 
-Needs no use. Works in a read. Any spot can run it.
+With no address, it prints the map, with the address and the size of each part.
 
-Prints the map of the docs, with the address and the size of each part.
-
-- An address prints one part, such as a page, a page/section, or the row of a key, a block, a class or a command.
+- An address is a page, a page/section, or the name of a key, a block, a class or a command, which prints its row.
 - `--find` lists each part that holds every word, and `--all` prints the whole guide.
 
 </details>
@@ -47,11 +75,9 @@ Prints the map of the docs, with the address and the size of each part.
 
 `openspot help [noun [verb]] [--json]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each noun under the page that holds its commands. With a noun, it prints a line for each verb, and with a
-verb, that verb's entry of these pages. `--json` prints each verb with its form, its gist, its page, its effect and
-whether it needs the app.
+With no noun, it prints each noun under the page that holds its commands. A noun prints a line for each verb, and a verb
+what it needs and its entry of these pages. `--json` prints each verb with its form, its gist, its page, its use, its
+effect and whether it needs the app. `--help` after a noun or a verb does the same.
 
 </details>
 
@@ -62,9 +88,7 @@ whether it needs the app.
 
 `openspot version`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the version of Openspot, as `openspot --version` does.
+`openspot --version` does the same.
 
 </details>
 
@@ -75,11 +99,8 @@ Prints the version of Openspot, as `openspot --version` does.
 
 `openspot batch`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Runs one call for each line of stdin, its words split at spaces, and prints `---` after the output of each.
-
-- It stops at the first call that fails, and takes only a call that the app answers.
+It splits the words of a line at spaces, and prints `---` after the output of each call. It stops at the first call that
+fails, and takes only a call that the app answers.
 
 </details>
 
@@ -90,9 +111,7 @@ Runs one call for each line of stdin, its words split at spaces, and prints `---
 
 `openspot schema`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the JSON Schema of `spot.toml`, which an editor checks the file with.
+An editor checks the file with it.
 
 </details>
 
@@ -103,12 +122,8 @@ Prints the JSON Schema of `spot.toml`, which an editor checks the file with.
 
 `openspot types [id]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Writes the types of a `.js` spot to `openspot.d.ts` beside it, and the types of a view to `Openspot.swift` beside the
-views of a spot, and prints each file.
-
-- With no id, it writes them for the spot of the current folder.
+It writes `openspot.d.ts` beside a `.js` spot, and `Openspot.swift` beside the views of a spot, and prints each file.
+With no id, it takes the spot of the current folder.
 
 </details>
 
@@ -117,11 +132,9 @@ views of a spot, and prints each file.
 
 ## spot new
 
-`openspot spot new <name> [--from kind]`
+`openspot spot new <name> [--from <kind>]`
 
-Needs `spots`. Works in a read. Any spot can run it.
-
-Writes a spot folder that works, from the kind `button`, `list`, `number` or `form`.
+The kind is `button`, `list`, `number` or `form`.
 
 </details>
 
@@ -132,9 +145,7 @@ Writes a spot folder that works, from the kind `button`, `list`, `number` or `fo
 
 `openspot spot build <id | folder>`
 
-Needs `spots`. Works in a read. Any spot can run it.
-
-Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than its program.
+It's due when a file of the folder is newer than the program.
 
 </details>
 
@@ -145,10 +156,8 @@ Runs the `build` of a spot's `spot.toml` when a file of its folder is newer than
 
 `openspot spot test <id | folder>`
 
-Needs `spots`. Works in a read. Any spot can run it.
-
-Runs the `test` of a spot's `spot.toml` in its folder, and fails with the last line of a test that fails. A spot with no
-`test` passes.
+It runs the `test` of `spot.toml` in the spot's folder, and fails with the last line of a test that fails. A spot with
+no `test` passes.
 
 </details>
 
@@ -159,10 +168,7 @@ Runs the `test` of a spot's `spot.toml` in its folder, and fails with the last l
 
 `openspot spot run <id> [call] [--dry-run] [value]...`
 
-Needs `spots`. Works in a read. Any spot can run it.
-
-Runs one word of a spot as the app would, with its inputs checked and its bindings live, and prints its frame and
-values.
+It runs the word as the app would, with its inputs checked and its bindings live, and prints its frame and values.
 
 - Each argument after the word is an input, `<name>=<value>`.
 - `--dry-run` runs an action with `dry-run = true` as a read, which prints what it would do and changes nothing.
@@ -176,9 +182,7 @@ values.
 
 `openspot spot actions [id]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints each action of a spot, or of every spot, and each command of its uses, with their inputs and outputs as JSON
+It prints each action of the spot, or of every spot, and each command of its uses, with their inputs and outputs as JSON
 Schema.
 
 </details>
@@ -190,9 +194,7 @@ Schema.
 
 `openspot spot log <id>`
 
-Needs `spots`. Works in a read. Any spot can run it.
-
-Prints the last calls of a spot, with their stdin, stdout, stderr and exit code.
+Each call has its stdin, stdout, stderr and exit code.
 
 </details>
 
@@ -201,13 +203,9 @@ Prints the last calls of a spot, with their stdin, stdout, stderr and exit code.
 
 ## spot stats
 
-`openspot spot stats [--days n] [--spot id] [--by version] [--json | --openmetrics]`
+`openspot spot stats [--days <n>] [--spot <id>] [--by version] [--json | --openmetrics]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints what each spot cost and used.
-
-- [The stats guide](spot-stats.md) explains each row and flag.
+[Spot stats](spot-stats.md) explains each flag and key.
 
 </details>
 
@@ -218,13 +216,11 @@ Prints what each spot cost and used.
 
 `openspot check spots [--json] [folder]`
 
-Needs no use. Works in a read. Any spot can run it.
+It runs each `build` that is due, runs each spot of the folder once, and prints a `fault` block for each error. It loads
+a remote spot but sends no word to its server.
 
-Runs each `build` that is due, loads and runs each spot of the folder once, and prints a `fault` block for each error.
-It loads a remote spot but sends no word to its server.
-
-- A call that [the sandbox](sandbox.md) refuses, such as `pbcopy`, or `curl` without the use `network`, is a fault that names the call to make
-  in its place or the use to add.
+- A call that [the sandbox](sandbox.md) refuses, such as `pbcopy`, or `curl` without the use `network`, is a fault that
+  names the call to make in its place or the use to add.
 - On stderr, it notes each spot that takes a way past a shell script.
 
 </details>
@@ -236,10 +232,6 @@ It loads a remote spot but sends no word to its server.
 
 `openspot check sheet`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Reports the faults of a sheet on stdin.
-
 </details>
 
 <details>
@@ -247,11 +239,9 @@ Reports the faults of a sheet on stdin.
 
 ## render sheet
 
-`openspot render sheet [--view file] <file.png>`
+`openspot render sheet [--view <file>] <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Draws the sheet on stdin to a picture, with its view from a Swift file.
+`--view` draws it with a view from a Swift file.
 
 </details>
 
@@ -262,9 +252,7 @@ Draws the sheet on stdin to a picture, with its view from a Swift file.
 
 `openspot render card <size> <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Draws the card of the sheet on stdin at a size, such as `wide`, to a picture.
+The sheet comes on stdin. The size is such as `wide`.
 
 </details>
 
@@ -275,11 +263,8 @@ Draws the card of the sheet on stdin at a size, such as `wide`, to a picture.
 
 `openspot render spot <id> [--sample <name>] [--card <size>] [--light] <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Draws the sheet of an installed spot, or its card with `--card`, dark or light.
-
-- With `--sample`, it draws one of its samples, such as `1-sunny-morning`, and runs none of its code.
+It draws the sheet, or the card with `--card`, in dark, or in light with `--light`. `--sample` draws one of its samples,
+such as `1-sunny-morning`, and runs none of its code.
 
 </details>
 
@@ -290,28 +275,26 @@ Draws the sheet of an installed spot, or its card with `--card`, dark or light.
 
 `openspot render panel [--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
+It draws the panel with each installed spot on it, in dark, or in light with `--light`.
 
-Draws the panel with each installed spot on it, dark or light.
+- `--search` alone draws what a search finds, and `--hold` the panel while `⌘` is held.
+- `--arrange` draws the Hub window, with the words of `--search` in its search. These flags then change what it shows:
 
-- `--search` alone draws what a search finds.
-- `--hold` draws the panel while `⌘` is held.
-- `--arrange` draws the Hub window, with the words of `--search` in its search. These flags then change what it
-  shows:
-  - `--at` chooses an item, such as `clock`, none of them with `none`, or several with a list such as `clock,notes`.
-  - `--view` shows the list as `icon` or `list`, and `--group` groups it by `none`, `location` or `panel`.
-  - `--tab` opens the tab of the list, `settings`, `spots` or `store`.
-  - `--hide-pane` draws it without its panel pane, `--hide-list` without its list, and `--smallest` at
-    its smallest width.
-  - `--menu-at` opens the menu of a right click at a point of the window, and `--actions-at` the ⋯ menu of the details
-    of a click at a point, with its first submenu open.
-  - `--drag` picks up a spot from the pane or the list, or from a tile at the point of the window that `--from` names,
-    and holds it at its point of the window.
-  - `--fold` folds the sections it names, such as `Featured,New`.
-  - `--point` puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.
-  - `--zoom` draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.
-  - `--place` puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and
-    draws its preview.
+| Flag                         | Does                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `--at`                       | Chooses an item, such as `clock`, several, such as `clock,notes`, or `none`.                                                         |
+| `--view`                     | Shows the list as `icon` or `list`.                                                                                                  |
+| `--group`                    | Groups the list by `none`, `location` or `panel`.                                                                                    |
+| `--tab`                      | Opens the tab `settings`, `spots` or `store`.                                                                                        |
+| `--hide-pane`, `--hide-list` | Draws it without its panel pane, or without its list.                                                                                |
+| `--smallest`                 | Draws it at its smallest width.                                                                                                      |
+| `--menu-at`                  | Opens the menu of a right click at a point of the window.                                                                            |
+| `--actions-at`               | Opens the ⋯ menu of the details of a click at a point, with its first submenu open.                                                  |
+| `--drag`                     | Picks up a spot from the pane or the list, or from a tile at the point that `--from` names, and holds it at its point of the window. |
+| `--fold`                     | Folds the sections it names, such as `Featured,New`.                                                                                 |
+| `--point`                    | Puts the pointer on the empty slot of the pane at a row and a column, such as `3,1`.                                                 |
+| `--zoom`                     | Draws the panel in the pane at `fit`, `half`, `threeQuarters` or `full` size.                                                        |
+| `--place`                    | Puts the pointer on the row of Open It that it names, such as `search` or `search-items`, and draws its preview.                     |
 
 </details>
 
@@ -322,12 +305,8 @@ Draws the panel with each installed spot on it, dark or light.
 
 `openspot render settings [--at <where>] [--light] [--smallest] <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Draws a page of Settings as the Hub window shows it, opened at a place as `app settings --at` opens it, dark or
-light.
-
-- `--smallest` draws it at its smallest width.
+It draws the page as the Hub window shows it, at a place that [`app settings`](commands-panel.md#app-settings) takes.
+`--smallest` draws it at its smallest width.
 
 </details>
 
@@ -338,9 +317,7 @@ light.
 
 `openspot render playground [--at <page>] [--light] <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Draws the Playground window, opened at a page as `playground open` opens it, dark or light.
+`--at` takes a page as `playground open` does.
 
 </details>
 
@@ -351,10 +328,7 @@ Draws the Playground window, opened at a page as `playground open` opens it, dar
 
 `openspot render timeline [--light] <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Draws the Timeline window, as `timeline open` opens it, with made-up entries over the last week, dark or light. It never
-reads your own Timeline.
+The entries cover the last week. It never reads your own Timeline.
 
 </details>
 
@@ -365,12 +339,8 @@ reads your own Timeline.
 
 `openspot render store [--place <name>] [--sample <id>] [--light] <id> <file.png>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Draws the page of a spot of the Store as the Hub window shows it, dark or light, at My spots or at the place that
-`--place` names, such as `Openspot`.
-
-- `--sample` picks its sample.
+It draws the page as the Hub window shows it, at My spots or at the place that `--place` names, such as `Openspot`.
+`--sample` picks its sample.
 
 </details>
 
@@ -381,9 +351,7 @@ Draws the page of a spot of the Store as the Hub window shows it, dark or light,
 
 `openspot playground open [<page>]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Opens the Playground, at a page such as `block/text`, `example/<name>` or `mine/<name>`.
+A page is such as `block/text`, `example/<name>` or `mine/<name>`.
 
 </details>
 
@@ -394,9 +362,7 @@ Opens the Playground, at a page such as `block/text`, `example/<name>` or `mine/
 
 `openspot prompt new <words>...`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints a prompt that asks a coding agent to build a spot that does what the words say.
+The words say what the spot does. The prompt is for a coding agent.
 
 </details>
 
@@ -407,10 +373,7 @@ Prints a prompt that asks a coding agent to build a spot that does what the word
 
 `openspot prompt change <id> [--failure <text>] [words]...`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints a prompt that asks a coding agent to change a spot as the words say, with what the stats counted of it over 14
-days.
+The words say the change. The prompt holds what the stats counted of the spot over 14 days.
 
 - With no words, its goal follows those counts, or else a review of the spot.
 - For a spot that doesn't load, it gives the reasons, and asks to make it load again.
@@ -424,8 +387,6 @@ days.
 
 `openspot prompt theme <name> <words>...`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints a prompt that asks a coding agent to change a theme as the words say.
+The words say the change.
 
 </details>

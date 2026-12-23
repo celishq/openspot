@@ -24,14 +24,14 @@ enum BrowserCall: NounCall {
             return Self.page(fit.rest[0], html: fit.has("--html"))
         },
         CommandVerb(
-            "close", "<app> [--url url]",
+            "close", "<app> [--url <url>]",
             rule: ReadSources.browserAct("closed a tab")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.close(fit.rest[0], url: fit.value("--url"))
         },
         CommandVerb(
-            "open", "<url> [--app app]",
+            "open", "<url> [--app <app>]",
             rule: ReadSources.browserAct("opened a page")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }

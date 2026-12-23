@@ -5,7 +5,7 @@ enum DateCall: NounCall, Equatable {
 
     static let noun = CommandNoun("date", verbs: [
         CommandVerb(
-            "read", "[--morning h:mm] [--evening h:mm] [--later hours] [--weekend saturday|sunday] [words...]",
+            "read", "[--morning <h:mm>] [--evening <h:mm>] [--later <hours>] [--weekend saturday|sunday] [words...]",
             rule: CallRule(flags: [.pure, .readsInput])
         ) { words in
             guard let fit = words.fit,

@@ -1,6 +1,6 @@
 # What your spot keeps
 
-These commands keep your spot's settings, actions, files, caches, timers and timeline:
+These commands keep your spot's settings, actions, files, caches, timers, timeline and channels:
 
 ```sh
 openspot setting get token
@@ -19,11 +19,53 @@ openspot timeline list
 | `cache`    | Keeps values that expire.                 |
 | `timer`    | Runs an action at a time.                 |
 | `timeline` | Adds, finds and forgets timeline entries. |
+| `channel`  | Lists your channels, and answers a message. |
+
+## What each command needs
+
+| Command            | Use        | In a read | Who      |
+| ------------------ | ---------- | --------- | -------- |
+| `setting get`      | None       | Works     | Any spot |
+| `setting set`      | None       | Works     | Any spot |
+| `setting list`     | `spots`    | Works     | Any spot |
+| `setting change`   | None       | Fails     | Any spot |
+| `setting remove`   | `spots`    | Fails     | You      |
+| `action add`       | None       | Works     | Any spot |
+| `action list`      | None       | Works     | Any spot |
+| `action remove`    | None       | Works     | Any spot |
+| `file open`        | None       | Fails     | Any spot |
+| `file read`        | None       | Works     | Any spot |
+| `file write`       | None       | Fails     | Any spot |
+| `file remove`      | None       | Fails     | Any spot |
+| `folder pick`      | None       | Fails     | Any spot |
+| `cache get`        | None       | Works     | Any spot |
+| `cache age`        | None       | Works     | Any spot |
+| `cache set`        | None       | Works     | Any spot |
+| `timer add`        | `timer`    | Works     | Any spot |
+| `timer list`       | `timer`    | Works     | Any spot |
+| `timer remove`     | `timer`    | Works     | Any spot |
+| `timeline add`     | `timeline` | Works     | Any spot |
+| `timeline get`     | `timeline` | Works     | Any spot |
+| `timeline list`    | `timeline` | Works     | Any spot |
+| `timeline forget`  | `timeline` | Works     | Any spot |
+| `timeline restore` | `timeline` | Works     | Any spot |
+| `timeline tag`     | `timeline` | Works     | Any spot |
+| `timeline untag`   | `timeline` | Works     | Any spot |
+| `timeline pause`   | `timeline` | Works     | You      |
+| `timeline resume`  | `timeline` | Works     | You      |
+| `timeline picture` | `timeline` | Works     | Any spot |
+| `timeline open`    | `timeline` | Fails     | Any spot |
+| `timeline lock`    | `timeline` | Works     | Any spot |
+| `timeline unlock`  | `timeline` | Works     | Any spot |
+| `timeline delete`  | `timeline` | Works     | You      |
+| `channel list`     | None       | Works     | Any spot |
+| `channel add`      | None       | Fails     | You      |
+| `channel remove`   | None       | Fails     | You      |
+| `channel answer`   | None       | Fails     | Any spot |
 
 ## Paths
 
-- A relative path is in the spot's data folder, which `file write` creates.
-- `~/` is the home folder.
+- A relative path is in the spot's data folder, which `file write` creates. `~/` is the home folder.
 - Typed in Terminal, `file open` takes a relative path in the spot's folder.
 - Outside the data folder and the temp folders, `file write` and `file remove` need the folder in
   [`files`](spot-toml.md#files).
@@ -35,12 +77,9 @@ openspot timeline list
 
 `openspot setting get [--spot <id>] <key>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints a setting, such as a `secret`, which never comes on stdin, or nothing.
-
-- A secret prints as `•••`, except to a run of its own spot.
-- `--spot` reads another spot's setting, which needs `spots`.
+- A `secret` never comes on stdin, so read it here. To any run but its own spot's, it prints as `•••`.
+- It prints nothing when the setting has no value.
+- `--spot` names another spot, and then it needs `spots`.
 
 </details>
 
@@ -51,25 +90,32 @@ Prints a setting, such as a `secret`, which never comes on stdin, or nothing.
 
 `openspot setting set [--spot <id>] <key> [value]`
 
-Needs no use. Works in a read. Any spot can run it.
+With no value, it removes the setting. Openspot keeps these keys of each spot for people:
 
-Keeps a setting, or removes it with no value.
+| Key                                                       | Takes                                                          |
+| --------------------------------------------------------- | -------------------------------------------------------------- |
+| `menubar`, `search`, `search-items`, `attachment`, `menu` | `true` or `false`.                                             |
+| `open`, `float`, `key.<command>`                          | A key, such as `ctrl+option+k`, `shake`, or `none` for no key. |
+| `panel-shortcut`                                          | A key that works while the panel shows, such as `cmd+1`.       |
+| `alias`                                                   | A word that finds the spot.                                    |
 
-- Openspot keeps these keys of each spot for people:
-  - `menubar`, `search`, `search-items`, `attachment` and `menu`, each `true` or `false`.
-  - `open`, `float` and `key.<command>`, a key such as `ctrl+option+k`, or `shake`, where `none` takes it away.
-  - `panel-shortcut`, a key that works while the panel shows, such as `cmd+1`.
-  - `alias`, a word that finds the spot.
-- The spot `openspot` keeps `login`, `auto-update`, `link`, `slow`, `panel-key`, `fix-key`, `theme`, the name of a theme,
-  `registries`, domains such as `openspot.sh` split by commas, `stores`, each a relay and a Blossom server split by
-  a space, the stores split by commas, `channels-server`, the address where new channels take messages, which no value resets,
-  `restore-within`, which is `30 seconds`, `90 seconds`, `5 minutes` or `1 hour`, and `undo-within`, which is `5 seconds`,
-  `10 seconds`, `20 seconds` or `30 seconds`.
-- Each of these keys fails in a read, and needs `app` when a spot sets it. `attachment` and `menu` do neither.
+The spot `openspot` keeps these:
+
+| Key                                    | Takes                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `login`, `auto-update`, `link`, `slow` | `true` or `false`.                                                          |
+| `panel-key`, `fix-key`                 | A key.                                                                      |
+| `theme`                                | The name of a theme.                                                        |
+| `registries`                           | Domains, such as `openspot.sh`, split by commas.                            |
+| `stores`                               | Stores split by commas, each a relay and a Blossom server split by a space. |
+| `channels-server`                      | The address where new channels take messages. No value resets it.           |
+| `restore-within`                       | `30 seconds`, `90 seconds`, `5 minutes` or `1 hour`.                        |
+| `undo-within`                          | `5 seconds`, `10 seconds`, `20 seconds` or `30 seconds`.                    |
+
+- Each key in these tables fails in a read, and needs `app` when a spot sets it. `attachment` and `menu` do neither, and
   `restore-within` and `undo-within` need no use.
-- `--spot` changes another spot's setting, which needs `spots`.
-- A spot can't set [`files`](spot-toml.md#files). Only you change it, under Folders it reads and changes in the spot's
-  Settings, or in Terminal.
+- `--spot` names another spot, and then it needs `spots`.
+- A spot can't set [`files`](spot-toml.md#files). Only you change it, in the spot's Settings or in Terminal.
 
 </details>
 
@@ -80,16 +126,14 @@ Keeps a setting, or removes it with no value.
 
 `openspot setting list [--spot <id>] [--json]`
 
-Needs `spots`. Works in a read. Any spot can run it.
-
-Prints a record for each row of Settings, of the app and of each spot, or of one spot, `openspot` for the app.
+It prints the rows of the app and of each spot, or of one spot, `openspot` for the app. A spot that names itself with
+`--spot` needs no use.
 
 - Each record has `item=`, `spot=`, `name=` (the spot's name), `key=` (what `setting set` takes), `title=`, `value=`
   (`set` for a secret), `kind=`, `section=`, `icon=` and `detail=`.
-- A choice also has its `options=` and `default=`. A file has `takes=`, the kinds it takes.
-- An action's key has `changeable=true` when people can change the action, and `turns=true` when
-  it can share its key with other actions, which then run in turn.
-- With `--spot` and its own id, a spot needs no use.
+- A choice also has `options=` and `default=`, and a file `takes=`, the kinds it takes.
+- An action's key has `changeable=true` when people can change the action, and `turns=true` when it can share its key
+  with other actions, which then run in turn.
 
 </details>
 
@@ -100,15 +144,14 @@ Prints a record for each row of Settings, of the app and of each spot, or of one
 
 `openspot setting change [--spot <id>] <key>`
 
-Needs no use. Fails in a read. Any spot can run it.
+It runs in the panel, and can ask with a form.
 
-Runs the action of the setting in the panel, which can ask with a form.
-
-- A `text` setting with the name of one of the spot's `[actions]` shows Choose… on its row, in place of a text field.
-  Choose… runs this change, and its form opens as a sheet of the Hub window.
-- `key.<action>` opens a page that records the action's shortcut, such as
-  `openspot setting change key.standup`. People press the keys, so your spot needs no use for it.
+- A `text` setting with the name of one of the spot's `[actions]` shows Choose… on its row, which runs this change. Its
+  form opens as a sheet of the Hub window.
+- `key.<action>` opens a page that records the action's shortcut, such as `openspot setting change key.standup`. People
+  press the keys, so your spot needs no use for it.
 - A form whose one field is a choice sends each tick at once, and Done closes it.
+- `--spot` names another spot, and then it needs `spots`.
 
 </details>
 
@@ -119,10 +162,6 @@ Runs the action of the setting in the panel, which can ask with a form.
 
 `openspot setting remove [--spot <id>] <key>`
 
-Needs `spots`. Fails in a read. Only you can run it.
-
-Removes a value, a secret too. You can also remove one in Settings.
-
 </details>
 
 <details>
@@ -132,16 +171,13 @@ Removes a value, a secret too. You can also remove one in Settings.
 
 `openspot action add <id> [--title <words>] [--icon <icon>] [--value <text>] [--spot <spot>]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Adds an action to your spot while it runs. People find it, give it a shortcut and press it as they do an action of
-`spot.toml`, and Openspot runs `<program> <id>`.
+People find the action, give it a shortcut and press it as they do one of `spot.toml`, and Openspot runs
+`<program> <id>`. [Let people add actions](../act/add-actions.md) shows it at work.
 
 - An `<id>` your spot has already, in `spot.toml` too, keeps what you don't name. So `--title` alone renames an action.
 - Each press gets the action's `--value` as `input.openspot.value=`.
 - A new action needs `--title`. A spot adds 100 at most.
-- `--spot` names another spot, which needs the use `spots`.
-- [Let people add actions](../act/add-actions.md) shows it at work.
+- `--spot` names another spot, and then it needs `spots`.
 
 </details>
 
@@ -152,10 +188,7 @@ Adds an action to your spot while it runs. People find it, give it a shortcut an
 
 `openspot action list [--spot <spot>]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints an item for each titled action your spot has now: its id, its title, its icon and its value.
-`--spot` names another spot, which needs the use `spots`.
+Each titled action is an item: its id, title, icon and value. `--spot` names another spot, and then it needs `spots`.
 
 </details>
 
@@ -166,10 +199,8 @@ Prints an item for each titled action your spot has now: its id, its title, its 
 
 `openspot action remove <id> [--spot <spot>]`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Removes an action and its shortcut, also an action of `spot.toml`. `openspot action add <id>` brings one of `spot.toml` back.
-`--spot` names another spot, which needs the use `spots`.
+It removes an action of `spot.toml` too, and `openspot action add <id>` brings that one back. `--spot` names another
+spot, and then it needs `spots`.
 
 </details>
 
@@ -180,11 +211,10 @@ Removes an action and its shortcut, also an action of `spot.toml`. `openspot act
 
 `openspot file open <path>... [--reveal]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Opens each file in its app, or with `--reveal` shows them in Finder. It also opens a pane of System Settings, such as
-`x-apple.systempreferences:com.apple.Localization-Settings.extension`, and no other link: a spot opens a page with
-[`browser open`](commands-work.md#browser-open).
+- `--reveal` shows the files in Finder.
+- It opens a pane of System Settings too, such as `x-apple.systempreferences:com.apple.Localization-Settings.extension`,
+  and no other link. To open a page, use [`browser open`](commands-work.md#browser-open).
+- [Paths](#paths) says what a path names.
 
 </details>
 
@@ -195,9 +225,7 @@ Opens each file in its app, or with `--reveal` shows them in Finder. It also ope
 
 `openspot file read <path>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the text of a file.
+[Paths](#paths) says what a path names.
 
 </details>
 
@@ -208,9 +236,7 @@ Prints the text of a file.
 
 `openspot file write <path>`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Writes stdin as the whole file, in a folder that is there already.
+The folder must be there already, except your data folder. [Paths](#paths) says where it can write.
 
 - From JavaScript, call `await env.file.write(path, { stdin: text })`.
 
@@ -223,11 +249,7 @@ Writes stdin as the whole file, in a folder that is there already.
 
 `openspot file remove <path> [--force]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Moves a file to the Trash, or with `--force` deletes it.
-
-- It removes no folder.
+`--force` deletes the file instead. It removes no folder. [Paths](#paths) says where it can remove.
 
 </details>
 
@@ -238,9 +260,7 @@ Moves a file to the Trash, or with `--force` deletes it.
 
 `openspot folder pick`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Prints the folder people pick, or nothing after Cancel.
+It prints nothing after Cancel.
 
 </details>
 
@@ -251,12 +271,8 @@ Prints the folder people pick, or nothing after Cancel.
 
 `openspot cache get <name>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the value your spot keeps as `<name>`, and runs its filler when it's missing or old.
-
-- The filler is the word `openspot.cache.<name>`, which runs in the background, one run at a time.
-- Nothing runs on a clock, so a cache that no one reads never fills.
+When the value is missing or old, its filler runs: the word `openspot.cache.<name>`, in the background, one run at a
+time. Nothing runs on a clock, so a cache that no one reads never fills.
 
 </details>
 
@@ -267,9 +283,7 @@ Prints the value your spot keeps as `<name>`, and runs its filler when it's miss
 
 `openspot cache age <name>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Prints the seconds since your spot kept `<name>`, or nothing.
+It prints nothing when the value isn't there.
 
 </details>
 
@@ -280,30 +294,26 @@ Prints the seconds since your spot kept `<name>`, or nothing.
 
 `openspot cache set <name>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Keeps stdin as `<name>`. When the value changed, Openspot asks your spot again for the panel's search, shows its
-open sheet again, shows its card again while the open panel holds it, and reads the rows of its [`[item]` settings](spot-toml.md#item-the-rows-your-spot-gives) again.
+When the value changed, Openspot asks your spot again for the panel's search, its open sheet, its card while the open
+panel holds it, and the rows of its [`[item]` settings](spot-toml.md#item-the-rows-your-spot-gives).
 
 - A spot keeps 16 MB at most.
-- The cache lives in Openspot's caches folder and lasts through a restart. Openspot may drop it from memory when the
-  Mac runs low, and macOS may clear the folder.
+- The cache lasts through a restart. Openspot may drop it from memory when the Mac runs low, and macOS may clear its
+  folder.
 
 </details>
 
 <details>
-<summary><code>timer add</code> — Runs an action at a time.</summary>
+<summary><code>timer add</code> — Runs an action of your spot at a time.</summary>
 
 ## timer add
 
 `openspot timer add <time> <action> [<name>=<value>...]`
 
-Needs `timer`. Works in a read. Any spot can run it.
+The time is in ISO 8601, or `someday`. It prints the timer's id.
+[Run once, at a time](../react/on-a-schedule.md#run-once-at-a-time) shows it at work.
 
-Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the timer's id.
-
-- A spot holds 1,000 timers at most, and the inputs of each hold 4 KB at most.
-- [Run once, at a time](../react/on-a-schedule.md#run-once-at-a-time) shows it at work.
+- A spot holds 1,000 timers at most, each with 4 KB of inputs at most.
 
 </details>
 
@@ -314,10 +324,7 @@ Runs an action of your spot at an ISO 8601 time, or `someday`, and prints the ti
 
 `openspot timer list`
 
-Needs `timer`. Works in a read. Any spot can run it.
-
-Prints an item for each timer of your spot: its id, its action as the title, its time in `at`, and each input as
-`input.<name>`.
+Each is an item: its id, its action as the title, its time in `at`, and each input as `input.<name>`.
 
 </details>
 
@@ -328,10 +335,6 @@ Prints an item for each timer of your spot: its id, its action as the title, its
 
 `openspot timer remove <id>`
 
-Needs `timer`. Works in a read. Any spot can run it.
-
-Removes a timer of your spot.
-
 </details>
 
 <details>
@@ -341,24 +344,30 @@ Removes a timer of your spot.
 
 `openspot timeline add [<key>=<value>...]`
 
-Needs `timeline`. Works in a read. Any spot can run it.
+It prints the entry's id. The entry comes as words or as lines on stdin. [Keep a timeline](../remember/timeline.md)
+shows it at work.
 
-Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its id.
+| Key                          | Holds                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `text=`, `url=`, `file=`     | The one value of the entry, with `file=` once for each file. Without one, it adds nothing.      |
+| `title=`, `detail=`, `icon=` | What draws the entry.                                                                           |
+| `app=`                       | The bundle ID of the app it came from.                                                          |
+| `key=`                       | A name. An add with the same key moves that entry to the top with the new value.                |
+| `tag=`                       | A tag, once for each tag.                                                                       |
+| `at=`                        | A past time in ISO 8601, in place of now.                                                       |
+| `picture=`                   | A picture of up to 25 MB, kept encrypted, which [`timeline picture`](#timeline-picture) prints. |
+| `keep=`                      | How long the entry stays, such as `1h` or `90d`: 30 days by default.                            |
 
-- An entry holds one value: `text=`, `url=`, or `file=` once for each file. The command takes it as words or as lines
-  on stdin, and adds nothing without one.
-- `title=`, `detail=` and `icon=` draw the entry, and `app=` names the bundle ID of the app it came from.
-- `key=` names the entry. An add with the same key moves that entry to the top with the new value.
-- `tag=` adds a tag, once for each tag.
-- `at=` sets a past time in ISO 8601. Without it, the entry takes the time of the add.
-- `picture=` keeps a picture of up to 25 MB with the entry, encrypted, such as a preview of what it holds. `timeline list`
-  prints `picture=true`, and [timeline picture](#timeline-picture) prints the picture.
-- `keep=` ends the entry after a span, such as `keep=1h` or `keep=90d`. With none, it ends after 30 days.
 - A text that is a secret, such as an API key, a token, a card number, an IBAN or a private key, lasts an hour.
   `timeline list` prints it masked with `secret=true`, a search never finds it, and `timeline get` prints it whole.
-- A [peek](../show/peek.md) on stdin after the value is kept with the entry, with a copy of each picture;
+- A [peek](../show/peek.md) on stdin after the value is kept with the entry, with a copy of each picture.
   [Who may call](spot-toml.md#who-may-call) says which buttons it keeps. By default, a peek over 8 KB fails, and the
   entry is kept without it.
+- By default, a file of up to 25 MB on the disk of your home folder is kept as a copy, whose path `file=` then names. A
+  larger file, a folder, or a file on another disk keeps only its path.
+- The timeline holds 2 GB by default, and past that its oldest entries go first.
+- Openspot encrypts each entry and its peek with a key in this Mac's Keychain. A long text and a kept file stay as they
+  are, since spots read them by their path.
 
 </details>
 
@@ -369,9 +378,7 @@ Adds an [entry](../remember/timeline.md) to your spot's timeline and prints its 
 
 `openspot timeline get <id>`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Prints the whole value of an entry: its text, its link, or a line for each file.
+It prints the text, the link, or the path of each file on a line.
 
 </details>
 
@@ -380,15 +387,40 @@ Prints the whole value of an entry: its text, its link, or a line for each file.
 
 ## timeline list
 
-`openspot timeline list [--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n]`
+`openspot timeline list [--spot <id>] [--all] [--about <id>] [--within <age>] [--search <words>] [--order newest|oldest] [--after <id>] [--limit <n>]`
 
-Needs `timeline`. Works in a read. Any spot can run it.
+```sh
+openspot timeline list --search "since:7d tag:work" --limit 5
+```
 
-Prints an item for each entry of your spot's timeline, newest first.
+| Flag                        | Does                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `--within 1d`               | Keeps the entries of the last day.                                           |
+| `--search cafe`             | Keeps the entries that hold each word, the best match first inside each day. |
+| `--order oldest`            | Lists the oldest first, also with a search.                                  |
+| `--limit 5`, `--after <id>` | Lists the first five, or the ones after that entry, for a next page.         |
+| `--about <id>`              | Keeps the entries about a spot, as the word `spot:<id>` does.                |
+| `--spot <id>`, `--all`      | Reads the timeline of another spot, or every timeline. Both need `spots`.    |
 
-- Each item holds its `kind` and its kept peek.
+The words of `--search` take the place of flags:
+
+| Word                                                    | Keeps                                                                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spot:notes`                                            | The entries of one spot.                                                                                                                          |
+| `since:7d`, `since:today`                               | The entries of the age.                                                                                                                           |
+| `sort:oldest`                                           | Every entry in that order.                                                                                                                        |
+| `tag:work`, `-tag:work`                                 | The entries of a tag, or every entry without it.                                                                                                  |
+| `is:session`                                            | The sessions, as `tag:session` does.                                                                                                              |
+| `on:2026-11-26`, `on:2026-11-26-morning`, `on:2026-W48` | The entries of a day, a part of a day, or a week. The night starts at 0:00, the morning at 5:00, the afternoon at 12:00 and the evening at 17:00. |
+
+- Each word is read as the start of its value while no space follows the last word. A word that can't be right yet is
+  left out.
+- Each item holds the entry's `kind`, `what` it holds, such as `3 lines`, `look`, the icon to show, `picture=true` when
+  it has a picture, and its kept peek.
+- By default, a text of more than 16 KB prints its first 16 KB.
+- A failed run of a spot has the tag `failure`, and lists only under `tag:failure` or `spot:<id>` of its spot. A
+  [session](commands-panel.md#session-open) lists only under `is:session`, `tag:session` or `spot:openspot`.
 - While a spot that read a timeline has its sheet open, another spot's add to that timeline runs its `show` again.
-- [The timeline guide](timeline-and-sessions.md) tells what each flag and search word does.
 
 </details>
 
@@ -399,9 +431,7 @@ Prints an item for each entry of your spot's timeline, newest first.
 
 `openspot timeline forget <id>`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Takes an entry out.
+`timeline restore` brings it back.
 
 </details>
 
@@ -412,10 +442,6 @@ Takes an entry out.
 
 `openspot timeline restore <id>`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Brings back an entry that `timeline forget` took out, within 10 minutes.
-
 </details>
 
 <details>
@@ -425,11 +451,8 @@ Brings back an entry that `timeline forget` took out, within 10 minutes.
 
 `openspot timeline tag <id> <tag>`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Adds a tag to an entry, such as `work`, which `tag:work` finds.
-
-- `failure` and `session` are Openspot's, and fail with exit code 2.
+A tag, such as `work`, only marks the entry for a search, so it ends with the others. `failure` and `session` are
+Openspot's, and fail with exit code 2.
 
 </details>
 
@@ -440,9 +463,7 @@ Adds a tag to an entry, such as `work`, which `tag:work` finds.
 
 `openspot timeline untag <id> <tag>`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Takes a tag away from an entry.
+`failure` and `session` fail as in `timeline tag`.
 
 </details>
 
@@ -453,9 +474,7 @@ Takes a tag away from an entry.
 
 `openspot timeline pause <age>`
 
-Needs `timeline`. Works in a read. Only you can run it.
-
-Adds nothing to any timeline for the age, such as `1h`.
+The age is such as `1h`. It covers every timeline.
 
 </details>
 
@@ -466,10 +485,6 @@ Adds nothing to any timeline for the age, such as `1h`.
 
 `openspot timeline resume`
 
-Needs `timeline`. Works in a read. Only you can run it.
-
-Ends a pause of the timeline.
-
 </details>
 
 <details>
@@ -479,10 +494,8 @@ Ends a pause of the timeline.
 
 `openspot timeline picture <id> [file | -] [--add]`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Writes the picture of an entry to the file, or to stdout with `-`. With `--add`, it keeps the picture on stdin with an
-entry of your own spot instead, such as one that `openspot screen shot window:front -` printed.
+It writes the picture to the file, or to stdout with `-`. `--add` keeps the picture on stdin with an entry of your own
+spot instead, such as one that `openspot screen shot window:front -` printed.
 
 </details>
 
@@ -491,13 +504,10 @@ entry of your own spot instead, such as one that `openspot screen shot window:fr
 
 ## timeline open
 
-`openspot timeline open [--spot id]`
+`openspot timeline open [--spot <id>]`
 
-Needs `timeline`. Fails in a read. Any spot can run it.
-
-Opens the window of the Timeline: what your spots kept over the last week, newest first, with a preview of each entry.
-`--spot` shows only that spot's entries, as `⌘Y` on its card does. `↑` and `↓` step through the entries, and Return
-copies the selected ones.
+It shows what your spots kept over the last week, newest first, with a preview of each. `--spot` shows only that spot's
+entries, as `⌘Y` on its card does.
 
 </details>
 
@@ -508,10 +518,9 @@ copies the selected ones.
 
 `openspot timeline lock`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Locks every timeline at once. While it's locked, `timeline list` and `timeline get` fail with exit code 3, and
-`timeline add` still adds. Openspot also locks it at launch and after 15 minutes with no read.
+It locks every timeline at once. Then `timeline list` and `timeline get` fail with exit code 3, and `timeline add` still
+adds. Openspot also locks it at launch and after 15 minutes with no read. A sheet can show a row whose Return runs
+`timeline unlock`; see [Handle a locked Timeline](../remember/timeline.md#handle-a-locked-timeline).
 
 </details>
 
@@ -522,10 +531,8 @@ Locks every timeline at once. While it's locked, `timeline list` and `timeline g
 
 `openspot timeline unlock`
 
-Needs `timeline`. Works in a read. Any spot can run it.
-
-Asks for Touch ID or your login password, then unlocks every timeline for 15 minutes from its last read. Each sheet that
-reads a timeline shows again.
+It asks for Touch ID or your login password, and unlocks every timeline for 15 minutes from its last read. Each sheet
+that reads a timeline shows again.
 
 </details>
 
@@ -536,10 +543,60 @@ reads a timeline shows again.
 
 `openspot timeline delete <age> [--spot <id>]`
 
-Needs `timeline`. Works in a read. Only you can run it.
+It deletes each entry newer than the age, such as `15m`, with its files, and prints how many went. `--spot` deletes only
+the entries of one spot.
 
-Deletes each entry newer than the age, such as `15m`, with its files, and prints how many went. `--spot` deletes only the
-entries of one spot. A deleted entry doesn't come back, so the Timeline's Delete the Last 15 Minutes waits behind a toast
-first.
+</details>
+
+<details>
+<summary><code>channel list</code> — Lists your channels.</summary>
+
+## channel list
+
+`openspot channel list`
+
+Each is an item, whose id is its address, with `title`, `web`, the address to send to, and `keep`, how many seconds a
+message waits. A spot sees only the channels that people picked for it.
+
+</details>
+
+<details>
+<summary><code>channel add</code> — Adds a channel.</summary>
+
+## channel add
+
+`openspot channel add <name> [--keep <age>]`
+
+It makes the channel on the server and prints it as `channel list` does. `--keep` takes 1 minute to 7 days, such as
+`10m`. Without it, a message waits for a day.
+
+</details>
+
+<details>
+<summary><code>channel remove</code> — Removes a channel.</summary>
+
+## channel remove
+
+`openspot channel remove <channel>`
+
+Its address stops, what waits there goes, and each spot that took it loses it.
+
+</details>
+
+<details>
+<summary><code>channel answer</code> — Answers a message.</summary>
+
+## channel answer
+
+`openspot channel answer <message> [--version <version>] [--text <words>] [--quiet]`
+
+The sender gets the text, or stdin without `--text`. [Answer a message](../connect/channels.md#answer-a-message) shows
+it at work.
+
+- A spot answers only a message of a channel that people picked for it.
+- `--version` is the `input.openspot.version` of the words you answer, so an answer to earlier words fails.
+- When the message has an answer, changed or is gone, it says why and ends with code 1. Otherwise Openspot keeps the
+  answer and sends it until it arrives, also after a restart.
+- When the answer comes too late, a notification says so, except with `--quiet`.
 
 </details>

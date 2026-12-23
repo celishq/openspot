@@ -13,9 +13,19 @@ struct Guide: Sendable {
     }
 
     private static func unfolded(_ text: String) -> String {
-        text.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { $0 != "<details>" && $0 != "</details>" && !($0.hasPrefix("<summary>") && $0.hasSuffix("</summary>")) }
-            .joined(separator: "\n")
+        var folded: (command: String, text: String)?
+        var lines: [String] = []
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) where line != "<details>" && line != "</details>" {
+            if line.hasPrefix("<summary>"), line.hasSuffix("</summary>") {
+                folded = CommandGists.summary(line)
+                continue
+            }
+            lines.append(line)
+            guard let gist = folded, line.hasPrefix("`openspot \(gist.command)") else { continue }
+            lines += ["", gist.text]
+            folded = nil
+        }
+        return lines.joined(separator: "\n")
     }
 
     func entry(of command: String) -> GuideTopic? {

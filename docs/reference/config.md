@@ -15,7 +15,7 @@ the file again when you save it.
 | `columns`         | The width of the panel: `4`, `6` or `8`.                                             |
 | `setup`           | The name of the setup in use.                                                        |
 | `search-order`    | The ids of the spots whose items come first in the search. `*` stands for every other spot. |
-| `registries`      | The domains that confirm a handle; see [Servers](#servers).                          |
+| `registries`      | More domains that confirm a handle; see [Servers](#servers).                         |
 | `channels-server` | The server that takes the messages of a new channel; see [Servers](#servers).        |
 
 The search order is this until you change it:
@@ -99,14 +99,14 @@ A line for a browser that Openspot already reads changes its family.
 
 Settings › Developer shows each server that Openspot reaches, and changes all of them but the default store.
 
-- `registries` confirm a handle, in order. A handle typed without a domain takes the first one.
+- `registries` confirm a handle, after the default, `openspot.sh`. A handle typed without a domain takes the default.
 - `[[stores]]` adds a store by its `relay` and its `blossom` server. With `default = true`, it replaces Openspot's own.
 - `channels-server` is an `https` address, or `http` on `localhost`. A channel stays on the server it was made on.
 - `[[servers]]` is a spot server: its `host`, and `authorize = true` when its reads are authorized as you.
   [`server add`](commands-spots.md#server-add) writes it.
 
 ```toml
-registries = ["openspot.sh"]
+registries = ["handles.example.com"]
 
 [[stores]]
 relay = "wss://relay.example.com"

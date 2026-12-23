@@ -17,11 +17,11 @@ enum TimelineCall: NounCall {
 
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
     private static let notes = ["title", "detail", "app", "icon", "key", "at", "tag", "keep", "picture"]
-    private static let listForm = "[--spot id] [--all] [--about id] [--within age] [--search words] [--order newest|oldest] [--after id] [--limit n]"
+    private static let listForm = "[--spot <id>] [--all] [--about <id>] [--within <age>] [--search <words>] [--order newest|oldest] [--after <id>] [--limit <n>]"
 
-    static let noun = CommandNoun("timeline", guide: "timeline-and-sessions", verbs: [
+    static let noun = CommandNoun("timeline", verbs: [
         CommandVerb(
-            "add", "[input...]",
+            "add", "[<key>=<value>...]",
             rule: CallRule(use: .timeline, used: "added to its timeline")
         ) { Self.add($0.rest) },
         CommandVerb(
@@ -47,13 +47,13 @@ enum TimelineCall: NounCall {
             guard let fit = words.fit, (1...2).contains(fit.rest.count), !fit.has("--add") || fit.rest.count == 1 else { return nil }
             return Self.picture(fit.rest[0], to: fit.rest.dropFirst().first, isAdd: fit.has("--add"))
         },
-        CommandVerb("open", "[--spot id]", rule: CallRule(use: .timeline, used: "opened the Timeline", inShow: .changes("opens the Timeline"))) { words in
+        CommandVerb("open", "[--spot <id>]", rule: CallRule(use: .timeline, used: "opened the Timeline", inShow: .changes("opens the Timeline"))) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }
             return Self.open(spot: fit.value(CallWords.spotWord))
         },
         CommandVerb("lock", "", rule: CallRule(use: .timeline, used: "locked the timeline")) { $0.none ? Self.lock : nil },
         CommandVerb("unlock", "", rule: CallRule(use: .timeline, used: "unlocked the timeline")) { $0.none ? Self.unlock : nil },
-        CommandVerb("delete", "<age> [--spot id]", rule: CallRule(use: .timeline, used: "deleted from the timeline", onlyPerson: Self.personOnly)) { words in
+        CommandVerb("delete", "<age> [--spot <id>]", rule: CallRule(use: .timeline, used: "deleted from the timeline", onlyPerson: Self.personOnly)) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             return Self.delete(since: fit.rest[0], spot: fit.value(CallWords.spotWord))
         },

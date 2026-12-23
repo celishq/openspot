@@ -36,7 +36,7 @@ esac
 
 ## How it takes it
 
-Openspot matches an attachment and an action by the kind of value. A [taking action](../../GLOSSARY.md), one with a
+Openspot matches an attachment and an action by the kind of value. A taking action, one with a
 `title` and one required input of that kind, shows under the attachment. Its other inputs are optional. The type of the
 required input is one of:
 

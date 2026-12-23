@@ -24,6 +24,12 @@ ink = "#F8F8F2"
 accent = "#BD93F9"
 highlight = "#FF79C6"
 
+[light]
+background = "#FFFBEB"
+ink = "#1F1F1F"
+accent = "#644AC9"
+highlight = "#A3144D"
+
 [look]
 glass = "regular"
 backdrop = "tint"

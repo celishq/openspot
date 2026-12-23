@@ -19,11 +19,11 @@ public enum AccountCall: NounCall {
         CommandVerb("sign-out", "", rule: rule) { words in
             words.none ? Self.signOut : nil
         },
-        CommandVerb("sync", "on|off", rule: rule) { words in
+        CommandVerb("sync", "<on|off>", rule: rule) { words in
             words.one.flatMap { ["on": true, "off": false][$0] }.map(Self.sync)
         },
         CommandVerb(
-            "authorize", "[--method method] [--body file] <url>",
+            "authorize", "[--method <method>] [--body <file>] <url>",
             rule: CallRule(use: .network, used: "signed in as you")
         ) { words in
             guard let fit = words.fit, fit.rest.count == 1, let url = URL(string: fit.rest[0]) else { return nil }

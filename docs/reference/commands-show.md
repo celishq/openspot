@@ -16,6 +16,21 @@ openspot notify Saved.
 | `notify` | Shows and removes notifications.            |
 | `media`  | Plays live media.                           |
 
+## What each command needs
+
+| Command           | Use  | In a read | Who      |
+| ----------------- | ---- | --------- | -------- |
+| `route push`      | None | Fails     | Any spot |
+| `route back`      | None | Fails     | Any spot |
+| `route close`     | None | Fails     | Any spot |
+| `select`          | None | Works     | Any spot |
+| `spot open`       | None | Fails     | Any spot |
+| `spot push`       | None | Fails     | Any spot |
+| `spot pop`        | None | Fails     | Any spot |
+| `notify`          | None | Works     | Any spot |
+| `notify --remove` | None | Works     | Any spot |
+| `media play`      | None | Works     | Any spot |
+
 ## The sheet
 
 <details>
@@ -25,11 +40,7 @@ openspot notify Saved.
 
 `openspot route push <route> [--title <words>] [--replace] [--query <text>]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Pushes another sheet of your spot over the sheet.
-
-- `<route>` can be any name.
+- `<route>` is any name you choose.
 - `--replace` takes the place of the sheet that shows.
 - `--query` types the text in its field.
 
@@ -42,9 +53,7 @@ Pushes another sheet of your spot over the sheet.
 
 `openspot route back [--root]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Goes back one sheet, or with `--root` to the first.
+`--root` goes to the first.
 
 </details>
 
@@ -55,9 +64,7 @@ Goes back one sheet, or with `--root` to the first.
 
 `openspot route close`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Takes each sheet of your spot off, back to the sheet that opened it or to the panel.
+The sheet that opened it shows again, or the panel.
 
 </details>
 
@@ -68,9 +75,7 @@ Takes each sheet of your spot off, back to the sheet that opened it or to the pa
 
 `openspot select <item>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Selects an item of your sheet once your next frame shows. When the search hides the item, it clears the search.
+It takes effect once your next frame shows. When the search hides the item, it clears the search.
 
 </details>
 
@@ -81,11 +86,7 @@ Selects an item of your sheet once your next frame shows. When the search hides 
 
 `openspot spot open <id> [--select] [--query <text>]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Opens the panel on a spot, as a new flow.
-
-- `--select` only selects its card on the panel.
+- It starts a new flow. `--select` only selects the spot's card on the panel.
 - `--query` types the text in the field of its sheet, and `show` gets it as `input.openspot.query`.
 - An `openspot.spot.install` handler opens nothing while a sheet or a form shows.
 
@@ -98,9 +99,7 @@ Opens the panel on a spot, as a new flow.
 
 `openspot spot push <id> [page] [--replace] [--title <words>]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Pushes a spot, or a sheet of it, over the flow that shows, or opens the panel on it when no sheet shows.
+`page` names a sheet of the spot. When no sheet shows, it opens the panel on the spot.
 
 </details>
 
@@ -111,9 +110,7 @@ Pushes a spot, or a sheet of it, over the flow that shows, or opens the panel on
 
 `openspot spot pop <id> [--all]`
 
-Needs no use. Fails in a read. Any spot can run it.
-
-Goes back one sheet of a spot that shows, or with `--all` to its first sheet.
+`--all` goes to its first sheet.
 
 </details>
 
@@ -129,10 +126,8 @@ openspot notify --remove upload
 ```
 
 - It doesn't show for a card people can see.
-- By default, up to 20 wait in line, and the newest shows.
-- Each leaves 5 seconds after it shows.
-- While the pointer is over it, it stays, and its time starts again when the pointer leaves.
-- A click closes it.
+- The newest shows, and up to 20 wait in line.
+- It stays while the pointer is over it, and its time starts again when the pointer leaves. A click closes it.
 
 <details>
 <summary><code>notify</code> — Shows a notification.</summary>
@@ -141,25 +136,19 @@ openspot notify --remove upload
 
 `openspot notify [--work] [--action <name>] [--item <id>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
 
-Needs no use. Works in a read. Any spot can run it.
+| Flag               | Is                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `--id <id>`        | Its id. A later notification of your spot with the same id changes it in place.                              |
+| `--work`           | A spinner in place of the icon, until `--remove` or your spot's next notification, whatever its `--timeout`. |
+| `--action <name>`  | The action of your spot that a click runs, in place of opening your spot.                                    |
+| `--item <id>`      | What the action acts on, which it gets as `input.openspot.item`. Needs `--action`.                           |
+| `--detail <words>` | A second, quieter line. Without it, the first sentence is the title and the rest is the detail.              |
+| `--icon <icon>`    | An SF Symbol, an emoji, a [logo](logos.md) or an image file of your spot, in place of your spot's icon.      |
+| `--title <words>`  | The title, in place of the words at the end.                                                                 |
+| `--view <blocks>`  | [Blocks](blocks.md) to draw in place of the words.                                                           |
+| `--timeout <time>` | How long it stays, such as `90s` or `10m`: 5 seconds by default, and 24 hours at most.                       |
 
-Shows a notification of the words, or of your `--view`.
-
-| Flag               | Is                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `--id <id>`        | Its id. A later notification of your spot with the same id changes it in place.       |
-| `--work`           | A spinner in place of the icon, and no time limit.                                    |
-| `--action <name>`  | The action of your spot that a click runs, in place of opening your spot.             |
-| `--item <id>`      | What the action acts on, which it gets as `input.openspot.item`. Needs `--action`.    |
-| `--detail <words>` | A second, quieter line.                                                               |
-| `--icon <icon>`    | An SF Symbol, an emoji, a [logo](logos.md) or an image file of your spot, in place of your spot's icon.   |
-| `--title <words>`  | The title, in place of the words at the end.                                          |
-| `--view <blocks>`  | [Blocks](blocks.md) to draw in place of the words.                                    |
-| `--timeout <time>` | How long it stays, such as `90s` or `10m`, and 24 hours at most. It's 5 seconds by default. |
-
-- Put the flags before the words, which are the title.
-- With no `--detail`, the first sentence is the title and the rest is the detail.
-- `--work` lasts until `--remove` or your spot's next notification, whatever its `--timeout`.
+- Put the flags before the words.
 - A failure shows a warning sign in place of your spot's icon.
 
 </details>
@@ -175,11 +164,10 @@ max=100
 variant=ring
 ```
 
-- It may use your spot's [views](../further/views.md).
-- With no words and no `--view`, `notify` draws the [frame](blocks.md) on stdin. Its head takes `title`, `detail`, `icon` and
-  `class`, and a flag wins over its key.
+- It may use your spot's [views](../further/views.md), and a `notification:` class applies only there.
+- With no words and no `--view`, `notify` draws the [frame](blocks.md) on stdin. Its head takes `title`, `detail`,
+  `icon` and `class`, and a flag wins over its key.
 - A button in it does nothing, because a click on the notification is one act.
-- A `notification:` class applies only there.
 
 <details>
 <summary><code>notify --remove</code> — Takes a notification away.</summary>
@@ -188,43 +176,48 @@ variant=ring
 
 `openspot notify --remove <id>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Takes your notification with the id away.
-
 </details>
+
+### Write a message
+
+A notification or a failure line says what happened and what to do next, in one or two calm sentences.
+
+- The title says what happened, and the detail adds one fact or the next step.
+- Say what still worked, and the step that fixes the rest.
+- Put each key in backticks.
+- Keep it under 90 characters. A failure line of an attachment source shows in two lines at most.
+
+| Instead of                    | Write                                                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------------- |
+| `Oops! Something went wrong.` | `Openspot cannot find a screenshot.`                                                   |
+| `Error 1: osascript failed.`  | ``Copied, but Openspot cannot paste. Press `⌘V`, or allow Openspot in Accessibility.`` |
 
 ## Live media
 
 <details>
-<summary><code>media play</code> — Plays video on stdin as live media.</summary>
+<summary><code>media play</code> — Plays the video on stdin as live media.</summary>
 
 ### media play
 
 `openspot media play <name>`
 
-Needs no use. Works in a read. Any spot can run it.
-
-Plays the video on stdin, as it comes, as the live media `<name>`, in each view of your spot that draws `spot.media("<name>")`. Here, a spot
-shows the screen as it records:
+Each view of your spot that draws `spot.media("<name>")` shows the video as it comes. Here, a spot shows the screen as
+it records:
 
 ```sh norun
 openspot screen record start display - | openspot media play screen &
 ```
 
-- Stdin holds fragmented MP4, or PNG or JPEG pictures one after another. Openspot tells them apart by the first bytes.
-- Fragmented MP4 holds H.264 or HEVC video. `openspot screen record start display -` writes it, and so does ffmpeg with
-  `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof`. Openspot shows the first video track, and skips sound.
-- ffmpeg writes pictures with `-f image2pipe`, such as `-f image2pipe -c:v mjpeg`.
-- The view shows each picture of the video as it arrives, and skips one it has no time to draw. Give ffmpeg `-re`
-  to send a file at its own speed.
-- While no view of the media shows, Openspot doesn't read stdin, so the program that writes it waits. A view that
-  shows again starts at the last full picture of the video.
-- It ends when stdin ends or when your spot's run ends, and the view then shows nothing. Started with `&`, it's your
-  spot's job; see [How a run ends](protocol.md#how-a-run-ends).
-- A picture or a part of the video over 16 MB, video of another codec, or bytes of another kind end it with code 1.
-- A name has no dot and no slash. A new `media play` of a name ends the live media that played under it.
-- A spot plays 8 at once. One more ends with code 1.
-- It runs only in a run of a spot.
+- Stdin holds fragmented MP4 with H.264 or HEVC video, or PNG or JPEG pictures one after another. Openspot shows the
+  first video track, and skips sound.
+- ffmpeg writes the MP4 with `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof`, and pictures with
+  `-f image2pipe`, such as `-f image2pipe -c:v mjpeg`. `-re` sends a file at its own speed.
+- A view skips a picture it has no time to draw. While no view shows the media, Openspot doesn't read stdin, so the
+  program that writes it waits. A view that shows again starts at the last full picture.
+- It ends when stdin ends or your spot's run ends, and the view then shows nothing. With `&`, it's your spot's job; see
+  [How a run ends](protocol.md#how-a-run-ends).
+- A picture or a part of the video over 16 MB, video of another codec, or bytes of another kind end it with code 1. So
+  does a ninth live media of one spot.
+- A name has no dot and no slash. A new `media play` of a name ends the one before it.
 
 </details>
