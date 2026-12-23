@@ -92,7 +92,7 @@ extension SpotRun {
         ListShape(search: Self.search(of: lines, in: spot), perLine: lines.columns, hotkeys: lines.hotkeys, opensPeek: lines.opensPeek)
     }
 
-    static func search(of lines: Frame?, in spot: Spot) -> ItemSearch {
+    static func search(of lines: Frame?, in spot: Spot) -> SearchMode {
         spot.triggers.searchesSheet ? .script : lines?.search ?? .local
     }
 
@@ -232,7 +232,7 @@ extension SpotRun {
         editing
     }
 
-    private func newRows(_ items: [SpotItem], search: ItemSearch) async -> ItemList.Rows {
+    private func newRows(_ items: [SpotItem], search: SearchMode) async -> ItemList.Rows {
         let list = rows
         return await Task.detached(priority: .userInitiated) { list.ready(items, search: search) }.value
     }

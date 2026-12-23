@@ -268,7 +268,7 @@ public struct Frame: Equatable, Sendable {
         perLine != nil || parts.isEmpty
     }
 
-    public var search: ItemSearch {
+    public var search: SearchMode {
         !tree.isWritten || searchField != nil || root?.value(ViewNode.classKey) == nil ? .local : .off
     }
 
