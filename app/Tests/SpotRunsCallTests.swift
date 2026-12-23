@@ -316,6 +316,21 @@ final class SpotRunsCallTests: SpotRunsCase {
         try await wait("the failure") { fixes == ["Allow it. x-apple.systempreferences:pane"] }
     }
 
+    func testAPrintedErrorTellsThePersonWithTheLinkOfItsBlockAtAnyExitCode() async throws {
+        let answer = "error=Allow it.\\nlink=https://a.b/fix\\n"
+        for body in ["printf '\(answer)'", "printf '\(answer)'\nexit 1", "printf '\(answer)'\necho noise >&2\nexit 1", "printf '\(answer)---\\n'\necho noise >&2\nexit 1", "printf 'error=Allow it.\\n\\nlink=https://a.b/fix\\n'"] {
+            try script(toml: TestSpot.command, body)
+            let sheet = try sheet()
+            var fixes: [String] = []
+            sheet.onReport = { if case .toast(let note) = $0, note.kind == .failure { fixes.append(note.fix.map { "\(note.words) \($0)" } ?? note.words) } }
+
+            sheet.pressCard()
+
+            try await wait("the failure of \(body)") { !fixes.isEmpty }
+            XCTAssertEqual(fixes, ["Allow it. \(Fix.url(URL(string: "https://a.b/fix")!))"], body)
+        }
+    }
+
     func testWhatASheetPrintsDuringItsOpenMotionShowsWhenTheMotionEnds() async throws {
         runs.quit()
         runs = SpotRuns(opening: SheetOpening(motionLength: 30), stopPause: 0.2)

@@ -67,10 +67,10 @@ final class PipeTests: SpotRunsCase {
     }
 
     func testASwiftProgramThatStartsOpenspotAsItsPageShowsKeepsItsRun() async throws {
-        let shown = try XCTUnwrap(RepoDoc("docs/further/swift.md").fences.first { $0.language.hasPrefix("swift") && $0.text.contains("posix_spawnp") })
+        let shown = try String(contentsOf: Repo.root.appendingPathComponent("examples/shot.spot/sources/openspot.swift"), encoding: .utf8)
         try filter()
         let source = try temporaryFolder().appendingPathComponent("caller.swift")
-        try (shown.text + "let given = openspot([\"pipe\", \"in\"])\nexit(openspot([\"pipe\", \"out\"], input: given.output).status)\n").write(to: source, atomically: true, encoding: .utf8)
+        try (shown + "let given = openspot([\"pipe\", \"in\"])\nexit(openspot([\"pipe\", \"out\"], input: given.output).status)\n").write(to: source, atomically: true, encoding: .utf8)
         _ = try await ScriptProcess.output(url: URL(fileURLWithPath: "/usr/bin/swiftc"), arguments: [source.path, "-o", caller.path], limit: 300, base: TestEnvironment.values)
         try bytes.write(to: URL(fileURLWithPath: path("given")))
         try asker("'\(client.path)' run filter.swift < '\(path("given"))' > '\(path("out"))'")

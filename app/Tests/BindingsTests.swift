@@ -73,6 +73,17 @@ final class BindingsTests: SpotRunsCase {
         XCTAssertEqual(log("picker-log"), ["pick"])
     }
 
+    func testARunWhoseActionFailsGivesItsCallerTheMessageAndTheLink() async throws {
+        try script("picker", toml: "[actions.pick]", "printf 'error=Allow it.\\nlink=https://a.b/fix\\n'")
+        try asker("run picker.pick")
+
+        try await press()
+
+        XCTAssertEqual(log("done"), ["1"])
+        XCTAssertEqual(log("errors"), ["Allow it."])
+        XCTAssertEqual(log("out"), ["link=https://a.b/fix"])
+    }
+
     func testARunWithAnInputThatTheActionDoesNotDeclareExits2AndCallsNothing() async throws {
         try picker()
         try asker("run picker.pick count=3")

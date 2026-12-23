@@ -5,44 +5,66 @@ final class CommandFactsTests: XCTestCase {
     private struct Entry {
         let page: String
         let command: String
-        let facts: String?
+        let form: String
+    }
+
+    private func pages() throws -> [RepoDoc] {
+        try RepoDoc.pages().filter { $0.path.hasPrefix("docs/reference/commands-") }
     }
 
     private func entries() throws -> [Entry] {
-        try RepoDoc.pages().filter { $0.path.hasPrefix("docs/reference/commands-") }.flatMap { doc -> [Entry] in
-            let found = RepoDoc.matches(#"(?m)^#{2,3} ([^\n]+)\n\n`openspot [^`\n]*`\n\n([^\n]*)"#, in: doc.text).map { match in
-                Entry(page: doc.path, command: match[1], facts: match[2].hasPrefix("Needs ") ? match[2] : nil)
-            }
-            return found.contains { $0.facts != nil } ? found : []
+        try pages().flatMap { doc in
+            RepoDoc.matches(#"(?m)^#{2,3} ([^\n]+)\n\n`openspot ([^`\n]*)`$"#, in: doc.text).map { Entry(page: doc.path, command: $0[1], form: $0[2]) }
         }
     }
 
-    private func rule(of command: String) -> CallRule? {
-        let words = command.split(separator: " ").map(String.init)
-        for count in stride(from: words.count, to: 0, by: -1) {
-            for noun in CommandNoun.all {
-                for verb in noun.verbs where [noun.name] + verb.words == Array(words.prefix(count)) {
-                    return verb.rule
-                }
-            }
+    private func rows() throws -> [String] {
+        try pages().flatMap { doc in
+            let tables = Guide.tables(in: doc.text).map { $0.map(cells) }.filter { $0.first == ["Command", "Use", "In a read", "Who"] }
+            XCTAssertEqual(tables.count, 1, "\(doc.path) needs one table of its commands")
+            return tables.flatMap { $0.dropFirst(2) }.map { "\(doc.path): \($0.joined(separator: " | "))" }
         }
-        return nil
     }
 
-    func testAtLeastOneCommandPageStatesTheFactsOfEachCommand() throws {
-        XCTAssertFalse(try entries().isEmpty)
+    private func cells(_ row: String) -> [String] {
+        row.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    func testTheFactsOfEachCommandSayTheUseTheReadAndWhoAsTheCodeDoes() throws {
-        for entry in try entries() {
-            guard let rule = rule(of: entry.command) else {
-                XCTFail("\(entry.page) names \(entry.command), which is no verb")
-                continue
-            }
-            let use = rule.use.map { "Needs `\($0.rawValue)`." } ?? "Needs no use."
-            let read = rule.inShow == .free ? "Works in a read." : "Fails in a read."
-            let who = rule.onlyPerson == nil ? "Any spot can run it." : "Only you can run it."
-            XCTAssertEqual(entry.facts, [use, read, who].joined(separator: " "), "\(entry.page): \(entry.command)")
+    private var verbs: [String: CommandVerb] {
+        Dictionary(uniqueKeysWithValues: CommandNoun.all.flatMap { noun in noun.shown.map { (([noun.name] + $0.words).joined(separator: " "), $0) } })
+    }
+
+    func testTheTableOfEachPageSaysWhatTheCodeDoesOfEachCommandOnIt() throws {
+        let verbs = self.verbs
+        let expected = try entries().map { entry in
+            let facts = CommandFacts(try XCTUnwrap(verbs[entry.command], "\(entry.page) names \(entry.command), which is no command"))
+            let use = facts.use.map { "`\($0.rawValue)`" } ?? "None"
+            return "\(entry.page): \(["`\(entry.command)`", use, facts.read.rawValue, facts.who.rawValue].joined(separator: " | "))"
         }
+        let rows = try self.rows()
+
+        XCTAssertEqual(rows.filter { !expected.contains($0) }, [], "The code says otherwise")
+        XCTAssertEqual(expected.filter { !rows.contains($0) }, [], "No table has this row")
+        XCTAssertEqual(rows.count, Set(rows).count)
+    }
+
+    func testEachCommandHasOneEntryWithItsFormOfTheCode() throws {
+        let documented = try entries().map { "openspot \($0.form)" }
+        let forms = verbs.map { name, verb in (["openspot", name] + (verb.form.isEmpty ? [] : [verb.form])).joined(separator: " ") }
+
+        XCTAssertGreaterThan(forms.count, 150)
+        XCTAssertEqual(documented.sorted(), forms.sorted())
+    }
+
+    func testOnlyTheSpotsOfOpenspotRunACommandThatReachesTheAccountKey() throws {
+        let verbs = self.verbs
+
+        XCTAssertEqual(try ["account new", "state forget", "account show"].map { CommandFacts(try XCTUnwrap(verbs[$0])).who }, [.openspot, .you, .spots])
+    }
+
+    func testACommandThatOnlyWorksDryInAReadSaysSo() throws {
+        let add = CommandFacts(try XCTUnwrap(verbs["calendar add"]))
+
+        XCTAssertEqual(add.line, "Needs `calendar`. Works in a read only with `--dry-run`. Any spot can run it.")
     }
 }

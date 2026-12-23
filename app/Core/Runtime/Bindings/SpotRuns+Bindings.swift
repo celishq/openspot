@@ -6,7 +6,7 @@ extension SpotRuns {
         let binding = run.binding
         let name = run.action
         guard let spotRun = byID[binding.spot] else {
-            return .failed("\(spot.name) binds \(binding.name) to the spot \(binding.spot), which is not installed. Install \(binding.spot), or remove \(binding.name) from the [bindings] of its spot.toml.")
+            return .failed(.fault("\(spot.name) binds \(binding.name) to the spot \(binding.spot), which is not installed. Install \(binding.spot), or remove \(binding.name) from the [bindings] of its spot.toml."))
         }
         let bound = spotRun.spot
         if let refusal = Self.join(of: spot, and: bound) { return .refused(refusal) }
@@ -50,7 +50,7 @@ extension SpotRuns {
         do {
             frame = try await spotRun.answer(to: Message(name, inputs: inputs), key: "run:\(UUID().uuidString)", chain: chain, isPressed: call?.isByPerson ?? false, pipe: pipe)
         } catch {
-            return .failed(Self.reason(error))
+            return .failed(error as? SpotError ?? .fault(Self.reason(error)))
         }
         guard let frame else { return .unanswered("\(run.name) stopped before it answered.") }
         if frame.isOut { return pipe?.output == nil ? .values(frame.outputs) : .piped(frame.outputs) }
@@ -59,7 +59,7 @@ extension SpotRuns {
                 let handler = call?.handler ?? "a handler"
                 return .refused("\(run.name) answers with a view, which needs the person, and \(spot.name) runs \(handler) with no press. Send a notification or open a float instead.")
             }
-            guard let app else { return .failed("\(run.name) answers with a view, and no app shows it.") }
+            guard let app else { return .failed(.fault("\(run.name) answers with a view, and no app shows it.")) }
             return await push(frame, of: spotRun, for: action, from: spot, app: app)
         }
         guard action.valueOutputs.isEmpty else { return .unanswered("\(run.name) answered with no values.") }
@@ -72,7 +72,7 @@ extension SpotRuns {
         let end = await withCheckedContinuation { waiting in
             pushed.wait(for: id, action: action, waiting)
             Task { [weak self] in
-                if await !app.ask(id, from: spot.id, title: frame.root?.value(RootKey.title)) { self?.pushed.end(id, .failed("Openspot cannot show \(run.spot.name).")) }
+                if await !app.ask(id, from: spot.id, title: frame.root?.value(RootKey.title)) { self?.pushed.end(id, .failed(.fault("Openspot cannot show \(run.spot.name)."))) }
             }
         }
         run.release()

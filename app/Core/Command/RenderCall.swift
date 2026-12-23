@@ -13,7 +13,7 @@ public enum RenderCall: NounCall {
     private static let rule = CallRule(flags: .ownProcess)
 
     static let noun = CommandNoun("render", verbs: [
-        CommandVerb("sheet", "[--view file] <file.png>", rule: rule) { words in
+        CommandVerb("sheet", "[--view <file>] <file.png>", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1, !fit.rest[0].hasPrefix("-") else { return nil }
             return Self.sheet(fit.rest[0], view: fit.value("--view"))
         },
@@ -27,7 +27,7 @@ public enum RenderCall: NounCall {
             guard size != .some(nil) else { return nil }
             return Self.spot(id: fit.rest[0], size: size ?? nil, sample: fit.value("--sample"), path: fit.rest[1], isLight: fit.has("--light"))
         },
-        CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <text>] [--hold] [--light] <file.png>", rule: rule) { words in
+        CommandVerb("panel", "[--arrange] [--at <id>] [--view <view>] [--group <grouping>] [--tab <tab>] [--hide-pane] [--hide-list] [--menu-at <x,y>] [--actions-at <x,y>] [--drag <id,x,y>] [--from <x,y>] [--place <place>] [--fold <groups>] [--point <row,column>] [--zoom <zoom>] [--smallest] [--search <query>] [--hold] [--light] <file.png>", rule: rule) { words in
             guard let fit = words.fit, fit.rest.count == 1 else { return nil }
             guard !(fit.has("--arrange") && fit.has("--hold")) else { return nil }
             let arranging: ArrangeMode? = fit.has("--arrange") ? .hub : fit.has("--hold") ? .quick : nil

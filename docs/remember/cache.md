@@ -3,67 +3,7 @@
 Some values take a while to get but don't change often, such as a page from the web. A cache keeps a copy, so your spot
 answers at once, and gets a fresh copy in the background once the old one is too old.
 
-The examples on this page come from Quote, a spot that answers `quote` in the panel's search with a line it gets once a
-day. Each section shows only the lines it adds, and [the whole spot](#the-whole-spot) is at the end.
-
-![Quote's item in the panel's search, with the line it keeps for a day.](../images/keep-a-copy.png)
-
-## Read a cache
-
-Use a cache for a value that you can fetch again. Quote's `search` reads its line from its cache:
-
-```js part
-async search(input, env) {
-  if (input["openspot.query"] !== "quote") return
-  const line = await env.cache.get("line")
-  return { item: "quote", title: line ? line.value : "Getting a quote" }
-},
-```
-
-`await env.cache.get(name)` answers in the same turn of the key; see [env.cache](../reference/javascript-api.md#envcache). The first time
-people type `quote`, the cache is empty, so the item shows Getting a quote. The line replaces it as soon as it
-arrives.
-
-## Fill it when it gets old
-
-A filler gets the value. In `spot.toml`, `[on]` holds
-`"openspot.cache.line" = "1d"`, which names the filler of `line`, and the age after which it's old;
-[`[on]`](../reference/spot-toml.md#on) says how to write an age. When a read finds `line` missing or old, Openspot runs
-`openspot.cache.line`; [cache get](../reference/commands-keep.md#cache-get) says when a filler runs.
-
-## Keep a new value
-
-The filler ends by keeping what it got, with `await env.cache.set(name, value)`:
-
-```js part
-async "openspot.cache.line"(_, env) {
-  await env.cache.set("line", "Simple is better than complex.")
-},
-```
-
-When the value changed, Openspot runs your search again; see [cache set](../reference/commands-keep.md#cache-set). So
-set it in a filler, never in `search`, or `search` asks itself again and again.
-
-## Use a cache from a script
-
-In a language other than JavaScript, use the `openspot cache` commands. `set` takes the value on stdin:
-
-```sh
-openspot cache get line
-openspot cache age line
-```
-
-[What your spot keeps](../reference/commands-keep.md) lists each command.
-
-## Know what lasts
-
-A cache is a copy, which Openspot or macOS may drop; [cache set](../reference/commands-keep.md#cache-set) says where it
-lives and how much it holds. Keep what must last in [your data folder](data.md).
-
-## The whole spot
-
-<details>
-<summary>Quote</summary>
+Quote answers `quote` in the panel's search with a line it gets once a day.
 
 `quote.spot/spot.toml`:
 
@@ -92,10 +32,31 @@ export default {
 }
 ```
 
-</details>
+![Quote's item in the panel's search, with the line it keeps for a day.](../images/keep-a-copy.png)
+
+`"openspot.cache.line" = "1d"` names the filler of `line` and the age after which it's old. When a read finds `line` missing
+or old, Openspot runs the filler, and when the value changes, it runs your search again. So the first time, the item
+shows Getting a quote until the line arrives.
+
+Set a cache in its filler, never in `search`, or `search` asks itself again and again.
+
+## Use a cache from a script
+
+In a language other than JavaScript, use the `openspot cache` commands:
+
+```sh
+openspot cache get line
+openspot cache age line
+```
+
+[cache get](../reference/commands-keep.md#cache-get) says when a filler runs, and
+[cache set](../reference/commands-keep.md#cache-set), which takes the value on stdin, how much a cache holds.
+
+## Know what lasts
+
+Openspot or macOS may drop a cache. Keep what must last in [your data folder](data.md).
 
 ## See also
 
-- [Keep your own data](data.md) keeps what must last.
-- [Write it in JavaScript](../further/javascript.md) lists what `env` holds.
+- [Write it in JavaScript](../further/javascript.md) shows a spot that runs inside Openspot.
 - [Fetch from the web](../connect/the-web.md) gets a value to keep.

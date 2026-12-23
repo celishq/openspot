@@ -7,9 +7,9 @@ enum BluetoothCall: NounCall {
 
     private static let read = "read a Bluetooth device"
 
-    static let noun = CommandNoun("bluetooth", guide: "bluetooth", verbs: [
+    static let noun = CommandNoun("bluetooth", verbs: [
         CommandVerb(
-            "devices", "[--service uuid]... [--for seconds] [--json]",
+            "devices", "[--service <uuid>]... [--for <seconds>] [--json]",
             rule: CallRule(use: .bluetooth, used: read, flags: .needsApp, needs: [.bluetooth])
         ) { words in
             guard let fit = words.fit, fit.rest.isEmpty else { return nil }

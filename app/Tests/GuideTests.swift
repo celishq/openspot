@@ -32,7 +32,7 @@ final class GuideTests: XCTestCase {
 
         XCTAssertTrue(map.output.contains("\nscreen-capture "), map.output)
         XCTAssertTrue(screen.output.hasPrefix("# Screen capture"), screen.output)
-        XCTAssertTrue(screen.output.contains("(S11)"))
+        XCTAssertTrue(screen.output.contains("Input Monitoring"), screen.output)
     }
 
     func testTheHelpOfANounWithNoGuideFilePrintsItsVerbs() async throws {
@@ -83,8 +83,7 @@ final class GuideTests: XCTestCase {
         let notify = try await answer(["help", "notify"])
         let run = try await answer(["help", "run"])
 
-        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>] [--secret]`\n"), copy.output)
-        XCTAssertTrue(copy.output.contains("Copies the file as Finder does"), copy.output)
+        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>] [--secret]`\n\nNeeds `clipboard`. Fails in a read. Any spot can run it.\n\nCopies a file, words or stdin.\n\nIt copies the file as Finder does"), copy.output)
         XCTAssertFalse(copy.output.contains("clipboard paste"), copy.output)
         XCTAssertEqual(flag.output, copy.output)
         XCTAssertTrue(run.output.hasPrefix("### run\n\n`openspot run "), run.output)
@@ -96,7 +95,6 @@ final class GuideTests: XCTestCase {
 
         XCTAssertTrue(reminders.output.hasPrefix("Usage: openspot reminders <verb>\n\n  due "), reminders.output)
         XCTAssertTrue(reminders.output.hasSuffix("Run `openspot guide calendar-and-reminders` for its page.\n"), reminders.output)
-        XCTAssertFalse(reminders.output.contains("(E9)"))
     }
 
     func testHelpAsJSONGivesEachVerbItsGistAndPage() async throws {
@@ -106,13 +104,19 @@ final class GuideTests: XCTestCase {
 
         XCTAssertEqual(copy?["about"] as? String, "Copies a file, words or stdin.")
         XCTAssertEqual(copy?["group"] as? String, "What people work on")
-        XCTAssertEqual(copy?["form"] as? String, "[file] [--text text] [--secret]")
+        XCTAssertEqual(copy?["form"] as? String, "[file] [--text <words>] [--secret]")
     }
 
     func testTheGuidePrintsAFoldAsItsTextWithNoTagAndNoSummary() {
         let guide = Guide(text: "# Page\n\n<details>\n<summary><code>spot allow</code> — Lets a spot use more.</summary>\n\n### spot allow\n\nLets a spot use more.\n\n</details>\n")
 
         XCTAssertEqual(guide.text, "# Page\n\n\n### spot allow\n\nLets a spot use more.\n\n")
+    }
+
+    func testTheGuidePrintsTheGistOfACommandUnderItsForm() {
+        let guide = Guide(text: "# Page\n\n<details>\n<summary><code>file read</code> — Prints a file.</summary>\n\n## file read\n\n`openspot file read <path>`\n\n[Paths](#page/paths) says more.\n\n</details>\n")
+
+        XCTAssertEqual(guide.entry(of: "file read")?.text, "## file read\n\n`openspot file read <path>`\n\nPrints a file.\n\nPaths (`openspot guide page/paths`) says more.\n")
     }
 
     func testTheGuideIsTheMapThenEachPageWithNoLinkToARepoFile() throws {

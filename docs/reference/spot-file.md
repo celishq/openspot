@@ -20,27 +20,14 @@ To check one, run `openspot spot verify`:
 openspot spot verify ~/Downloads/Cups.spot
 ```
 
-The file has these parts:
-
-| Part                                   | Holds                                         |
-| -------------------------------------- | --------------------------------------------- |
-| [The layout](#the-layout)              | The files of the spot and of its proof.       |
-| [Proof records](#proof-records)        | The account records and the releases.         |
-| [The chop](#the-chop)                  | The signer's chop and its files.              |
-| [The check](#the-check)                | What Openspot checks before it trusts a file. |
-| [Who owns the spot](#who-owns-the-spot) | The owner, its authors and a fork.           |
-| [What a share writes](#what-a-share-writes) | The release and the next version.        |
-
 ## The layout
 
 A `.spot` is a folder, or that folder zipped with its files at the top.
 
 - A `.zip` that holds one spot opens as a `.spot`. A zip of several spots is refused.
 - It installs into a folder named after the [`id`](spot-toml.md#id) of its `spot.toml`.
-- Openspot reads the files outside `.openspot/`.
-- They hold the program that [`build`](spot-toml.md#the-program) made, as a universal binary, and the `.view` file of
-  each view, so the spot runs on a Mac with no developer tools.
-- They also hold the source of the program and of each view.
+- The files outside `.openspot/` are the spot. They hold the program that [`build`](spot-toml.md#the-program) made and the
+  `.view` file of each view, each with its source.
 - When Openspot installs a `.spot`, it clears the quarantine of each program.
 
 ## Proof records
@@ -54,12 +41,12 @@ calls an event.
 
 ### Account record, kind 3060
 
-| Tag                        | Is                                                                   |
-| -------------------------- | -------------------------------------------------------------------- |
-| `["next", <hex>]`          | The sha256 of the next key's 32-byte public key. Required.           |
-| `["o", <account id>]`      | The account. Every record but the first has it.                      |
-| `["e", <id>, "", "prev"]`  | The account record before it. Every record but the first has it.    |
-| `["vouch", <release id>]`  | A release that an older key signed and the new key still stands by. |
+| Tag                        | On                    | Is                                                                  |
+| -------------------------- | --------------------- | ------------------------------------------------------------------- |
+| `["next", <hex>]`          | Every record          | The sha256 of the next key's 32-byte public key.                    |
+| `["o", <account id>]`      | All but the first     | The account.                                                        |
+| `["e", <id>, "", "prev"]`  | All but the first     | The account record before it.                                       |
+| `["vouch", <release id>]`  | A replacement of a key | A release that an older key signed and the new key still stands by. |
 
 - The account id is the `id` of the first account record, and it never changes.
 - Each later record is signed by the key that the one before named in `next`, so only the holder of the next key can
@@ -75,24 +62,24 @@ calls an event.
 
 ### Release, kind 30063
 
-| Tag                                                | Is                                                                    |
-| -------------------------------------------------- | --------------------------------------------------------------------- |
-| `["d", "<spot id>@<version>"]`                     | Required.                                                             |
-| `["i", <spot id>]`                                 | The `id` of `spot.toml`. Required.                                    |
-| `["version", <n>]`                                 | Its place in the chain: the first release is 1.                       |
-| `["o", <account id>]`                              | The account that signed it. Required.                                 |
-| `["handle", <handle>]`                             | The handle of the account when it signed, such as `tony@openspot.sh`. |
-| `["e", <id>, "", "parent"]`                        | The release before it. Every release but the first.                   |
-| `["chop", "sha256:<hex>"]`                         | The hash of the signer's `chop.json`.                                 |
-| `["author", <account id>]`                         | One for each account in [`[authors]`](spot-toml.md#authors).          |
-| `["file", <path>, "sha256:<hex>", <size>, <mode>]` | One for each file, with the mode `755` or `644`.                      |
+| Tag                                                | On                     | Is                                              |
+| -------------------------------------------------- | ---------------------- | ----------------------------------------------- |
+| `["d", "<spot id>@<version>"]`                     | Every release          | The spot and the version.                       |
+| `["i", <spot id>]`                                 | Every release          | The `id` of `spot.toml`.                        |
+| `["version", <n>]`                                 | Every release          | Its place in the chain: the first release is 1. |
+| `["o", <account id>]`                              | Every release          | The account that signed it.                     |
+| `["handle", <handle>]`                             | An account with a handle | The handle of the account when it signed, such as `tony@openspot.sh`. |
+| `["e", <id>, "", "parent"]`                        | All but the first      | The release before it.                          |
+| `["chop", "sha256:<hex>"]`                         | An account with a chop | The hash of the signer's `chop.json`.           |
+| `["author", <account id>]`                         | One for each author    | An account in [`[authors]`](spot-toml.md#authors). |
+| `["file", <path>, "sha256:<hex>", <size>, <mode>]` | One for each file      | The file, with the mode `755` or `644`.         |
 
 The content is the spot's `readme.md`.
 
 ## Handles and registries
 
-A handle names its registry, such as `alice@openspot.sh`. A handle typed without one takes the first registry in
-Settings › Developer › Handle registries, `openspot.sh` by default.
+A handle names its registry, such as `alice@openspot.sh`. A handle typed without one takes the default registry,
+`openspot.sh`. Settings › Developer › Handle registries lists it first, then [yours](config.md#servers).
 
 - Create Account claims the handle before it keeps the account. It sends the handle, the account's public record and a
   profile that its key signs.
@@ -109,6 +96,8 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
   `https://openspot.sh/.well-known/nostr.json?name=alice`. It confirms the handle when the answer names the current key
   of the signer's account and carries that account's public record.
 - Openspot keeps the last answer, so a handle reads the same when a registry is out of reach.
+- Signing in takes only the 12 words, not an nsec.
+- A handle that isn't confirmed shows the first six characters of the account's id, such as `@alice·k3j9ab`.
 - Signing in and changing a handle send nothing, but signing in asks each registry in the list for the account's handle
   and newest key, by its id.
 
@@ -124,6 +113,7 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - Each file is at most 125 KB. Openspot makes a larger picture smaller, and leaves out any other larger file.
 - Openspot shows a chop only when its blobs match the hashes its release names. Otherwise, it shows the mark made from
   the account id.
+- Adding a spot keeps the chop of each account in it, and never replaces a chop made on this Mac.
 
 ## The check
 
@@ -143,8 +133,8 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - A longer chain that follows the known one replaces it in `accounts/<id>/chain.jsonl`.
 - Of two chains that part after the same record, the one this Mac saw first stays, and a file that holds the other
   fails.
-- The app's tests check these rules against `app/Tests/Vectors/proof.jsonl`: an account that replaced its key, then a
-  fork by a second account.
+- To test a check of your own, take `app/Tests/Vectors/proof.jsonl`, an account that replaced its key and then a fork by a
+  second account, and `app/Tests/Vectors/authors.jsonl`, for [who owns the spot](#who-owns-the-spot).
 
 ## Who owns the spot
 
@@ -157,7 +147,6 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - Only the owner can remove the spot from the Store.
 - The Store refuses an author's version that doesn't follow its newest approved version. That stops an author the owner
   has removed.
-- The app's tests check these rules against `app/Tests/Vectors/authors.jsonl`.
 
 ## What a share writes
 
@@ -168,5 +157,5 @@ Settings › Developer › Handle registries, `openspot.sh` by default.
 - A copy that Keep Both gave a new id is shared under the id that its maker signed.
 - A share with no change copies the file with its signer's stamp, and asks for no account and no Touch ID. When you
   signed it and your chop changed since, the share adds the next version.
-- The file holds every earlier version, so it proves who made each one.
+- The file holds every earlier version, so it proves who made each one. The spot itself can't read the proof.
 - An install from the Store or an import needs the proof. A spot copied into a folder by hand doesn't install from it.

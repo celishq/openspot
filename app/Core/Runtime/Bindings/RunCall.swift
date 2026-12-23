@@ -68,7 +68,9 @@ enum RunCall: NounCall {
                 let output = out.map { name in values.filter { $0.key == name }.map { $0.value + "\n" }.joined() }
                 if case .piped = end { return CommandAnswer(output: output ?? "") }
                 return CommandAnswer(output: output ?? TextBlock(fields: [.init(key: RootKey.out, value: "")] + values.map { .init(key: $0.key, value: $0.value) }).text)
-            case .failed(let line), .refused(let line), .unanswered(let line):
+            case .failed(let error):
+                return CommandAnswer(failure: error, code: end.code)
+            case .refused(let line), .unanswered(let line):
                 return CommandAnswer(errors: line + "\n", code: end.code)
             case .cancelled:
                 return CommandAnswer(code: end.code)

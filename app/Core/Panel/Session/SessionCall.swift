@@ -6,7 +6,7 @@ enum SessionCall: NounCall {
 
     private static let panel = "moves the panel"
 
-    static let noun = CommandNoun("session", guide: "timeline-and-sessions", verbs: [
+    static let noun = CommandNoun("session", verbs: [
         CommandVerb("open", "<id>", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { $0.one.map(Self.open) },
         CommandVerb("back", "[steps]", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { Self.step($0, by: -1) },
         CommandVerb("forward", "[steps]", rule: CallRule(inShow: .changes(panel), flags: .needsApp)) { Self.step($0, by: 1) },

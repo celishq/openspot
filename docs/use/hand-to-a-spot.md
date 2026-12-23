@@ -1,81 +1,45 @@
 # Hand what you work on to a spot
 
-When you open the panel, what you're working on shows as attachments to the right of the search field.
+When you open the panel, what you're working on shows beside the search field, as an attachment. To hand it to a spot, press
+Tab, choose an action, and press Return.
 
-The attachments come from three spots. Nothing happens to them until you press Tab.
+Openspot reads nothing from the app in front until you press Tab.
 
-- Active App shows the app in front, and Tab reads what you work on there: the files you selected in Finder, the text
-  you selected, or else your browser's front tab.
-- Clipboard, once you turn it on, shows what you copied in the last 2 minutes, and the copy before it as a second attachment.
-- Files shows a new download, screenshot or file in a watched folder for 2 minutes. Its Settings choose the folders.
+## See what you can hand on
 
-To hand an attachment to a spot, press Tab, choose an action, and press Return.
+| Spot       | Its attachment                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| Active App | The files you selected in Finder, else the text you selected, else your browser's front tab. |
+| Clipboard  | What you copied in the last 2 minutes, once you [turn Clipboard on](find-what-you-copied.md). |
+| Files      | A download, a screenshot or a file that came to a watched folder in the last 2 minutes. Choose the folders in its Settings. |
 
-| Key        | Does                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------- |
-| Tab        | Opens the attachment's menu: its preview, then each action that takes it. Press Tab again for the next attachment. |
-| `⇧` Tab    | Goes to the attachment before.                                                        |
-| Return     | Runs the selected action with the attachment. Until you choose another action, it copies the attachment. |
-| `⌘` Return | Pastes the attachment into the app you were in.                                       |
-| `⌘,`       | Opens the Settings of the spot that gave the attachment.                              |
-| Esc        | Closes the menu and brings back the panel. A second Esc closes the panel.             |
+To hand on a file from Files or from the search, use its `⌘K` menu.
 
-- A right click or a force click on the attachments opens the same menu.
-- To filter the actions in the menu, type.
-- When your text starts with `/`, Tab completes the slash command instead.
-- An attachment shows only when a spot takes it.
+## Move through the attachments
 
-## Act on an attachment
+| Key        | Does                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| Tab, `⇧` Tab | Goes to the next attachment, or the one before.                    |
+| Return     | Runs the selected action. Until you choose one, it copies the attachment. |
+| `⌘` Return | Pastes the attachment into the app you were in.                      |
+| Esc        | Goes back to the panel.                                              |
 
-Each kind of attachment has its own actions:
-
-- A file comes with Copy, Show in Finder (`⌘R`), Copy Path (`⇧⌘C`), Open (`⌘O`) and Paste (`⌘` Return).
-- A link comes with Copy URL and Open. Text or a colour comes with Copy.
-- A copied picture has no Show in Finder, because its file is Openspot's own copy.
-- Each menu ends with Settings (`⌘,`).
-
-A file in Files, the Timeline or the search gets the same actions in its `⌘K` menu, after its own.
-
-## Show beside the search field
-
-To hide or show the attachments of a spot, such as each new download, use the Search Field switch under Open It on its
-page in Settings. Permissions, on
-the same page, shows whether macOS lets Openspot read what the spot needs.
-
-To open that page, press `⌘,` on an attachment. On an attachment that Openspot isn't allowed to read yet, Return opens it
-too.
+To find an action, type its name. When your text starts with `/`, Tab completes the slash command instead.
 
 ## Put an action first
 
-You can choose which action Return runs for each type, such as every image.
+To make an action the one that Return runs, select it, hold `⌥` and press Return. Openspot keeps the choice for that kind of
+thing, such as links.
 
-- To run the selected action and put it first, hold `⌥` and press Return. While you hold `⌥`, the action reads Always first.
-  Next time, Return runs it.
-- To move an action for that type, drag it up or down in the menu.
-- To see the order of each type, open Settings › Context Menu and choose the type at the top. Drag an action to move
-  it. Reset Order gives a type back the order it had.
-- A type with no order of its own, such as Images, shows the order of Files until you move one of its actions.
+To change the whole order, open Settings › Context Menu, choose the kind at the top, and drag the actions. Reset Order takes
+your changes back.
 
-The order is stored in `~/.config/openspot/config.toml`. A type with no line of its own, such as `image`, uses the line
-of `file`, and `*` stands for every other action:
+## Hide the attachments of a spot
 
-```toml
-[action-order]
-file = ["openspot/things.file", "openspot/things.reveal", "openspot/things.path", "openspot/things.open", "openspot/things.paste", "*"]
-link = ["openspot/things.url", "openspot/things.link", "*"]
-```
+To stop a spot from putting things beside the search field, press `⌘,` on its attachment, and turn off Search Field under
+Open It.
 
 ## Read another browser
 
-Active App reads the tabs of Safari, Safari Technology Preview,
-Google Chrome, Google Chrome Canary, Arc, Brave, Microsoft Edge, Vivaldi and Opera. To read another browser, add its
-bundle ID and its family, `chromium` or `safari`, to `~/.config/openspot/config.toml`:
-
-```toml
-[browsers]
-"company.thebrowser.dia" = "chromium"
-"com.kagi.kagimacOS" = "safari"
-```
-
-Openspot reads a browser of the Chromium family as it reads Chrome, and one of the Safari family as it reads Safari. A
-line for a browser that Openspot already reads changes its family.
+Active App reads the tabs of Safari, Chrome, Arc, Brave, Edge, Vivaldi and Opera. To add another browser, name it in the config
+file; see [Browsers](../reference/config.md#browsers).

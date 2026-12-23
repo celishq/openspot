@@ -98,7 +98,7 @@ extension SpotRun {
 
     func takes(search text: String, to query: String, of call: OpenCall, _ end: ScriptCall.End, errors: Data) -> Bool {
         let lines = Frame(text: text, of: spot)
-        guard lines.root?.value(RootKey.error.rawValue) == nil, lines.errors.isEmpty else { return false }
+        guard lines.failure == nil, lines.errors.isEmpty else { return false }
         call.hasAnswer = true
         if query == list.query {
             if !spot.showsState { takeHeader(lines) }

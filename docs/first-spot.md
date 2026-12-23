@@ -1,16 +1,13 @@
 # Your first spot
 
-A spot is a small program that Openspot shows on its panel. Your first one is Ports. It lists the programs that listen
+A spot is a small program that Openspot shows on its panel. Your first one is Ports, which lists the programs that listen
 on a port, like a server you forgot on :3000, and stops the one you press.
-
-Ports is two small files: a few lines of settings and a short shell script. It's small on purpose. It shows the one idea
-every spot is built on: Openspot asks, and your spot answers with a few lines of text.
 
 ![Ports in the Openspot panel: an item for each port, such as :3000 with node under it](images/first-spot.png)
 
 ## Make the folder
 
-A spot is a folder in `~/.config/openspot/spots`. Ports needs a folder with two files:
+A spot is a folder in `~/.config/openspot/spots`. Ports needs two files:
 
 ```text
 ~/.config/openspot/spots/
@@ -19,7 +16,7 @@ A spot is a folder in `~/.config/openspot/spots`. Ports needs a folder with two 
     ports.sh
 ```
 
-The first file, `spot.toml`, names the script to run. It also gives your spot its title and icon:
+`spot.toml` names the script to run, and gives your spot its title and icon:
 
 ```toml
 main = "ports.sh"
@@ -31,8 +28,7 @@ The icon is any [SF Symbol](https://developer.apple.com/sf-symbols/) name, or an
 
 ## Write the script
 
-The second file, `ports.sh`, does the work. It answers two questions: what to show, and what to do when you press
-an item:
+`ports.sh` answers two questions: what to show, and what to do when you press an item:
 
 ```sh
 #!/bin/sh
@@ -56,12 +52,11 @@ Make it executable:
 chmod +x ~/.config/openspot/spots/ports.spot/ports.sh
 ```
 
-To see the list, press `⌃Space`, then press Ports in the panel. That's a whole spot.
+To see the list, press `⌃Space`, then press Ports in the panel.
 
 ## How it works
 
-When you open Ports, Openspot runs `ports.sh show`. The script prints one block
-for each port:
+When you open Ports, Openspot runs `ports.sh show`. The script prints one block for each port:
 
 ```ini
 item=4120
@@ -73,8 +68,8 @@ title=:5432
 detail=postgres
 ```
 
-Each block is a few `key=value` lines, and a blank line ends it. `item` gives the block its id, and `title` and
-`detail` are the two lines you see.
+A block is a few `key=value` lines, and a blank line ends it. `item` gives the block its id, and `title` and `detail`
+are the two lines you see.
 
 When you press an item, Openspot runs `ports.sh press` and sends the item's id on stdin:
 
@@ -82,29 +77,10 @@ When you press an item, Openspot runs `ports.sh press` and sends the item's id o
 input.openspot.item=4120
 ```
 
-`show` and `press` are two of the [words Openspot calls](reference/protocol.md#the-words). Each other page of the
-guide adds one more word, or one more thing your spot can print.
+`show` and `press` are two of the [words Openspot calls](reference/protocol.md#the-words).
 
-## Try it from the terminal
+## See also
 
-To try a change without the panel, run your spot the way Openspot does:
-
-```sh
-openspot spot run ports show
-```
-
-[Build and check a spot](build-and-check-a-spot.md#run-each-call) shows how to run each word and give it input.
-
-## See a failure
-
-Sooner or later a script fails. To see what that looks like, add `echo 'no lsof' >&2; exit 1` right after
-`#!/bin/sh`, then open the panel. Ports shows a warning sign, and
-[Find why a call fails](build-and-check-a-spot.md#find-why-a-call-fails) says how to read the failed run.
-
-## Next
-
-Ports shows a list and acts on a press. From here:
-
-- [Build and check a spot](build-and-check-a-spot.md) shows each command that tries a spot.
+- [Build and check a spot](build-and-check-a-spot.md) runs your spot from the terminal, and says how to read a run that
+  fails.
 - [How Openspot works](../SPOTS.md) maps what your spot can do next.
-- [Write it in JavaScript](further/javascript.md) makes a spot of one file that runs inside the app.

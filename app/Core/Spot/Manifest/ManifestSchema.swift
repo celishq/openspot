@@ -31,16 +31,18 @@ public enum ManifestSchema {
         properties["build"] = ["type": "string"]
         properties["test"] = ["type": "string"]
         properties[Manifest.protocolKey] = ["type": "number", "minimum": 1]
-        properties[Manifest.filesKey] = ["type": "array", "items": ["type": "string"]]
+        let folder: [String: Any] = ["type": "string", "pattern": "^[/~]"]
+        properties[Manifest.filesKey] = ["anyOf": [folder, ["type": "array", "items": folder]]]
         let size: [String: Any] = ["enum": SpotSize.all.map(\.name)]
         properties[Manifest.sizeKey] = ["anyOf": [size, ["type": "array", "items": size, "minItems": 1]]]
         properties[Manifest.Triggers.table] = reference("on")
-        properties[Manifest.Setting.table] = table(["anyOf": [reference("type"), reference("setting")]])
+        var settings = table(reference("setting"))
+        settings["properties"] = [GlobalKey.Act.float.setting: object(["default"], from: ["default": ["type": "string"]], required: ["default"])]
+        properties[Manifest.Setting.table] = settings
         properties[Manifest.Action.table] = table(reference("action"))
         properties[Manifest.Binding.table] = table(reference("binding"))
-        properties[Manifest.Event.table] = table(table(reference("parameter")))
+        properties[Manifest.Event.table] = table(table(reference("value")))
         properties[Manifest.usesKey] = reference("uses")
-        properties[Manifest.authorizeKey] = table(["type": "string"])
         properties[Manifest.authorsKey] = table(["type": "string", "pattern": "^[0-9a-f]{64}$"])
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
@@ -51,42 +53,72 @@ public enum ManifestSchema {
         var scriptProperties = script["properties"] as? [String: Any] ?? [:]
         scriptProperties[scripts] = nil
         script["properties"] = scriptProperties
-        let names = ValueType.Kind.allCases.flatMap { $0 == .pipe ? [ValueType($0).name] : $0 == .item ? [ValueType.items.name] : [ValueType($0).name, ValueType($0, isList: true).name] }
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]
         let fields: [String: [String: Any]] = [
-            "type": reference("type"), "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
+            "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
             "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "detail": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
-            "offers": ["type": "array", "items": ["type": "string"]], "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
-            Manifest.Action.takesKey: ["type": "array", "items": ["type": "string"]], "value": ["type": "string"], Manifest.Action.timeoutKey: ["type": "string"]
+            "offers": reference("texts"), "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
+            Manifest.Action.takesKey: ["anyOf": [["type": "string"], ["type": "array", "items": ["type": "string"], "minItems": 1]]], "value": ["type": "string"], Manifest.Action.timeoutKey: age
         ].merging(Manifest.Action.flags.map { ($0, ["type": "boolean"]) }) { field, _ in field }
-        let settingKeys = Manifest.Parameter.settingKeys
-        let parameter: [String: Any] = ["anyOf": [reference("type"), object(Manifest.Parameter.inputKeys, from: fields, required: ["type"])]]
         var action = object(Manifest.Action.keys.union(Manifest.Action.appKeys).union([Manifest.Action.takesKey, Manifest.Action.timeoutKey]).union(Manifest.Action.flags), from: fields)
         var actionProperties = action["properties"] as? [String: Any] ?? [:]
         actionProperties[Manifest.Action.inputs] = table(reference("parameter"))
         actionProperties[Manifest.Action.outputs] = table(reference("parameter"))
-        actionProperties[Manifest.Action.usesKey] = reference("uses")
+        actionProperties[Manifest.Action.usesKey] = uses { _ in why }
         action["properties"] = actionProperties
         return [
             "texts": ["anyOf": [["type": "string"], ["type": "array", "items": ["type": "string"]]]],
-            "type": ["enum": names],
-            "setting": object(settingKeys, from: fields),
-            "parameter": parameter,
+            "setting": typed(ValueType.ofSettings, Manifest.Parameter.settingKeys, from: fields),
+            "parameter": typed(ValueType.ofInputs, Manifest.Parameter.inputKeys, from: fields),
+            "value": typed(ValueType.ofInputs.filter { $0.kind != .pipe }, Manifest.Parameter.inputKeys, from: fields),
             "action": action,
             "binding": object([Manifest.Binding.spotKey], from: [Manifest.Binding.spotKey: ["type": "string"]], required: [Manifest.Binding.spotKey]),
             "on": triggers,
-            "uses": ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, ["type": "string"]) })],
+            "uses": uses(use),
             "script": script
         ]
     }
 
+    private static var why: [String: Any] { ["type": "string"] }
+    private static var age: [String: Any] { ["type": "string", "pattern": "^0*[1-9][0-9]*[smhd]$"] }
+
+    private static func uses(_ shape: (SpotUse) -> [String: Any]) -> [String: Any] {
+        ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, shape($0)) })]
+    }
+
+    private static func typed(_ types: [ValueType], _ keys: Set<String>, from fields: [String: [String: Any]]) -> [String: Any] {
+        let names = types.filter { $0.kind != .choice }.map(\.name)
+        let choices = types.filter { $0.kind == .choice }.map(\.name)
+        let options: [String: Any] = ["type": "array", "items": ["type": "string"], "minItems": 1]
+        return ["anyOf": [
+            ["enum": names],
+            object(keys, from: fields.merging(["type": ["enum": names]]) { _, new in new }, required: ["type"]),
+            object(keys, from: fields.merging(["type": ["enum": choices], "options": options]) { _, new in new }, required: ["options", "type"])
+        ]]
+    }
+
+    private static func use(_ use: SpotUse) -> [String: Any] {
+        guard Manifest.listedUses.contains(use) else { return why }
+        let site = object([Manifest.whyKey, Manifest.authorizeKey], from: [Manifest.whyKey: why, Manifest.authorizeKey: ["type": "boolean"]])
+        return ["anyOf": [why, table(use == .network ? ["anyOf": [why, site]] : why)]]
+    }
+
+    private static func trigger(_ event: SpotEvent) -> [String: Any] {
+        let isOn: [String: Any] = ["type": "boolean"]
+        if event.days != nil { return ["anyOf": [isOn, object(["days"], from: ["days": ["type": "integer", "minimum": 1]], required: ["days"])]] }
+        return event.takesValue ? ["type": ["boolean", "string"]] : isOn
+    }
+
     private static var triggers: [String: Any] {
         let words: [String: Any] = ["type": "array", "items": ["type": "string"]]
-        let properties: [String: Any] = [
+        let own: [String: Any] = [
             Manifest.Triggers.command: words, Manifest.Triggers.search: ["type": "boolean"], Manifest.Triggers.schedule: words,
-            Manifest.Triggers.every: ["type": "integer", "minimum": 1], Manifest.Triggers.pick: ["type": "string"]
+            Manifest.Triggers.every: ["type": "integer", "minimum": 1], Manifest.Triggers.pick: ["type": "string"],
+            Manifest.Triggers.skipWhileHidden: words
         ]
-        return ["type": "object", "properties": properties, "additionalProperties": ["type": ["boolean", "string"]]]
+        let events = SpotEvent.all.map { ($0.name, trigger($0) as Any) }
+        let fills = ["^" + NSRegularExpression.escapedPattern(for: Manifest.Triggers.cache + "."): age]
+        return ["type": "object", "properties": own.merging(events) { key, _ in key }, "patternProperties": fills, "additionalProperties": ["type": "boolean"]]
     }
 
     private static func object(_ keys: Set<String>, from fields: [String: [String: Any]], required: [String] = []) -> [String: Any] {

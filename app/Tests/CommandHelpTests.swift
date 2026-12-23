@@ -51,7 +51,7 @@ final class CommandHelpTests: XCTestCase {
         XCTAssertTrue(noun.output.hasPrefix("Usage: openspot spot <verb>\n\n  new\n"), noun.output)
         XCTAssertTrue(noun.output.contains("\n  run\n"))
         XCTAssertEqual(verb.output, "Usage: openspot spot run <id> [call] [--dry-run] [value]...\n")
-        XCTAssertEqual(short.output, "Usage: openspot clipboard copy [file] [--text text] [--secret]\n")
+        XCTAssertEqual(short.output, "Usage: openspot clipboard copy [file] [--text <words>] [--secret]\n")
         XCTAssertEqual([noun.code, verb.code, short.code], [0, 0, 0])
     }
 
@@ -88,7 +88,7 @@ final class CommandHelpTests: XCTestCase {
         let copy = entries.first { $0["command"] as? String == "openspot clipboard copy" }
         let show = entries.first { $0["command"] as? String == "openspot spot open" }
 
-        XCTAssertEqual(copy?["form"] as? String, "[file] [--text text] [--secret]")
+        XCTAssertEqual(copy?["form"] as? String, "[file] [--text <words>] [--secret]")
         XCTAssertEqual(copy?["effect"] as? String, "changes")
         XCTAssertEqual(show?["needsApp"] as? Bool, true)
         XCTAssertFalse(entries.contains { ($0["command"] as? String)?.hasPrefix("openspot helper") == true })

@@ -30,7 +30,8 @@
   the art in `app/Icon/logos/`, where art in `full/` fills its whole tile, then pictures them all on light and on dark in `.temp/logo-sheet`. Take new art from the brand's own site, since a library can hold an old logo.
 - `app/Themes/` holds the built-in themes, each in `<name>.theme/theme.toml`. Openspot, in `openspot.theme`, sets every choice,
   and each other built-in theme sets only the choices it changes. The build copies them into the app.
-  [Change the look of Openspot](docs/use/themes.md) lists its keys and says how a person changes it.
+  [The keys of a theme](docs/reference/theme-keys.md) lists its keys, and [Change the look of Openspot](docs/use/themes.md) says how a person
+  changes it.
 - `app/Frames/` holds the example frames that the Playground opens, one `<name>.frame` each. The build copies it into the app.
 - `core/` holds the source of the core spots, each a `<name>.spot` folder. The build copies it into the app, and they run
   from there. `core/openspot.spot/` holds the spots of the app itself, such as Settings, which are always on and use only the `openspot`
@@ -58,7 +59,7 @@
 - One primary type per file. The filename matches it. A file of extensions is named `Type+Topic.swift`.
   `scripts/check-files.sh` fails on a file that breaks this.
 - Nouns own their data. Verbs are methods on the noun that owns the data.
-- A toast or a failure line follows [Write a message](docs/reference/commands.md#write-a-message).
+- A toast or a failure line follows [Write a message](docs/reference/commands-show.md#write-a-message).
 - Text that a person reads in the app, and every doc, follows the [Apple Style Guide](https://help.apple.com/applestyleguide/):
   Return, not Enter, keys as symbols, such as `⌘K`, and "your" for what is the person's. A doc speaks to "you", in verbs
   and everyday words, with contractions, and gives a task as "To …, do …". The words a spot's contract defines, such as
@@ -84,7 +85,7 @@ Each part of what the key opens has one name, in words and in code.
 
 `GLOSSARY.md` gives each word of the product its one meaning, and every doc and text of the app uses only its words. `SPOTS.md` is the map of a spot's contract: `docs/first-spot.md` builds the first spot, a page in `docs/show`, `docs/act`, `docs/remember`, `docs/react`, `docs/connect` and `docs/further` for each goal, and `docs/reference` the protocol and every key, block, class and command, with a page for each `openspot` noun that has a guide. The build joins these pages into the guide of the app, which `openspot guide` and `openspot help <noun>` print, so the app's help is the docs. `MANUAL.md` is the map of the person's pages, one task each in `docs/use`, `TRUST.md` what Openspot shows the person about a spot, and `core/AGENTS.md` the words of the app's own spots. No doc describes the app's code.
 
-`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; mark one that needs a network or a rare tool `norun` after its language, such as `js norun`, and use `text` only for what is no code, such as a tree or a diagram), a picture of a page older than its example (`GuideImageTests`), and an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`).
+`make verify` checks facts, not style: a link or a cited heading that doesn't exist (`DocReferenceTests`), an `sh`, `js` or `swift` example that doesn't run (`DocExampleTests`; mark one that needs a network or a rare tool `norun` after its language, such as `js norun`, and use `text` only for what is no code, such as a tree or a diagram), a picture of a page older than its example (`GuideImageTests`), an `openspot` command that a doc names but the command doesn't take (`DocCommandTests`), and a table of the reference that says otherwise than the code (`CommandFactsTests` and each `…TableTests`).
 
 ## Comments
 
@@ -102,8 +103,8 @@ its Settings, `⌘` Return presses the main button where one shows or pastes a v
   `⌘⌫` Remove on every key row.
 - A card's ⌘K menu goes from use, to change, to other spots, to away (`MenuSection`). `core/openspot.spot/spot.toml` gives the standard actions their section, and a rare one is found only by typing. An act on no card, such as Arrange, is a spot that search finds, not a row.
   `⌘K`, a right click and a force click open the menu of a card or a row, even when it holds only the rows the footer shows.
-- Making and changing a spot both go through one form: describe it, then Copy prompt (`⌘⏎`), which flashes `✓ Copied`
-  on the same black button. The prompt tells the agent to finish alone, with no question.
+- Making and changing a spot both go through one form: describe it, pick an agent, then Build (`⌘⏎`) or Copy prompt
+  (`⇧⌘⏎`). With no agent on the Mac, only Copy prompt (`⌘⏎`) shows. The prompt tells the agent to finish alone, with no question.
 
 ## Core and Shell
 

@@ -5,10 +5,11 @@ public struct Manifest: Equatable, Sendable {
     public static let keys: Set<String> = [
         "protocol", "main", "build", "test", "title", "icon", "detail", "size", "keywords", "edits", "starts", "views", "uses", "places", "stay", "enabled", "float-at", "id", "files"
     ]
-    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorizeKey, authorsKey]
+    public static let tables: Set<String> = [Setting.table, Action.table, Binding.table, Event.table, Triggers.table, usesKey, authorsKey]
     static let usesKey = "uses"
     static let authorsKey = "authors"
     static let authorizeKey = "authorize"
+    static let whyKey = "why"
     private static let typedTables: Set<String> = [Setting.table, Triggers.table, Binding.table, usesKey, authorizeKey, authorsKey]
     private static let namedTables: Set<String> = [Action.table, Event.table]
     static let appKeys: Set<String> = ["edits", "starts"]
@@ -80,14 +81,14 @@ public struct Manifest: Equatable, Sendable {
                 case .string(let why)?:
                     kept[host?.text ?? name] = why
                 case .table(let fields)? where use == .network:
-                    guard let host, fields.keys.allSatisfy({ ["why", "authorize"].contains($0) }) else { throw SpotError.fault(Manifest.listedFault(use)) }
+                    guard let host, fields.keys.allSatisfy({ [Manifest.whyKey, Manifest.authorizeKey].contains($0) }) else { throw SpotError.fault(Manifest.listedFault(use)) }
                     var why = ""
-                    if let given = fields["why"] {
+                    if let given = fields[Manifest.whyKey] {
                         guard case .string(let text) = given else { throw SpotError.fault(Manifest.listedFault(use)) }
                         why = text
                     }
                     kept[host.text] = why
-                    switch fields["authorize"] {
+                    switch fields[Manifest.authorizeKey] {
                     case .boolean(true)?: authorizedHosts[host] = why
                     case .boolean(false)?, nil: break
                     default: throw SpotError.fault(Manifest.listedFault(use))

@@ -8,7 +8,7 @@ enum AttachmentCall: NounCall {
 
     static let noun = CommandNoun("attachment", verbs: [
         CommandVerb(
-            "add", "[--id <id>] [--for <time>] [input...]",
+            "add", "[--id <id>] [--for <time>] [<key>=<value>...]",
             rule: rule
         ) { Self.add($0.rest) },
         CommandVerb("add clipboard", "[--within <age>]", rule: rule) { words in
@@ -92,7 +92,7 @@ enum AttachmentCall: NounCall {
     }
 
     static let previous = "previous"
-    private static let addForm = CommandForm("[--id id] [--for time]")
+    private static let addForm = CommandForm("[--id <id>] [--for <time>]")
     private static let notes = ["title", "app", "icon"]
     private static let keys = Thing.Kind.allCases.map(\.rawValue) + notes
 

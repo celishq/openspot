@@ -6,7 +6,7 @@ enum TimerCall: NounCall {
     case list
 
     static let noun = CommandNoun("timer", verbs: [
-        CommandVerb("add", "<time> <action> [input...]", rule: CallRule(use: .timer, used: "added a timer", flags: .needsApp)) { words in
+        CommandVerb("add", "<time> <action> [<name>=<value>...]", rule: CallRule(use: .timer, used: "added a timer", flags: .needsApp)) { words in
             guard let time = words.rest.first else { return nil }
             return Self.add(at: time, words: Array(words.rest.dropFirst()))
         },

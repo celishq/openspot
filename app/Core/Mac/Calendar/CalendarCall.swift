@@ -9,7 +9,7 @@ enum CalendarCall: NounCall {
     private static let read = "read your calendar"
 
     static let noun = CommandNoun("calendar", guide: "calendar-and-reminders", verbs: [
-        CommandVerb("events", "[--days n] [--all] [--hide id]...", rule: CallRule(use: .calendar, used: read, needs: [.calendars])) { words in
+        CommandVerb("events", "[--days <n>] [--all] [--hide <id>]...", rule: CallRule(use: .calendar, used: read, needs: [.calendars])) { words in
             words.fit.flatMap { fit in fit.rest.isEmpty ? fit.days.map { Self.events(days: $0, hidden: fit.values("--hide"), isAll: fit.has("--all")) } : nil }
         },
         CommandVerb("calendars", "", rule: CallRule(use: .calendar, used: read, needs: [.calendars])) { $0.none ? Self.calendars : nil },

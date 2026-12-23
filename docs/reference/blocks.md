@@ -20,8 +20,6 @@ button=refresh  ->  +-- button   Refresh
 title=Refresh
 ```
 
-Each block but the head starts with its kind and its id, such as `item=4120`.
-
 ## Each kind owns its keys
 
 | Kind                  | Is                                          |
@@ -48,12 +46,13 @@ Every kind takes these keys:
 
 #### Rules of every key
 
-- `class=grow` takes the free height of its box.
 - Every other key belongs to the kinds whose table lists it, and means one thing.
 - A colour is `#rrggbb`, `accent`, `good`, `warn` or `bad`.
-- A kind that a later version adds has a dot, such as `chart.line`. A view's name never has one.
-- For an unknown key or kind, see [Versions](protocol.md#versions).
-- The Playground opens an example of each kind.
+- Openspot draws a kind it doesn't know as its title and detail, and skips a key; see
+  [Versions](protocol.md#a-word-openspot-doesnt-know).
+- In what `show` prints, no item, button, field or other block that draws has the id `show`, `command`, `search`,
+  `every` or `schedule`, nor `drag` when an item has a `file`, or `openspot check` fails. Only a button has the id
+  `press`. A field with `variant=search` may have any id.
 
 ## The head
 
@@ -61,26 +60,20 @@ The first block of an [answer](protocol.md#the-answer), `frame=` or `form=`, tak
 
 | Key        | Value            | Default          | Is                                              |
 | ---------- | ---------------- | ---------------- | ----------------------------------------------- |
-| `title`    | text             | the spot's title | The title of the card and of the sheet.         |
+| `title`    | text             | the spot's title | The title of the card, and of the sheet while it shows this answer. |
 | `detail`   | text             | the spot's `detail` | The line under that title. Empty, as `detail=`, shows none. |
-| `icon`     | an icon          | the spot's icon  | The icon of the sheet's header and of the card. |
-| `class`    | classes          | none             | The classes of the whole sheet.                 |
+| `icon`     | an icon          | the spot's icon  | The icon of the sheet's header while the sheet shows this answer, and of the card while the action that prints it runs, where it breathes. |
+| `class`    | classes          | none             | The classes of the whole sheet, which give the frame a layout. |
 | `active`   | bool             | `false`          | `true` while your spot's thing is on, such as a timer. With no value, it is `true` while a program that your spot left running in the background runs. |
 | `progress` | a number, 0 to 1 | none             | How much of the work is done.                   |
-| `wait`     | text             | none             | What Save says while a form is sent.            |
-| `rows`     | 1 to 4           | the card's size  | The height of the card, in rows.                |
+| `wait`     | text             | a spinner and Saving… | What Save says while your script reads what a form sent. |
+| `rows`     | 1 to 4           | the card's size  | The height of the card, in rows, at the width of its [size](spot-toml.md#size). |
 
-#### When the head's keys show
-
-- `title` names the sheet only while the sheet shows this answer.
-- `icon` shows in the sheet's header while the sheet shows this answer. It shows on the card while the action that
-  prints it runs, where it breathes.
-- With `class`, the frame has a layout.
-- With no `wait`, Save shows a spinner and Saving… while your script reads what a form sent.
-- `rows` keeps the width of the card's [size](spot-toml.md#size). The card grows or shrinks when a frame changes it.
+- The card grows or shrinks when a frame changes `rows`.
 - A `frame=` with no `title`, `detail` or `icon` takes no room on the panel when no block follows it, or when each block
-  that follows has the class `card:hidden`. Arrange shows the card as a dashed outline. [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something)
-  shows one. When a frame turns empty, with no block at all, while its sheet is open, the sheet closes.
+  that follows has the class `card:hidden`. Arrange shows the card as a dashed outline. See
+  [Show the card only when it has something](../show/the-card.md#show-the-card-only-when-it-has-something).
+- When a frame turns empty, with no block at all, while its sheet is open, the sheet closes.
 - When several blocks show on the card or in the menu bar, the first one leads.
 
 ## Selected blocks
@@ -91,9 +84,8 @@ People select a block with the arrow keys or the pointer.
 - An `item` is selectable unless it has `selectable=false` or sits in a [guide](#boxes).
 - Another kind is selectable with `selectable=true`. It then takes `action`, `wait` and `close`, as an [item](#items)
   does.
-- A selected block has a `⌘K` menu.
-- `⌘P` shows its [peek](../show/peek.md): a `box` with `role=peek` whose `parent` is the block.
-- Return runs the block's `action`; see [What a press runs](#what-a-press-runs).
+- A selected block has a `⌘K` menu, and `⌘P` shows its [peek](#boxes).
+- Return runs [what a press runs](#what-a-press-runs).
 - A press sends back only the block's id, as `input.openspot.item`, and `input.openspot.item.data.<key>` for each
   `data.*` key of the block.
 - A press of the card is the same as Return. A press of a `type=bool` field on the card flips it.
@@ -104,13 +96,13 @@ A `box` lays out its children in the order you print them.
 
 | Key          | Value            | Default | Is                                                |
 | ------------ | ---------------- | ------- | ------------------------------------------------- |
-| `role`       | `list`, `peek`, `stack` or `guide` | none | Makes it the list of the frame, a peek, a stack or a guide, as below. |
+| `role`       | `list`, `peek`, `stack` or `guide` | none | What the box is, as below.           |
 | `title`      | text             | none    | On a guide, its heading.                          |
 | `detail`     | text             | none    | On a guide, the line under its heading.           |
-| `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first.    |
-| `hotkeys`    | bool             | `false` | On a list, `true` presses with `⌘1` to `⌘9`.      |
-| `peek`       | bool             | `false` | On a list, `true` opens the selected item's peek. |
-| `new`        | an action id     | none    | On a list, the action that makes a new item.      |
+| `recents`    | bool             | `true`  | On a list, `true` puts the last pressed first, and `false` keeps your order. |
+| `hotkeys`    | `true`           | none    | On a list, keeps your order, and `⌘1` to `⌘9` press the first nine selectable blocks. The numbers show while `⌘` is held. An item that hides `press` takes none. |
+| `peek`       | `true`           | none    | On a list, opens the selected item's peek with the sheet. `⌘P` still closes it. |
+| `new`        | an action id     | none    | On a list, the [action that makes a new item](#a-list-and-a-peek). |
 | `selectable` | bool             | `false` | `true` lets people [select](#selected-blocks) the box. |
 | `action`     | a command        | none    | On a page of a stack, the `route push` Return runs. |
 
@@ -146,7 +138,7 @@ title=:5432
 detail=postgres
 ```
 
-#### Rules of a list and a peek
+### A list and a peek
 
 - `role=peek` makes the box the [peek](../show/peek.md) of its `parent`. A `parent` that names no selectable block is a
   fault of the frame.
@@ -156,15 +148,11 @@ detail=postgres
 - The arrow keys move among a list's selectable children, but a list makes no child selectable.
 - With `class=grid grid-cols-4`, a list shows its children as tiles.
 - A `box` inside a list is a group.
-- `recents=false` keeps your order.
-- `hotkeys=true` keeps your order and presses the first nine selectable blocks with `⌘1` to `⌘9`, shown while `⌘` is
-  held. An item that hides `press` takes no number.
-- `peek=true` opens the peek when the sheet opens. `⌘P` still closes it.
-- `new=<action>` names the action that makes a new item, such as `new=new`. While the search is empty, the list starts
-  with an item titled by that action, selected, so Return runs it. When the search finds nothing and the action takes
-  text, that action takes the place of the pinned items, and Return runs it with the search as its first text input.
+- While the search is empty, a list with `new` starts with an item titled by that action, selected, so Return runs it.
+  When the search finds nothing and the action takes text, that action takes the place of the pinned items, and Return
+  runs it with the search as its first text input.
 
-#### Rules of a stack
+### A stack
 
 - `role=stack` makes each child `box` a page of the card. The card shows one page at a time, with a dot for each page
   under it.
@@ -174,19 +162,18 @@ detail=postgres
 - A page keeps its place when your spot prints the frame again, as long as its `box` keeps its id.
 - A button, a key and a [`hint:`](classes.md#prefixes) block of a page work only while the page shows. A press of a
   button of the card sends the shown page's id as `input.openspot.item`, then the button's `data.<key>`.
-- With `action=route push <route>` on a page, Return opens that sheet while the page shows. A sheet that a page or its
-  button pushes has your first sheet behind it when the stack has more than one page.
+- Return opens the sheet that the shown page's `action` pushes. A sheet that a page or its button pushes has your first
+  sheet behind it when the stack has more than one page.
 - On the sheet, a stack lays out its pages as a `box` does.
 
-#### Rules of a guide
+### A guide
 
 - `role=guide` makes the box a page that says how to start: a large heading, a row for each `item` in it, any other
-  blocks in it, then its buttons. [Show people how to start](../show/a-layout.md#show-people-how-to-start) builds one.
-- Openspot sets the sizes, the gaps and the colours of the heading, the rows and the buttons. A `class`
-  on the guide or on an item adds to them.
+  blocks in it, then its buttons. [Show people how to start](../show/how-to-start.md) builds one.
+- Openspot sets the sizes, the gaps and the colours, so the `frame=` needs no `class`. A `class` on the guide or on an
+  item adds to them.
 - An item shows its `icon`, its `title` and its `detail`. People can't select it or find it, and its other keys do
   nothing.
-- A `frame=` with a guide needs no `class`.
 - With `class=card:hidden` on the guide, its rows and buttons take no room on the panel either.
 - An Openspot older than the guide shows only its rows, as a list.
 
@@ -205,15 +192,15 @@ An `item` is one entry of a list. A press runs `press`, or its `action`.
 | `keywords`    | text, once for each word                             | none    | A word that finds it but doesn't show. |
 | `pin`         | `top` or `bottom`                                    | none    | The edge it stays at while the rest scroll. |
 | `hides`       | a button id, once for each                           | none    | A button of the `⌘K` menu it doesn't offer. |
-| `file`        | a path                                               | none    | The file it stands for.               |
-| `url`, `text` | a URL, or text                                       | none    | The value it stands for.              |
-| `text.file`   | a path                                               | none    | A file of the whole `text`.           |
+| `file`        | a path that starts with `/`                          | none    | The file it stands for, which Tab hands on. A drag runs `drag`. |
+| `url`, `text` | a URL, or text                                       | none    | The value it stands for, which Tab hands on with its title. Openspot works out its kind, such as a colour. |
+| `text.file`   | a path                                               | none    | A file of the whole `text`, which Tab hands on in its place. |
 | `app`         | a bundle ID                                          | none    | The app the value came from.          |
 | `action`      | a word or a command                                  | `press` | What a press runs; see [below](#what-a-press-runs). |
-| `wait`        | text                                                 | none    | What it says while its press waits.   |
-| `close`       | bool                                                 | `true`  | `false` keeps the panel open after a press. |
+| `wait`        | text                                                 | Loading…, after a moment | What it says while its press waits, such as Reading the page. |
+| `close`       | bool                                                 | `true`  | `false` keeps the panel open after a press, and runs `show` again. |
 | `selectable`  | bool                                                 | `true`  | `false` keeps it from being [selected](#selected-blocks). An item of a [guide](#boxes) never is. |
-| `selected`    | bool                                                 | `false` | `true` selects it first.              |
+| `selected`    | bool                                                 | `false` | `true` selects it, in place of the first item, when the list opens with no words typed. |
 | `data.<key>`  | text                                                 | none    | Your own key, which a press sends back. |
 
 ```ini
@@ -241,18 +228,9 @@ parent=preview
 value=Milk, bread, eggs and tea
 ```
 
-#### How an item hands on, waits and peeks
-
-- A drag of an item with `file` runs `drag`, and Tab hands the file on.
-- Tab hands on `url` or `text` with the item's title. Openspot works out its kind, such as a colour.
-- Tab hands on `text.file` in place of `text`.
-- `wait` says what the press does, such as Reading the page. With no `wait`, the item shows Loading… after a moment
-  while its press prints a form.
-- With `close=false`, Openspot runs `show` again after the press.
-- With no peek of its own, the item's peek shows its whole `text`, the link and host of `url`, the image or thumbnail
-  of `file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted
-  on a loop once the peek is open, and `⌘K` pauses it.
-- `selected=true` selects the item when the list opens with no words typed, in place of the first item.
+With no peek of its own, an item's peek shows its whole `text`, the link and host of `url`, the image or thumbnail of
+`file`, or the colour of `icon=#rrggbb`, with `title` and `detail` under it. A `.mov`, `.mp4` or `.m4v` plays muted on a
+loop once the peek is open, and `⌘K` pauses it.
 
 ### What a press runs
 
@@ -266,7 +244,7 @@ On an item, a button or a field, `action=` says what a press runs:
 - `clipboard paste` reaches the app that was in front before the panel.
 - The lines run in order. The first that fails stops the rest and shows its failure.
 - With no `action=`, a selected button runs the action of its id. Any other selected block runs `press`, which needs no
-  declaration.
+  table in `spot.toml`.
 
 ## Text
 
@@ -299,12 +277,12 @@ A `number` is one value, or the sum of its children.
 | Key          | Value                             | Default                 | Is                                     |
 | ------------ | --------------------------------- | ----------------------- | -------------------------------------- |
 | `title`      | text                              | none                    | What the number counts.                |
-| `detail`     | text                              | none                    | A line under a bar or a big ring's value. |
-| `value`      | a number                          | the sum of its children | The value.                             |
-| `max`        | a number                          | none                    | The value of a full ring or bar.       |
+| `detail`     | text                              | none                    | A line under a bar or a big ring's value, such as `2:10 left`. |
+| `value`      | a number                          | the sum of its children | The value. A series takes one for each point, and `-` for a gap. |
+| `max`        | a number                          | none                    | The value of a full ring or bar, which needs it unless it has two parts or more. |
 | `unit`       | text                              | none                    | The unit, as in `84%`.                 |
-| `display`    | text                              | none                    | Words in place of the value.           |
-| `variant`    | `ring`, `bar`, `list` or `series` | words                   | Its look.                              |
+| `display`    | text                              | none                    | Words in place of the value. Empty, it shows none. |
+| `variant`    | `ring`, `bar`, `list` or `series` | words                   | A ring, a bar, its parts as items, or a bar for each point. |
 | `add`        | a number, once for each point     | none                    | Points that a series adds after its last. |
 | `keep`       | a number up to 600                | `60`                    | The most points a series holds.        |
 | `color`      | a colour                          | none                    | The colour a part draws its share in.  |
@@ -339,13 +317,7 @@ value=60
 color=good
 ```
 
-#### How a number draws
-
-- `detail` suits a line such as `2:10 left`.
-- A series takes one `value=` for each point, and `-` for a gap.
-- An empty `display` shows no words.
-- `variant=ring` draws a ring, `bar` a bar, `list` its parts as items, and `series` a bar for each point. With no
-  `variant`, the number shows as words.
+A ring, a bar or a list also splits into parts with no child: give one `value=`, and one `color=`, for each part.
 
 ## Pictures
 
@@ -370,9 +342,8 @@ class=h-56
 value=/System/Library/Desktop Pictures/.thumbnails/Sequoia.heic
 ```
 
-- With a colour class, such as `text-accent`, the picture fits at the left.
-- With a colour class, an SVG paints each `currentColor` in that colour and keeps its other colours. Any other image
-  shows its shape in that colour.
+With a colour class, such as `text-accent`, the picture fits at the left and takes that colour. An SVG paints only each
+`currentColor` in it, and any other image shows its shape.
 
 ## Buttons
 
@@ -383,13 +354,13 @@ A `button` is a verb people press. [`[actions]`](spot-toml.md#actionsid) declare
 | `title`       | text                                    | none                 | Its words.                          |
 | `icon`        | an SF Symbol, an emoji, a [logo](logos.md) or an image file | none                 | Its icon.                           |
 | `action`      | a word or a command                     | the action of its id | [What a press runs](#what-a-press-runs). |
-| `wait`        | text                                    | none                 | What it says while its press waits. |
+| `wait`        | text                                    | none                 | What it says while its press waits, in the sheet's foot when it acts on no item. |
 | `close`       | bool                                    | `true`               | `false` keeps the panel open after a press. |
-| `shortcut`    | a key, such as `cmd+r`                  | none                 | Its key.                            |
-| `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins.             |
+| `shortcut`    | a key, such as `cmd+r`                  | none                 | Its key: `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`. |
+| `scope`       | `item` or `spot`                        | none                 | The `⌘K` menu it joins: the selected block's or the spot's. |
 | `confirm`     | text                                    | none                 | What the toast says while a press waits; see [Confirm](spot-toml.md#confirm). |
-| `placeholder` | text                                    | none                 | The words it shows while people type its text. |
-| `data.<key>`  | text                                    | none                 | Your own key, which a press sends to its action. |
+| `placeholder` | text                                    | none                 | The words it shows while people type its text. With it, the button is a command that takes typed text, such as `45`. |
+| `data.<key>`  | text                                    | none                 | Your own key, which a press sends to its action after the data of the selected item. |
 
 ```ini
 frame=
@@ -407,10 +378,8 @@ title=Clear
 confirm=Clearing all.
 ```
 
-#### Where a button shows, and its keys
+#### Where a button shows
 
-- A button that acts on no item shows its `wait` in the sheet's foot.
-- `shortcut` takes `cmd` or `shift` with a letter, a digit, `return`, `backspace` or a comma, or `escape`.
 - On a card, `shortcut=cmd+return` and `shortcut=backspace` take the key while the card is selected. Return still opens
   the card, so no button takes Return alone.
 - On a card, a button with `grow` or a fill, such as `bg-accent`, fills its room and shows its key while the card is
@@ -418,16 +387,13 @@ confirm=Clearing all.
 - In a sheet, a button whose `parent` is an item and that fills, with `grow` or a fill, shows in a row at the sheet's
   foot while its item is selected. `↓` from the last item reaches it, and Return presses the selected one. A press sends
   the button's own `data.*`, so give it what names its item. Return on the item still runs the item's `action`.
-- `scope=item` makes the button an action of the `⌘K` menu of the selected block. `scope=spot` makes it an action of
-  the spot's menu.
-- With `placeholder`, the button is a command that takes typed text, such as `45`.
 - A button is an action of the `⌘K` menu when it has a `scope`, sits in the list or a peek, or is in a frame with no
   layout. Anywhere else, it draws where the layout puts it.
 - `button=press` names Return, with its `title` in the footer, or Return of the item or number its `parent` names.
-- In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`; see
-  [Name Save](../act/forms.md#name-save).
-- A press sends each `data.<key>` as `input.openspot.item.data.<key>`, after the data of the selected item. With
-  `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the wait.
+- In a `form=`, a button whose id is the form's action gives Save its `title`, such as `Copy Command`. `⌘` Return still
+  sends the form.
+- With `confirm`, the action gets the values the button had at the press, also when a new frame changes them during the
+  wait.
 - A button whose `parent` is a button is an action of its submenu. A button with children opens it and runs nothing.
 
 ## Fields
@@ -437,9 +403,9 @@ A `field` draws a parameter that people change live.
 | Key           | Value                        | Default              | Is                                                  |
 | ------------- | ---------------------------- | -------------------- | --------------------------------------------------- |
 | `title`       | text                         | none                 | Its name.                                           |
-| `value`       | a value of its type          | none                 | Its value.                                          |
+| `value`       | a value of its type          | none                 | Its value. A `[choice]` takes one for each choice.  |
 | `type`        | a [type](spot-toml.md#types) | `text`               | What it holds.                                      |
-| `variant`     | a look                       | none                 | Its look; see below.                                |
+| `variant`     | a look                       | none                 | One of the [looks of its type](#the-looks-of-a-type). |
 | `min`, `max`  | a number                     | `0` and `100`        | The range of a slider.                              |
 | `placeholder` | text                         | none                 | The words it shows while it's empty.                |
 | `required`    | bool                         | `false`              | `true` keeps a form from sending while it's empty.  |
@@ -481,38 +447,24 @@ title=Low quality
 - Each change runs `action` as people type or drag, with the new value as `input.openspot.value`.
 - The answer to a change, and the page drawn again after it, keep the text of the field that people type in, so a
   script needn't keep it.
-- A `[choice]` takes one `value=` for each choice.
 - In a form, Return acts on the part in focus: it moves on from a field, opens a menu, flips a switch, or saves on Save.
   `⌘` Return saves from any part. A form of one field saves on Return, and the arrow keys move between parts.
 
-A field draws a value of its type:
+### The looks of a type
 
-| Type       | Draws                              |
-| ---------- | ---------------------------------- |
-| `text`     | One line.                          |
-| `number`   | A number.                          |
-| `url`      | An address.                        |
-| `date`     | A day or a time.                   |
-| `duration` | A number of seconds.               |
-| `bool`     | A switch.                          |
-| `file`     | A file people choose.              |
-| `secret`   | Hidden words.                      |
-| `shortcut` | A key to record.                   |
-| `choice`   | A menu of its options, one chosen. |
-| `[choice]` | Its options as items, any number chosen. |
-
-A `choice` spins while it has no options.
-
-| `variant`   | Look                                     |
-| ----------- | ---------------------------------------- |
-| `multiline` | Many lines of text.                      |
-| `slider`    | A number between `min` and `max`.        |
-| `search`    | Text that searches the items.            |
-| `list`      | A `choice` as items.                     |
-| `swatches`  | A `choice` as colours.                   |
-| `tick`      | A `bool` as a checkbox.                  |
-
-- `variant=search` shows its `placeholder` in the sheet's field, such as `Search or type minutes`.
+| Type       | Draws                                    | With a `variant`                                              |
+| ---------- | ---------------------------------------- | ------------------------------------------------------------- |
+| `text`     | One line.                                | `multiline`: many lines. `search`: text that searches the items, with its `placeholder` in the sheet's field. |
+| `number`   | A number.                                | `slider`: a slider from `min` to `max`.                       |
+| `url`      | An address.                              |                                                               |
+| `date`     | A day or a time.                         |                                                               |
+| `duration` | A number of seconds.                     |                                                               |
+| `bool`     | A switch.                                | `tick`: a checkbox.                                           |
+| `file`     | A file people choose.                    |                                                               |
+| `secret`   | Hidden words.                            |                                                               |
+| `shortcut` | A key to record.                         |                                                               |
+| `choice`   | A menu of its options, or a spinner while it has none. | `list`: items. `swatches`: colours.             |
+| `[choice]` | Its options as items, any number chosen. |                                                               |
 
 ## Options
 
@@ -560,3 +512,39 @@ value=3
 value=1
 value=2
 ```
+
+The file holds one `struct SpotView` with `let spot: SpotInput`, and no code at the top level.
+
+#### What a view reads
+
+| Member                                                 | Is                                                                     |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `spot["key"]`, `spot.all("key")`                       | The last value of a key of the view's block, and each value.          |
+| `spot.send(value)`                                     | Runs the action of the block's id, such as `cups.sh chart`, with `value` as `input.openspot.value`. `[actions]` declares it. |
+| `spot.answers`                                         | A count that changes each time an answer of your script reaches the view. |
+| `spot.isShown`                                         | Whether the view shows now. Move only while it's true.                 |
+| `spot.isOnSolid`                                       | Whether its card is solid, as while it runs. `spot.ink` then turns to the ink on solid. |
+| `spot.close()`                                         | Closes the sheet, float or window the view is in.                      |
+| `spot.size`, `spot.card`                               | The size of the view's room, and the size of its card, such as `.wide`. |
+| `spot.accent`, `spot.ink`, `spot.secondary`            | The accent, the colour of words, and the opacity of a second line.     |
+| `spot.inset`, `spot.corner`, `spot.font`               | The space a card keeps inside its edge, its corner, and its fonts.     |
+| `spot.theme`                                           | Every value of the theme, such as `spot.theme.color.good`.             |
+| `spot.items`, `spot.selection`                         | Each item of the frame, and the id of the selected one.                |
+| `spot.media(path)`, `spot.media(name)`                 | An image or a video of your spot's folder, or the [live media](commands-show.md#media-play) of a name, which fits its room. |
+| `spot.loop(period:fill:path:)`, `spot.loop(period:stroke:width:path:)` | A shape that moves in a loop, drawn by macOS while the view shows. |
+| `spot.tip(text)`, `spot.tipDelay`                      | A tip that shows on hover, and how long it waits.                      |
+| `spot.columnGap`, `spot.rowGap`, `spot.columns`        | The gaps between cards, and how many columns a window holds.           |
+| `SpotMetric(spot, value:, detail:, mark:, onSolid:)`   | A big number with its detail and an SF Symbol, laid out for the card's size. |
+
+#### What a view may not do
+
+A view fails to build when it:
+
+- imports a module other than SwiftUI, Foundation, Observation or CoreGraphics
+- reads or writes a file, such as with `FileManager` or `contentsOf`
+- reaches a site, opens a link or a window, or uses the clipboard, such as with `URLSession`, `Link` or `openURL`
+- starts a program, or reads the settings or the notifications of another app
+- touches memory directly, such as with `unsafeBitCast` or `withUnsafeBytes`, or calls a function by its name, such as
+  with `dlsym` or `@_silgen_name`
+
+To show a picture, have your spot print it as base64 and make an `NSImage(data:)` of it.

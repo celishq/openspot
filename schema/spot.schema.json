@@ -31,10 +31,7 @@
           "type" : "object"
         },
         "offers" : {
-          "items" : {
-            "type" : "string"
-          },
-          "type" : "array"
+          "$ref" : "#/$defs/texts"
         },
         "outputs" : {
           "additionalProperties" : {
@@ -46,19 +43,103 @@
           "type" : "string"
         },
         "takes" : {
-          "items" : {
-            "type" : "string"
-          },
-          "type" : "array"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "items" : {
+                "type" : "string"
+              },
+              "minItems" : 1,
+              "type" : "array"
+            }
+          ]
         },
         "timeout" : {
+          "pattern" : "^0*[1-9][0-9]*[smhd]$",
           "type" : "string"
         },
         "title" : {
           "type" : "string"
         },
         "uses" : {
-          "$ref" : "#/$defs/uses"
+          "additionalProperties" : false,
+          "properties" : {
+            "account" : {
+              "type" : "string"
+            },
+            "app" : {
+              "type" : "string"
+            },
+            "apps" : {
+              "type" : "string"
+            },
+            "attachment" : {
+              "type" : "string"
+            },
+            "bluetooth" : {
+              "type" : "string"
+            },
+            "browser" : {
+              "type" : "string"
+            },
+            "calendar" : {
+              "type" : "string"
+            },
+            "clipboard" : {
+              "type" : "string"
+            },
+            "clipboard-read" : {
+              "type" : "string"
+            },
+            "color" : {
+              "type" : "string"
+            },
+            "context" : {
+              "type" : "string"
+            },
+            "display" : {
+              "type" : "string"
+            },
+            "full-access" : {
+              "type" : "string"
+            },
+            "network" : {
+              "type" : "string"
+            },
+            "overlay" : {
+              "type" : "string"
+            },
+            "paste" : {
+              "type" : "string"
+            },
+            "power" : {
+              "type" : "string"
+            },
+            "record" : {
+              "type" : "string"
+            },
+            "reminders" : {
+              "type" : "string"
+            },
+            "screen" : {
+              "type" : "string"
+            },
+            "spots" : {
+              "type" : "string"
+            },
+            "timeline" : {
+              "type" : "string"
+            },
+            "timer" : {
+              "type" : "string"
+            },
+            "windows" : {
+              "type" : "string"
+            }
+          },
+          "type" : "object"
         },
         "value" : {
           "type" : "string"
@@ -83,10 +164,13 @@
     },
     "on" : {
       "additionalProperties" : {
-        "type" : [
-          "boolean",
-          "string"
-        ]
+        "type" : "boolean"
+      },
+      "patternProperties" : {
+        "^openspot\\.cache\\." : {
+          "pattern" : "^0*[1-9][0-9]*[smhd]$",
+          "type" : "string"
+        }
       },
       "properties" : {
         "command" : {
@@ -99,8 +183,171 @@
           "minimum" : 1,
           "type" : "integer"
         },
+        "openspot.access.change" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.app.front" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.app.launch" : {
+          "type" : "boolean"
+        },
+        "openspot.app.update" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
         "openspot.attachment.pick" : {
           "type" : "string"
+        },
+        "openspot.calendar.change" : {
+          "anyOf" : [
+            {
+              "type" : "boolean"
+            },
+            {
+              "additionalProperties" : false,
+              "properties" : {
+                "days" : {
+                  "minimum" : 1,
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "days"
+              ],
+              "type" : "object"
+            }
+          ]
+        },
+        "openspot.channel.message" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.channel.remove" : {
+          "type" : "boolean"
+        },
+        "openspot.clipboard.change" : {
+          "type" : "boolean"
+        },
+        "openspot.device.connect" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.disk.mount" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.display.sleep" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.display.wake" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.mac.sleep" : {
+          "type" : "boolean"
+        },
+        "openspot.mac.wake" : {
+          "type" : "boolean"
+        },
+        "openspot.panel.open" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.power.change" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.reminders.change" : {
+          "anyOf" : [
+            {
+              "type" : "boolean"
+            },
+            {
+              "additionalProperties" : false,
+              "properties" : {
+                "days" : {
+                  "minimum" : 1,
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "days"
+              ],
+              "type" : "object"
+            }
+          ]
+        },
+        "openspot.screen.wake" : {
+          "type" : "boolean"
+        },
+        "openspot.sheet.more" : {
+          "type" : "boolean"
+        },
+        "openspot.sheet.open" : {
+          "type" : "boolean"
+        },
+        "openspot.sheet.text" : {
+          "type" : "boolean"
+        },
+        "openspot.spot.install" : {
+          "type" : "boolean"
+        },
+        "openspot.spot.want" : {
+          "type" : "boolean"
+        },
+        "openspot.store.proposal" : {
+          "type" : "boolean"
+        },
+        "openspot.store.update" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.store.verdict" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.system.load" : {
+          "type" : "boolean"
+        },
+        "openspot.window.close" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.window.open" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
         },
         "schedule" : {
           "items" : {
@@ -110,6 +357,12 @@
         },
         "search" : {
           "type" : "boolean"
+        },
+        "skip-while-hidden" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
         }
       },
       "type" : "object"
@@ -117,7 +370,27 @@
     "parameter" : {
       "anyOf" : [
         {
-          "$ref" : "#/$defs/type"
+          "enum" : [
+            "text",
+            "[text]",
+            "number",
+            "[number]",
+            "bool",
+            "[bool]",
+            "date",
+            "[date]",
+            "duration",
+            "[duration]",
+            "url",
+            "[url]",
+            "file",
+            "[file]",
+            "secret",
+            "[secret]",
+            "attachment",
+            "[attachment]",
+            "pipe"
+          ]
         },
         {
           "additionalProperties" : false,
@@ -145,10 +418,69 @@
               "type" : "boolean"
             },
             "type" : {
-              "$ref" : "#/$defs/type"
+              "enum" : [
+                "text",
+                "[text]",
+                "number",
+                "[number]",
+                "bool",
+                "[bool]",
+                "date",
+                "[date]",
+                "duration",
+                "[duration]",
+                "url",
+                "[url]",
+                "file",
+                "[file]",
+                "secret",
+                "[secret]",
+                "attachment",
+                "[attachment]",
+                "pipe"
+              ]
             }
           },
           "required" : [
+            "type"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "properties" : {
+            "default" : {
+              "type" : [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "description" : {
+              "type" : "string"
+            },
+            "options" : {
+              "items" : {
+                "type" : "string"
+              },
+              "minItems" : 1,
+              "type" : "array"
+            },
+            "pattern" : {
+              "type" : "string"
+            },
+            "required" : {
+              "type" : "boolean"
+            },
+            "type" : {
+              "enum" : [
+                "choice",
+                "[choice]"
+              ]
+            }
+          },
+          "required" : [
+            "options",
             "type"
           ],
           "type" : "object"
@@ -161,12 +493,6 @@
         "actions" : {
           "additionalProperties" : {
             "$ref" : "#/$defs/action"
-          },
-          "type" : "object"
-        },
-        "authorize" : {
-          "additionalProperties" : {
-            "type" : "string"
           },
           "type" : "object"
         },
@@ -198,17 +524,26 @@
         "events" : {
           "additionalProperties" : {
             "additionalProperties" : {
-              "$ref" : "#/$defs/parameter"
+              "$ref" : "#/$defs/value"
             },
             "type" : "object"
           },
           "type" : "object"
         },
         "files" : {
-          "items" : {
-            "type" : "string"
-          },
-          "type" : "array"
+          "anyOf" : [
+            {
+              "pattern" : "^[/~]",
+              "type" : "string"
+            },
+            {
+              "items" : {
+                "pattern" : "^[/~]",
+                "type" : "string"
+              },
+              "type" : "array"
+            }
+          ]
         },
         "float-at" : {
           "enum" : [
@@ -241,14 +576,21 @@
         },
         "settings" : {
           "additionalProperties" : {
-            "anyOf" : [
-              {
-                "$ref" : "#/$defs/type"
+            "$ref" : "#/$defs/setting"
+          },
+          "properties" : {
+            "float" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "default" : {
+                  "type" : "string"
+                }
               },
-              {
-                "$ref" : "#/$defs/setting"
-              }
-            ]
+              "required" : [
+                "default"
+              ],
+              "type" : "object"
+            }
           },
           "type" : "object"
         },
@@ -300,41 +642,150 @@
       "type" : "object"
     },
     "setting" : {
-      "additionalProperties" : false,
-      "properties" : {
-        "default" : {
-          "type" : [
-            "string",
+      "anyOf" : [
+        {
+          "enum" : [
+            "text",
+            "[text]",
             "number",
-            "boolean"
+            "[number]",
+            "bool",
+            "[bool]",
+            "date",
+            "[date]",
+            "duration",
+            "[duration]",
+            "url",
+            "[url]",
+            "file",
+            "[file]",
+            "secret",
+            "[secret]",
+            "[item]",
+            "[channel]"
           ]
         },
-        "description" : {
-          "type" : "string"
-        },
-        "icon" : {
-          "type" : "string"
-        },
-        "options" : {
-          "items" : {
-            "type" : "string"
+        {
+          "additionalProperties" : false,
+          "properties" : {
+            "default" : {
+              "type" : [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "description" : {
+              "type" : "string"
+            },
+            "icon" : {
+              "type" : "string"
+            },
+            "options" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "takes" : {
+              "anyOf" : [
+                {
+                  "type" : "string"
+                },
+                {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "minItems" : 1,
+                  "type" : "array"
+                }
+              ]
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "type" : {
+              "enum" : [
+                "text",
+                "[text]",
+                "number",
+                "[number]",
+                "bool",
+                "[bool]",
+                "date",
+                "[date]",
+                "duration",
+                "[duration]",
+                "url",
+                "[url]",
+                "file",
+                "[file]",
+                "secret",
+                "[secret]",
+                "[item]",
+                "[channel]"
+              ]
+            }
           },
-          "type" : "array"
+          "required" : [
+            "type"
+          ],
+          "type" : "object"
         },
-        "takes" : {
-          "items" : {
-            "type" : "string"
+        {
+          "additionalProperties" : false,
+          "properties" : {
+            "default" : {
+              "type" : [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "description" : {
+              "type" : "string"
+            },
+            "icon" : {
+              "type" : "string"
+            },
+            "options" : {
+              "items" : {
+                "type" : "string"
+              },
+              "minItems" : 1,
+              "type" : "array"
+            },
+            "takes" : {
+              "anyOf" : [
+                {
+                  "type" : "string"
+                },
+                {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "minItems" : 1,
+                  "type" : "array"
+                }
+              ]
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "type" : {
+              "enum" : [
+                "choice",
+                "[choice]"
+              ]
+            }
           },
-          "type" : "array"
-        },
-        "title" : {
-          "type" : "string"
-        },
-        "type" : {
-          "$ref" : "#/$defs/type"
+          "required" : [
+            "options",
+            "type"
+          ],
+          "type" : "object"
         }
-      },
-      "type" : "object"
+      ]
     },
     "texts" : {
       "anyOf" : [
@@ -349,34 +800,6 @@
         }
       ]
     },
-    "type" : {
-      "enum" : [
-        "text",
-        "[text]",
-        "number",
-        "[number]",
-        "bool",
-        "[bool]",
-        "date",
-        "[date]",
-        "duration",
-        "[duration]",
-        "url",
-        "[url]",
-        "file",
-        "[file]",
-        "secret",
-        "[secret]",
-        "choice",
-        "[choice]",
-        "attachment",
-        "[attachment]",
-        "pipe",
-        "[item]",
-        "channel",
-        "[channel]"
-      ]
-    },
     "uses" : {
       "additionalProperties" : false,
       "properties" : {
@@ -384,7 +807,17 @@
           "type" : "string"
         },
         "app" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "type" : "object"
+            }
+          ]
         },
         "apps" : {
           "type" : "string"
@@ -396,7 +829,17 @@
           "type" : "string"
         },
         "browser" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "type" : "object"
+            }
+          ]
         },
         "calendar" : {
           "type" : "string"
@@ -420,7 +863,33 @@
           "type" : "string"
         },
         "network" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "anyOf" : [
+                  {
+                    "type" : "string"
+                  },
+                  {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "authorize" : {
+                        "type" : "boolean"
+                      },
+                      "why" : {
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  }
+                ]
+              },
+              "type" : "object"
+            }
+          ]
         },
         "overlay" : {
           "type" : "string"
@@ -441,7 +910,17 @@
           "type" : "string"
         },
         "spots" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "type" : "object"
+            }
+          ]
         },
         "timeline" : {
           "type" : "string"
@@ -454,6 +933,124 @@
         }
       },
       "type" : "object"
+    },
+    "value" : {
+      "anyOf" : [
+        {
+          "enum" : [
+            "text",
+            "[text]",
+            "number",
+            "[number]",
+            "bool",
+            "[bool]",
+            "date",
+            "[date]",
+            "duration",
+            "[duration]",
+            "url",
+            "[url]",
+            "file",
+            "[file]",
+            "secret",
+            "[secret]",
+            "attachment",
+            "[attachment]"
+          ]
+        },
+        {
+          "additionalProperties" : false,
+          "properties" : {
+            "default" : {
+              "type" : [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "description" : {
+              "type" : "string"
+            },
+            "options" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "pattern" : {
+              "type" : "string"
+            },
+            "required" : {
+              "type" : "boolean"
+            },
+            "type" : {
+              "enum" : [
+                "text",
+                "[text]",
+                "number",
+                "[number]",
+                "bool",
+                "[bool]",
+                "date",
+                "[date]",
+                "duration",
+                "[duration]",
+                "url",
+                "[url]",
+                "file",
+                "[file]",
+                "secret",
+                "[secret]",
+                "attachment",
+                "[attachment]"
+              ]
+            }
+          },
+          "required" : [
+            "type"
+          ],
+          "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "properties" : {
+            "default" : {
+              "type" : [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "description" : {
+              "type" : "string"
+            },
+            "options" : {
+              "items" : {
+                "type" : "string"
+              },
+              "minItems" : 1,
+              "type" : "array"
+            },
+            "pattern" : {
+              "type" : "string"
+            },
+            "required" : {
+              "type" : "boolean"
+            },
+            "type" : {
+              "enum" : [
+                "choice",
+                "[choice]"
+              ]
+            }
+          },
+          "required" : [
+            "options",
+            "type"
+          ],
+          "type" : "object"
+        }
+      ]
     }
   },
   "$schema" : "https://json-schema.org/draft/2020-12/schema",
@@ -462,12 +1059,6 @@
     "actions" : {
       "additionalProperties" : {
         "$ref" : "#/$defs/action"
-      },
-      "type" : "object"
-    },
-    "authorize" : {
-      "additionalProperties" : {
-        "type" : "string"
       },
       "type" : "object"
     },
@@ -499,17 +1090,26 @@
     "events" : {
       "additionalProperties" : {
         "additionalProperties" : {
-          "$ref" : "#/$defs/parameter"
+          "$ref" : "#/$defs/value"
         },
         "type" : "object"
       },
       "type" : "object"
     },
     "files" : {
-      "items" : {
-        "type" : "string"
-      },
-      "type" : "array"
+      "anyOf" : [
+        {
+          "pattern" : "^[/~]",
+          "type" : "string"
+        },
+        {
+          "items" : {
+            "pattern" : "^[/~]",
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      ]
     },
     "float-at" : {
       "enum" : [
@@ -548,14 +1148,21 @@
     },
     "settings" : {
       "additionalProperties" : {
-        "anyOf" : [
-          {
-            "$ref" : "#/$defs/type"
+        "$ref" : "#/$defs/setting"
+      },
+      "properties" : {
+        "float" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "default" : {
+              "type" : "string"
+            }
           },
-          {
-            "$ref" : "#/$defs/setting"
-          }
-        ]
+          "required" : [
+            "default"
+          ],
+          "type" : "object"
+        }
       },
       "type" : "object"
     },

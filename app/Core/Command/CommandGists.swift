@@ -56,7 +56,7 @@ struct CommandGists: Sendable {
         return (String(cells[0].dropFirst().dropLast()), cells[1])
     }
 
-    private static func summary(_ line: String) -> (command: String, text: String)? {
+    static func summary(_ line: String) -> (command: String, text: String)? {
         let head = "<summary><code>", tail = "</summary>", dash = "</code> — "
         guard line.hasPrefix(head), line.hasSuffix(tail), let split = line.range(of: dash) else { return nil }
         let command = String(line[line.index(line.startIndex, offsetBy: head.count)..<split.lowerBound])

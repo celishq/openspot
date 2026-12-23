@@ -4,22 +4,9 @@ An attachment comes from a source: a spot that reads what people work on in the 
 search field. Openspot comes with sources for the app in front, the clipboard and new files, and you can write one for any
 other app.
 
-The examples on this page come from Clock Tab, a source that puts the time in the field when you open the panel over
-Clock.
+Clock Tab puts the time in the field when you open the panel over Clock.
 
-## Give a value
-
-Every source has `attachment` in its `[uses]` and adds its value with `openspot attachment add`. A source runs in one of
-two ways:
-
-- `"openspot.attachment.pick"` in `[on]` takes a regular expression of the front app's bundle ID. `"browsers"` takes
-  each browser Openspot reads, and each that people add in [config.toml](../use/hand-to-a-spot.md). The attachment shows
-  at once over a matching app, and the source runs when Tab first picks it while the panel is open. Use it for a slow
-  read. It's the only way to tie a source to an app.
-- `"openspot.panel.open" = true` runs `show` each time the panel opens, and the attachment shows once it adds a value.
-  Use it for a quick read, such as the clipboard.
-
-Clock Tab's `clock-tab.spot/spot.toml` ties it to Clock's bundle ID:
+`clock-tab.spot/spot.toml`:
 
 ```toml
 main = "clock-tab.sh"
@@ -32,7 +19,7 @@ attachment = "Puts the time in the panel's field over Clock."
 "openspot.attachment.pick" = "^com\\.apple\\.clock$"
 ```
 
-`clock-tab.sh` adds the time with a title and Clock's icon:
+`clock-tab.spot/clock-tab.sh`:
 
 ```sh
 #!/bin/sh
@@ -41,35 +28,36 @@ case "$1" in
 esac
 ```
 
-## Choose what the attachment holds
+## Give a value
 
-`openspot attachment add` takes the value as `text=`, `url=` or `file=`. `title=` is the words under the field, and
-`app=` the app whose icon the attachment shows, as Clock Tab gives them. To keep the attachment across opens of the panel, add `--for`.
-[attachment add](../reference/commands-work.md#attachment-add) lists every argument, and when an attachment shows.
+A source adds its value with `openspot attachment add`, as `text=`, `url=` or `file=`.
+[attachment add](../reference/commands-work.md#attachment-add) lists every argument. A source runs in one of two ways:
+
+- `"openspot.attachment.pick"` takes a regular expression of the front app's bundle ID, or `"browsers"` for each browser
+  Openspot reads and each that people add. The attachment shows at once over a matching app, and the source runs when Tab first picks it. Use
+  it for a slow read. It's the only way to tie a source to an app.
+- `"openspot.panel.open" = true` runs `show` each time the panel opens, and the attachment shows once it adds a value.
+  Use it for a quick read, such as the clipboard.
 
 ## Read what people work on
 
-Most sources read what's open in the app, such as the page in a browser. [What people work on](../reference/commands-work.md) lists the commands that read it, such as
-`openspot browser tab`. They take the app's bundle ID, which `openspot.attachment.pick` gets on stdin; see
-[What each word gets](../reference/protocol.md#what-each-word-gets). Only `openspot front app` says which app is in
-front, so an `openspot.panel.open` source runs it first, then the reader of that app.
+[What people work on](../reference/commands-work.md) lists the commands that read an app, such as `openspot browser tab`.
+They take the app's bundle ID, which `openspot.attachment.pick` gets as `input.openspot.value`. A source that runs on
+`openspot.panel.open` asks `openspot front app` first.
 
-## Report a slow or failed read
+When macOS refuses the read, the field says why. To offer a fix, such as Allow Automation, print `link=` with its address,
+print why on stderr, and exit with 1. A failed `openspot` command prints both for you, so pass on its output and its exit
+code.
 
-While your source reads another app, the field says so, and when macOS refuses the read, the field says why. To offer a fix, such as Allow Automation, give its `error=` a `link=`.
-[attachment add](../reference/commands-work.md#attachment-add) says what the field shows.
-
-## Choose where a source shows
+## Give your source a sheet
 
 A source stays off the panel and out of search. To give it a sheet, as Files does, name `"openspot.sheet.open"` or
-`"openspot.sheet.text"` in `[on]`. People can hide its attachment; see
-[attachment add](../reference/commands-work.md#attachment-add).
+`"openspot.sheet.text"` in `[on]`.
 
 ## Hand on an item
 
-Any sheet can hand a value on, not only a source. Use an item with `url=`, `text=` or `file=` when it stands for that value, so people can hand it to another spot. Tab on
-it closes the sheet, shows the value as your spot's attachment, and lists what takes it. Return hands it on with the
-item's title. Tab does nothing when no spot on the panel takes it.
+Any sheet can hand a value on, not only a source. Tab on an item with `url=`, `text=` or `file=` closes the sheet, shows the
+value as your spot's attachment, and lists what takes it. Tab does nothing when no spot on the panel takes it.
 
 ## See also
 
