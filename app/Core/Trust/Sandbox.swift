@@ -3,11 +3,7 @@ import Foundation
 public struct Sandbox: Equatable, Sendable {
     private static let program = "/usr/bin/sandbox-exec"
     static let home = "~"
-    private static let bluetoothServices = ["com.apple.server.bluetooth.le.att.xpc", "com.apple.server.bluetooth.le.pipe.xpc"]
     private static let names = "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"
-    private static let launch = ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny lsopen)", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\"))"]
-    private static let registration = "(deny mach-lookup (global-name \"com.apple.coreservices.launchservicesd\"))"
-    private static let pasteboard = "(deny mach-lookup (global-name \"com.apple.pasteboard.1\"))"
     static let vault = [
         "Library/Keychains", ".ssh", ".gnupg",
         ".electrum", ".sparrow", ".walletwasabi", ".bitcoin", ".config/solana", "Library/Ethereum",
@@ -33,16 +29,7 @@ public struct Sandbox: Equatable, Sendable {
         if sites != nil, let proxy {
             rules.append("(allow network-outbound (remote ip \"localhost:\(proxy)\"))")
         }
-        if !uses.contains(.network) && !uses.contains(.browser) {
-            rules += Self.launch
-        }
-        if !uses.contains(.overlay) {
-            rules.append(Self.registration)
-        }
-        rules.append(Self.pasteboard)
-        if !uses.contains(.bluetooth) {
-            rules.append("(deny mach-lookup \(Self.bluetoothServices.map { "(global-name \"\($0)\")" }.joined(separator: " ")))")
-        }
+        rules += SandboxDoor.shut(for: uses).flatMap(\.rules)
         let folders = writable(data: data, temp: temp, home: home)
         if let folders {
             rules += ["(deny file-write*)", "(allow file-write* \(folders.map { "(subpath (param \"\($0.name)\"))" }.joined(separator: " ")))"]

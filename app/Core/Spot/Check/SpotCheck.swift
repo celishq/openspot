@@ -130,7 +130,9 @@ public struct SpotCheck: Sendable {
         }
         let shared = Dictionary(grouping: scan.scripts, by: \.folder).filter { $0.value.count == 1 }.keys
         for script in scan.scripts {
-            findings += Self.useFaults(of: script, files: shared.contains(script.folder) ? Self.scriptFiles(in: script.folder) : [script.url])
+            let isAlone = shared.contains(script.folder)
+            findings += Self.useFaults(of: script, files: isAlone ? Self.files(in: script.folder) : [script.url])
+            findings += Self.sandboxFaults(of: script, files: isAlone ? Self.files(in: script.folder, endingIn: ["js", "sh", "swift"]) : [script.url])
         }
         for script in scan.scripts {
             for (kind, view) in script.views.sorted(by: { $0.key < $1.key }) where BlockKind.words.contains(kind) {

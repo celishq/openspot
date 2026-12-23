@@ -18,9 +18,20 @@ extension SpotCheck {
         return found
     }
 
-    static func scriptFiles(in folder: URL) -> [URL] {
+    static func sandboxFaults(of script: Spot, files: [URL]) -> [Finding] {
+        guard !SpotUse.runsOutsideTheSandbox(script.uses) else { return [] }
+        let refused = SandboxDoor.shut(for: script.uses).flatMap(\.calls)
+        return files.flatMap { file -> [Finding] in
+            guard let code = try? String(contentsOf: file, encoding: .utf8) else { return [] }
+            return refused.filter { code.contains($0.pattern) }.map { call in
+                Finding(spot: script.id, file: file.path, fault: "\(script.name) calls \(call.name), which its sandbox refuses. Call `\(call.instead)` in its place.")
+            }
+        }
+    }
+
+    static func files(in folder: URL, endingIn endings: Set<String> = ["js", "sh"]) -> [URL] {
         let paths = (try? FileManager.default.subpathsOfDirectory(atPath: folder.path)) ?? []
-        return paths.sorted().map(folder.appendingPathComponent).filter { ["js", "sh"].contains($0.pathExtension) }
+        return paths.sorted().filter { !$0.hasPrefix(SpotTest.folderName + "/") }.map(folder.appendingPathComponent).filter { endings.contains($0.pathExtension) }
     }
 
     static func shellCalls(in text: String) -> [[String]] {

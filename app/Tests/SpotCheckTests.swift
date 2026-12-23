@@ -44,6 +44,28 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testACallThatTheSandboxOfTheSpotRefusesIsAFaultThatNamesWhatToCall() async throws {
+        let shell = folder.appendingPathComponent("tea.spot/tea.sh")
+        try "#!/bin/sh\nlsappinfo list >/dev/null\nprintf a | pbcopy\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'")
+        try "#!/bin/sh\nlsappinfo list >/dev/null\necho item=a\necho title=A\n".writeScript(to: folder.appendingPathComponent("mint.spot/mint.sh"), toml: "main = 'mint.sh'\nuses = { overlay = 'Shows a window.' }")
+        try "#!/bin/sh\n/usr/bin/true pbcopy\necho item=a\necho title=A\n".writeScript(to: folder.appendingPathComponent("rum.spot/rum.sh"), toml: "main = 'rum.sh'\nuses = { full-access = 'Copies.' }")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.filter { $0.fault.contains("sandbox") }, [
+            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls lsappinfo, which its sandbox refuses. Call `openspot app list` in its place."),
+            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls pbcopy, which its sandbox refuses. Call `openspot clipboard copy` in its place.")
+        ])
+    }
+
+    func testNoShippedSpotCallsWhatItsSandboxRefuses() throws {
+        for place in Repo.spotFolders {
+            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan().scripts {
+                XCTAssertEqual(SpotCheck.sandboxFaults(of: spot, files: SpotCheck.files(in: spot.folder, endingIn: ["js", "sh", "swift"])).map(\.fault), [], "\(place)/\(spot.id)")
+            }
+        }
+    }
+
     func testEachSpotThatTakesAWayPastAShellScriptGetsANoteAndNoFault() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "main = 'clock.sh'")
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "main = 'trend.sh'\nstay = true")
