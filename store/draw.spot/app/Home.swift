@@ -74,7 +74,7 @@ struct Home: View {
 
     /// The boards that a search finds, or else the seven newest, so the page holds eight cards with New board.
     private func reload() {
-        let found = shelf.entries(matching: drawer.query)
+        let found = drawer.shown(shelf).entries(matching: drawer.query)
         entries = drawer.query.trimmingCharacters(in: .whitespaces).isEmpty ? Array(found.prefix(7)) : found
     }
 }

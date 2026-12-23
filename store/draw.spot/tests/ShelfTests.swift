@@ -43,12 +43,17 @@ final class DrawShelfTests: XCTestCase {
         try Board(title: "A").save(to: file)
         try Data().write(to: folder.appendingPathComponent("a.png"))
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("a.assets"), withIntermediateDirectories: true)
+        try Data().write(to: folder.appendingPathComponent("a.assets/cat.png"))
         try Board(title: "B").save(to: folder.appendingPathComponent("b.json"))
         var trashed: [String] = []
 
-        try Shelf(folder: folder).discard(file) { trashed.append($0.lastPathComponent) }
+        try Shelf(folder: folder).discard(file) {
+            trashed.append($0.lastPathComponent)
+            try FileManager.default.removeItem(at: $0)
+        }
 
-        XCTAssertEqual(trashed.sorted(), ["a.assets", "a.json", "a.png"])
+        XCTAssertEqual(trashed, ["a.json", "a.png", "cat.png"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["b.json"])
     }
 
     func testASearchFindsBoardsByAnyPartOfTheTitleIgnoringCaseAndAccents() throws {
@@ -112,15 +117,19 @@ final class DrawShelfTests: XCTestCase {
     func testAFolderRenamesAndGoesToTheTrashWhole() throws {
         let shelf = Shelf(folder: folder)
         let work = try shelf.makeFolder(in: nil)
-        try shelf.make(in: work)
+        let board = try shelf.make(in: work)
 
         let renamed = try shelf.rename(work, to: "Plans/2026")
         XCTAssertEqual(renamed.lastPathComponent, "Plans-2026")
         XCTAssertEqual(shelf.tree.first?.children.count, 1)
 
         var trashed: [String] = []
-        try shelf.discard(renamed) { trashed.append($0.lastPathComponent) }
-        XCTAssertEqual(trashed, ["Plans-2026"])
+        try shelf.discard(renamed) {
+            trashed.append($0.lastPathComponent)
+            try FileManager.default.removeItem(at: $0)
+        }
+        XCTAssertEqual(trashed, [board.lastPathComponent])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: renamed.path))
     }
 
     func testAMoveTakesABoardWithItsPictureAndImagesIntoAFolder() throws {

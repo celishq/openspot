@@ -47,7 +47,7 @@ struct Sidebar: View {
     /// The rows that show, each with how deep it lies: the open folders' tree, or the boards that a search finds.
     private var rows: [(node: Shelf.Node, depth: Int)] {
         if !drawer.query.trimmingCharacters(in: .whitespaces).isEmpty {
-            return shelf.entries(matching: drawer.query).map { (Shelf.Node(url: $0.file, title: $0.title, edited: $0.edited, isFolder: false), 0) }
+            return drawer.shown(shelf).entries(matching: drawer.query).map { (Shelf.Node(url: $0.file, title: $0.title, edited: $0.edited, isFolder: false), 0) }
         }
         func walk(_ nodes: [Shelf.Node], _ depth: Int) -> [(node: Shelf.Node, depth: Int)] {
             nodes.flatMap { node in [(node, depth)] + (node.isFolder && drawer.expanded.contains(node.url.path) ? walk(node.children, depth + 1) : []) }
@@ -132,7 +132,7 @@ struct Sidebar: View {
     }
 
     private func reload() {
-        tree = shelf.tree
+        tree = drawer.shown(shelf).tree
     }
 
     /// Opens a board, or opens or closes a folder.

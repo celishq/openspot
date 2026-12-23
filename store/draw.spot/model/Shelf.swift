@@ -29,6 +29,8 @@ struct Shelf {
     }
 
     let folder: URL
+    /// The paths of the boards and folders on their way to the Trash, which no list shows.
+    var leaving: Set<String> = []
 
     /// The folders and boards at the top, folders first by name, then boards newest first.
     var tree: [Node] {
@@ -85,16 +87,27 @@ struct Shelf {
         return url
     }
 
-    /// Hands a board with its picture and its images, or a whole folder, to `trash`, such as the Trash of the Mac.
+    /// Hands each file of a board, or of every board in a folder, to `trash`, and removes the folders that this empties,
+    /// since `openspot file remove` takes only files. A board goes before its picture and its images, so a board that
+    /// `trash` refuses stays whole, and what follows it in the folder stays too.
     func discard(_ url: URL, trash: (URL) throws -> Void) throws {
         if Self.isFolder(url) {
-            try trash(url)
+            for inner in contents(of: url) { try discard(inner, trash: trash) }
+            try empty(url, trash: trash)
             return
         }
+        try trash(url)
         let base = url.deletingPathExtension()
-        for part in [url, base.appendingPathExtension("png"), base.appendingPathExtension("assets")] where FileManager.default.fileExists(atPath: part.path) {
-            try trash(part)
+        for part in [base.appendingPathExtension("png"), base.appendingPathExtension("assets")] where FileManager.default.fileExists(atPath: part.path) {
+            try? empty(part, trash: trash)
         }
+    }
+
+    /// Hands a file, or each file under a folder, to `trash`, and removes the folder when nothing is left in it.
+    private func empty(_ url: URL, trash: (URL) throws -> Void) throws {
+        guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return try trash(url) }
+        for inner in try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) { try empty(inner, trash: trash) }
+        guard rmdir(url.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
     }
 
     /// Writes a new empty board in a folder, or at the top, and returns its file.
@@ -159,7 +172,7 @@ struct Shelf {
 
     private func contents(of place: URL) -> [URL] {
         let items = (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])) ?? []
-        return items.filter { $0.pathExtension == "json" || Self.isFolder($0) }
+        return items.filter { ($0.pathExtension == "json" || Self.isFolder($0)) && !leaving.contains($0.standardizedFileURL.path) }
     }
 
     private static func edited(_ url: URL) -> Date {
