@@ -20,8 +20,25 @@ public struct NostrEvent: Equatable, Sendable {
     }
 
     public init(line: String) throws {
-        guard let object = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-              let id = object["id"] as? String, let publicKey = object["pubkey"] as? String,
+        try self.init(object: Self.object(of: line))
+    }
+
+    init(unsignedLine line: String) throws {
+        try self.init(object: Self.object(of: line).merging(["sig": ""]) { $1 })
+    }
+
+    init(unsignedKind kind: Int, tags: [[String]], content: String, publicKey: String, at date: Date) {
+        let createdAt = Int(date.timeIntervalSince1970)
+        let digest = Self.digest(publicKey: publicKey, createdAt: createdAt, kind: kind, tags: tags, content: content)
+        self.init(id: digest.hex, publicKey: publicKey, createdAt: createdAt, kind: kind, tags: tags, content: content, signature: "")
+    }
+
+    private static func object(of line: String) -> [String: Any] {
+        (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]) ?? [:]
+    }
+
+    private init(object: [String: Any]) throws {
+        guard let id = object["id"] as? String, let publicKey = object["pubkey"] as? String,
               let createdAt = object["created_at"] as? Int, let kind = object["kind"] as? Int,
               let tags = object["tags"] as? [[String]], let content = object["content"] as? String,
               let signature = object["sig"] as? String
@@ -39,18 +56,33 @@ public struct NostrEvent: Equatable, Sendable {
         self.signature = signature
     }
 
+    private var digest: Data {
+        Self.digest(publicKey: publicKey, createdAt: createdAt, kind: kind, tags: tags, content: content)
+    }
+
+    var hasItsID: Bool {
+        digest.hex == id
+    }
+
     public var isAuthentic: Bool {
-        let digest = Self.digest(publicKey: publicKey, createdAt: createdAt, kind: kind, tags: tags, content: content)
+        let digest = digest
         guard digest.hex == id, let signature = Data(hex: signature) else { return false }
         return AccountKey.isValid(signature, of: digest, by: publicKey)
     }
 
     public var line: String {
-        let fields = [
+        "{" + (fields + ["\"sig\":\(Self.quoted(signature))"]).joined(separator: ",") + "}"
+    }
+
+    var unsignedLine: String {
+        "{" + fields.joined(separator: ",") + "}"
+    }
+
+    private var fields: [String] {
+        [
             "\"id\":\(Self.quoted(id))", "\"pubkey\":\(Self.quoted(publicKey))", "\"created_at\":\(createdAt)", "\"kind\":\(kind)",
-            "\"tags\":\(Self.json(tags))", "\"content\":\(Self.quoted(content))", "\"sig\":\(Self.quoted(signature))"
+            "\"tags\":\(Self.json(tags))", "\"content\":\(Self.quoted(content))"
         ]
-        return "{" + fields.joined(separator: ",") + "}"
     }
 
     public func value(of name: String) -> String? {
