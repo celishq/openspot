@@ -9,7 +9,7 @@ extension SpotRuns {
             return .failed(.fault("\(spot.name) binds \(binding.name) to the spot \(binding.spot), which is not installed. Install \(binding.spot), or remove \(binding.name) from the [bindings] of its spot.toml."))
         }
         let bound = spotRun.spot
-        if let refusal = Self.join(of: spot, and: bound) { return .refused(refusal) }
+        if let refusal = join(of: spot, and: bound) { return .refused(refusal) }
         let action: Manifest.Action
         let pipe: CallPipe?
         do {
@@ -82,9 +82,19 @@ extension SpotRuns {
 
     static let chainLimit = 4
 
-    nonisolated static func join(of spot: Spot, and other: Spot) -> String? {
+    func join(of spot: Spot, and other: Spot) -> String? {
         guard !SpotReach(binding: spot).joins(SpotReach(binding: other)) else { return nil }
-        return "Openspot keeps \(spot.name) and \(other.name) apart, since together they could send what one of them reads."
+        if !schedule.isRead { schedule.read() }
+        let key = SpotSchedule.key(joining: spot.id, and: other.id)
+        guard !schedule.isAllowed(key) else { return nil }
+        if joinAsks.insert(key).inserted { onJoin(spot, other) }
+        return "\(spot.name) and \(other.name) wait for you to let them work together, since together they can read your data and send it."
+    }
+
+    func allowJoin(of one: String, and other: String) {
+        if !schedule.isRead { schedule.read() }
+        schedule.allow(SpotSchedule.key(joining: one, and: other), at: clock.now())
+        schedule.write()
     }
 
     func waitsInRun(_ id: String) -> Bool {
@@ -106,9 +116,9 @@ extension SpotRuns {
         let chain = (request?.chain ?? []) + [spot.id]
         let source = OwnedSheet.owner(of: spot.id) == nil ? spot.id : editor?.id
         for run in byID.values where OwnedSheet.owner(of: run.spot.id) == nil || run.isInView {
-            for binding in run.spot.bindings where binding.spot == source && Self.join(of: spot, and: run.spot) == nil {
+            for binding in run.spot.bindings where binding.spot == source {
                 let heard = Manifest.BoundEvent(binding: binding.name, event: event)
-                if run.spot.triggers.bindings.contains(heard) { run.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
+                if run.spot.triggers.bindings.contains(heard), join(of: spot, and: run.spot) == nil { run.trigger(Message(heard.key, inputs: values), key: "\(Manifest.Triggers.table).\(heard.key)", isPressed: isByPerson, chain: chain) }
             }
         }
     }

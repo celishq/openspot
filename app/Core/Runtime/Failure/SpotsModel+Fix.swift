@@ -9,6 +9,7 @@ extension SpotsModel {
                 host.open(url)
             case .settings(let place): _ = openSettings(at: place)
             case .schedule(let id): runs.allowSchedule(of: id)
+            case .join(let one, let other): runs.allowJoin(of: one, and: other)
             case .unhide(let row): changeSearch(.unhide(row))
             case .failures(let id): showTimeline(about: id)
             case .turnOn(let ids): turnOn(ids)

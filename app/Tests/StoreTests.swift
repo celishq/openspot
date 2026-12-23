@@ -248,6 +248,11 @@ final class StoreTests: XCTestCase {
         await store.open("paste")
         XCTAssertNil(store.page?.warning)
 
+        try "main = 'clock.sh'\ntitle = 'Clock'\nfiles = ['/tmp/openspot-taxes']\n[uses.network]\n'api.koinly.io' = 'Uploads.'".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
+        try examples.appendingPathComponent("clock.spot").signSpot()
+        await store.open("clock")
+        XCTAssertEqual(store.page?.warning?.text, "Can read /tmp/openspot-taxes and send what it reads to api.koinly.io, only when you use it.")
+
         try "main = 'clock.sh'\ntitle = 'Clock'\nuses = { full-access = 'Drives Music.' }".write(to: examples.appendingPathComponent("clock.spot/spot.toml"), atomically: true, encoding: .utf8)
         try examples.appendingPathComponent("clock.spot").signSpot()
         await store.open("clock")

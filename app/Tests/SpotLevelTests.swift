@@ -19,16 +19,16 @@ final class SpotLevelTests: XCTestCase {
     }
 
     func testTheLevelComesFromWhatTheSpotReadsAndWhereItSends() throws {
-        XCTAssertEqual(try reach("uses = { timer = '', clipboard = '' }").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("uses = { timer = '', clipboard = '' }").level, .seesWhatYouGive)
         XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']").level, .staysOnYourMac)
         XCTAssertEqual(try reach("uses = { clipboard-read = '' }").level, .staysOnYourMac)
-        XCTAssertEqual(try reach("uses = { network = '' }").level, .sendsWhatYouGive)
-        XCTAssertEqual(try reach("uses = { browser = '' }").level, .sendsWhatYouGive)
+        XCTAssertEqual(try reach("uses = { network = '' }").level, .seesWhatYouGive)
+        XCTAssertEqual(try reach("uses = { browser = '' }").level, .seesWhatYouGive)
         XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").level, .sharesYourData)
         XCTAssertEqual(try reach("uses = { full-access = '' }").level, .fullAccess)
-        XCTAssertEqual(try reach("views = ['week.swift']").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("views = ['week.swift']").level, .seesWhatYouGive)
         XCTAssertEqual(try reach("uses = { app = '' }").level, .fullAccess)
-        XCTAssertEqual(try reach("[uses.app]\n\"theme use\" = \"Switches the theme.\"").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("[uses.app]\n\"theme use\" = \"Switches the theme.\"").level, .seesWhatYouGive)
         XCTAssertEqual(try reach("[uses.app]\n\"state backup\" = \"Backs you up.\"").level, .fullAccess)
     }
 
@@ -36,23 +36,25 @@ final class SpotLevelTests: XCTestCase {
 
     func testASpotThatTakesChannelsReads() throws {
         XCTAssertEqual(try reach(channels).level, .staysOnYourMac)
-        XCTAssertEqual(try reach(channels).line(runsByItself: false), "Stays on your Mac. It reads the messages of the channels you pick, only when you use it.")
+        XCTAssertEqual(try reach(channels).line(runsByItself: false), "Can read the messages of the channels you pick, only when you use it. It can't send what it reads.")
         XCTAssertEqual(try reach("[uses.network]\n\"api.example.com\" = \"Sends.\"\n" + channels).level, .sharesYourData)
         XCTAssertTrue(try reach("uses = { network = '' }\n" + channels).isUnlisted)
     }
 
-    func testASpotThatTakesChannelsIsKeptApartFromOneThatSendsUnlessItComesWithOpenspot() throws {
+    @MainActor
+    func testASpotThatTakesChannelsWaitsBeforeItJoinsOneThatSendsUnlessItComesWithOpenspot() throws {
+        let runs = SpotRuns()
         var taking = try spot("taking", channels)
         let sending = try spot("sending", "uses = { network = '' }")
-        XCTAssertNotNil(SpotRuns.join(of: taking, and: sending))
+        XCTAssertNotNil(runs.join(of: taking, and: sending))
         taking.isCore = true
-        XCTAssertNil(SpotRuns.join(of: taking, and: sending))
+        XCTAssertNil(runs.join(of: taking, and: sending))
     }
 
     func testASpotThatNamesThePagesItOpensSendsOnlyThere() throws {
         let toml = "[uses.browser]\n\"mail.google.com\" = \"Opens Gmail.\"\n"
         XCTAssertEqual(try reach(toml).sends, .sites(["mail.google.com"]))
-        XCTAssertEqual(try reach(toml + channels).line(runsByItself: true), "Shares your data. It reads the messages of the channels you pick and sends what it reads to mail.google.com, also when you aren't using it.")
+        XCTAssertEqual(try reach(toml + channels).line(runsByItself: true), "Can read the messages of the channels you pick and send what it reads to mail.google.com, also when you aren't using it.")
         let naming = try spot("naming", toml)
         XCTAssertNil(naming.pageRefusal("https://mail.google.com/mail/vf-1"))
         for other in ["https://evil.example/mail.google.com", "https://mail.google.com@evil.example/", "https://evil.example\\@mail.google.com/", "file:///etc/hosts", "mail.google.com"] {
@@ -88,29 +90,30 @@ final class SpotLevelTests: XCTestCase {
     }
 
     func testASpotThatReadsTheTimelineOfAnotherSpotReads() throws {
-        XCTAssertEqual(try reach("uses = { timeline = '' }").level, .staysOnYourMac)
-        XCTAssertEqual(try reach("uses = { spots = '' }").level, .staysOnYourMac)
+        XCTAssertEqual(try reach("uses = { timeline = '' }").level, .seesWhatYouGive)
+        XCTAssertEqual(try reach("uses = { spots = '' }").level, .seesWhatYouGive)
         XCTAssertEqual(try reach("uses = { timeline = '', spots = '', paste = '' }").level, .sharesYourData)
-        XCTAssertEqual(try reach("uses = { timeline = '', spots = '' }").line(runsByItself: false), "Stays on your Mac. It reads the timelines of your other spots, only when you use it.")
+        XCTAssertEqual(try reach("uses = { timeline = '', spots = '' }").line(runsByItself: false), "Can read the timelines of your other spots, only when you use it. It can't send what it reads.")
     }
 
     func testEachLevelSaysWhatItMeansInOneLine() throws {
-        XCTAssertEqual(try reach("").line(runsByItself: false), "Stays on your Mac. It gets only what you give it.")
-        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\nuses = { clipboard-read = '' }").line(runsByItself: false), "Stays on your Mac. It reads /tmp/openspot-taxes and your clipboard, only when you use it.")
-        XCTAssertEqual(try reach("uses = { network = '' }").line(runsByItself: false), "Sends only what you give it, to any site. It can't read your files.")
-        XCTAssertEqual(try reach("[uses.network]\n\"api.example.com\" = \"Reads prices.\"").line(runsByItself: false), "Sends only what you give it, to api.example.com. It can't read your files.")
-        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").line(runsByItself: false), "Shares your data. It reads /tmp/openspot-taxes and sends what it reads to api.koinly.io, only when you use it.")
+        XCTAssertEqual(try reach("").line(runsByItself: false), "Sees only what you give it.")
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\nuses = { clipboard-read = '' }").line(runsByItself: false), "Can read /tmp/openspot-taxes and your clipboard, only when you use it. It can't send what it reads.")
+        XCTAssertEqual(try reach("uses = { network = '' }").line(runsByItself: false), "Sees only what you give it. It can send that over the internet.")
+        XCTAssertEqual(try reach("[uses.network]\n\"api.example.com\" = \"Reads prices.\"").line(runsByItself: false), "Sees only what you give it. It can send that to api.example.com.")
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").line(runsByItself: false), "Can read /tmp/openspot-taxes and send what it reads to api.koinly.io, only when you use it.")
+        XCTAssertEqual(try reach("uses = { clipboard-read = '', paste = '' }").line(runsByItself: false), "Can read your clipboard and type what it reads into other apps, only when you use it.")
         XCTAssertEqual(try reach("uses = { full-access = '' }").line(runsByItself: false), "Full access. It can do everything you can. Install it only if you trust the developer.")
     }
 
     func testAReadSaysWhenItHappens() throws {
-        XCTAssertEqual(try reach("uses = { screen = '' }").line(runsByItself: true), "Stays on your Mac. It reads your screen, also when you aren't using it.")
-        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").line(runsByItself: true), "Shares your data. It reads /tmp/openspot-taxes and sends what it reads to api.koinly.io, also when you aren't using it.")
+        XCTAssertEqual(try reach("uses = { screen = '' }").line(runsByItself: true), "Can read your screen, also when you aren't using it. It can't send what it reads.")
+        XCTAssertEqual(try reach("files = ['/tmp/openspot-taxes']\n[uses.network]\n\"api.koinly.io\" = \"Uploads your trades.\"").line(runsByItself: true), "Can read /tmp/openspot-taxes and send what it reads to api.koinly.io, also when you aren't using it.")
     }
 
     func testOnlyASpotThatCanSendWhatItReadsIsMarked() {
         XCTAssertEqual(SpotLevel.allCases.filter(\.isMarked), [.sharesYourData, .fullAccess])
-        XCTAssertEqual(SpotLevel.allCases.map(\.title), ["Stays on Your Mac", "Sends Only What You Give It", "Shares Your Data", "Full Access"])
+        XCTAssertEqual(SpotLevel.allCases.map(\.title), ["Sees Only What You Give It", "Stays on Your Mac", "Shares Your Data", "Full Access"])
     }
 
     func testTheReviewNamesWhatItReadsAndWhereItSends() throws {
@@ -122,10 +125,11 @@ final class SpotLevelTests: XCTestCase {
         let review = try ReviewSpot(spot: package, folder: folder)
 
         XCTAssertEqual(review.level, .sharesYourData)
+        XCTAssertEqual(review.warnings.map(\.detail), ["Can read /tmp/openspot-taxes and send what it reads to api.koinly.io, only when you use it."])
         XCTAssertEqual(review.canDo.facts(in: .reads).map(\.words), ["/tmp/openspot-taxes"])
         XCTAssertEqual(review.canDo.facts(in: .sends).map(\.words), ["api.koinly.io"])
         let text = try review.answer(["show"])
-        XCTAssertTrue(text.contains("value=Tax\\nShares your data. It reads /tmp/openspot-taxes and sends what it reads to api.koinly.io, only when you use it.\\n"), text)
+        XCTAssertTrue(text.contains("value=Tax\\nCan read /tmp/openspot-taxes and send what it reads to api.koinly.io, only when you use it.\\n"), text)
     }
 
     func testWhatItCanDoKeepsItsRowsInOrderAndFoldsManyFoldersIntoOne() throws {
@@ -180,10 +184,10 @@ final class SpotLevelTests: XCTestCase {
         let unchecked = try ReviewSpot(spot: try SpotPackage(naming: files + [carried]), folder: folder, lacksTools: true)
         let unbuilt = try ReviewSpot(spot: try SpotPackage(naming: files), folder: folder, lacksTools: true)
 
-        XCTAssertEqual(checked.level, .staysOnYourMac)
+        XCTAssertEqual(checked.level, .seesWhatYouGive)
         XCTAssertEqual(unchecked.level, .fullAccess)
         XCTAssertTrue(unchecked.canDo.facts.map(\.words).contains("Everything you can"))
-        XCTAssertEqual(unbuilt.level, .staysOnYourMac)
+        XCTAssertEqual(unbuilt.level, .seesWhatYouGive)
     }
 
     func testCheckSpotsFailsOnASpotThatReadsAndCanReachAnySite() async throws {
@@ -213,12 +217,24 @@ final class SpotLevelTests: XCTestCase {
     }
 
     @MainActor
-    func testABindingAndAnEventKeepAReaderAndASenderApart() throws {
+    func testAReaderAndASenderAskOnceBeforeTheyWorkTogetherAndAYesIsKept() throws {
+        let file = folder.appendingPathComponent("schedule.json")
+        let runs = SpotRuns(schedule: file)
+        var asked: [String] = []
+        runs.onJoin = { asked.append("\($0.id) \($1.id)") }
         let reader = try spot("reader", "files = ['/tmp/openspot-taxes']")
         let sender = try spot("sender", "uses = { network = '' }")
 
-        XCTAssertEqual(SpotRuns.join(of: reader, and: sender), "Openspot keeps Reader and Sender apart, since together they could send what one of them reads.")
-        XCTAssertNil(SpotRuns.join(of: reader, and: try spot("keeper", "")))
+        XCTAssertEqual(runs.join(of: reader, and: sender), "Reader and Sender wait for you to let them work together, since together they can read your data and send it.")
+        XCTAssertNotNil(runs.join(of: sender, and: reader))
+        XCTAssertNil(runs.join(of: reader, and: try spot("keeper", "")))
+        XCTAssertEqual(asked, ["reader sender"])
+
+        runs.allowJoin(of: "reader", and: "sender")
+
+        XCTAssertNil(runs.join(of: reader, and: sender))
+        XCTAssertNil(runs.join(of: sender, and: reader))
+        XCTAssertNil(SpotRuns(schedule: file).join(of: reader, and: sender))
     }
 
     func testAListedTableLimitsTheCallsAndTheSpotsASpotReaches() throws {

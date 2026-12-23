@@ -12,8 +12,9 @@ public struct SpotReach: Equatable, Sendable {
     let readsTimelines: Bool
     let network: SiteReach
     private(set) var readsChannels: Bool
+    private let types: Bool
 
-    init(folders: [String], readUses: Set<SpotUse>, sends: SiteReach, isFull: Bool, readsTimelines: Bool, network: SiteReach, readsChannels: Bool) {
+    init(folders: [String], readUses: Set<SpotUse>, sends: SiteReach, isFull: Bool, readsTimelines: Bool, network: SiteReach, readsChannels: Bool, types: Bool) {
         self.folders = folders
         self.readUses = readUses
         self.sends = sends
@@ -21,13 +22,15 @@ public struct SpotReach: Equatable, Sendable {
         self.readsTimelines = readsTimelines
         self.network = network
         self.readsChannels = readsChannels
+        self.types = types
     }
 
     init(spot: Spot, settings: [String: [String: String]] = [:], drawsUnchecked: Bool = false) {
         let uses = spot.uses
         let network = spot.sites(of: .network)
         let server = spot.remoteSpot.map { SiteReach.sites([$0.host]) } ?? .nowhere
-        let sends = uses.contains(.paste) ? .anySite : network.joined(with: server).joined(with: spot.sites(of: .browser))
+        let reached = network.joined(with: server).joined(with: spot.sites(of: .browser))
+        let sends = uses.contains(.paste) ? .anySite : reached
         let calls = spot.listed[.app]
         let isFullCall = uses.contains(.app) && (calls.map { !Self.fullCalls.isDisjoint(with: $0.keys) } ?? true)
         self.init(
@@ -37,7 +40,8 @@ public struct SpotReach: Equatable, Sendable {
             isFull: uses.contains(.fullAccess) || isFullCall || (drawsUnchecked && !spot.isBuiltIn && !spot.views.isEmpty),
             readsTimelines: uses.isSuperset(of: [.timeline, TimelineCall.othersUse]),
             network: network,
-            readsChannels: spot.takesChannels
+            readsChannels: spot.takesChannels,
+            types: uses.contains(.paste) && reached == .nowhere
         )
     }
 
@@ -54,7 +58,8 @@ public struct SpotReach: Equatable, Sendable {
             isFull: reaches.contains(where: \.isFull),
             readsTimelines: reaches.contains(where: \.readsTimelines),
             network: reaches.reduce(.nowhere) { $0.joined(with: $1.network) },
-            readsChannels: reaches.contains(where: \.readsChannels)
+            readsChannels: reaches.contains(where: \.readsChannels),
+            types: reaches.contains(where: \.types) && reaches.allSatisfy { $0.types || $0.sends == .nowhere }
         )
     }
 
@@ -64,22 +69,23 @@ public struct SpotReach: Equatable, Sendable {
 
     public var level: SpotLevel {
         if isFull { return .fullAccess }
-        switch (reads, sends != .nowhere) {
-        case (_, false): return .staysOnYourMac
-        case (false, true): return .sendsWhatYouGive
-        case (true, true): return .sharesYourData
-        }
+        guard reads else { return .seesWhatYouGive }
+        return sends == .nowhere ? .staysOnYourMac : .sharesYourData
     }
 
     public func line(runsByItself: Bool) -> String {
         let when = runsByItself ? "also when you aren't using it" : "only when you use it"
-        let sites = sendSites.map(Self.listed) ?? "any site"
         return switch level {
-        case .staysOnYourMac: reads ? "Stays on your Mac. It reads \(Self.listed(read)), \(when)." : "Stays on your Mac. It gets only what you give it."
-        case .sendsWhatYouGive: "Sends only what you give it, to \(sites). It can't read your files."
-        case .sharesYourData: "Shares your data. It reads \(Self.listed(read)) and sends what it reads to \(sites), \(when)."
+        case .seesWhatYouGive: "Sees only what you give it." + (sends == .nowhere ? "" : " It can \(sending("that")).")
+        case .staysOnYourMac: "Can read \(Self.listed(read)), \(when). It can't send what it reads."
+        case .sharesYourData: "Can read \(Self.listed(read)) and \(sending("what it reads")), \(when)."
         case .fullAccess: "Full access. It can do everything you can. Install it only if you trust the developer."
         }
+    }
+
+    private func sending(_ data: String) -> String {
+        if types { return "type \(data) into other apps" }
+        return "send \(data) " + (sendSites.map { "to \(Self.listed($0))" } ?? "over the internet")
     }
 
     public var isUnlisted: Bool {

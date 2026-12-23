@@ -14,6 +14,7 @@ public struct ReviewSpot: Equatable, Sendable {
     public let uses: [SpotUse]
     public let lines: [ReviewLine]
     public let level: SpotLevel
+    public let sentence: String
     public let canDo: SpotCanDo
     public let warnings: [CanDoFact]
     private let text: String
@@ -49,6 +50,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let isUnchecked = lacksTools && !spot.needsCompile
         let reach = SpotReach(joining: scan.scripts.map { SpotReach(spot: $0, drawsUnchecked: isUnchecked) })
         level = reach.level
+        sentence = reach.line(runsByItself: !ran.isEmpty)
         let sites = Self.listed(.network, in: scan.scripts)
         let pages = Self.listed(.browser, in: scan.scripts)
         let installedSites = Set(manifests.flatMap { ($0.1.listed[.network] ?? [:]).keys })
@@ -81,7 +83,8 @@ public struct ReviewSpot: Equatable, Sendable {
         ].filter { !$0.words.isEmpty }
         trust = Self.sections(of: lines, in: ReviewSection.confirmed)
         let reasons = scan.scripts.reduce(into: [SpotUse: String]()) { all, script in all.merge(script.reasons) { kept, _ in kept } }
-        warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) } + ran.compactMap(\.warning)
+        warnings = uses.filter { $0 == .fullAccess }.map { CanDoFact(use: $0, reason: reasons[$0]) }
+            + (level == .sharesYourData ? [CanDoFact("shares", symbol: level.symbol, words: level.title, detail: sentence)] : []) + ran.compactMap(\.warning)
         let isFull = uses.contains(.fullAccess) || reach.isFull
         let shown = isFull ? [] : Self.folders(reach.folders) + uses.filter { $0.row == .reads }.map { CanDoFact(use: $0, reason: reasons[$0]) }
             + (reach.readsChannels ? [CanDoFact("channels", symbol: "paperplane", words: "Messages of the channels you pick", row: .reads)] : [])
@@ -107,7 +110,7 @@ public struct ReviewSpot: Equatable, Sendable {
         let findings = found.filter { $0.isShown(with: Set(uses)) }.map { CanDoFact("code.\($0.subject)", symbol: $0.symbol, words: $0.sentence, row: $0.row) }
         canDo = SpotCanDo(everything + shown + reached + running + also + findings, besides: uses.map { CanDoFact(use: $0, reason: reasons[$0]) })
         text = [
-            ([primary.name, reach.line(runsByItself: !ran.isEmpty)] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
+            ([primary.name, sentence] + release.lines + (added.isEmpty ? [] : ["This version adds: \(added.joined(separator: ", "))"])).joined(separator: "\n") + "\n\n",
             programs.isEmpty ? nil : Self.section(
                 "Program that Openspot cannot show",
                 programs + ["It can do all that you can. Add it only if you trust the sender."]

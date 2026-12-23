@@ -75,6 +75,8 @@ public final class SpotRuns {
     @ObservationIgnored let sleepLook: DueWatch
     @ObservationIgnored let sleepLimit: DueWatch
     @ObservationIgnored var sleepHold: SleepHold?
+    @ObservationIgnored var joinAsks: Set<String> = []
+    @ObservationIgnored var onJoin: (Spot, Spot) -> Void = { _, _ in }
     @ObservationIgnored public var onHeldRun: (String) -> Void = { _ in }
     @ObservationIgnored var onChannelChange: (ChannelChange) -> Void = { _ in }
     @ObservationIgnored var pushed = PushedRuns()

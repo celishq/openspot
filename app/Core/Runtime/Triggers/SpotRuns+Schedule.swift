@@ -13,6 +13,7 @@ extension SpotRuns {
             let id = run.spot.id
             let isAllowed = mayRunAlone(id)
             if schedule.isAllowed(id) { kept.insert(id) }
+            for binding in run.spot.bindings { kept.insert(SpotSchedule.key(joining: id, and: binding.spot)) }
             for line in run.spot.triggers.schedule {
                 kept.insert(SpotSchedule.key(line, of: id))
                 guard let last = schedule.last(line, of: id) else {

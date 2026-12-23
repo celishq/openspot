@@ -7,6 +7,8 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
     public let shown: [ReadmeBlock]
     public let trust: [ReviewLine]
     public let canDo: SpotCanDo?
+    private let level: SpotLevel?
+    private let sentence: String?
     public let copy: SpotCopy
     public let samples: SpotSamples
     public let history: SignedHistory
@@ -21,6 +23,8 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
         shown = readme.blocks(under: spot.name)
         trust = review?.lines ?? []
         canDo = review?.canDo
+        level = review?.level
+        sentence = review?.sentence
         self.copy = copy
         samples = SpotSamples.read(of: spot, drawsViews: drawsViews)
         self.history = history
@@ -53,7 +57,9 @@ public struct SpotPage: Identifiable, Equatable, Sendable {
     }
 
     public var warning: Remark? {
-        guard copy == .missing, spot.uses.contains(.fullAccess) else { return nil }
+        guard copy == .missing else { return nil }
+        if level == .sharesYourData, let sentence { return Remark(sentence, symbol: SpotLevel.sharesYourData.symbol, tone: .warn) }
+        guard spot.uses.contains(.fullAccess) else { return nil }
         let trust = signer.map { "Install it only if you trust \($0)." } ?? "No one signed it, so install it only if you trust where it came from."
         return Remark(
             "\(spot.name) runs outside the sandbox. It can read and change your files, reach the network and control your other apps, with each permission you gave Openspot. \(trust)",

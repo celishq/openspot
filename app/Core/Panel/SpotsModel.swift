@@ -419,6 +419,7 @@ public final class SpotsModel {
         channels.deliver = { [weak runs] in runs?.deliver($0) }
         channels.onLostAnswer = { [weak self] channel, why in self?.toast(ToastNote(words: "Your answer to \(channel) wasn't sent. \(why)")) }
         self.runs.onChannelChange = { [weak channels] in channels?.take($0) }
+        self.runs.onJoin = { [weak self] one, other in self?.askJoin(of: one, and: other) }
         self.runs.onHeldRun = { [weak self] id in self?.askHeldRun(of: id) }
         self.runs.partsArrival = { [weak self] id, movesLayout, bring in
             guard let self else { return bring() }

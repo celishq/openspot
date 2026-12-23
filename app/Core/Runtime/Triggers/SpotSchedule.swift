@@ -34,6 +34,10 @@ public struct SpotSchedule: Equatable, Sendable {
         last[spot] = time
     }
 
+    static func key(joining one: String, and other: String) -> String {
+        [one, other].sorted().joined(separator: " + ")
+    }
+
     mutating func keep(only kept: Set<String>) -> Bool {
         let before = last.count
         last = last.filter { kept.contains($0.key) }
