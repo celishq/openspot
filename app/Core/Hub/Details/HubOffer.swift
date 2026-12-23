@@ -20,13 +20,4 @@ public enum HubOffer: Equatable, Sendable {
         case .publish(let version): version.map { "Publish Version \($0)" } ?? "Publish"
         }
     }
-
-    public var runningTitle: String {
-        switch self {
-        case .get: "Getting"
-        case .approve: "Approving"
-        case .publish: "Publishing"
-        case .openInSpots, .update, .allow, .judged: title
-        }
-    }
 }

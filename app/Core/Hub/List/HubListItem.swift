@@ -25,10 +25,13 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var attention: HubAttention?
     public var standing = HubStanding()
     public var isInstalled = false
-    public var proposal: String?
-    public var verdict: StoreVerdict?
+    public var proposal: Proposal? {
+        didSet {
+            if case .judging(let verdict)? = proposal?.state { act = .judging(verdict) }
+        }
+    }
     public var inStore: PublishState?
-    public var isOfferRunning = false
+    public var act: HubAct?
     public var canRemove = false
     public var author: String?
     public var version: Int?
@@ -70,7 +73,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
 
     public var offer: HubOffer? {
         switch kind {
-        case .store where proposal != nil: isOfferRunning ? .approve : verdict.map(HubOffer.judged) ?? .approve
+        case .store where proposal != nil: if case .judged(let verdict)? = proposal?.state { .judged(verdict) } else { .approve }
         case .store where !isInstalled: .get
         case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishState?.offer : .openInSpots)
         case .page, .row: nil

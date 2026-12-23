@@ -26,8 +26,7 @@ public final class Store {
     @ObservationIgnored var aboutOpening: String?
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
-    public private(set) var proposal: StoreProposalPage?
-    public internal(set) var running: Set<String> = []
+    public internal(set) var publishing: Set<String> = []
     @ObservationIgnored var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var winners: [String: (place: StorePlace, card: StoreCard)] = [:]
     @ObservationIgnored var orders: [StorePlace: [String]] = [:]
@@ -142,37 +141,7 @@ public final class Store {
         }
     }
 
-    func show(proposal event: String, in source: StoreSource) async -> Bool {
-        guard await show(opened: source), let id = page?.id else { return false }
-        proposal = StoreProposalPage(event: event, item: id, source: source)
-        listed()
-        return true
-    }
-
-    func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
-        guard let shown = proposal, shown.verdict == nil, !running.contains(shown.item) else { return nil }
-        let places = places
-        running.insert(shown.item)
-        proposal?.verdict = verdict
-        listed()
-        let result = await Self.run { try await StoreModeration(in: places, by: account).judge(shown.event, verdict, reason: reason) }
-        running.remove(shown.item)
-        switch result {
-        case .success(let said):
-            listed()
-            let line = said.trimmingCharacters(in: .newlines)
-            toast("\(line)")
-            return line
-        case .failure(let error):
-            if proposal?.event == shown.event { proposal?.verdict = nil }
-            listed()
-            toast(.failure(SpotsModel.reason(error)))
-            return nil
-        }
-    }
-
-    private func show(opened source: StoreSource) async -> Bool {
-        if proposal?.source != source { proposal = nil }
+    func show(opened source: StoreSource) async -> Bool {
         opened = source
         await read()
         guard let id = shelves[.source(source)]?.all.first?.id else { return false }
@@ -191,10 +160,6 @@ public final class Store {
     func move(to next: StorePlace) {
         opening = nil
         if page != nil { page = nil }
-        if let judged = proposal, judged.verdict != nil, !running.contains(judged.item) {
-            proposal = nil
-            listed()
-        }
         guard next != place else { return }
         place = next
         match()

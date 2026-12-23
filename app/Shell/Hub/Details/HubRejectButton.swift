@@ -8,7 +8,7 @@ struct HubRejectButton: View {
     @State private var reason = ""
 
     private var isRunning: Bool {
-        item.isOfferRunning && item.verdict == .rejected
+        item.act == .judging(.rejected)
     }
 
     var body: some View {
@@ -21,7 +21,7 @@ struct HubRejectButton: View {
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .disabled(item.isOfferRunning)
+        .disabled(item.act != nil)
         .accessibilityLabel(isRunning ? StoreVerdict.rejected.actingTitle : "Reject…")
         .fixedSize()
         .alert("Reject this release?", isPresented: $isAsking) {

@@ -2,12 +2,12 @@ import Foundation
 
 extension Store {
     func publish(_ id: String, by account: Account) async -> String? {
-        guard running.insert(id).inserted else { return nil }
+        guard publishing.insert(id).inserted else { return nil }
         listed()
         let places = places
         let result = await Self.run { try await Publication(places: places, account: account).publish(id, to: places.defaultStore(in: places.config.read())) }
         await read()
-        running.remove(id)
+        publishing.remove(id)
         listed()
         switch result {
         case .success(let said):

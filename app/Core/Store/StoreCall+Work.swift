@@ -74,7 +74,7 @@ extension StoreCall {
 
     private func open(_ id: String?, search: String?, file: String?, in context: CallContext) -> CommandAPI.Work {
         guard let app = context.app else { return CommandAnswer.notRunning(["store open", id].compactMap { $0 }.joined(separator: " ")) }
-        if let id, StoreProposalPage.isEvent(id), let account = context.account {
+        if let id, Proposal.isEvent(id), let account = context.account {
             return CommandAnswer.work { [places = context.places] in
                 let moderation = try StoreModeration(in: places, by: account)
                 let opened = try await app.openStore(proposal: id, title: places.knownReleases[id]?.titleAndVersion) { try await moderation.fetch(id, into: places.proposals) }

@@ -7,7 +7,7 @@ import Observation
 public final class HubBook {
     public internal(set) var picked: String?
     public private(set) var pickedItem: HubListItem?
-    public internal(set) var opening: HubOpening?
+    public internal(set) var proposals: [Proposal] = []
     public private(set) var marked: [String] = []
     public private(set) var chosen: Set<String> = []
     public private(set) var choice = HubChoice()
@@ -449,12 +449,8 @@ public final class HubBook {
         fold(group.id)
     }
 
-    func endOpening() {
-        if opening != nil { opening = nil }
-    }
-
     func close() {
-        endOpening()
+        if !proposals.isEmpty { proposals = [] }
         session.end()
     }
 
@@ -469,7 +465,9 @@ public final class HubBook {
             moved = true
         }
         var item = list.first { $0.id == picked }
-        if let id = item?.id, installing.contains(id) { item?.isOfferRunning = true }
+        endJudged()
+        if let id = item?.id, installing.contains(id) { item?.act = .getting }
+        if case .store? = item?.kind { item?.proposal = proposals.first { $0.item == picked } }
         if item != pickedItem {
             pickedItem = item
             isPickStale = true

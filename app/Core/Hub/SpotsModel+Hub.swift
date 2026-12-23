@@ -134,7 +134,7 @@ extension SpotsModel {
             case .allow: fix(item.id)
             case .approve: approveProposal()
             case .publish:
-                guard let store = hubStore, !item.isOfferRunning else { return }
+                guard let store = hubStore, item.act == nil else { return }
                 let account = account
                 Task {
                     await store.publish(item.id, by: account)
@@ -149,7 +149,7 @@ extension SpotsModel {
     @discardableResult
     func getPicked() -> Bool {
         asOnePress {
-            guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, !item.isOfferRunning, let store = hubStore, store.page?.id == item.id else { return false }
+            guard let item = hub.pickedItem, case .store = item.kind, !item.isInstalled, item.act == nil, let store = hubStore, store.page?.id == item.id else { return false }
             hub.install(item.id, true)
             Task {
                 await store.installPage()
@@ -188,55 +188,14 @@ extension SpotsModel {
         let wasOpen = isHubOpen
         openHub()
         guard let store = hubStore, await store.show(source: text), let id = store.page?.id else { return false }
+        hub.forgetProposals()
         return openFresh(id, wasOpen: wasOpen)
     }
 
-    public func showStore(proposal event: String, title: String?, _ fetch: @escaping @Sendable () async throws -> StoreSource) async throws -> StoreSource? {
-        let wasOpen = isHubOpen
-        asOnePress {
-            openHub(at: .store)
-            hub.opening = HubOpening(event: event, title: title ?? "Release")
-        }
-        guard hubStore != nil else { return nil }
-        do {
-            let source = try await fetch()
-            guard hub.opening?.event == event, let store = hubStore else { return source }
-            guard await store.show(proposal: event, in: source), let id = store.page?.id else {
-                failOpening(event, "Openspot can't open this release.")
-                return nil
-            }
-            guard hub.opening?.event == event else { return source }
-            return openFresh(id, wasOpen: wasOpen) ? source : nil
-        } catch {
-            failOpening(event, Self.reason(error))
-            throw error
-        }
-    }
-
-    private func failOpening(_ event: String, _ reason: String) {
-        if hub.opening?.event == event { hub.opening?.failure = reason }
-    }
-
-    private func openFresh(_ id: String, wasOpen: Bool) -> Bool {
+    func openFresh(_ id: String, wasOpen: Bool) -> Bool {
         openStorePage(id)
         if !wasOpen { hub.forgetTrail() }
         return hub.picked == id
-    }
-
-    public func approveProposal() {
-        judgeProposal(.approved, reason: "")
-    }
-
-    public func rejectProposal(reason: String) {
-        judgeProposal(.rejected, reason: reason)
-    }
-
-    private func judgeProposal(_ verdict: StoreVerdict, reason: String) {
-        asOnePress {
-            guard let store = hubStore, let proposal = store.proposal, !store.running.contains(proposal.item) else { return }
-            let account = account
-            Task { await store.judge(verdict, reason: reason, by: account) }
-        }
     }
 
     public func openNewSpot() {
@@ -383,7 +342,7 @@ extension SpotsModel {
                 item.isEdited = card?.copy == .edited
                 item.isRunning = entry.isActive
                 if card?.ownership == .yours { item.inStore = storeWatch?.releases[entry.id].map { .released($0.version, $0.status) } ?? .notPublished }
-                item.isOfferRunning = hubStore?.running.contains(entry.id) == true
+                item.act = hubStore?.publishing.contains(entry.id) == true ? .publishing : nil
                 item.attention = waiting[entry.id] != nil ? .permission : card?.ownership == .yours && storeWatch?.unseen.contains(entry.id) == true ? .newVerdict : nil
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
@@ -414,9 +373,6 @@ extension SpotsModel {
             item.version = card.version
             item.updated = card.updated
             item.published = card.published
-            item.proposal = hubStore?.proposal?.item == card.id ? hubStore?.proposal?.event : nil
-            item.verdict = item.proposal == nil ? nil : hubStore?.proposal?.verdict
-            item.isOfferRunning = item.proposal != nil && hubStore?.running.contains(card.id) == true
             return item
         }
         let settings = SettingsPage.Section.groups.map { $0.map(settingsItem) }

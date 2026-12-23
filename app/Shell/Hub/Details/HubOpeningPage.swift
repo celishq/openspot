@@ -2,14 +2,14 @@ import OpenspotCore
 import SwiftUI
 
 struct HubOpeningPage: View {
-    let opening: HubOpening
+    let opening: Proposal
 
     var body: some View {
         VStack(spacing: SpotTokens.hubHeroGap) {
             Text(opening.title)
                 .font(SpotType.pageHero)
                 .foregroundStyle(.primary)
-            if let failure = opening.failure {
+            if case .failed(let failure) = opening.state {
                 Text(failure)
                     .font(SpotType.pageLine)
                     .foregroundStyle(.secondary)

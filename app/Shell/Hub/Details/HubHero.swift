@@ -127,7 +127,7 @@ struct HubHero: PageView {
                     .disabled(true)
                     .fixedSize()
             } else {
-                let isRunning = item.isOfferRunning && item.verdict != .rejected
+                let isRunning = item.act != nil && item.act != .judging(.rejected)
                 HStack(spacing: SpotTokens.hubHeroGap) {
                     if item.proposal != nil {
                         HubRejectButton(model: model, item: item)
@@ -138,8 +138,8 @@ struct HubHero: PageView {
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
-                    .disabled(item.isOfferRunning)
-                    .accessibilityLabel(isRunning ? action.runningTitle : action.title)
+                    .disabled(item.act != nil)
+                    .accessibilityLabel(isRunning ? item.act?.title ?? action.title : action.title)
                     .fixedSize()
                 }
             }
