@@ -32,6 +32,61 @@ final class SpotLevelTests: XCTestCase {
         XCTAssertEqual(try reach("[uses.app]\n\"state backup\" = \"Backs you up.\"").level, .fullAccess)
     }
 
+    private let channels = "[settings]\nfrom = { type = '[channel]', title = 'From' }\n"
+
+    func testASpotThatTakesChannelsReads() throws {
+        XCTAssertEqual(try reach(channels).level, .staysOnYourMac)
+        XCTAssertEqual(try reach(channels).line(runsByItself: false), "Stays on your Mac. It reads the messages of the channels you pick, only when you use it.")
+        XCTAssertEqual(try reach("[uses.network]\n\"api.example.com\" = \"Sends.\"\n" + channels).level, .sharesYourData)
+        XCTAssertTrue(try reach("uses = { network = '' }\n" + channels).isUnlisted)
+    }
+
+    func testASpotThatTakesChannelsIsKeptApartFromOneThatSendsUnlessItComesWithOpenspot() throws {
+        var taking = try spot("taking", channels)
+        let sending = SpotReach(spot: try spot("sending", "uses = { network = '' }"))
+        XCTAssertFalse(SpotReach(spot: taking).joins(sending))
+        taking.isCore = true
+        XCTAssertTrue(SpotReach(spot: taking).joins(sending))
+    }
+
+    func testASpotThatNamesThePagesItOpensSendsOnlyThere() throws {
+        let toml = "[uses.browser]\n\"mail.google.com\" = \"Opens Gmail.\"\n"
+        XCTAssertEqual(try reach(toml).sends, .sites(["mail.google.com"]))
+        XCTAssertEqual(try reach(toml + channels).line(runsByItself: true), "Shares your data. It reads the messages of the channels you pick and sends what it reads to mail.google.com, also when you aren't using it.")
+        let naming = try spot("naming", toml)
+        XCTAssertNil(naming.pageRefusal("https://mail.google.com/mail/vf-1"))
+        for other in ["https://evil.example/mail.google.com", "https://mail.google.com@evil.example/", "https://evil.example\\@mail.google.com/", "file:///etc/hosts", "mail.google.com"] {
+            XCTAssertNotNil(naming.pageRefusal(other), other)
+        }
+        XCTAssertNil(try spot("any", "uses = { browser = '' }").pageRefusal("https://evil.example"))
+        XCTAssertTrue(naming.fence(in: [:])?.words(data: "/tmp/d", temp: "/tmp/t", home: "/tmp/h").last?.contains("(deny lsopen)") == true)
+    }
+
+    func testASpotThatNamesItsSitesOpensNoLinkByItself() throws {
+        func opens(_ toml: String) throws -> Bool {
+            try spot("one", toml).fence(in: [:])?.words(data: "/tmp/d", temp: "/tmp/t", home: "/tmp/h").last?.contains("(deny lsopen)") == false
+        }
+        let sites = "[uses.network]\n\"api.example.com\" = \"Reads.\"\n"
+        XCTAssertFalse(try opens(sites))
+        XCTAssertFalse(try opens(sites + "[uses.browser]\n\"github.com\" = \"Opens.\"\n"))
+        XCTAssertTrue(try opens("[uses]\nbrowser = \"Opens.\"\n" + sites))
+        XCTAssertTrue(try opens("[uses]\nnetwork = \"Reads.\"\n"))
+    }
+
+    func testTheReviewSaysThatASpotReadsAndAnswersItsChannels() throws {
+        let package = try SpotPackage(naming: [
+            SpotPackage.File(path: "codes.spot/codes.sh", isExecutable: true, contents: Data("#!/bin/sh\n".utf8)),
+            SpotPackage.File(path: "codes.spot/spot.toml", isExecutable: false, contents: Data("title = 'Codes'\n[uses.browser]\n\"mail.google.com\" = \"Opens Gmail.\"\n\(channels)".utf8))
+        ])
+
+        let review = try ReviewSpot(spot: package, folder: folder)
+
+        XCTAssertEqual(review.level, .sharesYourData)
+        XCTAssertEqual(review.canDo.facts(in: .reads).map(\.words), ["Messages of the channels you pick"])
+        XCTAssertEqual(review.canDo.facts(in: .sends).map(\.words), ["mail.google.com"])
+        XCTAssertEqual(review.canDo.facts(in: .also).map(\.words), ["Answers the messages of those channels"])
+    }
+
     func testASpotThatReadsTheTimelineOfAnotherSpotReads() throws {
         XCTAssertEqual(try reach("uses = { timeline = '' }").level, .staysOnYourMac)
         XCTAssertEqual(try reach("uses = { spots = '' }").level, .staysOnYourMac)

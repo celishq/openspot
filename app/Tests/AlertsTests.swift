@@ -406,6 +406,8 @@ final class AlertsTests: PanelCase {
             (["form=field=note\n"], "An alert with a form needs approve, or a button in its view, which sends the answer."),
             (["approve=Go", "view=button=go\n"], "A view holds its own buttons, such as a button=approve block, so leave out approve and reject."),
             (["timeout=2d"], "timeout takes a time of up to 24 hours, such as 90s, 10m or 2h: 2d"),
+            (["icon=https://a.example/p.png"], "An alert from this Mac takes a picture from a file, not from the web."),
+            (["view=picture=p\nvalue=https://a.example/p.png\n"], "An alert from this Mac takes a picture from a file, not from the web."),
             (["id=a b"], "An id takes 1 to 64 letters, digits, ., - or _: a b"),
         ]
 

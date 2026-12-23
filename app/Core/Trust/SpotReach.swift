@@ -17,6 +17,8 @@ public struct SpotReach: Equatable, Sendable {
     public let isFull: Bool
     let readsTimelines: Bool
     let reachesAnySite: Bool
+    var readsChannels = false
+    var sharesChannels = false
     var sites: [String]?
 
     init(folders: [String], readUses: Set<SpotUse>, sends: Sends, isFull: Bool, readsTimelines: Bool = false, reachesAnySite: Bool = false) {
@@ -33,7 +35,8 @@ public struct SpotReach: Equatable, Sendable {
         var sends = Sends.nowhere
         if let host = spot.remoteSpot?.host { sends = .sites([host]) }
         if uses.contains(.network) { sends = spot.listed[.network].map { .sites(Set($0.keys).union(spot.remoteSpot.map { [$0.host] } ?? [])) } ?? .anywhere }
-        if uses.contains(.browser) || uses.contains(.paste) { sends = .anywhere }
+        if uses.contains(.browser) { sends = Self.joined(sends, spot.listed[.browser].map { .sites(Set($0.keys)) } ?? .anywhere) }
+        if uses.contains(.paste) { sends = .anywhere }
         let calls = spot.listed[.app]
         let isFullCall = uses.contains(.app) && (calls.map { !Self.fullCalls.isDisjoint(with: $0.keys) } ?? true)
         self.init(
@@ -45,21 +48,35 @@ public struct SpotReach: Equatable, Sendable {
             reachesAnySite: uses.contains(.network) && spot.listed[.network] == nil
         )
         sites = spot.listed[.network].map { $0.keys.sorted() }
+        readsChannels = spot.takesChannels
+        sharesChannels = spot.takesChannels && !spot.isCore
     }
 
     init(joining reaches: [SpotReach]) {
-        let sends: Sends = reaches.reduce(.nowhere) { all, one in
-            switch (all, one.sends) {
-            case (.anywhere, _), (_, .anywhere): .anywhere
-            case (.sites(let a), .sites(let b)): .sites(a.union(b))
-            case (.nowhere, let other), (let other, .nowhere): other
-            }
-        }
+        let sends = reaches.reduce(Sends.nowhere) { Self.joined($0, $1.sends) }
         self.init(folders: reaches.flatMap(\.folders).reduce(into: []) { kept, folder in if !kept.contains(folder) { kept.append(folder) } }, readUses: reaches.reduce(into: Set()) { $0.formUnion($1.readUses) }, sends: sends, isFull: reaches.contains(where: \.isFull), readsTimelines: reaches.contains(where: \.readsTimelines), reachesAnySite: reaches.contains(where: \.reachesAnySite))
+        readsChannels = reaches.contains(where: \.readsChannels)
+        sharesChannels = reaches.contains(where: \.sharesChannels)
+    }
+
+    private static func joined(_ one: Sends, _ other: Sends) -> Sends {
+        switch (one, other) {
+        case (.anywhere, _), (_, .anywhere): .anywhere
+        case (.sites(let a), .sites(let b)): .sites(a.union(b))
+        case (.nowhere, let sends), (let sends, .nowhere): sends
+        }
     }
 
     public var reads: Bool {
+        readsThings || readsChannels
+    }
+
+    private var readsThings: Bool {
         !folders.isEmpty || !readUses.isEmpty || readsTimelines
+    }
+
+    private var givesAway: Bool {
+        readsThings || sharesChannels
     }
 
     public var level: SpotLevel {
@@ -87,14 +104,14 @@ public struct SpotReach: Equatable, Sendable {
     }
 
     func joins(_ other: SpotReach) -> Bool {
-        let leaks = (reads || other.reads) && (sends != .nowhere || other.sends != .nowhere)
+        let leaks = (givesAway || other.givesAway) && (sends != .nowhere || other.sends != .nowhere)
         return !leaks || covers(other) || other.covers(self)
     }
 
     func covers(_ other: SpotReach) -> Bool {
         if isFull { return true }
         if other.isFull { return false }
-        guard other.readUses.isSubset(of: readUses), !other.readsTimelines || readsTimelines, other.folders.allSatisfy(holds) else { return false }
+        guard other.readUses.isSubset(of: readUses), !other.readsTimelines || readsTimelines, !other.sharesChannels || sharesChannels, other.folders.allSatisfy(holds) else { return false }
         switch (other.sends, sends) {
         case (.nowhere, _), (_, .anywhere): return true
         case (.sites(let theirs), .sites(let mine)): return theirs.isSubset(of: mine)
@@ -117,6 +134,7 @@ public struct SpotReach: Equatable, Sendable {
         folders.map(Self.words(of:))
             + Self.readingUses.filter(readUses.contains).sorted { $0.rawValue < $1.rawValue }.map { $0.object ?? $0.rawValue }
             + (readsTimelines ? ["the timelines of your other spots"] : [])
+            + (readsChannels ? ["the messages of the channels you pick"] : [])
     }
 
     static func words(of folder: String) -> String {

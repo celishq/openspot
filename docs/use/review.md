@@ -27,7 +27,7 @@ The review starts with the spot's level, then lists:
 
 A spot's page in the Hub says the same facts under What It Can Do, in four rows that every spot shows in the same order:
 
-- **Reads** names each folder and each thing of yours the spot reads, such as your clipboard, or Nothing.
+- **Reads** names each folder and each thing of yours the spot reads, such as your clipboard or the messages of its channels, or Nothing.
 - **Sends** names each site, server or app it sends to, or Nothing.
 - **Runs** says when it runs by itself, or Only when you use it.
 - **Also** lists everything else it does, such as Copies to your clipboard or Deletes only its own files.

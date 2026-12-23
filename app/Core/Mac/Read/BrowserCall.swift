@@ -41,6 +41,7 @@ enum BrowserCall: NounCall {
 
     func work(in context: CallContext) -> CommandAPI.Work? {
         let config = context.places.config
+        if case .open(let url, _) = self, let refusal = context.caller?.pageRefusal(url) { return { CommandAnswer(errors: refusal + "\n", code: 1) } }
         return switch self {
         case .tab(let app): ReadSources.work(in: context) { try await $0.tab(of: app, in: config.read().browsers, asks: $1) }
         case .tabs(let app): ReadSources.work(in: context) { try await $0.tabs(of: app, in: config.read().browsers, asks: $1) }

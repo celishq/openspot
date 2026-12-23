@@ -39,7 +39,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     }
 
     init(_ source: Source) throws {
-        var blocks = source.notice.view.map(TextBlock.blocks(in:)) ?? []
+        var blocks = source.notice.view.map { source.pictures.admitted(TextBlock.blocks(in: $0)) } ?? []
         var given: [TextBlock.Field] = []
         if let first = blocks.first, let key = first.fields.first?.key, RootKey.answers.contains(key) {
             guard key == RootKey.frame.rawValue else { throw SpotError.fault("A notification draws a frame, so its first block starts with `frame=`, not `\(key)=`.") }
@@ -49,7 +49,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
             given = Array(first.fields.dropFirst())
             blocks.removeFirst()
         }
-        let flags: [(String, String?)] = [("title", source.notice.title), ("detail", source.notice.detail), ("icon", source.notice.icon)]
+        let flags: [(String, String?)] = [("title", source.notice.title), ("detail", source.notice.detail), ("icon", source.notice.icon.flatMap(source.pictures.admits))]
         for (key, value) in flags {
             guard let value else { continue }
             given.removeAll { $0.key == key }

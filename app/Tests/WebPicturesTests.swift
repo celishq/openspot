@@ -23,6 +23,60 @@ final class WebPicturesTests: XCTestCase {
         folder = try temporaryFolder().appendingPathComponent("pictures")
     }
 
+    private final class Redirect: URLProtocol, @unchecked Sendable {
+        nonisolated(unsafe) static var asked: [String] = []
+        private static let lock = NSLock()
+
+        static func hosts() -> [String] {
+            lock.withLock { asked }
+        }
+
+        static func forget() {
+            lock.withLock { asked = [] }
+        }
+
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func stopLoading() {}
+
+        override func startLoading() {
+            guard let url = request.url, let host = url.host() else { return }
+            Self.lock.withLock { Self.asked.append(host) }
+            let next = url.lastPathComponent == "far.png" ? "evil.example" : "cdn.example.com"
+            if host == "img.example.com" {
+                let target = URL(string: "https://\(next)/p.png")!
+                let answer = HTTPURLResponse(url: url, statusCode: 302, httpVersion: nil, headerFields: ["Location": target.absoluteString])!
+                client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: answer)
+                client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+            } else {
+                client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "image/png"])!, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: Data("png".utf8))
+            }
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+
+    func testAPictureLimitedToItsSitesFollowsNoRedirectToAnotherSite() async throws {
+        Redirect.forget()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Redirect.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let sites = ["img.example.com", "cdn.example.com"]
+        let limited = { (name: String) in URL(string: WebPictures.limited("https://img.example.com/\(name).png", to: sites))! }
+
+        let near = try await WebPictures.download(limited("near"), in: session)
+        let far = try? await WebPictures.download(limited("far"), in: session)
+
+        XCTAssertEqual(near, Data("png".utf8))
+        XCTAssertNil(far)
+        XCTAssertEqual(Redirect.hosts(), ["img.example.com", "cdn.example.com", "img.example.com"])
+        XCTAssertEqual((limited("near").absoluteString as NSString).pathExtension, "png")
+
+        _ = try await WebPictures.download(URL(string: "https://img.example.com/far.png")!, in: session)
+        XCTAssertEqual(Redirect.hosts().last, "evil.example")
+    }
+
     func testAPictureOnTheWebIsFetchedOnceAndKept() async throws {
         let fetches = Fetches()
         let pictures = WebPictures(folder: folder) { url in

@@ -25,6 +25,7 @@ extension SettingCall {
                 if try secrets.read()[spot]?[key] != nil { throw SpotError.failed(1, Manifest.Setting.secretRefusal(key, of: spot)) }
                 let setting = try? places.spots.scan().scripts.first { $0.id == spot }?.settings.first { $0.id == key }
                 if let refusal = setting?.refusal(settingIn: spot, by: context) { throw SpotError.failed(1, refusal) }
+                if key == ReservedSetting.icon, let refusal = context.caller?.iconRefusal(value) { throw SpotError.failed(1, refusal) }
                 let scripts = key == ReservedSetting.enabled && value == "true" ? try places.spots.scan().scripts : []
                 let suggested = scripts.first { $0.id == spot }?.floatKey
                 let config = try places.config.change { config in

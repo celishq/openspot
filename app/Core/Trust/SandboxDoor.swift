@@ -23,7 +23,7 @@ struct SandboxDoor: @unchecked Sendable {
         ]
     )
 
-    private static let launch = SandboxDoor(
+    static let launch = SandboxDoor(
         rules: ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny lsopen)", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\"))"],
         opening: [.network, .browser],
         calls: [Call("open", pattern: /\/usr\/bin\/open\b|["']open["'], \[|\[["']open["'],|(?:[\n;&|(){]|\b(?:then|do|else|exec))[ \t]*open[ \t]+["'$~\/-]/, instead: "openspot file open")]

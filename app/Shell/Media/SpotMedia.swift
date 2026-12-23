@@ -24,6 +24,8 @@ struct SpotMedia: View {
         if LiveMediaShelf.isLive(source), let media = place.model?.runs.media, let spot = view.flatMap(media.spot(ofView:)) {
             SpotLiveMedia(media: media, key: LiveMediaShelf.Key(spot: spot, name: source), isPlaying: place.plays(isShown: isShown, moves: moves))
                 .clipShape(Self.edge)
+        } else if view != nil, WebPictures.isWeb(source) {
+            Color.clear.frame(height: 0)
         } else if let frames {
             SpotMovingPicture(frames: frames, gravity: .resizeAspect, isPlaying: place.plays(isShown: isShown, moves: moves))
                 .aspectRatio(frames.size, contentMode: .fit)

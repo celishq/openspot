@@ -53,7 +53,7 @@ extension SettingsView {
             Button("Copy Command") { act { await $0.copy(channel.command) } }
         }
         if let address = book.mailAddress(of: channel) {
-            setting("Email to it", address) {
+            setting("Email to it", "\(address)\n\(Channel.mailLog)") {
                 Button("Copy Address") { act { await $0.copy(address) } }
             }
         }

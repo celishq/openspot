@@ -12,6 +12,9 @@ clipboard = "Copies a link."
 [uses.network]
 "api.github.com" = "Reads your pull requests on GitHub."
 
+[uses.browser]
+"github.com" = "Opens the pull request you press."
+
 [on]
 every = 120
 
