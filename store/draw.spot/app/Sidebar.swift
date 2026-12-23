@@ -245,7 +245,7 @@ struct Sidebar: View {
     private func menu(for node: Shelf.Node) -> NSMenu {
         if !drawer.picking.picked.contains(node.url) { drawer.picking.click(node.url, in: order, mode: .only) }
         let urls = Array(drawer.picking.picked)
-        return BoardMenu(count: urls.count, rename: { startNaming(node) }, reveal: { NSWorkspace.shared.activateFileViewerSelecting(urls) }, trash: { trash(urls) }).menu
+        return BoardMenu(count: urls.count, rename: { startNaming(node) }, reveal: { Host.reveal(urls) }, trash: { trash(urls) }).menu
     }
 
     private func line(_ node: Shelf.Node, depth: Int) -> some View {

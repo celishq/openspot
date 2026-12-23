@@ -119,7 +119,7 @@ struct TabChip: View {
             if let studio = page.studio {
                 MenuSpot {
                     BoardMenu(rename: { NotificationCenter.default.post(name: TabTitle.renameName, object: studio) },
-                              reveal: { NSWorkspace.shared.activateFileViewerSelecting([studio.file]) }, trash: trash).menu
+                              reveal: { Host.reveal([studio.file]) }, trash: trash).menu
                 }
             }
         }

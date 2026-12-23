@@ -1,6 +1,6 @@
 id = "draw"
 main = "draw"
-build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift model/*.swift app/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output draw; rm -f .arm64 .x86_64"
+build = "for cpu in arm64 x86_64; do swiftc -O -module-name Spot -target $cpu-apple-macos26.0 main.swift sources/*.swift model/*.swift app/*.swift -o .$cpu || exit 1; done; lipo -create .arm64 .x86_64 -output draw; rm -f .arm64 .x86_64"
 test = "sh tests/run.sh"
 title = "Draw"
 icon = "scribble.variable"
@@ -10,6 +10,8 @@ stay = true
 places = ["card"]
 
 [uses]
+clipboard = "Copies the figures you select."
+clipboard-read = "Pastes what you copied onto a board."
 overlay = "Shows the window of your boards."
 
 [actions.delete]

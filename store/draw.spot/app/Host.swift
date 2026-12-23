@@ -9,7 +9,7 @@ final class Host: @unchecked Sendable {
 
     /// The host that reads what Draw prints from `output`, and that hands the words of each call of `openspot` to
     /// `command`.
-    init(output: FileHandle = .standardOutput, command: @escaping @Sendable ([String]) -> Void = { Host.openspot($0) }) {
+    init(output: FileHandle = .standardOutput, command: @escaping @Sendable ([String]) -> Void = { _ = openspot($0) }) {
         self.output = output
         self.command = command
     }
@@ -19,19 +19,9 @@ final class Host: @unchecked Sendable {
         command(words)
     }
 
-    /// Runs the `openspot` command of the Mac with these words for the call that Draw answers, and waits for its end.
-    static func openspot(_ words: [String]) {
-        let argv = (["/usr/bin/env", "openspot"] + words).map { strdup($0) } + [nil]
-        defer { argv.forEach { free($0) } }
-        var actions: posix_spawn_file_actions_t?
-        posix_spawn_file_actions_init(&actions)
-        defer { posix_spawn_file_actions_destroy(&actions) }
-        posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
-        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0)
-        var child: pid_t = 0
-        guard posix_spawn(&child, argv[0], &actions, nil, argv, environ) == 0 else { return }
-        var status: Int32 = 0
-        while waitpid(child, &status, 0) < 0, errno == EINTR {}
+    /// Shows files selected in Finder.
+    static func reveal(_ files: [URL]) {
+        _ = openspot(["file", "open"] + files.map(\.path) + ["--reveal"])
     }
 
     /// Reads the blocks of stdin on a thread of its own and hands each call to `take` on the main thread. It hands nil

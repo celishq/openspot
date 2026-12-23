@@ -396,11 +396,9 @@ places() {
 
 # Prints a line `app<tab>id<tab>name<tab>bundle` for each app that runs with a place in the Dock, other than Openspot.
 docked() {
-  lsappinfo list 2>/dev/null | awk '
-    /^ *[0-9]+\) "/ { name = $0; sub(/^ *[0-9]+\) "/, "", name); sub(/" ASN.*/, "", name); id = ""; path = "" }
-    /^ *bundleID="/ { id = $0; sub(/^ *bundleID="/, "", id); sub(/".*/, "", id) }
-    /^ *bundle path="/ { path = $0; sub(/^ *bundle path="/, "", path); sub(/".*/, "", path) }
-    /^ *pid = / && /type="Foreground"/ && id !~ /^openspot[.]celis[.]ai/ { printf "app\t%s\t%s\t%s\n", $3, name, path }'
+  openspot app list 2>/dev/null | awk '
+    { cut = index($0, "="); field[substr($0, 1, cut - 1)] = substr($0, cut + 1) }
+    /^$/ { printf "app\t%s\t%s\t%s\n", field["pid"], field["title"], field["path"]; delete field }'
 }
 
 # Prints a line `quiet<tab>terminal<tab>time` with the time of the last write to each terminal given.

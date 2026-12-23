@@ -18,6 +18,7 @@ final class CaffeinateSpotTests: SpotRunsCase {
         try fake("openspot", """
             case "$1 $2" in
               'notify '*) shift; printf '%s\\n' "$*" >> '\(f)/toasts' ;;
+              'app list') cat '\(f)/apps' ;;
               'setting get') cat "\(f)/setting.$3" 2>/dev/null ;;
               'setting set') printf %s "$4" > "\(f)/setting.$3" ;;
               'power lid-closed')
@@ -283,29 +284,24 @@ final class CaffeinateSpotTests: SpotRunsCase {
             try "ref: refs/heads/feature\n".write(to: work.appendingPathComponent("trees/other/HEAD"), atomically: true, encoding: .utf8)
             try "gitdir: ../trees/other\n".write(to: work.appendingPathComponent("other/.git"), atomically: true, encoding: .utf8)
         }
-        try fake("lsappinfo", """
-            printf '%s\\n' \\
-              ' 1) "Ghostty" ASN:0x0-0x1: (in front) ' \\
-              '    bundleID="com.mitchellh.ghostty"' \\
-              '    bundle path="/Applications/Ghostty.app"' \\
-              '    pid = 50 token=[sess=1 pid=50] type="Foreground" flavor=3' \\
-              ' 2) "Terminal" ASN:0x0-0x2: ' \\
-              '    bundleID="com.apple.Terminal"' \\
-              '    bundle path="/System/Applications/Utilities/Terminal.app"' \\
-              '    pid = 60 token=[sess=1 pid=60] type="Foreground" flavor=3' \\
-              ' 3) "Helper" ASN:0x0-0x3: ' \\
-              '    bundleID="com.example.helper"' \\
-              '    bundle path="/Applications/Other.app/Contents/Helper.app"' \\
-              '    pid = 6363 token=[sess=1 pid=6363] type="UIElement" flavor=3' \\
-              ' 4) "Openspot" ASN:0x0-0x4: ' \\
-              '    bundleID="openspot.celis.ai"' \\
-              '    bundle path="/Applications/Openspot.app"' \\
-              '    pid = 6464 token=[sess=1 pid=6464] type="Foreground" flavor=3' \\
-              ' 5) "Xcode" ASN:0x0-0x5: ' \\
-              '    bundleID="com.apple.dt.Xcode"' \\
-              '    bundle path="/Applications/Xcode.app"' \\
-              '    pid = 6262 token=[sess=1 pid=6262] type="Foreground" flavor=3'
-            """)
+        try """
+            item=com.mitchellh.ghostty
+            title=Ghostty
+            pid=50
+            path=/Applications/Ghostty.app
+
+            item=com.apple.Terminal
+            title=Terminal
+            pid=60
+            path=/System/Applications/Utilities/Terminal.app
+
+            item=com.apple.dt.Xcode
+            title=Xcode
+            pid=6262
+            path=/Applications/Xcode.app
+
+
+            """.write(to: folder.appendingPathComponent("apps"), atomically: true, encoding: .utf8)
         try fake("stat", """
             format=$2
             shift 2

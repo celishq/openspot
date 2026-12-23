@@ -155,10 +155,6 @@ final class Studio: ObservableObject {
         insert(data, ending: picture.pathExtension.isEmpty ? "png" : picture.pathExtension.lowercased(), at: center)
     }
 
-    func insert(png: Data, at center: CGPoint) {
-        insert(png, ending: "png", at: center)
-    }
-
     /// Writes an image into the board's folder of images and adds it, at most 640 points on its long side.
     private func insert(_ data: Data, ending: String, at center: CGPoint) {
         guard let image = NSImage(data: data), image.size.width > 0, image.size.height > 0 else { return }
