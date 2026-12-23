@@ -42,7 +42,7 @@ final class AttachmentActionTests: AttachmentCase {
     private func openMovie() async throws {
         FileManager.default.createFile(atPath: movie, contents: Data())
         try source("finder", adds: "file='\(movie)'")
-        host.frontApp = FrontApp(bundleID: "com.apple.finder")
+        host.frontApp = MacApp(id: "com.apple.finder", pid: 1)
         await open()
         try await wait("the value of the file") { self.chips.first?.value != nil }
         XCTAssertTrue(model.handleKey(tab))

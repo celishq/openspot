@@ -3,10 +3,6 @@ import Foundation
 public struct Sandbox: Equatable, Sendable {
     private static let program = "/usr/bin/sandbox-exec"
     static let home = "~"
-    private static let bluetoothServices = ["com.apple.server.bluetooth.le.att.xpc", "com.apple.server.bluetooth.le.pipe.xpc"]
-    private static let names = "(deny network-outbound (remote unix-socket (path-literal \"/private/var/run/mDNSResponder\")))"
-    private static let launch = ["(deny process-exec (literal \"/usr/bin/open\"))", "(deny mach-lookup (global-name-prefix \"com.apple.lsd.\") (global-name \"com.apple.coreservices.launchservicesd\"))"]
-    private static let pasteboard = "(deny mach-lookup (global-name \"com.apple.pasteboard.1\"))"
     static let vault = [
         "Library/Keychains", ".ssh", ".gnupg",
         ".electrum", ".sparrow", ".walletwasabi", ".bitcoin", ".config/solana", "Library/Ethereum",
@@ -26,18 +22,10 @@ public struct Sandbox: Equatable, Sendable {
 
     func words(data: String, temp: String, home: String, programs: [String] = []) -> [String] {
         var rules = ["(version 1)", "(allow default)", "(allow process-exec (literal \"/bin/ps\") (with no-sandbox))"]
-        if !uses.contains(.network) || sites != nil {
-            rules += ["(deny network-outbound (remote ip))", "(deny network-inbound (local ip))", Self.names]
-        }
+        let shut = SandboxDoor.shut(for: uses) + (sites != nil && uses.contains(.network) ? [SandboxDoor.network] : [])
+        rules += shut.flatMap(\.rules)
         if sites != nil, let proxy {
             rules.append("(allow network-outbound (remote ip \"localhost:\(proxy)\"))")
-        }
-        if !uses.contains(.network) && !uses.contains(.browser) {
-            rules += Self.launch
-        }
-        rules.append(Self.pasteboard)
-        if !uses.contains(.bluetooth) {
-            rules.append("(deny mach-lookup \(Self.bluetoothServices.map { "(global-name \"\($0)\")" }.joined(separator: " ")))")
         }
         let folders = writable(data: data, temp: temp, home: home)
         if let folders {
@@ -71,18 +59,28 @@ public struct Sandbox: Equatable, Sendable {
     }
 
     func allows(writing file: URL, data: String?, temp: String, home: String) -> Bool {
-        guard let folders = writable(data: data, temp: temp, home: home) else { return true }
         let path = Self.real(file.standardizedFileURL.path)
-        return folders.contains { path == $0.path || path.hasPrefix($0.path.hasSuffix("/") ? $0.path : $0.path + "/") }
+        if Self.isShut(path, data: data, temp: temp, home: home) { return false }
+        guard let folders = writable(data: data, temp: temp, home: home) else { return true }
+        return folders.contains { Self.holds($0.path, path) }
     }
 
     func allows(reading file: URL, data: String?, temp: String, home: String) -> Bool {
         let path = Self.real(file.standardizedFileURL.path)
-        let within = { (folder: String) in path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/") }
-        if Self.vault.contains(where: { within(Self.real(home + "/" + $0)) }) { return false }
+        if Self.isShut(path, data: data, temp: temp, home: home) { return false }
         guard let readable = readable(data: data, temp: temp, home: home) else { return true }
-        guard within(Self.real(home)) || within("/Volumes") else { return true }
-        return readable.contains { within($0.path) }
+        guard Self.holds(Self.real(home), path) || Self.holds("/Volumes", path) else { return true }
+        return readable.contains { Self.holds($0.path, path) }
+    }
+
+    private static func holds(_ folder: String, _ path: String) -> Bool {
+        path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/")
+    }
+
+    private static func isShut(_ path: String, data: String?, temp: String, home: String) -> Bool {
+        if vault.contains(where: { holds(real(home + "/" + $0), path) }) { return true }
+        let rooms = [data, isOwn(temp: temp) ? temp : nil].compactMap { $0.map(real) }
+        return rooms.contains { holds(($0 as NSString).deletingLastPathComponent, path) } && !rooms.contains { holds($0, path) }
     }
 
     private func readable(data: String?, temp: String, home: String, programs: [String] = []) -> [(name: String, path: String)]? {

@@ -223,8 +223,9 @@ Needs no use. Works in a read. Any spot can run it.
 Runs each `build` that is due, loads and runs each spot of the folder once, and prints a `fault` block for each error.
 It loads a remote spot but sends no word to its server.
 
-- On stderr, it notes each spot that takes a way past a shell script, and each that tells another app to act with
-  `osascript`, which the spot sandbox refuses.
+- A call that [the sandbox](sandbox.md) refuses, such as `pbcopy`, or `curl` without the use `network`, is a fault that names the call to make
+  in its place or the use to add.
+- On stderr, it notes each spot that takes a way past a shell script.
 
 </details>
 

@@ -422,6 +422,9 @@
         "network" : {
           "type" : "string"
         },
+        "overlay" : {
+          "type" : "string"
+        },
         "paste" : {
           "type" : "string"
         },

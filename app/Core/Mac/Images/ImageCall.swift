@@ -32,9 +32,9 @@ enum ImageCall: NounCall {
     }
 
     func work(in context: CallContext) -> CommandAPI.Work? {
-        CommandAnswer.work { [mac = context.mac.images, folder = context.folder, stdin = context.stdin, file] in
+        CommandAnswer.work { [mac = context.mac.images, stdin = context.stdin, file = file.map { SpotPath(typed: $0, in: context) }] in
             guard let mac else { throw SpotError.fault("This Mac cannot read pictures.") }
-            let image = if let file { try Data(contentsOf: URL(fileURLWithPath: file, relativeTo: folder)) } else { await stdin.bytes() }
+            let image = if let file { try Data(contentsOf: file.readable()) } else { await stdin.bytes() }
             guard !image.isEmpty else { return "" }
             switch self {
             case .text: return try await mac.text(in: image).map { $0 + "\n" }.joined()

@@ -42,7 +42,7 @@ public final class SpotRuns {
     @ObservationIgnored var source: (any MacEvents)?
     @ObservationIgnored var macWatch: MacWatch?
     @ObservationIgnored var clipboardWatch: Task<Void, Never>?
-    @ObservationIgnored private(set) lazy var copyWatch = CopyWatch(now: clock.now, count: { [weak self] in self?.source?.clipboardCount }, app: { [weak self] in self?.isPanelOpen == true ? nil : self?.source?.frontApp.flatMap { $0.bundleID == Bundle.main.bundleIdentifier ? nil : $0 } })
+    @ObservationIgnored private(set) lazy var copyWatch = CopyWatch(now: clock.now, count: { [weak self] in self?.source?.clipboardCount }, app: { [weak self] in self?.isPanelOpen == true ? nil : self?.source?.frontApp.flatMap { $0.id == Bundle.main.bundleIdentifier ? nil : $0 } })
     @ObservationIgnored var isAway = false
     @ObservationIgnored var loadWatch: Task<Void, Never>?
     @ObservationIgnored let loadPause: Duration
@@ -468,7 +468,7 @@ public final class SpotRuns {
 
     func process(of spot: Spot, _ message: Message, limit: TimeInterval?, reason: String?, variables given: [String: String], call: OpenCall?) -> ScriptMode.Frames {
         let caller = callers.issue(for: spot, reason: reason, keepsFix: true)
-        caller.attach(call, as: SpotCaller.Request(call))
+        caller.attach(call, as: SpotCaller.Request(call, sending: message))
         let process = ScriptProcess(spot: spot, sending: message, limit: self.limit(of: message.handler, in: spot, given: limit), stopPause: stopPause, variables: variables(of: spot, given: given), settings: settings, base: environment, clock: clock)
         process.limitsSilence = limit == nil && message.handler != ScriptEntry.show.name && !spot.waits(on: message.handler)
         track(process, of: spot.id, caller: caller)

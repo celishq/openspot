@@ -47,7 +47,7 @@ input.openspot.item.data.path=/Users/you/Downloads/Report.pdf
 file:
 
 ```sh part
-open "$(value openspot.item.data.path)"
+openspot file open "$(value openspot.item.data.path)"
 ```
 
 With the path, the script doesn't look up the file again. [Selected blocks](../reference/blocks.md#selected-blocks)
@@ -69,7 +69,7 @@ press `⌘O`, Openspot runs `downloads.sh reveal`, the action of the button's id
 
 ```sh part
 reveal)
-  open -R "$(value openspot.item.data.path)"
+  openspot file open --reveal "$(value openspot.item.data.path)"
   ;;
 ```
 
@@ -168,10 +168,10 @@ close=false
 EOF
     ;;
   press)
-    open "$(value openspot.item.data.path)"
+    openspot file open "$(value openspot.item.data.path)"
     ;;
   reveal)
-    open -R "$(value openspot.item.data.path)"
+    openspot file open --reveal "$(value openspot.item.data.path)"
     ;;
   trash)
     mv "$(value openspot.item.data.path)" "$HOME/.Trash/"

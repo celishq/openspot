@@ -1,16 +1,5 @@
 import Foundation
 
-/// Runs a command, then calls `done` on the main queue.
-func run(_ words: [String], done: @escaping () -> Void) {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    process.arguments = words
-    process.standardInput = FileHandle.nullDevice
-    process.standardOutput = FileHandle.nullDevice
-    process.terminationHandler = { _ in DispatchQueue.main.async(execute: done) }
-    do { try process.run() } catch { done() }
-}
-
 /// Runs `openspot` with these words in this program's process group, hands it the bytes on its stdin, and gives back its
 /// status, what it printed and its errors.
 func openspot(_ words: [String], input: Data = Data()) -> (status: Int32, output: Data, errors: Data) {

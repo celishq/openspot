@@ -12,6 +12,7 @@ final class DrawSpotTests: XCTestCase {
     private var home: URL!
     private var boards: URL!
     private var toasts: [String] = []
+    private var shownInFinder: [URL] = []
     private var records: [CallLog.Record] = []
     private var sockets: [CommandSocket] = []
 
@@ -20,7 +21,6 @@ final class DrawSpotTests: XCTestCase {
         boards = home.appendingPathComponent(".config/openspot/data/draw/boards")
         try FileManager.default.createDirectory(at: boards, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: home.appendingPathComponent(".Trash"), withIntermediateDirectories: true)
-        try "#!/bin/sh\necho \"$1\" > '\(home.path)/opened'\n".writeScript(to: home.appendingPathComponent("tools/open"))
         try BuiltClient.copy(to: home.appendingPathComponent("tools/openspot"))
     }
 
@@ -66,7 +66,7 @@ final class DrawSpotTests: XCTestCase {
     private func opened(_ spot: Spot) async throws -> SpotRun {
         runs = SpotRuns(environment: environment, showLimit: 120, stopPause: 20)
         started.append(runs)
-        let api = CommandAPI(mac: Mac(), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
+        let api = CommandAPI(mac: Mac(openFiles: { [unowned self] in shownInFinder = $0 }), places: .test(["OPENSPOT_CONFIG": home.appendingPathComponent(".config/openspot").path], trash: { [home] in try FileManager.default.moveItem(at: $0, to: home!.appendingPathComponent(".Trash/\($0.lastPathComponent)")) }), app: FakeRunningApp(), runs: runs)
         runs.api = api
         sockets.forEach { $0.close() }
         sockets = [CommandSocket(folder: home.appendingPathComponent(".config/openspot"), api: api)].compactMap { $0 }
@@ -163,8 +163,8 @@ final class DrawSpotTests: XCTestCase {
 
         sheet.run(try XCTUnwrap(sheet.spot.frameActions.first { $0.id == "reveal" }), item: nil)
 
-        try await wait("the folder that Finder got") { FileManager.default.fileExists(atPath: home.appendingPathComponent("opened").path) }
-        XCTAssertEqual(try String(contentsOf: home.appendingPathComponent("opened"), encoding: .utf8).trimmingCharacters(in: .newlines), boards.path)
+        try await wait("the folder that Finder got") { !self.shownInFinder.isEmpty }
+        XCTAssertEqual(shownInFinder.map(\.path), [boards.path])
     }
 
     func testOpeningAGoneBoardSaysSoAndHoldsNoCall() async throws {

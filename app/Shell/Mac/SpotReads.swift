@@ -11,23 +11,8 @@ struct SpotReads: MacReads {
     private static let timeout: Float = 1
     private static let page = URL(string: "https://example.com")!
 
-    let frontApp: @MainActor @Sendable () -> FrontApp?
-
-    func front() async -> FrontApp? {
-        await MainActor.run { frontApp() }
-    }
-
     func defaultBrowser() -> String? {
         NSWorkspace.shared.urlForApplication(toOpen: Self.page).flatMap { Bundle(url: $0)?.bundleIdentifier }
-    }
-
-    func name(of bundleID: String) -> String? {
-        guard let place = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
-        return (FileManager.default.displayName(atPath: place.path) as NSString).deletingPathExtension
-    }
-
-    func place(of bundleID: String) -> String? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)?.path
     }
 
     func access(to bundleID: String, asks: Bool) async -> AccessStatus {

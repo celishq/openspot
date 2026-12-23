@@ -2,14 +2,13 @@
 . "$OPENSPOT_SH"
 
 # Whether an app stays open: Finder, or one in the list by its path, its bundle ID, its name or the name of its file.
+# An app that Openspot cannot name stays open too.
 stays() {
   [ "$1" = com.apple.finder ] && return 0
-  facts=$(lsappinfo info "$1")
+  facts=$(openspot apps list "$1") || return 0
   {
     echo "$1"
-    printf '%s\n' "$facts" | sed -n '1s/^"\(.*\)" ASN.*/\1/p'
-    printf '%s\n' "$facts" | sed -n 's|.*bundle path=".*/\(.*\)\.app".*|\1|p'
-    printf '%s\n' "$facts" | sed -n 's|.*bundle path="\(.*\)".*|\1|p'
+    printf '%s\n' "$facts" | sed -n -e 's/^title=//p' -e '/^path=/ { s///p; s|.*/\(.*\)\.app$|\1|p; }'
   } | grep -Fxiq -e "$(value setting.keep)"
 }
 
@@ -18,7 +17,7 @@ stays() {
 quit_when_empty() {
   sleep 2
   windows=$(openspot window list "$1" 2>/dev/null) || return 0
-  [ -n "$windows" ] || openspot app quit "$1"
+  [ -n "$windows" ] || openspot apps quit "$1"
 }
 
 case "$1" in

@@ -27,13 +27,17 @@ func moved(status: Int32, text: String, call: String) {
     let lines = text.split(separator: "\n").map(String.init)
     guard status != 0 else { return Link.end(call) }
     guard let link = lines.first(where: { $0.hasPrefix("link=") }).map({ String($0.dropFirst(5)) }) else {
-        let words = ["notify", lines.last ?? "Openspot cannot move the window."]
-        return DispatchQueue.global().async {
-            _ = openspot(words)
-            DispatchQueue.main.async { Link.end(call) }
-        }
+        return ask(["notify", lines.last ?? "Openspot cannot move the window."], call: call)
     }
-    run(["open", link]) { Link.end(call) }
+    ask(["file", "open", link], call: call)
+}
+
+/// Runs `openspot` with these words, then ends the call.
+func ask(_ words: [String], call: String) {
+    DispatchQueue.global().async {
+        _ = openspot(words)
+        DispatchQueue.main.async { Link.end(call) }
+    }
 }
 
 /// Keeps a zone, and says why when Openspot cannot.

@@ -3,11 +3,11 @@ import XCTest
 
 @MainActor
 final class AttachmentLookTests: AttachmentCase {
-    private let safari = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
+    private let safari = MacApp(id: "com.apple.Safari", pid: 1, path: "/Applications/Safari.app")
     private let safariIcon = Icon.file("/Applications/Safari.app")
     private let picture = Icon.image("/spots/tab.spot/tab.png")
 
-    private func look(over front: FrontApp?, own: Icon?, value: Thing? = nil) -> Icon? {
+    private func look(over front: MacApp?, own: Icon?, value: Thing? = nil) -> Icon? {
         var stack = AttachmentStack(fit: 3)
         stack.open(over: front, sources: [("tab", own, true)], at: Date(timeIntervalSince1970: 0))
         if let value { stack.fill("tab", with: value, icon: own) }

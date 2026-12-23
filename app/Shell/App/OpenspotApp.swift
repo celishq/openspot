@@ -108,7 +108,8 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
         let update = SparkleFeed.update { [model] in model.updateFound($0) }
         self.update = update
         var parts = mac.mac
-        parts.reads = SpotReads(frontApp: { [weak self] in self?.frontApp })
+        parts.apps = SpotApps(frontApp: { [weak self] in self?.frontApp })
+        parts.reads = SpotReads()
         let api = CommandAPI(mac: parts, places: model.files, raise: { [model] event in
             await MainActor.run { model.runs.raise(event) }
         }, app: ModelApp(model: model, update: update), runs: model.runs)

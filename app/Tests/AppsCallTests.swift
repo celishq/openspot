@@ -1,9 +1,38 @@
 import XCTest
 @testable import OpenspotCore
 
-final class QuitAppCallTests: XCTestCase {
-    private func answer(_ arguments: [String], quit: @escaping @Sendable (String) async throws -> Void) async throws -> CommandAnswer {
-        try await XCTUnwrap(CommandAPI(mac: Mac(quitApp: quit), places: .test([:])).work(for: .test(arguments)))()
+final class AppsCallTests: XCTestCase {
+    private struct Apps: MacApps {
+        var asks: @Sendable (String) async throws -> Void = { _ in }
+
+        func list() async throws -> [MacApp] {
+            [MacApp(id: "a.one", name: "One", pid: 7, path: "/Applications/One.app"), MacApp(id: "a.two", name: "Two", pid: 8, isHidden: true)]
+        }
+
+        func front() async -> MacApp? { nil }
+        func name(of id: String) -> String? { nil }
+        func place(of id: String) -> String? { nil }
+        func quit(_ id: String) async throws { try await asks(id) }
+    }
+
+    private func answer(_ arguments: [String], quit: @escaping @Sendable (String) async throws -> Void = { _ in }) async throws -> CommandAnswer {
+        try await XCTUnwrap(CommandAPI(mac: Mac(apps: Apps(asks: quit)), places: .test([:])).work(for: .test(arguments)))()
+    }
+
+    func testTheListPrintsABlockForEachOpenAppOrForTheOneAskedFor() async throws {
+        let each = try await answer(["apps", "list"])
+        let one = try await answer(["apps", "list", "a.two"])
+        let closed = try await answer(["apps", "list", "a.closed"])
+        let json = try await answer(["apps", "list", "--json", "a.one"])
+
+        XCTAssertEqual(each.output, "item=a.one\ntitle=One\npid=7\npath=/Applications/One.app\n\nitem=a.two\ntitle=Two\npid=8\n\n")
+        XCTAssertEqual(one.output, "item=a.two\ntitle=Two\npid=8\n\n")
+        XCTAssertEqual(closed, CommandAnswer())
+        XCTAssertEqual(json.output, #"[{"id":"a.one","name":"One","path":"/Applications/One.app","pid":7}]"# + "\n")
+    }
+
+    func testAShowMayReadTheOpenApps() {
+        XCTAssertEqual(CommandLineCall(arguments: ["apps", "list"], reason: "panel")?.isFault, false)
     }
 
     func testABundleIDAsksThatAppToQuitAndLeavesOpenspotOpen() async throws {
@@ -33,6 +62,17 @@ final class QuitAppCallTests: XCTestCase {
         )
     }
 
+    func testAppsQuitAsksTheAppAndNeedsAnApp() async throws {
+        let asked = LockedList()
+
+        let answer = try await answer(["apps", "quit", "com.apple.Safari"]) { asked.add($0) }
+
+        XCTAssertEqual(answer, CommandAnswer())
+        XCTAssertEqual(asked.all, ["com.apple.Safari"])
+        XCTAssertEqual(CommandLineCall(arguments: ["apps", "quit"])?.isFault, true)
+        XCTAssertEqual(CommandLineCall(arguments: ["apps", "quit", "a"])?.use?.use, .apps)
+    }
+
     func testTheCheckTakesACallWhoseBundleIDIsAVariableWithAppsAndRefusesItWithNeitherUse() throws {
         let file = try temporaryFolder().appendingPathComponent("a.sh")
         try "#!/bin/sh\nopenspot app quit \"$1\"\n".write(to: file, atomically: true, encoding: .utf8)
@@ -49,6 +89,7 @@ final class QuitAppCallTests: XCTestCase {
             UseCommand.all(for: uses).contains { $0.words == ["app", "quit"] }
         }
 
+        XCTAssertTrue(UseCommand.all(for: [.apps]).contains { $0.words == ["apps", "quit"] })
         XCTAssertTrue(names([.apps]))
         XCTAssertTrue(names([.app]))
         XCTAssertFalse(names([.windows]))

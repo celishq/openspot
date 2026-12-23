@@ -45,11 +45,16 @@ extension ClipboardCall {
                 return mac?.text() ?? ""
             }
         case .read(nil, true):
-            return blocks(mac, images: context.places.clipboard, clock: context.runs?.clock ?? RunClock(), runs: context.runs)
+            return blocks(mac, images: Self.pictures(in: context), clock: context.runs?.clock ?? RunClock(), runs: context.runs)
         case .read(let within?, true):
             guard let runs = context.runs else { return CommandAnswer.notRunning("clipboard read --within") }
-            return blocks(mac, images: context.places.clipboard, clock: runs.clock, within: within, runs: runs)
+            return blocks(mac, images: Self.pictures(in: context), clock: runs.clock, within: within, runs: runs)
         }
+    }
+
+    private static func pictures(in context: CallContext) -> URL {
+        guard let data = context.caller?.dataName, context.readFence() != nil else { return context.places.clipboard }
+        return ScriptProcess.tempFolder(base: context.runs?.environment ?? ProcessInfo.processInfo.environment, dataName: data)
     }
 
     private static func value(of given: ClipboardGiven, in folder: URL, stdin: any ByteStream) async -> Pasted {
@@ -65,7 +70,7 @@ extension ClipboardCall {
             if let limit, let runs, await !runs.copyWatch.isSeen(within: limit) { return "" }
             guard let mac else { return "" }
             let app = await runs?.copyWatch.copyApp()
-            let source = [app.map { TextBlock.Field(key: "app", value: $0.bundleID) }, app?.path.map { TextBlock.Field(key: "icon", value: $0) }].compactMap { $0 }
+            let source = [app.map { TextBlock.Field(key: "app", value: $0.id) }, app?.path.map { TextBlock.Field(key: "icon", value: $0) }].compactMap { $0 }
             switch ClipboardContents(of: mac) {
             case .none:
                 return ""

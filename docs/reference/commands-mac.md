@@ -14,6 +14,7 @@ openspot screen shot
 | `calendar`  | Reads and adds events.                        |
 | `reminders` | Reads, adds and ticks reminders.              |
 | `screen`    | Takes pictures and recordings of the screen.  |
+| `apps`      | Lists your open apps, and quits one.          |
 | `window`    | Lists windows, and moves the front one.       |
 | `color`     | Asks people for a colour.                     |
 | `power`     | Keeps the Mac awake and reads its power.      |
@@ -306,6 +307,37 @@ Ends the recording and prints each file, the video first. A streamed video print
 Needs `record`. Works in a read. Any spot can run it.
 
 Prints `state=recording` with its files, or `stream=stdout`, and seconds, or `state=idle`.
+
+</details>
+
+<details>
+<summary><code>apps list</code> — Prints your open apps.</summary>
+
+## apps list
+
+`openspot apps list [--json] [app]`
+
+Needs no use. Works in a read. Any spot can run it.
+
+Prints each open app that has an icon in the Dock, or the one you name, as a block: `item=` its bundle ID, `title=`,
+`pid=` and `path=`.
+
+- It leaves out Openspot, and prints nothing when the app you name isn't open.
+
+</details>
+
+<details>
+<summary><code>apps quit</code> — Asks an app to quit.</summary>
+
+## apps quit
+
+`openspot apps quit <app>`
+
+Needs `apps`. Fails in a read. Any spot can run it.
+
+Asks the app with that bundle ID to quit. The app can still ask people to save, or stay open.
+
+- It doesn't wait for the app to end, and does nothing when the app isn't open.
 
 </details>
 

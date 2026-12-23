@@ -1,6 +1,6 @@
 import Foundation
 
-/// A program that Files starts, such as `openspot` or `open`, found on the PATH, with a text on its stdin.
+/// A program that Files starts, such as `openspot`, found on the PATH, with a text on its stdin.
 protocol Programs {
     /// Runs a program to its end, and gives back whether it succeeded.
     @discardableResult

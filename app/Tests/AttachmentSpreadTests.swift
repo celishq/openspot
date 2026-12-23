@@ -47,7 +47,7 @@ final class AttachmentSpreadTests: AttachmentCase {
     }
 
     func testEachChipKeepsThePlaceWhereItFirstShowsWhicheverValueArrivesFirst() {
-        let safari = FrontApp(bundleID: "com.apple.Safari")
+        let safari = MacApp(id: "com.apple.Safari", pid: 1)
         for late in [["x", "y"], ["y", "x"]] {
             var stack = AttachmentStack(fit: 6)
             stack.open(over: safari, sources: [("a", nil, true), ("b", nil, true)], at: Date(timeIntervalSince1970: 0))
@@ -260,7 +260,7 @@ final class AttachmentSpreadTests: AttachmentCase {
     }
 
     func testAChipThatReadsShowsTheIconOfItsApp() {
-        let safari = FrontApp(bundleID: "com.apple.Safari", path: "/Applications/Safari.app")
+        let safari = MacApp(id: "com.apple.Safari", pid: 1, path: "/Applications/Safari.app")
         var stack = AttachmentStack(fit: 3)
         stack.open(over: safari, sources: [("lazy", .symbol("globe"), true)], at: Date(timeIntervalSince1970: 0))
         stack.mark("lazy", .loading)

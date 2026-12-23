@@ -44,6 +44,28 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
+    func testACallThatTheSandboxOfTheSpotRefusesIsAFaultThatNamesWhatToCall() async throws {
+        let shell = folder.appendingPathComponent("tea.spot/tea.sh")
+        try "#!/bin/sh\nlsappinfo list >/dev/null\nprintf a | pbcopy\necho item=a\necho title=A\n".writeScript(to: shell, toml: "main = 'tea.sh'")
+        try "#!/bin/sh\nlsappinfo list >/dev/null\necho item=a\necho title=A\n".writeScript(to: folder.appendingPathComponent("mint.spot/mint.sh"), toml: "main = 'mint.sh'\nuses = { overlay = 'Shows a window.' }")
+        try "#!/bin/sh\n/usr/bin/true pbcopy\necho item=a\necho title=A\n".writeScript(to: folder.appendingPathComponent("rum.spot/rum.sh"), toml: "main = 'rum.sh'\nuses = { full-access = 'Copies.' }")
+
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
+
+        XCTAssertEqual(findings.filter { $0.fault.contains("sandbox") }, [
+            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls lsappinfo, which its sandbox refuses. Call `openspot apps list` in its place."),
+            SpotCheck.Finding(spot: "tea", file: shell.path, fault: "Tea calls pbcopy, which its sandbox refuses. Call `openspot clipboard copy` in its place.")
+        ])
+    }
+
+    func testNoShippedSpotCallsWhatItsSandboxRefuses() throws {
+        for place in Repo.spotFolders {
+            for spot in try SpotsFolder(url: Repo.root.appendingPathComponent(place)).scan().scripts {
+                XCTAssertEqual(SpotCheck.sandboxFaults(of: spot, files: SpotCheck.files(in: spot.folder, endingIn: ["js", "sh", "swift"])).map(\.fault), [], "\(place)/\(spot.id)")
+            }
+        }
+    }
+
     func testEachSpotThatTakesAWayPastAShellScriptGetsANoteAndNoFault() async throws {
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("clock"), toml: "main = 'clock.sh'")
         try "#!/bin/sh\necho item=a\necho title=A\n".writeScript(to: folder.spotFile("trend"), toml: "main = 'trend.sh'\nstay = true")
@@ -57,16 +79,38 @@ final class SpotCheckTests: XCTestCase {
         ])
     }
 
-    func testASpotThatSendsAnAppleEventFromTheSandboxGetsANote() async throws {
+    func testASpotThatSendsAnAppleEventFromTheSandboxIsAFault() async throws {
         try "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("music"), toml: "main = 'music.sh'")
         try "#!/bin/sh\nosascript -e 'return 2 + 2'\n".writeScript(to: folder.spotFile("sum"), toml: "main = 'sum.sh'")
         try "#!/bin/sh\nosascript -e 'tell application \"Music\" to playpause'\n".writeScript(to: folder.spotFile("player"), toml: "main = 'player.sh'\nuses = { full-access = '' }")
 
-        let check = SpotCheck(folder: SpotsFolder(url: folder))
+        let findings = await SpotCheck(folder: SpotsFolder(url: folder)).findings()
 
-        XCTAssertEqual(try check.notes(), [
-            "music: it tells another app to act with osascript, which macOS refuses from the spot sandbox. Use an openspot command, such as browser or clipboard paste, or name full-access in its uses."
+        XCTAssertEqual(findings.map(\.fault).filter { $0.contains("sandbox") }, [
+            "Music calls osascript, which its sandbox refuses. Add full-access to its uses, or make no such call."
         ])
+    }
+
+    func testEachWayToRunOpenIsAFaultAndAWordWithOpenInItIsNone() {
+        func faults(_ code: String) -> [String] { SandboxDoor.shut(for: []).flatMap { $0.faults(in: code) } }
+        let refused = "calls open, which its sandbox refuses. Call `openspot file open` in its place."
+
+        for code in ["#!/bin/sh\nopen \"$url\"\n", "case $1 in\n  *) open \"$link\" ;;", "a && open -t \"$file\"", "run([\"open\", link])", "programs.run(\"open\", [item])", "run(\"/usr/bin/open\", [])"] {
+            XCTAssertEqual(faults(code), [refused], code)
+        }
+        for code in ["#!/bin/sh\nopenspot file open \"$url\"\n", "openspot([\"file\", \"open\", link])", "open class Panel {}", "is_open \"$1\""] {
+            XCTAssertEqual(faults(code), [], code)
+        }
+    }
+
+    func testAProgramThatReachesTheNetworkWithoutTheUseIsAFault() {
+        let code = "curl -s https://example.com | nc host 80\n"
+
+        XCTAssertEqual(SandboxDoor.shut(for: []).flatMap { $0.faults(in: code) }, [
+            "calls curl, which its sandbox refuses. Add network to its uses, or make no such call.",
+            "calls nc, which its sandbox refuses. Add network to its uses, or make no such call."
+        ])
+        XCTAssertEqual(SandboxDoor.shut(for: [.network]).flatMap { $0.faults(in: code) }, [])
     }
 
     func testAPlaceThatTheAuthorCannotChooseGetsANoteAndNoFault() async throws {

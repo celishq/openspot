@@ -91,11 +91,11 @@ final class MetricSpotsTests: SpotRunsCase {
     }
 
     func testADeviceOpensBluetoothSettings() async throws {
-        try "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '\(path("open.log"))'\n".writeScript(to: folder.appendingPathComponent("tools/open"))
+        try "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '\(path("open.log"))'\n".writeScript(to: folder.appendingPathComponent("tools/openspot"))
 
         _ = try await run("bluetooth")
 
-        XCTAssertEqual(log("open.log"), ["x-apple.systempreferences:com.apple.BluetoothSettings"])
+        XCTAssertEqual(log("open.log"), ["file open x-apple.systempreferences:com.apple.BluetoothSettings"])
     }
 
     func testSystemShowsTheBatteryAndTheCPUOfNowWhenThePanelOpensAgain() async throws {

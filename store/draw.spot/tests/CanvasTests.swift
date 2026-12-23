@@ -7,6 +7,7 @@ final class DrawCanvasTests: XCTestCase {
     private var window: NSWindow!
     private var studio: Studio!
     private var canvas: Canvas!
+    private let board = FakeClipboard()
 
     private let near = Figure(kind: .shape, points: [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 60)])
     private let far = Figure(kind: .shape, points: [CGPoint(x: 300, y: 200), CGPoint(x: 400, y: 260)])
@@ -19,7 +20,7 @@ final class DrawCanvasTests: XCTestCase {
         let file = folder.appendingPathComponent("plan.json")
         try Board(title: "Plan", figures: [near, between, far]).save(to: file)
         studio = try XCTUnwrap(Studio(file: file))
-        canvas = Canvas(studio: studio)
+        canvas = Canvas(studio: studio, clipboard: Clipboard(command: board.answer))
         window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 700), styleMask: .borderless, backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         window.contentView = canvas
@@ -89,6 +90,55 @@ final class DrawCanvasTests: XCTestCase {
         try assertMoved(near, by: .zero)
     }
 
+    func testCopiedFiguresPasteAsNewFiguresBesideThem() throws {
+        canvas.copy(nil)
+        canvas.paste(nil)
+
+        XCTAssertEqual(studio.board.figures.count, 5)
+        XCTAssertEqual(studio.selection.compactMap { studio.board[$0]?.frame.minX }.sorted(), [24, 324])
+    }
+
+    func testACutTakesTheFiguresOnlyWhenTheClipboardTookThem() throws {
+        board.fails = true
+        canvas.cut(nil)
+        XCTAssertEqual(studio.board.figures.count, 3)
+
+        board.fails = false
+        canvas.cut(nil)
+        XCTAssertEqual(studio.board.figures.map(\.id), [between.id])
+    }
+
+    func testCopiedWordsPasteAsAText() throws {
+        board.printed = "text=two\\nlines\napp=com.apple.Notes\n"
+        canvas.paste(nil)
+
+        XCTAssertEqual(studio.board.figures.last?.kind, .text)
+        XCTAssertEqual(studio.board.figures.last?.text, "two\nlines")
+    }
+
+    func testACopiedPicturePastesFromTheFileThatOpenspotSaved() throws {
+        let picture = folder.appendingPathComponent("Copied image.png")
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: picture)
+        board.printed = "file=\(picture.path)\ntitle=Copied image\n"
+        canvas.paste(nil)
+
+        XCTAssertEqual(studio.board.figures.count, 4)
+        XCTAssertEqual(studio.board.figures.last?.kind, .image)
+    }
+
+    func testTheFieldOfAFigureCopiesAndPastesItsWords() throws {
+        let field = Words(clipboard: Clipboard(command: board.answer))
+        field.string = "one two"
+        field.setSelectedRange(NSRange(location: 0, length: 3))
+        field.copy(nil)
+        XCTAssertEqual(board.copied, "one")
+
+        board.printed = "text=three\n"
+        field.paste(nil)
+        XCTAssertEqual(field.string, "three two")
+    }
+
     func testAClickInAGapOfTheSelectionSelectsNothing() throws {
         try drag(from: gap, by: .zero)
 
@@ -121,5 +171,22 @@ final class DrawCanvasTests: XCTestCase {
 
         XCTAssertEqual(studio.selection, [near.id, between.id, far.id])
         try assertMoved(near, by: .zero)
+    }
+}
+
+/// A clipboard that keeps what `openspot clipboard copy` gives it, and prints it as `openspot clipboard read --blocks` does.
+private final class FakeClipboard {
+    var fails = false
+    var printed = ""
+    private(set) var copied = ""
+
+    func answer(_ words: [String], _ input: Data) -> Data? {
+        guard !fails else { return nil }
+        if words[1] == "copy" {
+            copied = String(decoding: input, as: UTF8.self)
+            printed = "text=\(Call.written(copied))\n"
+            return Data()
+        }
+        return Data(printed.utf8)
     }
 }
