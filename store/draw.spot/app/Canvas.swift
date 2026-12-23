@@ -33,6 +33,7 @@ final class Canvas: NSView, NSTextViewDelegate {
 
     let studio: Studio
     private let clipboard: Clipboard
+    private let fail: (String) -> Void
     private var offset = CGPoint(x: 0, y: 0)
     private var drag = Drag.none
     private var spaceHeld = false
@@ -42,9 +43,14 @@ final class Canvas: NSView, NSTextViewDelegate {
     private var trail: [CGPoint] = []
     private var trailFade: Timer?
 
-    init(studio: Studio, clipboard: Clipboard = Clipboard()) {
+    /// The canvas of a studio, which hands the words of each failure that a person should see to `fail`.
+    init(
+        studio: Studio, clipboard: Clipboard = Clipboard(),
+        fail: @escaping (String) -> Void = { _ = openspot(["notify", "--failure", $0]) }
+    ) {
         self.studio = studio
         self.clipboard = clipboard
+        self.fail = fail
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = NSColor.white.cgColor
@@ -793,9 +799,13 @@ final class Canvas: NSView, NSTextViewDelegate {
     private func copySelection() -> Bool {
         let figures = studio.board.figures.filter { studio.selection.contains($0.id) }
         guard !figures.isEmpty else { return false }
-        let copied = clipboard.copy(figures)
-        if !copied { _ = openspot(["notify", "Draw cannot copy these figures. Try again."]) }
-        return copied
+        do {
+            try clipboard.copy(figures)
+            return true
+        } catch {
+            fail("Draw didn't copy the figures. \(error.localizedDescription)")
+            return false
+        }
     }
 
     @objc func paste(_ sender: Any?) {
@@ -804,7 +814,7 @@ final class Canvas: NSView, NSTextViewDelegate {
         case .figures(let figures): place(figures, by: CGPoint(x: 24, y: 24))
         case .file(let file):
             guard NSImage(contentsOf: file) != nil else {
-                _ = openspot(["notify", "Draw cannot read \(file.lastPathComponent) as a picture. Open it, copy the picture, then paste again."])
+                fail("Draw cannot read \(file.lastPathComponent) as a picture. Open it, copy the picture, then paste again.")
                 return
             }
             studio.insert(picture: file, at: middle)

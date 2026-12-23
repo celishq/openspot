@@ -10,26 +10,36 @@ struct Clipboard {
         case text(String)
     }
 
-    /// Runs `openspot` with words and a stdin, and gives its stdout, or nil when it fails.
-    var command: (_ words: [String], _ input: Data) -> Data? = { words, input in
+    /// Why a call of `openspot` failed: the last line of its errors.
+    struct Refusal: LocalizedError {
+        let why: String
+        var errorDescription: String? { why }
+
+        init(errors: Data) {
+            why = String(decoding: errors, as: UTF8.self).split(separator: "\n").last.map(String.init) ?? "Try again."
+        }
+    }
+
+    /// Runs `openspot` with words and a stdin, and gives its stdout, or throws a `Refusal`.
+    var command: (_ words: [String], _ input: Data) throws -> Data = { words, input in
         let run = openspot(words, input: input)
-        return run.status == 0 ? run.output : nil
+        guard run.status == 0 else { throw Refusal(errors: run.errors) }
+        return run.output
     }
 
-    /// Copies figures, and says whether the clipboard took them.
-    func copy(_ figures: [Figure]) -> Bool {
-        guard let data = try? JSONEncoder().encode(figures) else { return false }
-        return command(["clipboard", "copy"], data) != nil
+    /// Copies figures.
+    func copy(_ figures: [Figure]) throws {
+        _ = try command(["clipboard", "copy"], JSONEncoder().encode(figures))
     }
 
-    /// Copies a text, and says whether the clipboard took it.
-    func copy(_ text: String) -> Bool {
-        command(["clipboard", "copy"], Data(text.utf8)) != nil
+    /// Copies a text.
+    func copy(_ text: String) throws {
+        _ = try command(["clipboard", "copy"], Data(text.utf8))
     }
 
     /// Reads the clipboard. An image on it comes as a file that Openspot saved for Draw.
     func read() -> Copy? {
-        guard let printed = command(["clipboard", "read", "--blocks"], Data()),
+        guard let printed = try? command(["clipboard", "read", "--blocks"], Data()),
               let line = String(decoding: printed, as: UTF8.self).split(separator: "\n").first,
               let cut = line.firstIndex(of: "=") else { return nil }
         let value = Call.text(String(line[line.index(after: cut)...]))

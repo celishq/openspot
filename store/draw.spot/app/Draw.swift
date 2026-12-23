@@ -148,7 +148,7 @@ final class Draw: NSObject, NSApplicationDelegate {
                 if FileManager.default.fileExists(atPath: part.path) { throw CocoaError(.fileWriteNoPermission) }
             }
         } catch {
-            host.call(["notify", "Draw cannot move \(title) to the Trash, so it stays."])
+            host.call(["notify", "--failure", "Draw cannot move \(title) to the Trash, so it stays."])
             return host.send(sheet.frame(head: ["end=\(call)"]))
         }
         desk?.listChanged()
