@@ -171,6 +171,21 @@ final class SettingsEntryTests: PanelCase {
         try await wait("Settings at the row") { self.book.page == .spotOf("weather") && self.book.target == "weather/city" }
     }
 
+    func testThePanelsSearchLeavesOutASettingThatNoPageShows() async throws {
+        takeCalls()
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("openspot.spot/updates.sh"), toml: "title = 'Updates'\n[actions.update]\ntitle = 'Update'\n[actions.skip]\ntitle = 'Skip'")
+        try script("weather", toml: "title = 'Weather'", "")
+        await model.reload()
+        model.isShown = true
+        model.panelWillShow()
+        try await wait("the rows") { self.book.searchRows.all.contains { $0.run == "weather/alias" } }
+
+        let runs = book.searchRows.all.map(\.run)
+
+        XCTAssertTrue(runs.contains("openspot/updates/key.skip"))
+        XCTAssertFalse(runs.contains("openspot/updates/alias"))
+    }
+
     func testTheKeyRowOfTheOneActionThatASpotRunsOnItsPressIsNotInThePanelsSearch() async throws {
         takeCalls()
         try script("reset", toml: "title = 'Reset Panel Position'\n[actions.reset]\ntitle = 'Reset'\n[settings]\nnote = { type = 'text', title = 'Note' }", ":")

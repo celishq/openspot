@@ -194,7 +194,7 @@ public final class SettingsBook {
         }
         if next.listDefaults != listDefaults { listDefaults = next.listDefaults }
         if !isIndexed { index = nextIndex }
-        take(rows: rows.all)
+        take(search: rows)
     }
 
     func show(_ next: SettingsPage) {
