@@ -94,7 +94,7 @@ class RepoSpotsCase: XCTestCase {
           'notify '*) shift; printf '%s\\n' "$*" >> '\(folder.path)/toasts' ;;
           'select '*) printf '%s\\n' "$2" >> '\(folder.path)/selected' ;;
           'route '*) printf '%s\\n' "$*" >> '\(folder.path)/routes' ;;
-          'app quit') if [ -f '\(folder.path)/quit-fails' ]; then echo "Openspot cannot ask $3 to quit." >&2; exit 1; fi; printf '%s\\n' "$3" >> '\(folder.path)/quit' ;;
+          'apps quit') if [ -f '\(folder.path)/quit-fails' ]; then echo "Openspot cannot ask $3 to quit." >&2; exit 1; fi; printf '%s\\n' "$3" >> '\(folder.path)/quit' ;;
           'run apps.list') mkdir -p '\(folder.path)/apps-data'; OPENSPOT_DATA='\(folder.path)/apps-data' sh '\(Repo.spot("apps").appendingPathComponent("apps.sh").path)' list < /dev/null | sed -n 's/^apps=//p' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
           'file open') shift 2; printf '%s\\n' "$*" > '\(folder.path)/file-open'; [ "$1" = --reveal ] && shift; echo "$1" > '\(folder.path)/opened' ;;

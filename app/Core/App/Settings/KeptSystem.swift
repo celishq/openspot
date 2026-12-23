@@ -59,8 +59,7 @@ final class KeptSystem: @unchecked Sendable {
     }
 
     func read(from mac: Mac, browsers: [Browser]) async -> (statuses: [MacAccess: AccessStatus], apps: [TextBlock]) {
-        guard let reads = mac.reads else { return (await read(MacAccess.allCases, from: mac, apps: []), []) }
-        let source = ReadSources(mac: reads)
+        guard let source = mac.sources else { return (await read(MacAccess.allCases, from: mac, apps: []), []) }
         let apps = await source.access(browsers: browsers)
         return (await read(MacAccess.allCases, from: mac, apps: source.counted(apps, browsers: browsers)), apps)
     }
@@ -68,8 +67,7 @@ final class KeptSystem: @unchecked Sendable {
     @discardableResult
     func read(_ accesses: [MacAccess], from mac: Mac, browsers: [Browser]) async -> [MacAccess: AccessStatus] {
         var apps: [TextBlock] = []
-        if accesses.contains(.automation), let reads = mac.reads {
-            let source = ReadSources(mac: reads)
+        if accesses.contains(.automation), let source = mac.sources {
             apps = source.counted(await source.access(browsers: browsers), browsers: browsers)
         }
         return await read(accesses, from: mac, apps: apps)

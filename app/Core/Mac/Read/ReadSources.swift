@@ -16,6 +16,7 @@ struct ReadSources: Sendable {
     static let accessibility = "accessibility"
 
     let mac: any MacReads
+    let apps: any MacApps
     var copy: (@Sendable () async -> String?)?
 
     func automated(browsers: [Browser]) -> [String] {
@@ -24,15 +25,15 @@ struct ReadSources: Sendable {
     }
 
     func counted(_ records: [TextBlock], browsers: [Browser]) -> [TextBlock] {
-        let apps = Set(automated(browsers: browsers))
-        return records.filter { $0.value("app").map(apps.contains) == true }
+        let automated = Set(automated(browsers: browsers))
+        return records.filter { $0.value("app").map(automated.contains) == true }
     }
 
     func access(of app: String? = nil, browsers: [Browser], asks: Bool = false) async -> [TextBlock] {
-        let apps = browsers.map(\.bundleID) + [Self.finder.bundleID]
+        let ids = browsers.map(\.bundleID) + [Self.finder.bundleID]
         var records: [TextBlock] = []
-        for bundleID in apps where app == nil || app == bundleID {
-            guard let place = mac.place(of: bundleID) else { continue }
+        for bundleID in ids where app == nil || app == bundleID {
+            guard let place = apps.place(of: bundleID) else { continue }
             records.append(Self.record([("app", bundleID), ("path", place), ("access", await mac.access(to: bundleID, asks: asks).rawValue)]))
         }
         if app == nil || app == Self.accessibility {
@@ -90,8 +91,8 @@ struct ReadSources: Sendable {
     }
 
     func front() async -> [TextBlock] {
-        guard let front = await mac.front() else { return [] }
-        return [Self.record([("app", front.bundleID), ("name", front.name)] + (front.path.map { [("path", $0)] } ?? []))]
+        guard let front = await apps.front() else { return [] }
+        return [Self.record([("app", front.id), ("name", front.name)] + (front.path.map { [("path", $0)] } ?? []))]
     }
 
     private static func filled(_ text: String?) -> String? {
@@ -99,7 +100,7 @@ struct ReadSources: Sendable {
     }
 
     private func copied(from bundleID: String) async -> String? {
-        guard let copy, await mac.front()?.bundleID == bundleID, await mac.canCopy(in: bundleID) else { return nil }
+        guard let copy, await apps.front()?.id == bundleID, await mac.canCopy(in: bundleID) else { return nil }
         return await copy()
     }
 
@@ -116,7 +117,7 @@ struct ReadSources: Sendable {
     }
 
     private func name(of browser: Browser) -> String {
-        browser.name ?? mac.name(of: browser.bundleID) ?? browser.bundleID
+        browser.name ?? apps.name(of: browser.bundleID) ?? browser.bundleID
     }
 
     private func allows(_ bundleID: String, named name: String, asks: Bool) async throws -> Bool {

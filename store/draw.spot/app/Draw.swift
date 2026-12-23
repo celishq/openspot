@@ -164,10 +164,7 @@ final class Draw: NSObject, NSApplicationDelegate {
 
     /// Shows the folder of the boards in Finder.
     private func reveal() {
-        let finder = Process()
-        finder.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        finder.arguments = ["open", shelf.folder.path]
-        try? finder.run()
+        host.call(["file", "open", shelf.folder.path])
     }
 
     /// Saves each board that changed, ends the call that waits, lets the boards go, and ends Draw.

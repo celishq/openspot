@@ -39,6 +39,8 @@ spots that together would read and send.
 The levels guard what leaves your Mac. They don't guard against a spot that harms your Mac. A spot that stays on your
 Mac can still delete files in a folder it may write to, start programs and read the files of the system.
 
+A spot that shows its own window can make it look like another app's. Type a password only into a window you trust.
+
 Openspot can't check a program it can't show as text, such as a compiled spot. The review says so, and says that such a
 file can do everything you can.
 

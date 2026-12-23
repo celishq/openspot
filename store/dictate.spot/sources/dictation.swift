@@ -394,29 +394,13 @@ final class Dictation {
         }
     }
 
-    /// Pastes the text into the front app through the clipboard, then puts back each item that the clipboard held, unless
-    /// something else changed the clipboard since. A paste that fails leaves the text on the clipboard, and `done` gets
-    /// its fault.
-    static func paste(_ text: String, on board: NSPasteboard = .general, done: @escaping (String?) -> Void) {
-        let kept = (board.pasteboardItems ?? []).map { item in
-            item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }
-        }
-        board.clearContents()
-        board.setString(text, forType: .string)
-        let mark = board.changeCount
-        Tool.run(["openspot", "clipboard", "paste"], limit: 5) { code, _, fault in
-            guard code == 0 else { return done(fault.isEmpty ? "The paste took too long." : fault) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                if board.changeCount == mark {
-                    board.clearContents()
-                    let items = kept.map { types in
-                        let item = NSPasteboardItem()
-                        for (type, data) in types { item.setData(data, forType: type) }
-                        return item
-                    }
-                    if !items.isEmpty { board.writeObjects(items) }
-                }
-                done(nil)
+    /// Pastes the text into the front app through Openspot, which puts back what the clipboard held. A paste that fails
+    /// leaves the text on the clipboard, and `done` gets its fault.
+    static func paste(_ text: String, done: @escaping (String?) -> Void) {
+        Tool.run(["openspot", "clipboard", "paste", "--text", text], limit: 5) { code, _, fault in
+            guard code != 0 else { return done(nil) }
+            Tool.run(["openspot", "clipboard", "copy", "--text", text], limit: 5) { _, _, _ in
+                done(fault.isEmpty ? "The paste took too long." : fault)
             }
         }
     }

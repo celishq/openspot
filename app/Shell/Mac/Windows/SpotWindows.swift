@@ -43,7 +43,7 @@ final class SpotWindows: MacWindows {
             throw SpotError.failed(1, "Openspot cannot read your windows. Allow it in Accessibility.", fix: URL(string: SpotClipboard.accessibility)!)
         }
         guard SpotSession.readIsOpen() else { throw SpotError.fault("Openspot cannot read your windows while the screen is locked.") }
-        let running = SpotDockApp.all().filter { app == nil || $0.id == app }
+        let running = MacApp.running().filter { app == nil || $0.id == app }
         let system = Dictionary(grouping: SpotSystemWindow.readAll().filter(\.isNormal), by: \.pid)
         guard let shown = SpotSpaces.readShown() else { throw Self.spaceless }
         let open = watched.withLock { $0?.open.withLock { $0 } } ?? OpenWindows()
@@ -60,7 +60,7 @@ final class SpotWindows: MacWindows {
 
     private static let spaceless = SpotError.fault("Openspot cannot tell which windows are on another Space.")
 
-    private static func seen(of app: SpotDockApp) throws -> [OpenWindows.Seen] {
+    private static func seen(of app: MacApp) throws -> [OpenWindows.Seen] {
         let (windows, error) = SpotWindowElement.windows(of: SpotWindowElement.app(app.pid))
         guard error == .success || kill(app.pid, 0) != 0 else { throw SpotError.fault("Openspot cannot read the windows of \(app.name).") }
         return windows.compactMap { window in

@@ -241,7 +241,8 @@ Prints the date the words name, such as `25 dec`, `2h`, `251226`, `later`, `the 
 ## The clipboard
 
 - `--within` takes only a copy that Openspot first saw within the age, such as `90`, `2m`, `1h` or `1d`.
-- `--blocks` saves an image to a file, and `app=` and `icon=` name the app in front at the copy.
+- `--blocks` saves an image to a file that your spot can read, and `app=` and `icon=` name the app in front at the
+  copy.
 - `--blocks` prints nothing for a password, a one-time code or a text over 25 MB.
 - `attachment add clipboard` adds nothing for a password or a one-time code.
 - Its attachment keeps the first million characters of a text. The spot that takes it gets the whole text, read at the

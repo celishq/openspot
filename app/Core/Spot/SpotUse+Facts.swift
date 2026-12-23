@@ -83,6 +83,10 @@ extension SpotUse {
             title: "Other Apps", purpose: "Ask another app to quit.",
             deed: "Quits your other apps", symbol: "xmark.app.fill", owner: nil, object: nil, row: .also
         )
+        case .overlay: UseFacts(
+            title: "Its Own Window", purpose: "Show its own window over your screen, which takes your clicks and keys.",
+            deed: "Shows its own window over your screen", symbol: "macwindow", owner: nil, object: nil, row: .also
+        )
         case .network: UseFacts(
             title: "Network", purpose: "Reach the network, such as with env.fetch.",
             deed: "Reaches the internet", symbol: "network", owner: nil, object: "any site", row: .sends

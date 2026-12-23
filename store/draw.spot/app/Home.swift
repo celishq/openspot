@@ -45,7 +45,7 @@ struct Home: View {
                     }
                     ForEach(entries) { entry in
                         Card(entry: entry, open: { open(entry.file) }, menu: {
-                            BoardMenu(rename: { rename(entry.file) }, reveal: { NSWorkspace.shared.activateFileViewerSelecting([entry.file]) }, trash: { trash([entry.file]) }).menu
+                            BoardMenu(rename: { rename(entry.file) }, reveal: { Host.reveal([entry.file]) }, trash: { trash([entry.file]) }).menu
                         })
                     }
                 }

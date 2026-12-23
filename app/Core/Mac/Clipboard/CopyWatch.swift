@@ -5,9 +5,9 @@ final class CopyWatch {
     private(set) var seen: SeenCopy?
     private let now: @Sendable () -> Date
     private let count: @MainActor () -> Int?
-    private let app: @MainActor () -> FrontApp?
+    private let app: @MainActor () -> MacApp?
 
-    init(now: @escaping @Sendable () -> Date, count: @escaping @MainActor () -> Int?, app: @escaping @MainActor () -> FrontApp?) {
+    init(now: @escaping @Sendable () -> Date, count: @escaping @MainActor () -> Int?, app: @escaping @MainActor () -> MacApp?) {
         self.now = now
         self.count = count
         self.app = app
@@ -30,7 +30,7 @@ final class CopyWatch {
         age().map { $0 < limit } ?? false
     }
 
-    func copyApp() -> FrontApp? {
+    func copyApp() -> MacApp? {
         look()
         return seen?.app
     }

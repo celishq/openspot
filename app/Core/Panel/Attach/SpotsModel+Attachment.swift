@@ -11,12 +11,12 @@ extension SpotsModel {
         let sources = feeds ? entries.filter { $0.spot.isAttachmentSource && !$0.spot.isAttachmentHidden }.stablySorted { $0.spot.order } : []
         endSpread()
         var next = attachments
-        next.open(over: front, sources: sources.map { ($0.id, $0.spot.attachmentIcon, $0.spot.triggers.picks(over: front?.bundleID, browsers: config.browsers)) }, at: runs.clock.now())
+        next.open(over: front, sources: sources.map { ($0.id, $0.spot.attachmentIcon, $0.spot.triggers.picks(over: front?.id, browsers: config.browsers)) }, at: runs.clock.now())
         if next != attachments { attachments = next }
         hideAttachments()
         if wasOn { updateVisible() }
         watchAttachmentEnd()
-        runs.panelOpened(showsToEnd: isWarming, over: front?.bundleID, feedsAttachment: feeds)
+        runs.panelOpened(showsToEnd: isWarming, over: front?.id, feedsAttachment: feeds)
     }
 
     func takeAttachment(_ value: Thing, of id: String, until: Date? = nil) {

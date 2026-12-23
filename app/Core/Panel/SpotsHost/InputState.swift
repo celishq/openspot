@@ -6,12 +6,12 @@ public protocol InputState: AnyObject {
     var draggedPaths: [String] { get }
     var isMouseDown: Bool { get }
     var pastedPaths: [String] { get }
-    var frontApp: FrontApp? { get }
+    var frontApp: MacApp? { get }
     func takesDrop(at point: CGPoint) -> Bool
 }
 
 extension InputState {
-    public var frontApp: FrontApp? {
+    public var frontApp: MacApp? {
         nil
     }
 

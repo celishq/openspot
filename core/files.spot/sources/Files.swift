@@ -25,7 +25,7 @@ struct Files {
         case "openspot.sheet.text": return list(Search(call.value("openspot.value") ?? ""), folders: call.values("setting.folders"))
         case "press":
             let item = call.value("openspot.item") ?? ""
-            programs.run("open", [item == "spotlight" ? "x-apple.systempreferences:com.apple.Spotlight-Settings.extension" : item], input: nil)
+            programs.run("openspot", ["file", "open", item == "spotlight" ? "x-apple.systempreferences:com.apple.Spotlight-Settings.extension" : item], input: nil)
         default: break
         }
         return ""

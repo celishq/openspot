@@ -32,6 +32,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
 
     let studio: Studio
+    private let clipboard: Clipboard
     private var offset = CGPoint(x: 0, y: 0)
     private var drag = Drag.none
     private var spaceHeld = false
@@ -41,8 +42,9 @@ final class Canvas: NSView, NSTextViewDelegate {
     private var trail: [CGPoint] = []
     private var trailFade: Timer?
 
-    init(studio: Studio) {
+    init(studio: Studio, clipboard: Clipboard = Clipboard()) {
         self.studio = studio
+        self.clipboard = clipboard
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = NSColor.white.cgColor
@@ -569,7 +571,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     /// Opens a field over a text figure or over the middle of a box.
     func beginEditing(_ id: UUID, before: Board) {
         guard let figure = studio.board[id] else { return }
-        let field = NSTextView()
+        let field = Words(clipboard: clipboard)
         field.isRichText = false
         field.drawsBackground = false
         field.allowsUndo = true
@@ -724,7 +726,7 @@ final class Canvas: NSView, NSTextViewDelegate {
 
     // MARK: Images
 
-    /// The image files among the files of a drag or a paste.
+    /// The image files among the files of a drag.
     private func pictures(_ pasteboard: NSPasteboard) -> [URL] {
         let files = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         return files.filter { NSImage(contentsOf: $0) != nil }
@@ -779,27 +781,34 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
 
     @objc func copy(_ sender: Any?) {
-        let figures = studio.board.figures.filter { studio.selection.contains($0.id) }
-        guard !figures.isEmpty, let data = try? JSONEncoder().encode(figures) else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setData(data, forType: Canvas.figuresType)
+        copySelection()
     }
 
     @objc func cut(_ sender: Any?) {
-        copy(sender)
-        delete(sender)
+        if copySelection() { delete(sender) }
+    }
+
+    /// Copies the selected figures, and says whether the clipboard took them.
+    @discardableResult
+    private func copySelection() -> Bool {
+        let figures = studio.board.figures.filter { studio.selection.contains($0.id) }
+        guard !figures.isEmpty else { return false }
+        let copied = clipboard.copy(figures)
+        if !copied { _ = openspot(["notify", "Draw cannot copy these figures. Try again."]) }
+        return copied
     }
 
     @objc func paste(_ sender: Any?) {
         let middle = board(CGPoint(x: bounds.midX, y: bounds.midY))
-        if let data = NSPasteboard.general.data(forType: Canvas.figuresType), let figures = try? JSONDecoder().decode([Figure].self, from: data) {
-            place(figures, by: CGPoint(x: 24, y: 24))
-        } else if let file = pictures(NSPasteboard.general).first {
+        switch clipboard.read() {
+        case .figures(let figures): place(figures, by: CGPoint(x: 24, y: 24))
+        case .file(let file):
+            guard NSImage(contentsOf: file) != nil else {
+                _ = openspot(["notify", "Draw cannot read \(file.lastPathComponent) as a picture. Open it, copy the picture, then paste again."])
+                return
+            }
             studio.insert(picture: file, at: middle)
-        } else if let image = NSImage(pasteboard: NSPasteboard.general), let tiff = image.tiffRepresentation,
-                  let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-            studio.insert(png: png, at: middle)
-        } else if let text = NSPasteboard.general.string(forType: .string), !text.isEmpty {
+        case .text(let text):
             var figure = Figure(kind: .text, points: [board(CGPoint(x: bounds.midX, y: bounds.midY))])
             studio.style.dress(&figure)
             figure.text = text
@@ -807,6 +816,7 @@ final class Canvas: NSView, NSTextViewDelegate {
             figure.points.append(figure.points[0] + CGPoint(x: ceil(size.width) + 4, y: ceil(size.height)))
             studio.change { $0.add(figure) }
             studio.selection = [figure.id]
+        case nil: break
         }
     }
 
@@ -852,8 +862,6 @@ final class Canvas: NSView, NSTextViewDelegate {
         }
         studio.selection = Set(copies.map(\.id)).filter { studio.board[$0] != nil }
     }
-
-    static let figuresType = NSPasteboard.PasteboardType("dev.openspot.draw.figures")
 
     @objc func zoomIn(_ sender: Any?) { zoom(to: zoom * 1.25) }
     @objc func zoomOut(_ sender: Any?) { zoom(to: zoom / 1.25) }

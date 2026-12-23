@@ -368,7 +368,7 @@ final class Desk: NSObject, NSWindowDelegate {
     }
 
     @objc func revealBoard(_ sender: Any?) {
-        NSWorkspace.shared.activateFileViewerSelecting([studio?.file ?? folder])
+        Host.reveal([studio?.file ?? folder])
     }
 
     @objc func newBoard(_ sender: Any?) {
