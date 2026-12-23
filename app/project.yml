@@ -380,9 +380,12 @@ targets:
       - path: Shell/Surface/SpotMotion.swift
       - path: Shell/Theme/SpotTextWidth.swift
       - path: Shell/Field/SpotFieldLines.swift
+      - path: Shell/Field/SpotFieldArea.swift
+      - path: Shell/Surface/NamedCoordinateSpace+Window.swift
       - path: Shell/Surface/CGImage+Soft.swift
       - path: Shell/Window/SpotSheetWindow.swift
       - path: Shell/App/NSWindow+Text.swift
+      - path: Shell/App/NSTextView+Line.swift
       - path: Shell/App/NSEvent+Key.swift
       - path: Shell/App/AppPresence.swift
       - path: Shell/Mac/SpotKeyLayouts.swift

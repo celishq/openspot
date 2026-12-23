@@ -17,16 +17,22 @@ struct SearchIndex: Equatable, Sendable {
     private var starts: [UInt32] = []
     private var spans: [Span] = []
     private var records: [Record] = []
+    private var links: [LinkKey: [Int]] = [:]
 
     init(_ texts: [SearchText] = []) {
         records.reserveCapacity(texts.count)
-        for item in texts {
+        for (offset, item) in texts.enumerated() {
+            if let key = item.link.flatMap(LinkKey.init) { links[key, default: []].append(offset) }
             let first = UInt32(spans.count)
             var bits = append(item.title)
             if let subtitle = item.subtitle { bits |= append(subtitle) }
             for keyword in item.keywords { bits |= append(keyword) }
             records.append(Record(texts: first..<UInt32(spans.count), hasSubtitle: item.subtitle != nil, glyph: item.glyph.map(FoldedItem.plain), letterBits: bits))
         }
+    }
+
+    func holding(link text: String) -> [Int] {
+        LinkKey(text).flatMap { links[$0] } ?? []
     }
 
     private mutating func append(_ text: String) -> UInt64 {

@@ -85,6 +85,7 @@ extension SpotsPanel {
             model.record(code: UInt32(event.keyCode), modifiers: event.keyModifiers)
             return true
         }
+        layOutSearch()
         if let key, textKeeps(key) { return false }
         if let key, model.handlePanelKey(key, isPlain: event.modifierFlags.isDisjoint(with: [.option, .control])) { return true }
         return model.takesEveryKey
@@ -109,6 +110,17 @@ extension SpotsPanel {
         else { return false }
         dragPress = NSEvent.mouseLocation
         return true
+    }
+
+    func layOutSearch() {
+        guard let model, model.showsSearch else { return }
+        (firstResponder as? NSTextView)?.keepsOneLine(model.openSheetID != nil)
+    }
+
+    func showCaret() {
+        layOutSearch()
+        guard let model, model.showsSearch, let text = firstResponder as? NSTextView else { return }
+        text.scrollRangeToVisible(text.selectedRange())
     }
 
     func takeForceDrag(_ event: NSEvent) -> Bool {
