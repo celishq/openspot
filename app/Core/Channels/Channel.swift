@@ -29,6 +29,10 @@ public struct Channel: Equatable, Identifiable, Sendable {
         "\(server)/channels/\(id)"
     }
 
+    public func mailAddress(at door: String) -> String {
+        door.replacing("@", with: "+\(id)@", maxReplacements: 1)
+    }
+
     static func isAddress(_ text: String) -> Bool {
         text.count == 52 && text.allSatisfy(ZBase32.alphabet.contains)
     }

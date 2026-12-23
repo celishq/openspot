@@ -13,6 +13,7 @@ public final class Channels {
 
     public private(set) var all: [Channel] = []
     public private(set) var connected: Set<String> = []
+    public private(set) var mailDoors: [String: String] = [:]
     @ObservationIgnored var deliver: (ChannelMessage) -> Task<Bool, Never>? = { _ in nil }
     @ObservationIgnored private let store: ChannelStore
     @ObservationIgnored private let file: KeptFile<[String: OpenMessage]>
@@ -97,6 +98,15 @@ public final class Channels {
     func removeAll() async {
         let gone = all.map { channel in Task { [clock] in try? await ChannelLine(channel: channel, clock: clock).publish(channel.vanish()) } }
         for task in gone { await task.value }
+    }
+
+    public func readMailDoor(of server: String, through fetch: Fetch) async {
+        let answer = await fetch.configuration.withSession {
+            await fetch.answer("\(server)/channels", method: "GET", headers: [:], body: nil, in: $0)
+        }
+        guard case .answered(200, _, _, let body) = answer else { return }
+        let door = TextBlock.blocks(in: body).first?.value("mail").flatMap { $0.wholeMatch(of: /[\w.-]+@[\w.-]+/) == nil ? nil : $0 }
+        if mailDoors[server] != door { mailDoors[server] = door }
     }
 
     private func leave(_ channel: Channel) {

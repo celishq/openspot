@@ -8,6 +8,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
     public let words: String
     public let face: Face
     public let action: String?
+    public let item: String?
     public let kind: ToastKind
     public let fix: Fix?
     public let lasts: TimeInterval?
@@ -20,6 +21,7 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         self.kind = kind
         self.fix = fix
         action = nil
+        item = nil
         lasts = nil
         source = nil
     }
@@ -67,6 +69,8 @@ public struct ToastNote: Equatable, Sendable, ExpressibleByStringInterpolation {
         let detail = head.value("detail").flatMap { $0.isEmpty ? nil : $0 }
         face = tree.map(Face.view) ?? .message(ToastLines(title, detail: detail), icon: Icon(text: head.value("icon")))
         action = source.action.flatMap { $0.isEmpty ? nil : $0 }
+        item = source.item
+        guard item == nil || action != nil else { throw SpotError.fault("`--item` of a notification names what its `--action` acts on, so give `--action` too.") }
         kind = source.isWork ? .work : .confirm
         fix = nil
         lasts = try source.notice.lasts()

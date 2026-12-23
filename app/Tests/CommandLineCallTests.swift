@@ -160,6 +160,8 @@ final class CommandLineCallTests: XCTestCase {
         XCTAssertEqual(parsed(["clipboard", "paste", "a.txt"]) as? ClipboardCall, .paste(.file("a.txt")))
         XCTAssertEqual(parsed(["clipboard", "paste", "--text", "hi"]) as? ClipboardCall, .paste(.text("hi")))
         XCTAssertEqual(parsed(["clipboard", "copy"]) as? ClipboardCall, .copy(.input))
+        XCTAssertEqual(parsed(["clipboard", "copy", "--secret"]) as? ClipboardCall, .copy(.input, isSecret: true))
+        XCTAssertNil(parsed(["clipboard", "copy", "/a b.mov", "--secret"]) as? ClipboardCall)
         XCTAssertEqual(parsed(["clipboard", "copy", "--text", "rgb(255 0 0)"]) as? ClipboardCall, .copy(.text("rgb(255 0 0)")))
         XCTAssertEqual(parsed(["clipboard", "read"]) as? ClipboardCall, .read(within: nil))
         XCTAssertEqual(parsed(["translate", "languages"]) as? TranslateCall, .languages)

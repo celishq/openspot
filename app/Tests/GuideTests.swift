@@ -83,7 +83,7 @@ final class GuideTests: XCTestCase {
         let notify = try await answer(["help", "notify"])
         let run = try await answer(["help", "run"])
 
-        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>]`\n"), copy.output)
+        XCTAssertTrue(copy.output.hasPrefix("## clipboard copy\n\n`openspot clipboard copy [file] [--text <words>] [--secret]`\n"), copy.output)
         XCTAssertTrue(copy.output.contains("Copies the file as Finder does"), copy.output)
         XCTAssertFalse(copy.output.contains("clipboard paste"), copy.output)
         XCTAssertEqual(flag.output, copy.output)
@@ -106,7 +106,7 @@ final class GuideTests: XCTestCase {
 
         XCTAssertEqual(copy?["about"] as? String, "Copies a file, words or stdin.")
         XCTAssertEqual(copy?["group"] as? String, "What people work on")
-        XCTAssertEqual(copy?["form"] as? String, "[file] [--text text]")
+        XCTAssertEqual(copy?["form"] as? String, "[file] [--text text] [--secret]")
     }
 
     func testTheGuidePrintsAFoldAsItsTextWithNoTagAndNoSummary() {

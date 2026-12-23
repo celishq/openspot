@@ -4,6 +4,7 @@ extension ToastNote {
     struct Source: Equatable, Sendable {
         var notice = Notice()
         var action: String?
+        var item: String?
         var kinds = BlockKind.all
         var isWork = false
 

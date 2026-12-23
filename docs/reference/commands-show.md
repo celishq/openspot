@@ -139,7 +139,7 @@ openspot notify --remove upload
 
 ### notify
 
-`openspot notify [--work] [--action <name>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
+`openspot notify [--work] [--action <name>] [--item <id>] [--detail <words>] [--icon <icon>] [--view <blocks>] [--id <id>] [--timeout <time>] [--title <words>] <title>...`
 
 Needs no use. Works in a read. Any spot can run it.
 
@@ -150,6 +150,7 @@ Shows a notification of the words, or of your `--view`.
 | `--id <id>`        | Its id. A later notification of your spot with the same id changes it in place.       |
 | `--work`           | A spinner in place of the icon, and no time limit.                                    |
 | `--action <name>`  | The action of your spot that a click runs, in place of opening your spot.             |
+| `--item <id>`      | What the action acts on, which it gets as `input.openspot.item`. Needs `--action`.    |
 | `--detail <words>` | A second, quieter line.                                                               |
 | `--icon <icon>`    | An SF Symbol, an emoji, a [logo](logos.md) or an image file of your spot, in place of your spot's icon.   |
 | `--title <words>`  | The title, in place of the words at the end.                                          |

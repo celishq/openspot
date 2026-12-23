@@ -4,12 +4,18 @@ extension ClipboardCall {
     func work(in context: CallContext) -> CommandAPI.Work? {
         let mac = context.mac.clipboard
         switch self {
-        case .copy(.input):
+        case .copy(let given, true):
+            return CommandAnswer.work { [folder = context.folder, stdin = context.stdin, clock = context.runs?.clock ?? RunClock()] in
+                guard case .text(let text) = await Self.value(of: given, in: folder, stdin: stdin), !text.isEmpty else { return "" }
+                _ = try Clipboard(board: try Mac.part(mac, "clipboard")).copy(secret: text, clock: clock)
+                return ""
+            }
+        case .copy(.input, false):
             return CommandAnswer.work { [stdin = context.stdin] in
                 try Clipboard(board: try Mac.part(mac, "clipboard")).copy(bytes: await stdin.bytes())
                 return ""
             }
-        case .copy(let given):
+        case .copy(let given, false):
             return CommandAnswer.work { [folder = context.folder, stdin = context.stdin] in
                 let clipboard = try Mac.part(mac, "clipboard")
                 switch await Self.value(of: given, in: folder, stdin: stdin) {

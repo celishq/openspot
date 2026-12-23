@@ -164,6 +164,13 @@ final class ChannelsTests: XCTestCase, FolderCase {
         XCTAssertEqual(try ChannelStore(own: folder).leaving(), [])
     }
 
+    func testAnEmailAddressNamesTheChannelAndFitsAMailServer() throws {
+        let channel = Channel(key: try .random(), name: "Codes", server: "https://api.openspot.sh")
+        let address = channel.mailAddress(at: "c@in.openspot.sh")
+        XCTAssertEqual(address, "c+\(channel.id)@in.openspot.sh")
+        XCTAssertLessThanOrEqual(address.split(separator: "@")[0].count, 64)
+    }
+
     func testAnExpiredMessageReachesNoSpot() async throws {
         let channel = try await addedChannel()
         var offers = 0
