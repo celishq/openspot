@@ -19,3 +19,6 @@ inputs.text = { type = "text", required = true, description = "The text to trans
 [actions.input]
 
 [actions.swap]
+
+[authors]
+anastasiianahaiska = "e5a38e79913312af40f17334d4fec0fcdbfeee76e853d89e699f98ea9e34d7ef"
