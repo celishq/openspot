@@ -1,0 +1,5 @@
+frame=
+
+picture=look
+class=hidden square:flex large:flex h-full
+value=pictures/Sticker.jpg

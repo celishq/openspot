@@ -140,6 +140,7 @@ spots:
 
 spots-install:
 	$(if $(SPOTS),,$(error No spot $(S) in store, examples or admin. make spots lists them))
+	-@for spot in $(SPOTS); do [ ! -f $$spot/tests/pictures.sh ] || sh $$spot/tests/pictures.sh; done
 	sh scripts/spot-build.sh $(SPOTS)
 	mkdir -p .temp/openspot/spots
 	rm -rf $(addprefix .temp/openspot/spots/,$(notdir $(SPOTS)))

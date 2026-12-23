@@ -106,6 +106,9 @@ public struct SpotCheck: Sendable {
             }
         }
         for script in scan.scripts {
+            findings += Self.readPictureFaults(of: script)
+        }
+        for script in scan.scripts {
             for key in script.unknownKeys {
                 findings.append(Finding(spot: script.id, file: script.url.path, fault: "\(script.name) has an unknown key in its \(Manifest.fileName): \(key)"))
             }
@@ -190,6 +193,18 @@ public struct SpotCheck: Sendable {
         let faults = (Self.brokenBlocks(in: text, kinds: script.kinds) + check.partFaults.filter { $0.contains("has an unknown key") }).map { "the sample \(name): \($0)" }
         let drawsNothing = SpotSample(id: name, title: "", text: text, frame: check.output).sizes.isEmpty
         return (drawsNothing ? ["the sample \(name) draws no card and no sheet. Give it the blocks that the spot prints"] : []) + faults
+    }
+
+    private static func readPictureFaults(of script: Spot) -> [Finding] {
+        script.settings.flatMap { setting -> [Finding] in
+            guard let pictures = setting.parameter.pictures else { return [] }
+            let folder = script.folder.appendingPathComponent(pictures, isDirectory: true)
+            return setting.options.compactMap { option in
+                let file = Manifest.Parameter.picture(of: option, in: folder)
+                guard !FileManager.default.fileExists(atPath: file.path) else { return nil }
+                return Finding(spot: script.id, file: file.path, fault: "\(script.name) has no picture of \(option), an option of its setting \(setting.id). Add \(pictures)/\(file.lastPathComponent)")
+            }
+        }
     }
 
     static func wordFaults(of text: String, in script: Spot) -> [String] {

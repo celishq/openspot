@@ -62,6 +62,12 @@ struct HubHero: PageView {
             case .searchField(let place):
                 SettingsPlacePicture(place: place, spot: spot, theme: model.settingsBook.looks.first(where: \.isUsed), wallpaper: wallpaper)
                     .clipShape(SpotRoundShape(radius: SpotTokens.pageTileRadius))
+            case .picture(let url):
+                if item.panel == .off {
+                    picture(url).modifier(HubCardLift(model: model, id: item.id, size: item.size ?? spot.size)).modifier(StageWell())
+                } else {
+                    picture(url).modifier(StageWell())
+                }
             case .background:
                 EmptyView()
             }
@@ -77,6 +83,13 @@ struct HubHero: PageView {
         case .page, .row:
             EmptyView()
         }
+    }
+
+    private func picture(_ url: URL) -> some View {
+        SettingsPicture(url: url, side: SpotTokens.pageStagePictureHeight, fit: .fit)
+            .frame(height: SpotTokens.pageStagePictureHeight)
+            .clipShape(SpotRoundShape(radius: SpotTokens.pagePictureCorner))
+            .accessibilityHidden(true)
     }
 
     private var words: some View {

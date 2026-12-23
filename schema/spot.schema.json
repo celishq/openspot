@@ -784,6 +784,62 @@
             "type"
           ],
           "type" : "object"
+        },
+        {
+          "additionalProperties" : false,
+          "properties" : {
+            "default" : {
+              "type" : [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "description" : {
+              "type" : "string"
+            },
+            "icon" : {
+              "type" : "string"
+            },
+            "options" : {
+              "items" : {
+                "type" : "string"
+              },
+              "minItems" : 1,
+              "type" : "array"
+            },
+            "pictures" : {
+              "type" : "string"
+            },
+            "takes" : {
+              "anyOf" : [
+                {
+                  "type" : "string"
+                },
+                {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "minItems" : 1,
+                  "type" : "array"
+                }
+              ]
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "type" : {
+              "enum" : [
+                "choice"
+              ]
+            }
+          },
+          "required" : [
+            "options",
+            "pictures",
+            "type"
+          ],
+          "type" : "object"
         }
       ]
     },

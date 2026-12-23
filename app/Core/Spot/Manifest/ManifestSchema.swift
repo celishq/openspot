@@ -56,7 +56,7 @@ public enum ManifestSchema {
         let value: [String: Any] = ["type": ["string", "number", "boolean"]]
         let fields: [String: [String: Any]] = [
             "required": ["type": "boolean"], "default": value, "description": ["type": "string"],
-            "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "detail": ["type": "string"], "icon": ["type": "string"], "confirm": ["type": "string"],
+            "options": ["type": "array", "items": ["type": "string"]], "pattern": ["type": "string"], "title": ["type": "string"], "detail": ["type": "string"], "icon": ["type": "string"], "pictures": ["type": "string"], "confirm": ["type": "string"],
             "offers": reference("texts"), "shortcut": ["type": "string"], "close": ["type": "boolean"], "when": ["type": "string"],
             Manifest.Action.takesKey: ["anyOf": [["type": "string"], ["type": "array", "items": ["type": "string"], "minItems": 1]]], "value": ["type": "string"], Manifest.Action.timeoutKey: age
         ].merging(Manifest.Action.flags.map { ($0, ["type": "boolean"]) }) { field, _ in field }
@@ -90,11 +90,13 @@ public enum ManifestSchema {
         let names = types.filter { $0.kind != .choice }.map(\.name)
         let choices = types.filter { $0.kind == .choice }.map(\.name)
         let options: [String: Any] = ["type": "array", "items": ["type": "string"], "minItems": 1]
+        let pictures = "pictures", plain = keys.subtracting([pictures])
+        let pictured = object(keys, from: fields.merging(["type": ["enum": [ValueType(.choice).name]], "options": options]) { _, new in new }, required: ["options", pictures, "type"])
         return ["anyOf": [
             ["enum": names],
-            object(keys, from: fields.merging(["type": ["enum": names]]) { _, new in new }, required: ["type"]),
-            object(keys, from: fields.merging(["type": ["enum": choices], "options": options]) { _, new in new }, required: ["options", "type"])
-        ]]
+            object(plain, from: fields.merging(["type": ["enum": names]]) { _, new in new }, required: ["type"]),
+            object(plain, from: fields.merging(["type": ["enum": choices], "options": options]) { _, new in new }, required: ["options", "type"])
+        ] + (keys.contains(pictures) ? [pictured] : [])]
     }
 
     private static func use(_ use: SpotUse) -> [String: Any] {

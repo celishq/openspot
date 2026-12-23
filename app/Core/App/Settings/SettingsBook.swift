@@ -7,6 +7,7 @@ public final class SettingsBook {
     public private(set) var access = AccessFacts()
     public private(set) var spots = SpotStandings()
     public private(set) var rows = SettingRows()
+    @ObservationIgnored private(set) var pictures: [String: URL] = [:]
     public private(set) var looks: [ListedTheme] = []
     public private(set) var account: AccountStatus?
     public internal(set) var settingItems: [String: SettingItems] = [:]
@@ -47,6 +48,14 @@ public final class SettingsBook {
 
     public init() {
         chop.book = self
+    }
+
+    private func takePictures() {
+        let shown = rows.all.compactMap { row in row.picture(of: value(of: row).text).map { (row.spot, $0) } }
+        let next = Dictionary(shown) { first, _ in first }
+        guard next != pictures else { return }
+        pictures = next
+        model?.takeHubItems()
     }
 
     public func value(of row: SettingRow) -> SettingValue {
@@ -107,7 +116,9 @@ public final class SettingsBook {
         startReading(api.system.reads(.all, in: api))
         await reading?.value
         await building?.value
-        if !pending.isEmpty { pending = [:] }
+        guard !pending.isEmpty else { return }
+        pending = [:]
+        takePictures()
     }
 
     private func startReading(_ reads: [@Sendable () async -> SystemFact]) {
@@ -190,7 +201,10 @@ public final class SettingsBook {
             spots = next.spots
             model?.takeHubItems()
         }
-        if next.rows != rows { rows = next.rows }
+        if next.rows != rows {
+            rows = next.rows
+            takePictures()
+        }
         hideChangedSecrets()
         if next.looks != looks { looks = next.looks }
         if next.account != account {
@@ -289,6 +303,7 @@ public final class SettingsBook {
 
     func write(_ row: SettingRow, to value: String) async {
         pending[row.item] = value
+        if row.pictures != nil { takePictures() }
         await run(SettingCall.setting(row.spot, row.key, to: value.isEmpty ? nil : value), as: "setting set")
     }
 
@@ -326,6 +341,7 @@ public final class SettingsBook {
 
     func erase(_ row: SettingRow) async {
         pending[row.item] = ""
+        if row.pictures != nil { takePictures() }
         await run(SettingCall.removing(row.spot, row.key), as: "setting remove")
     }
 

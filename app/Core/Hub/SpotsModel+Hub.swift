@@ -369,6 +369,7 @@ extension SpotsModel {
                 item.standing = HubStanding(panel: placed.contains(entry.id) ? .on : arranges(entry) ? .off : .none, hasUpdate: updates.contains(entry.id), fix: waiting[entry.id] ?? nil)
                 item.canRemove = canRemove(entry.id)
                 item.search = Self.foundItem(entry).searchText
+                item.picture = settingsBook.pictures[entry.id]
                 return item
             }
         let listed = Set(yours.map(\.id))
@@ -379,6 +380,7 @@ extension SpotsModel {
                 var item = HubListItem(id: spot.id, kind: .spot(spot), title: spot.name, line: spot.subtitle ?? "")
                 item.location = origin(of: spot) == .core ? .openspot : .yours
                 item.isOff = true
+                item.picture = settingsBook.pictures[spot.id]
                 return item
             }
         yours += turnedOff

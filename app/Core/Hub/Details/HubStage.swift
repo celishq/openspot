@@ -5,4 +5,5 @@ public enum HubStage: Equatable, Sendable {
     case onPanel
     case searchField(SpotPlace)
     case background
+    case picture(URL)
 }

@@ -3,7 +3,7 @@ import Foundation
 extension Manifest {
     public struct Parameter: Equatable, Sendable {
         static let inputKeys: Set<String> = ["type", "required", "default", "description", "options", "pattern"]
-        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon", "takes"]
+        static let settingKeys: Set<String> = ["type", "options", "default", "title", "description", "icon", "takes", "pictures"]
 
         public let name: String
         public let type: ValueType
@@ -16,6 +16,7 @@ extension Manifest {
         public let pattern: AnswerPattern?
         public let writes: Bool
         public var takes: [String] = []
+        public private(set) var pictures: String?
         var skipped: [String] = []
 
         init(name: String, value: ConfigDocument.Value?, keys: Set<String>, place: String) throws {
@@ -75,6 +76,11 @@ extension Manifest {
                 guard type.kind == .file else { throw fault("has takes, which only a file takes.") }
                 takes = try Self.takes(value, fault: fault)
             }
+            if let folder = try text("pictures") {
+                guard type == ValueType(.choice) else { throw fault("has pictures, which only a choice takes.") }
+                guard !folder.isEmpty, SpotPackage.isSafe(entry: folder) else { throw fault("takes a folder of the spot in pictures, such as pictures = \"looks\".") }
+                pictures = folder
+            }
             self.name = name
             self.type = type
             self.isRequired = isRequired
@@ -125,6 +131,10 @@ extension Manifest {
                 throw fault("has a type in takes that Openspot doesn't know. Use \(Thing.ContentType.allCases.map(\.rawValue).joined(separator: ", ")), a file ending such as png, or *.")
             }
             return words
+        }
+
+        static func picture(of option: String, in folder: URL) -> URL {
+            folder.appendingPathComponent(option.replacingOccurrences(of: "/", with: "-")).appendingPathExtension("jpg")
         }
 
         func fault(in values: [String]) -> String? {

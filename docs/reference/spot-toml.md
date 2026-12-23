@@ -52,7 +52,7 @@ folder's name without `.spot`. It holds 64 MB at most, and a share of it 25 MB.
 | `spot.toml`                      | This file, 64 KB at most.                                                           |
 | The program                      | The file that `main` names.                                                         |
 | <a id="readmemd"></a>`readme.md` | The Markdown page people read in the Store and before they add the spot, beside its [`detail`](#detail) and samples. It takes headings, **bold**, _italics_, `code`, links, lists, quotes, code blocks, tables, rules, and images and videos from the folder or the web. A first heading that repeats the spot's name is left out. People can select the words, and Copy takes the whole readme as you wrote it. [Write its page](../further/share.md#write-its-page) shows one. |
-| <a id="samples"></a>`samples/`   | 2 to 4 frames with made-up data, which the Store draws without running your code, such as `samples/1-sunny-morning.frame`. The number orders them, the words are the caption, and the first is the card. See [Show it in the Store](../further/share.md#show-it-in-the-store). |
+| <a id="samples"></a>`samples/`   | 2 to 4 frames with made-up data, which the Store draws without running your code, such as `samples/1-sunny-morning.frame`. The number orders them, the words are the caption, and the first is the card. A `value` or an `icon` can name an image of your spot's folder, such as `value=looks/Sticker.jpg`. See [Show it in the Store](../further/share.md#show-it-in-the-store). |
 | `tests/`                         | Your [tests](#tests).                                                               |
 
 A [share](../further/share.md) sends every file except hidden ones.
@@ -312,6 +312,7 @@ keys:
 | `description` | All       | What it is. A form shows it as the placeholder.                         |
 | `title`       | A setting | The words of its row. Default: its name, capitalised.                   |
 | `icon`        | A setting | The icon of its row.                                                    |
+| `pictures`    | A setting | For a `choice`: a folder of your spot with a picture of each option, named by the option, such as `looks/Sticker.jpg`, with `-` for a `/`. One beside it named `.dark`, such as `looks/Sticker.dark.jpg`, shows while the Mac is dark. |
 | `takes`       | A setting | The kinds of file that a `file` or `[file]` setting takes, in the words of [`takes`](#takes) of an action. `["app"]` picks apps, starting in Applications. |
 | `required`    | An input  | `true` when each call must give it. Default: `false`.                   |
 | `pattern`     | An input  | A regular expression that each value of a `url` or a `text` matches.    |
@@ -332,7 +333,7 @@ A setting with neither a value nor a `default` sends no line. Its type decides i
 
 | Type                    | Row                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------- |
-| `choice`                | A menu of its `options`.                                                        |
+| `choice`                | A menu of its `options`. With `pictures`, a picture of each, and the picked one stands at the top of your spot's page. |
 | `bool`                  | A switch.                                                                       |
 | `[file]`                | A list of folders, with a remove button on each and Add Folder….                |
 | `[channel]`             | A list of the channels people picked.                                           |

@@ -36,6 +36,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var isEdited = false
     public var isOff = false
     public var search: SearchText?
+    public var picture: URL?
 
     public var spot: Spot? {
         kind.spot
@@ -107,7 +108,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     }
 
     public func stage(isPaneShown: Bool) -> HubStage {
-        stage == .onPanel && !isPaneShown ? .card : stage
+        picture.map(HubStage.picture) ?? (stage == .onPanel && !isPaneShown ? .card : stage)
     }
 
     public var isInSearch: Bool {
@@ -118,7 +119,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
         switch stage {
         case .searchField: "Works from the search field. It has no card for the panel."
         case .background: "Works in the background. It has no card for the panel."
-        case .card, .onPanel: nil
+        case .card, .onPanel, .picture: nil
         }
     }
 
