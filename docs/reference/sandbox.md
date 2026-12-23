@@ -25,6 +25,7 @@ Each spot runs in a sandbox, which limits whether it reaches the network and whi
   you pick in its Settings. While that list holds a folder, the spot can also write to the Trash. A spot that lists your
   home folder can write anywhere. A spot that uses the screen can also write to the Desktop, Movies and the screenshots
   folder.
+- An `openspot` command reads and writes a file for a spot only where the spot could itself.
 - A spot reaches no Bluetooth device unless it names Bluetooth as a use.
 - macOS refuses each Apple event that a sandboxed spot sends, so it can't control another app with `osascript`.
 - The sandbox stops nothing else. A spot can still read the files of the system and start programs.

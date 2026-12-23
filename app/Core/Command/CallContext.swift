@@ -38,7 +38,8 @@ struct CallContext {
 
     func readFence() -> (caller: Spot, sandbox: Sandbox)? {
         guard let caller else { return nil }
-        guard let sandbox = caller.fence(in: Self.chosenSettings(of: caller.id, in: places)) else { return nil }
+        guard var sandbox = caller.fence(in: Self.chosenSettings(of: caller.id, in: places)) else { return nil }
+        sandbox.reads += request.caller?.given ?? []
         return (caller, sandbox)
     }
 

@@ -7,16 +7,16 @@ extension ScreenCall {
         case .sources:
             CommandAnswer.work { ScreenDevice.rows(of: try await Mac.part(mac, "screen").devices()) }
         case .shot(let capture):
-            Self.refusal(of: capture, in: context) ?? (capture.isToStdout ? Self.keepingStdout(true, Self.piped(capture, in: context)) : CommandAnswer.work {
+            Self.checking(capture, in: context, capture.isToStdout ? Self.keepingStdout(true, Self.piped(capture, in: context)) : CommandAnswer.work {
                 _ = try capture.pictureFormat()
                 return try await Mac.part(mac, "screen").shot(capture, in: folder).map { $0.path + "\n" } ?? ""
             })
         case .recordStart(let capture):
-            Self.refusal(of: capture, in: context) ?? Self.keepingStdout(capture.isToStdout, CommandAnswer.work { [output = context.output] in
+            Self.checking(capture, in: context, Self.keepingStdout(capture.isToStdout, CommandAnswer.work { [output = context.output] in
                 let stream = try Self.stream(of: capture, to: output)
                 try await Mac.part(mac, "screen").startRecording(capture, in: folder, stream: stream)
                 return ""
-            })
+            }))
         case .recordStop:
             { do { return try await Mac.part(mac, "screen").stopRecording().stopAnswer } catch { return CommandAnswer(failure: error) } }
         case .recordStatus:
@@ -55,17 +55,15 @@ extension ScreenCall {
         }
     }
 
-    private static func refusal(of capture: ScreenCapture, in context: CallContext) -> CommandAPI.Work? {
-        guard let fence = context.readFence() else { return nil }
-        let own = ProcessInfo.processInfo.environment
-        let data = fence.caller.dataName.map { ScriptProcess.dataFolder(base: own, dataName: $0).path }
-        for path in [capture.isToStdout ? nil : capture.file, capture.events].compactMap({ $0 }) {
-            let file = path.hasPrefix("/") ? URL(fileURLWithPath: path) : context.folder.appendingPathComponent(path)
-            let climbs = path.split(separator: "/").contains("..")
-            guard climbs || !fence.sandbox.allows(writing: file, data: data, temp: own["TMPDIR"] ?? NSTemporaryDirectory(), home: own["HOME"] ?? NSHomeDirectory()) else { continue }
-            let line = "Openspot keeps \(fence.caller.name) from writing \(file.path). Name a file in its data folder or a temp folder, or add its folder to `files` in its spot.toml.\n"
-            return { CommandAnswer(errors: line, code: 1) }
+    private static func checking(_ capture: ScreenCapture, in context: CallContext, _ work: @escaping CommandAPI.Work) -> CommandAPI.Work {
+        let files = [capture.isToStdout ? nil : capture.file, capture.events].compactMap { $0 }.map { SpotPath(typed: $0, in: context) }
+        return {
+            do {
+                for file in files { _ = try file.writable() }
+            } catch {
+                return CommandAnswer(failure: error)
+            }
+            return await work()
         }
-        return nil
     }
 }
