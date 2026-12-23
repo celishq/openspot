@@ -10,12 +10,14 @@ struct UseCommand: Sendable {
     private static let envNouns: Set<String> = [RunCall.noun.name, EmitCall.noun.name, CacheCall.noun.name]
 
     static func all(for uses: Set<SpotUse>, nouns: [CommandNoun] = CommandNoun.all, isBuiltIn: Bool = false) -> [UseCommand] {
-        let uses = uses.union(SpotUse.free).union(uses.contains(.record) ? [.screen] : [])
-        return nouns.filter { !envNouns.contains($0.name) }.flatMap { noun in
-            noun.shown.filter { ($0.rule.onlyPerson == nil || isBuiltIn) && $0.rules.contains { $0.use.map(uses.contains) != false } }.map { verb in
-                UseCommand(
+        nouns.filter { !envNouns.contains($0.name) }.flatMap { noun in
+            noun.shown.compactMap { verb -> UseCommand? in
+                let name = ([noun.name] + verb.words).joined(separator: ".")
+                let granted = verb.rules.filter { rule in rule.use.map { SpotUse.grants($0, to: uses, in: name) } != false }
+                guard verb.rule.onlyPerson == nil || isBuiltIn, !granted.isEmpty else { return nil }
+                return UseCommand(
                     noun: noun.name, method: verb.words.isEmpty ? "" : CommandSlot.identifier(verb.words), words: [noun.name] + verb.words,
-                    slots: verb.slots, use: verb.rules.compactMap(\.use).first(where: uses.contains)
+                    slots: verb.slots, use: granted.lazy.compactMap(\.use).first
                 )
             }
         }

@@ -51,7 +51,7 @@ final class OpenCallTests: XCTestCase {
 
         let first = try await answer(["open", file.path], from: plain)
         let link = try await answer(["open", "shortcuts://open-shortcut?name=A"], from: plain)
-        let shown = try await answer(["open", "--reveal", file.path], from: plain)
+        let shown = try await answer(["open", file.path, "--reveal"], from: plain)
 
         XCTAssertEqual([first.code, link.code, shown.code], [0, 0, 0], first.errors + link.errors + shown.errors)
         XCTAssertEqual(opened.all, [file.path, "shortcuts://open-shortcut?name=A", "reveal \(file.path)"])

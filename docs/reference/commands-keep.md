@@ -211,7 +211,7 @@ spot, and then it needs `spots`.
 
 ## open
 
-`openspot open <file or link>... [--reveal]`
+`openspot open <target>... [--reveal]`
 
 In a script, write plain `open`, as in Terminal:
 
@@ -221,6 +221,7 @@ open -R "$file"
 open "https://example.com"
 ```
 
+- A target is a file, a folder, an app or a link.
 - `-R`, or `--reveal`, shows the files in Finder.
 - It opens a pane of System Settings too, such as `x-apple.systempreferences:com.apple.Localization-Settings.extension`.
 - A spot that reads people's things opens a link only with [`open`](spot-toml.md#uses) in its uses. Files, apps and
@@ -235,7 +236,7 @@ open "https://example.com"
 
 ## file open
 
-`openspot file open <file or link>... [--reveal]`
+`openspot file open <target>... [--reveal]`
 
 It's deprecated, and a later version removes it. Use [`open`](#open).
 

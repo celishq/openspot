@@ -64,4 +64,15 @@ final class FreeUseTests: XCTestCase {
         XCTAssertEqual(try spot("uses = { apps = '' }").needs, [])
         XCTAssertEqual(SpotUse.apps.mayNeed, [.automation])
     }
+
+    func testAScriptGetsEachCallThatItsUsesGrant() throws {
+        func calls(_ toml: String) throws -> Set<String> {
+            Set(UseCommand.all(for: try spot(toml).callableUses).map { $0.words.joined(separator: " ") })
+        }
+
+        XCTAssertTrue(try calls("uses = { reminders = '', browser = '' }").isSuperset(of: ["browser open", "browser close", "timer add"]))
+        XCTAssertTrue(try calls("").isSuperset(of: ["browser open", "clipboard copy", "open"]))
+        XCTAssertTrue(try calls("uses = { reminders = '' }").isDisjoint(with: ["browser open", "browser close", "screen shot"]))
+        XCTAssertTrue(try calls("uses = { record = '' }").contains("screen shot"))
+    }
 }

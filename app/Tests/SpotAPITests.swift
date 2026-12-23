@@ -131,11 +131,11 @@ final class SpotAPITests: XCTestCase {
 
     func testTheCoreListNamesTheUsesOfEachSpot() async throws {
         try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("apps.spot/apps.sh"))
-        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("tab.spot/tab.sh"), toml: "uses = { attachment = '', clipboard = '' }")
+        try "#!/bin/sh\n".writeScript(to: core.appendingPathComponent("tab.spot/tab.sh"), toml: "uses = { calendar = '', apps = '' }")
 
         let spots = try await json(["spot", "list", "--core", "--json"])
 
-        XCTAssertEqual(spots.map { $0["uses"] as? [String] }, [[], ["attachment", "clipboard"]])
+        XCTAssertEqual(spots.map { $0["uses"] as? [String] }, [[], ["apps", "calendar"]])
     }
 
     func testEnabledNoLongerTurnsASpotAndLeavesThePanelAsItIs() async throws {

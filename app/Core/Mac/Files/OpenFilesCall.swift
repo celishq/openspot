@@ -8,14 +8,16 @@ struct OpenFilesCall: NounCall {
         CommandVerb("", form, rule: rule) { OpenFilesCall($0) }
     ])
 
-    static let form = "<file or link>... [--reveal]"
+    static let form = "<target>... [--reveal]"
     static let rule = CallRule(used: "opened a file", inShow: .changes("opens a file"))
+    private static let revealWord = "--reveal"
     private static let settings = "x-apple.systempreferences"
 
     init?(_ words: CallWords) {
-        guard let fit = words.fit, !fit.rest.isEmpty else { return nil }
-        targets = fit.rest
-        reveals = fit.has("--reveal")
+        guard let fit = words.fit else { return nil }
+        targets = fit.rest.filter { $0 != Self.revealWord }
+        reveals = fit.has(Self.revealWord) || fit.rest.contains(Self.revealWord)
+        guard !targets.isEmpty else { return nil }
     }
 
     var links: [String] {

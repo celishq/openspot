@@ -27,7 +27,7 @@ final class IncomingSetupTests: PanelCase {
         let sender = folder.appendingPathComponent("sender")
         let places = AppPlaces.test(["OPENSPOT_CONFIG": sender.appendingPathComponent("config").path, "OPENSPOT_SPOTS": sender.appendingPathComponent("spots").path])
         for name in names {
-            try "#!/bin/sh\necho 'title=\(name)'\n".writeScript(to: sender.appendingPathComponent("spots/\(name).spot/\(name).sh"), toml: "title = '\(name.capitalized)'\nuses = { clipboard = 'Copies.' }")
+            try "#!/bin/sh\necho 'title=\(name)'\n".writeScript(to: sender.appendingPathComponent("spots/\(name).spot/\(name).sh"), toml: "title = '\(name.capitalized)'\nuses = { apps = 'Copies.' }")
         }
         try places.account.keep(AccountRecord(key: DemoAccount.alice.key(), isBackedUp: true, handle: "alice"))
         try places.config.change { config in
@@ -54,7 +54,7 @@ final class IncomingSetupTests: PanelCase {
 
         XCTAssertEqual(answer.code, 1)
         XCTAssertTrue(answer.errors.contains("Signed by @alice"), answer.errors)
-        XCTAssertTrue(answer.errors.contains("clipboard"), answer.errors)
+        XCTAssertTrue(answer.errors.contains("apps"), answer.errors)
         XCTAssertTrue(answer.errors.contains("Openspot added nothing."), answer.errors)
         XCTAssertEqual(installed, [])
     }

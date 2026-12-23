@@ -75,5 +75,6 @@ file, such as `main = "snooze.sh"`, and it takes the keys and tables of the top 
 `TMPDIR` or `/tmp` outside `mktemp`. `scripts/breaks/spot-clocks.txt`, `scripts/breaks/spot-state.txt` and
 `scripts/breaks/spot-parts.txt` list today's breaks. The comment and motion checks scan only `app/` and `scripts/`.
 
-`make verify` runs [the tests of each spot](../docs/reference/spot-toml.md#tests) through `scripts/spot-tests.sh`. A test that
-drives a spot through Openspot stays in `app/Tests`.
+`make verify` runs [the tests of each core spot](../docs/reference/spot-toml.md#tests) through `scripts/spot-tests.sh`. A test
+that drives a core spot through Openspot stays in `app/Tests`. Those of a store spot run at its signing, from
+`app/Tests/Store/<id>`.

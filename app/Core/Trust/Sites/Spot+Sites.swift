@@ -30,13 +30,11 @@ extension Spot {
     }
 
     func grants(_ call: SpotUseCall) -> Bool {
-        if SpotUse.free.contains(call.use) || self.uses.contains(call.use) { return true }
-        return switch call.use {
-        case .open: opensFreely()
-        case .screen: self.uses.contains(.record)
-        case .apps: call.name == "browser.close" && self.uses.contains(.open)
-        default: false
-        }
+        SpotUse.grants(call.use, to: callableUses, in: call.name)
+    }
+
+    var callableUses: Set<SpotUse> {
+        self.uses.union(opensFreely() ? [.open] : [])
     }
 
     func clipboardRefusal(_ request: SpotCaller.Request?) -> String? {

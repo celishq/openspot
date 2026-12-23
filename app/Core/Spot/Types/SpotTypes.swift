@@ -21,7 +21,7 @@ struct SpotTypes: Sendable {
 
     var commands: [UseCommand] {
         let bindings = Set(spot.bindings.map(\.name))
-        return UseCommand.all(for: spot.uses).filter { !bindings.contains($0.noun) }
+        return UseCommand.all(for: spot.callableUses).filter { !bindings.contains($0.noun) }
     }
 
     var settings: [Manifest.Parameter] {

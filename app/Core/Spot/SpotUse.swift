@@ -23,6 +23,15 @@ public enum SpotUse: String, CaseIterable, Codable, Sendable {
 
     static let named = allCases.filter { !free.contains($0) && !appOnly.contains($0) }
 
+    static func grants(_ use: SpotUse, to uses: Set<SpotUse>, in call: String) -> Bool {
+        if free.contains(use) || uses.contains(use) { return true }
+        return switch use {
+        case .screen: uses.contains(.record)
+        case .apps: call == "browser.close" && uses.contains(.open)
+        default: false
+        }
+    }
+
     static let appOnly: Set<SpotUse> = [.account]
 
     static func reachesAccountKey(_ uses: Set<SpotUse>, isBuiltIn: Bool) -> Bool {
