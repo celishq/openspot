@@ -64,10 +64,8 @@ public struct TileLayout: Equatable, Sendable {
             }
             for start in stride(from: 0, to: section.tiles.count, by: columns) {
                 let row = section.tiles[start..<min(start + columns, section.tiles.count)]
-                let lines: CGFloat = row.compactMap(\.line).map { $0 > tileWidth ? 2 : 1 }.max() ?? 0
-                let caption = lines > 0 ? SpotTokens.hubRowGap + lines * words.line : 0
-                let foot = row.contains(where: \.hasFoot) ? SpotTokens.hubTileInset + SpotTokens.hubTileFoot(line: words.line) : 0
-                let height = (SpotTokens.hubStage(width: tileWidth) + SpotTokens.hubTileInset + words.title + caption + foot).rounded(.up)
+                let lines = row.compactMap(\.line).map { $0 > tileWidth ? 2 : 1 }.max() ?? 0
+                let height = TileParts.height(tileWidth: tileWidth, lines: lines, hasFoot: row.contains(where: \.hasFoot), words: words)
                 for (column, tile) in row.enumerated() {
                     frames[tile.id] = CGRect(x: CGFloat(column) * (tileWidth + gap), y: top, width: tileWidth, height: height)
                 }

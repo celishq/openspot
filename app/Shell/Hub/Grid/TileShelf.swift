@@ -27,7 +27,7 @@ final class TileShelf {
     }
 
     var stage: CGSize {
-        CGSize(width: grid.tileWidth, height: SpotTokens.hubStage(width: grid.tileWidth))
+        CardFit.area(tileWidth: grid.tileWidth)
     }
 
     func nearest(to middle: CGFloat, count: Int) -> [String] {

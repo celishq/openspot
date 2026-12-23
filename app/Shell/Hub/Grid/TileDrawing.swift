@@ -14,36 +14,25 @@ struct TileDrawing: @MainActor Equatable {
         ceil(NSAttributedString(string: text, attributes: [.font: SpotType.tileLine]).size().width)
     }
 
-    var stage: CGRect {
-        CGRect(x: 0, y: 0, width: size.width, height: SpotTokens.hubStage(width: size.width))
+    private var parts: TileParts {
+        TileParts(card: tile.size, in: size, words: Self.words)
     }
 
     var getArea: CGRect? {
         guard tile.mark == .get else { return nil }
         let width = Self.width(of: get) + 2 * SpotTokens.hubRowPadding
-        return CGRect(x: footStart(of: width) + levelWidth, y: foot.minY, width: width, height: foot.height)
+        return CGRect(x: footStart(of: width) + levelWidth, y: parts.foot.minY, width: width, height: parts.foot.height)
     }
 
     func draw() {
         if look.isLifted { drawSlot() }
         if look.isPicked { drawRing() }
         drawMark()
-        let name = CGRect(x: 0, y: stage.maxY + SpotTokens.hubTileInset, width: size.width, height: Self.words.title)
-        draw(text(tile.title, font: SpotType.tileTitle, colour: .labelColor), in: name)
+        draw(text(tile.title, font: SpotType.tileTitle, colour: .labelColor), in: parts.name)
         if let caption = tile.caption {
-            let top = name.maxY + SpotTokens.hubRowGap
-            draw(text(caption, font: SpotType.tileLine, colour: .secondaryLabelColor, wraps: true), in: CGRect(x: 0, y: top, width: size.width, height: max(0, foot.minY - SpotTokens.hubTileInset - top)))
+            draw(text(caption, font: SpotType.tileLine, colour: .secondaryLabelColor, wraps: true), in: parts.caption)
         }
         if tile.hasFoot { drawFoot() }
-    }
-
-    private var card: CardFit {
-        CardFit(size: tile.size, onStage: stage.size)
-    }
-
-    private var foot: CGRect {
-        let height = SpotTokens.hubTileFoot(line: Self.words.line)
-        return CGRect(x: 0, y: size.height - height, width: size.width, height: height)
     }
 
     private var get: NSAttributedString {
@@ -64,12 +53,12 @@ struct TileDrawing: @MainActor Equatable {
 
     private func drawSlot() {
         NSColor(SpotTheme.ink.opacity(SpotTheme.track).color).setFill()
-        NSBezierPath(cgPath: SpotRoundShape(radius: card.corner).path(in: card.rect).cgPath).fill()
+        NSBezierPath(cgPath: SpotRoundShape(radius: parts.card.corner).path(in: parts.card.rect).cgPath).fill()
     }
 
     private func drawRing() {
         let reach = SpotTokens.hubTileInset - SpotTokens.hubTileRing / 2
-        let path = NSBezierPath(cgPath: SpotRoundShape(radius: card.corner + reach).path(in: card.rect.insetBy(dx: -reach, dy: -reach)).cgPath)
+        let path = NSBezierPath(cgPath: SpotRoundShape(radius: parts.card.corner + reach).path(in: parts.card.rect.insetBy(dx: -reach, dy: -reach)).cgPath)
         path.lineWidth = SpotTokens.hubTileRing
         NSColor(SpotTheme.settingsSelection).setStroke()
         path.stroke()
@@ -94,7 +83,7 @@ struct TileDrawing: @MainActor Equatable {
     @discardableResult
     private func fillDisc(side: CGFloat, colour: Color) -> CGRect {
         let reach = SpotTokens.pageBadge / 2 - SpotTokens.hubTileInset
-        let disc = CGRect(x: card.rect.maxX - reach - side / 2, y: card.rect.minY + reach - side / 2, width: side, height: side)
+        let disc = CGRect(x: parts.card.rect.maxX - reach - side / 2, y: parts.card.rect.minY + reach - side / 2, width: side, height: side)
         NSColor(colour).setFill()
         NSBezierPath(ovalIn: disc).fill()
         return disc
@@ -111,9 +100,9 @@ struct TileDrawing: @MainActor Equatable {
         }
         let width = words.map(Self.width) ?? 0
         let start = getArea?.minX ?? footStart(of: width) + levelWidth
-        if let level { draw(level, at: CGPoint(x: start - levelWidth, y: foot.midY - level.size.height / 2)) }
+        if let level { draw(level, at: CGPoint(x: start - levelWidth, y: parts.foot.midY - level.size.height / 2)) }
         guard let words else { return }
-        draw(words, in: CGRect(x: getArea.map { $0.midX - width / 2 } ?? start, y: foot.minY + SpotTokens.hubRowGap, width: width, height: Self.words.line))
+        draw(words, in: CGRect(x: getArea.map { $0.midX - width / 2 } ?? start, y: parts.foot.minY + SpotTokens.hubRowGap, width: width, height: Self.words.line))
     }
 
     private func symbol(_ name: String, in colours: [NSColor]) -> NSImage? {

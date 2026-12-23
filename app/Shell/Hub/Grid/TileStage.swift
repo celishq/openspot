@@ -6,7 +6,7 @@ struct TileStage: View {
     let size: CGSize
 
     var body: some View {
-        let fit = CardFit(size: card.size, onStage: size)
+        let fit = CardFit(size: card.size, tileWidth: size.width)
         ZStack {
             if let state = card.state {
                 switch card.standing {

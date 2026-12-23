@@ -33,7 +33,22 @@ final class TileTests: PanelCase {
         let grid = layout(["a", "b", "c", "d", "e", "f"], width: 300, bare: ["a", "b", "e", "f"], footed: ["e"])
         let named = try XCTUnwrap(grid.frame(of: "a")).height
         XCTAssertEqual(try XCTUnwrap(grid.frame(of: "c")).height, named + SpotTokens.hubRowGap + words.line)
-        XCTAssertEqual(try XCTUnwrap(grid.frame(of: "f")).height, named + SpotTokens.hubTileInset + SpotTokens.hubTileFoot(line: words.line))
+        XCTAssertEqual(try XCTUnwrap(grid.frame(of: "f")).height, named + SpotTokens.hubTileInset + words.line + 2 * SpotTokens.hubRowGap)
+    }
+
+    func testThePartsOfATileStackWithNoOverlapAndFillItsHeight() {
+        for (lines, hasFoot) in [(0, false), (1, true), (2, true)] {
+            let height = TileParts.height(tileWidth: 124, lines: lines, hasFoot: hasFoot, words: words)
+            let parts = TileParts(card: .wide, in: CGSize(width: 124, height: height), words: words)
+            XCTAssertEqual(parts.card.rect.minX, SpotTokens.hubTileInset, accuracy: 0.01)
+            XCTAssertGreaterThan(parts.name.minY, parts.card.rect.maxY)
+            XCTAssertLessThanOrEqual(parts.name.maxY, height)
+            guard hasFoot else { continue }
+            XCTAssertEqual(parts.foot.maxY, height)
+            XCTAssertGreaterThan(parts.caption.minY, parts.name.maxY)
+            XCTAssertGreaterThanOrEqual(parts.caption.height, CGFloat(lines) * words.line)
+            XCTAssertLessThan(parts.caption.maxY, parts.foot.minY)
+        }
     }
 
     func testATileOfYoursShowsItsNameAloneAndItsHintSaysTheRest() async throws {

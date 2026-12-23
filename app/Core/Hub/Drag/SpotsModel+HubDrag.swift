@@ -22,8 +22,8 @@ extension SpotsModel {
         (samples(of: id) ?? SpotSamples([], spot: spot)).card
     }
 
-    public func stageFit(of item: HubListItem, in box: CGSize) -> CardFit? {
-        item.cardSize(with: samples(of: item.id)?.card).map { CardFit(size: $0, onStage: box) }
+    func cardFit(of item: HubListItem, tileWidth: CGFloat) -> CardFit? {
+        item.cardSize(with: samples(of: item.id)?.card).map { CardFit(size: $0, tileWidth: tileWidth) }
     }
 
     public func hubCard(atWindow point: CGPoint) -> String? {
@@ -68,7 +68,7 @@ extension SpotsModel {
 
     private func tile(of id: String) -> CardSource? {
         guard hub.shownLayout == .icon, let item = hub.items.first(where: { $0.id == id }), let tile = hub.frame(inWindowOf: id) else { return nil }
-        guard let fit = stageFit(of: item, in: CGSize(width: tile.width, height: SpotTokens.hubStage(width: tile.width))) else { return nil }
+        guard let fit = cardFit(of: item, tileWidth: tile.width) else { return nil }
         return CardSource(rect: hub.panelRect(of: fit.rect.offsetBy(dx: tile.minX, dy: tile.minY)), scale: fit.scale, isInDetails: false)
     }
 
