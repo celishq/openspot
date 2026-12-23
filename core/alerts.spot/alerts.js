@@ -184,7 +184,7 @@ async function put(alert, lasts, from, env) {
     return placed(room, fresh)
   })
   const replaced = old?.messages?.filter(({ id }) => !sends(fresh, id)) ?? []
-  if (replaced.length && isAwaited(old)) await answerSenders({ ...old, messages: replaced }, { status: "closed" }, env, true)
+  if (replaced.length && isAwaited(old)) await answerSenders({ ...old, messages: replaced }, { status: "closed" }, env)
   if (!old) {
     await remember(fresh, asks ? "Waiting" : null, "bell.badge", env)
     await notify(fresh, env)
@@ -301,18 +301,16 @@ async function pressed(input, env) {
  * bind Alerts hear it, and the Timeline says how it ended. An answer that comes too late counts for nothing. */
 async function end(alert, answer, words, env) {
   const isIt = (one) => keyOf(one) === keyOf(alert) && one.version === alert.version
-  let sent
   const isEnded = await inTurn(async () => {
     const alerts = await keptAlerts(env)
     if (!alerts.some(isIt)) return false
-    if (isAwaited(alert)) sent = answerSenders(alert, answer, env, answer.status === "timeout")
+    if (isAwaited(alert)) await answerSenders(alert, answer, env)
     await keep(env, alertsKey, alerts.filter((one) => !isIt(one)))
     return true
   })
   if (!isEnded) return
   await dropDraft(alert, env)
   if (!alert.channel) settle(alert.id, answer)
-  if (sent && !(await sent)) return
   await announce(alert, answer, env)
   await remember(alert, words, "bell", env)
 }
@@ -372,7 +370,7 @@ async function hear(input, env) {
   try {
     found = read(input["openspot.value"] || "")
   } catch (error) {
-    if (wait) await env.channel.answer(message, { version, text: lines({ error: error.message }), once: true }).catch(() => {})
+    if (wait) await env.channel.answer(message, { version, text: lines({ error: error.message }), quiet: true }).catch(() => {})
     found = { alert: { title: "An alert can't show", detail: error.message } }
     source.waits = false
   }
@@ -382,10 +380,10 @@ async function hear(input, env) {
     try {
       return await put(alert, lasts, sent, env)
     } catch (error) {
-      return env.channel.answer(message, { version, text: lines({ error: error.message }), once: true }).catch(() => {})
+      return env.channel.answer(message, { version, text: lines({ error: error.message }), quiet: true }).catch(() => {})
     }
   }
-  if (isAwaited(alert)) await answerSenders(alert, { status: "timeout" }, env, true)
+  if (isAwaited(alert)) await answerSenders(alert, { status: "timeout" }, env)
 }
 
 /** Takes away the alert of a message that its sender took back, unless another sender still asks it. */
@@ -409,16 +407,19 @@ function lines(values) {
   return Object.entries(values).map(([key, value]) => `${key}=${String(value).replace(/\\/g, "\\\\").replace(/\n/g, "\\n")}\n`).join("")
 }
 
-/** Gives each sender of an alert its answer, and tells whether the newest one can still get it. Openspot sends an answer that can't go
- * out again later, unless it goes only `once`. A press that comes too late says why. */
-async function answerSenders(alert, answer, env, once) {
+/** Hands Openspot the answer for each sender of an alert, which sends it until it arrives. When a press can no longer reach the newest
+ * sender, a notification says why. */
+async function answerSenders(alert, answer, env) {
   const text = lines(answer.button ? { button: answer.button, ...answer.fields } : { status: answer.status })
-  const send = ({ id, version }) => env.channel.answer(id, { version, text, once: once || undefined }).then(() => null, (error) => error.message.trim())
-  const why = (await Promise.all(alert.messages.map(send))).at(-1)
-  if (!why || !answer.button) return true
-  await env.notify(`Your answer to ${alert.from} wasn't sent.`, { detail: why }).catch(() => {})
-  await remember(alert, "Your answer wasn't sent", "bell", env)
-  return false
+  const newest = alert.messages.at(-1)
+  for (const { id, version } of alert.messages) {
+    const tells = Boolean(answer.button) && id === newest.id
+    try {
+      await env.channel.answer(id, { version, text, quiet: !tells || undefined })
+    } catch (error) {
+      if (tells) await env.notify(`Your answer to ${alert.from} wasn't sent.`, { detail: error.message.trim() }).catch(() => {})
+    }
+  }
 }
 
 // Drawn alert

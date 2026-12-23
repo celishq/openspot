@@ -133,7 +133,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
         channels.take(.wake)
         try await wait("the new words") { versions.count >= 2 }
         do {
-            try await channels.answer(sender.publicKey, version: versions[0], with: "button=approve")
+            try channels.answer(sender.publicKey, version: versions[0], with: "button=approve")
             XCTFail("the answer was taken")
         } catch {
             XCTAssertEqual(error as? ChannelRefusal, ChannelRefusal("changed"))
@@ -141,14 +141,13 @@ final class ChannelsTests: XCTestCase, FolderCase {
         XCTAssertEqual(heard(kind: 1059), [])
     }
 
-    private func answeredAway(_ text: String) async throws -> (channel: Channel, sender: AccountKey) {
+    private func answeredAway(_ text: String, isQuiet: Bool = false, waitsUntil: Date? = nil) throws -> (channel: Channel, sender: AccountKey) {
         let sender = try AccountKey.random()
         let channel = Channel(key: try .random(), name: "CI", server: "http://localhost:1", keep: 600)
         try ChannelStore(own: folder).keep(channel)
-        let open = ["channel": channel.id, "version": "v1", "until": Date().addingTimeInterval(600).formatted(.iso8601)]
-        try JSONSerialization.data(withJSONObject: [sender.publicKey: open]).write(to: folder.appendingPathComponent("open.json"))
+        openFile.write([sender.publicKey: OpenMessage(channel: channel.id, version: "v1", until: Date().addingTimeInterval(600), waitsUntil: waitsUntil)])
         try channels.start()
-        try await channels.answer(sender.publicKey, version: "v1", with: text)
+        try channels.answer(sender.publicKey, version: "v1", with: text, isQuiet: isQuiet)
         channels.stop()
         return (channel, sender)
     }
@@ -159,19 +158,19 @@ final class ChannelsTests: XCTestCase, FolderCase {
     }
 
     func testAnAnswerThatCannotReachTheServerWaitsLockedAndGoesAfterALaunch() async throws {
-        let (channel, sender) = try await answeredAway("button=approve")
+        let (channel, sender) = try answeredAway("button=approve")
         XCTAssertFalse(try String(contentsOf: folder.appendingPathComponent("open.json"), encoding: .utf8).contains("approve"))
         let again = try reached(channel)
         try again.start()
         try await wait("the answer") { !self.heard(kind: 1059).isEmpty }
         let answer = try XCTUnwrap(heard(kind: 1059).first)
         XCTAssertEqual(try Gift(event: answer).opened(by: sender).content, "button=approve")
-        try await wait("the empty outbox") { try !String(contentsOf: self.folder.appendingPathComponent("open.json"), encoding: .utf8).contains("answer") }
+        try await wait("the empty outbox") { try !self.keepsAnswer() }
         again.stop()
     }
 
     func testAnAnswerThatWaitedAndComesTooLateTellsThePerson() async throws {
-        let (channel, _) = try await answeredAway("button=approve")
+        let (channel, _) = try answeredAway("button=approve")
         let again = try reached(channel)
         var lost: [String] = []
         again.onLostAnswer = { lost.append("\($0): \($1)") }
@@ -182,7 +181,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
     }
 
     func testAnAnswerThatWaitedWhileItsMessageChangedTellsThePersonOnce() async throws {
-        let (channel, sender) = try await answeredAway("button=approve")
+        let (channel, sender) = try answeredAway("button=approve")
         let again = try reached(channel)
         var lost: [String] = []
         again.onLostAnswer = { lost.append("\($0): \($1)") }
@@ -195,22 +194,38 @@ final class ChannelsTests: XCTestCase, FolderCase {
         again.stop()
     }
 
-    func testAnAnswerThatGoesOnceFailsWhenTheServerIsAway() async throws {
-        let channel = try await addedChannel()
-        channels.deliver = { _ in Task { true } }
-        let sender = try AccountKey.random()
-        _ = try bring("Deploy?", from: sender, to: channel)
-        channels.take(.wake)
-        try await wait("the drop") { self.heard(kind: 5).count == 1 }
-        inbox.stop()
-        do {
-            try await channels.answer(sender.publicKey, with: "status=timeout", isOnce: true)
-            XCTFail("the answer was kept")
-        } catch {
-            guard case SpotError.failed(let code, _, _) = error else { return XCTFail("\(error)") }
-            XCTAssertEqual(code, 5)
-        }
+    func testAQuietAnswerThatComesTooLateTellsNobody() async throws {
+        let (channel, sender) = try answeredAway("status=closed", isQuiet: true)
+        let again = try reached(channel)
+        var lost: [String] = []
+        again.onLostAnswer = { lost.append("\($0): \($1)") }
+        inbox.refuse("blocked: timeout")
+        try again.start()
+        try await wait("the empty outbox") { try !self.keepsAnswer() }
+        XCTAssertEqual(lost, [])
+        XCTAssertThrowsError(try again.answer(sender.publicKey, with: "status=closed")) { XCTAssertEqual($0 as? ChannelRefusal, ChannelRefusal("answered")) }
+        again.stop()
     }
+
+    func testAnAnswerIsLostOnceItsSenderStoppedWaiting() async throws {
+        let (channel, _) = try answeredAway("button=approve", waitsUntil: Date().addingTimeInterval(-1))
+        let again = try reached(channel)
+        var lost: [String] = []
+        again.onLostAnswer = { lost.append("\($0): \($1)") }
+        try again.start()
+        try await wait("the words") { lost == ["CI: The message's time ran out."] }
+        XCTAssertEqual(heard(kind: 1059), [])
+        again.stop()
+    }
+
+    private var openFile: KeptFile<[String: OpenMessage]> {
+        KeptFile(url: folder.appendingPathComponent("open.json"))
+    }
+
+    private func keepsAnswer() throws -> Bool {
+        try String(contentsOf: folder.appendingPathComponent("open.json"), encoding: .utf8).contains("\"answer\"")
+    }
+
 
     func testAChannelRemovedWhileTheServerIsAwayGoesAfterALaunch() async throws {
         let store = ChannelStore(own: folder)
@@ -259,7 +274,8 @@ final class ChannelsTests: XCTestCase, FolderCase {
         let gift = try bring("Deploy?", from: sender, to: channel)
         channels.take(.wake)
         try await wait("the drop") { self.heard(kind: 5).count == 1 }
-        try await channels.answer(sender.publicKey, with: "button=approve", among: [channel.id])
+        try channels.answer(sender.publicKey, with: "button=approve", among: [channel.id])
+        try await wait("the answer") { !self.heard(kind: 1059).isEmpty }
         let answer = try XCTUnwrap(heard(kind: 1059).first)
         XCTAssertEqual(answer.value(of: "e"), gift.id)
         XCTAssertEqual(try Gift(event: answer).opened(by: sender).content, "button=approve")
@@ -273,12 +289,10 @@ final class ChannelsTests: XCTestCase, FolderCase {
         channels.take(.wake)
         try await wait("the drop") { self.heard(kind: 5).count == 1 }
         inbox.refuse("blocked: answered")
-        do {
-            try await channels.answer(sender.publicKey, with: "button=approve")
-            XCTFail("the answer was taken")
-        } catch {
-            XCTAssertEqual(error.localizedDescription, "The message has its answer already.")
-        }
+        var lost: [String] = []
+        channels.onLostAnswer = { lost.append("\($0): \($1)") }
+        try channels.answer(sender.publicKey, with: "button=approve")
+        try await wait("the words") { lost == ["\(channel.name): The message has its answer already."] }
     }
 
     func testASpotAnswersOnlyAMessageOfItsOwnChannels() async throws {
@@ -289,7 +303,7 @@ final class ChannelsTests: XCTestCase, FolderCase {
         channels.take(.wake)
         try await wait("the drop") { self.heard(kind: 5).count == 1 }
         do {
-            try await channels.answer(sender.publicKey, with: "yes", among: [])
+            try channels.answer(sender.publicKey, with: "yes", among: [])
             XCTFail("the answer was taken")
         } catch {}
         XCTAssertEqual(heard(kind: 1059), [])

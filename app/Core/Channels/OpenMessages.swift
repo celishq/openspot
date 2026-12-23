@@ -30,10 +30,10 @@ struct OpenMessages {
 
     mutating func begin(_ message: ChannelMessage, expires: Date?, at now: Date) {
         delivering.insert(message.version)
-        byID = byID.filter { $0.value.until > now }
+        byID = byID.filter { $0.value.until > now || $0.value.answer != nil }
         let until = [expires, message.waitsUntil, now.addingTimeInterval(Self.shortest)].compactMap(\.self).max() ?? now
-        byID[message.id] = OpenMessage(channel: message.channel, version: message.version, until: until)
-        if byID.count > Self.most, let oldest = byID.min(by: { $0.value.until < $1.value.until }) { byID[oldest.key] = nil }
+        byID[message.id] = OpenMessage(channel: message.channel, version: message.version, until: until, waitsUntil: message.waitsUntil)
+        if byID.count > Self.most, let oldest = byID.filter({ $0.value.answer == nil }).min(by: { $0.value.until < $1.value.until }) { byID[oldest.key] = nil }
     }
 
     mutating func end(_ message: ChannelMessage, isTaken: Bool) {
@@ -42,10 +42,17 @@ struct OpenMessages {
         write()
     }
 
-    mutating func keep(answer: String?, to id: String) {
-        guard byID[id] != nil, byID[id]?.answer != answer else { return }
+    mutating func keep(_ answer: KeptAnswer, to id: String) {
         byID[id]?.answer = answer
+        byID[id]?.isAnswered = true
         write()
+    }
+
+    mutating func drop(_ answer: KeptAnswer, to id: String) -> Bool {
+        guard byID[id]?.answer == answer else { return false }
+        byID[id]?.answer = nil
+        write()
+        return true
     }
 
     mutating func remove(channel: String) {

@@ -224,7 +224,7 @@ final class AlertsChannelTests: PanelCase {
 
         try await press("return", isCommand: true)
 
-        try await wait("the words") { self.toasts.contains("Your answer to CI wasn't sent.") }
+        try await wait("the words") { self.toasts.contains { $0.hasPrefix("Your answer to CI wasn't sent.") } }
         XCTAssertEqual(waitingAnswers(), 0)
     }
 

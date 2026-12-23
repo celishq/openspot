@@ -7,7 +7,6 @@ public final class Channels {
     private static let longestLinePause: TimeInterval = 60
     private static let longestAnswerPause: TimeInterval = 900
     private static let longestVanishPause: TimeInterval = 3600
-    private static let unreachedCode: Int32 = 5
 
     public private(set) var all: [Channel] = []
     public private(set) var connected: Set<String> = []
@@ -37,7 +36,7 @@ public final class Channels {
         try read()
         all.forEach { connect($0) }
         try store.removed().forEach(vanish)
-        open.waiting.forEach(sendAgain)
+        open.waiting.forEach(send)
     }
 
     public func stop() {
@@ -123,54 +122,43 @@ public final class Channels {
         }
     }
 
-    func answer(_ id: String, version: String? = nil, with text: String, among own: Set<String>? = nil, isOnce: Bool = false) async throws {
+    func answer(_ id: String, version: String? = nil, with text: String, among own: Set<String>? = nil, isQuiet: Bool = false) throws {
         guard let message = open[id], own?.contains(message.channel) ?? true, let channel = channel(message.channel) else {
             throw SpotError.failed(1, "Openspot has no message \(id). Its channel or its time is gone.")
         }
         guard version ?? message.version == message.version else { throw ChannelRefusal("changed") }
-        guard message.answer == nil else { throw ChannelRefusal("answered") }
+        guard !message.isAnswered else { throw ChannelRefusal("answered") }
         let gift = try Gift(text, from: channel.key, to: id, answering: message.version, at: clock.now()).event
-        if !isOnce { open.keep(answer: gift.line, to: id) }
-        do {
-            try await ChannelLine(channel: channel, clock: clock).publish(gift)
-        } catch let refusal as ChannelRefusal {
-            drop(gift, to: id)
-            throw refusal
-        } catch {
-            guard isOnce else { return sendAgain(id) }
-            throw SpotError.failed(Self.unreachedCode, "Openspot can't reach \(channel.server), so the answer wasn't sent.")
-        }
-        drop(gift, to: id)
+        open.keep(KeptAnswer(gift: gift.line, isQuiet: isQuiet), to: id)
+        send(id)
     }
 
     private func channel(_ id: String) -> Channel? {
         all.first { $0.id == id }
     }
 
-    private func drop(_ gift: NostrEvent, to id: String) {
-        if open[id]?.answer == gift.line { open.keep(answer: nil, to: id) }
-    }
-
-    private func sendAgain(_ id: String) {
-        guard let message = open[id], let line = message.answer, let gift = try? NostrEvent(line: line), let channel = channel(message.channel) else { return }
+    private func send(_ id: String) {
+        guard let message = open[id], let answer = message.answer, let gift = try? NostrEvent(line: answer.gift), let channel = channel(message.channel) else { return }
         answers[id]?.cancel()
         answers[id] = Task { [weak self, clock] in
             var pause = RetryPause(longest: Self.longestAnswerPause)
-            while !Task.isCancelled, self?.open[id]?.answer == line {
+            while !Task.isCancelled, self?.open[id]?.answer == answer {
                 do {
-                    if clock.now() >= message.until { throw ChannelRefusal("timeout") }
+                    if clock.now() >= message.answerEnd { throw ChannelRefusal("timeout") }
                     try await ChannelLine(channel: channel, clock: clock).publish(gift)
-                    self?.drop(gift, to: id)
+                    _ = self?.open.drop(answer, to: id)
                 } catch let refusal as ChannelRefusal {
-                    guard self?.open[id]?.answer == line else { break }
-                    self?.drop(gift, to: id)
-                    self?.onLostAnswer(channel.name, refusal.localizedDescription)
+                    if self?.open.drop(answer, to: id) == true { self?.lose(answer, of: channel, why: refusal) }
                 } catch {
                     await pause.wait(clock)
                 }
             }
             if !Task.isCancelled { self?.answers[id] = nil }
         }
+    }
+
+    private func lose(_ answer: KeptAnswer, of channel: Channel, why: ChannelRefusal) {
+        if !answer.isQuiet { onLostAnswer(channel.name, why.localizedDescription) }
     }
 
     private func take(_ channel: Channel, after left: Task<Void, Never>? = nil) throws {
@@ -200,7 +188,7 @@ public final class Channels {
 
     private func reached(_ id: String) {
         mark(id, isConnected: true)
-        open.waiting.filter { answers[$0] != nil && open[$0]?.channel == id }.forEach(sendAgain)
+        open.waiting.filter { open[$0]?.channel == id }.forEach(send)
     }
 
     private func mark(_ id: String, isConnected: Bool) {
@@ -222,7 +210,7 @@ public final class Channels {
             held.insert(channel.id)
             return Task { false }
         }
-        if open[message.id]?.answer != nil, !message.isTakenBack { onLostAnswer(channel.name, ChannelRefusal("changed").localizedDescription) }
+        if let answer = open[message.id]?.answer, !message.isTakenBack { lose(answer, of: channel, why: ChannelRefusal("changed")) }
         open.begin(message, expires: gift.expiration, at: now)
         return Task { [weak self] in
             let isTaken = await delivery.value

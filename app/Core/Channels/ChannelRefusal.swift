@@ -3,6 +3,7 @@ import Foundation
 struct ChannelRefusal: LocalizedError, Equatable {
     private static let ends = [
         "answered": "The message has its answer already.",
+        "gone": "The server no longer has the message, so its sender may not have your answer.",
         "changed": "The message changed since, so its answer is out of date.",
         "removed": "Its sender took the message back.",
         "timeout": "The message's time ran out."

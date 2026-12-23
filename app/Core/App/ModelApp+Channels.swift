@@ -15,7 +15,7 @@ extension ModelApp {
         try await model.remove(channel: id)
     }
 
-    public func answer(message id: String, version: String?, with text: String, among channels: Set<String>?, isOnce: Bool) async throws {
-        try await model.channels.answer(id, version: version, with: text, among: channels, isOnce: isOnce)
+    public func answer(message id: String, version: String?, with text: String, among channels: Set<String>?, isQuiet: Bool) async throws {
+        try await model.channels.answer(id, version: version, with: text, among: channels, isQuiet: isQuiet)
     }
 }
