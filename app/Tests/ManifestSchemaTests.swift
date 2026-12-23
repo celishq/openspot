@@ -38,6 +38,54 @@ final class ManifestSchemaTests: XCTestCase {
         XCTAssertEqual(schema["additionalProperties"] as? Bool, false)
     }
 
+    func testTheSchemaTakesEachSpotFileOfTheRepo() throws {
+        let schema = try SchemaRead(ManifestSchema.text)
+        let files = try ["core", "store", "examples", "admin"].flatMap { folder in
+            let url = Repo.root.appendingPathComponent(folder)
+            return try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil).filter { $0.pathExtension == "spot" }
+        }.map { $0.appendingPathComponent(Manifest.fileName) }
+
+        XCTAssertGreaterThan(files.count, 40)
+        for file in files {
+            XCTAssertEqual(try schema.faults(in: String(contentsOf: file, encoding: .utf8)), [], file.path)
+        }
+    }
+
+    func testTheSchemaTakesATableThatTheParserTakesAndRefusesOneThatItRefuses() throws {
+        let schema = try SchemaRead(ManifestSchema.text)
+        let account = String(repeating: "a", count: 64)
+        let cases = [
+            ("[uses]\nnetwork = \"Reads your usage.\"", true),
+            ("[uses]\nnetwork = { \"a.com\" = \"Reads.\" }", true),
+            ("[uses.network]\n\"a.com\" = \"Reads.\"\n\"b.com\" = { why = \"Reads.\", authorize = true }", true),
+            ("[uses.network]\n\"a.com\" = { why = \"Reads.\", sign = true }", false),
+            ("[uses.network]\n\"a.com\" = { why = \"Reads.\", authorize = \"yes\" }", false),
+            ("[uses.browser]\n\"a.com\" = \"Opens.\"", true),
+            ("[uses.browser]\n\"a.com\" = { why = \"Opens.\" }", false),
+            ("[uses.spots]\nclipboard = \"Opens your clipboard.\"", true),
+            ("[uses.app]\n\"panel press\" = \"Presses the card.\"", true),
+            ("[uses]\nclipboard = { a = \"b\" }", false),
+            ("[authorize]\n\"a.com\" = \"Reads.\"", false),
+            ("[authors]\nalice = \"\(account)\"", true),
+            ("[authors]\nalice = \"short\"", false),
+            ("[on]\n\"openspot.system.load\" = true\nskip-while-hidden = [\"openspot.system.load\"]", true),
+            ("[on]\n\"openspot.system.load\" = true\nskip-while-hidden = true", false),
+            ("[on]\n\"openspot.calendar.change\" = { days = 30 }", true),
+            ("[on]\n\"openspot.calendar.change\" = { weeks = 3 }", false),
+            ("[on]\n\"openspot.power.change\" = \"ac\"", true),
+            ("[on]\n\"openspot.power.change\" = { days = 3 }", false),
+            ("[on]\n\"openspot.screen.wake\" = \"a\"", false),
+            ("[on]\n\"openspot.cache.rates\" = \"1d\"", true),
+            ("[on]\n\"openspot.cache.rates\" = true", false),
+            ("[on]\n\"picker.done\" = true", true),
+            ("[on]\nevery = 0", false)
+        ]
+        for (toml, isTaken) in cases {
+            XCTAssertEqual(Manifest(text: toml, folder: "a").fault == nil, isTaken, "the parser: \(toml)")
+            XCTAssertEqual(try schema.faults(in: toml).isEmpty, isTaken, "the schema: \(toml)")
+        }
+    }
+
     func testEachNounCommandDeclaresItsInputsFromItsUsage() throws {
         let timer = try XCTUnwrap(CommandNoun.all.first { $0.name == "timer" }?.verbs.first { $0.words == ["add"] })
         let stats = try XCTUnwrap(CommandNoun.all.first { $0.name == "spot" }?.verbs.first { $0.words == ["stats"] })

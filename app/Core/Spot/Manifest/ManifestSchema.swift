@@ -40,7 +40,6 @@ public enum ManifestSchema {
         properties[Manifest.Binding.table] = table(reference("binding"))
         properties[Manifest.Event.table] = table(table(reference("parameter")))
         properties[Manifest.usesKey] = reference("uses")
-        properties[Manifest.authorizeKey] = table(["type": "string"])
         properties[Manifest.authorsKey] = table(["type": "string", "pattern": "^[0-9a-f]{64}$"])
         properties[scripts] = table(reference("script"))
         return ["type": "object", "additionalProperties": false, "properties": properties]
@@ -75,18 +74,34 @@ public enum ManifestSchema {
             "action": action,
             "binding": object([Manifest.Binding.spotKey], from: [Manifest.Binding.spotKey: ["type": "string"]], required: [Manifest.Binding.spotKey]),
             "on": triggers,
-            "uses": ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, ["type": "string"]) })],
+            "uses": ["type": "object", "additionalProperties": false, "properties": Dictionary(uniqueKeysWithValues: SpotUse.allCases.map { ($0.rawValue, use($0)) })],
             "script": script
         ]
     }
 
+    private static func use(_ use: SpotUse) -> [String: Any] {
+        let why: [String: Any] = ["type": "string"]
+        guard Manifest.listedUses.contains(use) else { return why }
+        let site = object([Manifest.whyKey, Manifest.authorizeKey], from: [Manifest.whyKey: why, Manifest.authorizeKey: ["type": "boolean"]])
+        return ["anyOf": [why, table(use == .network ? ["anyOf": [why, site]] : why)]]
+    }
+
+    private static func trigger(_ event: SpotEvent) -> [String: Any] {
+        let isOn: [String: Any] = ["type": "boolean"]
+        if event.days != nil { return ["anyOf": [isOn, object(["days"], from: ["days": ["type": "integer", "minimum": 1]], required: ["days"])]] }
+        return event.takesValue ? ["type": ["boolean", "string"]] : isOn
+    }
+
     private static var triggers: [String: Any] {
         let words: [String: Any] = ["type": "array", "items": ["type": "string"]]
-        let properties: [String: Any] = [
+        let own: [String: Any] = [
             Manifest.Triggers.command: words, Manifest.Triggers.search: ["type": "boolean"], Manifest.Triggers.schedule: words,
-            Manifest.Triggers.every: ["type": "integer", "minimum": 1], Manifest.Triggers.pick: ["type": "string"]
+            Manifest.Triggers.every: ["type": "integer", "minimum": 1], Manifest.Triggers.pick: ["type": "string"],
+            Manifest.Triggers.skipWhileHidden: words
         ]
-        return ["type": "object", "properties": properties, "additionalProperties": ["type": ["boolean", "string"]]]
+        let events = SpotEvent.all.map { ($0.name, trigger($0) as Any) }
+        let fills = ["^" + NSRegularExpression.escapedPattern(for: Manifest.Triggers.cache + "."): ["type": "string"]]
+        return ["type": "object", "properties": own.merging(events) { key, _ in key }, "patternProperties": fills, "additionalProperties": ["type": "boolean"]]
     }
 
     private static func object(_ keys: Set<String>, from fields: [String: [String: Any]], required: [String] = []) -> [String: Any] {

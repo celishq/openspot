@@ -40,8 +40,7 @@ The file has these parts:
 
 - Openspot skips a key it doesn't know; see [Versions](protocol.md#versions). Openspot's own spots take
   [a few more](../../core/AGENTS.md#the-apps-own-words).
-- [`openspot schema`](commands-build.md#schema) prints a JSON Schema for your editor. The schema doesn't know a table in
-  `[uses]`, `skip-while-hidden` or `{ days = 30 }`, so an editor may mark them wrong, but Openspot takes them.
+- [`openspot schema`](commands-build.md#schema) prints a JSON Schema for your editor.
 
 ## The folder
 

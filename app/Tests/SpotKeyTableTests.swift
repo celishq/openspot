@@ -19,7 +19,7 @@ final class SpotKeyTableTests: XCTestCase {
     func testThePartsAreTheTablesOfTheFile() throws {
         let parts = names(try page().table("Part", under: "spot.toml").keys(of: "Part"))
 
-        XCTAssertEqual(parts.sorted(), Manifest.tables.subtracting([Manifest.authorizeKey]).sorted())
+        XCTAssertEqual(parts.sorted(), Manifest.tables.sorted())
     }
 
     func testTheTableOfAnActionHoldsEachKeyOfItsOnce() throws {

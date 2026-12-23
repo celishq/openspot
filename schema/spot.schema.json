@@ -83,10 +83,12 @@
     },
     "on" : {
       "additionalProperties" : {
-        "type" : [
-          "boolean",
-          "string"
-        ]
+        "type" : "boolean"
+      },
+      "patternProperties" : {
+        "^openspot\\.cache\\." : {
+          "type" : "string"
+        }
       },
       "properties" : {
         "command" : {
@@ -99,8 +101,171 @@
           "minimum" : 1,
           "type" : "integer"
         },
+        "openspot.access.change" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.app.front" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.app.launch" : {
+          "type" : "boolean"
+        },
+        "openspot.app.update" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
         "openspot.attachment.pick" : {
           "type" : "string"
+        },
+        "openspot.calendar.change" : {
+          "anyOf" : [
+            {
+              "type" : "boolean"
+            },
+            {
+              "additionalProperties" : false,
+              "properties" : {
+                "days" : {
+                  "minimum" : 1,
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "days"
+              ],
+              "type" : "object"
+            }
+          ]
+        },
+        "openspot.channel.message" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.channel.remove" : {
+          "type" : "boolean"
+        },
+        "openspot.clipboard.change" : {
+          "type" : "boolean"
+        },
+        "openspot.device.connect" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.disk.mount" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.display.sleep" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.display.wake" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.mac.sleep" : {
+          "type" : "boolean"
+        },
+        "openspot.mac.wake" : {
+          "type" : "boolean"
+        },
+        "openspot.panel.open" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.power.change" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.reminders.change" : {
+          "anyOf" : [
+            {
+              "type" : "boolean"
+            },
+            {
+              "additionalProperties" : false,
+              "properties" : {
+                "days" : {
+                  "minimum" : 1,
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "days"
+              ],
+              "type" : "object"
+            }
+          ]
+        },
+        "openspot.screen.wake" : {
+          "type" : "boolean"
+        },
+        "openspot.sheet.more" : {
+          "type" : "boolean"
+        },
+        "openspot.sheet.open" : {
+          "type" : "boolean"
+        },
+        "openspot.sheet.text" : {
+          "type" : "boolean"
+        },
+        "openspot.spot.install" : {
+          "type" : "boolean"
+        },
+        "openspot.spot.want" : {
+          "type" : "boolean"
+        },
+        "openspot.store.proposal" : {
+          "type" : "boolean"
+        },
+        "openspot.store.update" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.store.verdict" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.system.load" : {
+          "type" : "boolean"
+        },
+        "openspot.window.close" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
+        },
+        "openspot.window.open" : {
+          "type" : [
+            "boolean",
+            "string"
+          ]
         },
         "schedule" : {
           "items" : {
@@ -110,6 +275,12 @@
         },
         "search" : {
           "type" : "boolean"
+        },
+        "skip-while-hidden" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
         }
       },
       "type" : "object"
@@ -161,12 +332,6 @@
         "actions" : {
           "additionalProperties" : {
             "$ref" : "#/$defs/action"
-          },
-          "type" : "object"
-        },
-        "authorize" : {
-          "additionalProperties" : {
-            "type" : "string"
           },
           "type" : "object"
         },
@@ -384,7 +549,17 @@
           "type" : "string"
         },
         "app" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "type" : "object"
+            }
+          ]
         },
         "apps" : {
           "type" : "string"
@@ -396,7 +571,17 @@
           "type" : "string"
         },
         "browser" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "type" : "object"
+            }
+          ]
         },
         "calendar" : {
           "type" : "string"
@@ -420,7 +605,33 @@
           "type" : "string"
         },
         "network" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "anyOf" : [
+                  {
+                    "type" : "string"
+                  },
+                  {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "authorize" : {
+                        "type" : "boolean"
+                      },
+                      "why" : {
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  }
+                ]
+              },
+              "type" : "object"
+            }
+          ]
         },
         "overlay" : {
           "type" : "string"
@@ -441,7 +652,17 @@
           "type" : "string"
         },
         "spots" : {
-          "type" : "string"
+          "anyOf" : [
+            {
+              "type" : "string"
+            },
+            {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "type" : "object"
+            }
+          ]
         },
         "timeline" : {
           "type" : "string"
@@ -462,12 +683,6 @@
     "actions" : {
       "additionalProperties" : {
         "$ref" : "#/$defs/action"
-      },
-      "type" : "object"
-    },
-    "authorize" : {
-      "additionalProperties" : {
-        "type" : "string"
       },
       "type" : "object"
     },
