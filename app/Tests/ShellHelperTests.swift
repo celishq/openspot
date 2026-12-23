@@ -562,64 +562,16 @@ final class ShellHelperTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "old")
     }
 
-    private func clipboard(paste: String, holding text: String?) throws -> (script: URL, board: URL, log: URL) {
-        let tools = folder.appendingPathComponent("tools-\(UUID().uuidString)")
-        let board = tools.appendingPathComponent("board")
-        let log = tools.appendingPathComponent("log")
-        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
-        if let text { try text.write(to: board, atomically: true, encoding: .utf8) }
-        try """
-        #!/bin/sh
-        case "$1 $2" in
-          'clipboard read') [ -f '\(board.path)' ] && /bin/cat '\(board.path)' ;;
-          'clipboard copy') /bin/cat > '\(board.path)' ;;
-          'clipboard paste') printf 'pasted=%s\\n' "$(/bin/cat '\(board.path)')" >> '\(log.path)'; \(paste) ;;
-        esac
-        """.writeScript(to: tools.appendingPathComponent("openspot"))
-        let url = try script("PATH='\(tools.path)':$PATH\n_openspot_paste_pause=0\nopenspot_paste \"$1\"\nprintf 'code=%s' \"$?\"")
-        return (url, board, log)
-    }
+    func testAPasteHandsItsTextToTheAppAndCopiesNothing() async throws {
+        for (text, code) in [("a snippet\nof two lines", 0), ("back\\slash %s", 0), ("--secret", 1), ("", 0)] {
+            let tools = folder.appendingPathComponent("tools-\(UUID().uuidString)")
+            try "#!/bin/sh\nprintf '<%s>' \"$@\"\nexit \(code)\n".writeScript(to: tools.appendingPathComponent("openspot"))
+            let url = try script("PATH='\(tools.path)':$PATH\nopenspot_paste \"$1\"\nprintf 'code=%s' \"$?\"")
 
-    func testAPasteKeepsTheClipboardOfThePerson() async throws {
-        for text in ["mine", "two\nlines\n", "back\\slash %s"] {
-            let (url, board, log) = try clipboard(paste: "exit 0", holding: text)
+            let output = try await ScriptProcess.output(url: url, arguments: [text], limit: 10)
 
-            let output = try await ScriptProcess.output(url: url, arguments: ["a snippet\nof two lines"], limit: 10)
-
-            XCTAssertEqual(output, "code=0")
-            XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "pasted=a snippet\nof two lines\n")
-            XCTAssertEqual(try String(contentsOf: board, encoding: .utf8), text)
+            XCTAssertEqual(output, "<clipboard><paste><--text><\(text)>code=\(code)")
         }
-    }
-
-    func testAPasteClearsAClipboardThatHeldNoText() async throws {
-        for paste in ["exit 0", "exit 1"] {
-            let (url, board, log) = try clipboard(paste: paste, holding: nil)
-
-            _ = try await ScriptProcess.output(url: url, arguments: ["a secret"], limit: 10)
-
-            XCTAssertEqual(try String(contentsOf: log, encoding: .utf8), "pasted=a secret\n")
-            XCTAssertEqual(try String(contentsOf: board, encoding: .utf8), "")
-        }
-    }
-
-    func testAPasteThatFailsStillPutsTheClipboardBackAndFails() async throws {
-        let (url, board, _) = try clipboard(paste: "echo 'toast=Openspot cannot paste.'; exit 1", holding: "mine")
-
-        let output = try await ScriptProcess.output(url: url, arguments: ["a snippet"], limit: 10)
-
-        XCTAssertEqual(output, "toast=Openspot cannot paste.\ncode=1")
-        XCTAssertEqual(try String(contentsOf: board, encoding: .utf8), "mine")
-    }
-
-    func testAPasteWaitsBeforeItPutsTheClipboardBack() async throws {
-        let (url, _, _) = try clipboard(paste: "exit 0", holding: "mine")
-        let text = try String(contentsOf: url, encoding: .utf8).replacingOccurrences(of: "_openspot_paste_pause=0\n", with: "sleep() { printf 'sleep=%s|' \"$1\"; }\n")
-        try text.writeScript(to: url)
-
-        let output = try await ScriptProcess.output(url: url, arguments: ["a snippet"], limit: 10)
-
-        XCTAssertEqual(output, "sleep=0.3|code=0")
     }
 
     func testEachSpotRunsWithAUTF8LocaleAndTheSystemPaths() async throws {
