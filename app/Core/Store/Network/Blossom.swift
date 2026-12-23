@@ -3,13 +3,17 @@ import Foundation
 public struct Blossom: BlobServer {
     static let kind = 24242
     static let lifetime: TimeInterval = 300
+    static let tries = 3
+    static let brokenInTransit: [URLError.Code] = [.cannotParseResponse, .badServerResponse, .networkConnectionLost]
 
     public let url: URL
     let wait: TimeInterval
+    let pause: TimeInterval
 
-    public init(url: URL, wait: TimeInterval = 120) {
+    public init(url: URL, wait: TimeInterval = 120, pause: TimeInterval = 1) {
         self.url = url
         self.wait = wait
+        self.pause = pause
     }
 
     private var host: String {
@@ -76,10 +80,27 @@ public struct Blossom: BlobServer {
     }
 
     private func load(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        do {
-            return try await URLSessionConfiguration.ephemeral.withSession { try await $0.data(for: request) }
-        } catch {
-            throw ServerFault.unreachable("\(host) cannot be reached: \(error.localizedDescription)")
+        for _ in 1..<Self.tries {
+            do {
+                return try await answer(to: request)
+            } catch let error as URLError where Self.brokenInTransit.contains(error.code) {
+                try await Task.sleep(for: .seconds(pause))
+            } catch {
+                throw unreachable(error)
+            }
         }
+        do {
+            return try await answer(to: request)
+        } catch {
+            throw unreachable(error)
+        }
+    }
+
+    private func answer(to request: URLRequest) async throws -> (Data, URLResponse) {
+        try await URLSessionConfiguration.ephemeral.withSession { try await $0.data(for: request) }
+    }
+
+    private func unreachable(_ error: any Error) -> ServerFault {
+        .unreachable("\(host) cannot be reached: \(error.localizedDescription)")
     }
 }
