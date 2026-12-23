@@ -10,8 +10,8 @@ final class TileTests: PanelCase {
         try keepStore()
     }
 
-    private func layout(_ ids: [String], width: CGFloat, long: Set<String> = [], head: CGFloat = 20) -> TileLayout {
-        TileLayout(sections: [.init(id: "one", head: head, tiles: ids.map { .init(id: $0, line: long.contains($0) ? 1000 : 10) })], width: width, words: words)
+    private func layout(_ ids: [String], width: CGFloat, long: Set<String> = [], bare: Set<String> = [], footed: Set<String> = [], head: CGFloat = 20) -> TileLayout {
+        TileLayout(sections: [.init(id: "one", head: head, tiles: ids.map { .init(id: $0, line: bare.contains($0) ? nil : long.contains($0) ? 1000 : 10, hasFoot: footed.contains($0)) })], width: width, words: words)
     }
 
     func testTilesFillTheWidthInAsManyColumnsAsTheLeastWidthAllowsAndNeverGrowPastTheMost() throws {
@@ -27,6 +27,30 @@ final class TileTests: PanelCase {
         let grid = layout(["a", "b", "c"], width: 300, long: ["b"])
         XCTAssertEqual(grid.frame(of: "a")?.height, grid.frame(of: "b")?.height)
         XCTAssertEqual(try XCTUnwrap(grid.frame(of: "a")).height, try XCTUnwrap(grid.frame(of: "c")).height + words.line)
+    }
+
+    func testARowOfNamesAloneKeepsNoRoomForALineOrAFoot() throws {
+        let grid = layout(["a", "b", "c", "d", "e", "f"], width: 300, bare: ["a", "b", "e", "f"], footed: ["e"])
+        let named = try XCTUnwrap(grid.frame(of: "a")).height
+        XCTAssertEqual(try XCTUnwrap(grid.frame(of: "c")).height, named + SpotTokens.hubRowGap + words.line)
+        XCTAssertEqual(try XCTUnwrap(grid.frame(of: "f")).height, named + SpotTokens.hubTileInset + SpotTokens.hubTileFoot(line: words.line))
+    }
+
+    func testATileOfYoursShowsItsNameAloneAndItsHintSaysTheRest() async throws {
+        try script("alpha", toml: "title = 'Alpha'\ndetail = 'Counts the days'", "")
+        await model.reload()
+        model.openHub()
+
+        var item = try XCTUnwrap(model.hub.items.first { $0.id == "alpha" })
+        item.attention = .permission
+        item.panel = .off
+        let tile = Tile(item, card: nil)
+
+        XCTAssertNil(tile.caption)
+        XCTAssertFalse(tile.hasFoot)
+        XCTAssertTrue(tile.isOffPanel)
+        XCTAssertEqual(tile.hint, "Counts the days\nNeeds permission\nOff panel")
+        XCTAssertEqual(tile.spoken, "Counts the days, Needs permission, Off panel")
     }
 
     func testAPointAndABandFindTheirTilesAndTheHeightHoldsThemAll() throws {
@@ -54,6 +78,8 @@ final class TileTests: PanelCase {
         let tile = try XCTUnwrap(model.hub.tiles.flatMap(\.tiles).first)
         XCTAssertEqual(tile.title, "Clock")
         XCTAssertEqual(tile.line, "Tells the time")
+        XCTAssertEqual(tile.caption, "Tells the time")
+        XCTAssertTrue(tile.hasFoot)
         XCTAssertEqual(tile.mark, .get)
         XCTAssertEqual(tile.spoken, "Tells the time, Get")
         XCTAssertEqual(tile.card?.state.title, "Clock")

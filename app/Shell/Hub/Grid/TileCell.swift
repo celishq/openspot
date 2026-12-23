@@ -12,8 +12,8 @@ final class TileCell: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
-        layer?.addSublayer(words)
         layer?.addSublayer(card)
+        layer?.addSublayer(words)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
     }

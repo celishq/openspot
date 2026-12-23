@@ -14,11 +14,13 @@ public struct TileLayout: Equatable, Sendable {
 
     public struct Entry: Equatable, Sendable {
         let id: String
-        let line: CGFloat
+        let line: CGFloat?
+        let hasFoot: Bool
 
-        public init(id: String, line: CGFloat) {
+        public init(id: String, line: CGFloat?, hasFoot: Bool = false) {
             self.id = id
             self.line = line
+            self.hasFoot = hasFoot
         }
     }
 
@@ -50,8 +52,6 @@ public struct TileLayout: Equatable, Sendable {
         let gap = SpotTokens.hubTileGap
         let columns = max(1, Int((width + gap) / (SpotTokens.hubTileLeast + gap)))
         let tileWidth = max(0, min(SpotTokens.hubTile, (width - gap * CGFloat(columns - 1)) / CGFloat(columns))).rounded(.down)
-        let padding = SpotTokens.storeTilePadding
-        let room = tileWidth - 2 * padding
         var frames: [String: CGRect] = [:]
         var heads: [String: CGRect] = [:]
         var rows: [Row] = []
@@ -64,8 +64,10 @@ public struct TileLayout: Equatable, Sendable {
             }
             for start in stride(from: 0, to: section.tiles.count, by: columns) {
                 let row = section.tiles[start..<min(start + columns, section.tiles.count)]
-                let lines: CGFloat = row.contains { $0.line > room } ? 2 : 1
-                let height = (SpotTokens.hubStage(width: tileWidth) + 2 * padding + words.title + SpotTokens.hubRowGap + lines * words.line).rounded(.up)
+                let lines: CGFloat = row.compactMap(\.line).map { $0 > tileWidth ? 2 : 1 }.max() ?? 0
+                let caption = lines > 0 ? SpotTokens.hubRowGap + lines * words.line : 0
+                let foot = row.contains(where: \.hasFoot) ? SpotTokens.hubTileInset + SpotTokens.hubTileFoot(line: words.line) : 0
+                let height = (SpotTokens.hubStage(width: tileWidth) + SpotTokens.hubTileInset + words.title + caption + foot).rounded(.up)
                 for (column, tile) in row.enumerated() {
                     frames[tile.id] = CGRect(x: CGFloat(column) * (tileWidth + gap), y: top, width: tileWidth, height: height)
                 }

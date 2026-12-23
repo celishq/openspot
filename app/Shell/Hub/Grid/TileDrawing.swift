@@ -20,127 +20,116 @@ struct TileDrawing: @MainActor Equatable {
 
     var getArea: CGRect? {
         guard tile.mark == .get else { return nil }
-        return wordRect(width: Self.width(of: get)).insetBy(dx: -SpotTokens.hubRowPadding, dy: -SpotTokens.hubRowGap).offsetBy(dx: -SpotTokens.hubRowPadding, dy: 0)
+        let width = Self.width(of: get) + 2 * SpotTokens.hubRowPadding
+        return CGRect(x: footStart(of: width) + levelWidth, y: foot.minY, width: width, height: foot.height)
     }
 
     func draw() {
-        let shape = SpotRoundShape(radius: SpotTokens.pageTileRadius)
-        let bounds = CGRect(origin: .zero, size: size)
-        let outline = NSBezierPath(cgPath: shape.path(in: bounds).cgPath)
-        NSGraphicsContext.saveGraphicsState()
-        outline.addClip()
-        NSColor(SpotTheme.hubTileFace.color).setFill()
-        bounds.fill()
-        drawStage()
         if look.isLifted { drawSlot() }
-        NSGraphicsContext.restoreGraphicsState()
-        if look.isPicked { stroke(shape, width: SpotTokens.hubTileRing, colour: NSColor(SpotTheme.settingsSelection)) }
-        let marks = drawMark()
-        let words = room
-        draw(title(tile.title), in: CGRect(x: words.minX, y: words.minY, width: max(0, marks - words.minX), height: Self.words.title))
-        let line = words.minY + Self.words.title + SpotTokens.hubRowGap
-        draw(text(tile.line, font: SpotType.tileLine, colour: .secondaryLabelColor, wraps: true), in: CGRect(x: words.minX, y: line, width: words.width, height: max(0, words.maxY - line)))
+        if look.isPicked { drawRing() }
+        drawMark()
+        let name = CGRect(x: 0, y: stage.maxY + SpotTokens.hubTileInset, width: size.width, height: Self.words.title)
+        draw(text(tile.title, font: SpotType.tileTitle, colour: .labelColor), in: name)
+        if let caption = tile.caption {
+            let top = name.maxY + SpotTokens.hubRowGap
+            draw(text(caption, font: SpotType.tileLine, colour: .secondaryLabelColor, wraps: true), in: CGRect(x: 0, y: top, width: size.width, height: max(0, foot.minY - SpotTokens.hubTileInset - top)))
+        }
+        if tile.hasFoot { drawFoot() }
     }
 
-    private var room: CGRect {
-        let padding = SpotTokens.storeTilePadding
-        return CGRect(x: padding, y: stage.maxY + padding, width: size.width - 2 * padding, height: size.height - stage.maxY - 2 * padding)
+    private var card: (rect: CGRect, corner: CGFloat) {
+        if let fit = tile.size.map({ CardFit(size: $0, onStage: stage.size) }) { return (fit.rect, fit.corner) }
+        let side = SpotTokens.hubStageIcon
+        return (CGRect(x: stage.midX - side / 2, y: stage.midY - side / 2, width: side, height: side), side * SpotTokens.pageTileCorner)
+    }
+
+    private var foot: CGRect {
+        let height = SpotTokens.hubTileFoot(line: Self.words.line)
+        return CGRect(x: 0, y: size.height - height, width: size.width, height: height)
     }
 
     private var get: NSAttributedString {
         text(HubMark.get.title, font: SpotType.tileMark, colour: NSColor(SpotTheme.settingsSelection))
     }
 
-    private func drawStage() {
-        guard let spot = tile.spot else { return }
-        let tint = NSColor(spot.pictureIcon == nil ? SpotTheme.settingsSpot(spot.id, symbol: spot.symbol) : SpotTheme.ink.color)
-        NSGradient(starting: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageTop), ending: tint.withAlphaComponent(tint.alphaComponent * SpotTheme.hubStageBottom))?.draw(in: stage, angle: 90)
+    private var level: NSImage? {
+        tile.level.flatMap { symbol($0.symbol, in: [.secondaryLabelColor]) }
+    }
+
+    private var levelWidth: CGFloat {
+        level.map { $0.size.width + SpotTokens.hubTileInset } ?? 0
+    }
+
+    private func footStart(of width: CGFloat) -> CGFloat {
+        ((size.width - levelWidth - width) / 2).rounded()
     }
 
     private func drawSlot() {
-        guard let fit = tile.size.map({ CardFit(size: $0, onStage: stage.size) }) else { return }
         NSColor(SpotTheme.ink.opacity(SpotTheme.track).color).setFill()
-        NSBezierPath(cgPath: SpotRoundShape(radius: fit.corner).path(in: fit.rect).cgPath).fill()
+        NSBezierPath(cgPath: SpotRoundShape(radius: card.corner).path(in: card.rect).cgPath).fill()
     }
 
-    private func stroke(_ shape: SpotRoundShape, width: CGFloat, colour: NSColor) {
-        let path = NSBezierPath(cgPath: shape.inset(by: width / 2).path(in: CGRect(origin: .zero, size: size)).cgPath)
-        path.lineWidth = width
-        colour.setStroke()
+    private func drawRing() {
+        let reach = SpotTokens.hubTileInset - SpotTokens.hubTileRing / 2
+        let path = NSBezierPath(cgPath: SpotRoundShape(radius: card.corner + reach).path(in: card.rect.insetBy(dx: -reach, dy: -reach)).cgPath)
+        path.lineWidth = SpotTokens.hubTileRing
+        NSColor(SpotTheme.settingsSelection).setStroke()
         path.stroke()
     }
 
-    private func drawMark() -> CGFloat {
-        let edge = drawStateMark()
-        guard let level = tile.level else { return edge }
-        return draw(symbol: level.symbol, before: edge) - SpotTokens.pageGroupGap
+    private func drawMark() {
+        switch tile.mark {
+        case .needsYou: drawBadge("exclamationmark", colour: SpotTheme.settingsBadge)
+        case .update: drawBadge("arrow.down", colour: SpotTheme.settingsSelection)
+        case .changed: drawBadge("arrow.up", colour: SpotTheme.settingsSelection)
+        case .running: fillDisc(side: SpotTokens.hubDot, colour: SpotTheme.settingsDone)
+        case .get, .installed, .off, nil: break
+        }
     }
 
-    private func drawStateMark() -> CGFloat {
+    private func drawBadge(_ name: String, colour: Color) {
+        let disc = fillDisc(side: SpotTokens.pageBadge, colour: colour)
+        guard let sign = symbol(name, in: [NSColor(SpotTheme.settingsBadgeInk)]) else { return }
+        draw(sign, at: CGPoint(x: disc.midX - sign.size.width / 2, y: disc.midY - sign.size.height / 2))
+    }
+
+    @discardableResult
+    private func fillDisc(side: CGFloat, colour: Color) -> CGRect {
+        let reach = SpotTokens.pageBadge / 2 - SpotTokens.hubTileInset
+        let disc = CGRect(x: card.rect.maxX - reach - side / 2, y: card.rect.minY + reach - side / 2, width: side, height: side)
+        NSColor(colour).setFill()
+        NSBezierPath(ovalIn: disc).fill()
+        return disc
+    }
+
+    private func drawFoot() {
+        var words: NSAttributedString?
         if let area = getArea {
             NSColor(SpotTheme.ink.opacity(SpotTheme.fill).color).setFill()
             NSBezierPath(cgPath: Capsule().path(in: area).cgPath).fill()
-            draw(get, in: area.insetBy(dx: SpotTokens.hubRowPadding, dy: SpotTokens.hubRowGap))
-            return area.minX - SpotTokens.pageGroupGap
+            words = get
+        } else if tile.mark == .installed {
+            words = text(HubMark.installed.title, font: SpotType.tileMark, colour: .secondaryLabelColor)
         }
-        var edge = room.maxX
-        switch tile.mark {
-        case .off: edge = draw(note: tile.mark?.title ?? "", before: edge)
-        case .needsYou: edge = drawBadge()
-        case .installed, .update, .changed: edge = draw(symbol: tile.mark?.symbol ?? "", before: edge)
-        case .running:
-            let dot = markRect(width: SpotTokens.hubDot, height: SpotTokens.hubDot)
-            NSColor(SpotTheme.settingsDone).setFill()
-            NSBezierPath(ovalIn: dot).fill()
-            edge = dot.minX
-        case .get, nil: break
-        }
-        if tile.isOffPanel {
-            if edge < room.maxX { edge -= SpotTokens.hubRowPadding }
-            edge = draw(note: "Off panel", before: edge)
-        }
-        return edge < room.maxX ? edge - SpotTokens.pageGroupGap : edge
+        let width = words.map(Self.width) ?? 0
+        let start = getArea?.minX ?? footStart(of: width) + levelWidth
+        if let level { draw(level, at: CGPoint(x: start - levelWidth, y: foot.midY - level.size.height / 2)) }
+        guard let words else { return }
+        draw(words, in: CGRect(x: getArea.map { $0.midX - width / 2 } ?? start, y: foot.minY + SpotTokens.hubRowGap, width: width, height: Self.words.line))
     }
 
-    private func draw(note words: String, before edge: CGFloat) -> CGFloat {
-        let note = text(words, font: SpotType.tileMark, colour: .secondaryLabelColor)
-        let width = Self.width(of: note)
-        draw(note, in: wordRect(width: width).offsetBy(dx: edge - room.maxX, dy: 0))
-        return edge - width
+    private func symbol(_ name: String, in colours: [NSColor]) -> NSImage? {
+        let look = NSImage.SymbolConfiguration(pointSize: SpotType.scaleCaption, weight: .semibold).applying(.init(paletteColors: colours))
+        return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look)
     }
 
-    private func drawBadge() -> CGFloat {
-        let badge = markRect(width: SpotTokens.pageBadge, height: SpotTokens.pageBadge)
-        NSColor(SpotTheme.settingsBadge).setFill()
-        NSBezierPath(ovalIn: badge).fill()
-        let sign = text("!", font: SpotType.tileBadge, colour: NSColor(SpotTheme.settingsBadgeInk))
-        let width = Self.width(of: sign)
-        draw(sign, in: CGRect(x: badge.midX - width / 2, y: badge.midY - Self.words.line / 2, width: width, height: Self.words.line))
-        return badge.minX
-    }
-
-    private func draw(symbol name: String, before edge: CGFloat) -> CGFloat {
-        let look = NSImage.SymbolConfiguration(pointSize: SpotType.scaleCaption, weight: .medium).applying(.init(hierarchicalColor: .secondaryLabelColor))
-        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(look) else { return edge }
-        let rect = markRect(width: symbol.size.width, height: symbol.size.height).offsetBy(dx: edge - room.maxX, dy: 0)
-        symbol.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-        return rect.minX
-    }
-
-    private func markRect(width: CGFloat, height: CGFloat) -> CGRect {
-        CGRect(x: room.maxX - width, y: room.minY + (Self.words.title - height) / 2, width: width, height: height)
-    }
-
-    private func wordRect(width: CGFloat) -> CGRect {
-        CGRect(x: room.maxX - width, y: room.minY + (SpotType.tileTitle.ascender - SpotType.tileMark.ascender).rounded(), width: width, height: Self.words.line)
-    }
-
-    private func title(_ words: String) -> NSAttributedString {
-        text(words, font: SpotType.tileTitle, colour: .labelColor)
+    private func draw(_ symbol: NSImage, at corner: CGPoint) {
+        symbol.draw(in: CGRect(origin: corner, size: symbol.size), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     }
 
     private func text(_ words: String, font: NSFont, colour: NSColor, wraps: Bool = false) -> NSAttributedString {
         let style = NSMutableParagraphStyle()
+        style.alignment = .center
         style.lineBreakMode = wraps ? .byWordWrapping : .byTruncatingTail
         return NSAttributedString(string: words, attributes: [.font: font, .foregroundColor: colour, .paragraphStyle: style])
     }

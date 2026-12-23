@@ -14,7 +14,7 @@ public struct CardFit: Equatable, Sendable {
     }
 
     public init(size: SpotSize, onStage box: CGSize) {
-        self.init(size: size, in: box, room: CGSize(width: box.width - 2 * SpotTokens.storeTilePadding, height: box.height - 2 * SpotTokens.storeTilePadding))
+        self.init(size: size, in: box, room: CGSize(width: box.width - 2 * SpotTokens.hubTileInset, height: box.height - 2 * SpotTokens.hubTileInset))
     }
 
     public var corner: CGFloat {

@@ -13,7 +13,7 @@ final class TileShelf {
         groups = next
         tiles = Dictionary(next.flatMap(\.tiles).map { ($0.id, $0) }) { first, _ in first }
         sections = next.map { group in
-            .init(id: group.id, tiles: group.tiles.map { .init(id: $0.id, line: TileDrawing.lineWidth(of: $0.line)) })
+            .init(id: group.id, tiles: group.tiles.map { .init(id: $0.id, line: $0.caption.map(TileDrawing.lineWidth), hasFoot: $0.hasFoot) })
         }
     }
 

@@ -1297,7 +1297,6 @@
 		8386A19A2B7D747EC902C176 /* RepoDoc+Tables.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13097E4E9A80996F23CEFD49 /* RepoDoc+Tables.swift */; };
 		838F629DF6FCB74654A561CA /* KeyLook+Foil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8217A15C05680C2BD0FFB189 /* KeyLook+Foil.swift */; };
 		8396F17CA5EA0A807BC5091D /* Author.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAEE67D21D168430C419F74D /* Author.swift */; };
-		83A01BE48CF1D3C1324446F6 /* TileIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD2FE7543E3A429416EE624 /* TileIcon.swift */; };
 		83A732EF2CEFEC78E5BB005D /* MainCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B652BA482CE940F128FA3047 /* MainCommandTests.swift */; };
 		83CE13FF1C5EBC5DFBA44BD1 /* GlyphKeywords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65580F12A715DD3C2BFBB85D /* GlyphKeywords.swift */; };
 		83D158B933D057ECE84AE714 /* OpenspotApp+InputState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B2B19B45BFCE0FEFF7F05E /* OpenspotApp+InputState.swift */; };
@@ -3683,7 +3682,6 @@
 		6AC6F4428AD7655F8FA05AEF /* CommandAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandAnswer.swift; sourceTree = "<group>"; };
 		6ACAFD7C2D20E9BD2BD6AA53 /* HoverPointer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverPointer.swift; sourceTree = "<group>"; };
 		6AD01FCCDF93684F85ED75AC /* StoreChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreChange.swift; sourceTree = "<group>"; };
-		6AD2FE7543E3A429416EE624 /* TileIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileIcon.swift; sourceTree = "<group>"; };
 		6AEFFE466EB765895EA06305 /* CopyWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyWatch.swift; sourceTree = "<group>"; };
 		6B139BA6735538EC0B4CDD30 /* ChopPictureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChopPictureStore.swift; sourceTree = "<group>"; };
 		6B416247F78ADA34DD10D141 /* ShellHelperTableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellHelperTableTests.swift; sourceTree = "<group>"; };
@@ -7575,7 +7573,6 @@
 				56FCC39B0968510A93638D91 /* TileFoot.swift */,
 				0AFBC8D5BD5ADEAA712E9DCE /* TileGrid.swift */,
 				24E0D3860122DF84CA7A4170 /* TileHead.swift */,
-				6AD2FE7543E3A429416EE624 /* TileIcon.swift */,
 				E1F021D533ADDD63C94F10C1 /* TileLayer.swift */,
 				3E89A52F48D14422A7528B6C /* TileLook.swift */,
 				512573C437FEEB25A0532A25 /* TilePage.swift */,
@@ -11007,7 +11004,6 @@
 				75C999C9CC93FB098B2DAB24 /* TileFoot.swift in Sources */,
 				03AEAF9FAC828DB539839332 /* TileGrid.swift in Sources */,
 				53B966969D60971040FFA020 /* TileHead.swift in Sources */,
-				83A01BE48CF1D3C1324446F6 /* TileIcon.swift in Sources */,
 				FEE416F1DD4180D63D768E7A /* TileLayer.swift in Sources */,
 				B5AB1F0F8631066FDC25A093 /* TileLook.swift in Sources */,
 				6124728ABC1B89F62AFE089E /* TilePage.swift in Sources */,

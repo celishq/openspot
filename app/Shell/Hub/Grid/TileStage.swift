@@ -22,9 +22,11 @@ struct TileStage: View {
         switch card.kind {
         case .spot(let spot), .store(let spot):
             if let state = card.state {
-                CardPreview(spot: spot, face: state.face, size: fit.size, scale: fit.scale, state: state, pictureTimes: card.times)
-            } else if case .spot = card.kind {
-                TileIcon(spot: spot)
+                CardPreview(spot: spot, face: state.face, size: fit.size, scale: fit.scale, state: state, pictureTimes: card.times, isBare: card.isOffPanel)
+                    .background {
+                        if card.isOffPanel { SpotTheme.slotDash.dashedRing(of: SpotRoundShape(radius: fit.corner), width: SpotTokens.hubSlotRing, dash: SpotTokens.hubSlotDash) }
+                    }
+                    .opacity(card.isOff ? SpotTheme.hubOffCard : 1)
             }
         case .page, .row:
             EmptyView()

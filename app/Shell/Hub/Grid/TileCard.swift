@@ -11,6 +11,8 @@ struct TileCard: Equatable {
     let kind: HubListItem.Kind
     let size: SpotSize?
     let state: SpotState?
+    let isOffPanel: Bool
+    let isOff: Bool
     let times: [String: Double]
     private let libraries: [String: URL]
     private let author: Author?
@@ -21,7 +23,7 @@ struct TileCard: Equatable {
             let entry = model.entry(tile.id)
             kind = .spot(entry?.spot ?? spot)
             size = entry?.size ?? tile.size
-            state = entry?.state
+            state = entry?.state ?? model.storeCard(of: spot, id: tile.id).state
             author = nil
         case .store:
             kind = tile.kind
@@ -40,6 +42,8 @@ struct TileCard: Equatable {
             state = nil
             author = nil
         }
+        isOffPanel = tile.isOffPanel
+        isOff = tile.mark == .off
         times = Self.pictures(of: state).reduce(into: [:]) { $0[$1] = sources.times[$1] }
         libraries = Self.views(of: state).reduce(into: [:]) { $0[$1] = SpotViews.shared.libraries[$1] }
     }

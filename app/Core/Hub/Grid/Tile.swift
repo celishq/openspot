@@ -1,6 +1,8 @@
 import Foundation
 
 public struct Tile: Identifiable, Equatable, Sendable {
+    private static let offPanel = "Off panel"
+
     public let id: String
     public let kind: HubListItem.Kind
     public let title: String
@@ -25,8 +27,16 @@ public struct Tile: Identifiable, Equatable, Sendable {
         if case .store(let spot) = item.kind, case let level = SpotReach(spot: spot).level, level.isMarked { self.level = level } else { level = nil }
     }
 
+    public var caption: String? {
+        kind.isStore && !line.isEmpty ? line : nil
+    }
+
+    public var hasFoot: Bool {
+        kind.isStore
+    }
+
     public var spoken: String {
-        ([line, mark?.title ?? "", level?.title ?? ""] + (isOffPanel ? ["Off panel"] : [])).filter { !$0.isEmpty }.joined(separator: ", ")
+        ([line, mark?.title ?? "", level?.title ?? ""] + (isOffPanel ? [Self.offPanel] : [])).filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     public var hint: String? {
@@ -35,7 +45,8 @@ public struct Tile: Identifiable, Equatable, Sendable {
         case .installed: [mark?.title, note]
         case .get, nil: [note]
         }
-        let lines = ([level?.title] + words).compactMap(\.self)
+        let told = kind.isStore ? [] : [line.isEmpty ? nil : line]
+        let lines = (told + [level?.title] + words + [isOffPanel ? Self.offPanel : nil]).compactMap(\.self)
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
