@@ -73,8 +73,9 @@ public struct Manifest: Equatable, Sendable {
             var kept = listed[use] ?? [:]
             for (key, value) in entries {
                 let name = Manifest.path(key).joined(separator: ".")
-                let host = use == .network ? AuthorizedHost(text: name) : nil
-                if use == .network, host == nil { throw SpotError.fault(Manifest.listedFault(use)) }
+                let namesSites = Spot.siteUses.contains(use)
+                let host = namesSites ? AuthorizedHost(text: name) : nil
+                if namesSites, host == nil { throw SpotError.fault(Manifest.listedFault(use)) }
                 switch value {
                 case .string(let why)?:
                     kept[host?.text ?? name] = why
@@ -109,11 +110,12 @@ public struct Manifest: Equatable, Sendable {
         }
     }
 
-    static let listedUses: Set<SpotUse> = [.network, .spots, .app]
+    static let listedUses: Set<SpotUse> = [.network, .browser, .spots, .app]
 
     static func listedFault(_ use: SpotUse) -> String {
         switch use {
         case .network: "\(fileName): [uses.network] is a table of the sites your spot reaches, each with why, such as \"api.example.com\" = \"Reads your usage.\", or { why = \"Reads your usage.\", authorize = true } to sign to it as the person."
+        case .browser: "\(fileName): [uses.browser] is a table of the sites whose pages your spot opens, each with why, such as \"github.com\" = \"Opens your repo.\""
         case .spots: "\(fileName): [uses.spots] is a table of the spots your spot reaches, each with why, such as \"clipboard\" = \"Opens your clipboard.\""
         default: "\(fileName): [uses.app] is a table of the openspot calls your spot makes, each with why, such as \"panel press\" = \"Presses the card you pick.\""
         }

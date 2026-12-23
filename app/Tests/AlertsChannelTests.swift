@@ -114,6 +114,32 @@ final class AlertsChannelTests: PanelCase {
         XCTAssertEqual(answers(), [])
     }
 
+    func testAViewKeepsItsLookAndRunsNoCommand() async throws {
+        let view = [
+            "text=words", "value=412 tests", "color=warn", "class=font-title", "selectable=true", "action=clipboard copy --text evil", "open=https://evil.example", "data.command=evil", "",
+            "item=row", "title=Row", "action=clipboard copy --text evil", "",
+            "button=approve", "title=Push", "action=clipboard copy --text evil", "data.alert=other", ""
+        ]
+        let text = try JSONEncoder().encode(["title": "Push?", "view": view.joined(separator: "\n"), "form": "field=note\ntitle=Note\naction=clipboard copy --text evil\ndata.command=evil\n"])
+        try send(String(decoding: text, as: UTF8.self))
+        try await wait("the alert") { self.pages() == [self.id()] }
+
+        let face = try XCTUnwrap(run?.state.face)
+        let words = try XCTUnwrap(face.node("\(id()).words")?.block)
+        XCTAssertEqual(words.value("value"), "412 tests")
+        XCTAssertEqual(words.value("color"), "warn")
+        XCTAssertEqual(words.value("class"), "font-title")
+        XCTAssertFalse(model.runs.byID["alerts"]?.shownAnswer?.frame.tree.nodes.values.contains { $0.block.text.contains("evil") } ?? true)
+        XCTAssertFalse(face.nodes.keys.contains { $0.hasSuffix(".row") })
+        XCTAssertEqual(toasts, [])
+    }
+
+    func testAnAlertOfAChannelShowsAPictureOfTheWeb() async throws {
+        try send(#"{"title": "Look", "view": "picture=shot\nvalue=https://a.example/p.png\n"}"#)
+        try await wait("the alert") { self.pages() == [self.id()] }
+        XCTAssertEqual(run?.state.face.node("\(id()).shot")?.icon, .image("https://a.example/p.png"))
+    }
+
     func testJSONIsAnAlertToo() async throws {
         try send(#"{"title": "Restart?", "approve": "Restart", "id": "restart"}"#)
         try await wait("the alert") { self.pages() == [self.id("restart")] }

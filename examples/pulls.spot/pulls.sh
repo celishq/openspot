@@ -46,6 +46,6 @@ case "$1" in
     openspot notify Copied
     ;;
   press)
-    open "$(value openspot.item)"
+    openspot browser open "$(value openspot.item)"
     ;;
 esac

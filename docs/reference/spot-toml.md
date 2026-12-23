@@ -286,6 +286,19 @@ names each one, with why, and the review shows each:
 - `app` with a reason alone, or a table that lists `state backup`, `state restore` or `update install`, makes your spot
   Full Access, since these reach every spot's data or the app itself. See [What each level means](../../TRUST.md#what-each-level-means).
 
+## [uses.browser]
+
+`browser = "why"` in `[uses]` lets your spot open any page. `[uses.browser]` in its place names each site whose pages it opens, with why:
+
+```toml
+[uses.browser]
+"github.com" = "Opens your repo."
+```
+
+- [`openspot browser open`](commands-work.md#browser-open) then opens only an `http` or `https` page of these sites, and the sandbox keeps
+  your spot's program from opening a link itself, unless your spot may reach any site.
+- The review lists each site under Sends, since a page's address can hold what your spot read.
+
 ## [uses.network]
 
 `network = "why"` in `[uses]` lets your spot reach any site. `[uses.network]` in its place names each site it reaches,
@@ -300,7 +313,9 @@ with why:
 - Each key is a host, with its port when it has one, such as `"localhost:8792"`.
 - Your spot then reaches only these sites. Its program reaches them through Openspot, which sets `https_proxy` and
   `http_proxy`, so `curl` and most tools work as they are. A tool that ignores them reaches nothing. `env.fetch`,
-  `openspot link read` and every other call refuse any other site.
+  `openspot link read` and every other call refuse any other site. `env.fetch` follows a redirect only to these
+  sites, and otherwise gives you the answer that redirects, such as a `302`.
+- It shows a [picture](blocks.md#pictures) from the web only from these sites, redirects too.
 - People see "Sends to api.example.com" and your words when they add your spot. An update that adds a site asks again.
 
 `authorize = true` lets your spot sign to that site as the person:

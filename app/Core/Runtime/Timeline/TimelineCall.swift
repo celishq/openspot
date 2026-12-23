@@ -101,10 +101,10 @@ enum TimelineCall: NounCall {
                 if let word = words.first(where: { TextBlock.Field(word: $0, keys: Self.keys) == nil }) {
                     return { CommandAnswer(errors: "`openspot timeline add` does not take \(word). Write text=, url= or file=, and title=, detail=, app=, icon=, key=, at=, tag= or keep=.\n", code: 2) }
                 }
-                return Self.add(words.compactMap { TextBlock.Field(word: $0, keys: Self.keys) }, of: spot, to: runs, in: context)
+                return Self.add(caller.pictureSites.admitted(words.compactMap { TextBlock.Field(word: $0, keys: Self.keys) }), of: spot, to: runs, in: context)
             }
             return {
-                let blocks = TextBlock.blocks(in: await context.stdin.text())
+                let blocks = caller.pictureSites.admitted(TextBlock.blocks(in: await context.stdin.text()))
                 let fields = (blocks.first?.fields ?? []).filter { Self.keys.contains($0.key) }
                 guard fields.contains(where: { !Self.notes.contains($0.key) }) else { return CommandAnswer() }
                 return await Self.add(fields, of: spot, to: runs, in: context, peek: Self.peek(in: blocks.dropFirst()))()

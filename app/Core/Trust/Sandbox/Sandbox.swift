@@ -22,8 +22,7 @@ public struct Sandbox: Equatable, Sendable {
 
     func words(data: String, temp: String, home: String, programs: [String] = []) -> [String] {
         var rules = ["(version 1)", "(allow default)", "(allow process-exec (literal \"/bin/ps\") (with no-sandbox))"]
-        let shut = SandboxDoor.shut(for: uses) + (sites != nil && uses.contains(.network) ? [SandboxDoor.network] : [])
-        rules += shut.flatMap(\.rules)
+        rules += SandboxDoor.shut(for: uses).flatMap(\.rules)
         if sites != nil, let proxy {
             rules.append("(allow network-outbound (remote ip \"localhost:\(proxy)\"))")
         }

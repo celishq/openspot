@@ -32,7 +32,8 @@ you asked for it.
 
 ## What stays private
 
-Openspot's server locks each message for your Mac when it comes, an email too, and forgets the text. Only your Mac has the key, in your
-Keychain. Anyone who has the address can send to it, so treat it like a phone number you don't publish.
+Openspot's server locks each message for your Mac when it comes, an email too, and doesn't keep the text. Only your Mac has the key, in your
+Keychain. Cloudflare, which delivers your email, logs its sender, its address and its subject for about 30 days. A text sent in any
+other way isn't in that log. Anyone who has the address can send to it, so treat it like a phone number you don't publish.
 
 A channel belongs to the Mac that made it.

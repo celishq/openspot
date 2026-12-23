@@ -226,7 +226,7 @@ final class SheetPartsTests: XCTestCase {
     }
 
     func testAChoiceTakesTheOptionsThatNameItAsParentWithEachTitleAndIconWhole() {
-        let output = Frame(text: "field=c\ntype=choice\nvalue=b\n\noption=a\nparent=c\ntitle=Team: 09:30\nicon=https://example.com/a.png\n\noption=b\nparent=c\n\nfield=f\n\noption=x\nparent=c\n".placed)
+        let output = Frame(text: "field=c\ntype=choice\nvalue=b\n\noption=a\nparent=c\ntitle=Team: 09:30\nicon=https://example.com/a.png\n\noption=b\nparent=c\n\nfield=f\n\noption=x\nparent=c\n".placed, pictures: .anySite)
 
         XCTAssertEqual(output.parts.map(\.id), ["c", "f"])
         XCTAssertEqual(output.parts.first?.control, .menu([.init(id: "a", title: "Team: 09:30", icon: "https://example.com/a.png"), .init(id: "b", title: "b"), .init(id: "x", title: "x")], value: "b"))

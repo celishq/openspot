@@ -21,7 +21,7 @@ final class SiteProxy: Sendable {
 
     private struct State {
         var port: UInt16?
-        var passes: [String: [String]] = [:]
+        var passes: [String: SiteReach] = [:]
         var order: [String] = []
     }
 
@@ -31,7 +31,7 @@ final class SiteProxy: Sendable {
         guard let port = open() else { return nil }
         let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         state.withLock { state in
-            state.passes[token] = sites.map { $0.lowercased() }
+            state.passes[token] = .sites(Set(sites))
             state.order.append(token)
             if state.order.count > Self.passLimit { state.passes[state.order.removeFirst()] = nil }
         }
@@ -42,14 +42,6 @@ final class SiteProxy: Sendable {
         state.withLock { state in
             state.passes[pass.token] = nil
             state.order.removeAll { $0 == pass.token }
-        }
-    }
-
-    static func allows(_ host: String, in sites: [String]) -> Bool {
-        let host = host.lowercased()
-        return sites.contains { site in
-            let name = site.split(separator: ":").first.map(String.init) ?? site
-            return host == site || host == name
         }
     }
 
@@ -108,7 +100,7 @@ final class SiteProxy: Sendable {
         guard let (host, port) = isTunnel ? Self.place(parts[1], port: 443) : URL(string: parts[1]).flatMap({ url in url.host.map { ($0, UInt16(url.port ?? 80)) } }) else {
             return Self.answer(client, 400, "Openspot's proxy needs the address of a site.")
         }
-        guard Self.allows(host, in: sites) else {
+        guard sites.allows(host) else {
             return Self.answer(client, 403, "Openspot keeps this spot from reaching \(host). Add it to [uses.network] in its spot.toml.")
         }
         let server = Self.connect(host, port)
