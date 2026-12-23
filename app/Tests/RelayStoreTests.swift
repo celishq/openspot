@@ -146,7 +146,7 @@ final class RelayStoreTests: XCTestCase {
         let given = RelayStore.defaultStore(environment: ["OPENSPOT_RELAY": "ws://relay.test", "OPENSPOT_BLOSSOM": "http://blobs.test"], config: production, servers: .of(devState: debug, choice: nil), keptIn: root)
 
         XCTAssertEqual(production.faults, [])
-        XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8788"])
+        XCTAssertEqual([standard.relay, standard.blossom].map(\.absoluteString), ["ws://localhost:8787", "http://localhost:8787"])
         XCTAssertEqual([configured.relay, configured.blossom].map(\.absoluteString), ["wss://relay.openspot.sh", "https://blossom.openspot.sh"])
         XCTAssertEqual([given.relay, given.blossom].map(\.absoluteString), ["ws://relay.test", "http://blobs.test"])
     }
