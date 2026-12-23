@@ -29,6 +29,7 @@ extension HubBook {
     }
 
     func leave() -> HubStop {
+        endOpening()
         var left = here ?? stop
         left.listOffset = listOffset
         return left

@@ -157,7 +157,7 @@ public final class Store {
 
     func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
         guard let shown = proposal, !running.contains(shown.item), let network = places.network else { return nil }
-        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
+        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account, known: places.knownReleases)
         running.insert(shown.item)
         listed()
         let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }

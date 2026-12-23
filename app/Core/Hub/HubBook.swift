@@ -7,6 +7,7 @@ import Observation
 public final class HubBook {
     public internal(set) var picked: String?
     public private(set) var pickedItem: HubListItem?
+    public internal(set) var opening: HubOpening?
     public private(set) var marked: [String] = []
     public private(set) var chosen: Set<String> = []
     public private(set) var choice = HubChoice()
@@ -40,7 +41,7 @@ public final class HubBook {
     public internal(set) var title = "Hub"
 
     public var shownTitle: String {
-        pickedItem?.title ?? title
+        opening?.title ?? pickedItem?.title ?? title
     }
     public internal(set) var searchFocus = 0
     @ObservationIgnored var found = HubFound.none
@@ -277,6 +278,7 @@ public final class HubBook {
 
     @discardableResult
     func pick(_ id: String) -> Bool {
+        endOpening()
         if items.contains(where: { $0.id == id }) { followsSearch = false }
         guard id != picked || !marked.isEmpty, items.contains(where: { $0.id == id }) else { return false }
         anchor = id
@@ -286,6 +288,7 @@ public final class HubBook {
 
     @discardableResult
     func toggle(_ id: String) -> Bool {
+        endOpening()
         guard items.contains(where: { $0.id == id }) else { return false }
         var next = marked.isEmpty ? picked.map { [$0] } ?? [] : marked
         anchor = id
@@ -300,6 +303,7 @@ public final class HubBook {
 
     @discardableResult
     func extend(to id: String) -> Bool {
+        endOpening()
         let list = items.map(\.id)
         guard let end = list.firstIndex(of: id) else { return false }
         let start = (anchor ?? picked).flatMap { list.firstIndex(of: $0) } ?? end
@@ -309,6 +313,7 @@ public final class HubBook {
 
     @discardableResult
     func choose(_ ids: Set<String>, isKey: Bool = false) -> Bool {
+        endOpening()
         if ids.isEmpty {
             guard picked != nil || !marked.isEmpty else { return false }
             followsSearch = false
@@ -444,7 +449,12 @@ public final class HubBook {
         fold(group.id)
     }
 
+    func endOpening() {
+        if opening != nil { opening = nil }
+    }
+
     func close() {
+        endOpening()
         session.end()
     }
 

@@ -64,7 +64,7 @@ extension StoreCall {
         guard let account = context.account else { return CommandAnswer.notRunning(call) }
         return CommandAnswer.work { [places = context.places] in
             guard let network = places.network else { throw ServerFault.noNetwork }
-            return try await act(StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account))
+            return try await act(StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account, known: places.knownReleases))
         }
     }
 
@@ -78,11 +78,11 @@ extension StoreCall {
         if let id, StoreProposal.isEvent(id), let account = context.account {
             return CommandAnswer.work { [places = context.places] in
                 guard let network = places.network else { throw ServerFault.noNetwork }
-                let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
-                let file = try await moderation.fetch(id, into: places.proposals)
-                let source = try StoreSource(file: file)
-                guard await app.openStore(proposal: StoreProposal(event: id, file: file)) else { throw SpotError.failed(1, "Openspot did not open the Store.") }
-                return source.folder.path + "\n"
+                let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account, known: places.knownReleases)
+                let title = places.knownReleases[id].map { "\($0.title) Version \($0.last.version)" }
+                let isOpen = try await app.openStore(proposal: id, title: title) { try await moderation.fetch(id, into: places.proposals) }
+                guard isOpen else { throw SpotError.failed(1, "Openspot did not open the Store.") }
+                return try StoreSource(file: StoreModeration.file(of: id, in: places.proposals)).folder.path + "\n"
             }
         }
         return CommandAnswer.work { [places = context.places] in

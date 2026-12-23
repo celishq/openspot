@@ -24,12 +24,18 @@ struct StoreModeration: Sendable {
     let store: RelayStore
     let network: StoreNetwork
     let account: Account
+    let known: KnownReleases
 
     func proposed(_ form: PrintForm) async throws -> String {
         guard let signIn = try account.signInKey().map(RelaySignIn.init) else { throw Self.noAccount }
         let proposed = try await StoreLedger.read(from: network.relay(store.relay), signedIn: signIn).proposed
+        known.add(proposed)
         guard form == .json || !proposed.isEmpty else { return "\(store.name) shows no proposed release to your key \(signIn.key.publicKey). Only an admin of the Store sees them.\n" }
         return try form.text(of: proposed.map(Proposal.init))
+    }
+
+    static func file(of event: String, in folder: URL) -> URL {
+        folder.appendingPathComponent("\(event).spot")
     }
 
     func fetch(_ event: String, into folder: URL) async throws -> URL {
@@ -37,7 +43,7 @@ struct StoreModeration: Sendable {
         let release = try await release(event, signedIn: signIn)
         let package = try await RelayCopy.package(of: release.proof, named: SpotID(release.last.spot).folderName, title: release.title, from: network.blobs(store.blossom))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appendingPathComponent("\(event).spot")
+        let file = Self.file(of: event, in: folder)
         try? FileManager.default.removeItem(at: file)
         try package.zip(to: file)
         return file
@@ -82,10 +88,12 @@ struct StoreModeration: Sendable {
     }
 
     private func release(_ event: String, signedIn signIn: RelaySignIn) async throws -> StoreRelease {
+        if let release = known[event] { return release }
         let found = try await network.relay(store.relay).events(RelayFilter(ids: [event], kinds: [StoreRelease.kind]), signedIn: signIn)
         guard let release = found.lazy.compactMap({ try? StoreRelease(event: $0) }).first(where: { $0.id == event }) else {
             throw SpotError.failed(1, "`\(event)` is not a release that \(store.name) shows you. Run `openspot store proposed` to see each one.")
         }
+        known.add([release])
         return release
     }
 

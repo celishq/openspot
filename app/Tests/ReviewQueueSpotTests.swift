@@ -120,6 +120,52 @@ final class ReviewQueueSpotTests: PanelCase {
         try await wait("the ask again") { self.asks == [self.ask(of: cups)] }
     }
 
+    func testOpenShowsTheNameOfTheReleaseBeforeItsFilesLand() async throws {
+        let cups = try await publish("cups")
+        let mugs = try await publish("mugs")
+        try await openPanel()
+        let files = server.holdBlobs()
+
+        try await press("approve", of: mugs)
+
+        try await wait("the window with the name") { self.model.isHubOpen && self.model.hub.opening?.title == "Mugs Version 1" }
+        XCTAssertNil(model.hubStore?.proposal)
+        files.finish()
+        try await wait("the page of the release") { self.model.hubStore?.proposal?.event == mugs.id && self.model.hub.opening == nil }
+        XCTAssertEqual(model.hub.picked, "mugs")
+        XCTAssertNotEqual(cups.id, mugs.id)
+    }
+
+    func testAReleaseWhoseFilesDoNotLandSaysWhyInItsWindow() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+        let files = server.holdBlobs()
+        try await press("approve", of: cups)
+        try await wait("the window") { self.model.hub.opening != nil }
+
+        cups.last.files.forEach { server.drop(FileHash.blobName(of: $0.hash)) }
+        files.finish()
+
+        try await wait("why") { self.model.hub.opening?.failure?.isEmpty == false }
+        XCTAssertNil(model.hubStore?.proposal)
+    }
+
+    func testAPickWhileAReleaseOpensKeepsWhatThePersonPicked() async throws {
+        let cups = try await publish("cups")
+        try await openPanel()
+        let files = server.holdBlobs()
+        try await press("approve", of: cups)
+        try await wait("the window") { self.model.hub.opening != nil }
+
+        model.show(tab: .spots)
+        files.finish()
+
+        try await wait("the end of the open") { self.model.runsByID["review-queue"]?.calls.isEmpty == true }
+        XCTAssertNil(model.hub.opening)
+        XCTAssertNil(model.hubStore?.proposal)
+        XCTAssertEqual(model.hub.tab, .spots)
+    }
+
     func testLaterKeepsAReleaseFromAskingUntilOpenspotStartsAgain() async throws {
         let cups = try await publish("cups")
         let mugs = try await publish("mugs")
