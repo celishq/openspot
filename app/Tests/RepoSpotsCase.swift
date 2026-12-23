@@ -97,6 +97,7 @@ class RepoSpotsCase: XCTestCase {
           'apps quit') if [ -f '\(folder.path)/quit-fails' ]; then echo "Openspot cannot ask $3 to quit." >&2; exit 1; fi; printf '%s\\n' "$3" >> '\(folder.path)/quit' ;;
           'run apps.list') mkdir -p '\(folder.path)/apps-data'; OPENSPOT_DATA='\(folder.path)/apps-data' sh '\(Repo.spot("apps").appendingPathComponent("apps.sh").path)' list < /dev/null | sed -n 's/^apps=//p' ;;
           'spot open') printf '%s\\n' "$3" >> '\(folder.path)/opened-spots' ;;
+          'browser open') echo "$3" > '\(folder.path)/opened' ;;
           'file open') shift 2; printf '%s\\n' "$*" > '\(folder.path)/file-open'; [ "$1" = --reveal ] && shift; echo "$1" > '\(folder.path)/opened' ;;
           'timeline list') cat '\(folder.path)/timeline' 2>/dev/null ;;
           'timeline add') printf '%s\\n' "$3" >> '\(folder.path)/timeline-added'; echo added ;;
