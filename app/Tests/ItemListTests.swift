@@ -11,6 +11,25 @@ final class ItemListTests: XCTestCase {
         XCTAssertEqual(list.shown.withUnsafeBufferPointer(\.baseAddress), list.all.withUnsafeBufferPointer(\.baseAddress))
     }
 
+    func testAPastedLinkFindsTheItemThatHoldsItWithOrWithoutTrackingWords() {
+        func item(_ title: String, _ url: String) -> SpotItem {
+            SpotItem(title: title, run: title, fields: [TextBlock.Field(key: "url", value: url)])
+        }
+        var list = ItemList(items: [item("Lamp", "https://shop.example/p?id=1"), item("Rug", "https://shop.example/p?id=2")])
+
+        for link in ["https://shop.example/p?id=1", "https://www.shop.example/p/?id=1&utm_source=mail&gclid=7", "http://Shop.example/p?id=1"] {
+            list.search(link)
+            XCTAssertEqual(list.shown.map(\.title), ["Lamp"], link)
+            XCTAssertEqual(list.selectedItem?.title, "Lamp", link)
+        }
+        for link in ["https://shop.example/p?id=3", "https://shop.example/p", "https://shop.example/P?id=1"] {
+            list.search(link)
+            XCTAssertEqual(list.shown.map(\.title), [], link)
+        }
+        list.search("rug")
+        XCTAssertEqual(list.shown.map(\.title), ["Rug"])
+    }
+
     func testAPointInTheLinesFindsTheRowUnderItPastEachSectionTitle() {
         let list = ItemList(items: [
             SpotItem(title: "One", run: "1", section: "Today"),

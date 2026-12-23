@@ -22,6 +22,7 @@ struct SpotPileFade: ViewModifier {
                     $0.spotShown(model.isAttachmentHidden)
                 }
             SpotTheme.mask
+                .padding(.horizontal, -SpotTokens.fieldCaretRoom)
                 .spotShown(!isOn)
         }
     }

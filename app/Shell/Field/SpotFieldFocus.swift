@@ -26,6 +26,13 @@ struct SpotFieldFocus: View {
             .onChange(of: model.showsSearch) { _, shows in
                 isFocused.wrappedValue = shows
             }
+            .onChange(of: model.openSheetID == nil) {
+                (NSApp.keyWindow as? SpotsPanel)?.layOutSearch()
+            }
+            .onChange(of: isFocused.wrappedValue) { _, isFocused in
+                if isFocused { showCaret() }
+            }
+            .onChange(of: model.searchText) { showCaret() }
             .onChange(of: model.isMenuOpen) { _, isOpen in
                 if !isOpen, model.isShown, model.showsSearch { isFocused.wrappedValue = true }
             }
@@ -35,6 +42,10 @@ struct SpotFieldFocus: View {
             .onChange(of: model.isHubOpen) { _, isOpen in
                 if !isOpen { takeKeys() }
             }
+    }
+
+    private func showCaret() {
+        DispatchQueue.main.async { (NSApp.keyWindow as? SpotsPanel)?.showCaret() }
     }
 
     private func takeKeys() {
