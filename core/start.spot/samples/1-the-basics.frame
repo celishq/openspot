@@ -36,6 +36,6 @@ parent=guide
 
 item=done
 title=Done? Take this card off the panel
-detail=Press ⌘K, choose Arrange, then drag it out.
+detail=Press ⌘K, then choose Remove from Panel.
 icon=minus.circle
 parent=guide

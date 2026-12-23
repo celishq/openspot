@@ -9,7 +9,7 @@ case "$1" in
     openspot_item menu 'Press ⌘K to see every action' 'It shows what the selected card can do.' command parent=guide
     openspot_item hand 'Press Tab to hand over a copy' 'Copy a link, open Openspot, then pick a spot.' arrow.right.to.line parent=guide
     openspot_item make 'Press ⌘N to make your own spot' 'Describe it, and your agent builds it.' plus parent=guide
-    openspot_item done 'Done? Take this card off the panel' 'Press ⌘K, choose Arrange, then drag it out.' minus.circle parent=guide
+    openspot_item done 'Done? Take this card off the panel' 'Press ⌘K, then choose Remove from Panel.' minus.circle parent=guide
     ;;
   *)
     echo 'Get started cannot do that.' >&2
