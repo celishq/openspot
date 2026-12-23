@@ -3,8 +3,7 @@ import Foundation
 public struct ItemList: Equatable, Sendable {
     public static let recentLimit = 100
 
-    public private(set) var search: ItemSearch
-    public private(set) var query = ""
+    private var typed: ListSearch
     public private(set) var prompt: String?
     public private(set) var recent: [String]
     private(set) var weights: PickWeights
@@ -58,7 +57,7 @@ public struct ItemList: Equatable, Sendable {
     }
 
     public init(items: [SpotItem] = [], recent: [String] = [], search: ItemSearch = .local, prompt: String? = nil) {
-        self.search = search
+        typed = ListSearch(search)
         self.prompt = prompt
         all = items
         self.recent = recent
@@ -66,6 +65,14 @@ public struct ItemList: Equatable, Sendable {
         reindex()
         refresh()
         selected = firstSelectable
+    }
+
+    public var search: ItemSearch {
+        typed.mode
+    }
+
+    public var query: String {
+        typed.text
     }
 
     public var holdsItems: Bool {
@@ -125,7 +132,7 @@ public struct ItemList: Equatable, Sendable {
     @discardableResult
     public mutating func beginFinding(_ text: String) -> Bool {
         guard text != query, search == .local else { return false }
-        query = text
+        typed = typed.holding(text)
         isFinding = true
         return true
     }
@@ -167,7 +174,7 @@ public struct ItemList: Equatable, Sendable {
 
     public func differsOnlyInText(from other: ItemList) -> Bool {
         var same = self
-        same.query = other.query
+        same.typed = same.typed.holding(other.query)
         same.selected = other.selected
         same.isFinding = other.isFinding
         return same == other
@@ -184,7 +191,7 @@ public struct ItemList: Equatable, Sendable {
             holdsBeforeQuery = true
             pin()
         }
-        query = text
+        typed = typed.holding(text)
         isFinding = false
         isWaiting = search == .script
         refresh()
@@ -211,7 +218,11 @@ public struct ItemList: Equatable, Sendable {
 
     public mutating func take(search: ItemSearch) {
         guard search != self.search else { return }
-        self.search = search
+        typed = ListSearch(search, text: query)
+        if search == .off {
+            isFinding = false
+            awaitsLanding = false
+        }
         reindex()
         isWaiting = search == .script && !query.isEmpty
         refresh()

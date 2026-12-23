@@ -29,6 +29,30 @@ final class ItemListTests: XCTestCase {
         XCTAssertNil(list.lineItem(at: 9 * step))
     }
 
+    func testAListWhoseSearchTurnsOffHoldsNoTextAndFindsNothing() {
+        var list = ItemList(items: [SpotItem(title: "Apple", run: "a"), SpotItem(title: "Banana", run: "b")])
+        list.beginFinding("ap")
+
+        list.take(search: .off)
+
+        XCTAssertEqual(list.query, "")
+        XCTAssertFalse(list.isFinding)
+        XCTAssertEqual(list.shown.map(\.run), ["a", "b"])
+        XCTAssertFalse(list.search("ap"))
+        list.take(search: .local)
+        XCTAssertEqual(list.query, "")
+    }
+
+    func testAListKeepsItsTextWhenItsSearchMovesToTheScript() {
+        var list = ItemList(items: [SpotItem(title: "Apple", run: "a")])
+        list.search("ap")
+
+        list.take(search: .script)
+
+        XCTAssertEqual(list.query, "ap")
+        XCTAssertTrue(list.isWaiting)
+    }
+
     func testRowsFoundForOlderTextAreDroppedWhileNewerTextIsFound() {
         var list = ItemList(items: [SpotItem(title: "Apple", run: "a"), SpotItem(title: "Banana", run: "b")])
         let landed = list.landedSearches
