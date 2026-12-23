@@ -141,7 +141,7 @@ extension SpotsModel {
                     self.storeWatch?.wake()
                 }
             case .openInSpots: openPage(ofSpot: item.id)
-            case nil: break
+            case .judged, nil: break
             }
         }
     }
@@ -414,6 +414,7 @@ extension SpotsModel {
             item.updated = card.updated
             item.published = card.published
             item.proposal = hubStore?.proposal?.item == card.id ? hubStore?.proposal?.event : nil
+            item.verdict = item.proposal == nil ? nil : hubStore?.proposal?.verdict
             item.isOfferRunning = item.proposal != nil && hubStore?.running.contains(card.id) == true
             return item
         }

@@ -6,6 +6,7 @@ public enum HubOffer: Equatable, Sendable {
     case update
     case allow(String)
     case approve
+    case judged(StoreVerdict)
     case publish(Int?)
 
     public var title: String {
@@ -15,6 +16,7 @@ public enum HubOffer: Equatable, Sendable {
         case .update: "Update"
         case .allow(let title): title
         case .approve: "Approve"
+        case .judged(let verdict): verdict == .approved ? "Approved" : "Rejected"
         case .publish(let version): version.map { "Publish Version \($0)" } ?? "Publish"
         }
     }
@@ -24,7 +26,7 @@ public enum HubOffer: Equatable, Sendable {
         case .get: "Getting"
         case .approve: "Approving"
         case .publish: "Publishing"
-        case .openInSpots, .update, .allow: title
+        case .openInSpots, .update, .allow, .judged: title
         }
     }
 }

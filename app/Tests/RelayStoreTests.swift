@@ -356,7 +356,7 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(answer.code, 1)
     }
 
-    func testAProposalPageApprovesItsReleaseAndThenOffersNoApproval() async throws {
+    func testAProposalPageApprovesItsReleaseAndKeepsTheVerdictUntilItIsLeft() async throws {
         let release = try await published()
         let file = try await proposalFile(release)
         let store = Store(places: places("admin"))
@@ -370,8 +370,24 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertTrue(shown)
         XCTAssertEqual(item, "cups")
         XCTAssertEqual(said, "Approved Cups Version 1 in relay.openspot.sh.")
+        XCTAssertEqual(store.proposal?.verdict, .approved)
+        store.move(to: .mine)
         XCTAssertNil(store.proposal)
         XCTAssertEqual(listedNow, ["cups"])
+    }
+
+    func testAVerdictThatFailsLeavesTheReleaseToJudge() async throws {
+        let release = try await published()
+        let file = try await proposalFile(release)
+        let store = Store(places: places("admin"))
+        await store.read()
+        _ = await store.show(proposal: StoreProposal(event: release.id, file: file))
+
+        let said = await store.judge(.rejected, reason: "No.", by: Account(store: places("admin").account, allows: { _ in false }))
+
+        XCTAssertNil(said)
+        XCTAssertEqual(store.proposal?.event, release.id)
+        XCTAssertNil(store.proposal?.verdict)
     }
 
     func testTheAuthorReadsTheStatusOfItsNewestReleaseWithNoTouchID() async throws {
@@ -545,6 +561,11 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(item.offer, .approve)
         XCTAssertEqual(item.offer?.runningTitle, "Approving")
+        item.verdict = .rejected
+        XCTAssertEqual(item.offer, .approve)
+        item.isOfferRunning = false
+        XCTAssertEqual(item.offer, .judged(.rejected))
+        XCTAssertEqual(item.offer?.title, "Rejected")
     }
 
     private func proposalFile(_ release: StoreRelease) async throws -> URL {

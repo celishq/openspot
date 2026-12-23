@@ -156,20 +156,21 @@ public final class Store {
     }
 
     func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
-        guard let shown = proposal, !running.contains(shown.item), let network = places.network else { return nil }
+        guard let shown = proposal, shown.verdict == nil, !running.contains(shown.item), let network = places.network else { return nil }
         let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account, known: places.knownReleases)
         running.insert(shown.item)
+        proposal?.verdict = verdict
         listed()
         let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }
         running.remove(shown.item)
         switch result {
         case .success(let said):
-            if proposal == shown { proposal = nil }
             listed()
             let line = said.trimmingCharacters(in: .newlines)
             toast("\(line)")
             return line
         case .failure(let error):
+            if proposal?.event == shown.event { proposal?.verdict = nil }
             listed()
             toast(.failure(SpotsModel.reason(error)))
             return nil
@@ -196,6 +197,10 @@ public final class Store {
     func move(to next: StorePlace) {
         opening = nil
         if page != nil { page = nil }
+        if let judged = proposal, judged.verdict != nil, !running.contains(judged.item) {
+            proposal = nil
+            listed()
+        }
         guard next != place else { return }
         place = next
         match()

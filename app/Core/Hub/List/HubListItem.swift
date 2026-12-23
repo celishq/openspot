@@ -26,6 +26,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
     public var standing = HubStanding()
     public var isInstalled = false
     public var proposal: String?
+    public var verdict: StoreVerdict?
     public var inStore: PublishState?
     public var isOfferRunning = false
     public var canRemove = false
@@ -69,7 +70,7 @@ public struct HubListItem: Identifiable, Equatable, Sendable {
 
     public var offer: HubOffer? {
         switch kind {
-        case .store where proposal != nil: .approve
+        case .store where proposal != nil: isOfferRunning ? .approve : verdict.map(HubOffer.judged) ?? .approve
         case .store where !isInstalled: .get
         case .spot, .store: fix.map(HubOffer.allow) ?? (hasUpdate ? .update : isYours ? publishState?.offer : .openInSpots)
         case .page, .row: nil
