@@ -356,24 +356,6 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(answer.code, 1)
     }
 
-    func testAProposalPageApprovesItsReleaseAndThenOffersNoApproval() async throws {
-        let release = try await published()
-        let file = try await proposalFile(release)
-        let store = Store(places: places("admin"))
-        await store.read()
-
-        let shown = await store.show(proposal: StoreProposal(event: release.id, file: file))
-        let item = store.proposal?.item
-        let said = await store.judge(.approved, reason: "", by: Account(store: places("admin").account, allows: { _ in true }))
-        let listedNow = try await listed(on: "reader")
-
-        XCTAssertTrue(shown)
-        XCTAssertEqual(item, "cups")
-        XCTAssertEqual(said, "Approved Cups Version 1 in relay.openspot.sh.")
-        XCTAssertNil(store.proposal)
-        XCTAssertEqual(listedNow, ["cups"])
-    }
-
     func testTheAuthorReadsTheStatusOfItsNewestReleaseWithNoTouchID() async throws {
         let release = try await published()
         let places = places("author")
@@ -401,7 +383,7 @@ final class RelayStoreTests: XCTestCase {
 
         XCTAssertEqual(said.compactMap { $0?.prefix(46) }, ["Published Cups Version 1 to relay.openspot.sh."])
         XCTAssertEqual(relay.stored(RelayFilter(kinds: [StoreRelease.kind])).count, 1)
-        XCTAssertTrue(store.running.isEmpty)
+        XCTAssertTrue(store.publishing.isEmpty)
     }
 
     func testASpotAnotherAccountReleasedFirstIsNotYoursToPublish() async throws {
@@ -536,21 +518,19 @@ final class RelayStoreTests: XCTestCase {
         XCTAssertEqual(SpotOwnership(proof: nil, isShipped: true, isEdited: true, account: "me"), .shipped)
     }
 
-    func testAProposalOffersApproveAndShowsItsPressWhileItRuns() {
+    func testAProposalOffersApproveUntilItIsJudged() {
         var item = HubListItem(id: "cups", kind: .store(Spot(id: "cups", name: "Cups", url: URL(fileURLWithPath: "/cups.spot"))), title: "Cups", line: "")
         item.isInstalled = true
-        item.proposal = "event"
+        let offer = { (state: Proposal.State) in
+            item.proposal = Proposal(event: "event", title: "Cups Version 1", item: "cups", state: state)
+            return item.offer
+        }
 
-        item.isOfferRunning = true
-
-        XCTAssertEqual(item.offer, .approve)
-        XCTAssertEqual(item.offer?.runningTitle, "Approving")
-    }
-
-    private func proposalFile(_ release: StoreRelease) async throws -> URL {
-        let answer = try await call(["store", "open", release.id], on: "admin")
-        XCTAssertEqual(answer.code, 0, answer.errors)
-        return try XCTUnwrap(places("admin").proposals.appendingPathComponent("\(release.id).spot"))
+        XCTAssertEqual(offer(.waiting), .approve)
+        XCTAssertNil(item.act)
+        XCTAssertEqual(offer(.judging(.rejected)), .approve)
+        XCTAssertEqual(item.act?.title, "Rejecting")
+        XCTAssertEqual(offer(.judged(.rejected))?.title, "Rejected")
     }
 
     func testGetInstallsAByteIdenticalFolderAndRecordsItsRelease() async throws {
@@ -704,6 +684,22 @@ final class RelayStoreTests: XCTestCase {
         let whole = await read()
         XCTAssertEqual(whole?.isCard, false)
     }
+    func testACardOfAJavaScriptSpotIsListedAlsoWhereACopyLacksItsProgram() async throws {
+        let folder = spots(of: "author").appendingPathComponent("mugs.spot", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("title = 'Mugs'\nmain = 'mugs.js'\n".utf8).write(to: folder.appendingPathComponent("spot.toml"))
+        try Data("export default { show: () => [{ frame: \"\", title: \"Mugs\" }] }\n".utf8).write(to: folder.appendingPathComponent("mugs.js"))
+        _ = try await approve(publish("mugs"))
+
+        let first = try await listed(on: "reader")
+        XCTAssertEqual(first, ["mugs"])
+        let store = try places("reader").defaultStore(in: Config())
+        try FileManager.default.removeItem(at: store.folder.appendingPathComponent("mugs.spot/mugs.js"))
+
+        let healed = try await listed(on: "reader")
+        XCTAssertEqual(healed, ["mugs"])
+    }
+
     func testOpeningTheStorePageOfACardFetchesItsFilesBehindALoader() async throws {
         _ = try await approved()
         _ = try await listed(on: "reader")

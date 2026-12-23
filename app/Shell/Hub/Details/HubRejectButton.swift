@@ -3,19 +3,26 @@ import SwiftUI
 
 struct HubRejectButton: View {
     let model: SpotsModel
-    let isDisabled: Bool
+    let item: HubListItem
     @State private var isAsking = false
     @State private var reason = ""
 
+    private var isRunning: Bool {
+        item.act == .judging(.rejected)
+    }
+
     var body: some View {
-        Button("Reject…") {
+        Button {
             reason = ""
             isAsking = true
+        } label: {
+            HubOfferLabel(title: "Reject…", isRunning: isRunning)
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .disabled(isDisabled)
+        .disabled(item.act != nil)
+        .accessibilityLabel(isRunning ? StoreVerdict.rejected.actingTitle : "Reject…")
         .fixedSize()
         .alert("Reject this release?", isPresented: $isAsking) {
             TextField("Reason", text: $reason)

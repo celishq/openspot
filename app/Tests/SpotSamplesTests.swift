@@ -16,6 +16,7 @@ final class SpotSamplesTests: XCTestCase {
             for name in names {
                 let printed = try String(contentsOf: folder.appendingPathComponent("\(spot)/\(name)"), encoding: .utf8)
                 XCTAssertEqual(printed, try String(contentsOf: kept.appendingPathComponent(name), encoding: .utf8), "Run make samples to save what \(spot) prints into \(name).")
+                XCTAssertEqual(FrameCheck(text: printed).partFaults.filter { $0.contains("unknown class") }, [], "\(spot)/\(name)")
             }
         }
     }

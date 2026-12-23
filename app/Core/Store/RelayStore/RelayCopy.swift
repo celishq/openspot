@@ -69,6 +69,7 @@ public struct RelayCopy: Sendable {
             var listings: [StoreListing] = []
             for release in releases {
                 if let before = record?.listings.first(where: { $0.event == release.id }), FileManager.default.fileExists(atPath: folder.appendingPathComponent(before.folder).path),
+                   Self.holdsPrograms(of: release, in: folder.appendingPathComponent(before.folder)),
                    taken.insert(SpotID(path: before.folder).name).inserted {
                     try FileManager.default.copyItem(at: folder.appendingPathComponent(before.folder), to: kept.appendingPathComponent(before.folder))
                     listings.append(before)

@@ -19,6 +19,7 @@ public struct AppPlaces: Sendable {
     public let network: StoreNetwork?
     public let servers: OpenspotServers
     let relayCopies = RelayCopies()
+    let knownReleases = KnownReleases()
     let configFolder: URL
 
     public init(

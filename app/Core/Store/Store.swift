@@ -26,8 +26,7 @@ public final class Store {
     @ObservationIgnored var aboutOpening: String?
     public private(set) var shown: SampleChoice?
     public private(set) var fetching: Set<String> = []
-    public private(set) var proposal: StoreProposalPage?
-    public internal(set) var running: Set<String> = []
+    public internal(set) var publishing: Set<String> = []
     @ObservationIgnored var shelves: [StorePlace: SearchList<StoreCard>] = [:]
     @ObservationIgnored private var winners: [String: (place: StorePlace, card: StoreCard)] = [:]
     @ObservationIgnored var orders: [StorePlace: [String]] = [:]
@@ -142,42 +141,7 @@ public final class Store {
         }
     }
 
-    public func show(proposal next: StoreProposal) async -> Bool {
-        switch await Self.run({ try StoreSource(file: next.file) }) {
-        case .failure(let error):
-            toast(.failure("Openspot cannot open the release. \(SpotsModel.reason(error))"))
-            return false
-        case .success(let source):
-            guard await show(opened: source), let id = page?.id else { return false }
-            proposal = StoreProposalPage(event: next.event, item: id, source: source)
-            listed()
-            return true
-        }
-    }
-
-    func judge(_ verdict: StoreVerdict, reason: String, by account: Account) async -> String? {
-        guard let shown = proposal, !running.contains(shown.item), let network = places.network else { return nil }
-        let moderation = StoreModeration(store: places.defaultStore(in: places.config.read()), network: network, account: account)
-        running.insert(shown.item)
-        listed()
-        let result = await Self.run { try await moderation.judge(shown.event, verdict, reason: reason) }
-        running.remove(shown.item)
-        switch result {
-        case .success(let said):
-            if proposal == shown { proposal = nil }
-            listed()
-            let line = said.trimmingCharacters(in: .newlines)
-            toast("\(line)")
-            return line
-        case .failure(let error):
-            listed()
-            toast(.failure(SpotsModel.reason(error)))
-            return nil
-        }
-    }
-
-    private func show(opened source: StoreSource) async -> Bool {
-        if proposal?.source != source { proposal = nil }
+    func show(opened source: StoreSource) async -> Bool {
         opened = source
         await read()
         guard let id = shelves[.source(source)]?.all.first?.id else { return false }
