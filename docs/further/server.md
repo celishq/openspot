@@ -51,9 +51,9 @@ in `main`.
 
 ## Keep a spot private
 
-A server can keep a spot to its admins. It lists a private spot in `GET /spots`, and serves its `spot.toml`, only to a
-read that an admin's account signed. To anyone else, it lists only its public spots and answers 404 for the private
-`spot.toml`.
+A server can keep a spot to the people it gives a role. It lists a private spot in `GET /spots`, and serves its
+`spot.toml`, only to a read signed by an account whose role opens the spot. To anyone else, it lists only its public spots
+and answers 404 for the private `spot.toml`.
 
 Openspot signs a read of a server as you, with an `Authorization: Nostr …` header for the address and the method it reads,
 only to a server that you added authorized as you, or that a spot's [`[uses.network]`](../reference/spot-toml.md#usesnetwork) gives `authorize = true`:
