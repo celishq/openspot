@@ -1,2 +1,1 @@
-app/Shell/Sheet/SpotFileChooser.swift	SpotFileChooser
 app/Shell/Kinds/Parts/SpotScrollEdges.swift	SpotScrollEdgeTracker

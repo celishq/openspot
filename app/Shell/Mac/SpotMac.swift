@@ -32,7 +32,7 @@ final class SpotMac: MacEvents {
             login: { AppLogin.item },
             link: { AppCommandLink.item },
             pickColor: { await SpotColorPick.pick() },
-            pickFolder: { await SpotFolderPick.pick() },
+            pickFolder: { await FileDialog.folder() },
             openText: { SpotTextEditor.open($0) },
             openFiles: { $0.forEach { NSWorkspace.shared.open($0) } },
             revealFiles: { NSWorkspace.shared.activateFileViewerSelecting($0) }

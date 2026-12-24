@@ -30,7 +30,7 @@ struct SettingsFileField: View {
 
     private func choose(from path: String) {
         Task {
-            guard let file = await SpotFolderPick.pick(row.pick, at: path.isEmpty ? nil : path) else { return }
+            guard let file = await FileDialog.pick(row.pick, at: path.isEmpty ? nil : path) else { return }
             await book.set(row, to: file.path)
         }
     }

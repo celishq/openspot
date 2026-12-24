@@ -47,7 +47,7 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     private(set) lazy var unlock = AccountUnlock(fault: { [weak self] in self?.model.toast(.failure($0)) })
     private(set) var menuBar: SpotMenuBar?
     var hub: HubWindow?
-    private var fileChooser: SpotFileChooser?
+    private var isChoosingFiles = false
     private var submenu: SpotSubmenuWindow?
     #if OPENSPOT_TOOLS
     private var motionProbe: SpotMotionProbe?
@@ -336,16 +336,16 @@ final class OpenspotApp: NSObject, NSApplicationDelegate, SpotsHost {
     }
 
     func chooseFiles(for spot: Spot, then take: @escaping ([String]) -> Void) {
-        guard fileChooser == nil else { return }
+        guard !isChoosingFiles else { return }
         let back = model.isShown && !model.isWarming ? mac.front.previous : NSWorkspace.shared.frontmostApplication
         if model.isShown { panel?.hide() }
         NSApp.activate(ignoringOtherApps: true)
-        let chooser = SpotFileChooser(spot: spot)
-        fileChooser = chooser
-        chooser.show { [weak self] paths in
-            self?.fileChooser = nil
+        isChoosingFiles = true
+        Task {
+            let files = await FileDialog.files(for: spot)
+            isChoosingFiles = false
             back?.activate()
-            take(paths)
+            take(files.map(\.path))
         }
     }
 }

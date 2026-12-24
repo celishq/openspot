@@ -26,7 +26,7 @@ struct HubListBar: View {
             Section("Import") {
                 Button("Folder or Spot File…") {
                     Task {
-                        guard let url = await SpotFolderPick.pick(takesSpots: true) else { return }
+                        guard let url = await FileDialog.spots() else { return }
                         model.importSpots(from: url)
                     }
                 }

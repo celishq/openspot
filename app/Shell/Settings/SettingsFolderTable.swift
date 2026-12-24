@@ -41,7 +41,7 @@ struct SettingsFolderTable: View {
     private func add() {
         let pick = row.pick
         Task {
-            guard let file = await SpotFolderPick.pick(pick) else { return }
+            guard let file = await FileDialog.pick(pick) else { return }
             await book.add(file.path, to: row)
         }
     }
